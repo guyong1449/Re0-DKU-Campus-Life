@@ -106,11 +106,10 @@ void main() {
   Future<void> startSprint(WidgetTester tester, String language) async {
     await tap(tester, find.byKey(const ValueKey('campus-home-primary')));
     await tap(tester, find.byKey(const ValueKey('campus-ai-notice-confirm')));
-    await tap(tester, find.text(language == 'zh' ? '开始' : 'Start'));
     await tap(tester, find.byKey(const ValueKey('onboarding-next-0')));
     await tap(tester, find.byKey(const ValueKey('onboarding-next-1')));
-    await tap(tester, find.byKey(const ValueKey('use-major-preset')));
     await tap(tester, find.byKey(const ValueKey('onboarding-next-2')));
+    await tap(tester, find.byKey(const ValueKey('onboarding-next-3')));
   }
 
   for (final language in ['en', 'zh']) {
@@ -137,8 +136,7 @@ void main() {
           find.byKey(const ValueKey('campus-play-navigation')), findsOneWidget);
       expect(find.text(language == 'zh' ? '校园' : 'Campus'), findsOneWidget);
       expect(find.text(language == 'zh' ? '小卖部' : 'Shop'), findsOneWidget);
-      expect(find.text(language == 'zh' ? '成就人脉' : 'Achievements & Network'),
-          findsOneWidget);
+      expect(find.text(language == 'zh' ? '收藏' : 'Collection'), findsOneWidget);
       expect(find.text(language == 'zh' ? '课表' : 'Courses'), findsNothing);
       expect(
         find.descendant(
@@ -192,7 +190,7 @@ void main() {
 
     expect(
         find.byKey(const ValueKey('campus-play-navigation')), findsOneWidget);
-    for (final label in ['校园', '小卖部', '成就人脉']) {
+    for (final label in ['校园', '小卖部', '收藏']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(find.text('课表'), findsNothing);

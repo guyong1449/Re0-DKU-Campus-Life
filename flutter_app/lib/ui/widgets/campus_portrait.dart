@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -86,12 +87,33 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
       ...CampusPortraitLook.values.where((look) => look.isWoman == isWoman),
   ];
   bool _confirmed = false;
+  CampusPortraitLook? _smilingLook;
+  Timer? _smileTimer;
+
+  @override
+  void dispose() {
+    _smileTimer?.cancel();
+    super.dispose();
+  }
+
+  void _select(CampusPortraitLook look) {
+    _smileTimer?.cancel();
+    setState(() {
+      _appearance = _appearance.withPortrait(look);
+      _smilingLook = look;
+    });
+    _smileTimer = Timer(const Duration(milliseconds: 420), () {
+      if (mounted && _smilingLook == look) {
+        setState(() => _smilingLook = null);
+      }
+    });
+  }
 
   Future<void> _confirm() async {
     final appearance =
         _appearance.withPortrait(_appearance.look, _appearance.frameFor());
     setState(() => _confirmed = true);
-    await Future<void>.delayed(const Duration(milliseconds: 520));
+    await Future<void>.delayed(const Duration(milliseconds: 420));
     if (mounted && ModalRoute.of(context)?.isCurrent == true) {
       Navigator.pop(context, appearance);
     }
@@ -102,7 +124,7 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
     final look = _appearance.look;
     return Scaffold(
       key: const ValueKey('wardrobe-page'),
-      backgroundColor: Colors.white,
+      backgroundColor: pageInk,
       appBar: AppBar(title: Text(context.choose('Choose a character', '选角色'))),
       body: _confirmed
           ? Center(
@@ -129,13 +151,13 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
                   return _PortraitChoice(
                     key: ValueKey('wardrobe-look:${candidate.name}'),
                     look: candidate,
-                    frame: candidate.frameFor(CampusExpression.neutral),
+                    frame: candidate.frameFor(
+                      _smilingLook == candidate
+                          ? CampusExpression.smile
+                          : CampusExpression.neutral,
+                    ),
                     selected: selected,
-                    onTap: selected
-                        ? null
-                        : () => setState(() {
-                              _appearance = _appearance.withPortrait(candidate);
-                            }),
+                    onTap: () => _select(candidate),
                   );
                 },
               ),

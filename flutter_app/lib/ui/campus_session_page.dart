@@ -253,11 +253,15 @@ class _SessionStepState extends State<_SessionStep> {
                   for (final dish in campusDiningTasks)
                     ChoiceChip(
                       key: ValueKey('session-dish-${dish.id}'),
+                      showCheckmark: false,
                       avatar: switch (CampusItem.food(dish.id)) {
                         final item? => CampusItemIcon(item),
                         null => null,
                       },
-                      label: Text(context.choose(dish.title.$1, dish.title.$2)),
+                      label: CampusChipLabel(
+                        context.choose(dish.title.$1, dish.title.$2),
+                        selected: _mealId == dish.id,
+                      ),
                       selected: _mealId == dish.id,
                       onSelected: _busy
                           ? null

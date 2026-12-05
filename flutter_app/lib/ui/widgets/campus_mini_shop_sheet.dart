@@ -52,15 +52,6 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
                   style: const TextStyle(
                       color: sand, fontWeight: FontWeight.w800)),
             ]),
-            const SizedBox(height: 4),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                context.choose(
-                    '1 consumable · 2 wearable items', '本周 1 件消耗品 + 2 件佩戴品'),
-                style: const TextStyle(color: softInk),
-              ),
-            ),
             const SizedBox(height: 10),
             for (final id in _offers)
               if (campusItemsById[id] case final item?)

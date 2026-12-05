@@ -131,4 +131,10 @@ void main() {
     expect(courseMatchesQuery('CS101', 'visual china'), isFalse);
     expect(courseIdsForDivision('arts_humanities'), contains('GCHINA108'));
   });
+
+  test('physical education is zero credit and does not consume the cap', () {
+    expect(courseCredits('PE101'), 0);
+    expect(selectedCourseCredits(const ['MATH105', 'CS101', 'PE101']), 8);
+    expect(selectedCourseCredits(const ['PE101']), 0);
+  });
 }

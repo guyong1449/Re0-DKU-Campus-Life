@@ -176,7 +176,7 @@ void main() {
 
   for (final locale in const [Locale('zh'), Locale('en')]) {
     testWidgets(
-        'course map switches views and adds or removes one course in ${locale.languageCode}',
+        'course map keeps focused route and adds or removes one course in ${locale.languageCode}',
         (tester) async {
       final run = CampusRun.fresh(52)..majorId = 'global_china';
       var selected = <String>[];
@@ -193,6 +193,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('course-tree-compact-view')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('course-tree-focus-route')),
           findsOneWidget);
       expect(find.text('100'), findsWidgets);
       expect(find.text(locale.languageCode == 'zh' ? '通识' : 'General'),
@@ -215,16 +217,7 @@ void main() {
       await tester.pump();
       expect(selected, isEmpty);
 
-      final panorama =
-          find.byKey(const ValueKey('course-tree-panorama-toggle'));
-      await tester.ensureVisible(panorama);
-      await tester.tap(panorama);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('course-tree-panorama-view')),
-          findsOneWidget);
-      expect(find.byKey(const ValueKey('course-tree-interactive-viewer')),
-          findsOneWidget);
-      expect(find.byType(InteractiveViewer), findsOneWidget);
+      expect(find.byType(InteractiveViewer), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -264,20 +257,26 @@ void main() {
       Navigator.of(tester.element(find.byType(CampusTree))).pop();
       await tester.pumpAndSettle();
 
+      await tester
+          .tap(find.byKey(const ValueKey('session-course-filter-toggle')));
+      await tester.pumpAndSettle();
       final search = find.byKey(const ValueKey('session-course-search'));
       await tester.ensureVisible(search);
       await tester.enterText(search, 'BIOL 201');
       await tester.pump();
       final lockedCourse = find.byKey(const ValueKey('session-course-BIOL201'));
       await tester.ensureVisible(lockedCourse);
-      expect(tester.widget<CheckboxListTile>(lockedCourse).onChanged, isNull);
+      expect(tester.widget<ListTile>(lockedCourse).enabled, isFalse);
       expect(
-        find.textContaining(locale.languageCode == 'zh' ? '未解锁' : 'Locked'),
+        find.textContaining(locale.languageCode == 'zh' ? '需先修' : 'Prereq:'),
         findsOneWidget,
       );
 
       run.completedCourseIds.addAll(['BIOL110', 'CHEM110']);
       await showPanel(const ValueKey('unlocked-panel'));
+      await tester.pumpAndSettle();
+      await tester
+          .tap(find.byKey(const ValueKey('session-course-filter-toggle')));
       await tester.pumpAndSettle();
       final unlockedSearch =
           find.byKey(const ValueKey('session-course-search'));
@@ -286,8 +285,7 @@ void main() {
       final unlockedCourse =
           find.byKey(const ValueKey('session-course-BIOL201'));
       await tester.ensureVisible(unlockedCourse);
-      expect(
-          tester.widget<CheckboxListTile>(unlockedCourse).onChanged, isNotNull);
+      expect(tester.widget<ListTile>(unlockedCourse).enabled, isTrue);
 
       await tester.enterText(unlockedSearch, '');
       await tester.pump();
@@ -312,12 +310,25 @@ void main() {
       await tester.pumpAndSettle();
       final selectedSearch =
           find.byKey(const ValueKey('session-course-search'));
+      if (selectedSearch.evaluate().isEmpty) {
+        await tester
+            .tap(find.byKey(const ValueKey('session-course-filter-toggle')));
+        await tester.pumpAndSettle();
+      }
       await tester.enterText(selectedSearch, 'BIOL 201');
       await tester.pump();
       final selectedCourse =
           find.byKey(const ValueKey('session-course-BIOL201'));
       await tester.ensureVisible(selectedCourse);
-      expect(tester.widget<CheckboxListTile>(selectedCourse).value, isTrue);
+      expect(
+        tester
+            .widget<Checkbox>(
+              find.descendant(
+                  of: selectedCourse, matching: find.byType(Checkbox)),
+            )
+            .value,
+        isTrue,
+      );
       expect(tester.takeException(), isNull);
     });
   }

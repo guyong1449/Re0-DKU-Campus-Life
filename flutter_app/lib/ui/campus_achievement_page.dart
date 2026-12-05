@@ -64,7 +64,11 @@ class _CampusAchievementPageState extends State<CampusAchievementPage> {
             for (final entry in _domains.entries)
               ChoiceChip(
                 key: ValueKey('achievement-domain-${entry.key}'),
-                label: Text(context.choose(entry.value.$1, entry.value.$2)),
+                showCheckmark: false,
+                label: CampusChipLabel(
+                  context.choose(entry.value.$1, entry.value.$2),
+                  selected: _domain == entry.key,
+                ),
                 selected: _domain == entry.key,
                 onSelected: (_) => setState(() => _domain = entry.key),
               ),

@@ -78,6 +78,40 @@ final appTheme = ThemeData(
 TextStyle sectionStyle(BuildContext context) =>
     Theme.of(context).textTheme.titleLarge!;
 
+class CampusChipLabel extends StatelessWidget {
+  const CampusChipLabel(this.text, {super.key, required this.selected});
+
+  final String text;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 16,
+            child: Opacity(
+              opacity: selected ? 1 : 0,
+              child: const Text(
+                '✓',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontWeight: FontWeight.w900),
+              ),
+            ),
+          ),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              softWrap: false,
+            ),
+          ),
+        ],
+      );
+}
+
 class Panel extends StatelessWidget {
   const Panel(
       {super.key,

@@ -243,11 +243,11 @@ class _CourseDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final note = campusCoursework[course.id]?.classroom;
     return GameText(
-        '${course.code} · ${course.credits} 学分 · W ${course.workload} · 难度 ${course.difficulty}'
-        '${course.group ? ' · 小组课' : ''}'
-        '${note == null ? '' : '\n${context.choose(note.$1, note.$2)}'}',
-        style: const TextStyle(color: softInk, height: 1.28),
-      );
+      '${course.code} · ${course.credits} 学分 · W ${course.workload} · 难度 ${course.difficulty}'
+      '${course.group ? ' · 小组课' : ''}'
+      '${note == null ? '' : '\n${context.choose(note.$1, note.$2)}'}',
+      style: const TextStyle(color: softInk, height: 1.28),
+    );
   }
 }
 
@@ -396,7 +396,11 @@ class _PlannerPageState extends State<PlannerPage> {
             Wrap(spacing: 6, runSpacing: 2, children: [
               for (final strategy in SchedulingStrategy.values)
                 ChoiceChip(
-                  label: GameText(strategy.name.toUpperCase()),
+                  showCheckmark: false,
+                  label: CampusChipLabel(
+                    strategy.name.toUpperCase(),
+                    selected: run.strategy == strategy,
+                  ),
                   selected: run.strategy == strategy,
                   onSelected: busy || run.strategy == strategy
                       ? null
@@ -609,7 +613,8 @@ class _EventPageState extends State<EventPage> {
                       _flipped ? eventNotes[card.id]! : card.effect),
                   if (!_flipped && quote != null) ...[
                     const SizedBox(height: 10),
-                    Text(context.choose(quote.$1, quote.$2), style: const TextStyle(color: sand)),
+                    Text(context.choose(quote.$1, quote.$2),
+                        style: const TextStyle(color: sand)),
                   ],
                 ],
               ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_catalog.dart';
 import '../language.dart';
+import '../theme.dart';
 
 class CampusMiniGameDialog extends StatefulWidget {
   const CampusMiniGameDialog(
@@ -291,8 +292,12 @@ class _CampusSeatSprintState extends State<CampusSeatSprint> {
                   for (final course in widget.courses)
                     ChoiceChip(
                         key: ValueKey('seat-priority-${course.$1}'),
-                        label: Text(context.choose(
-                            'Queue: ${course.$2}', '优先排 ${course.$2}')),
+                        showCheckmark: false,
+                        label: CampusChipLabel(
+                          context.choose(
+                              'Queue: ${course.$2}', '优先排 ${course.$2}'),
+                          selected: _priority == course.$1,
+                        ),
                         selected: _priority == course.$1,
                         onSelected: (selected) => setState(
                             () => _priority = selected ? course.$1 : null)),
@@ -332,7 +337,8 @@ class _CampusSeatSprintState extends State<CampusSeatSprint> {
                             minimumSize: const Size.fromHeight(48),
                             backgroundColor: const Color(0xff176b50),
                             foregroundColor: Colors.white,
-                            disabledForegroundColor: caught ? const Color(0xff28583f) : null,
+                            disabledForegroundColor:
+                                caught ? const Color(0xff28583f) : null,
                             disabledBackgroundColor:
                                 caught ? const Color(0xffc9eeda) : null),
                         onPressed: open ? () => _catch(course.$1, index) : null,
@@ -341,8 +347,12 @@ class _CampusSeatSprintState extends State<CampusSeatSprint> {
                             : open
                                 ? Icons.touch_app
                                 : Icons.event_seat_outlined),
-                        label: Text(_started && !caught && !_ended && _priority == course.$1
-                            ? context.choose('${course.$2} · Queued · $status', '${course.$2} · 优先排队 · $status')
+                        label: Text(_started &&
+                                !caught &&
+                                !_ended &&
+                                _priority == course.$1
+                            ? context.choose('${course.$2} · Queued · $status',
+                                '${course.$2} · 优先排队 · $status')
                             : '${course.$2} · $status'),
                       );
                     })),

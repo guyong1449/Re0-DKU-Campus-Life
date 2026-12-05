@@ -493,7 +493,7 @@ const campusCourseCatalog = <String, CampusCourseMetadata>{
       code: 'PE 101',
       titleZh: '体育与健康',
       titleEn: 'Physical Education and Wellness',
-      credits: 0.5,
+      credits: 0,
       workload: 1,
       defaultMajorId: 'general'),
   'MATH105': CampusCourseMetadata(

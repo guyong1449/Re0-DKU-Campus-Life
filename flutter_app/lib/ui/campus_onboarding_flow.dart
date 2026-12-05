@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_requirements.dart';
 import '../domain/engine/major_catalog.dart';
+import '../domain/models/campus_appearance.dart';
 import '../domain/models/campus_run.dart';
 import '../domain/models/major_pack.dart';
 import 'campus_tree.dart';
 import 'language.dart';
 import 'theme.dart';
+import 'widgets/campus_portrait.dart';
 
 const _courseFilterIds = <String>[
   'all',
@@ -65,32 +69,43 @@ String _courseGateSummary(BuildContext context, List<CourseGate> gates) =>
       final courses =
           gate.ids.map(courseCode).join(context.choose(' or ', ' 或 '));
       return switch (gate.kind) {
-        GateKind.before => context.choose('pass $courses first', '先修 $courses'),
+        GateKind.before => context.choose('Prereq: $courses', '需先修 $courses'),
         GateKind.together =>
-          context.choose('take $courses before or together', '先修或并修 $courses'),
+          context.choose('Prereq/coreq: $courses', '需先修或并修 $courses'),
         GateKind.excluded =>
-          context.choose('conflicts with $courses', '与 $courses 学分互斥'),
+          context.choose('Credit conflict: $courses', '学分互斥 $courses'),
         GateKind.year =>
-          context.choose('opens in Year ${gate.year}', '第 ${gate.year} 学年开放'),
+          context.choose('Year ${gate.year}+', '第 ${gate.year} 学年开放'),
       };
-    }).join(context.choose('; ', '；'));
+    }).join(context.choose(' · ', ' · '));
 
 class CampusOnboardingSelection {
   const CampusOnboardingSelection({
+    required this.studentName,
+    required this.appearance,
     required this.majorId,
     required this.traitId,
     required this.courseIds,
   });
 
+  final String studentName;
+  final CampusAppearance appearance;
   final String majorId;
   final String traitId;
   final List<String> courseIds;
 }
 
 class CampusOnboardingFlow extends StatefulWidget {
-  const CampusOnboardingFlow({super.key, required this.onComplete});
+  const CampusOnboardingFlow({
+    super.key,
+    required this.onComplete,
+    this.initialStudentName = 'Alex',
+    this.initialAppearance = const CampusAppearance(),
+  });
 
   final ValueChanged<CampusOnboardingSelection> onComplete;
+  final String initialStudentName;
+  final CampusAppearance initialAppearance;
 
   @override
   State<CampusOnboardingFlow> createState() => _CampusOnboardingFlowState();
@@ -129,8 +144,34 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   final _courseProgress = CampusRun.fresh(0);
   var _courseQuery = '';
   var _courseFilter = 'all';
+  var _showCourseFilters = false;
+  late CampusAppearance _appearance = widget.initialAppearance;
+  late final TextEditingController _nameController = TextEditingController(
+    text: widget.initialStudentName.trim().isEmpty
+        ? 'Alex'
+        : widget.initialStudentName.trim(),
+  );
+  CampusPortraitLook? _smilingLook;
+  Timer? _smileTimer;
 
-  MajorPack get _major => majorPack(_majorId);
+  @override
+  void initState() {
+    super.initState();
+    _courseProgress.majorId = _majorId;
+    _courses.addAll(presetCourseIdsForMajor(
+      _majorId,
+      sessionIndex: 1,
+      progress: _courseProgress,
+    ));
+  }
+
+  @override
+  void dispose() {
+    _smileTimer?.cancel();
+    _nameController.dispose();
+    super.dispose();
+  }
+
   double get _creditLimit => campusRoguelikeCreditLimit(1);
   double get _selectedCredits => selectedCourseCredits(_courses);
   bool get _validCourses => isValidCourseSelection(
@@ -146,12 +187,6 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         _courses.where((other) => other != id),
       );
 
-  bool _isCrossMajor(String courseId) {
-    final own = {..._major.coreCourseIds, ..._major.electiveCourseIds};
-    return !own.contains(courseId) &&
-        !sharedGeneralCourseIds.contains(courseId);
-  }
-
   List<String> get _visibleCourses {
     return selectableCourseIdsForMajor(_majorId)
         .where((id) => courseMatchesQuery(id, _courseQuery))
@@ -165,7 +200,28 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         _courses.clear();
         _courseQuery = '';
         _courseFilter = 'all';
+        _showCourseFilters = majorId == 'undecided';
+        if (majorId != 'undecided') {
+          _courses.addAll(presetCourseIdsForMajor(
+            majorId,
+            sessionIndex: 1,
+            progress: _courseProgress,
+          ));
+        }
       });
+
+  void _selectLook(CampusPortraitLook look) {
+    _smileTimer?.cancel();
+    setState(() {
+      _appearance = _appearance.withPortrait(look);
+      _smilingLook = look;
+    });
+    _smileTimer = Timer(const Duration(milliseconds: 500), () {
+      if (mounted && _smilingLook == look) {
+        setState(() => _smilingLook = null);
+      }
+    });
+  }
 
   void _usePreset() => setState(() {
         _courses
@@ -194,12 +250,14 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   }
 
   void _next() {
-    if (_step < 2) {
+    if (_step < 3) {
       setState(() => _step++);
       return;
     }
     if (_validCourses) {
       widget.onComplete(CampusOnboardingSelection(
+        studentName: CampusRun.validStudentName(_nameController.text) ?? 'Alex',
+        appearance: _appearance,
         majorId: _majorId,
         traitId: _traitId,
         courseIds: List.unmodifiable(_courses),
@@ -209,10 +267,17 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+        backgroundColor: pageInk,
         appBar: AppBar(
           title: Text(
-              context.choose('Start a 24-week campus life', '开启 24 周校园生涯'),
-              style: campusHeading),
+            switch (_step) {
+              0 => context.choose('Character', '选角色'),
+              1 => context.choose('Major', '选专业'),
+              2 => context.choose('Trait', '选性格'),
+              _ => context.choose('Courses', '选课'),
+            },
+            style: campusHeading,
+          ),
           leading: _step == 0
               ? const BackButton()
               : IconButton(
@@ -225,7 +290,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
               child: Row(children: [
-                for (var index = 0; index < 3; index++) ...[
+                for (var index = 0; index < 4; index++) ...[
                   Expanded(
                     child: AnimatedContainer(
                       key: ValueKey('onboarding-progress-$index'),
@@ -237,19 +302,17 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                       ),
                     ),
                   ),
-                  if (index < 2) const SizedBox(width: 7),
+                  if (index < 3) const SizedBox(width: 7),
                 ],
               ]),
             ),
             Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                child: switch (_step) {
-                  0 => _majorStep(),
-                  1 => _traitStep(),
-                  _ => _courseStep(),
-                },
-              ),
+              child: switch (_step) {
+                0 => _characterStep(),
+                1 => _majorStep(),
+                2 => _traitStep(),
+                _ => _courseStep(),
+              },
             ),
             Padding(
               padding: const EdgeInsets.all(16),
@@ -257,9 +320,9 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                 width: double.infinity,
                 child: FilledButton(
                   key: ValueKey('onboarding-next-$_step'),
-                  onPressed: _step == 2 && !_validCourses ? null : _next,
-                  child: Text(_step == 2
-                      ? context.choose('Start with these courses', '带着这些课出发')
+                  onPressed: _step == 3 && !_validCourses ? null : _next,
+                  child: Text(_step == 3
+                      ? context.choose('Start', '开始游戏')
                       : context.choose('Next', '下一步')),
                 ),
               ),
@@ -268,20 +331,87 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         ),
       );
 
+  Widget _characterStep() => Column(
+        key: const ValueKey('onboarding-character-step'),
+        children: [
+          Expanded(
+            flex: 4,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Row(children: [
+                Expanded(
+                  child: CampusPortrait(
+                    key:
+                        ValueKey('onboarding-preview:${_appearance.look.name}'),
+                    appearance: _appearance,
+                    expression: _smilingLook == _appearance.look
+                        ? CampusExpression.smile
+                        : CampusExpression.neutral,
+                    size: 240,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    key: const ValueKey('onboarding-student-name'),
+                    controller: _nameController,
+                    textInputAction: TextInputAction.done,
+                    maxLength: 24,
+                    decoration: InputDecoration(
+                      labelText: context.choose('Name', '姓名'),
+                      hintText: context.choose('Alex (default)', 'Alex（默认）'),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+          Expanded(
+            flex: 5,
+            child: GridView.builder(
+              key: const ValueKey('onboarding-character-grid'),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 108,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+              ),
+              itemCount: CampusPortraitLook.values.length,
+              itemBuilder: (context, index) {
+                final look = CampusPortraitLook.values[index];
+                final selected = look == _appearance.look;
+                return Material(
+                  color: panelLift,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    side: BorderSide(
+                      color: selected ? seafoam : cardLine,
+                      width: selected ? 2.5 : 1,
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    key: ValueKey('onboarding-look:${look.name}'),
+                    onTap: () => _selectLook(look),
+                    child: LayoutBuilder(
+                      builder: (context, bounds) => CampusPortrait(
+                        appearance: CampusAppearance(portraitLook: look),
+                        expression: CampusExpression.neutral,
+                        size: bounds.maxHeight,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      );
+
   Widget _majorStep() => ListView(
         key: const ValueKey('onboarding-major-step'),
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
-          Text(context.choose('Choose a major', '先选专业'), style: campusHeading),
-          const SizedBox(height: 5),
-          Text(
-            context.choose(
-              'Choose a major direction for preset course schedules; staying undecided means selecting courses manually each session.',
-              '选定专业方向可直接使用预设课表；若暂不定专业，每期需手动选课。',
-            ),
-            style: const TextStyle(color: softInk),
-          ),
-          const SizedBox(height: 12),
           _MajorCard(
             pack: majorPack('undecided'),
             selected: _majorId == 'undecided',
@@ -292,15 +422,26 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
             for (final entry in _divisionNames.entries)
               ChoiceChip(
                 key: ValueKey('division-${entry.key}'),
-                label: Text(context.choose(entry.value.$1, entry.value.$2)),
+                showCheckmark: false,
+                label: CampusChipLabel(
+                  context.choose(entry.value.$1, entry.value.$2),
+                  selected: _division == entry.key,
+                ),
                 selected: _division == entry.key,
                 onSelected: (_) => setState(() {
                   _division = entry.key;
                   _majorId = majorDivisionIds[entry.key]!.first;
                   _courseProgress.majorId = _majorId;
-                  _courses.clear();
+                  _courses
+                    ..clear()
+                    ..addAll(presetCourseIdsForMajor(
+                      _majorId,
+                      sessionIndex: 1,
+                      progress: _courseProgress,
+                    ));
                   _courseQuery = '';
                   _courseFilter = 'all';
+                  _showCourseFilters = false;
                 }),
               ),
           ]),
@@ -312,23 +453,6 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                 pack: majorPack(id),
                 selected: _majorId == id,
                 onTap: () => _selectMajor(id),
-              ),
-            ),
-          if (_majorId != 'undecided')
-            Panel(
-              color: panelLift,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                      '${context.isChinese ? _major.nameZh : _major.nameEn} · '
-                      '${context.choose('Core course preview', '核心课预览')}',
-                      style: campusHeading),
-                  const SizedBox(height: 7),
-                  for (final id in _major.coreCourseIds.take(4))
-                    Text(
-                        '• ${context.isChinese ? courseTitleZh(id) : courseTitleEn(id)}  ${courseCode(id)}'),
-                ],
               ),
             ),
         ],
@@ -376,47 +500,64 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                     color: seafoam, fontWeight: FontWeight.w800)),
           ]),
           const SizedBox(height: 10),
-          if (_majorId != 'undecided') ...[
-            OutlinedButton.icon(
-              key: const ValueKey('use-major-preset'),
-              onPressed: _usePreset,
-              icon: const Icon(Icons.auto_awesome_rounded),
-              label: Text(context.choose('Use major preset', '使用专业预设课表')),
+          Row(children: [
+            Expanded(
+              child: OutlinedButton(
+                key: const ValueKey('use-major-preset'),
+                onPressed: _majorId == 'undecided' ? null : _usePreset,
+                child: Text(context.choose('Preset', '用预设')),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: OutlinedButton(
+                key: const ValueKey('onboarding-course-tree'),
+                onPressed: _openCourseTree,
+                child: Text(context.choose('Prereqs', '先修图')),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: OutlinedButton(
+                key: const ValueKey('onboarding-course-filter-toggle'),
+                onPressed: () =>
+                    setState(() => _showCourseFilters = !_showCourseFilters),
+                child: Text(context.choose('Search', '搜课筛选')),
+              ),
+            ),
+          ]),
+          if (_showCourseFilters || _majorId == 'undecided') ...[
+            const SizedBox(height: 10),
+            TextField(
+              key: const ValueKey('onboarding-course-search'),
+              onChanged: (value) => setState(() => _courseQuery = value),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: context.choose('Course code or title', '搜课程代码或中英文名'),
+              ),
             ),
             const SizedBox(height: 10),
-          ],
-          OutlinedButton.icon(
-            key: const ValueKey('onboarding-course-tree'),
-            onPressed: _openCourseTree,
-            icon: const Icon(Icons.account_tree_outlined),
-            label: Text(context.choose('View prerequisite map', '查看先修解锁小图')),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            key: const ValueKey('onboarding-course-search'),
-            onChanged: (value) => setState(() => _courseQuery = value),
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: context.choose('Course code or title', '搜课程代码或中英文名'),
-              border: const OutlineInputBorder(),
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: [
+                for (final filterId in _courseFilterIds)
+                  if (filterId != 'major' || _majorId != 'undecided')
+                    ChoiceChip(
+                      key: ValueKey('onboarding-course-filter-$filterId'),
+                      showCheckmark: false,
+                      label: CampusChipLabel(
+                        _courseFilterLabel(context, filterId),
+                        selected: _courseFilter == filterId,
+                      ),
+                      selected: _courseFilter == filterId,
+                      onSelected: (_) =>
+                          setState(() => _courseFilter = filterId),
+                    ),
+              ],
             ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 7,
-            runSpacing: 7,
-            children: [
-              for (final filterId in _courseFilterIds)
-                if (filterId != 'major' || _majorId != 'undecided')
-                  ChoiceChip(
-                    key: ValueKey('onboarding-course-filter-$filterId'),
-                    label: Text(_courseFilterLabel(context, filterId)),
-                    selected: _courseFilter == filterId,
-                    onSelected: (_) => setState(() => _courseFilter = filterId),
-                  ),
-            ],
-          ),
+          ],
           const SizedBox(height: 10),
           if (_visibleCourses.isEmpty)
             Text(context.choose('No matching courses', '没有找到课程')),
@@ -424,52 +565,37 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
             Builder(builder: (context) {
               final gates = _courseGates(id);
               final locked = !_courses.contains(id) && gates.isNotEmpty;
-              return CheckboxListTile(
+              final selected = _courses.contains(id);
+              final blockedByLimit = !selected &&
+                  _selectedCredits + courseCredits(id) > _creditLimit;
+              final enabled = !locked && !blockedByLimit;
+              return ListTile(
                 key: ValueKey('course-$id'),
-                value: _courses.contains(id),
-                onChanged: locked ||
-                        !_courses.contains(id) &&
-                            _selectedCredits + courseCredits(id) > _creditLimit
-                    ? null
-                    : (selected) => setState(() {
-                          selected == true
-                              ? _courses.add(id)
-                              : _courses.remove(id);
-                        }),
-                secondary:
-                    locked ? const Icon(Icons.lock_outline_rounded) : null,
-                title: Row(children: [
-                  Expanded(
-                    child: Text(
-                        context.isChinese
-                            ? courseTitleZh(id)
-                            : courseTitleEn(id),
-                        style: campusHeading),
-                  ),
-                  if (_isCrossMajor(id))
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: seafoam,
-                        border: Border.all(color: seafoam),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(context.choose('Cross-major', '跨界'),
-                          style: const TextStyle(
-                              color: panelInk,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800)),
-                    ),
-                ]),
+                enabled: enabled,
+                onTap: enabled
+                    ? () => setState(
+                        () => selected ? _courses.remove(id) : _courses.add(id))
+                    : null,
+                title: Text(
+                  context.isChinese ? courseTitleZh(id) : courseTitleEn(id),
+                  style: campusHeading,
+                ),
                 subtitle: Text([
                   '${courseCode(id)} · '
                       '${formatCourseCredits(courseCredits(id))} '
                       '${context.choose('credits', '学分')}',
-                  if (locked)
-                    '${context.choose('Locked', '未解锁')} · '
-                        '${_courseGateSummary(context, gates)}',
+                  if (locked) _courseGateSummary(context, gates),
                 ].join('\n')),
+                trailing: locked
+                    ? const Icon(Icons.lock_outline_rounded)
+                    : Checkbox(
+                        value: selected,
+                        onChanged: enabled
+                            ? (_) => setState(() => selected
+                                ? _courses.remove(id)
+                                : _courses.add(id))
+                            : null,
+                      ),
               );
             }),
         ],
@@ -503,6 +629,7 @@ class _CampusCourseSelectionPanelState
   var _busy = false;
   var _query = '';
   var _filter = 'all';
+  late var _showFilters = widget.majorId == 'undecided';
 
   double get _limit => campusRoguelikeCreditLimit(widget.sessionIndex);
   double get _credits => selectedCourseCredits(_selected);
@@ -602,47 +729,62 @@ class _CampusCourseSelectionPanelState
             ],
           ),
           const SizedBox(height: 10),
-          if (widget.majorId != 'undecided') ...[
-            OutlinedButton.icon(
-              key: const ValueKey('session-use-major-preset'),
-              onPressed: _usePreset,
-              icon: const Icon(Icons.auto_awesome_rounded),
-              label: Text(context.choose('Use major preset', '使用专业预设课表')),
+          Row(children: [
+            Expanded(
+              child: OutlinedButton(
+                key: const ValueKey('session-use-major-preset'),
+                onPressed: widget.majorId == 'undecided' ? null : _usePreset,
+                child: Text(context.choose('Preset', '用预设')),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: OutlinedButton(
+                key: const ValueKey('session-course-tree'),
+                onPressed: _openCourseTree,
+                child: Text(context.choose('Prereqs', '先修图')),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: OutlinedButton(
+                key: const ValueKey('session-course-filter-toggle'),
+                onPressed: () => setState(() => _showFilters = !_showFilters),
+                child: Text(context.choose('Search', '搜课筛选')),
+              ),
+            ),
+          ]),
+          if (_showFilters || widget.majorId == 'undecided') ...[
+            const SizedBox(height: 10),
+            TextField(
+              key: const ValueKey('session-course-search'),
+              onChanged: (value) => setState(() => _query = value),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: context.choose('Course code or title', '搜课程代码或中英文名'),
+              ),
             ),
             const SizedBox(height: 10),
-          ],
-          OutlinedButton.icon(
-            key: const ValueKey('session-course-tree'),
-            onPressed: _openCourseTree,
-            icon: const Icon(Icons.account_tree_outlined),
-            label: Text(context.choose('View prerequisite map', '查看先修解锁小图')),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            key: const ValueKey('session-course-search'),
-            onChanged: (value) => setState(() => _query = value),
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: context.choose('Course code or title', '搜课程代码或中英文名'),
-              border: const OutlineInputBorder(),
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: [
+                for (final filterId in _courseFilterIds)
+                  if (filterId != 'major' || widget.majorId != 'undecided')
+                    ChoiceChip(
+                      key: ValueKey('session-course-filter-$filterId'),
+                      showCheckmark: false,
+                      label: CampusChipLabel(
+                        _courseFilterLabel(context, filterId),
+                        selected: _filter == filterId,
+                      ),
+                      selected: _filter == filterId,
+                      onSelected: (_) => setState(() => _filter = filterId),
+                    ),
+              ],
             ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 7,
-            runSpacing: 7,
-            children: [
-              for (final filterId in _courseFilterIds)
-                if (filterId != 'major' || widget.majorId != 'undecided')
-                  ChoiceChip(
-                    key: ValueKey('session-course-filter-$filterId'),
-                    label: Text(_courseFilterLabel(context, filterId)),
-                    selected: _filter == filterId,
-                    onSelected: (_) => setState(() => _filter = filterId),
-                  ),
-            ],
-          ),
+          ],
           const SizedBox(height: 10),
           if (_visibleCourses.isEmpty)
             Text(context.choose('No matching courses', '没有找到课程')),
@@ -650,20 +792,17 @@ class _CampusCourseSelectionPanelState
             Builder(builder: (context) {
               final gates = _courseGates(id);
               final locked = !_selected.contains(id) && gates.isNotEmpty;
-              return CheckboxListTile(
+              final selected = _selected.contains(id);
+              final blockedByLimit =
+                  !selected && _credits + courseCredits(id) > _limit;
+              final enabled = !locked && !blockedByLimit;
+              return ListTile(
                 key: ValueKey('session-course-$id'),
-                value: _selected.contains(id),
-                onChanged: locked ||
-                        !_selected.contains(id) &&
-                            _credits + courseCredits(id) > _limit
-                    ? null
-                    : (selected) => setState(() {
-                          selected == true
-                              ? _selected.add(id)
-                              : _selected.remove(id);
-                        }),
-                secondary:
-                    locked ? const Icon(Icons.lock_outline_rounded) : null,
+                enabled: enabled,
+                onTap: enabled
+                    ? () => setState(() =>
+                        selected ? _selected.remove(id) : _selected.add(id))
+                    : null,
                 title: Text(
                   context.isChinese ? courseTitleZh(id) : courseTitleEn(id),
                   style: campusHeading,
@@ -672,10 +811,18 @@ class _CampusCourseSelectionPanelState
                   '${courseCode(id)} · '
                       '${formatCourseCredits(courseCredits(id))} '
                       '${context.choose('credits', '学分')}',
-                  if (locked)
-                    '${context.choose('Locked', '未解锁')} · '
-                        '${_courseGateSummary(context, gates)}',
+                  if (locked) _courseGateSummary(context, gates),
                 ].join('\n')),
+                trailing: locked
+                    ? const Icon(Icons.lock_outline_rounded)
+                    : Checkbox(
+                        value: selected,
+                        onChanged: enabled
+                            ? (_) => setState(() => selected
+                                ? _selected.remove(id)
+                                : _selected.add(id))
+                            : null,
+                      ),
               );
             }),
           const SizedBox(height: 10),

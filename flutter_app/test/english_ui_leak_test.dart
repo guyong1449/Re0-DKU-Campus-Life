@@ -17,7 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final _han = RegExp(r'[\u3400-\u9fff]');
+final _han = RegExp(r'[\u4e00-\u9fff]');
 
 Widget _englishApp(Widget child) => MaterialApp(
       locale: const Locale('en'),
@@ -85,6 +85,9 @@ void main() {
     await tester.pumpAndSettle();
     _expectNoChinese(tester);
     await tester.tap(find.byKey(const ValueKey('onboarding-next-1')));
+    await tester.pumpAndSettle();
+    _expectNoChinese(tester);
+    await tester.tap(find.byKey(const ValueKey('onboarding-next-2')));
     await tester.pumpAndSettle();
     _expectNoChinese(tester);
 

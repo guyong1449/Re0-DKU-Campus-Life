@@ -417,24 +417,17 @@ class _CampusHomeState extends State<CampusHome> {
 
   GameController get controller => widget.controller;
 
-  Future<CampusStart?> _profile(BuildContext context) => chooseCampusStart(
-        context,
-        controller.save!.appearance,
-        'open',
-        studentName: controller.save!.studentName,
-      );
-
   Future<void> _startRoguelike(
     BuildContext context, {
     required int campaignWeeks,
   }) async {
     if (!await _showAiNotice()) return;
     if (!context.mounted) return;
-    final setup = await _profile(context);
-    if (setup == null || !context.mounted) return;
     final selection = await Navigator.of(context)
         .push<CampusOnboardingSelection>(MaterialPageRoute(
       builder: (_) => CampusOnboardingFlow(
+        initialStudentName: controller.save!.studentName,
+        initialAppearance: controller.save!.appearance,
         onComplete: (value) => Navigator.pop(context, value),
       ),
     ));
@@ -446,10 +439,10 @@ class _CampusHomeState extends State<CampusHome> {
       'majorId': selection.majorId,
       'traitId': selection.traitId,
       'courseIds': selection.courseIds,
-      'studentName': setup.studentName,
-      'gender': setup.gender,
-      'pronouns': setup.pronouns,
-      'appearance': setup.appearance.toJson(),
+      'studentName': selection.studentName,
+      'gender': 'unspecified',
+      'pronouns': 'name',
+      'appearance': selection.appearance.toJson(),
     });
     if (saved && context.mounted) widget.onPlay(null);
   }
@@ -1021,13 +1014,20 @@ class _CampusPageState extends State<CampusPage> {
                   style: sectionStyle(context)),
               Wrap(spacing: 6, children: [
                 ChoiceChip(
-                    label:
-                        Text(context.choose('Keep assigned course', '保留自动搭配课')),
+                    showCheckmark: false,
+                    label: CampusChipLabel(
+                      context.choose('Keep assigned course', '保留自动搭配课'),
+                      selected: _companion == null,
+                    ),
                     selected: _companion == null,
                     onSelected: (_) => setState(() => _companion = null)),
                 for (final id in partners)
                   ChoiceChip(
-                      label: Text(_shortCode(id)),
+                      showCheckmark: false,
+                      label: CampusChipLabel(
+                        _shortCode(id),
+                        selected: _companion == id,
+                      ),
                       selected: _companion == id,
                       onSelected: (_) => setState(() => _companion = id)),
               ]),

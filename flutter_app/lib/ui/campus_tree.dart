@@ -17,8 +17,6 @@ const _lilacInk = Color(0xff63536e);
 
 typedef _Badge = ({String label, IconData icon, Color color, Color ink});
 
-enum _TreeView { compact, panorama }
-
 class CampusTree extends StatefulWidget {
   const CampusTree(
       {super.key,
@@ -51,7 +49,6 @@ class _CampusTreeState extends State<CampusTree> {
   final _bodyScroll = ScrollController();
   late final Set<String> _selectedCourses;
   late String _focus;
-  var _view = _TreeView.compact;
 
   CampusRun get _run => widget.run;
 
@@ -323,10 +320,6 @@ class _CampusTreeState extends State<CampusTree> {
       ...next.where((id) => campusGates(after, id).isEmpty),
       ...next.where((id) => campusGates(after, id).isNotEmpty),
     }.toList();
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 210);
-
     return Scaffold(
       appBar: AppBar(
         title: Text(context.choose('Course skill tree', '课程技能树'),
@@ -341,30 +334,6 @@ class _CampusTreeState extends State<CampusTree> {
       body: SafeArea(
         top: false,
         child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(13, 7, 13, 6),
-            child: Row(children: [
-              Expanded(
-                child: _viewButton(
-                  key: const ValueKey('course-tree-compact-toggle'),
-                  selected: _view == _TreeView.compact,
-                  icon: Icons.view_column_rounded,
-                  label: context.choose('Column map', '分列小图'),
-                  onPressed: () => setState(() => _view = _TreeView.compact),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _viewButton(
-                  key: const ValueKey('course-tree-panorama-toggle'),
-                  selected: _view == _TreeView.panorama,
-                  icon: Icons.zoom_out_map_rounded,
-                  label: context.choose('Panorama', '大图全景'),
-                  onPressed: () => setState(() => _view = _TreeView.panorama),
-                ),
-              ),
-            ]),
-          ),
           Expanded(
             child: ListView(
               controller: _bodyScroll,
@@ -381,18 +350,15 @@ class _CampusTreeState extends State<CampusTree> {
                           '回到 ${_code(_history.last)}')),
                     ),
                   ),
+                _focusRoute(before, together, downstream),
+                const SizedBox(height: 12),
                 _details(
                   rule,
                   before.isEmpty && together.isEmpty && downstream.isEmpty,
                   downstream,
                 ),
                 const SizedBox(height: 12),
-                AnimatedSwitcher(
-                  duration: duration,
-                  child: _view == _TreeView.compact
-                      ? _compactMap(_mapCourses)
-                      : _panoramaMap(_mapCourses),
-                ),
+                _compactMap(_mapCourses),
               ],
             ),
           ),
@@ -401,24 +367,75 @@ class _CampusTreeState extends State<CampusTree> {
     );
   }
 
-  Widget _viewButton({
-    required Key key,
-    required bool selected,
-    required IconData icon,
-    required String label,
-    required VoidCallback onPressed,
-  }) =>
-      OutlinedButton.icon(
-        key: key,
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 48),
-          backgroundColor: selected ? _leaf : panelInk,
-          side: BorderSide(color: selected ? seafoam : cardLine),
-        ),
-        icon: Icon(icon, size: 19),
-        label: Text(label, textAlign: TextAlign.center),
-      );
+  Widget _focusRoute(
+    List<String> before,
+    List<String> together,
+    List<String> downstream,
+  ) {
+    final prerequisites = {...before, ...together}.toList();
+    Widget node(String id, {required bool current}) => Material(
+          color: current ? _gold : panelInk,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(13),
+            side: BorderSide(
+              color: current ? _focusInk : seafoam,
+              width: current ? 2 : 1,
+            ),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(13),
+            onTap: current ? null : () => _select(id),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(_code(id),
+                    style: const TextStyle(fontWeight: FontWeight.w900)),
+                const SizedBox(height: 2),
+                Text(
+                  current
+                      ? context.choose('Current', '当前课')
+                      : prerequisites.contains(id)
+                          ? context.choose('Prerequisite', '前置课')
+                          : context.choose('Unlocks', '后置解锁课'),
+                  style: const TextStyle(fontSize: 11, color: softInk),
+                ),
+              ]),
+            ),
+          ),
+        );
+
+    final left = prerequisites.isEmpty ? <String>[] : prerequisites;
+    final right = downstream.take(5).toList();
+    return DecoratedBox(
+      key: const ValueKey('course-tree-focus-route'),
+      decoration: BoxDecoration(
+        color: panelLift,
+        border: Border.all(color: cardLine),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.all(12),
+        child: Row(children: [
+          for (final id in left) ...[
+            node(id, current: false),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6),
+              child: Icon(Icons.arrow_forward_rounded, size: 18),
+            ),
+          ],
+          node(_focus, current: true),
+          for (final id in right) ...[
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6),
+              child: Icon(Icons.arrow_forward_rounded, size: 18),
+            ),
+            node(id, current: false),
+          ],
+        ]),
+      ),
+    );
+  }
 
   Widget _compactMap(List<String> courses) {
     final columns = courses.map(_courseColumn).toSet().toList()..sort();
@@ -487,104 +504,6 @@ class _CampusTreeState extends State<CampusTree> {
     );
   }
 
-  Widget _panoramaMap(List<String> courses) {
-    final columns = courses.map(_courseColumn).toSet().toList()..sort();
-    const columnWidth = 166.0;
-    const nodeWidth = 148.0;
-    const nodeHeight = 82.0;
-    final rowTops = <int, double>{};
-    var top = 60.0;
-    for (var level = 1; level <= 4; level++) {
-      rowTops[level] = top;
-      var maxCount = 1;
-      for (final column in columns) {
-        final count = courses
-            .where((id) =>
-                _courseLevel(id) == level && _courseColumn(id) == column)
-            .length;
-        if (count > maxCount) maxCount = count;
-      }
-      top += 42 + maxCount * (nodeHeight + 12);
-    }
-    final positions = <String, Rect>{};
-    for (final (columnIndex, column) in columns.indexed) {
-      for (var level = 1; level <= 4; level++) {
-        final ids = courses
-            .where((id) =>
-                _courseLevel(id) == level && _courseColumn(id) == column)
-            .toList();
-        for (final (index, id) in ids.indexed) {
-          positions[id] = Rect.fromLTWH(
-            62 + columnIndex * columnWidth,
-            rowTops[level]! + 36 + index * (nodeHeight + 12),
-            nodeWidth,
-            nodeHeight,
-          );
-        }
-      }
-    }
-    final width = 82 + columns.length * columnWidth;
-    final height = top + 20;
-    return SizedBox(
-      key: const ValueKey('course-tree-panorama-view'),
-      height: 490,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: const Color(0xffe9ecd9),
-            border: Border.all(color: _trailInk),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: InteractiveViewer(
-            key: const ValueKey('course-tree-interactive-viewer'),
-            constrained: false,
-            boundaryMargin: const EdgeInsets.all(80),
-            minScale: .38,
-            maxScale: 2.5,
-            child: SizedBox(
-              width: width,
-              height: height,
-              child: CustomPaint(
-                painter: _PanoramaLinksPainter(
-                  positions: positions,
-                  rules: campusRules,
-                  focus: _focus,
-                ),
-                child: Stack(children: [
-                  for (final (index, column) in columns.indexed)
-                    Positioned(
-                      left: 62 + index * columnWidth,
-                      top: 14,
-                      width: nodeWidth,
-                      child: Text(column,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontWeight: FontWeight.w900)),
-                    ),
-                  for (var level = 1; level <= 4; level++)
-                    Positioned(
-                      left: 7,
-                      top: rowTops[level]! + 42,
-                      width: 48,
-                      child: Text('${level}00',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              color: softInk, fontWeight: FontWeight.w900)),
-                    ),
-                  for (final entry in positions.entries)
-                    Positioned.fromRect(
-                      rect: entry.value,
-                      child: _mapNode(entry.key, panorama: true),
-                    ),
-                ]),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _details(CampusRule rule, bool isolated, List<String> downstream) {
     final selectionEnabled = widget.onSelectionChanged != null;
     final enrolled = selectionEnabled
@@ -630,6 +549,22 @@ class _CampusTreeState extends State<CampusTree> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(_name(_focus),
               style: const TextStyle(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text(
+            '${_code(_focus)} · '
+            '${formatCourseCredits(courseCredits(_focus))} '
+            '${context.choose('credits', '学分')}',
+            style: const TextStyle(color: softInk, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            context.choose(
+              'A level ${_courseLevel(_focus)} course with workload '
+                  '${courseWorkload(_focus)}/5. Open the links below to follow its course path.',
+              '${_courseLevel(_focus)}00 级课程，课业强度 '
+                  '${courseWorkload(_focus)}/5。可沿下方关系继续查看前置与后置课程。',
+            ),
+          ),
           for (final hint in requirements.toSet())
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -670,7 +605,7 @@ class _CampusTreeState extends State<CampusTree> {
     widget.onSelectionChanged!(List.unmodifiable(_selectedCourses));
   }
 
-  Widget _mapNode(String id, {bool panorama = false}) {
+  Widget _mapNode(String id) {
     final badge = _badge(id);
     final focus = id == _focus;
     final related = _focusBefore.contains(id) || _focusAfter.contains(id);
@@ -706,9 +641,9 @@ class _CampusTreeState extends State<CampusTree> {
             borderRadius: BorderRadius.circular(14),
             onTap: () => _select(id),
             child: ConstrainedBox(
-              constraints: BoxConstraints(
+              constraints: const BoxConstraints(
                 minWidth: 112,
-                minHeight: panorama ? 82 : 58,
+                minHeight: 58,
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
@@ -755,58 +690,6 @@ class _CampusTreeState extends State<CampusTree> {
 
 const _mist = Color(0xffe4edf4);
 const _focusInk = Color(0xff6e6142);
-
-class _PanoramaLinksPainter extends CustomPainter {
-  const _PanoramaLinksPainter({
-    required this.positions,
-    required this.rules,
-    required this.focus,
-  });
-
-  final Map<String, Rect> positions;
-  final Map<String, CampusRule> rules;
-  final String focus;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    for (final target in positions.entries) {
-      final rule = rules[target.key];
-      if (rule == null) continue;
-      final links = <(String, bool)>[
-        for (final id in rule.before.expand((group) => group)) (id, false),
-        for (final id in rule.withCourse.expand((group) => group)) (id, true),
-      ];
-      for (final (sourceId, together) in links) {
-        final source = positions[sourceId];
-        if (source == null) continue;
-        final highlighted = sourceId == focus || target.key == focus;
-        final ink = Paint()
-          ..color = highlighted
-              ? (together ? _lilacInk : seafoam)
-              : _trailInk.withValues(alpha: .58)
-          ..strokeWidth = highlighted ? 2.6 : 1.4
-          ..strokeCap = StrokeCap.round
-          ..style = PaintingStyle.stroke;
-        final from = source.bottomCenter;
-        final to = target.value.topCenter;
-        final middle = (from.dy + to.dy) / 2;
-        canvas.drawPath(
-          Path()
-            ..moveTo(from.dx, from.dy)
-            ..cubicTo(from.dx, middle, to.dx, middle, to.dx, to.dy),
-          ink,
-        );
-        if (highlighted) {
-          canvas.drawCircle(to, 3, Paint()..color = ink.color);
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PanoramaLinksPainter oldDelegate) =>
-      oldDelegate.focus != focus || oldDelegate.positions != positions;
-}
 
 class _MapPaper extends CustomPainter {
   const _MapPaper();
