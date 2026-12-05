@@ -558,8 +558,11 @@ class CampusHome extends StatelessWidget {
                       context, controller.save!.appearance,
                       starting: false);
                   if (appearance != null && context.mounted) {
-                    await controller.dispatch(GameAction.appearance,
+                    final saved = await controller.dispatch(GameAction.appearance,
                         {'appearance': appearance.toJson()});
+                    if (saved && context.mounted && controller.save?.campus != null) {
+                      onPlay(null);
+                    }
                   }
                 },
           icon: CampusPortrait(size: 38, appearance: save.appearance),

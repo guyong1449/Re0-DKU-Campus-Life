@@ -42,6 +42,34 @@ void main() {
     }
   });
 
+  test('shared expression numbers resolve to each look’s closest frame', () {
+    const expressions = {
+      1: CampusExpression.neutral,
+      2: CampusExpression.smile,
+      3: CampusExpression.happyLaugh,
+      4: CampusExpression.tired,
+      5: CampusExpression.sad,
+      6: CampusExpression.angry,
+      7: CampusExpression.surprised,
+    };
+    expect(CampusPortraitMood.fromNumber(0), isNull);
+    expect(CampusPortraitMood.fromNumber(8), isNull);
+    for (final entry in expressions.entries) {
+      final mood = CampusPortraitMood.fromNumber(entry.key)!;
+      expect(CampusPortraitMood.fromExpression(entry.value), mood);
+      for (final look in CampusPortraitLook.values) {
+        expect(look.frameFor(entry.value), look.frameForMood(mood));
+        final asset = look.assetForMood(mood);
+        expect(File(asset).existsSync(), isTrue, reason: asset);
+      }
+    }
+    const surprise = CampusPortraitMood.surprised;
+    expect(
+        CampusPortraitLook.f04.frameForMood(surprise), CampusPortraitFrame.b);
+    expect(CampusPortraitLook.m07Black.frameForMood(surprise),
+        CampusPortraitFrame.d);
+  });
+
   test(
       'signed changes pick distinct reactions and keep critical fatigue visible',
       () {
@@ -68,7 +96,7 @@ void main() {
   });
 
   testWidgets(
-      'numeric wardrobe preview leaves the saved face and outfit intact',
+      'a chosen character smiles before saving without changing the resting face',
       (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 640);
@@ -102,19 +130,23 @@ void main() {
     ));
     await tester.tap(find.text('Open wardrobe'));
     await tester.pumpAndSettle();
-    Finder previewFrame(String frame) => find.descendant(
-        of: find.byKey(const ValueKey('wardrobe-preview')),
-        matching: find.byKey(ValueKey('wata-face:m07White:$frame')));
-    expect(previewFrame('h'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('wardrobe-reaction')));
+    await tester.tap(find.byKey(const ValueKey('wardrobe-look:m03')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Coursework −6').last);
-    await tester.pumpAndSettle();
-    expect(previewFrame('e'), findsOneWidget);
     await tester.tap(find.text('Save my look'));
+    await tester.pump();
+    expect(saved, isNull);
+    final greeting = find.descendant(
+      of: find.byKey(const ValueKey('wardrobe-greeting')),
+      matching: find.byKey(const ValueKey('wata-face:m03:b')),
+    );
+    expect(
+      (tester.widget<Image>(greeting).image as AssetImage).assetName,
+      'assets/ui/wataokiba/m03-b.png',
+    );
+    await tester.pump(const Duration(milliseconds: 520));
     await tester.pumpAndSettle();
-    expect(saved!.portraitLook, CampusPortraitLook.m07White);
-    expect(saved!.portraitFrame, CampusPortraitFrame.h);
+    expect(saved!.portraitLook, CampusPortraitLook.m03);
+    expect(saved!.portraitFrame, CampusPortraitFrame.a);
     expect(saved!.hair, CampusHair.waves);
     expect(saved!.outerwear, CampusOuterwear.denim);
     expect(saved!.restingFace, CampusExpression.smile);

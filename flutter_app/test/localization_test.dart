@@ -1234,29 +1234,25 @@ void main() {
     }
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Expressions (8)'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('wardrobe-frame:a')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('wardrobe-frame:g')));
-    await tester.pumpAndSettle();
     expect(tester.getSize(find.byKey(const ValueKey('wardrobe-page'))),
         const Size(360, 640));
-    final preview = find.descendant(
-      of: find.byKey(const ValueKey('wardrobe-preview')),
-      matching: find.byKey(const ValueKey('wata-face:f03:g')),
-    );
-    expect((tester.widget<Image>(preview).image as AssetImage).assetName,
-        'assets/ui/wataokiba/f03-g.png');
+    await tester.tap(find.byKey(const ValueKey('wardrobe-look:f04')));
+    await tester.pumpAndSettle();
     expect(started, isEmpty);
-    await tester.ensureVisible(find.text('Start campus life'));
     await tester.tap(find.text('Start campus life'));
+    await tester.pump();
+    expect(started, isEmpty);
+    expect(find.descendant(
+        of: find.byKey(const ValueKey('wardrobe-greeting')),
+        matching: find.byKey(const ValueKey('wata-face:f04:f'))), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 520));
     await tester.pumpAndSettle();
     expect(started.single!.goal, 'open');
     expect(started.single!.studentName, '林小满');
     expect(started.single!.gender,'woman');
     expect(started.single!.pronouns,'they');
-    expect(started.single!.appearance.portraitLook, CampusPortraitLook.f03);
-    expect(started.single!.appearance.portraitFrame, CampusPortraitFrame.g);
+    expect(started.single!.appearance.portraitLook, CampusPortraitLook.f04);
+    expect(started.single!.appearance.portraitFrame, CampusPortraitFrame.a);
     expect(tester.takeException(), isNull);
   });
 }

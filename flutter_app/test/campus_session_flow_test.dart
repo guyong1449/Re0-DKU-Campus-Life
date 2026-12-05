@@ -287,21 +287,25 @@ void main() {
 
     await tap(tester, outfit);
     expect(wardrobe, findsOneWidget);
-    final blond = find.byKey(const ValueKey('wardrobe-character-blond'));
-    await tap(tester, blond);
+    final hoodie = find.byKey(const ValueKey('wardrobe-look:m03'));
+    await tap(tester, hoodie);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(controller.save!.appearance.toJson(),
         const CampusAppearance().toJson());
     await tap(tester, outfit);
-    await tap(tester, blond);
+    await tap(tester, hoodie);
     await tap(tester, find.text('保存造型'));
+    await tester.pump(const Duration(milliseconds: 520));
+    await tester.pumpAndSettle();
     controller.save = GameSave.fromJson(controller.save!.toJson());
     await tester.pumpWidget(app('zh', home(controller)));
-    expect(controller.save!.appearance.character, CampusCharacter.blond);
+    expect(controller.save!.appearance.portraitLook, CampusPortraitLook.m03);
     expect(find.text('林小满'), findsOneWidget);
     await tap(tester, outfit);
-    expect(tester.widget<ChoiceChip>(blond).selected, isTrue);
+    expect(find.descendant(
+        of: hoodie,
+        matching: find.byKey(const ValueKey('wata-face:m03:a'))), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

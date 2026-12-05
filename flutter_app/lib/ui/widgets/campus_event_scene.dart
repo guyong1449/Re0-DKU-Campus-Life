@@ -3,9 +3,7 @@ import 'campus_item_icon.dart';
 import '../../domain/models/campus_run.dart';
 import '../../domain/engine/campus_expression.dart';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../domain/engine/campus_catalog.dart';
 import '../../domain/models/campus_appearance.dart';
@@ -509,69 +507,28 @@ class _SceneDrawing extends StatefulWidget {
 
 class _SceneDrawingState extends State<_SceneDrawing> {
   late final entrance = widget.motion ?? _nextCampusEntrance();
-  Future<List<ui.Image>>? _images;
-  (String, String, String, String)? _paths;
-
-  Future<List<ui.Image>> get images {
-    final appearance = widget.appearance;
-    final look = appearance.look;
-    final npc = widget.npc.portrait;
-    final paths = (
-      look.asset(appearance.frameFor()),
-      look.asset(look.frameFor(CampusExpression.happyLaugh)),
-      npc.asset(npc.frameFor(CampusExpression.neutral)),
-      npc.asset(npc.frameFor(CampusExpression.happyLaugh)),
-    );
-    if (_paths != paths) {
-      _paths = paths;
-      _images = Future.wait([
-        _loadScenePortrait(paths.$1),
-        _loadScenePortrait(paths.$2),
-        _loadScenePortrait(paths.$3),
-        _loadScenePortrait(paths.$4),
-      ]);
-    }
-    return _images!;
-  }
-
   @override
   Widget build(BuildContext context) {
     final bond = widget.task.id == 'contact'
         ? CampusBond.mentor
         : widget.task.contactBond;
-    return FutureBuilder<List<ui.Image>>(
-      future: images,
-      builder: (context, snapshot) => CustomPaint(
-          painter: _EventPainter(
-              eventAct(widget.task),
-              eventSetting(widget.task),
-              widget.task.id,
-              widget.task.sceneSource,
-              widget.motion ?? entrance,
-              widget.appearance.character,
-              widget.companion,
-              widget.progress,
-              widget.npc,
-              bond,
-              snapshot.connectionState == ConnectionState.done ? snapshot.data : null)),
+    return CustomPaint(
+      painter: _EventPainter(
+        eventAct(widget.task),
+        eventSetting(widget.task),
+        widget.task.id,
+        widget.task.sceneSource,
+        widget.motion ?? entrance,
+        widget.appearance.character,
+        widget.companion,
+        widget.progress,
+        widget.npc,
+        bond,
+        widget.appearance.look,
+      ),
     );
   }
 }
-
-final _scenePortraitCache = <String, Future<ui.Image>>{};
-
-Future<ui.Image> _loadScenePortrait(String path) =>
-    _scenePortraitCache.putIfAbsent(path, () async {
-      final bytes = await rootBundle.load(path);
-      final codec = await ui.instantiateImageCodec(
-          bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
-          targetWidth: 112);
-      try {
-        return (await codec.getNextFrame()).image;
-      } finally {
-        codec.dispose();
-      }
-    });
 
 class CampusContactAvatar extends StatelessWidget {
   const CampusContactAvatar(this.bond,
@@ -590,7 +547,7 @@ class CampusContactAvatar extends StatelessWidget {
 
 mixin _CampusBrushes {
   CampusNpcStyle? get npcStyle => null;
-  ui.Image? scenePortrait({required bool friend, required bool joyful}) => null;
+  CampusPortraitLook? get playerLook => null;
   final _ink = const Color(0xff354840);
   final _paint = Paint()..isAntiAlias = true;
   void fill(Canvas c, Path path, Color color) => c.drawPath(
@@ -641,11 +598,9 @@ mixin _CampusBrushes {
 class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSprite {
   _EventPainter(this.act, this.setting, this.id, this.source, this.entrance,
       this.character, this.companion, this.progress, this.npcStyle, this.bond,
-      this.portraits);
-  final List<ui.Image>? portraits;
+      this.playerLook);
   @override
-  ui.Image? scenePortrait({required bool friend, required bool joyful}) =>
-      portraits?[(friend ? 2 : 0) + (joyful ? 1 : 0)];
+  final CampusPortraitLook playerLook;
   @override
   final CampusNpcStyle npcStyle;
   final CampusBond? bond;
@@ -897,6 +852,6 @@ class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSpri
       bond != old.bond ||
       character != old.character ||
       companion != old.companion ||
-      portraits != old.portraits ||
+      playerLook != old.playerLook ||
       id != old.id;
 }
