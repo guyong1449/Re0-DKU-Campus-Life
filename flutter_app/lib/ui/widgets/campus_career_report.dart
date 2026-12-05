@@ -2973,7 +2973,7 @@ class CampusEndingGallery extends StatelessWidget {
       color: _inkSurface,
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (run.totalWeekPlayed >= 24) ...[
+        if (run.totalWeekPlayed >= run.campaignWeeks) ...[
           Text(context.choose(current.titleEn, current.titleZh),
               style: _titleStyle.copyWith(color: _gold, fontSize: 24)),
           const SizedBox(height: 7),

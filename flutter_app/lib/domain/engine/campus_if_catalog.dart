@@ -256,9 +256,9 @@ class CampusIfRoute {
             labelZh: '深吸一口气，先回正常校园',
             labelEn: 'Take a breath and return to ordinary campus',
             advanceIfRouteId: id,
-            resultTextZh: '异样退到身后，你仍可以走完正常的第 24 周。',
+            resultTextZh: '异样退到身后，你仍可以走完正常的校园主线。',
             resultTextEn:
-                'The anomaly recedes, and you can still finish week 24.',
+                'The anomaly recedes, and you can still finish the campus run.',
           ),
         ],
       );

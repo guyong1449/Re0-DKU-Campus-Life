@@ -904,7 +904,7 @@ RoguelikeEnding evaluateRoguelikeEnding(CampusRun run) {
   final strugglingAcademic = run.academic >= 40 && run.academic <= 58;
   final survivedEmergencies =
       (run.roguelikeCounters['emergencyRecoveryCount'] ?? 0) >= 3 &&
-          run.totalWeekPlayed >= 24;
+          run.totalWeekPlayed >= run.campaignWeeks;
   if (strugglingAcademic || survivedEmergencies) {
     return _endingFromCatalog('unresolvable');
   }

@@ -133,9 +133,12 @@ class CampusNetworkNode {
 }
 
 class CampusRun {
-  CampusRun(this.seed, {this.demo = false});
+  CampusRun(this.seed, {this.demo = false, int campaignWeeks = 24})
+      : campaignWeeks = campaignWeeks == 7 ? 7 : 24;
 
-  CampusRun.fresh(this.seed) : demo = false {
+  CampusRun.fresh(this.seed, {int campaignWeeks = 24})
+      : demo = false,
+        campaignWeeks = campaignWeeks == 7 ? 7 : 24 {
     goal = 'open';
     study = 60;
     dailyLife = 60;
@@ -169,6 +172,7 @@ class CampusRun {
   static const maxEquippedItems = 3;
   final int seed;
   final bool demo;
+  final int campaignWeeks;
   String _majorId = 'amcs';
   String get majorId => _majorId;
   set majorId(String value) {
@@ -183,11 +187,13 @@ class CampusRun {
 
   int _weekInSession = 1;
   int get weekInSession => _weekInSession;
-  set weekInSession(int value) => _weekInSession = value.clamp(1, 24);
+  set weekInSession(int value) =>
+      _weekInSession = value.clamp(1, campaignWeeks);
 
   int _totalWeekPlayed = 1;
   int get totalWeekPlayed => _totalWeekPlayed;
-  set totalWeekPlayed(int value) => _totalWeekPlayed = value.clamp(1, 24);
+  set totalWeekPlayed(int value) =>
+      _totalWeekPlayed = value.clamp(1, campaignWeeks);
 
   int _academic = 60;
   int get academic => _academic;
@@ -597,14 +603,15 @@ class CampusRun {
 
   factory CampusRun.fromJson(Map<String, dynamic> json) => CampusRun(
       json['seed'] as int,
-      demo: json['demo'] == true)
+      demo: json['demo'] == true,
+      campaignWeeks: json['campaignWeeks'] as int? ?? 24)
     ..majorId = _restoredMajorId(json['majorId'])
     ..enrolledCourseIds = _restoredStringList(json['enrolledCourseIds'])
     ..completedCourseIds =
         _restoredStringList(json['completedCourseIds']).toSet()
     ..sessionIndex = (json['sessionIndex'] as int? ?? 1).clamp(1, 10)
-    ..weekInSession = (json['weekInSession'] as int? ?? 1).clamp(1, 24)
-    ..totalWeekPlayed = (json['totalWeekPlayed'] as int? ?? 1).clamp(1, 24)
+    ..weekInSession = json['weekInSession'] as int? ?? 1
+    ..totalWeekPlayed = json['totalWeekPlayed'] as int? ?? 1
     ..academic = (json['academic'] as int? ?? 60).clamp(0, 100)
     ..tech = (json['tech'] as int? ?? 20).clamp(0, 100)
     ..social = (json['social'] as int? ?? 30).clamp(0, 100)
@@ -812,6 +819,7 @@ class CampusRun {
   Map<String, dynamic> toJson({bool includeCheckpoint = true}) => {
         'seed': seed,
         'demo': demo,
+        'campaignWeeks': campaignWeeks,
         'majorId': majorId,
         'enrolledCourseIds': enrolledCourseIds,
         'completedCourseIds': completedCourseIds.toList(),

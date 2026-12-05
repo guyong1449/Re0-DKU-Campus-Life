@@ -491,8 +491,13 @@ class CampusEngine {
     final action = args['action'];
     if (action == 'start') {
       final seed = args['seed'] as int? ?? now;
-      final created =
-          demo ? CampusRun(seed, demo: true) : CampusRun.fresh(seed);
+      final campaignWeeks = args['campaignWeeks'] as int? ?? 24;
+      if (!demo && campaignWeeks != 7 && campaignWeeks != 24) {
+        throw const FormatException('请选择有效的游戏周数');
+      }
+      final created = demo
+          ? CampusRun(seed, demo: true)
+          : CampusRun.fresh(seed, campaignWeeks: campaignWeeks);
       if (demo) {
         save.campusDemo = created
           ..phase = CampusPhase.plan
@@ -1384,6 +1389,7 @@ class CampusRoguelikeEngine {
   static const actionSlotsPerWeek = 6;
   static const curatedCardsPerWeek = 6;
   static const sessionAllowance = 300;
+  static const sprintCampaignWeeks = 7;
   static const lowEnergyHookRouteIds = {
     'lazy',
     'galaxy_railway',
@@ -1418,7 +1424,24 @@ class CampusRoguelikeEngine {
     required int weekInSession,
     required int totalWeekPlayed,
     required int actionSlot,
+    int campaignWeeks = 24,
   }) {
+    if (campaignWeeks != sprintCampaignWeeks &&
+        campaignWeeks != totalCampaignWeeks) {
+      throw ArgumentError.value(
+        campaignWeeks,
+        'campaignWeeks',
+        '仅支持 7 周快局或 24 周主线',
+      );
+    }
+    if (campaignWeeks == sprintCampaignWeeks) {
+      return _advanceSprintAfterAction(
+        sessionIndex: sessionIndex,
+        weekInSession: weekInSession,
+        totalWeekPlayed: totalWeekPlayed,
+        actionSlot: actionSlot,
+      );
+    }
     _validateSession(sessionIndex);
     final maxWeeks = maxWeeksInSession(sessionIndex);
     if (weekInSession < 1 || weekInSession > maxWeeks) {
@@ -1471,6 +1494,73 @@ class CampusRoguelikeEngine {
       requiresCourseSelection: sessionEnded && !campaignComplete,
       allowanceGranted:
           sessionEnded && !campaignComplete ? sessionAllowance : 0,
+      campaignComplete: campaignComplete,
+    );
+  }
+
+  static RoguelikeAdvanceResult _advanceSprintAfterAction({
+    required int sessionIndex,
+    required int weekInSession,
+    required int totalWeekPlayed,
+    required int actionSlot,
+  }) {
+    if (sessionIndex != 1) {
+      throw RangeError.range(sessionIndex, 1, 1, 'sessionIndex');
+    }
+    if (weekInSession < 1 || weekInSession > sprintCampaignWeeks) {
+      throw RangeError.range(
+        weekInSession,
+        1,
+        sprintCampaignWeeks,
+        'weekInSession',
+      );
+    }
+    if (totalWeekPlayed < 1 || totalWeekPlayed > sprintCampaignWeeks) {
+      throw RangeError.range(
+        totalWeekPlayed,
+        1,
+        sprintCampaignWeeks,
+        'totalWeekPlayed',
+      );
+    }
+    if (actionSlot < 1 || actionSlot > actionSlotsPerWeek) {
+      throw RangeError.range(
+        actionSlot,
+        1,
+        actionSlotsPerWeek,
+        'actionSlot',
+      );
+    }
+    if (actionSlot < actionSlotsPerWeek) {
+      return RoguelikeAdvanceResult(
+        sessionIndex: 1,
+        weekInSession: weekInSession,
+        totalWeekPlayed: totalWeekPlayed,
+        nextActionSlot: actionSlot + 1,
+        weekSettled: false,
+        refreshShop: false,
+        checkAchievements: false,
+        requiresSeasonPlan: false,
+        requiresCourseSelection: false,
+        allowanceGranted: 0,
+        campaignComplete: false,
+      );
+    }
+
+    final campaignComplete = totalWeekPlayed == sprintCampaignWeeks;
+    final midpoint = totalWeekPlayed == 4;
+    return RoguelikeAdvanceResult(
+      sessionIndex: 1,
+      weekInSession: campaignComplete ? sprintCampaignWeeks : weekInSession + 1,
+      totalWeekPlayed:
+          campaignComplete ? sprintCampaignWeeks : totalWeekPlayed + 1,
+      nextActionSlot: campaignComplete ? actionSlotsPerWeek : 1,
+      weekSettled: true,
+      refreshShop: true,
+      checkAchievements: true,
+      requiresSeasonPlan: midpoint,
+      requiresCourseSelection: false,
+      allowanceGranted: midpoint ? sessionAllowance : 0,
       campaignComplete: campaignComplete,
     );
   }
@@ -1537,12 +1627,13 @@ class CampusRoguelikeEngine {
     );
 
     var actionGain = 0;
+    final sprintGain = run.campaignWeeks == sprintCampaignWeeks ? 2 : 1;
     CampusShopEngine.lockLoadoutForWeeklyActions(run);
     switch (actionId) {
       case 'class':
         actionGain = pipeline.positiveStatGain(
           stat: 'academic',
-          baseGain: 2,
+          baseGain: 2 * sprintGain,
           currentValue: run.academic,
           energyBeforeAction: run.energy,
           traitId: run.traitId,
@@ -1555,7 +1646,7 @@ class CampusRoguelikeEngine {
       case 'research':
         actionGain = pipeline.positiveStatGain(
           stat: 'tech',
-          baseGain: 2,
+          baseGain: 2 * sprintGain,
           currentValue: run.tech,
           energyBeforeAction: run.energy,
           traitId: run.traitId,
@@ -1573,7 +1664,7 @@ class CampusRoguelikeEngine {
       case 'club' || 'meal':
         actionGain = pipeline.positiveStatGain(
           stat: 'social',
-          baseGain: 2,
+          baseGain: 2 * sprintGain,
           currentValue: run.social,
           energyBeforeAction: run.energy,
           traitId: run.traitId,
@@ -1590,7 +1681,7 @@ class CampusRoguelikeEngine {
         break;
       case 'work':
         actionGain = (pipeline.moneyGain(
-                  baseGain: 25,
+                  baseGain: 25 * sprintGain,
                   traitId: run.traitId,
                   currentSeasonPlan: run.currentSeasonPlan,
                 ) *
@@ -1635,6 +1726,7 @@ class CampusRoguelikeEngine {
       weekInSession: run.weekInSession,
       totalWeekPlayed: run.totalWeekPlayed,
       actionSlot: slot,
+      campaignWeeks: run.campaignWeeks,
     );
     run
       ..sessionIndex = pacing.sessionIndex
@@ -1652,7 +1744,9 @@ class CampusRoguelikeEngine {
     }
     if (pacing.campaignComplete) {
       run.completedCourseIds.addAll(run.enrolledCourseIds);
-      run.roguelikeCounters['campaignComplete'] = 1;
+      run
+        ..phase = CampusPhase.finale
+        ..roguelikeCounters['campaignComplete'] = 1;
     }
     return pacing;
   }

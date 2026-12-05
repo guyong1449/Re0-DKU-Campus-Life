@@ -315,7 +315,7 @@ int _stableChoiceSeed(CampusRun run, String choiceId) {
 }
 
 CampusIfRoute? _eligibleStage3Route(CampusRun run, String actionId) {
-  if (run.totalWeekPlayed < 18) return null;
+  if (run.totalWeekPlayed < _campaignWeek(run, 18)) return null;
   final lockedId = run.lockedIfRouteId;
   for (final route in campusIfRoutes) {
     final progress = run.ifProgress[route.id];
@@ -327,7 +327,10 @@ CampusIfRoute? _eligibleStage3Route(CampusRun run, String actionId) {
 }
 
 CampusIfRoute? _eligibleStage2Route(CampusRun run, String actionId) {
-  if (run.totalWeekPlayed < 10 || run.totalWeekPlayed > 20) return null;
+  if (run.totalWeekPlayed < _campaignWeek(run, 10) ||
+      run.totalWeekPlayed > _campaignWeek(run, 20)) {
+    return null;
+  }
   for (final route in campusIfRoutes) {
     final progress = run.ifProgress[route.id];
     if (progress?.stage != 1 || !route.taskIds.contains(actionId)) continue;
@@ -340,7 +343,10 @@ CampusIfRoute? _eligibleStage2Route(CampusRun run, String actionId) {
 }
 
 CampusIfRoute? _eligibleStage1Route(CampusRun run, String actionId) {
-  if (run.totalWeekPlayed < 3 || run.totalWeekPlayed > 12) return null;
+  if (run.totalWeekPlayed < _campaignWeek(run, 3) ||
+      run.totalWeekPlayed > _campaignWeek(run, 12)) {
+    return null;
+  }
   if (_activeStage1Count(run) >= 2) return null;
   for (final route in campusIfRoutes) {
     final progress = run.ifProgress[route.id];
@@ -351,6 +357,10 @@ CampusIfRoute? _eligibleStage1Route(CampusRun run, String actionId) {
   }
   return null;
 }
+
+int _campaignWeek(CampusRun run, int standardWeek) => run.campaignWeeks == 7
+    ? max(1, (standardWeek * 7 / 24).ceil())
+    : standardWeek;
 
 int _activeStage1Count(CampusRun run) =>
     run.ifProgress.values.where((progress) => progress.stage >= 1).length;

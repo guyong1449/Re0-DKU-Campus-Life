@@ -121,7 +121,7 @@ void main() {
   });
 
   for (final locale in const [Locale('zh'), Locale('en')]) {
-    testWidgets('home shows the exact AI notice in ${locale.languageCode}',
+    testWidgets('home omits defensive AI disclaimer in ${locale.languageCode}',
         (tester) async {
       final controller = GameController()
         ..catalog = GameCatalog(
@@ -134,7 +134,6 @@ void main() {
         CampusHome(
           controller: controller,
           onPlay: (_) {},
-          onSession: () {},
         ),
         locale: locale,
       ));
@@ -144,10 +143,10 @@ void main() {
         find.text(locale.languageCode == 'zh'
             ? '本作完全由AI协作制作，内含大量AI素材，请勿抱有过高期待。'
             : 'Built entirely in collaboration with AI and filled with AI-generated assets—please keep your expectations low.'),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.byKey(const ValueKey('campus-ai-collaboration-notice')),
-          findsOneWidget);
+          findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

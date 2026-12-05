@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/major_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
@@ -206,6 +208,63 @@ void main() {
       expect(run.sessionIndex, 2);
       expect(run.roguelikeCounters['courseSelectionRequired'], 1);
       expect(campusRoguelikeCreditLimit(run.sessionIndex), 10);
+    });
+
+    test('seven-week sprint covers exactly 42 slots without course selection',
+        () {
+      var week = 1;
+      var totalWeek = 1;
+      var actionSlot = 1;
+      var actionCount = 0;
+      var seasonTransitions = 0;
+      var allowance = 0;
+      while (true) {
+        actionCount++;
+        final result = CampusRoguelikeEngine.advanceAfterAction(
+          sessionIndex: 1,
+          weekInSession: week,
+          totalWeekPlayed: totalWeek,
+          actionSlot: actionSlot,
+          campaignWeeks: 7,
+        );
+        expect(result.requiresCourseSelection, isFalse);
+        if (result.requiresSeasonPlan) seasonTransitions++;
+        allowance += result.allowanceGranted;
+        week = result.weekInSession;
+        totalWeek = result.totalWeekPlayed;
+        actionSlot = result.nextActionSlot;
+        if (result.campaignComplete) break;
+      }
+
+      expect(actionCount, 7 * 6);
+      expect(week, 7);
+      expect(totalWeek, 7);
+      expect(actionSlot, 6);
+      expect(seasonTransitions, 1);
+      expect(allowance, CampusRoguelikeEngine.sessionAllowance);
+    });
+
+    test('seven-week work rewards are accelerated', () {
+      final standard = CampusRun.fresh(81);
+      final sprint = CampusRun.fresh(81, campaignWeeks: 7);
+      CampusRoguelikeEngine.initializeNewRun(standard);
+      CampusRoguelikeEngine.initializeNewRun(sprint);
+
+      CampusRoguelikeEngine.performAction(
+        standard,
+        'work',
+        rng: Random(19),
+      );
+      CampusRoguelikeEngine.performAction(
+        sprint,
+        'work',
+        rng: Random(19),
+      );
+
+      expect(
+        sprint.roguelikeCounters['lastActionGain'],
+        2 * standard.roguelikeCounters['lastActionGain']!,
+      );
     });
   });
 

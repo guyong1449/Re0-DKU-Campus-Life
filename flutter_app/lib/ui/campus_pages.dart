@@ -405,10 +405,9 @@ class CampusHome extends StatefulWidget {
       {super.key,
       required this.controller,
       required this.onPlay,
-      required this.onSession});
+      VoidCallback? onSession});
   final GameController controller;
   final ValueChanged<CampusStart?> onPlay;
-  final VoidCallback onSession;
 
   @override
   State<CampusHome> createState() => _CampusHomeState();
@@ -426,18 +425,10 @@ class _CampusHomeState extends State<CampusHome> {
         studentName: controller.save!.studentName,
       );
 
-  Future<void> _startSession(BuildContext context) async {
-    final setup = await _profile(context);
-    if (setup == null || !context.mounted) return;
-    final named = await controller
-        .dispatch(GameAction.studentName, {'studentName': setup.studentName});
-    if (!named || !context.mounted) return;
-    final styled = await controller.dispatch(
-        GameAction.appearance, {'appearance': setup.appearance.toJson()});
-    if (styled && context.mounted) widget.onSession();
-  }
-
-  Future<void> _startRoguelike(BuildContext context) async {
+  Future<void> _startRoguelike(
+    BuildContext context, {
+    required int campaignWeeks,
+  }) async {
     final setup = await _profile(context);
     if (setup == null || !context.mounted) return;
     final selection = await Navigator.of(context)
@@ -450,6 +441,7 @@ class _CampusHomeState extends State<CampusHome> {
     final saved = await controller.dispatch(GameAction.campus, {
       'action': 'start',
       'goal': 'open',
+      'campaignWeeks': campaignWeeks,
       'majorId': selection.majorId,
       'traitId': selection.traitId,
       'courseIds': selection.courseIds,
@@ -465,29 +457,19 @@ class _CampusHomeState extends State<CampusHome> {
   Widget build(BuildContext context) {
     final save = controller.save!;
     final run = save.campus;
-    final continuing =
-        _mode == _CampusMode.quick ? save.campusSession != null : run != null;
+    final selectedCampaignWeeks = _mode == _CampusMode.quick ? 7 : 24;
+    final continuing = run?.campaignWeeks == selectedCampaignWeeks;
     return ListView(padding: semesterPadding, children: [
       const _Paper(
           padding: EdgeInsets.fromLTRB(16, 20, 16, 18),
           child: CampusTitleMark()),
-      const SizedBox(height: 10),
-      Text(
-        context.choose(
-          'Built entirely in collaboration with AI and filled with AI-generated assets—please keep your expectations low.',
-          '本作完全由AI协作制作，内含大量AI素材，请勿抱有过高期待。',
-        ),
-        key: const ValueKey('campus-ai-collaboration-notice'),
-        textAlign: TextAlign.center,
-        style: const TextStyle(color: softInk, fontSize: 12, height: 1.35),
-      ),
       const SizedBox(height: 16),
       SegmentedButton<_CampusMode>(
         key: const ValueKey('campus-mode-selector'),
         segments: [
           ButtonSegment(
             value: _CampusMode.quick,
-            label: Text(context.choose('7 weeks', '7 周模式')),
+            label: Text(context.choose('7-Week Sprint', '7 周快局')),
           ),
           ButtonSegment(
             value: _CampusMode.career,
@@ -504,13 +486,12 @@ class _CampusHomeState extends State<CampusHome> {
           key: const ValueKey('campus-home-primary'),
           onPressed: controller.busy
               ? null
-              : _mode == _CampusMode.quick
-                  ? continuing
-                      ? widget.onSession
-                      : () => _startSession(context)
-                  : continuing
-                      ? () => widget.onPlay(null)
-                      : () => _startRoguelike(context),
+              : continuing
+                  ? () => widget.onPlay(null)
+                  : () => _startRoguelike(
+                        context,
+                        campaignWeeks: selectedCampaignWeeks,
+                      ),
           icon: Icon(continuing
               ? Icons.play_arrow_rounded
               : Icons.arrow_forward_rounded),
@@ -737,7 +718,8 @@ class _CampusPageState extends State<CampusPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (run.enrolledCourseIds.isNotEmpty) {
+    if (run.enrolledCourseIds.isNotEmpty &&
+        run.phase != CampusPhase.finale) {
       return CampusRoguelikeDashboard(
         run: run,
         appearance: appearance,
@@ -2816,7 +2798,12 @@ class _RoguelikeHud extends StatelessWidget {
             Expanded(
               child: Text(
                 '${context.choose('Year 1', '大一')} S${run.sessionIndex} · '
-                'W${run.weekInSession}/7 (${run.totalWeekPlayed}/24)',
+                '${context.choose(
+                  'W${run.weekInSession}/${run.campaignWeeks} '
+                      '(${run.totalWeekPlayed}/${run.campaignWeeks})',
+                  'W${run.weekInSession}/${run.campaignWeeks}'
+                      '（${run.totalWeekPlayed}/${run.campaignWeeks}）',
+                )}',
                 style: campusHeading.copyWith(fontSize: 14),
                 overflow: TextOverflow.ellipsis,
               ),
