@@ -51,6 +51,88 @@ class IfRouteProgress {
       };
 }
 
+class CampusNetworkNode {
+  CampusNetworkNode({
+    int level = 0,
+    int familiarityPoints = 0,
+    Iterable<String> recentInteractions = const [],
+    Iterable<int> pendingMilestoneLevels = const [],
+  })  : _level = level.clamp(0, 6),
+        _familiarityPoints = familiarityPoints < 0 ? 0 : familiarityPoints,
+        recentInteractions = List.of(recentInteractions.take(6)),
+        pendingMilestoneLevels = {
+          for (final value in pendingMilestoneLevels)
+            if (const {2, 4, 6}.contains(value)) value,
+        }.toList() {
+    _level = _levelForPoints(_familiarityPoints).clamp(_level, 6);
+  }
+
+  factory CampusNetworkNode.fromJson(Object? value) {
+    final json = value is Map ? value : const <String, dynamic>{};
+    return CampusNetworkNode(
+      level: json['level'] as int? ?? 0,
+      familiarityPoints: json['familiarityPoints'] as int? ?? 0,
+      recentInteractions: CampusRun._restoredStringList(
+        json['recentInteractions'],
+      ),
+      pendingMilestoneLevels: [
+        if (json['pendingMilestoneLevels'] is List)
+          for (final item in json['pendingMilestoneLevels'] as List)
+            if (item is int) item,
+      ],
+    );
+  }
+
+  static const _thresholds = <int>[0, 10, 25, 45, 70, 100, 140];
+
+  int _level;
+  int _familiarityPoints;
+  final List<String> recentInteractions;
+  final List<int> pendingMilestoneLevels;
+
+  int get level => _level;
+  int get familiarityPoints => _familiarityPoints;
+
+  void addInteraction(String actionId, {int points = 10}) {
+    if (points <= 0) return;
+    final previousLevel = _level;
+    _familiarityPoints += points;
+    _level = _levelForPoints(_familiarityPoints);
+    for (final milestone in const [2, 4, 6]) {
+      if (previousLevel < milestone &&
+          _level >= milestone &&
+          !pendingMilestoneLevels.contains(milestone)) {
+        pendingMilestoneLevels.add(milestone);
+      }
+    }
+    recentInteractions
+      ..add(actionId)
+      ..removeRange(0, recentInteractions.length > 6
+          ? recentInteractions.length - 6
+          : 0);
+  }
+
+  int? consumePendingMilestone() {
+    if (pendingMilestoneLevels.isEmpty) return null;
+    return pendingMilestoneLevels.removeAt(0);
+  }
+
+  Map<String, dynamic> toJson() => {
+        'level': level,
+        'familiarityPoints': familiarityPoints,
+        'recentInteractions': recentInteractions,
+        'pendingMilestoneLevels': pendingMilestoneLevels,
+      };
+
+  static int _levelForPoints(int points) {
+    var result = 0;
+    for (var index = 1; index < _thresholds.length; index++) {
+      if (points >= _thresholds[index]) result = index;
+    }
+    return result;
+  }
+}
+
 class CampusRun {
   CampusRun(this.seed, {this.demo = false});
 
@@ -129,6 +211,11 @@ class CampusRun {
   List<String> weeklyShopOfferIds = [];
   Map<String, IfRouteProgress> ifProgress = {};
   String? lockedIfRouteId;
+  Map<String, CampusNetworkNode> socialNetwork = {};
+  Map<String, CampusNetworkNode> crushTargets = {};
+  Map<String, int> roguelikeCounters = {};
+  Set<String> chosenSeasonPlans = {};
+  String? enteredIfRouteId;
   String studentName = '';
   String gender = 'unspecified';
   String pronouns = 'name';
@@ -518,6 +605,12 @@ class CampusRun {
         ..weeklyShopOfferIds = _restoredStringList(json['weeklyShopOfferIds'])
         ..ifProgress = _restoredIfProgress(json['ifProgress'])
         ..lockedIfRouteId = json['lockedIfRouteId'] as String?
+        ..socialNetwork = _restoredNetworkNodes(json['socialNetwork'])
+        ..crushTargets = _restoredNetworkNodes(json['crushTargets'])
+        ..roguelikeCounters = _restoredStringIntMap(json['roguelikeCounters'])
+        ..chosenSeasonPlans =
+            _restoredStringList(json['chosenSeasonPlans']).toSet()
+        ..enteredIfRouteId = json['enteredIfRouteId'] as String?
         ..studentName = validStudentName(json['studentName']) ?? ''
         ..gender = validGender(json['gender'])
         ..pronouns = validPronouns(json['pronouns'])
@@ -664,6 +757,13 @@ class CampusRun {
               entry.key as String: IfRouteProgress.fromJson(entry.value),
       };
 
+  static Map<String, CampusNetworkNode> _restoredNetworkNodes(Object? value) => {
+        if (value is Map)
+          for (final entry in value.entries)
+            if (entry.key is String)
+              entry.key as String: CampusNetworkNode.fromJson(entry.value),
+      };
+
   static int _restoredStudy(Map<String, dynamic> json) {
     final grades = (json['progress'] as Map).isNotEmpty
         ? json['progress'] as Map
@@ -719,6 +819,15 @@ class CampusRun {
           (key, value) => MapEntry(key, value.toJson()),
         ),
         'lockedIfRouteId': lockedIfRouteId,
+        'socialNetwork': socialNetwork.map(
+          (key, value) => MapEntry(key, value.toJson()),
+        ),
+        'crushTargets': crushTargets.map(
+          (key, value) => MapEntry(key, value.toJson()),
+        ),
+        'roguelikeCounters': roguelikeCounters,
+        'chosenSeasonPlans': chosenSeasonPlans.toList(),
+        'enteredIfRouteId': enteredIfRouteId,
         'studentName': studentName,
         'gender': gender,
         'pronouns': pronouns,

@@ -1,5 +1,67 @@
 part of 'campus_catalog.dart';
 
+const campusNetworkTaskIds = <String, Set<String>>{
+  'roommate': {'dormCoop', 'studyRoomCoop', 'noodlePickup'},
+  'study_partner': {'gcc', 'peer', 'libraryCheckNotes', 'swapNotes'},
+  'crush': {'dateMeet', 'peerMeal', 'peerInvite', 'outing'},
+  'senior': {'majorMixer', 'gradPhoto', 'officeMap'},
+  'rival': {'courseShowcase', 'srsPoster', 'algoRelay'},
+  'mentor_club': {'help', 'officeMap', 'expo', 'fair'},
+};
+
+String? campusNetworkNodeForAction(String actionId) {
+  for (final entry in campusNetworkTaskIds.entries) {
+    if (entry.value.contains(actionId)) return entry.key;
+  }
+  return null;
+}
+
+CampusNetworkNode? recordCampusNetworkInteraction(
+  CampusRun run,
+  String actionId, {
+  String? contactId,
+  int points = 10,
+}) {
+  final nodeId = campusNetworkNodeForAction(actionId);
+  if (nodeId == null) return null;
+  final node = run.socialNetwork.putIfAbsent(
+    nodeId,
+    CampusNetworkNode.new,
+  );
+  node.addInteraction(actionId, points: points);
+  if (nodeId == 'crush') {
+    var targetId = contactId ?? 'crush_1';
+    if (!run.crushTargets.containsKey(targetId) &&
+        run.crushTargets.length >= 3) {
+      targetId = run.crushTargets.keys.first;
+    }
+    run.crushTargets
+        .putIfAbsent(targetId, CampusNetworkNode.new)
+        .addInteraction(actionId, points: points);
+    final activeCrushes = run.crushTargets.values
+        .where((target) => target.familiarityPoints > 0)
+        .length;
+    run.roguelikeCounters['multiCrushFlags'] = activeCrushes;
+  }
+  return node;
+}
+
+({String nodeId, CampusNetworkNode node})? nextCampusNetworkMilestone(
+  CampusRun run,
+) {
+  for (final entry in run.socialNetwork.entries) {
+    if (entry.value.pendingMilestoneLevels.isNotEmpty) {
+      return (nodeId: entry.key, node: entry.value);
+    }
+  }
+  for (final entry in run.crushTargets.entries) {
+    if (entry.value.pendingMilestoneLevels.isNotEmpty) {
+      return (nodeId: entry.key, node: entry.value);
+    }
+  }
+  return null;
+}
+
 typedef CampusPeer = ({
   CampusCopy name,
   CampusCopy interest,
