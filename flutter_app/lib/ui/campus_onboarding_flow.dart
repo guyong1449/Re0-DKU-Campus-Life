@@ -42,6 +42,24 @@ String _courseFilterLabel(BuildContext context, String filterId) =>
       _ => context.choose('All', '全部'),
     };
 
+List<String> _courseMapIds(String majorId) {
+  if (majorId == 'undecided') {
+    return {
+      for (final pack in majorPacks.values)
+        if (pack.id != 'undecided') ...pack.coreCourseIds,
+      for (final pack in majorPacks.values)
+        if (pack.id != 'undecided') ...pack.electiveCourseIds,
+      ...sharedGeneralCourseIds,
+    }.toList();
+  }
+  final pack = majorPack(majorId);
+  return {
+    ...pack.coreCourseIds,
+    ...pack.electiveCourseIds,
+    ...sharedGeneralCourseIds,
+  }.toList();
+}
+
 String _courseGateSummary(BuildContext context, List<CourseGate> gates) =>
     gates.map((gate) {
       final courses =
@@ -160,17 +178,17 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
       });
 
   void _openCourseTree() {
-    final courses = _majorId == 'undecided'
-        ? majorPacks.values
-            .where((pack) => pack.id != 'undecided')
-            .expand((pack) => pack.coreCourseIds)
-            .toSet()
-            .toList()
-        : majorPack(_majorId).coreCourseIds;
     Navigator.of(context).push<void>(MaterialPageRoute(
       builder: (_) => CampusTree(
         run: _courseProgress,
-        courseIds: courses,
+        courseIds: _courseMapIds(_majorId),
+        selectedCourseIds: _courses,
+        creditLimit: _creditLimit,
+        onSelectionChanged: (courseIds) => setState(() {
+          _courses
+            ..clear()
+            ..addAll(courseIds);
+        }),
       ),
     ));
   }
@@ -534,13 +552,7 @@ class _CampusCourseSelectionPanelState
   }
 
   void _openCourseTree() {
-    final courses = widget.majorId == 'undecided'
-        ? majorPacks.values
-            .where((pack) => pack.id != 'undecided')
-            .expand((pack) => pack.coreCourseIds)
-            .toSet()
-            .toList()
-        : majorPack(widget.majorId).coreCourseIds;
+    final courses = _courseMapIds(widget.majorId);
     final unlocked = _newlyUnlocked;
     final firstLocked = courses
         .where((id) => campusGates(widget.run, id).isNotEmpty)
@@ -551,6 +563,13 @@ class _CampusCourseSelectionPanelState
         courseIds: courses,
         startAt: unlocked.firstOrNull ?? firstLocked,
         newlyUnlocked: unlocked,
+        selectedCourseIds: _selected,
+        creditLimit: _limit,
+        onSelectionChanged: (courseIds) => setState(() {
+          _selected
+            ..clear()
+            ..addAll(courseIds);
+        }),
       ),
     ));
   }

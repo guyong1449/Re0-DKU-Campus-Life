@@ -17,6 +17,8 @@ const _lilacInk = Color(0xff63536e);
 
 typedef _Badge = ({String label, IconData icon, Color color, Color ink});
 
+enum _TreeView { compact, panorama }
+
 class CampusTree extends StatefulWidget {
   const CampusTree(
       {super.key,
@@ -25,7 +27,10 @@ class CampusTree extends StatefulWidget {
       this.offer,
       this.courseIds,
       this.startAt,
-      this.newlyUnlocked = const {}});
+      this.newlyUnlocked = const {},
+      this.selectedCourseIds = const [],
+      this.creditLimit,
+      this.onSelectionChanged});
 
   final CampusRun run;
   final GameCatalog? catalog;
@@ -33,6 +38,9 @@ class CampusTree extends StatefulWidget {
   final List<String>? courseIds;
   final String? startAt;
   final Set<String> newlyUnlocked;
+  final Iterable<String> selectedCourseIds;
+  final double? creditLimit;
+  final ValueChanged<List<String>>? onSelectionChanged;
 
   @override
   State<CampusTree> createState() => _CampusTreeState();
@@ -41,7 +49,9 @@ class CampusTree extends StatefulWidget {
 class _CampusTreeState extends State<CampusTree> {
   final _history = <String>[];
   final _bodyScroll = ScrollController();
+  late final Set<String> _selectedCourses;
   late String _focus;
+  var _view = _TreeView.compact;
 
   CampusRun get _run => widget.run;
 
@@ -49,7 +59,10 @@ class _CampusTreeState extends State<CampusTree> {
   void initState() {
     super.initState();
     final core = majorPack(_run.majorId).coreCourseIds;
-    _focus = widget.startAt ?? (core.isEmpty ? 'MATH105' : core.first);
+    _focus = widget.startAt ??
+        widget.courseIds?.firstOrNull ??
+        (core.isEmpty ? 'MATH105' : core.first);
+    _selectedCourses = widget.selectedCourseIds.toSet();
   }
 
   @override
@@ -125,6 +138,45 @@ class _CampusTreeState extends State<CampusTree> {
       }.toList()
         ..sort((a, b) => _code(a).compareTo(_code(b)));
 
+  List<String> get _mapCourses {
+    final result = <String>{..._index};
+    for (final id in [...result]) {
+      final rule = campusRules[id];
+      if (rule == null) continue;
+      result.addAll(rule.before.expand((group) => group).where(_known));
+      result.addAll(rule.withCourse.expand((group) => group).where(_known));
+    }
+    return result.toList()
+      ..sort((a, b) {
+        final level = _courseLevel(a).compareTo(_courseLevel(b));
+        return level != 0 ? level : _code(a).compareTo(_code(b));
+      });
+  }
+
+  int _courseLevel(String id) {
+    final match = RegExp(r'(\d{3})').firstMatch(_code(id));
+    final number = int.tryParse(match?.group(1) ?? '') ?? 100;
+    return (number ~/ 100).clamp(1, 4);
+  }
+
+  String _courseColumn(String id) {
+    if (sharedGeneralCourseIds.contains(id)) {
+      return context.choose('General', '通识');
+    }
+    final match = RegExp(r'^[A-Z]+').firstMatch(_code(id).replaceAll(' ', ''));
+    return match?.group(0) ?? context.choose('Core', '专业核心');
+  }
+
+  Set<String> get _focusBefore {
+    final rule = campusRules[_focus] ?? const CampusRule();
+    return {
+      ...rule.before.expand((group) => group),
+      ...rule.withCourse.expand((group) => group),
+    };
+  }
+
+  Set<String> get _focusAfter => _dependingOn(_focus).toSet();
+
   Future<void> _openIndex({List<String>? courses}) async {
     var query = '';
     final available = courses ?? _index;
@@ -179,6 +231,14 @@ class _CampusTreeState extends State<CampusTree> {
       return (
         label: context.choose('Cleared', '已修完'),
         icon: Icons.verified_rounded,
+        color: _leaf,
+        ink: seafoam
+      );
+    }
+    if (_selectedCourses.contains(id)) {
+      return (
+        label: context.choose('Selected', '本期已选'),
+        icon: Icons.check_circle_rounded,
         color: _leaf,
         ink: seafoam
       );
@@ -263,7 +323,6 @@ class _CampusTreeState extends State<CampusTree> {
       ...next.where((id) => campusGates(after, id).isEmpty),
       ...next.where((id) => campusGates(after, id).isNotEmpty),
     }.toList();
-    final plan = widget.offer?.plans[_focus] ?? const <String>[];
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 210);
@@ -281,185 +340,263 @@ class _CampusTreeState extends State<CampusTree> {
       ),
       body: SafeArea(
         top: false,
-        child: ListView(
-          controller: _bodyScroll,
-          padding: const EdgeInsets.fromLTRB(13, 5, 13, 24),
-          children: [
-            if (_history.isNotEmpty)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: _back,
-                  icon: const Icon(Icons.undo_rounded, size: 19),
-                  label: Text(context.choose('Back to ${_code(_history.last)}',
-                      '回到 ${_code(_history.last)}')),
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(13, 7, 13, 6),
+            child: Row(children: [
+              Expanded(
+                child: _viewButton(
+                  key: const ValueKey('course-tree-compact-toggle'),
+                  selected: _view == _TreeView.compact,
+                  icon: Icons.view_column_rounded,
+                  label: context.choose('Column map', '分列小图'),
+                  onPressed: () => setState(() => _view = _TreeView.compact),
                 ),
               ),
-            AnimatedSwitcher(
-              duration: duration,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                key: ValueKey(_focus),
-                children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: const Color(0xffe9ecd9),
-                      border: Border.all(color: _trailInk),
-                      borderRadius: BorderRadius.circular(23),
-                    ),
-                    child: CustomPaint(
-                      painter: const _MapPaper(),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 11, 8, 13),
-                        child: Column(children: [
-                          if (before.isNotEmpty)
-                            _branch(
-                              before,
-                              context.choose('Pass first', '先修'),
-                              incoming: true,
-                              tile: (id) => _node(id, _badge(id)),
-                            ),
-                          Row(
-                            children: [
-                              Expanded(
-                                flex: 3,
-                                child: together.length > 1
-                                    ? _partner(together[1], plan, left: true)
-                                    : const SizedBox.shrink(),
-                              ),
-                              Expanded(
-                                flex: 5,
-                                child:
-                                    _node(_focus, _badge(_focus), focus: true),
-                              ),
-                              Expanded(
-                                flex: 3,
-                                child: together.isNotEmpty
-                                    ? _partner(together.first, plan)
-                                    : const SizedBox.shrink(),
-                              ),
-                            ],
-                          ),
-                          if (downstream.isNotEmpty)
-                            _branch(
-                              downstream,
-                              context.choose('Leads to', '后续'),
-                              incoming: false,
-                              tile: (id) =>
-                                  _node(id, _badge(id, projection: after)),
-                            ),
-                          if (together.isNotEmpty)
-                            _caption(
-                                Icons.link_rounded,
-                                context.choose(
-                                    'Linked course: before or together',
-                                    '连线表示先修或同修'),
-                                _lilacInk),
-                        ]),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _details(
-                    rule,
-                    before.isEmpty && together.isEmpty && downstream.isEmpty,
-                    downstream,
-                  ),
-                ],
+              const SizedBox(width: 8),
+              Expanded(
+                child: _viewButton(
+                  key: const ValueKey('course-tree-panorama-toggle'),
+                  selected: _view == _TreeView.panorama,
+                  icon: Icons.zoom_out_map_rounded,
+                  label: context.choose('Panorama', '大图全景'),
+                  onPressed: () => setState(() => _view = _TreeView.panorama),
+                ),
               ),
+            ]),
+          ),
+          Expanded(
+            child: ListView(
+              controller: _bodyScroll,
+              padding: const EdgeInsets.fromLTRB(13, 5, 13, 24),
+              children: [
+                if (_history.isNotEmpty)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: _back,
+                      icon: const Icon(Icons.undo_rounded, size: 19),
+                      label: Text(context.choose(
+                          'Back to ${_code(_history.last)}',
+                          '回到 ${_code(_history.last)}')),
+                    ),
+                  ),
+                _details(
+                  rule,
+                  before.isEmpty && together.isEmpty && downstream.isEmpty,
+                  downstream,
+                ),
+                const SizedBox(height: 12),
+                AnimatedSwitcher(
+                  duration: duration,
+                  child: _view == _TreeView.compact
+                      ? _compactMap(_mapCourses)
+                      : _panoramaMap(_mapCourses),
+                ),
+              ],
             ),
-          ],
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _viewButton({
+    required Key key,
+    required bool selected,
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) =>
+      OutlinedButton.icon(
+        key: key,
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 48),
+          backgroundColor: selected ? _leaf : panelInk,
+          side: BorderSide(color: selected ? seafoam : cardLine),
+        ),
+        icon: Icon(icon, size: 19),
+        label: Text(label, textAlign: TextAlign.center),
+      );
+
+  Widget _compactMap(List<String> courses) {
+    final columns = courses.map(_courseColumn).toSet().toList()..sort();
+    const columnWidth = 134.0;
+    return DecoratedBox(
+      key: const ValueKey('course-tree-compact-view'),
+      decoration: BoxDecoration(
+        color: const Color(0xffe9ecd9),
+        border: Border.all(color: _trailInk),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: CustomPaint(
+        painter: const _MapPaper(),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.all(8),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const SizedBox(width: 52),
+              for (final column in columns)
+                SizedBox(
+                  width: columnWidth,
+                  child: Padding(
+                    padding: const EdgeInsets.all(5),
+                    child: Text(column,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+                ),
+            ]),
+            for (var level = 1; level <= 4; level++)
+              Padding(
+                padding: const EdgeInsets.only(top: 7),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 52,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 17),
+                          child: Text('${level}00',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  color: softInk, fontWeight: FontWeight.w900)),
+                        ),
+                      ),
+                      for (final column in columns)
+                        SizedBox(
+                          width: columnWidth,
+                          child: Column(children: [
+                            for (final id in courses.where((id) =>
+                                _courseLevel(id) == level &&
+                                _courseColumn(id) == column))
+                              Padding(
+                                padding: const EdgeInsets.all(3),
+                                child: _mapNode(id),
+                              ),
+                          ]),
+                        ),
+                    ]),
+              ),
+          ]),
         ),
       ),
     );
   }
 
-  Widget _caption(IconData icon, String label, Color color) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, color: color, size: 15),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(label,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: color, fontWeight: FontWeight.w800)),
-          )
-        ]),
-      );
-
-  Widget _partner(String id, List<String> plan, {bool left = false}) {
-    const link = SizedBox(
-      width: 13,
-      height: 12,
-      child: CustomPaint(painter: _CourseLinks(1, horizontal: true)),
-    );
-    return Row(children: [
-      if (!left) link,
-      Expanded(
-          child: _node(id, _badge(id, connected: plan.contains(id)),
-              compact: true)),
-      if (left) link,
-    ]);
-  }
-
-  Widget _branch(
-    List<String> ids,
-    String title, {
-    required bool incoming,
-    required Widget Function(String) tile,
-  }) {
-    final visible = ids.length <= 3 ? ids : ids.take(2).toList();
-    final count = ids.length <= 3 ? ids.length : 3;
-    final legend = _caption(
-        incoming ? Icons.flag_outlined : Icons.alt_route_rounded,
-        title,
-        seafoam);
-    final links = SizedBox(
-      width: double.infinity,
-      height: 26,
-      child: CustomPaint(painter: _CourseLinks(count, incoming: incoming)),
-    );
-    return Column(children: [
-      if (incoming) legend else links,
-      Row(
-        crossAxisAlignment:
-            incoming ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-        children: [
-          for (final id in visible)
-            Expanded(
-                child: Center(
-                    child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 137),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: tile(id),
-              ),
-            ))),
-          if (ids.length > 3)
-            Expanded(
-              child: Center(
-                child: OutlinedButton(
-                  onPressed: () => _openIndex(courses: ids),
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: panelInk,
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                  ),
-                  child: Text(
-                      context.choose(
-                          '+${ids.length - 2} more', '另有 ${ids.length - 2} 门'),
-                      textAlign: TextAlign.center),
+  Widget _panoramaMap(List<String> courses) {
+    final columns = courses.map(_courseColumn).toSet().toList()..sort();
+    const columnWidth = 166.0;
+    const nodeWidth = 148.0;
+    const nodeHeight = 82.0;
+    final rowTops = <int, double>{};
+    var top = 60.0;
+    for (var level = 1; level <= 4; level++) {
+      rowTops[level] = top;
+      var maxCount = 1;
+      for (final column in columns) {
+        final count = courses
+            .where((id) =>
+                _courseLevel(id) == level && _courseColumn(id) == column)
+            .length;
+        if (count > maxCount) maxCount = count;
+      }
+      top += 42 + maxCount * (nodeHeight + 12);
+    }
+    final positions = <String, Rect>{};
+    for (final (columnIndex, column) in columns.indexed) {
+      for (var level = 1; level <= 4; level++) {
+        final ids = courses
+            .where((id) =>
+                _courseLevel(id) == level && _courseColumn(id) == column)
+            .toList();
+        for (final (index, id) in ids.indexed) {
+          positions[id] = Rect.fromLTWH(
+            62 + columnIndex * columnWidth,
+            rowTops[level]! + 36 + index * (nodeHeight + 12),
+            nodeWidth,
+            nodeHeight,
+          );
+        }
+      }
+    }
+    final width = 82 + columns.length * columnWidth;
+    final height = top + 20;
+    return SizedBox(
+      key: const ValueKey('course-tree-panorama-view'),
+      height: 490,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0xffe9ecd9),
+            border: Border.all(color: _trailInk),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: InteractiveViewer(
+            key: const ValueKey('course-tree-interactive-viewer'),
+            constrained: false,
+            boundaryMargin: const EdgeInsets.all(80),
+            minScale: .38,
+            maxScale: 2.5,
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: CustomPaint(
+                painter: _PanoramaLinksPainter(
+                  positions: positions,
+                  rules: campusRules,
+                  focus: _focus,
                 ),
+                child: Stack(children: [
+                  for (final (index, column) in columns.indexed)
+                    Positioned(
+                      left: 62 + index * columnWidth,
+                      top: 14,
+                      width: nodeWidth,
+                      child: Text(column,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontWeight: FontWeight.w900)),
+                    ),
+                  for (var level = 1; level <= 4; level++)
+                    Positioned(
+                      left: 7,
+                      top: rowTops[level]! + 42,
+                      width: 48,
+                      child: Text('${level}00',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              color: softInk, fontWeight: FontWeight.w900)),
+                    ),
+                  for (final entry in positions.entries)
+                    Positioned.fromRect(
+                      rect: entry.value,
+                      child: _mapNode(entry.key, panorama: true),
+                    ),
+                ]),
               ),
             ),
-        ],
+          ),
+        ),
       ),
-      if (incoming) links else legend,
-    ]);
+    );
   }
 
   Widget _details(CampusRule rule, bool isolated, List<String> downstream) {
-    final gates =
-        campusGates(_run, _focus, widget.offer?.plans[_focus] ?? const []);
+    final selectionEnabled = widget.onSelectionChanged != null;
+    final enrolled = selectionEnabled
+        ? _selectedCourses.where((id) => id != _focus)
+        : widget.offer?.plans[_focus] ?? const <String>[];
+    final gates = campusGates(_run, _focus, enrolled);
+    final selected = _selectedCourses.contains(_focus);
+    final nextCredits = selectedCourseCredits(_selectedCourses) +
+        (selected ? 0 : courseCredits(_focus));
+    final overLimit = widget.creditLimit != null &&
+        !selected &&
+        nextCredits > widget.creditLimit!;
     String alternatives(List<List<String>> groups) => groups.map((group) {
           final names = group.map(_code).join(context.choose(' or ', ' 或 '));
           return group.length > 1 && groups.length > 1 ? '($names)' : names;
@@ -479,6 +616,8 @@ class _CampusTreeState extends State<CampusTree> {
             '解锁后置课：${downstream.map(_code).join('、')}'),
       if (isolated && gates.isEmpty)
         context.choose('No linked courses', '这门课没有相连的路线'),
+      if (selectionEnabled && overLimit)
+        context.choose('Not enough credits left', '剩余学分不足'),
     ];
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -496,77 +635,116 @@ class _CampusTreeState extends State<CampusTree> {
               padding: const EdgeInsets.only(top: 4),
               child: Text(hint, style: const TextStyle(color: softInk)),
             ),
+          if (selectionEnabled) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                key: const ValueKey('course-tree-toggle-course'),
+                onPressed: selected
+                    ? _toggleFocusCourse
+                    : campusPassed(_run, _focus) ||
+                            gates.isNotEmpty ||
+                            overLimit
+                        ? null
+                        : _toggleFocusCourse,
+                icon: Icon(selected
+                    ? Icons.remove_circle_outline_rounded
+                    : Icons.add_circle_outline_rounded),
+                label: Text(selected
+                    ? context.choose('Remove from this session', '移出本期课表')
+                    : context.choose('Add to this session', '选入本期课表')),
+              ),
+            ),
+          ],
         ]),
       ),
     );
   }
 
-  Widget _node(String id, _Badge badge,
-      {bool focus = false, bool compact = false}) {
+  void _toggleFocusCourse() {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (!_selectedCourses.remove(_focus)) _selectedCourses.add(_focus);
+    });
+    widget.onSelectionChanged!(List.unmodifiable(_selectedCourses));
+  }
+
+  Widget _mapNode(String id, {bool panorama = false}) {
+    final badge = _badge(id);
+    final focus = id == _focus;
+    final related = _focusBefore.contains(id) || _focusAfter.contains(id);
     final highlighted = widget.newlyUnlocked.contains(id);
-    final portrait = focus
-        ? id.startsWith('CS')
-            ? Icons.terminal_rounded
-            : id.startsWith('MATH') || id.startsWith('STAT')
-                ? Icons.functions_rounded
-                : Icons.auto_stories_rounded
-        : badge.icon;
-    return Material(
-      key: ValueKey('course-node:$id'),
-      color: focus ? _gold : badge.color,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(focus ? 23 : 14),
-        side: BorderSide(
-            color: focus ? _focusInk : badge.ink.withValues(alpha: .58),
-            width: focus ? 2 : 1),
-      ),
-      elevation: focus ? 3 : 1,
-      shadowColor: const Color(0xff4d6650),
-      child: Semantics(
-        button: !focus,
-        selected: focus,
-        label: compact ? badge.label : null,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(focus ? 23 : 14),
-          onTap: focus ? null : () => _select(id),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 68, minHeight: 50),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                  horizontal: compact ? 3 : 5, vertical: focus ? 7 : 5),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                if (highlighted)
-                  const CourseUnlockMark()
-                else if (focus)
-                  Transform.rotate(
-                    angle: -.11,
-                    child: Container(
-                      padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(
-                        color: panelInk,
-                        border: Border.all(color: _focusInk),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(portrait, size: 27, color: _focusInk),
+    final color = focus
+        ? _gold
+        : related
+            ? _mist
+            : badge.color;
+    return Tooltip(
+      message: _name(id),
+      child: Material(
+        key: ValueKey('course-node:$id'),
+        color: color,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: focus
+                ? _focusInk
+                : related
+                    ? seafoam
+                    : badge.ink.withValues(alpha: .58),
+            width: focus || related ? 2 : 1,
+          ),
+        ),
+        elevation: focus ? 3 : 1,
+        shadowColor: const Color(0xff4d6650),
+        child: Semantics(
+          button: true,
+          selected: focus,
+          label: '${_code(id)} ${badge.label}',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => _select(id),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: 112,
+                minHeight: panorama ? 82 : 58,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+                child: Row(children: [
+                  if (highlighted)
+                    const SizedBox(
+                      width: 27,
+                      height: 25,
+                      child: FittedBox(child: CourseUnlockMark()),
+                    )
+                  else
+                    Icon(badge.icon, size: 18, color: badge.ink),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_code(id),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w900)),
+                        Text(badge.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 10.5,
+                                height: 1.1,
+                                fontWeight: FontWeight.w800,
+                                color: badge.ink)),
+                      ],
                     ),
-                  )
-                else
-                  Icon(portrait, size: 20, color: badge.ink),
-                const SizedBox(height: 3),
-                Text(_code(id),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        fontSize: focus ? 19 : 14,
-                        fontWeight: FontWeight.w900)),
-                if (!compact)
-                  Text(badge.label,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 11,
-                          height: 1.15,
-                          fontWeight: FontWeight.w800,
-                          color: badge.ink))
-              ]),
+                  ),
+                ]),
+              ),
             ),
           ),
         ),
@@ -578,48 +756,56 @@ class _CampusTreeState extends State<CampusTree> {
 const _mist = Color(0xffe4edf4);
 const _focusInk = Color(0xff6e6142);
 
-class _CourseLinks extends CustomPainter {
-  const _CourseLinks(this.count,
-      {this.incoming = false, this.horizontal = false});
+class _PanoramaLinksPainter extends CustomPainter {
+  const _PanoramaLinksPainter({
+    required this.positions,
+    required this.rules,
+    required this.focus,
+  });
 
-  final int count;
-  final bool incoming;
-  final bool horizontal;
+  final Map<String, Rect> positions;
+  final Map<String, CampusRule> rules;
+  final String focus;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final ink = Paint()
-      ..color = horizontal ? _lilacInk : seafoam
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    final middle = size.height / 2;
-    if (horizontal) {
-      canvas.drawLine(Offset(1, middle), Offset(size.width - 1, middle), ink);
-      return;
+    for (final target in positions.entries) {
+      final rule = rules[target.key];
+      if (rule == null) continue;
+      final links = <(String, bool)>[
+        for (final id in rule.before.expand((group) => group)) (id, false),
+        for (final id in rule.withCourse.expand((group) => group)) (id, true),
+      ];
+      for (final (sourceId, together) in links) {
+        final source = positions[sourceId];
+        if (source == null) continue;
+        final highlighted = sourceId == focus || target.key == focus;
+        final ink = Paint()
+          ..color = highlighted
+              ? (together ? _lilacInk : seafoam)
+              : _trailInk.withValues(alpha: .58)
+          ..strokeWidth = highlighted ? 2.6 : 1.4
+          ..strokeCap = StrokeCap.round
+          ..style = PaintingStyle.stroke;
+        final from = source.bottomCenter;
+        final to = target.value.topCenter;
+        final middle = (from.dy + to.dy) / 2;
+        canvas.drawPath(
+          Path()
+            ..moveTo(from.dx, from.dy)
+            ..cubicTo(from.dx, middle, to.dx, middle, to.dx, to.dy),
+          ink,
+        );
+        if (highlighted) {
+          canvas.drawCircle(to, 3, Paint()..color = ink.color);
+        }
+      }
     }
-    final center = size.width / 2;
-    final hub = Offset(center, middle);
-    final spineEnd = Offset(center, incoming ? size.height : 0);
-    canvas.drawLine(spineEnd, hub, ink);
-    for (var i = 0; i < count; i++) {
-      final x = size.width * (i + .5) / count;
-      final edge = incoming ? 0.0 : size.height;
-      canvas.drawPath(
-        Path()
-          ..moveTo(center, middle)
-          ..cubicTo((center + x) / 2, middle, x, middle, x, edge),
-        ink,
-      );
-    }
-    canvas.drawCircle(hub, 3, Paint()..color = seafoam);
   }
 
   @override
-  bool shouldRepaint(_CourseLinks oldDelegate) =>
-      oldDelegate.count != count ||
-      oldDelegate.incoming != incoming ||
-      oldDelegate.horizontal != horizontal;
+  bool shouldRepaint(_PanoramaLinksPainter oldDelegate) =>
+      oldDelegate.focus != focus || oldDelegate.positions != positions;
 }
 
 class _MapPaper extends CustomPainter {

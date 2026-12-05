@@ -83,6 +83,43 @@ void main() {
     );
   });
 
+  test('single-course selection supports two and three course combinations',
+      () {
+    final run = CampusRun.fresh(44)..majorId = 'undecided';
+    const twoCourses = ['GCHINA108', 'ARHU101'];
+    const threeCourses = ['GCHINA108', 'ARHU101', 'WRIT101'];
+
+    expect(selectedCourseCredits(twoCourses), 8);
+    expect(
+      isValidCourseSelection(
+        run.majorId,
+        twoCourses,
+        sessionIndex: 1,
+        progress: run,
+      ),
+      isTrue,
+    );
+    expect(selectedCourseCredits(threeCourses), 10);
+    expect(
+      isValidCourseSelection(
+        run.majorId,
+        threeCourses,
+        sessionIndex: 2,
+        progress: run,
+      ),
+      isTrue,
+    );
+    expect(
+      isValidCourseSelection(
+        run.majorId,
+        threeCourses,
+        sessionIndex: 1,
+        progress: run,
+      ),
+      isFalse,
+    );
+  });
+
   for (final locale in const [Locale('zh'), Locale('en')]) {
     testWidgets('home shows the exact AI notice in ${locale.languageCode}',
         (tester) async {
@@ -139,6 +176,59 @@ void main() {
   });
 
   for (final locale in const [Locale('zh'), Locale('en')]) {
+    testWidgets(
+        'course map switches views and adds or removes one course in ${locale.languageCode}',
+        (tester) async {
+      final run = CampusRun.fresh(52)..majorId = 'global_china';
+      var selected = <String>[];
+      await tester.pumpWidget(_app(
+        CampusTree(
+          run: run,
+          courseIds: const ['GCHINA108', 'GCHINA205', 'WRIT101'],
+          selectedCourseIds: const [],
+          creditLimit: 10,
+          onSelectionChanged: (courseIds) => selected = courseIds,
+        ),
+        locale: locale,
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('course-tree-compact-view')),
+          findsOneWidget);
+      expect(find.text('100'), findsWidgets);
+      expect(find.text(locale.languageCode == 'zh' ? '通识' : 'General'),
+          findsOneWidget);
+      expect(
+          find.byKey(const ValueKey('course-node:GCHINA108')), findsOneWidget);
+
+      final toggle = find.byKey(const ValueKey('course-tree-toggle-course'));
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pump();
+      expect(selected, ['GCHINA108']);
+      expect(
+        find.text(locale.languageCode == 'zh'
+            ? '移出本期课表'
+            : 'Remove from this session'),
+        findsOneWidget,
+      );
+      await tester.tap(toggle);
+      await tester.pump();
+      expect(selected, isEmpty);
+
+      final panorama =
+          find.byKey(const ValueKey('course-tree-panorama-toggle'));
+      await tester.ensureVisible(panorama);
+      await tester.tap(panorama);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('course-tree-panorama-view')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('course-tree-interactive-viewer')),
+          findsOneWidget);
+      expect(find.byType(InteractiveViewer), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets(
         'locked courses explain prerequisites and unlock after completion in ${locale.languageCode}',
         (tester) async {
@@ -208,6 +298,27 @@ void main() {
       await tester.tap(unlockedTreeButton);
       await tester.pumpAndSettle();
       expect(find.byType(CourseUnlockMark), findsWidgets);
+      final treeToggle =
+          find.byKey(const ValueKey('course-tree-toggle-course'));
+      await tester.ensureVisible(treeToggle);
+      await tester.tap(treeToggle);
+      await tester.pump();
+      expect(
+        find.text(locale.languageCode == 'zh'
+            ? '移出本期课表'
+            : 'Remove from this session'),
+        findsOneWidget,
+      );
+      Navigator.of(tester.element(find.byType(CampusTree))).pop();
+      await tester.pumpAndSettle();
+      final selectedSearch =
+          find.byKey(const ValueKey('session-course-search'));
+      await tester.enterText(selectedSearch, 'BIOL 201');
+      await tester.pump();
+      final selectedCourse =
+          find.byKey(const ValueKey('session-course-BIOL201'));
+      await tester.ensureVisible(selectedCourse);
+      expect(tester.widget<CheckboxListTile>(selectedCourse).value, isTrue);
       expect(tester.takeException(), isNull);
     });
   }
