@@ -4,12 +4,20 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_achievement.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_item.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
+import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/domain/models/major_pack.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   Map<String, dynamic> jsonRoundTrip(Map<String, dynamic> json) =>
       jsonDecode(jsonEncode(json)) as Map<String, dynamic>;
+
+  test('AI notice flag defaults for legacy saves and round trips', () {
+    expect(GameSave.fromJson(const {}).seenAiNotice, isFalse);
+    final save = GameSave()..seenAiNotice = true;
+    expect(
+        GameSave.fromJson(jsonRoundTrip(save.toJson())).seenAiNotice, isTrue);
+  });
 
   group('CampusRun Phase 1 serialization', () {
     test('legacy save loads with compatible defaults', () {

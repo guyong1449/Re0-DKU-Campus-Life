@@ -2581,7 +2581,7 @@ List<DialogueChoice> _legacyChoices(
       labelEn: _focusLabelEn(spec.actionId),
       statDeltas: focusDeltas,
       moneyDelta: pool == CampusEventPool.pressure ? -100 : 0,
-      resultTextZh: '你把最急的一步先稳稳做完了。',
+      resultTextZh: '先把最火烧眉毛的那块摁下去了，长出一口气。',
       resultTextEn: 'You finish the most urgent step with a steady hand.',
     ),
     _legacyLinkedChoice(spec),
@@ -2591,7 +2591,7 @@ List<DialogueChoice> _legacyChoices(
       labelEn: 'Leave some breathing room',
       statDeltas: const {'energy': 1},
       moneyDelta: pool == CampusEventPool.pressure ? -40 : 0,
-      resultTextZh: '你没有把这件事继续拖成新的麻烦。',
+      resultTextZh: '见好就收，至少没给自己挖新坑。',
       resultTextEn: 'You keep the situation from becoming a second problem.',
     ),
   ];
@@ -2764,12 +2764,12 @@ DialogueChoice _legacyLinkedChoice(_ExtraEventSpec spec) {
         riskStat: 'tech',
         riskBaseChance: .58,
         riskIfRouteId: 'advent',
-        resultTextZh: '随身物品刚好给了你一个更快的解法。',
+        resultTextZh: '包里带的家伙派上大用场，省了至少一小时折腾。',
         resultTextEn: 'The item gives you a quicker way through the problem.',
-        riskNearTextZh: '设备差点掉链子，好在最后一个步骤及时补上了。',
+        riskNearTextZh: '中途差点蓝屏吓出一身冷汗，好在最后一把稳住了。',
         riskNearTextEn:
             'The gear nearly lets you down, but the final step lands in time.',
-        riskMissTextZh: '设备今天偏偏不配合，你只好先把失败日志认真存好。',
+        riskMissTextZh: '偏偏关键时刻掉链子，只能把报错截图留作纪念。',
         riskMissTextEn:
             'The gear refuses to cooperate today, so you carefully save the failed log.',
       ),
@@ -2783,13 +2783,13 @@ DialogueChoice _legacyLinkedChoice(_ExtraEventSpec spec) {
         riskStat: 'social',
         riskBaseChance: .56,
         riskIfRouteId: 'lust',
-        resultTextZh: '这次没有敷衍的合作让彼此更熟了一点。',
+        resultTextZh: '配合得意外顺手，顺便约了下次一起吃饭。',
         resultTextEn:
             'Working together sincerely makes the relationship closer.',
         riskNearTextZh: '话说得有点满，好在对方还是愿意一起把事情收完。',
         riskNearTextEn:
             'You promise a little too much, but they still help finish the job.',
-        riskMissTextZh: '开场白完全没对上频道，你们笑着约好下次再聊。',
+        riskMissTextZh: '话没接上茬，俩人尴尬笑完各自溜了。',
         riskMissTextEn:
             'The opening lands on the wrong wavelength, so you laugh and try another day.',
       ),
@@ -2820,12 +2820,12 @@ DialogueChoice _legacyLinkedChoice(_ExtraEventSpec spec) {
         riskStat: 'money',
         riskBaseChance: .54,
         riskIfRouteId: 'greed',
-        resultTextZh: '你把交付和报酬写清楚，没有白忙这一趟。',
+        resultTextZh: '账算得明明白白，钱到账那一刻觉得没白累。',
         resultTextEn: 'Clear terms keep the job from turning into unpaid work.',
         riskNearTextZh: '对方最后答应了，只是临时成本也跟着多出一点。',
         riskNearTextEn:
             'They agree in the end, though a small last-minute cost appears too.',
-        riskMissTextZh: '报价刚发出去就被已读，你决定把这次沉默当作经验。',
+        riskMissTextZh: '报价发出去直接已读不回，行吧，当涨见识了。',
         riskMissTextEn:
             'The quote is read without a reply, so you keep the silence as experience.',
       ),

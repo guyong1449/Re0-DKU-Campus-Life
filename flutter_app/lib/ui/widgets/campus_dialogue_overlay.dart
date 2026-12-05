@@ -295,7 +295,7 @@ class _DialogueChoiceButton extends StatelessWidget {
                 icon: const Icon(Icons.visibility_rounded, size: 16),
                 label: Text(context.choose(
                   'Use ${insightItem!.nameEn}',
-                  '消耗 ${insightItem!.nameZh} 查看',
+                  '用 1 个「${insightItem!.nameZh}」看胜率',
                 )),
               ),
           ]),

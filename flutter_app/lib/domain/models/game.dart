@@ -360,6 +360,7 @@ class GameSave {
   int memory = 0;
   bool graduated = false;
   bool hint = false;
+  bool seenAiNotice = false;
   Set<int> seen = {};
   Set<int> archive = {};
   Map<String, int> bonuses = {};
@@ -388,13 +389,19 @@ class GameSave {
         memory = json['memory'] as int? ?? 0,
         graduated = json['graduated'] as bool? ?? false,
         hint = json['hint'] as bool? ?? false,
+        seenAiNotice = json['seenAiNotice'] as bool? ?? false,
         seen = Set<int>.from(json['seen'] as List? ?? const []),
         archive = Set<int>.from(json['archive'] as List? ?? const []),
         bonuses = Map<String, int>.from(json['bonuses'] as Map? ?? const {}),
         endings = Map<String, String>.from(json['endings'] as Map? ?? const {}),
-        run = json['run'] == null ? null : RunState.fromJson(json['run'] as Json),
-        campus = json['campus'] == null ? null : CampusRun.fromJson(json['campus'] as Json),
-        campusDemo = json['campusDemo'] == null ? null : CampusRun.fromJson(json['campusDemo'] as Json),
+        run =
+            json['run'] == null ? null : RunState.fromJson(json['run'] as Json),
+        campus = json['campus'] == null
+            ? null
+            : CampusRun.fromJson(json['campus'] as Json),
+        campusDemo = json['campusDemo'] == null
+            ? null
+            : CampusRun.fromJson(json['campusDemo'] as Json),
         campusSession = json['campusSession'] == null
             ? null
             : CampusSession.fromJson(json['campusSession'] as Json);
@@ -408,6 +415,7 @@ class GameSave {
         'memory': memory,
         'graduated': graduated,
         'hint': hint,
+        'seenAiNotice': seenAiNotice,
         'seen': seen.toList(),
         'archive': archive.toList(),
         'bonuses': bonuses,

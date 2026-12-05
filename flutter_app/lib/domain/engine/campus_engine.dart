@@ -568,7 +568,7 @@ class CampusEngine {
         }
         CampusRoguelikeEngine.performAction(run, taskId);
       case 'roguelikeCourses':
-        if (demo || run.roguelikeCounters['courseSelectionRequired'] != 1) {
+        if (demo) {
           throw const FormatException('当前不需要重选课程');
         }
         final selectedCourses = args['courseIds'];
@@ -584,6 +584,8 @@ class CampusEngine {
         run
           ..enrolledCourseIds = selectedCourses.whereType<String>().toList()
           ..roguelikeCounters.remove('courseSelectionRequired');
+      case 'ackWeekendShopPrompt':
+        run.roguelikeCounters.remove('weekendShopPromptPending');
       case 'roguelikePurchase':
         if (!CampusShopEngine.purchase(run, args['itemId'] as String)) {
           throw const FormatException('余额不足或商品不可购买');
@@ -1736,6 +1738,7 @@ class CampusRoguelikeEngine {
     if (pacing.weekSettled) {
       CampusShopEngine.unlockLoadoutForNewWeek(run);
       CampusShopEngine.refreshWeeklyOffers(run);
+      run.roguelikeCounters['weekendShopPromptPending'] = 1;
     }
     if (pacing.allowanceGranted > 0) run.money += pacing.allowanceGranted;
     if (pacing.requiresCourseSelection) {

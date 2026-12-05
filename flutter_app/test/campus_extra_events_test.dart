@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
@@ -9,6 +10,111 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('40 frequent dialogue scenes use the approved Chinese copy exactly', () {
+    const categoryCopy = <String,
+        ({
+      String transition,
+      String first,
+      String firstResult,
+      String second,
+      String secondResult,
+      String stat,
+    })>{
+      'academic': (
+        transition: '眼看时间不早，你打算怎么收尾？',
+        first: '趁热把坑记进笔记',
+        firstResult: '记下来了，下回考到保准不懵。',
+        second: '拉旁边的人一起吐槽两句',
+        secondResult: '俩人一对进度，发现大家都没写完，瞬间安心不少。',
+        stat: 'academic',
+      ),
+      'research': (
+        transition: '屏幕还在闪，这波怎么处理？',
+        first: '先跑个最小样例试试水',
+        firstResult: '跑通了！虽然小，但至少没报错。',
+        second: '叫搭档过来看一眼',
+        secondResult: '旁观者清，搭档一眼就指出了那个低级笔误。',
+        stat: 'tech',
+      ),
+      'social': (
+        transition: '气氛刚好聊到这儿，顺手接一句？',
+        first: '顺着话头接着聊',
+        firstResult: '越聊越投机，差点忘了看表。',
+        second: '抛个轻松的梗接住',
+        secondResult: '对方直接笑出声，场面一下热络起来。',
+        stat: 'social',
+      ),
+      'life': (
+        transition: '难得从课表里溜出来一小会儿。',
+        first: '先不管别的，享受当下',
+        firstResult: '脑子彻底放空十分钟，整个人回血不少。',
+        second: '随手拍一张发给熟人',
+        secondResult: '对面秒回一个“带我一个”，顺手约上了下回。',
+        stat: 'energy',
+      ),
+    };
+    expect(campusDialogueTaskIdsByCategory.values.expand((ids) => ids),
+        hasLength(40));
+    for (final entry in campusDialogueTaskIdsByCategory.entries) {
+      final approved = categoryCopy[entry.key]!;
+      for (final id in entry.value) {
+        final scene = campusRegularDialogueScene(id)!;
+        expect(scene.linesZh[1], approved.transition, reason: id);
+        expect(scene.choices[0].labelZh, approved.first, reason: id);
+        expect(scene.choices[0].resultTextZh, approved.firstResult, reason: id);
+        expect(scene.choices[0].statDeltas, {approved.stat: 1}, reason: id);
+        expect(scene.choices[1].labelZh, approved.second, reason: id);
+        expect(scene.choices[1].resultTextZh, approved.secondResult,
+            reason: id);
+        expect(scene.choices[1].statDeltas, {'social': 1}, reason: id);
+      }
+    }
+
+    const exactLines = {
+      'gcc': '共享文档冷场十分钟，光标们总算同时开始蹦字了。',
+      'makeupReview': '补交窗口还亮着，你的文件名已经进化到了 final_final_3。',
+      'lessonOffline': '校园网精准断在最关键的一句，屏幕卡成老师半张嘴的表情包。',
+      'lab': '训练进度卡在 99%，主机风扇嗡嗡转得比谁都有信心。',
+      'baseline': '随便跑了十分钟的基线，居然比你调了两晚的模型还高两分。',
+      'cloudHold': 'GPU 队列一动不动，扣费账单倒是很准时地跳了一格。',
+      'peerMeal': '小丸子刚端上桌，对方顺手就把最后一颗夹到了你碗里。',
+      'shareTable': '你们对着最后一个插座客气了三轮，最后干脆把排插串成一条龙。',
+      'gradPhoto': '快门按下前一秒有人喊你名字，抓拍出来的笑反倒最自然。',
+      'dormCoop': '熄灯以后，耳机里那句“赢一把就睡”听起来格外有说服力。',
+      'tieredShorts': '本来只想刷五分钟，一抬头窗外天都泛白了。',
+      'ac': '遥控器明明写着 26 度，出风口偏偏吹出了一种极地求生的气势。',
+    };
+    for (final entry in exactLines.entries) {
+      expect(campusDialogueCopies[entry.key]!.lineZh, entry.value);
+    }
+    expect(campusDialogueCopies['dormCoop']!.speakerZh, '室友');
+  });
+
+  test('shared fallback results use the approved Chinese copy exactly', () {
+    final legacy = campusExtraEvents
+        .where((event) =>
+            event.dialogue.choices.first.choiceId.startsWith('extra_focus:'))
+        .toList();
+    expect(legacy, isNotEmpty);
+    for (final event in legacy) {
+      expect(event.dialogue.choices[0].resultTextZh, '先把最火烧眉毛的那块摁下去了，长出一口气。');
+      expect(event.dialogue.choices[2].resultTextZh, '见好就收，至少没给自己挖新坑。');
+    }
+    final choices =
+        campusExtraEvents.expand((event) => event.dialogue.choices).toList();
+    final item = choices
+        .firstWhere((choice) => choice.choiceId.startsWith('extra_item:'));
+    expect(item.resultTextZh, '包里带的家伙派上大用场，省了至少一小时折腾。');
+    expect(item.riskNearTextZh, '中途差点蓝屏吓出一身冷汗，好在最后一把稳住了。');
+    expect(item.riskMissTextZh, '偏偏关键时刻掉链子，只能把报错截图留作纪念。');
+    final source =
+        File('lib/domain/engine/campus_extra_events.dart').readAsStringSync();
+    expect(source, contains('配合得意外顺手，顺便约了下次一起吃饭。'));
+    expect(source, contains('话没接上茬，俩人尴尬笑完各自溜了。'));
+    expect(source, contains('账算得明明白白，钱到账那一刻觉得没白累。'));
+    expect(source, contains('报价发出去直接已读不回，行吧，当涨见识了。'));
+  });
+
   test('65 events keep the requested bilingual category split', () {
     expect(campusExtraEvents, hasLength(65));
     expect(campusExtraEvents.map((event) => event.id).toSet(), hasLength(65));

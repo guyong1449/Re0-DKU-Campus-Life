@@ -221,12 +221,7 @@ class _GameShellState extends State<_GameShell> with WidgetsBindingObserver {
         child: Scaffold(
           appBar: AppBar(
             toolbarHeight: focused ? 50 : null,
-            leading: focused
-                ? IconButton(
-                    onPressed: () => _select(0),
-                    tooltip: context.choose('Home', '首页'),
-                    icon: const Icon(Icons.arrow_back_rounded))
-                : null,
+            leading: null,
             title: focused
                 ? Text(
                     campus.studentName.isEmpty
@@ -240,6 +235,13 @@ class _GameShellState extends State<_GameShell> with WidgetsBindingObserver {
                 : GameText(const ['DKU AMCS', '学期模拟', '状态面板', '本机档案'][_index],
                     style: campusHeading),
             actions: [
+              if (focused)
+                IconButton(
+                  key: const ValueKey('campus-home-action'),
+                  onPressed: () => _select(0),
+                  tooltip: context.choose('Home', '首页'),
+                  icon: const Icon(Icons.home_outlined),
+                ),
               if (_controller.busy)
                 const Padding(
                     padding: EdgeInsets.only(right: 19),
@@ -249,9 +251,7 @@ class _GameShellState extends State<_GameShell> with WidgetsBindingObserver {
                         child: CircularProgressIndicator(strokeWidth: 2))),
               PopupMenuButton<String>(
                 enabled: !_controller.busy,
-                tooltip: focused
-                    ? context.choose('Career menu', '生涯菜单')
-                    : context.choose('Language', '语言'),
+                tooltip: context.choose('Language', '语言'),
                 onSelected: (choice) async {
                   if (choice == 'records') {
                     _select(2);
@@ -289,7 +289,7 @@ class _GameShellState extends State<_GameShell> with WidgetsBindingObserver {
                     ? const SizedBox(
                         width: 48,
                         height: 48,
-                        child: Icon(Icons.more_horiz_rounded))
+                        child: Icon(Icons.language_outlined))
                     : Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 10),

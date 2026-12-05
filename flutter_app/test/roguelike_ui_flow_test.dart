@@ -1,4 +1,5 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
@@ -135,7 +136,7 @@ void main() {
         find.widgetWithText(TextField, 'Course code or title'), findsOneWidget);
   });
 
-  testWidgets('double HUD shows six slots and six or seven curated cards',
+  testWidgets('daily campus page keeps four tabs and separates event cards',
       (tester) async {
     final run = CampusRun.fresh(7)
       ..majorId = 'media_arts'
@@ -151,9 +152,20 @@ void main() {
     for (var slot = 0; slot < 3; slot++) {
       expect(find.byKey(ValueKey('hud-equipped-slot-$slot')), findsOneWidget);
     }
-    for (var slot = 0; slot < 6; slot++) {
-      expect(find.byKey(ValueKey('weekly-action-slot-$slot')), findsOneWidget);
-    }
+    expect(
+        find.byKey(const ValueKey('campus-play-navigation')), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-avatar-status-summary')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-status-summary')), findsOneWidget);
+    expect(find.text('第 1 周 · 周一 · 上午'), findsOneWidget);
+    expect(find.text('今天能干点啥'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('今天撞上的新鲜事'),
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('今天撞上的新鲜事'), findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly-action-slot-0')), findsNothing);
     final extraEvents = campusExtraEventsForWeek(run);
     expect(5 + extraEvents.length, inInclusiveRange(6, 7));
     for (final event in extraEvents) {
@@ -165,6 +177,46 @@ void main() {
       );
       expect(eventCard, findsOneWidget);
     }
+    await tester.tap(find.text('小卖部'));
+    await tester.pumpAndSettle();
+    expect(
+        find.byKey(const ValueKey('shop-items-combined-page')), findsOneWidget);
+    expect(find.text('小卖部本周上新'), findsOneWidget);
+    expect(find.text('正在佩戴（最多 3 件）'), findsOneWidget);
+    expect(find.text('背包小物'), findsOneWidget);
+    expect(find.text('校园成就'), findsNothing);
+    await tester.tap(find.text('成就人脉'));
+    await tester.pumpAndSettle();
+    expect(
+        find.byKey(const ValueKey('achievement-network-page')), findsOneWidget);
+    expect(find.text('人际关系'), findsOneWidget);
+    for (final id in [
+      'roommate',
+      'study_partner',
+      'crush',
+      'senior',
+      'rival',
+      'mentor_club',
+    ]) {
+      expect(find.byKey(ValueKey('network-$id')), findsOneWidget);
+    }
+    expect(find.text('校园成就'), findsOneWidget);
+    expect(find.text('正在佩戴（最多 3 件）'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('结局收集图鉴'),
+      520,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('achievement-network-page')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.byKey(const ValueKey('ending-gallery')), findsOneWidget);
+    expect(find.text('常规结局 · 7'), findsOneWidget);
+    expect(find.text('隐藏 IF · 12'), findsOneWidget);
+    await tester.tap(find.text('校园'));
+    await tester.pumpAndSettle();
     final restCard = find.byKey(const ValueKey('weekly-action-card-rest'));
     await tester.scrollUntilVisible(
       restCard,
@@ -351,6 +403,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('有点冒险'), findsOneWidget);
+    expect(find.text('用 1 个「临时打印券」看胜率'), findsOneWidget);
     expect(find.textContaining('成功率'), findsNothing);
     final reveal = find.byKey(const ValueKey('reveal-risk-widget-risk'));
     await tester.ensureVisible(reveal);
@@ -367,6 +420,40 @@ void main() {
     expect(selectedRisk!.insightBoosted, isTrue);
   });
 
+  testWidgets('settled week prompts for the weekend shop', (tester) async {
+    final run = CampusRun.fresh(27)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101'];
+    run.roguelikeCounters['actionSlot'] =
+        CampusRoguelikeEngine.actionSlotsPerWeek;
+    CampusRoguelikeEngine.performAction(run, 'rest');
+    expect(run.roguelikeCounters['weekendShopPromptPending'], 1);
+
+    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+      run: run,
+      appearance: const CampusAppearance(),
+      onHome: () {},
+      onAction: (_) async => true,
+      onWeekendShopPromptSeen: () async {
+        run.roguelikeCounters.remove('weekendShopPromptPending');
+        return true;
+      },
+    )));
+    await tester.pumpAndSettle();
+
+    expect(find.text('周末晚间 · 小卖部上新了'), findsOneWidget);
+    expect(find.text('这周刚过完，顺路挑两件趁手的家伙？'), findsOneWidget);
+    expect(find.text('去逛逛'), findsOneWidget);
+    expect(find.text('先回寝室'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('weekend-shop-go')));
+    await tester.pumpAndSettle();
+    expect(run.roguelikeCounters['weekendShopPromptPending'], isNull);
+    expect(
+        find.byKey(const ValueKey('shop-items-combined-page')), findsOneWidget);
+    expect(find.text('正在佩戴（最多 3 件）'), findsOneWidget);
+    expect(find.text('背包小物'), findsOneWidget);
+  });
+
   testWidgets('mini shop purchase moves an item into the bag', (tester) async {
     final item = purchasablePermanentCampusItems.first;
     final run = CampusRun.fresh(11)
@@ -379,6 +466,38 @@ void main() {
     await tester.pump();
     expect(run.ownedItemIds, contains(item.id));
     expect(run.money, 1000 - item.price);
+  });
+
+  testWidgets('shop purchase can be equipped and removed without leaving',
+      (tester) async {
+    final item = purchasablePermanentCampusItems.first;
+    final run = CampusRun.fresh(31)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..money = 1000
+      ..weeklyShopOfferIds = [item.id];
+    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+      run: run,
+      appearance: const CampusAppearance(),
+      onHome: () {},
+      onAction: (_) async => true,
+    )));
+    await tester.tap(find.text('小卖部'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('buy-${item.id}')));
+    await tester.pumpAndSettle();
+    expect(run.ownedItemIds, contains(item.id));
+
+    final toggle = find.byKey(ValueKey('achievement-item-${item.id}'));
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pump();
+    expect(run.equippedItemIds, contains(item.id));
+    await tester.tap(toggle);
+    await tester.pump();
+    expect(run.equippedItemIds, isNot(contains(item.id)));
+    expect(
+        find.byKey(const ValueKey('shop-items-combined-page')), findsOneWidget);
   });
 
   testWidgets('achievement wall renders only the immediate next tier',

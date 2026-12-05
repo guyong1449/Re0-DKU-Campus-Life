@@ -1242,7 +1242,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final controller = GameController()..save = GameSave();
+    final controller = GameController()
+      ..save = (GameSave()..seenAiNotice = true);
     addTearDown(controller.dispose);
     await tester.pumpWidget(MaterialApp(
       theme: appTheme,

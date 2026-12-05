@@ -8,6 +8,7 @@ import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
 import 'package:dku_amcs_os_simulator/ui/game_controller.dart';
 import 'package:dku_amcs_os_simulator/ui/theme.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,6 +105,7 @@ void main() {
 
   Future<void> startSprint(WidgetTester tester, String language) async {
     await tap(tester, find.byKey(const ValueKey('campus-home-primary')));
+    await tap(tester, find.byKey(const ValueKey('campus-ai-notice-confirm')));
     await tap(tester, find.text(language == 'zh' ? '开始' : 'Start'));
     await tap(tester, find.byKey(const ValueKey('onboarding-next-0')));
     await tap(tester, find.byKey(const ValueKey('onboarding-next-1')));
@@ -113,7 +115,7 @@ void main() {
 
   for (final language in ['en', 'zh']) {
     testWidgets(
-        '7-week home entry opens the six-slot roguelike dashboard ($language)',
+        '7-week home entry opens daily dashboard with four tabs ($language)',
         (tester) async {
       narrow(tester);
       final controller = _SprintController(engine);
@@ -131,10 +133,22 @@ void main() {
       expect(controller.save!.campusSession, isNull);
       expect(
           find.byKey(const ValueKey('roguelike-double-hud')), findsOneWidget);
-      for (var slot = 0; slot < 6; slot++) {
-        expect(
-            find.byKey(ValueKey('weekly-action-slot-$slot')), findsOneWidget);
-      }
+      expect(
+          find.byKey(const ValueKey('campus-play-navigation')), findsOneWidget);
+      expect(find.text(language == 'zh' ? '校园' : 'Campus'), findsOneWidget);
+      expect(find.text(language == 'zh' ? '课表' : 'Courses'), findsOneWidget);
+      expect(find.text(language == 'zh' ? '小卖部' : 'Shop'), findsOneWidget);
+      expect(find.text(language == 'zh' ? '成就人脉' : 'Achievements & Network'),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('campus-avatar-status-summary')),
+          findsOneWidget);
+      expect(find.byType(CampusPortrait), findsOneWidget);
+      expect(
+        find.text(
+            language == 'zh' ? '第 1 周 · 周一 · 上午' : 'Week 1 · Monday · Morning'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('weekly-action-slot-0')), findsNothing);
       expect(
         find.textContaining(language == 'zh' ? 'W1/7（1/7）' : 'W1/7 (1/7)'),
         findsOneWidget,
@@ -144,6 +158,61 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('24-week campaign keeps the same four persistent tabs',
+      (tester) async {
+    narrow(tester);
+    final controller = _SprintController(engine);
+    addTearDown(controller.dispose);
+    controller.save!.campus = CampusRun.fresh(41, campaignWeeks: 24)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101'];
+    await tester.pumpWidget(app(
+      'zh',
+      CampusPage(
+        controller: controller,
+        run: controller.save!.campus!,
+        onHome: () {},
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(
+        find.byKey(const ValueKey('campus-play-navigation')), findsOneWidget);
+    for (final label in ['校园', '课表', '小卖部', '成就人脉']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('campus-avatar-status-summary')),
+        findsOneWidget);
+    expect(find.text('第 1 周 · 周一 · 上午'), findsOneWidget);
+  });
+
+  testWidgets('AI notice is persisted after the first play attempt',
+      (tester) async {
+    final controller = _SprintController(engine);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(app(
+      'zh',
+      CampusHome(controller: controller, onPlay: (_) {}),
+    ));
+
+    await tap(tester, find.byKey(const ValueKey('campus-home-primary')));
+    expect(find.byKey(const ValueKey('campus-ai-collaboration-notice')),
+        findsOneWidget);
+    expect(find.text('本作完全由AI协作制作，内含大量AI素材，请勿抱有过高期待。'), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('campus-ai-notice-confirm')));
+    expect(controller.save!.seenAiNotice, isTrue);
+    await tap(tester, find.text('取消'));
+
+    await tester.pumpWidget(app(
+      'zh',
+      CampusHome(controller: controller, onPlay: (_) {}),
+    ));
+    await tap(tester, find.byKey(const ValueKey('campus-home-primary')));
+    expect(find.byKey(const ValueKey('campus-ai-collaboration-notice')),
+        findsNothing);
+    expect(find.text('取消'), findsOneWidget);
+  });
 
   for (final language in ['en', 'zh']) {
     testWidgets('week 7 slot 6 renders the regular ending ($language)',
@@ -179,6 +248,13 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
+      expect(
+        find.text(language == 'zh'
+            ? '周末晚间 · 小卖部上新了'
+            : 'Weekend evening · New arrivals'),
+        findsOneWidget,
+      );
+      await tap(tester, find.byKey(const ValueKey('weekend-shop-later')));
       expect(find.byKey(const ValueKey('roguelike-double-hud')), findsNothing);
       expect(
         find.text(language == 'zh' ? '回到校园书桌' : 'Back to campus desk'),

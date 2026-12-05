@@ -73,8 +73,8 @@ DialogueRiskResolution? resolveDialogueRisk(
     successChance: chance,
     insightBoosted: insightBoosted,
     feedbackZh: switch (outcome) {
-      DialogueRiskOutcome.success => '顺手拿下。',
-      DialogueRiskOutcome.nearMiss => '勉强过关，花了点代价。',
+      DialogueRiskOutcome.success => '稳稳拿下！',
+      DialogueRiskOutcome.nearMiss => '差点翻车，好在糊弄过去了。',
       DialogueRiskOutcome.miss => '这次没成，但后劲很大。',
     },
     feedbackEn: switch (outcome) {

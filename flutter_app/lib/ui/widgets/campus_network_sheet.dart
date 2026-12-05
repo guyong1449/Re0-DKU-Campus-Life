@@ -5,9 +5,14 @@ import '../language.dart';
 import '../theme.dart';
 
 class CampusNetworkSheet extends StatelessWidget {
-  const CampusNetworkSheet({super.key, required this.run});
+  const CampusNetworkSheet({
+    super.key,
+    required this.run,
+    this.embedded = false,
+  });
 
   final CampusRun run;
+  final bool embedded;
 
   static const _labels = <String, (String, String)>{
     'roommate': ('Roommate / gaming buddy', '室友 / 游戏搭子'),
@@ -19,27 +24,37 @@ class CampusNetworkSheet extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(context).height * .78,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(context.choose('Campus network', '校园人脉网'),
-                  style: campusHeading),
-              const SizedBox(height: 12),
-              for (final entry in _labels.entries)
-                _NetworkCard(
-                  id: entry.key,
-                  label: context.choose(entry.value.$1, entry.value.$2),
-                  node: run.socialNetwork[entry.key] ?? CampusNetworkNode(),
-                  crushTargets:
-                      entry.key == 'crush' ? run.crushTargets : const {},
-                ),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final children = <Widget>[
+      if (!embedded) ...[
+        Text(context.choose('Campus network', '校园人脉网'), style: campusHeading),
+        const SizedBox(height: 12),
+      ],
+      for (final entry in _labels.entries)
+        _NetworkCard(
+          id: entry.key,
+          label: context.choose(entry.value.$1, entry.value.$2),
+          node: run.socialNetwork[entry.key] ?? CampusNetworkNode(),
+          crushTargets: entry.key == 'crush' ? run.crushTargets : const {},
         ),
+    ];
+    if (embedded) {
+      return Column(
+        key: const ValueKey('embedded-campus-network'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
       );
+    }
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * .78,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: children,
+        ),
+      ),
+    );
+  }
 }
 
 class _NetworkCard extends StatelessWidget {

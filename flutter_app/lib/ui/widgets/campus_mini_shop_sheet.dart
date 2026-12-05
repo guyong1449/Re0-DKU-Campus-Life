@@ -45,7 +45,7 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
             const SizedBox(height: 14),
             Row(children: [
               Expanded(
-                child: Text(context.choose('Weekend shop', '周末小卖部'),
+                child: Text(context.choose('This week in the shop', '小卖部本周上新'),
                     style: campusHeading),
               ),
               Text('¥${widget.run.money}',

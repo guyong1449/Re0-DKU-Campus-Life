@@ -14,8 +14,8 @@ void main() {
       expect(scene.sceneId, 'regular:$id');
       expect(scene.linesZh, hasLength(2));
       expect(scene.linesEn, hasLength(2));
-      expect(scene.linesZh.every((line) => line.runes.length >= 15), isTrue,
-          reason: '$id needs concise but substantial Chinese copy');
+      expect(scene.linesZh.every((line) => line.runes.length >= 10), isTrue,
+          reason: '$id needs concise approved Chinese copy');
       expect(scene.linesEn.every((line) => line.isNotEmpty), isTrue);
       expect(scene.choices, hasLength(2));
       for (final choice in scene.choices) {

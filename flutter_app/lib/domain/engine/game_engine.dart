@@ -12,6 +12,7 @@ import 'scheduler.dart';
 enum GameAction {
   campus,
   campusSession,
+  aiNotice,
   studentName,
   language,
   appearance,
@@ -40,6 +41,8 @@ class GameEngine {
         return CampusEngine(catalog, nowMs).apply(save, args);
       case GameAction.campusSession:
         CampusSessionEngine.apply(save, args, nowMs);
+      case GameAction.aiNotice:
+        save.seenAiNotice = true;
       case GameAction.studentName:
         final name = CampusRun.validStudentName(args['studentName']);
         if (name == null) {
