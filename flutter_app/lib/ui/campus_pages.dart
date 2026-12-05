@@ -2475,6 +2475,15 @@ class _CampusPageState extends State<CampusPage> {
   }
 }
 
+typedef _RoguelikeActionOption = ({
+  String actionId,
+  String title,
+  String detail,
+  IconData icon,
+  String sceneSource,
+  Color color,
+});
+
 class CampusRoguelikeDashboard extends StatefulWidget {
   const CampusRoguelikeDashboard({
     super.key,
@@ -2495,15 +2504,6 @@ class CampusRoguelikeDashboard extends StatefulWidget {
 }
 
 class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
-  static const _actions = <(String, String, IconData, String)>[
-    ('class', '上课', Icons.menu_book_outlined, 'gcc'),
-    ('research', '科研', Icons.science_outlined, 'lab'),
-    ('club', '社团', Icons.groups_outlined, 'expo'),
-    ('meal', '约饭', Icons.ramen_dining_outlined, 'peerMeal'),
-    ('work', '打工', Icons.payments_outlined, 'fair'),
-    ('rest', '休息', Icons.bedtime_outlined, 'lessonOffline'),
-  ];
-
   final _scheduled = <String>[];
   final _achievementState = AchievementState();
   CampusTask? _activeTask;
@@ -2513,37 +2513,89 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
 
   CampusRun get run => widget.run;
 
-  Future<void> _chooseAction(int slot) async {
-    if (_busy || slot != _scheduled.length) return;
-    final selected =
-        await showModalBottomSheet<(String, String, IconData, String)>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            const ListTile(title: Text('这一格安排什么？', style: campusHeading)),
-            for (final action in _actions)
-              ListTile(
-                key: ValueKey('roguelike-action-${action.$1}'),
-                leading: Icon(action.$3),
-                title: Text(action.$2),
-                onTap: () => Navigator.pop(sheet, action),
-              ),
-          ],
-        ),
+  List<_RoguelikeActionOption> get _weeklyActions {
+    final courseId = run.enrolledCourseIds.first;
+    final rotations = <_RoguelikeActionOption>[
+      (
+        actionId: 'club',
+        title: '社团开放夜',
+        detail: '这周去一个没试过的摊位',
+        icon: Icons.groups_outlined,
+        sceneSource: 'expo',
+        color: sky,
       ),
-    );
-    if (selected == null || !mounted) return;
+      (
+        actionId: 'club',
+        title: '大渔湾出游',
+        detail: '换个地方和朋友走走',
+        icon: Icons.directions_walk_outlined,
+        sceneSource: 'travel',
+        color: sand,
+      ),
+      (
+        actionId: 'club',
+        title: '校园特色活动',
+        detail: '本周轮换活动',
+        icon: Icons.local_activity_outlined,
+        sceneSource: 'fair',
+        color: alert,
+      ),
+    ];
+    return [
+      (
+        actionId: 'class',
+        title: courseTitleZh(courseId),
+        detail: '${courseCode(courseId)} · 核心课业',
+        icon: Icons.menu_book_outlined,
+        sceneSource: 'gcc',
+        color: seafoam,
+      ),
+      (
+        actionId: 'research',
+        title: '科研与项目',
+        detail: '推进实验、模型或作品',
+        icon: Icons.science_outlined,
+        sceneSource: 'lab',
+        color: sky,
+      ),
+      rotations[(run.seed + run.totalWeekPlayed) % rotations.length],
+      (
+        actionId: 'social',
+        title: '人脉邀约与心动',
+        detail: '食堂、约饭与关系事件',
+        icon: Icons.favorite_border_rounded,
+        sceneSource: 'peerMeal',
+        color: alert,
+      ),
+      (
+        actionId: 'work',
+        title: '副业与打工',
+        detail: '赚点生活费',
+        icon: Icons.payments_outlined,
+        sceneSource: 'fair',
+        color: sand,
+      ),
+      (
+        actionId: 'rest',
+        title: '生活与休息',
+        detail: '留一格恢复精力',
+        icon: Icons.bedtime_outlined,
+        sceneSource: 'lessonOffline',
+        color: seafoam,
+      ),
+    ];
+  }
+
+  void _startAction(_RoguelikeActionOption selected) {
+    if (_busy) return;
     setState(() {
       _busy = true;
-      _pendingActionId = selected.$1;
+      _pendingActionId = selected.actionId;
       _activeTask = CampusTask(
-        selected.$4,
-        (selected.$2, selected.$2),
+        selected.sceneSource,
+        (selected.title, selected.title),
         ('', ''),
-        switch (selected.$1) {
+        switch (selected.actionId) {
           'class' => 'academic',
           'research' => 'research',
           _ => 'life',
@@ -2552,6 +2604,58 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         1,
       );
     });
+  }
+
+  Future<void> _chooseSocialAction() async {
+    if (_busy) return;
+    final options = <_RoguelikeActionOption>[
+      (
+        actionId: 'meal',
+        title: '去食堂吃饭',
+        detail: '轻量用餐入口',
+        icon: Icons.ramen_dining_outlined,
+        sceneSource: 'noodlePickup',
+        color: sand,
+      ),
+      (
+        actionId: 'meal',
+        title: '约同学吃饭',
+        detail: '近况就在饭桌上聊',
+        icon: Icons.people_outline_rounded,
+        sceneSource: 'peerMeal',
+        color: sky,
+      ),
+      if (run.crushTargets.isNotEmpty)
+        (
+          actionId: 'meal',
+          title: '邀请心动对象',
+          detail: '看看这周有没有空',
+          icon: Icons.favorite_rounded,
+          sceneSource: 'dateMeet',
+          color: alert,
+        ),
+    ];
+    final selected = await showModalBottomSheet<_RoguelikeActionOption>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(title: Text('吃饭与邀约', style: campusHeading)),
+            for (final option in options)
+              ListTile(
+                key: ValueKey('roguelike-social-${option.sceneSource}'),
+                leading: Icon(option.icon, color: option.color),
+                title: Text(option.title),
+                subtitle: Text(option.detail),
+                onTap: () => Navigator.pop(sheet, option),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (selected != null && mounted) _startAction(selected);
   }
 
   void _finishAnimation() {
@@ -2655,9 +2759,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                         children: [
                           Text('本周行动排程 · 第 $actionSlot 格',
                               style: campusHeading),
-                          const SizedBox(height: 5),
-                          const Text('上课、科研、社团、约饭、打工和休息都能混排。',
-                              style: TextStyle(color: softInk)),
                         ],
                       ),
                     ),
@@ -2668,19 +2769,38 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                         slot++)
                       Expanded(
                         child: Padding(
-                          padding: EdgeInsets.only(right: slot == 4 ? 0 : 7),
+                          padding: EdgeInsets.only(
+                            right: slot ==
+                                    CampusRoguelikeEngine.actionSlotsPerWeek - 1
+                                ? 0
+                                : 7,
+                          ),
                           child: _ActionSlot(
                             slot: slot,
                             actionId: slot < _scheduled.length
                                 ? _scheduled[slot]
                                 : null,
                             enabled: slot == _scheduled.length && !_busy,
-                            onTap: () => _chooseAction(slot),
                           ),
                         ),
                       ),
                   ]),
                   const SizedBox(height: 16),
+                  if (_activeTask == null) ...[
+                    const Text('本周精选', style: campusHeading),
+                    const SizedBox(height: 8),
+                    for (final option in _weeklyActions)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 9),
+                        child: _WeeklyActionCard(
+                          option: option,
+                          enabled: !_busy,
+                          onTap: option.actionId == 'social'
+                              ? _chooseSocialAction
+                              : () => _startAction(option),
+                        ),
+                      ),
+                  ],
                   OutlinedButton.icon(
                     onPressed: () => showDialog<void>(
                       context: context,
@@ -2883,40 +3003,80 @@ class _HudButton extends StatelessWidget {
       ]);
 }
 
+class _WeeklyActionCard extends StatelessWidget {
+  const _WeeklyActionCard({
+    required this.option,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final _RoguelikeActionOption option;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        key: ValueKey('weekly-action-card-${option.actionId}'),
+        color: panelInk,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: option.color),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+            child: Row(children: [
+              Icon(option.icon, color: option.color, size: 24),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(option.title, style: campusAction),
+                    const SizedBox(height: 2),
+                    Text(option.detail,
+                        style: const TextStyle(color: softInk, fontSize: 12)),
+                  ],
+                ),
+              ),
+              Icon(Icons.bolt_outlined,
+                  color: enabled ? option.color : cardLine, size: 20),
+            ]),
+          ),
+        ),
+      );
+}
+
 class _ActionSlot extends StatelessWidget {
   const _ActionSlot({
     required this.slot,
     required this.actionId,
     required this.enabled,
-    required this.onTap,
   });
 
   final int slot;
   final String? actionId;
   final bool enabled;
-  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => Container(
         key: ValueKey('weekly-action-slot-$slot'),
-        onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          height: 82,
-          decoration: BoxDecoration(
-            color: actionId == null ? panelInk : panelLift,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: enabled ? seafoam : cardLine),
-          ),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(actionId == null ? Icons.add_rounded : Icons.check_rounded,
-                color: enabled || actionId != null ? seafoam : cardLine),
-            const SizedBox(height: 4),
-            Text(actionId ?? '第 ${slot + 1} 格',
-                style: const TextStyle(fontSize: 11),
-                textAlign: TextAlign.center),
-          ]),
+        height: 82,
+        decoration: BoxDecoration(
+          color: actionId == null ? panelInk : panelLift,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: enabled ? seafoam : cardLine),
         ),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(actionId == null ? Icons.add_rounded : Icons.check_rounded,
+              color: enabled || actionId != null ? seafoam : cardLine),
+          const SizedBox(height: 4),
+          Text(actionId ?? '第 ${slot + 1} 格',
+              style: const TextStyle(fontSize: 11),
+              textAlign: TextAlign.center),
+        ]),
       );
 }
 

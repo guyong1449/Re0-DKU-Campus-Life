@@ -1,4 +1,5 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/major_catalog.dart';
@@ -65,7 +66,7 @@ void main() {
     expect(result?.courseIds, hasLength(3));
   });
 
-  testWidgets('double HUD shows three equipment slots and five weekly slots',
+  testWidgets('double HUD shows six weekly slots and six curated cards',
       (tester) async {
     final run = CampusRun.fresh(7)
       ..majorId = 'media_arts'
@@ -81,9 +82,29 @@ void main() {
     for (var slot = 0; slot < 3; slot++) {
       expect(find.byKey(ValueKey('hud-equipped-slot-$slot')), findsOneWidget);
     }
-    for (var slot = 0; slot < 5; slot++) {
+    for (var slot = 0; slot < 6; slot++) {
       expect(find.byKey(ValueKey('weekly-action-slot-$slot')), findsOneWidget);
     }
+    expect(CampusRoguelikeEngine.curatedCardsPerWeek, 6);
+    final restCard = find.byKey(const ValueKey('weekly-action-card-rest'));
+    await tester.scrollUntilVisible(
+      restCard,
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(restCard, findsOneWidget);
+    final socialCard = find.byKey(const ValueKey('weekly-action-card-social'));
+    await tester.scrollUntilVisible(
+      socialCard,
+      -180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(
+      socialCard,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('吃饭与邀约'), findsOneWidget);
+    expect(find.text('去食堂吃饭'), findsOneWidget);
     expect(find.textContaining('媒体与艺术'), findsOneWidget);
   });
 

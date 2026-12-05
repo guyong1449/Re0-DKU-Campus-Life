@@ -1425,7 +1425,8 @@ class EnergySafetyResult {
 
 class CampusRoguelikeEngine {
   static const sessionCount = 10;
-  static const actionSlotsPerWeek = 5;
+  static const actionSlotsPerWeek = 6;
+  static const curatedCardsPerWeek = 6;
   static const sessionAllowance = 300;
   static const lowEnergyHookRouteIds = {
     'lazy',

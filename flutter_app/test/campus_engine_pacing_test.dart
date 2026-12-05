@@ -74,6 +74,13 @@ void main() {
   });
 
   group('24-week pacing', () {
+    test('weekly main list stays within the five-to-seven card budget', () {
+      expect(
+        CampusRoguelikeEngine.curatedCardsPerWeek,
+        inInclusiveRange(5, 7),
+      );
+    });
+
     test('ten sessions cover exactly 24 weeks with the required mapping', () {
       expect(CampusRoguelikeEngine.totalCampaignWeeks, 24);
       expect(
@@ -96,9 +103,11 @@ void main() {
       var totalWeek = 1;
       var actionSlot = 1;
       var settledWeeks = 0;
+      var actionCount = 0;
       var seasonTransitions = 0;
       var allowance = 0;
       while (true) {
+        actionCount++;
         final result = CampusRoguelikeEngine.advanceAfterAction(
           sessionIndex: session,
           weekInSession: week,
@@ -123,13 +132,14 @@ void main() {
       }
 
       expect(settledWeeks, 24);
+      expect(actionCount, 24 * 6);
       expect(session, 10);
       expect(totalWeek, 24);
       expect(seasonTransitions, 9);
       expect(allowance, 9 * 300);
     });
 
-    test('only the fifth action slot settles the week', () {
+    test('only the sixth action slot settles the week', () {
       for (var slot = 1;
           slot < CampusRoguelikeEngine.actionSlotsPerWeek;
           slot++) {
@@ -143,15 +153,15 @@ void main() {
         expect(result.weekSettled, isFalse);
       }
 
-      final fifth = CampusRoguelikeEngine.advanceAfterAction(
+      final sixth = CampusRoguelikeEngine.advanceAfterAction(
         sessionIndex: 1,
         weekInSession: 1,
         totalWeekPlayed: 1,
-        actionSlot: 5,
+        actionSlot: 6,
       );
-      expect(fifth.weekSettled, isTrue);
-      expect(fifth.weekInSession, 2);
-      expect(fifth.totalWeekPlayed, 2);
+      expect(sixth.weekSettled, isTrue);
+      expect(sixth.weekInSession, 2);
+      expect(sixth.totalWeekPlayed, 2);
     });
   });
 
