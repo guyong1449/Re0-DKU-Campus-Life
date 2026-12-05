@@ -60,6 +60,7 @@ class _FreeMetrics {
   var distracted = 0;
   final endingCounts = <String, int>{};
   final poolCounts = <CampusEventPool, int>{};
+  final seenExtraEventIds = <String>{};
 
   int get riskTotal => riskSuccess + riskNear + riskMiss;
 
@@ -108,6 +109,7 @@ void main() {
     debugPrint('FREE_BALANCE_METRICS runs=${metrics.runs} '
         'deadlocks=${metrics.deadlocks} actions=${metrics.actions} '
         'events=${metrics.eventSelections} pools=${metrics.poolCounts} '
+        'extraEvents=${metrics.seenExtraEventIds.length}/${campusExtraEvents.length} '
         'means=$means caps=$caps endings=$endings risk=$risk '
         'insightRate=${metrics.insightsUsed / metrics.riskTotal} '
         'avgMoney=${metrics.moneySum / metrics.runs} '
@@ -134,6 +136,7 @@ void main() {
       expect(metrics.poolCounts[pool] ?? 0, greaterThan(metrics.runs * 2),
           reason: pool.name);
     }
+    expect(metrics.seenExtraEventIds, campusExtraEventsById.keys.toSet());
     expect(metrics.exceptional, greaterThan(0));
     expect(metrics.normal, greaterThan(0));
     expect(metrics.distracted, greaterThan(0));
@@ -237,6 +240,7 @@ _FreeMetrics _runFreeSimulation() {
         metrics.trackDelta(run, moneyBeforeDialogue, energyBeforeDialogue);
         if (event != null) {
           metrics.eventSelections++;
+          metrics.seenExtraEventIds.add(event.id);
           metrics.poolCounts.update(
             event.pool,
             (value) => value + 1,

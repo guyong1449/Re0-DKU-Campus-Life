@@ -9,13 +9,13 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('64 events keep the requested bilingual category split', () {
-    expect(campusExtraEvents, hasLength(64));
-    expect(campusExtraEvents.map((event) => event.id).toSet(), hasLength(64));
+  test('65 events keep the requested bilingual category split', () {
+    expect(campusExtraEvents, hasLength(65));
+    expect(campusExtraEvents.map((event) => event.id).toSet(), hasLength(65));
     expect(campusExtraEvents.where((event) => event.group == 'major'),
         hasLength(33));
     expect(campusExtraEvents.where((event) => event.group == 'daily'),
-        hasLength(15));
+        hasLength(16));
     expect(campusExtraEvents.where((event) => event.group == 'side_hustle'),
         hasLength(8));
     expect(campusExtraEvents.where((event) => event.group == 'tension'),
@@ -30,15 +30,18 @@ void main() {
           .map((task) => task.sceneSource)
           .whereType<String>(),
       ...campusDialogueTaskIdsByCategory.values.expand((ids) => ids),
+      'badmintonHall',
       'swim',
     };
     for (final event in campusExtraEvents) {
-      expect(event.lineZh.runes.length, inInclusiveRange(15, 35),
+      expect(event.lineZh.runes.length, inInclusiveRange(15, 55),
           reason: event.id);
       expect(event.lineEn, isNotEmpty, reason: event.id);
       expect(event.dialogue.linesZh, [event.lineZh]);
       expect(event.dialogue.linesEn, [event.lineEn]);
-      expect(event.dialogue.choices.length, inInclusiveRange(2, 3),
+      expect(event.dialogue.choices, hasLength(3), reason: event.id);
+      expect(event.dialogue.choices.map((choice) => choice.choiceId).toSet(),
+          hasLength(3),
           reason: event.id);
       expect(event.dialogue.choices.any((choice) => choice.isRisky), isTrue,
           reason: '${event.id} needs a high-risk choice');
@@ -49,6 +52,145 @@ void main() {
         contains(event.actionId),
       );
     }
+  });
+
+  test('all rewritten events use dedicated choices instead of shared copy', () {
+    const preservedIds = {
+      'anonymous_treehole',
+      'two_crushes_table',
+      'summer_research_rival',
+      'encrypted_usb',
+      'rain_bus_breakdown',
+    };
+    const removedZh = {
+      '先把逻辑理清',
+      '先做小规模复现',
+      '先和现场的人聊聊',
+      '先算清时间与报酬',
+      '先让自己缓一缓',
+      '先留出余地',
+    };
+    const removedEn = {
+      'Clarify the logic first',
+      'Run a small reproduction first',
+      'Talk with the people on site',
+      'Check the time and pay first',
+      'Pause and recover first',
+      'Leave some breathing room',
+    };
+    final rewritten = campusExtraEvents.where(
+      (event) => !preservedIds.contains(event.id),
+    );
+    final safeResultsZh = <String>{};
+    final riskResultsZh = <String>{};
+    final restResultsZh = <String>{};
+    for (final event in rewritten) {
+      final choices = event.dialogue.choices;
+      for (final choice in choices) {
+        expect(removedZh, isNot(contains(choice.labelZh)), reason: event.id);
+        expect(removedEn, isNot(contains(choice.labelEn)), reason: event.id);
+      }
+      final riskChoice = choices.singleWhere((choice) => choice.isRisky);
+      final steadyChoices = choices.where((choice) => !choice.isRisky).toList();
+      expect(safeResultsZh.add(steadyChoices[0].resultTextZh), isTrue,
+          reason: '${event.id} safe result must be dedicated');
+      expect(riskResultsZh.add(riskChoice.resultTextZh), isTrue,
+          reason: '${event.id} risk result must be dedicated');
+      expect(restResultsZh.add(steadyChoices[1].resultTextZh), isTrue,
+          reason: '${event.id} rest result must be dedicated');
+      expect(riskChoice.riskMissTextZh, '这次没成，但后劲很大。', reason: event.id);
+      expect(riskChoice.riskMissTextEn,
+          'Didn\'t work out this time—and it lingers.',
+          reason: event.id);
+    }
+
+    for (final id in preservedIds) {
+      final choices = campusExtraEventsById[id]!.dialogue.choices;
+      expect(choices[0].choiceId, 'extra_focus:$id');
+      expect(choices[2].choiceId, 'extra_pace:$id');
+    }
+  });
+
+  test('requested real-world event rewrites keep exact scenes and rewards', () {
+    final badminton = campusExtraEventsById['lawn_badminton_match']!;
+    expect(badminton.titleZh, '体育馆羽毛球临时约球');
+    expect(badminton.titleEn, 'Last-minute gym badminton');
+    expect(badminton.sceneSource, 'badmintonHall');
+    expect(badminton.lineZh, contains('体育馆刚空出一块晚间场地'));
+
+    final professor = campusExtraEventsById['lawson_professor']!;
+    final professorWalk = professor.dialogue.choices[1];
+    expect(professorWalk.labelZh, '和教授寒暄聊到很晚，顺路又绕校园一起散了会儿步');
+    expect(professorWalk.labelEn,
+        'Chat with the professor late into the night and take a campus walk');
+    expect(professorWalk.requiredContactId, 'mentor_club');
+    expect(professorWalk.statDeltas, {'academic': 2, 'social': 3, 'energy': 2});
+    expect(professorWalk.contactDelta, 4);
+    expect(professorWalk.riskNearTextZh, contains('研究方向'));
+
+    final tutoring = campusExtraEventsById['peer_tutoring']!;
+    expect(tutoring.titleZh, '周末兼职家教');
+    expect(tutoring.titleEn, 'Weekend tutoring gig');
+    expect(tutoring.dialogue.choices[0].statDeltas, {'academic': 1});
+    expect(tutoring.dialogue.choices[0].moneyDelta, 80);
+    expect(tutoring.dialogue.choices[1].statDeltas, {'social': 2});
+    expect(tutoring.dialogue.choices[1].moneyDelta, 160);
+    expect(tutoring.dialogue.choices[2].statDeltas, {'energy': 1});
+    expect(tutoring.dialogue.choices[2].moneyDelta, 60);
+
+    final photography = campusExtraEventsById['event_photography']!;
+    expect(photography.titleZh, '校外活动摄影跟拍');
+    expect(photography.titleEn, 'Off-campus event photography');
+    expect(photography.lineZh, contains('校内摄影活动认识的人介绍'));
+    expect(photography.lineZh, contains('竖屏素材'));
+    expect(photography.dialogue.choices[1].requiredItemId, 'retro_ccd_camera');
+
+    final kunshan = campusExtraEventsById['used_textbook_resale']!;
+    expect(kunshan.titleZh, '昆山本地高分学科辅导');
+    expect(kunshan.titleEn, 'Local Kunshan tutoring post');
+    expect(kunshan.lineZh, contains('试讲二十分钟'));
+    expect(kunshan.dialogue.choices[0].statDeltas, {'academic': 1});
+    expect(kunshan.dialogue.choices[0].moneyDelta, 100);
+    expect(kunshan.dialogue.choices[1].statDeltas, {'academic': 2});
+    expect(kunshan.dialogue.choices[1].moneyDelta, 180);
+    expect(kunshan.dialogue.choices[2].statDeltas, {'energy': 1});
+    expect(kunshan.dialogue.choices[2].moneyDelta, 60);
+  });
+
+  test('concert ticket DM joins the pressure pool with the exact three paths',
+      () {
+    final event = campusExtraEventsById['concert_ticket_dm']!;
+    expect(event.titleZh, '有人私信转出演唱会门票');
+    expect(event.titleEn, 'A DM offering a concert ticket');
+    expect(event.sceneSource, 'music');
+    expect(event.pool, CampusEventPool.pressure);
+    expect(event.lineZh, '你一直蹲的歌手巡演抢票秒空，正遗憾时，忽然有人私信说手里多出一张好位置的票想原价转出。');
+    expect(event.lineEn,
+        'Tickets for your favorite artist sold out in seconds—then a DM pops up offering a great seat at face value.');
+
+    final safe = event.dialogue.choices[0];
+    expect(safe.labelZh, '坚持走官方实名转票平台核验，确认无误再付款去看场爽的');
+    expect(safe.labelEn,
+        'Verify through the official transfer platform before paying');
+    expect(safe.statDeltas, {'energy': 5, 'social': 1});
+    expect(safe.moneyDelta, -120);
+
+    final risk = event.dialogue.choices[1];
+    expect(risk.labelZh, '赌一把手速直接锁定内场好座，顺便认识同担搭子');
+    expect(risk.labelEn, 'Take the chance on a great floor seat right away');
+    expect(risk.statDeltas, {'energy': 8, 'social': 3});
+    expect(risk.moneyDelta, -100);
+    expect(risk.riskBaseChance, .50);
+    expect(risk.riskIfRouteId, 'greed');
+    expect(risk.advanceIfRouteId, 'greed');
+    expect(risk.isIfHook, isTrue);
+
+    final rest = event.dialogue.choices[2];
+    expect(rest.labelZh, '觉得私信太玄乎果断婉拒，留在宿舍听现场录音');
+    expect(rest.labelEn,
+        'Decline the sketchy DM and listen to live recordings in the dorm');
+    expect(rest.statDeltas, {'energy': 2});
+    expect(rest.moneyDelta, 0);
   });
 
   test('removed dorm and shared-document events stay gone', () {
@@ -148,7 +290,7 @@ void main() {
     expect(
       campusExtraEvents
           .where((event) => event.pool == CampusEventPool.pressure),
-      hasLength(22),
+      hasLength(23),
     );
     expect(
       campusExtraEvents
@@ -271,11 +413,10 @@ void main() {
       feedbackEn: 'Success',
     );
     final tutoring = campusExtraEventsById['peer_tutoring']!;
-    final paid = tutoring.dialogue.choices
-        .singleWhere((choice) => choice.moneyDelta > 0);
-    applyDialogueChoice(run, tutoring.dialogue, paid, riskResolution: success);
-    expect(run.money, 420);
-    expect(run.totalMoneyEarned, 120);
+    final paid = tutoring.dialogue.choices.first;
+    applyDialogueChoice(run, tutoring.dialogue, paid);
+    expect(run.money, 380);
+    expect(run.totalMoneyEarned, 80);
 
     final survey = campusExtraEventsById['health_community_survey']!;
     final contact = survey.dialogue.choices
