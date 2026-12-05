@@ -365,6 +365,7 @@ class GameSave {
   Set<int> archive = {};
   Map<String, int> bonuses = {};
   Map<String, String> endings = {};
+  Json campusAchievementState = {};
   RunState? run;
   CampusRun? campus;
   CampusRun? campusDemo;
@@ -394,6 +395,9 @@ class GameSave {
         archive = Set<int>.from(json['archive'] as List? ?? const []),
         bonuses = Map<String, int>.from(json['bonuses'] as Map? ?? const {}),
         endings = Map<String, String>.from(json['endings'] as Map? ?? const {}),
+        campusAchievementState = Map<String, dynamic>.from(
+          json['campusAchievementState'] as Map? ?? const {},
+        ),
         run =
             json['run'] == null ? null : RunState.fromJson(json['run'] as Json),
         campus = json['campus'] == null
@@ -420,6 +424,8 @@ class GameSave {
         'archive': archive.toList(),
         'bonuses': bonuses,
         'endings': endings,
+        if (campusAchievementState.isNotEmpty)
+          'campusAchievementState': campusAchievementState,
         'run': run?.toJson(),
         'campus': campus?.toJson(),
         'campusDemo': campusDemo?.toJson(),

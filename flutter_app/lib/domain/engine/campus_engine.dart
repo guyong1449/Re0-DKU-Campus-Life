@@ -11,6 +11,7 @@ import 'campus_catalog.dart';
 import 'amcs_courses.dart';
 import 'campus_requirements.dart';
 import 'campus_shop_engine.dart';
+import 'campus_weekly_rewards.dart';
 import 'major_catalog.dart';
 import 'scheduler.dart';
 
@@ -550,6 +551,7 @@ class CampusEngine {
             ..enrolledCourseIds = selectedCourses.whereType<String>().toList();
           CampusRoguelikeEngine.initializeNewRun(created);
         }
+        initializeWeeklyRewardTracking(created);
         save.campus = created;
       }
       return save;
@@ -566,7 +568,10 @@ class CampusEngine {
                 .contains(taskId)) {
           throw const FormatException('请选择有效行动');
         }
-        CampusRoguelikeEngine.performAction(run, taskId);
+        prepareWeeklyRewardTracking(run);
+        final advance = CampusRoguelikeEngine.performAction(run, taskId);
+        recordWeeklyBreakthroughs(run);
+        if (advance.weekSettled) settleWeeklyRewards(save, run);
       case 'roguelikeCourses':
         if (demo) {
           throw const FormatException('当前不需要重选课程');
@@ -586,6 +591,7 @@ class CampusEngine {
           ..roguelikeCounters.remove('courseSelectionRequired');
       case 'ackWeekendShopPrompt':
         run.roguelikeCounters.remove('weekendShopPromptPending');
+        acknowledgeWeeklyRewards(run);
       case 'roguelikePurchase':
         if (!CampusShopEngine.purchase(run, args['itemId'] as String)) {
           throw const FormatException('余额不足或商品不可购买');

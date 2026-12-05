@@ -36,6 +36,7 @@ import 'widgets/campus_inventory_sheet.dart';
 import 'widgets/campus_item_icon.dart';
 import 'widgets/campus_mini_shop_sheet.dart';
 import 'widgets/campus_season_plan_dialog.dart';
+import 'widgets/campus_weekly_rewards_dialog.dart';
 
 String _campusMark(int score) => '${campusGrade(score).letter} · $score/100';
 
@@ -637,6 +638,8 @@ class _CampusPageState extends State<CampusPage> {
   }
 
   Future<void> _showFinalShopPrompt() async {
+    await showCampusWeeklyRewardsDialog(context, run);
+    if (!mounted) return;
     final goShop = await showDialog<bool>(
           context: context,
           barrierDismissible: false,
@@ -2501,6 +2504,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   }
 
   Future<void> _showWeekendShopPrompt() async {
+    await showCampusWeeklyRewardsDialog(context, run);
+    if (!mounted) return;
     final goShop = await showDialog<bool>(
           context: context,
           barrierDismissible: false,
