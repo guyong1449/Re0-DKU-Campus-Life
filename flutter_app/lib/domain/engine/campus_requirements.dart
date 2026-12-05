@@ -1,6 +1,7 @@
 import '../models/campus_run.dart';
 import '../models/game.dart';
 import 'campus_catalog.dart';
+import 'campus_if_catalog.dart';
 
 class CampusRule {
   const CampusRule(
@@ -451,6 +452,124 @@ CampusEnding campusEnding(GameCatalog catalog, CampusRun run) {
   if (lead >= 32 && lead * 5 >= scores[1].$2) return scores.first.$1;
   return campusIsBalanced(run) ? CampusEnding.balanced : CampusEnding.open;
 }
+
+class RoguelikeEnding {
+  const RoguelikeEnding({
+    required this.id,
+    required this.titleZh,
+    this.isHiddenIf = false,
+  });
+
+  final String id;
+  final String titleZh;
+  final bool isHiddenIf;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RoguelikeEnding &&
+      id == other.id &&
+      titleZh == other.titleZh &&
+      isHiddenIf == other.isHiddenIf;
+
+  @override
+  int get hashCode => Object.hash(id, titleZh, isHiddenIf);
+}
+
+RoguelikeEnding evaluateRoguelikeEnding(CampusRun run) {
+  final enteredRoute = campusIfRoutesById[run.enteredIfRouteId];
+  final enteredProgress = enteredRoute == null
+      ? null
+      : run.ifProgress[enteredRoute.id];
+  if (enteredRoute != null &&
+      enteredProgress?.stage == 3 &&
+      enteredProgress?.declinedStage3 != true) {
+    return RoguelikeEnding(
+      id: 'if_${enteredRoute.id}',
+      titleZh: enteredRoute.displayNameZh,
+      isHiddenIf: true,
+    );
+  }
+
+  final hasCommittedCrush =
+      run.crushTargets.values.any((target) => target.level >= 5);
+  if (hasCommittedCrush &&
+      (run.roguelikeCounters['multiCrushFlags'] ?? 0) < 3 &&
+      run.academic >= 55) {
+    return const RoguelikeEnding(
+      id: 'meeting_you',
+      titleZh: '《和你的相遇》',
+    );
+  }
+  if (run.academic >= 90) {
+    return const RoguelikeEnding(
+      id: 'this_war_of_mine',
+      titleZh: '《这是我的战争》',
+    );
+  }
+  if (run.tech >= 85 && _hasResearchCoreEvent(run)) {
+    return const RoguelikeEnding(
+      id: 'dream_within_dream',
+      titleZh: '《梦我梦中》',
+    );
+  }
+  if (run.tech >= 70 &&
+      run.social >= 60 &&
+      _hasCareerOrShowcaseEvent(run)) {
+    return const RoguelikeEnding(
+      id: 'trade_time_for_world',
+      titleZh: '《用我的时间交换这个世界》',
+    );
+  }
+  if (run.social >= 70 &&
+      (run.roguelikeCounters['lifeTravelClubActions'] ?? 0) >= 8 &&
+      run.academic >= 55) {
+    return const RoguelikeEnding(
+      id: 'dance_hall',
+      titleZh: '《Dance Hall》',
+    );
+  }
+  final strugglingAcademic = run.academic >= 40 && run.academic <= 58;
+  final survivedEmergencies =
+      (run.roguelikeCounters['emergencyRecoveryCount'] ?? 0) >= 3 &&
+      run.totalWeekPlayed >= 24;
+  if (strugglingAcademic || survivedEmergencies) {
+    return const RoguelikeEnding(
+      id: 'unresolvable',
+      titleZh: '《不可解》',
+    );
+  }
+  final dailyTitle = switch (run.gender) {
+    'man' => '《男子大学生的日常》',
+    'woman' => '《女子大学生的日常》',
+    _ => '《男子/女子大学生的日常》',
+  };
+  return RoguelikeEnding(id: 'college_daily_life', titleZh: dailyTitle);
+}
+
+bool _hasResearchCoreEvent(CampusRun run) =>
+    (run.roguelikeCounters['researchPosterCoreEvents'] ?? 0) > 0 ||
+    _hasRecordedAction(run, const {
+      'lab',
+      'data',
+      'baseline',
+      'srsPoster',
+      'courseShowcase',
+    });
+
+bool _hasCareerOrShowcaseEvent(CampusRun run) =>
+    (run.roguelikeCounters['careerShowcaseEvents'] ?? 0) > 0 ||
+    _hasRecordedAction(
+      run,
+      const {'fair', 'expo', 'courseShowcase', 'srsPoster'},
+    );
+
+bool _hasRecordedAction(CampusRun run, Set<String> actionIds) =>
+    run.memories.any((memory) {
+      final normalized = memory.contains(':')
+          ? memory.substring(memory.lastIndexOf(':') + 1)
+          : memory;
+      return actionIds.contains(normalized);
+    });
 
 bool campusIsBalanced(CampusRun run) =>
     run.metrics.values.every((value) => value >= 0);
