@@ -4,17 +4,18 @@ import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/major_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('41 events keep the requested 15/10/8/8 bilingual split', () {
-    expect(campusExtraEvents, hasLength(41));
-    expect(campusExtraEvents.map((event) => event.id).toSet(), hasLength(41));
+  test('64 events keep the requested bilingual category split', () {
+    expect(campusExtraEvents, hasLength(64));
+    expect(campusExtraEvents.map((event) => event.id).toSet(), hasLength(64));
     expect(campusExtraEvents.where((event) => event.group == 'major'),
-        hasLength(15));
+        hasLength(33));
     expect(campusExtraEvents.where((event) => event.group == 'daily'),
-        hasLength(10));
+        hasLength(15));
     expect(campusExtraEvents.where((event) => event.group == 'side_hustle'),
         hasLength(8));
     expect(campusExtraEvents.where((event) => event.group == 'tension'),
@@ -24,7 +25,12 @@ void main() {
       ...campusProgrammes.values
           .map((task) => task.sceneSource)
           .whereType<String>(),
+      ...campusRouteTasks.keys,
+      ...campusRouteTasks.values
+          .map((task) => task.sceneSource)
+          .whereType<String>(),
       ...campusDialogueTaskIdsByCategory.values.expand((ids) => ids),
+      'swim',
     };
     for (final event in campusExtraEvents) {
       expect(event.lineZh.runes.length, inInclusiveRange(15, 35),
@@ -34,12 +40,43 @@ void main() {
       expect(event.dialogue.linesEn, [event.lineEn]);
       expect(event.dialogue.choices.length, inInclusiveRange(2, 3),
           reason: event.id);
+      expect(event.dialogue.choices.any((choice) => choice.isRisky), isTrue,
+          reason: '${event.id} needs a high-risk choice');
       expect(existingSceneSources, contains(event.sceneSource),
           reason: '${event.id} must reuse an existing CampusEventScene source');
       expect(
         const {'class', 'research', 'club', 'meal', 'work', 'rest'},
         contains(event.actionId),
       );
+    }
+  });
+
+  test('removed dorm and shared-document events stay gone', () {
+    expect(campusExtraEventsById, isNot(contains('silent_alarm')));
+    expect(campusExtraEventsById, isNot(contains('shared_doc_invisible')));
+  });
+
+  test('library closing event includes the second security reminder', () {
+    final event = campusExtraEventsById['study_room_socket']!;
+    expect(event.titleZh, '过了十一点保安催场');
+    expect(event.lineZh, contains('又写了一小时'));
+    expect(event.lineZh, contains('站在身后'));
+    expect(event.dialogue.speakerNameZh, '图书馆保安');
+    expect(event.dialogue.choices, hasLength(3));
+    expect(
+        event.dialogue.choices.where((choice) => choice.isRisky), hasLength(1));
+    expect(event.dialogue.choices.where((choice) => !choice.isRisky),
+        hasLength(2));
+  });
+
+  test('all 15 majors have at least two exclusive events', () {
+    expect(majorPacks, hasLength(15));
+    for (final majorId in majorPacks.keys) {
+      final exclusive = campusExtraEvents.where(
+        (event) =>
+            event.majorIds.length == 1 && event.majorIds.single == majorId,
+      );
+      expect(exclusive.length, greaterThanOrEqualTo(2), reason: majorId);
     }
   });
 
@@ -103,17 +140,17 @@ void main() {
     expect(
       campusExtraEvents
           .where((event) => event.pool == CampusEventPool.opportunity),
-      hasLength(16),
+      hasLength(22),
     );
     expect(
       campusExtraEvents
           .where((event) => event.pool == CampusEventPool.pressure),
-      hasLength(15),
+      hasLength(22),
     );
     expect(
       campusExtraEvents
           .where((event) => event.pool == CampusEventPool.turnaround),
-      hasLength(10),
+      hasLength(20),
     );
 
     final run = CampusRun(2026)..majorId = 'global_health';

@@ -65,7 +65,7 @@ typedef _ExtraEventSpec = ({
 });
 
 const _extraEventSpecs = <_ExtraEventSpec>[
-  // Three divisions and newer majors: 15.
+  // Major-specific campus events: 33.
   (
     id: 'behavior_subject',
     group: 'major',
@@ -260,8 +260,242 @@ const _extraEventSpecs = <_ExtraEventSpec>[
     majorIds: ['global_china'],
     link: 'contact:senior'
   ),
+  (
+    id: 'behavior_replication_check',
+    group: 'major',
+    titleZh: '行为实验复现核对',
+    titleEn: 'Behavioral study replication check',
+    lineZh: '预实验和正式样本的趋势相反，同组同学陪我重新核对流程。',
+    lineEn:
+        'The pilot and full sample point in opposite directions, so a teammate helps audit the procedure.',
+    actionId: 'research',
+    sceneSource: 'data',
+    majorIds: ['behavioral'],
+    link: 'contact:study_partner'
+  ),
+  (
+    id: 'ppe_argument_map',
+    group: 'major',
+    titleZh: 'PPE 论证图卡住',
+    titleEn: 'PPE argument map deadlock',
+    lineZh: '同一条前提被三种颜色连向相反结论，讨论彻底卡住了。',
+    lineEn:
+        'Three colored arrows send one premise toward opposite conclusions and the discussion stalls.',
+    actionId: 'class',
+    sceneSource: 'teachBack',
+    majorIds: ['ppe'],
+    link: 'if:pride'
+  ),
+  (
+    id: 'ppe_policy_clinic',
+    group: 'major',
+    titleZh: 'PPE 政策门诊',
+    titleEn: 'PPE policy clinic',
+    lineZh: '把效率、公平和权利写上白板后，争论终于有了落点。',
+    lineEn:
+        'Putting efficiency, fairness, and rights on the board finally gives the debate a structure.',
+    actionId: 'class',
+    sceneSource: 'guestLecture',
+    majorIds: ['ppe'],
+    link: 'contact:mentor_club'
+  ),
+  (
+    id: 'governance_hearing_minutes',
+    group: 'major',
+    titleZh: '治理听证会临时加议题',
+    titleEn: 'A late item at the governance hearing',
+    lineZh: '听证会临时加了议题，会议记录还停在上一项。',
+    lineEn:
+        'A late agenda item enters the hearing while the minutes still lag one topic behind.',
+    actionId: 'class',
+    sceneSource: 'speakerQuestion',
+    majorIds: ['inst_gov'],
+    link: 'if:wrath'
+  ),
+  (
+    id: 'governance_implementation_map',
+    group: 'major',
+    titleZh: '政策执行断点图',
+    titleEn: 'Mapping a policy implementation gap',
+    lineZh: '流程画到一半，大家发现执行断点不在原先猜的位置。',
+    lineEn:
+        'Halfway through the process map, the implementation gap appears somewhere nobody expected.',
+    actionId: 'research',
+    sceneSource: 'projectInterview',
+    majorIds: ['inst_gov'],
+    link: 'contact:mentor_club'
+  ),
+  (
+    id: 'bio_faint_band',
+    group: 'major',
+    titleZh: '显影只剩一条淡带',
+    titleEn: 'A single faint band',
+    lineZh: '显影后只剩一条淡带，学姐陪我从对照组重新排查。',
+    lineEn:
+        'Only one faint band appears, so a senior helps trace the controls from the beginning.',
+    actionId: 'research',
+    sceneSource: 'lab',
+    majorIds: ['mol_bio'],
+    link: 'item:literature_manager'
+  ),
+  (
+    id: 'materials_sample_crack',
+    group: 'major',
+    titleZh: '材料样品出炉开裂',
+    titleEn: 'The materials sample cracks',
+    lineZh: '升温曲线刚走完，样品边缘却裂出一道细纹。',
+    lineEn:
+        'The heating curve finishes cleanly, but a thin crack appears along the sample edge.',
+    actionId: 'research',
+    sceneSource: 'lab',
+    majorIds: ['materials'],
+    link: 'contact:study_partner'
+  ),
+  (
+    id: 'environment_sensor_drift',
+    group: 'major',
+    titleZh: '雨后传感器漂移复测',
+    titleEn: 'Rechecking sensor drift after rain',
+    lineZh: '雨后读数整体偏高，沿原路线复测才找出漂移点。',
+    lineEn:
+        'Readings rise after the rain, and retracing the route reveals where the sensor drift began.',
+    actionId: 'research',
+    sceneSource: 'projectInterview',
+    majorIds: ['env_sci'],
+    link: 'item:bike_monthly_pass'
+  ),
+  (
+    id: 'econometrics_sign_flip',
+    group: 'major',
+    titleZh: '回归系数突然变号',
+    titleEn: 'The regression coefficient flips sign',
+    lineZh: '控制一个变量后系数换了方向，组员先把模型重跑一遍。',
+    lineEn:
+        'One added control flips the coefficient, so the team reruns the model before arguing about it.',
+    actionId: 'research',
+    sceneSource: 'data',
+    majorIds: ['econ_pe'],
+    link: 'item:latex_notion_library'
+  ),
+  (
+    id: 'fieldwork_consent_rewrite',
+    group: 'major',
+    titleZh: '田野同意说明重写',
+    titleEn: 'Rewriting fieldwork consent',
+    lineZh: '受访者对一处措辞皱眉，我们当场重写了同意说明。',
+    lineEn:
+        'An interviewee hesitates at one phrase, so we rewrite the consent explanation together.',
+    actionId: 'research',
+    sceneSource: 'projectInterview',
+    majorIds: ['cultures_soc'],
+    link: 'contact:study_partner'
+  ),
+  (
+    id: 'amcs_solver_divergence',
+    group: 'major',
+    titleZh: '数值迭代突然发散',
+    titleEn: 'Numerical iteration diverges',
+    lineZh: '迭代到第三十步数值突然爆开，截止时间还在倒数。',
+    lineEn:
+        'The numerical iteration blows up at step thirty while the deadline keeps counting down.',
+    actionId: 'research',
+    sceneSource: 'data',
+    majorIds: ['amcs'],
+    link: 'item:cloud_gpu_pack'
+  ),
+  (
+    id: 'amcs_counterexample',
+    group: 'major',
+    titleZh: '白板上找到反例',
+    titleEn: 'A counterexample on the whiteboard',
+    lineZh: '猜想被一个反例推翻，新的证明路线反而清楚了。',
+    lineEn:
+        'One counterexample breaks the conjecture and makes a better proof strategy visible.',
+    actionId: 'class',
+    sceneSource: 'teachBack',
+    majorIds: ['amcs'],
+    link: 'item:latex_notion_library'
+  ),
+  (
+    id: 'ds_label_leakage',
+    group: 'major',
+    titleZh: '验证集发现标签泄漏',
+    titleEn: 'Label leakage in validation',
+    lineZh: '验证分数高得离谱，检查后发现标签信息混进了特征。',
+    lineEn:
+        'The validation score looks impossible until label information turns up among the features.',
+    actionId: 'research',
+    sceneSource: 'data',
+    majorIds: ['ds'],
+    link: 'item:ai_coding_assistant'
+  ),
+  (
+    id: 'ds_missing_data_audit',
+    group: 'major',
+    titleZh: '缺失值审计救回模型',
+    titleEn: 'A missing-data audit saves the model',
+    lineZh: '补值前先画分布，隐藏的分组差异终于露了出来。',
+    lineEn:
+        'Plotting the distributions before imputation finally exposes a hidden group difference.',
+    actionId: 'research',
+    sceneSource: 'data',
+    majorIds: ['ds'],
+    link: 'item:cloud_gpu_pack'
+  ),
+  (
+    id: 'design_user_misclick',
+    group: 'major',
+    titleZh: '用户把说明当成按钮',
+    titleEn: 'The user taps the caption',
+    lineZh: '体验者把说明文字当成按钮，反而指出真正的交互入口。',
+    lineEn:
+        'A tester taps the caption as if it were a button and reveals the interaction they actually need.',
+    actionId: 'research',
+    sceneSource: 'demoRehearsal',
+    majorIds: ['comp_design'],
+    link: 'item:portable_high_refresh_monitor'
+  ),
+  (
+    id: 'health_question_translation',
+    group: 'major',
+    titleZh: '健康问卷翻译复核',
+    titleEn: 'Health questionnaire translation check',
+    lineZh: '同一道健康问题换种说法后，受访者给出了不同答案。',
+    lineEn:
+        'The same health question produces a different answer after one phrase is translated another way.',
+    actionId: 'research',
+    sceneSource: 'projectInterview',
+    majorIds: ['global_health'],
+    link: 'contact:mentor_club'
+  ),
+  (
+    id: 'humanities_footnote_trail',
+    group: 'major',
+    titleZh: '脚注里藏着另一场争论',
+    titleEn: 'Another debate in the footnotes',
+    lineZh: '脚注把我带到一篇旧评论，原来争论早有另一条线索。',
+    lineEn:
+        'A footnote leads to an older review and reveals a second path through the debate.',
+    actionId: 'class',
+    sceneSource: 'friendPhoto',
+    majorIds: ['humanities'],
+    link: 'item:literature_manager'
+  ),
+  (
+    id: 'china_place_name_bridge',
+    group: 'major',
+    titleZh: '新旧地名接不上',
+    titleEn: 'Bridging old and new place names',
+    lineZh: '旧地图和新地址对不上，社区来宾补出了中间的变迁。',
+    lineEn:
+        'The old map and current address do not align until a community visitor fills in the changes.',
+    actionId: 'research',
+    sceneSource: 'projectInterview',
+    majorIds: ['global_china'],
+    link: 'contact:senior'
+  ),
 
-  // AI era and contemporary campus life: 10.
+  // AI-era, entertainment, sports, and contemporary campus life: 15.
   (
     id: 'wifi_ddl',
     group: 'daily',
@@ -276,16 +510,95 @@ const _extraEventSpecs = <_ExtraEventSpec>[
     link: 'item:magnetic_power_bank'
   ),
   (
-    id: 'shared_doc_invisible',
+    id: 'api_quota_midnight',
     group: 'daily',
-    titleZh: '共享文档凌晨全员隐身',
-    titleEn: 'Everyone vanishes from the shared doc',
-    lineZh: '刚才还有六个光标在动，一过零点就只剩下我。',
-    lineEn: 'Six cursors were moving; at midnight, only mine remains.',
-    actionId: 'class',
-    sceneSource: 'swapNotes',
+    titleZh: '深夜 API 额度耗尽',
+    titleEn: 'The API quota runs out at midnight',
+    lineZh: '调试刚跑到关键一步，控制台却弹出本月额度已用尽。',
+    lineEn:
+        'Debugging reaches the critical step when the console reports that this month\'s API quota is gone.',
+    actionId: 'research',
+    sceneSource: 'data',
     majorIds: [],
-    link: 'if:sloth'
+    link: 'item:local_open_model'
+  ),
+  (
+    id: 'roommate_game_queue',
+    group: 'daily',
+    titleZh: '室友开黑差最后一人',
+    titleEn: 'The squad needs one more player',
+    lineZh: '室友已经拉好语音，只等我决定要不要加入下一局。',
+    lineEn:
+        'My roommate has the voice channel ready and needs one more player for the next match.',
+    actionId: 'club',
+    sceneSource: 'dormCoop',
+    majorIds: [],
+    link: 'item:esports_accelerator'
+  ),
+  (
+    id: 'mahjong_fourth_seat',
+    group: 'daily',
+    titleZh: '宿舍楼下凑一桌麻将',
+    titleEn: 'A fourth seat at the mahjong table',
+    lineZh: '三个人已经洗好牌，第四把椅子正好朝向我。',
+    lineEn:
+        'Three players have shuffled the tiles and the empty fourth chair faces me.',
+    actionId: 'club',
+    sceneSource: 'diceThesis',
+    majorIds: [],
+    link: 'if:greed'
+  ),
+  (
+    id: 'lawn_badminton_match',
+    group: 'daily',
+    titleZh: '草坪羽毛球临时约球',
+    titleEn: 'A last-minute lawn badminton match',
+    lineZh: '球拍和场地都有人带，群里只差一个愿意马上出门的人。',
+    lineEn:
+        'Someone has rackets and a lawn spot; the group only needs one person who can leave now.',
+    actionId: 'club',
+    sceneSource: 'parkRun',
+    majorIds: [],
+    link: 'contact:roommate'
+  ),
+  (
+    id: 'track_night_run',
+    group: 'daily',
+    titleZh: '操场夜跑偶遇同伴',
+    titleEn: 'Finding a partner on a night run',
+    lineZh: '本想独自慢跑两圈，起步时却有人自然地跟上了节奏。',
+    lineEn:
+        'I plan two easy laps alone, but someone falls into pace beside me at the start.',
+    actionId: 'rest',
+    sceneSource: 'trackLaps',
+    majorIds: [],
+    link: 'contact:study_partner'
+  ),
+  (
+    id: 'pool_lane_checkin',
+    group: 'daily',
+    titleZh: '游泳馆打卡抢空道',
+    titleEn: 'Checking in for an open swim lane',
+    lineZh: '预约时间只剩半小时，最后一条空泳道也有人准备下水。',
+    lineEn:
+        'Thirty minutes remain in the booking and someone else is stepping toward the last open lane.',
+    actionId: 'rest',
+    sceneSource: 'swim',
+    majorIds: [],
+    link: 'if:pride'
+  ),
+  (
+    id: 'dayuwan_evening_ride',
+    group: 'daily',
+    titleZh: '大渔湾傍晚骑行',
+    titleEn: 'An evening ride around Dayu Bay',
+    lineZh: '风刚好凉下来，骑到湾边时大家决定再绕一小圈。',
+    lineEn:
+        'The air cools at the bay and the group decides to ride one more short loop.',
+    actionId: 'rest',
+    sceneSource: 'bayRide',
+    majorIds: [],
+    link: 'item:bike_monthly_pass'
   ),
   (
     id: 'used_monitor_meetup',
@@ -341,15 +654,15 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'study_room_socket',
     group: 'daily',
-    titleZh: '通宵自习室抢插座',
-    titleEn: 'The all-night outlet scramble',
-    lineZh: '最后一个插座旁围着三台电脑，电量都只剩个位数。',
+    titleZh: '过了十一点保安催场',
+    titleEn: 'Security returns after eleven',
+    lineZh: '保安提醒闭馆后我又写了一小时，再抬头时他已悄无声息站在身后。',
     lineEn:
-        'Three laptops crowd the last outlet, each showing a two-digit battery.',
+        'I keep writing for an hour after the closing reminder, then look up to find security silently behind me.',
     actionId: 'class',
     sceneSource: 'libraryCheckNotes',
     majorIds: [],
-    link: 'item:magnetic_power_bank'
+    link: 'if:wrath'
   ),
   (
     id: 'library_tea_room',
@@ -376,20 +689,6 @@ const _extraEventSpecs = <_ExtraEventSpec>[
     majorIds: [],
     link: 'if:gluttony'
   ),
-  (
-    id: 'silent_alarm',
-    group: 'daily',
-    titleZh: '早八闹钟集体静音',
-    titleEn: 'Every alarm goes silent',
-    lineZh: '宿舍四个人同时睁眼，离早八点名只剩七分钟。',
-    lineEn:
-        'Four roommates wake together with seven minutes left before attendance.',
-    actionId: 'rest',
-    sceneSource: 'teachBack',
-    majorIds: [],
-    link: 'if:wrath'
-  ),
-
   // Side hustles and money: 8.
   (
     id: 'peer_tutoring',
@@ -771,27 +1070,30 @@ CampusExtraEvent _buildEvent(_ExtraEventSpec spec) {
   } else if (pool == CampusEventPool.turnaround) {
     focusDeltas.update('energy', (value) => value + 4, ifAbsent: () => 4);
   }
-  final choices = <DialogueChoice>[
-    DialogueChoice(
-      choiceId: 'extra_focus:${spec.id}',
-      labelZh: _focusLabelZh(spec.actionId),
-      labelEn: _focusLabelEn(spec.actionId),
-      statDeltas: focusDeltas,
-      moneyDelta: pool == CampusEventPool.pressure ? -100 : 0,
-      resultTextZh: '你把最急的一步先稳稳做完了。',
-      resultTextEn: 'You finish the most urgent step with a steady hand.',
-    ),
-    _linkedChoice(spec),
-    DialogueChoice(
-      choiceId: 'extra_pace:${spec.id}',
-      labelZh: '先留出余地',
-      labelEn: 'Leave some breathing room',
-      statDeltas: const {'energy': 1},
-      moneyDelta: pool == CampusEventPool.pressure ? -40 : 0,
-      resultTextZh: '你没有把这件事继续拖成新的麻烦。',
-      resultTextEn: 'You keep the situation from becoming a second problem.',
-    ),
-  ];
+  final choices = spec.id == 'study_room_socket'
+      ? _libraryClosingChoices()
+      : <DialogueChoice>[
+          DialogueChoice(
+            choiceId: 'extra_focus:${spec.id}',
+            labelZh: _focusLabelZh(spec.actionId),
+            labelEn: _focusLabelEn(spec.actionId),
+            statDeltas: focusDeltas,
+            moneyDelta: pool == CampusEventPool.pressure ? -100 : 0,
+            resultTextZh: '你把最急的一步先稳稳做完了。',
+            resultTextEn: 'You finish the most urgent step with a steady hand.',
+          ),
+          _linkedChoice(spec),
+          DialogueChoice(
+            choiceId: 'extra_pace:${spec.id}',
+            labelZh: '先留出余地',
+            labelEn: 'Leave some breathing room',
+            statDeltas: const {'energy': 1},
+            moneyDelta: pool == CampusEventPool.pressure ? -40 : 0,
+            resultTextZh: '你没有把这件事继续拖成新的麻烦。',
+            resultTextEn:
+                'You keep the situation from becoming a second problem.',
+          ),
+        ];
   return CampusExtraEvent(
     id: spec.id,
     group: spec.group,
@@ -805,8 +1107,10 @@ CampusExtraEvent _buildEvent(_ExtraEventSpec spec) {
     majorIds: List.unmodifiable(spec.majorIds),
     dialogue: DialogueScene(
       sceneId: 'extra:${spec.id}',
-      speakerNameZh: '现场同学',
-      speakerNameEn: 'Student on site',
+      speakerNameZh: spec.id == 'study_room_socket' ? '图书馆保安' : '现场同学',
+      speakerNameEn: spec.id == 'study_room_socket'
+          ? 'Library security'
+          : 'Student on site',
       expressionTag: 'extra_${spec.group}',
       linesZh: [spec.lineZh],
       linesEn: [spec.lineEn],
@@ -815,22 +1119,70 @@ CampusExtraEvent _buildEvent(_ExtraEventSpec spec) {
   );
 }
 
+List<DialogueChoice> _libraryClosingChoices() => [
+      DialogueChoice(
+        choiceId: 'extra_risk:study_room_socket',
+        labelZh: '装作镇定把这一段写完',
+        labelEn: 'Pretend to stay calm and finish the paragraph',
+        statDeltas: const {'academic': 4, 'energy': -3},
+        riskStat: 'academic',
+        riskBaseChance: .36,
+        riskIfRouteId: 'wrath',
+        resultTextZh: '你顶着身后的目光写完最后一句，合上电脑立刻离开。',
+        resultTextEn:
+            'You finish the last sentence under that stare, close the laptop, and leave at once.',
+        riskNearTextZh: '手一抖差点删掉整段，好在撤销键及时救了回来。',
+        riskNearTextEn:
+            'A shaking hand nearly deletes the paragraph, but Undo saves it in time.',
+        riskMissTextZh: '突然出声的提醒把你吓得一跳，没保存的几行也一起丢了。',
+        riskMissTextEn:
+            'The sudden reminder makes you jump, and several unsaved lines disappear too.',
+      ),
+      DialogueChoice(
+        choiceId: 'extra_leave:study_room_socket',
+        labelZh: '马上保存并离开图书馆',
+        labelEn: 'Save now and leave the library',
+        statDeltas: const {'energy': 2},
+        resultTextZh: '你认真道歉，收好电脑后跟着保安走到出口。',
+        resultTextEn:
+            'You apologize, pack the laptop, and follow security to the exit.',
+      ),
+      DialogueChoice(
+        choiceId: 'extra_morning:study_room_socket',
+        labelZh: '记下断点明早再继续',
+        labelEn: 'Mark the stopping point and continue tomorrow',
+        statDeltas: const {'academic': 1, 'energy': 1},
+        resultTextZh: '你留好批注，明早可以从同一行直接接着写。',
+        resultTextEn:
+            'You leave a clear note so tomorrow can begin from the same line.',
+      ),
+    ];
+
 CampusEventPool _eventPool(_ExtraEventSpec spec) {
   const turnaroundIds = {
     'takeout_mystery',
     'lawson_professor',
     'library_tea_room',
     'cat_on_keyboard',
-    'silent_alarm',
     'encrypted_usb',
     'rain_bus_breakdown',
     'dayuwan_radio',
     'local_model_todo',
     'fieldwork_dialect',
+    'behavior_replication_check',
+    'governance_implementation_map',
+    'bio_faint_band',
+    'econometrics_sign_flip',
+    'fieldwork_consent_rewrite',
+    'amcs_counterexample',
+    'ds_missing_data_audit',
+    'design_user_misclick',
+    'humanities_footnote_trail',
+    'track_night_run',
+    'dayuwan_evening_ride',
   };
   const pressureIds = {
     'wifi_ddl',
-    'shared_doc_invisible',
     'used_monitor_meetup',
     'ai_fake_library',
     'study_room_socket',
@@ -844,6 +1196,14 @@ CampusEventPool _eventPool(_ExtraEventSpec spec) {
     'summer_research_rival',
     'teammate_missing',
     'miniprogram_rush',
+    'ppe_argument_map',
+    'governance_hearing_minutes',
+    'materials_sample_crack',
+    'amcs_solver_divergence',
+    'ds_label_leakage',
+    'api_quota_midnight',
+    'mahjong_fourth_seat',
+    'pool_lane_checkin',
   };
   if (turnaroundIds.contains(spec.id)) return CampusEventPool.turnaround;
   if (pressureIds.contains(spec.id)) return CampusEventPool.pressure;

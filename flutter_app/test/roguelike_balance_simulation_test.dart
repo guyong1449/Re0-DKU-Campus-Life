@@ -83,7 +83,7 @@ void main() {
         'targetedIfRates=$ifRates '
         'completedCampaigns=${metrics.completedCampaigns} '
         'simulatedActions=${metrics.simulatedActions} '
-        'extraEvents=${metrics.seenExtraEventIds.length}/41 '
+        'extraEvents=${metrics.seenExtraEventIds.length}/${campusExtraEvents.length} '
         'avgPermanentItems=${metrics.permanentItems / metrics.ordinaryRuns} '
         'avgConsumables=${metrics.consumables / metrics.ordinaryRuns}');
   });
@@ -95,7 +95,7 @@ void main() {
     expect(metrics.deadlocks, 0);
   });
 
-  test('all 41 extra events participate in the 24-week simulations', () {
+  test('all extra events participate in the 24-week simulations', () {
     expect(metrics.eventSelections, inInclusiveRange(3000 * 24, 3000 * 48));
     expect(metrics.seenExtraEventIds, campusExtraEventsById.keys.toSet());
   });
