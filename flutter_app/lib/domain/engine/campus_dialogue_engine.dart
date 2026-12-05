@@ -91,13 +91,18 @@ DialogueScene resolvePostAnimationDialogue(
   Random? rng,
 }) {
   final random = rng ?? Random(run.seed + run.totalWeekPlayed * 101);
+  recordCampusPlannerExtraApUse(run, actionId);
 
   final stage3Route = _eligibleStage3Route(run, actionId);
   if (stage3Route != null) return stage3Route.stage3Scene;
 
   final stage2Route = _eligibleStage2Route(run, actionId);
   if (stage2Route != null) {
-    final chance = run.currentSeasonPlan == 'bored_of_routine' ? 0.95 : 0.75;
+    final chance = campusPlannerIfBoost(run, stage2Route.id)
+        ? 0.97
+        : run.currentSeasonPlan == 'bored_of_routine'
+            ? 0.95
+            : 0.75;
     if (random.nextDouble() < chance) {
       final progress = run.ifProgress[stage2Route.id] ?? IfRouteProgress();
       run.ifProgress[stage2Route.id] = IfRouteProgress(
@@ -124,7 +129,11 @@ DialogueScene resolvePostAnimationDialogue(
             const {'sloth', 'galaxy_railway', 'wrath'}.contains(stage1Route.id)
         ? 0.20
         : 0.0;
-    final chance = min(1.0, 0.40 + progress.pityCount * 0.15 + lowEnergyBoost);
+    final plannerBoost = campusPlannerIfBoost(run, stage1Route.id) ? 0.35 : 0.0;
+    final chance = min(
+      1.0,
+      0.40 + progress.pityCount * 0.15 + lowEnergyBoost + plannerBoost,
+    );
     if (random.nextDouble() < chance) {
       final ordinary = _regularScene(run, actionId);
       return DialogueScene(
@@ -331,7 +340,7 @@ CampusIfRoute? _eligibleStage2Route(CampusRun run, String actionId) {
       run.totalWeekPlayed > _campaignWeek(run, 20)) {
     return null;
   }
-  for (final route in campusIfRoutes) {
+  for (final route in _plannerWeightedRoutes(run)) {
     final progress = run.ifProgress[route.id];
     if (progress?.stage != 1 || !route.taskIds.contains(actionId)) continue;
     if (run.lockedIfRouteId != null && run.lockedIfRouteId != route.id) {
@@ -348,7 +357,7 @@ CampusIfRoute? _eligibleStage1Route(CampusRun run, String actionId) {
     return null;
   }
   if (_activeStage1Count(run) >= 2) return null;
-  for (final route in campusIfRoutes) {
+  for (final route in _plannerWeightedRoutes(run)) {
     final progress = run.ifProgress[route.id];
     if ((progress?.stage ?? 0) != 0 || !route.taskIds.contains(actionId)) {
       continue;
@@ -356,6 +365,15 @@ CampusIfRoute? _eligibleStage1Route(CampusRun run, String actionId) {
     if (route.stage1Condition(run, actionId)) return route;
   }
   return null;
+}
+
+Iterable<CampusIfRoute> _plannerWeightedRoutes(CampusRun run) sync* {
+  for (final route in campusIfRoutes) {
+    if (campusPlannerIfBoost(run, route.id)) yield route;
+  }
+  for (final route in campusIfRoutes) {
+    if (!campusPlannerIfBoost(run, route.id)) yield route;
+  }
 }
 
 int _campaignWeek(CampusRun run, int standardWeek) => run.campaignWeeks == 7

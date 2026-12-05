@@ -272,6 +272,91 @@ bool _owned(CampusRun run, Iterable<String> ids) =>
 
 int _counter(CampusRun run, String key) => run.roguelikeCounters[key] ?? 0;
 
+const _plannerUpgradeItemIds = {
+  'time_block_planner',
+  'dual_core_schedule',
+};
+const _baseWeeklyActionPoints = 5;
+const _plannerAcademicActionIds = {
+  'class',
+  'research',
+  'gcc',
+  'lab',
+  'baseline',
+  'libraryCheckNotes',
+  'officeMap',
+  'srsPoster',
+};
+const _plannerLeisureActionIds = {
+  'rest',
+  'meal',
+  'social',
+  'life',
+  'lessonOffline',
+  'tieredShorts',
+  'dormCoop',
+  'peerMeal',
+  'noodlePickup',
+  'dateMeet',
+};
+
+int _plannerUpgradeCount(CampusRun run) =>
+    _plannerUpgradeItemIds.where(run.ownedItemIds.contains).length;
+
+void recordCampusPlannerExtraApUse(CampusRun run, String actionId) {
+  final upgrades = _plannerUpgradeCount(run);
+  if (upgrades == 0) return;
+  final slot = run.roguelikeCounters['actionSlot'] ?? 1;
+  if (slot <= _baseWeeklyActionPoints ||
+      slot > _baseWeeklyActionPoints + upgrades) {
+    return;
+  }
+  final week = run.totalWeekPlayed;
+  final marker = 'plannerExtraRecorded:$week:$slot';
+  if (_counter(run, marker) > 0) return;
+  run.roguelikeCounters[marker] = 1;
+
+  if (_plannerAcademicActionIds.contains(actionId)) {
+    final weekKey = 'plannerAcademicExtra:$week';
+    final used = _counter(run, weekKey) + 1;
+    run.roguelikeCounters[weekKey] = used;
+    final qualifiedKey = 'plannerAcademicWeek:$week';
+    if (used >= upgrades && _counter(run, qualifiedKey) == 0) {
+      run.roguelikeCounters[qualifiedKey] = 1;
+      run.roguelikeCounters.update(
+        'plannerAcademicWeeks',
+        (value) => value + 1,
+        ifAbsent: () => 1,
+      );
+    }
+    return;
+  }
+
+  if (_plannerLeisureActionIds.contains(actionId)) {
+    run.roguelikeCounters.update(
+      'plannerLeisureExtra:$week',
+      (value) => value + 1,
+      ifAbsent: () => 1,
+    );
+    run.roguelikeCounters.update(
+      'plannerLeisureExtraTotal',
+      (value) => value + 1,
+      ifAbsent: () => 1,
+    );
+  }
+}
+
+bool campusPlannerIfBoost(CampusRun run, String routeId) {
+  if (_plannerUpgradeCount(run) == 0) return false;
+  return switch (routeId) {
+    'greed' =>
+      run.energy <= 40 && _counter(run, 'plannerAcademicWeeks') >= 1,
+    'sloth' =>
+      run.energy >= 80 && _counter(run, 'plannerLeisureExtraTotal') >= 2,
+    _ => false,
+  };
+}
+
 int _networkLevel(CampusRun run, String key) =>
     run.socialNetwork[key]?.level ?? 0;
 
@@ -301,11 +386,22 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
   CampusIfRoute(
     id: 'greed',
     displayNameZh: '强欲 IF',
-    taskIds: const {'baseline', 'libraryCheckNotes', 'officeMap', 'srsPoster'},
-    stage1ConditionText: '连续 2 周全选学业或科研且未休息',
+    taskIds: const {
+      'class',
+      'research',
+      'gcc',
+      'lab',
+      'baseline',
+      'libraryCheckNotes',
+      'officeMap',
+      'srsPoster',
+    },
+    stage1ConditionText: '连续 2 周全选学业/科研，或用满升级 AP 后精力不高于 40',
     stage2ConditionText: '在资料、基线或海报任务中继续加码',
     stage3ConditionText: '学业 85、技术 75 且精力不高于 45',
-    stage1Condition: (run, _) => _counter(run, 'academicOnlyWeeks') >= 2,
+    stage1Condition: (run, _) =>
+        _counter(run, 'academicOnlyWeeks') >= 2 ||
+        campusPlannerIfBoost(run, 'greed'),
     stage2Condition: (_, __) => true,
     stage3Condition: (run, _) =>
         run.academic >= 85 && run.tech >= 75 && run.energy <= 45,
@@ -319,12 +415,22 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
   CampusIfRoute(
     id: 'sloth',
     displayNameZh: '怠惰 IF',
-    taskIds: const {'lessonOffline', 'tieredShorts', 'dormCoop'},
-    stage1ConditionText: '精力不高于 60，或佩戴直播间粉丝牌',
+    taskIds: const {
+      'rest',
+      'meal',
+      'lessonOffline',
+      'tieredShorts',
+      'dormCoop',
+      'peerMeal',
+      'noodlePickup',
+    },
+    stage1ConditionText: '精力不高于 60，或升级 AP 后高精力连续休息/娱乐',
     stage2ConditionText: '在离线课程、短视频或宿舍联机中沉下去',
     stage3ConditionText: '摸鱼或看播至少 4 次且学业不高于 65',
     stage1Condition: (run, _) =>
-        run.energy <= 60 || _equipped(run, const {'stream_fan_badge'}),
+        run.energy <= 60 ||
+        _equipped(run, const {'stream_fan_badge'}) ||
+        campusPlannerIfBoost(run, 'sloth'),
     stage2Condition: (_, __) => true,
     stage3Condition: (run, _) =>
         _counter(run, 'idleStreamCount') >= 4 && run.academic <= 65,
