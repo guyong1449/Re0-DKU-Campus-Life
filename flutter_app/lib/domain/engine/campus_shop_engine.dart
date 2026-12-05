@@ -1,0 +1,279 @@
+import 'dart:math';
+
+import '../models/campus_item.dart';
+import '../models/campus_run.dart';
+import 'campus_engine.dart';
+import 'campus_item_catalog.dart';
+
+class CampusShopEngine {
+  static List<CampusItem> refreshWeeklyOffers(
+    CampusRun run, {
+    int? seed,
+  }) {
+    final random = Random(seed ?? (run.seed * 31 + run.totalWeekPlayed));
+    final consumable = _drawWeighted(
+      consumableCampusItems,
+      run,
+      random,
+    );
+    final passivePool = purchasablePermanentCampusItems
+        .where((item) => !run.ownedItemIds.contains(item.id))
+        .toList();
+    final passives = <CampusItem>[];
+    while (passives.length < 2 && passivePool.isNotEmpty) {
+      final selected = _drawWeighted(passivePool, run, random);
+      if (selected == null) break;
+      passives.add(selected);
+      passivePool.removeWhere((item) => item.id == selected.id);
+    }
+    final offers = <CampusItem>[
+      if (consumable != null) consumable,
+      ...passives,
+    ];
+    run.weeklyShopOfferIds = [for (final item in offers) item.id];
+    return List.unmodifiable(offers);
+  }
+
+  static bool purchase(CampusRun run, String itemId) {
+    final item = campusItemsById[itemId];
+    if (item == null || item.price <= 0) return false;
+    if (!item.isConsumable && run.ownedItemIds.contains(itemId)) return false;
+    final price = ItemModifierPipeline.forRun(run).purchasePrice(item);
+    if (run.money < price) return false;
+    run.money -= price;
+    if (item.isConsumable) {
+      run.consumables.update(itemId, (count) => count + 1, ifAbsent: () => 1);
+    } else {
+      run.ownedItemIds.add(itemId);
+    }
+    return true;
+  }
+
+  static bool grantItem(CampusRun run, String itemId) {
+    final item = campusItemsById[itemId];
+    if (item == null) return false;
+    if (item.isConsumable) {
+      run.consumables.update(itemId, (count) => count + 1, ifAbsent: () => 1);
+    } else if (!run.ownedItemIds.contains(itemId)) {
+      run.ownedItemIds.add(itemId);
+    }
+    return true;
+  }
+
+  static bool useConsumable(CampusRun run, String itemId) {
+    final item = campusItemsById[itemId];
+    final count = run.consumables[itemId] ?? 0;
+    if (item == null || !item.isConsumable || count <= 0) return false;
+    if (count == 1) {
+      run.consumables.remove(itemId);
+    } else {
+      run.consumables[itemId] = count - 1;
+    }
+    run
+      ..academic += item.statModifiers['academic'] ?? 0
+      ..energy += item.statModifiers['energy'] ?? 0
+      ..tech += item.statModifiers['tech'] ?? 0
+      ..social += item.statModifiers['social'] ?? 0
+      ..money += item.statModifiers['money'] ?? 0;
+    return true;
+  }
+
+  static bool equip(CampusRun run, String itemId) {
+    final item = campusItemsById[itemId];
+    if (run.itemLoadoutLocked ||
+        item == null ||
+        item.isConsumable ||
+        !run.ownedItemIds.contains(itemId)) {
+      return false;
+    }
+    return run.equipItem(itemId);
+  }
+
+  static bool unequip(CampusRun run, String itemId) {
+    if (run.itemLoadoutLocked) return false;
+    return run.unequipItem(itemId);
+  }
+
+  static void lockLoadoutForWeeklyActions(CampusRun run) {
+    run.itemLoadoutLocked = true;
+  }
+
+  static void unlockLoadoutForNewWeek(CampusRun run) {
+    run.itemLoadoutLocked = false;
+  }
+
+  static CampusItem? _drawWeighted(
+    List<CampusItem> candidates,
+    CampusRun run,
+    Random random,
+  ) {
+    if (candidates.isEmpty) return null;
+    final weights = [for (final item in candidates) _offerWeight(item, run)];
+    final totalWeight = weights.fold<int>(0, (sum, weight) => sum + weight);
+    var roll = random.nextInt(totalWeight);
+    for (var index = 0; index < candidates.length; index++) {
+      roll -= weights[index];
+      if (roll < 0) return candidates[index];
+    }
+    return candidates.last;
+  }
+
+  static int _offerWeight(CampusItem item, CampusRun run) {
+    var weight = 100;
+    final modifiers = item.statModifiers;
+    if (run.traitId == 'perfect_gpa' &&
+        (modifiers['academicPercent'] ?? 0) > 0) {
+      weight += 25;
+    }
+    if (run.traitId == 'tech_lover' && (modifiers['techPercent'] ?? 0) > 0) {
+      weight += 25;
+    }
+    if (run.traitId == 'have_fun' &&
+        ((modifiers['restBonus'] ?? 0) > 0 ||
+            (modifiers['energyCostReductionPercent'] ?? 0) > 0)) {
+      weight += 25;
+    }
+    if (run.traitId == 'popular_maybe' &&
+        (modifiers['socialPercent'] ?? 0) > 0) {
+      weight += 25;
+    }
+    final favoredKey = switch (run.currentSeasonPlan) {
+      'want_gpa' => 'academicPercent',
+      'grind_hard' => 'techPercent',
+      'play_hard' => 'socialPercent',
+      'make_money' => 'moneyGainPercent',
+      'take_rest' => 'energyCostReductionPercent',
+      _ => null,
+    };
+    if (favoredKey != null && (modifiers[favoredKey] ?? 0) > 0) {
+      weight += 20;
+    }
+    return weight;
+  }
+}
+
+class ItemModifierPipeline {
+  factory ItemModifierPipeline(Iterable<CampusItem> items) =>
+      ItemModifierPipeline._(List.unmodifiable(items.take(3)));
+
+  factory ItemModifierPipeline.forRun(CampusRun run) => ItemModifierPipeline([
+        for (final itemId in run.equippedItemIds)
+          if (campusItemsById[itemId] case final item?)
+            if (!item.isConsumable) item,
+      ]);
+
+  const ItemModifierPipeline._(this.items);
+
+  final List<CampusItem> items;
+
+  Set<String> get unlockedChoiceTags => Set.unmodifiable({
+        for (final item in items)
+          if (item.unlockedChoiceTag case final tag?) tag,
+      });
+
+  bool unlocksChoice(String tag) => unlockedChoiceTags.contains(tag);
+
+  double statMultiplier(String stat) =>
+      1 + _boundedPercent('${stat}Percent', maximum: 100) / 100;
+
+  double get moneyGainMultiplier =>
+      1 + _boundedPercent('moneyGainPercent', maximum: 100) / 100;
+
+  double get energyCostMultiplier =>
+      1 - _boundedPercent('energyCostReductionPercent', maximum: 60) / 100;
+
+  double get socialCostMultiplier =>
+      1 - _boundedPercent('socialCostReductionPercent', maximum: 75) / 100;
+
+  double get shopPriceMultiplier =>
+      1 - _boundedPercent('shopDiscountPercent', maximum: 50) / 100;
+
+  int get restRecoveryBonus => _sumModifier('restBonus').clamp(0, 30);
+
+  double ifAffinityMultiplier(String routeId) {
+    final matches =
+        items.where((item) => item.ifAffinityRouteId == routeId).length;
+    return 1 + min(matches * 0.15, 0.45);
+  }
+
+  int positiveStatGain({
+    required String stat,
+    required int baseGain,
+    required int currentValue,
+    required int energyBeforeAction,
+    required String traitId,
+    String? currentSeasonPlan,
+    bool isRegularSmallAction = true,
+  }) =>
+      CampusRoguelikeEngine.positiveStatGain(
+        stat: stat,
+        baseGain: baseGain,
+        currentValue: currentValue,
+        energyBeforeAction: energyBeforeAction,
+        traitId: traitId,
+        currentSeasonPlan: currentSeasonPlan,
+        isRegularSmallAction: isRegularSmallAction,
+        externalMultiplier: statMultiplier(stat),
+      );
+
+  int moneyGain({
+    required int baseGain,
+    required String traitId,
+    String? currentSeasonPlan,
+  }) =>
+      CampusRoguelikeEngine.moneyGain(
+        baseGain: baseGain,
+        traitId: traitId,
+        currentSeasonPlan: currentSeasonPlan,
+        externalMultiplier: moneyGainMultiplier,
+      );
+
+  int energyCost({
+    required int baseCost,
+    required String traitId,
+    String? currentSeasonPlan,
+  }) =>
+      CampusRoguelikeEngine.energyCost(
+        baseCost: baseCost,
+        traitId: traitId,
+        currentSeasonPlan: currentSeasonPlan,
+        externalMultiplier: energyCostMultiplier,
+      );
+
+  int socialCost({
+    required int baseCost,
+    required String traitId,
+    String? currentSeasonPlan,
+  }) =>
+      CampusRoguelikeEngine.socialCost(
+        baseCost: baseCost,
+        traitId: traitId,
+        currentSeasonPlan: currentSeasonPlan,
+        externalMultiplier: socialCostMultiplier,
+      );
+
+  int restRecovery({
+    required int baseRecovery,
+    required String traitId,
+    String? currentSeasonPlan,
+    bool isWeekend = false,
+  }) =>
+      CampusRoguelikeEngine.restRecovery(
+        baseRecovery: baseRecovery,
+        traitId: traitId,
+        currentSeasonPlan: currentSeasonPlan,
+        isWeekend: isWeekend,
+        externalBonus: restRecoveryBonus,
+      );
+
+  int purchasePrice(CampusItem item) =>
+      max(0, (item.price * shopPriceMultiplier).ceil());
+
+  int _sumModifier(String key) => items.fold<int>(
+        0,
+        (sum, item) => sum + (item.statModifiers[key] ?? 0),
+      );
+
+  int _boundedPercent(String key, {required int maximum}) =>
+      _sumModifier(key).clamp(0, maximum);
+}

@@ -123,6 +123,7 @@ class CampusRun {
   String traitId = 'perfect_gpa';
   String? currentSeasonPlan;
   List<String> _equippedItemIds = [];
+  bool itemLoadoutLocked = false;
   List<String> ownedItemIds = [];
   Map<String, int> consumables = {};
   List<String> weeklyShopOfferIds = [];
@@ -330,17 +331,20 @@ class CampusRun {
 
   List<String> get equippedItemIds => List.unmodifiable(_equippedItemIds);
   set equippedItemIds(Iterable<String> value) {
+    if (itemLoadoutLocked) return;
     _equippedItemIds = value.take(maxEquippedItems).toList();
   }
 
   bool equipItem(String itemId) {
+    if (itemLoadoutLocked) return false;
     if (_equippedItemIds.contains(itemId)) return true;
     if (_equippedItemIds.length >= maxEquippedItems) return false;
     _equippedItemIds.add(itemId);
     return true;
   }
 
-  bool unequipItem(String itemId) => _equippedItemIds.remove(itemId);
+  bool unequipItem(String itemId) =>
+      !itemLoadoutLocked && _equippedItemIds.remove(itemId);
 
   int sanity = 5;
   int study = 65;
@@ -508,6 +512,7 @@ class CampusRun {
         ..traitId = json['traitId'] as String? ?? 'perfect_gpa'
         ..currentSeasonPlan = json['currentSeasonPlan'] as String?
         ..equippedItemIds = _restoredStringList(json['equippedItemIds'])
+        ..itemLoadoutLocked = json['itemLoadoutLocked'] == true
         ..ownedItemIds = _restoredStringList(json['ownedItemIds'])
         ..consumables = _restoredStringIntMap(json['consumables'])
         ..weeklyShopOfferIds = _restoredStringList(json['weeklyShopOfferIds'])
@@ -706,6 +711,7 @@ class CampusRun {
         'traitId': traitId,
         'currentSeasonPlan': currentSeasonPlan,
         'equippedItemIds': equippedItemIds,
+        'itemLoadoutLocked': itemLoadoutLocked,
         'ownedItemIds': ownedItemIds,
         'consumables': consumables,
         'weeklyShopOfferIds': weeklyShopOfferIds,
