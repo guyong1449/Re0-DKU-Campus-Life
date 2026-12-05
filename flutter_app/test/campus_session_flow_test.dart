@@ -137,11 +137,25 @@ void main() {
           find.byKey(const ValueKey('campus-play-navigation')), findsOneWidget);
       expect(find.text(language == 'zh' ? '校园' : 'Campus'), findsOneWidget);
       expect(find.text(language == 'zh' ? '小卖部' : 'Shop'), findsOneWidget);
-      expect(find.text(language == 'zh' ? '收藏' : 'Collection'), findsOneWidget);
+      expect(find.text(language == 'zh' ? '成就人脉' : 'Achievements & Network'),
+          findsOneWidget);
       expect(find.text(language == 'zh' ? '课表' : 'Courses'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('campus-play-navigation')),
+          matching: find.byType(NavigationDestination),
+        ),
+        findsNWidgets(3),
+      );
       expect(find.byKey(const ValueKey('campus-avatar-status-summary')),
           findsOneWidget);
       expect(find.byType(CampusPortrait), findsOneWidget);
+      expect(
+          find.byKey(const ValueKey('campus-equipped-items')), findsOneWidget);
+      for (var slot = 0; slot < 3; slot++) {
+        expect(find.byKey(ValueKey('campus-equipped-item-slot-$slot')),
+            findsOneWidget);
+      }
       expect(
         find.text(
             language == 'zh' ? '第 1 周 · 周一 · 上午' : 'Week 1 · Monday · Morning'),
@@ -178,12 +192,20 @@ void main() {
 
     expect(
         find.byKey(const ValueKey('campus-play-navigation')), findsOneWidget);
-    for (final label in ['校园', '小卖部', '收藏']) {
+    for (final label in ['校园', '小卖部', '成就人脉']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(find.text('课表'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('campus-play-navigation')),
+        matching: find.byType(NavigationDestination),
+      ),
+      findsNWidgets(3),
+    );
     expect(find.byKey(const ValueKey('campus-avatar-status-summary')),
         findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-equipped-items')), findsOneWidget);
     expect(find.text('第 1 周 · 周一 · 上午'), findsOneWidget);
   });
 

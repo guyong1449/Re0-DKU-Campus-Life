@@ -8,6 +8,7 @@ import '../domain/engine/campus_achievement_engine.dart';
 import '../domain/engine/campus_dialogue_engine.dart';
 import '../domain/engine/campus_expression.dart';
 import '../domain/engine/campus_extra_events.dart';
+import '../domain/engine/campus_item_catalog.dart';
 import '../domain/engine/major_catalog.dart';
 import '../domain/engine/campus_requirements.dart';
 import '../domain/engine/game_engine.dart';
@@ -2457,6 +2458,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   String? _pendingEventId;
   bool _busy = false;
   bool _weekendPromptScheduled = false;
+  bool _showCourses = false;
   late int _selectedIndex;
 
   CampusRun get run => widget.run;
@@ -2525,7 +2527,10 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     if (mounted) {
       setState(() {
         _weekendPromptScheduled = false;
-        if (goShop) _selectedIndex = 1;
+        if (goShop) {
+          _showCourses = false;
+          _selectedIndex = 1;
+        }
       });
     }
   }
@@ -2719,14 +2724,34 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         run
           ..enrolledCourseIds = List.of(courseIds)
           ..roguelikeCounters.remove('courseSelectionRequired');
+        _showCourses = false;
+        _selectedIndex = 0;
       });
       return;
     }
     await save(courseIds);
     if (mounted && run.roguelikeCounters['courseSelectionRequired'] != 1) {
-      setState(() => _selectedIndex = 0);
+      setState(() {
+        _showCourses = false;
+        _selectedIndex = 0;
+      });
     }
   }
+
+  void _selectTab(int index) => setState(() {
+        _showCourses = false;
+        _selectedIndex = index;
+      });
+
+  void _openCourses() => setState(() {
+        _showCourses = true;
+        _selectedIndex = 0;
+      });
+
+  void _openShop() => setState(() {
+        _showCourses = false;
+        _selectedIndex = 1;
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -2744,7 +2769,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                   majorName: context.isChinese ? major.nameZh : major.nameEn,
                   techLabel:
                       context.isChinese ? major.techLabelZh : major.techLabelEn,
-                  onLoadoutTap: () => setState(() => _selectedIndex = 2),
                 ),
                 Expanded(child: _campusPage()),
               ]),
@@ -2753,6 +2777,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                 run: run,
                 achievementState: _achievementState,
                 onChanged: () => setState(() {}),
+                showItems: false,
                 showNetwork: true,
                 showEndings: true,
               ),
@@ -2771,9 +2796,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       bottomNavigationBar: NavigationBar(
         key: const ValueKey('campus-play-navigation'),
         selectedIndex: _selectedIndex,
-        onDestinationSelected: _busy
-            ? null
-            : (index) => setState(() => _selectedIndex = index),
+        onDestinationSelected: _busy ? null : _selectTab,
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.location_city_outlined),
@@ -2786,9 +2809,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             label: context.choose('Shop', '小卖部'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.collections_bookmark_outlined),
-            selectedIcon: const Icon(Icons.collections_bookmark_rounded),
-            label: context.choose('Collection', '收藏'),
+            icon: const Icon(Icons.emoji_events_outlined),
+            selectedIcon: const Icon(Icons.emoji_events_rounded),
+            label: context.choose('Achievements & Network', '成就人脉'),
           ),
         ],
       ),
@@ -2796,8 +2819,10 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   }
 
   Widget _campusPage() {
-    if (run.roguelikeCounters['courseSelectionRequired'] == 1) {
-      return _courseSelection();
+    final courseSelectionRequired =
+        run.roguelikeCounters['courseSelectionRequired'] == 1;
+    if (courseSelectionRequired || _showCourses) {
+      return _coursePage(canClose: !courseSelectionRequired);
     }
     final options = _weeklyActions(context);
     final daily = options.where((option) => option.eventId == null);
@@ -2812,20 +2837,41 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         Panel(
           key: const ValueKey('campus-avatar-status-summary'),
           color: panelLift,
-          child: Row(children: [
-            CampusPortrait(size: 78, appearance: widget.appearance),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                '${context.choose('Academic', '学业')} ${run.academic} · '
-                '${context.choose('Energy', '精力')} ${run.energy}\n'
-                '$techLabel ${run.tech} · '
-                '${context.choose('Social', '人际')} ${run.social}',
-                key: const ValueKey('campus-status-summary'),
-                style: campusHeading.copyWith(height: 1.5),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [
+                CampusPortrait(size: 78, appearance: widget.appearance),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    '${context.choose('Academic', '学业')} ${run.academic} · '
+                    '${context.choose('Energy', '精力')} ${run.energy}\n'
+                    '$techLabel ${run.tech} · '
+                    '${context.choose('Social', '人际')} ${run.social}',
+                    key: const ValueKey('campus-status-summary'),
+                    style: campusHeading.copyWith(height: 1.5),
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('campus-course-entry'),
+                  tooltip:
+                      context.choose('Courses and prerequisites', '课表与先修图'),
+                  onPressed: _busy ? null : _openCourses,
+                  icon: const Icon(Icons.calendar_month_outlined),
+                ),
+              ]),
+              const SizedBox(height: 12),
+              Text(
+                context.choose('Equipped now', '当前佩戴'),
+                key: const ValueKey('campus-equipped-items'),
+                style: campusHeading.copyWith(fontSize: 14),
               ),
-            ),
-          ]),
+              const SizedBox(height: 6),
+              for (var slot = 0; slot < CampusRun.maxEquippedItems; slot++)
+                _equippedItemSlot(slot),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         if (_activeTask case final task?)
@@ -2918,6 +2964,88 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         ),
       );
 
+  Widget _equippedItemSlot(int slot) {
+    final itemId =
+        slot < run.equippedItemIds.length ? run.equippedItemIds[slot] : null;
+    final item = itemId == null ? null : campusItemsById[itemId];
+    final name = item == null
+        ? context.choose('Not equipped', '未佩戴')
+        : context.isChinese
+            ? item.nameZh
+            : item.nameEn;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: panelInk,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          key: ValueKey('campus-equipped-item-slot-$slot'),
+          onTap: _openShop,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            child: Row(children: [
+              SizedBox(
+                width: 30,
+                height: 30,
+                child: item == null
+                    ? const Icon(Icons.add_rounded, color: cardLine, size: 20)
+                    : Icon(
+                        _equippedItemIcon(item.id),
+                        color: seafoam,
+                        size: 24,
+                      ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const Icon(Icons.storefront_outlined, size: 18, color: seafoam),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  IconData _equippedItemIcon(String itemId) =>
+      switch (campusItemsById[itemId]?.category) {
+        'ai_efficiency' => Icons.auto_awesome_outlined,
+        'hardware_compute' => Icons.headphones_outlined,
+        'life_endurance' => Icons.battery_charging_full_outlined,
+        'aesthetics_traffic' => Icons.photo_camera_outlined,
+        'social_romance' => Icons.favorite_border_rounded,
+        'home_side_hustle' => Icons.sports_esports_outlined,
+        _ => Icons.inventory_2_outlined,
+      };
+
+  Widget _coursePage({required bool canClose}) => Column(
+        children: [
+          if (canClose)
+            Material(
+              color: panelInk,
+              child: Row(children: [
+                IconButton(
+                  key: const ValueKey('campus-course-close'),
+                  tooltip: context.choose('Back to campus', '返回校园'),
+                  onPressed: () => setState(() => _showCourses = false),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                ),
+                Text(
+                  context.choose('Courses and prerequisites', '课表与先修图'),
+                  style: campusHeading,
+                ),
+              ]),
+            ),
+          Expanded(child: _courseSelection()),
+        ],
+      );
+
   Widget _courseSelection() => CampusCourseSelectionPanel(
         run: run,
         majorId: run.majorId,
@@ -2927,11 +3055,18 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       );
 
   Widget _shopPage() => ListView(
-        key: const ValueKey('shop-page'),
+        key: const ValueKey('shop-items-combined-page'),
         children: [
           CampusMiniShopSheet(
             run: run,
             onChanged: () => setState(() {}),
+          ),
+          CampusAchievementItemsPage(
+            run: run,
+            achievementState: _achievementState,
+            onChanged: () => setState(() {}),
+            showAchievements: false,
+            embedded: true,
           ),
         ],
       );
@@ -2957,13 +3092,11 @@ class _RoguelikeHud extends StatelessWidget {
     required this.run,
     required this.majorName,
     required this.techLabel,
-    required this.onLoadoutTap,
   });
 
   final CampusRun run;
   final String majorName;
   final String techLabel;
-  final VoidCallback onLoadoutTap;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -3020,37 +3153,6 @@ class _RoguelikeHud extends StatelessWidget {
             Expanded(
                 child: _MiniStat(
                     context.choose('Social', '人际'), run.social, alert)),
-            const SizedBox(width: 5),
-            for (var slot = 0; slot < CampusRun.maxEquippedItems; slot++)
-              GestureDetector(
-                key: ValueKey('hud-equipped-slot-$slot'),
-                onTap: onLoadoutTap,
-                child: Container(
-                  width: 28,
-                  height: 28,
-                  margin: const EdgeInsets.only(left: 4),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: slot < run.equippedItemIds.length
-                        ? panelLift
-                        : Colors.transparent,
-                    border: Border.all(
-                      color: slot < run.equippedItemIds.length
-                          ? seafoam
-                          : cardLine,
-                    ),
-                  ),
-                  child: Icon(
-                    slot < run.equippedItemIds.length
-                        ? Icons.auto_awesome
-                        : Icons.add,
-                    size: 14,
-                    color: slot < run.equippedItemIds.length
-                        ? seafoam
-                        : cardLine,
-                  ),
-                ),
-              ),
           ]),
         ]),
       );
