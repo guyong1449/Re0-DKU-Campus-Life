@@ -190,14 +190,14 @@ void main() {
     expect(find.byKey(const ValueKey('campus-avatar-status-summary')),
         findsOneWidget);
     expect(find.byKey(const ValueKey('campus-status-summary')), findsOneWidget);
+    expect(find.text('媒体与艺术'), findsOneWidget);
     expect(find.byKey(const ValueKey('campus-equipped-items')), findsOneWidget);
     for (var slot = 0; slot < 3; slot++) {
       expect(find.byKey(ValueKey('campus-equipped-item-slot-$slot')),
           findsOneWidget);
     }
-    for (final itemName in ['降噪耳机', '磁吸充电宝', '复古 CCD 相机']) {
-      expect(find.text(itemName), findsOneWidget);
-    }
+    expect(find.byKey(const ValueKey('campus-energy-bar')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ap-unused')), findsNWidgets(6));
     await tester.tap(find.byKey(const ValueKey('campus-equipped-item-slot-0')));
     await tester.pumpAndSettle();
     expect(
@@ -238,6 +238,18 @@ void main() {
     expect(
         find.byKey(const ValueKey('achievement-network-page')), findsOneWidget);
     expect(find.text('正在佩戴 3 槽'), findsOneWidget);
+    final collectionScroll = find
+        .descendant(
+          of: find.byKey(const ValueKey('achievement-network-page'),
+              skipOffstage: false),
+          matching: find.byType(Scrollable, skipOffstage: false),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('人际关系'),
+      360,
+      scrollable: collectionScroll,
+    );
     expect(find.text('人际关系'), findsOneWidget);
     for (final id in [
       'roommate',
@@ -249,27 +261,21 @@ void main() {
     ]) {
       expect(find.byKey(ValueKey('network-$id')), findsOneWidget);
     }
-    await tester.scrollUntilVisible(
-      find.text('校园成就'),
-      520,
-      scrollable: find
-          .descendant(
-            of: find.byKey(const ValueKey('achievement-network-page')),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+    for (var i = 0; i < 5 && find.text('校园成就').evaluate().isEmpty; i++) {
+      await tester.drag(
+        find.byKey(const ValueKey('achievement-network-page')),
+        const Offset(0, -420),
+      );
+      await tester.pumpAndSettle();
+    }
     expect(find.text('校园成就'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('结局收集图鉴'),
-      520,
-      scrollable: find
-          .descendant(
-            of: find.byKey(const ValueKey('achievement-network-page')),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+    for (var i = 0; i < 5 && find.text('结局收集图鉴').evaluate().isEmpty; i++) {
+      await tester.drag(
+        find.byKey(const ValueKey('achievement-network-page')),
+        const Offset(0, -420),
+      );
+      await tester.pumpAndSettle();
+    }
     expect(find.byKey(const ValueKey('ending-gallery')), findsOneWidget);
     expect(find.text('常规结局 · 7'), findsOneWidget);
     expect(find.text('隐藏 IF · 12'), findsOneWidget);
@@ -312,7 +318,6 @@ void main() {
         findsOneWidget);
     expect(find.byKey(const ValueKey('roguelike-social-peerMeal')),
         findsOneWidget);
-    expect(find.textContaining('媒体与艺术'), findsOneWidget);
   });
 
   testWidgets('English social sheet has exactly two merged light entries',
@@ -337,6 +342,8 @@ void main() {
       260,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -180));
+    await tester.pumpAndSettle();
     await tester.tap(socialCard);
     await tester.pumpAndSettle();
 
@@ -479,7 +486,8 @@ void main() {
     ])));
     await tester.pumpAndSettle();
 
-    expect(find.text('有点冒险'), findsOneWidget);
+    expect(find.text('有点冒险'), findsNothing);
+    expect(find.text('冒险推进'), findsOneWidget);
     expect(find.text('用 1 个「临时打印券」看胜率'), findsOneWidget);
     expect(find.textContaining('成功率'), findsNothing);
     final reveal = find.byKey(const ValueKey('reveal-risk-widget-risk'));
@@ -487,6 +495,7 @@ void main() {
     await tester.tap(reveal);
     await tester.pump();
     expect(find.textContaining('成功率 58%'), findsOneWidget);
+    expect(find.text('有点冒险'), findsNothing);
     expect(run.consumables['printing_voucher'], isNull);
 
     final riskyButton = find.byKey(const ValueKey('widget-risk'));

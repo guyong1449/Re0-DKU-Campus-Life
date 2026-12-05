@@ -160,10 +160,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey('weekly-action-slot-0')), findsNothing);
-      expect(
-        find.textContaining(language == 'zh' ? 'W1/7（1/7）' : 'W1/7 (1/7)'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('W1/7'), findsNothing);
       expect(find.byKey(const ValueKey('session-primary')), findsNothing);
       expect(find.byKey(const ValueKey('session-add-study')), findsNothing);
       expect(tester.takeException(), isNull);

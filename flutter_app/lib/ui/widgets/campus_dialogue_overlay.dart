@@ -6,10 +6,11 @@ import '../../domain/engine/campus_shop_engine.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_dialogue.dart';
 import '../../domain/models/campus_item.dart';
+import '../../domain/models/campus_relationship.dart';
 import '../../domain/models/campus_run.dart';
 import '../language.dart';
 import '../theme.dart';
-import 'campus_portrait.dart';
+import 'campus_event_scene.dart';
 
 class CampusDialogueOverlay extends StatefulWidget {
   const CampusDialogueOverlay({
@@ -77,136 +78,116 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
   }
 
   @override
-  Widget build(BuildContext context) => Positioned.fill(
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 180),
-          opacity: _visible ? 1 : 0,
-          child: ColoredBox(
-            color: gameInk.withValues(alpha: .24),
-            child: SafeArea(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: AnimatedSlide(
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  offset: _visible ? Offset.zero : const Offset(0, .18),
-                  child: Container(
-                    key: const ValueKey('campus-dialogue-overlay'),
-                    margin: const EdgeInsets.all(12),
-                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                    constraints: BoxConstraints(
-                      maxHeight: MediaQuery.sizeOf(context).height - 72,
-                    ),
-                    decoration: BoxDecoration(
-                      color: panelInk,
-                      border: Border.all(color: cardLine),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x33000000),
-                          blurRadius: 20,
-                          offset: Offset(0, 8),
+  Widget build(BuildContext context) {
+    final speaker = context.choose(
+      widget.scene.speakerNameEn,
+      widget.scene.speakerNameZh,
+    );
+    final speakerKey = widget.scene.speakerNameEn.toLowerCase();
+    final bond = speakerKey.contains('prof') || speakerKey.contains('ta')
+        ? CampusBond.mentor
+        : CampusBond.friendship;
+    return AnimatedOpacity(
+        duration: const Duration(milliseconds: 180),
+        opacity: _visible ? 1 : 0,
+        child: AnimatedSlide(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          offset: _visible ? Offset.zero : const Offset(0, .08),
+          child: Container(
+            key: const ValueKey('campus-dialogue-overlay'),
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            decoration: BoxDecoration(
+              color: panelInk,
+              border: Border.all(color: cardLine),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: panelLift,
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: CampusContactAvatar(
+                    bond,
+                    size: 68,
+                    npc: campusPersonStyle(widget.run,
+                        'dialogue:${widget.scene.sceneId}:${widget.scene.speakerNameEn}'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: seafoam,
+                          borderRadius: BorderRadius.circular(30),
                         ),
-                      ],
-                    ),
-                    child: SingleChildScrollView(
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(15),
-                                child: ColoredBox(
-                                  color: panelLift,
-                                  child: CampusPortrait(
-                                    size: 92,
-                                    appearance: widget.appearance,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 10, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: seafoam,
-                                        borderRadius: BorderRadius.circular(30),
-                                      ),
-                                      child: Text(
-                                        context.choose(
-                                          widget.scene.speakerNameEn,
-                                          widget.scene.speakerNameZh,
-                                        ),
-                                        style: const TextStyle(
-                                          color: panelInk,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 9),
-                                    for (final line in (context.isChinese
-                                            ? widget.scene.linesZh
-                                            : widget.scene.linesEn)
-                                        .take(2))
-                                      Padding(
-                                        padding:
-                                            const EdgeInsets.only(bottom: 4),
-                                        child: Text(line,
-                                            style:
-                                                const TextStyle(height: 1.42)),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ]),
-                        const SizedBox(height: 10),
-                        if (_feedback != null)
-                          AnimatedOpacity(
-                            opacity: _feedback == null ? 0 : 1,
-                            duration: const Duration(milliseconds: 120),
-                            child: Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Text(
-                                _feedback!,
-                                key: const ValueKey('dialogue-feedback'),
-                                style: const TextStyle(
-                                  color: sand,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
+                        child: Text(
+                          speaker,
+                          style: const TextStyle(
+                            color: panelInk,
+                            fontWeight: FontWeight.w800,
                           ),
-                        for (final choice in widget.scene.choices)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 7),
-                            child: _DialogueChoiceButton(
-                              choice: choice,
-                              revealedChance:
-                                  _revealedRiskChances[choice.choiceId],
-                              insightItem:
-                                  CampusShopEngine.firstRiskInsightConsumable(
-                                      widget.run),
-                              onReveal: _feedback == null && choice.isRisky
-                                  ? () => _revealRisk(choice)
-                                  : null,
-                              onPressed: _feedback == null
-                                  ? () => _choose(choice)
-                                  : null,
-                            ),
-                          ),
-                      ]),
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      for (final line in (context.isChinese
+                              ? widget.scene.linesZh
+                              : widget.scene.linesEn)
+                          .take(2))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child:
+                              Text(line, style: const TextStyle(height: 1.42)),
+                        ),
+                    ],
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 10),
+              if (_feedback != null)
+                AnimatedOpacity(
+                  opacity: _feedback == null ? 0 : 1,
+                  duration: const Duration(milliseconds: 120),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      _feedback!,
+                      key: const ValueKey('dialogue-feedback'),
+                      style: const TextStyle(
+                        color: sand,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
+              for (final choice in widget.scene.choices)
+                Padding(
+                  padding: const EdgeInsets.only(top: 7),
+                  child: _DialogueChoiceButton(
+                    choice: choice,
+                    revealedChance: _revealedRiskChances[choice.choiceId],
+                    insightItem:
+                        CampusShopEngine.firstRiskInsightConsumable(widget.run),
+                    onReveal: _feedback == null && choice.isRisky
+                        ? () => _revealRisk(choice)
+                        : null,
+                    onPressed: _feedback == null ? () => _choose(choice) : null,
+                  ),
+                ),
+            ]),
           ),
-        ),
-      );
+        ));
+  }
 }
 
 class _DialogueChoiceButton extends StatelessWidget {
@@ -227,6 +208,23 @@ class _DialogueChoiceButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final river = choice.choiceId.startsWith('if_stage3_enter:');
+    final chance = revealedChance == null
+        ? null
+        : context.choose(
+            '${(revealedChance! * 100).round()}% success',
+            '成功率 ${(revealedChance! * 100).round()}%',
+          );
+    final riskColor = !choice.isRisky
+        ? seafoam
+        : choice.riskBaseChance < .5
+            ? alert
+            : sand;
+    final riskFill = !choice.isRisky
+        ? panelInk
+        : Color.alphaBlend(riskColor.withValues(alpha: .22), panelInk);
+    final label = chance == null
+        ? context.choose(choice.labelEn, choice.labelZh)
+        : '${context.choose(choice.labelEn, choice.labelZh)} · $chance';
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Stack(children: [
         SizedBox(
@@ -235,18 +233,21 @@ class _DialogueChoiceButton extends StatelessWidget {
               ? FilledButton(
                   key: ValueKey(choice.choiceId),
                   style: FilledButton.styleFrom(
-                    backgroundColor: gameInk,
-                    foregroundColor: panelInk,
-                    side: const BorderSide(color: sky, width: 1.5),
+                    backgroundColor: riskFill,
+                    foregroundColor: gameInk,
+                    side: BorderSide(color: riskColor, width: 1.5),
                   ),
                   onPressed: onPressed,
-                  child: Text(context.choose(choice.labelEn, choice.labelZh)),
+                  child: Text(label),
                 )
               : OutlinedButton(
                   key: ValueKey(choice.choiceId),
-                  style: OutlinedButton.styleFrom(backgroundColor: panelInk),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: riskFill,
+                    side: BorderSide(color: riskColor, width: 1.5),
+                  ),
                   onPressed: onPressed,
-                  child: Text(context.choose(choice.labelEn, choice.labelZh)),
+                  child: Text(label),
                 ),
         ),
         if (choice.requiredItemId case final itemId?)
@@ -266,39 +267,18 @@ class _DialogueChoiceButton extends StatelessWidget {
             ),
           ),
       ]),
-      if (choice.isRisky)
+      if (choice.isRisky && revealedChance == null && insightItem != null)
         Padding(
           padding: const EdgeInsets.only(left: 4, top: 4),
-          child: Wrap(spacing: 8, runSpacing: 4, children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: alert,
-                border: Border.all(color: gameInk),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                revealedChance == null
-                    ? context.choose('Risky', '有点冒险')
-                    : context.choose(
-                        '${(revealedChance! * 100).round()}% success',
-                        '成功率 ${(revealedChance! * 100).round()}%',
-                      ),
-                style: const TextStyle(
-                    color: gameInk, fontSize: 11, fontWeight: FontWeight.w800),
-              ),
-            ),
-            if (revealedChance == null && insightItem != null)
-              TextButton.icon(
-                key: ValueKey('reveal-risk-${choice.choiceId}'),
-                onPressed: onReveal,
-                icon: const Icon(Icons.visibility_rounded, size: 16),
-                label: Text(context.choose(
-                  'Use ${insightItem!.nameEn}',
-                  '用 1 个「${insightItem!.nameZh}」看胜率',
-                )),
-              ),
-          ]),
+          child: TextButton.icon(
+            key: ValueKey('reveal-risk-${choice.choiceId}'),
+            onPressed: onReveal,
+            icon: const Icon(Icons.visibility_rounded, size: 16),
+            label: Text(context.choose(
+              'Use ${insightItem!.nameEn}',
+              '用 1 个「${insightItem!.nameZh}」看胜率',
+            )),
+          ),
         ),
     ]);
   }
