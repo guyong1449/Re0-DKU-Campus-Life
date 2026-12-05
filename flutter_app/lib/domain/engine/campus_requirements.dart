@@ -258,6 +258,22 @@ String campusTargetCourse(CampusRun run) {
   return options.contains(run.targetCourse) ? run.targetCourse! : options.first;
 }
 
+({String letter, double points}) campusGrade(int score) => switch (score) {
+      >= 98 => (letter: 'A+', points: 4.0),
+      >= 93 => (letter: 'A', points: 4.0),
+      >= 90 => (letter: 'A−', points: 3.7),
+      >= 87 => (letter: 'B+', points: 3.3),
+      >= 83 => (letter: 'B', points: 3.0),
+      >= 80 => (letter: 'B−', points: 2.7),
+      >= 77 => (letter: 'C+', points: 2.3),
+      >= 73 => (letter: 'C', points: 2.0),
+      >= 70 => (letter: 'C−', points: 1.7),
+      >= 67 => (letter: 'D+', points: 1.3),
+      >= 63 => (letter: 'D', points: 1.0),
+      >= 60 => (letter: 'D−', points: 0.7),
+      _ => (letter: 'F', points: 0.0),
+    };
+
 double? campusGpa(GameCatalog catalog, CampusRun run) {
   final transcript = run.transcript;
   if (transcript.isEmpty) return null;
@@ -268,17 +284,7 @@ double? campusGpa(GameCatalog catalog, CampusRun run) {
       0.0,
       (sum, row) =>
           sum +
-          campusCredits(catalog, row.key) *
-              (switch (row.value) {
-                >= 90 => 4.0,
-                >= 85 => 3.7,
-                >= 80 => 3.3,
-                >= 75 => 3.0,
-                >= 70 => 2.7,
-                >= 65 => 2.3,
-                >= 60 => 2.0,
-                _ => 0.0
-              }));
+          campusCredits(catalog, row.key) * campusGrade(row.value).points);
   return points / credits;
 }
 
@@ -303,8 +309,7 @@ String? campusActivityStory(String id) => switch (id) {
         'talks',
       'shanghaiDay' ||
       'hangzhouDay' ||
-      'wuhanVisit' ||
-      'wuhanExchange' =>
+      'wuhanVisit' =>
         'travel',
       'boothShift' || 'greenTrail' || 'gardenClub' => 'service',
       'shareTable' => 'food',

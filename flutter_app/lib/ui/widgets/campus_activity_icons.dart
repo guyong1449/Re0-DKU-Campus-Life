@@ -17,7 +17,6 @@ IconData campusActivityIcon(CampusTask task) {
     'shanghaiDay' => Icons.train_outlined,
     'hangzhouDay' => Icons.landscape_outlined,
     'wuhanVisit' => Icons.local_florist_outlined,
-    'wuhanExchange' => Icons.school_outlined,
     'courseShowcase' => Icons.co_present,
     'gradPhoto' => Icons.photo_camera_outlined,
     'countdown' => Icons.celebration_outlined,

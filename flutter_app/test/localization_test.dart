@@ -9,6 +9,7 @@ import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 
 import 'package:dku_amcs_os_simulator/domain/engine/game_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_career.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
@@ -79,16 +80,69 @@ void main() {
       ));
       await tester.pumpAndSettle();
       expect(find.text('我的路线进度'), findsNothing);
+      expect(find.text('开局目标进度'), findsNothing);
       expect(find.text('六项数值均 ≥ 0'), findsNothing);
       expect(find.text('科研和恋爱可以一直保持为 0'), findsNothing);
-      expect(find.text('阶段进度'), findsOneWidget);
-      expect(find.text('生涯统计'), phase == CampusPhase.finale ? findsOneWidget : findsNothing);
+      expect(find.text('阶段进度'), phase == CampusPhase.finale ? findsNothing : findsOneWidget);
+      expect(find.text('完整时间线'), phase == CampusPhase.finale ? findsOneWidget : findsNothing);
       if (phase == CampusPhase.finale) {
-        expect(find.textContaining('周记录 0/20'), findsOneWidget);
-        expect(find.text('逐周回顾'), findsNothing);
+        expect(find.text('该存档未包含按周记录的时间线。'), findsOneWidget);
+        expect(find.byType(ExpansionTile), findsNothing);
       }
       expect(find.text('大学生的日常'),
           phase == CampusPhase.finale ? findsOneWidget : findsNothing);
+    }
+  });
+
+  testWidgets('the ending shows weekly milestones and summers in order without opening a panel', (tester) async {
+    final controller = GameController()
+      ..catalog = GameCatalog(File('assets/curriculum.json').readAsStringSync(),
+          File('assets/events.json').readAsStringSync());
+    addTearDown(controller.dispose);
+    final run = CampusRun.fresh(42)..phase = CampusPhase.finale;
+    for (final n in [8, 9, 20]) {
+      run.careerWeeks[n] = CampusCareerWeek(round: n, actions: [], rest: 7, switches: 0);
+    }
+    run.careerWeeks[8] = CampusCareerWeek(round: 8, actions: [], rest: 7, switches: 0,
+        eventId: 'skipped', eventEn: 'Declined invitation', eventZh: '已经婉拒的邀请', reply: 'skip');
+    run.careerWeeks[20] = CampusCareerWeek(round: 20, actions: [], rest: 7, switches: 0,
+        eventId: 'accepted', eventEn: 'Evening gig', eventZh: '今晚的演出', reply: 'take');
+    run.careerWeeks[9]!.grades['CS306'] = 90;
+    run.summerPaths[1] = (path: 'intern', showcase: true);
+    await tester.pumpWidget(MaterialApp(locale:const Locale('zh'),
+      supportedLocales: const [Locale('zh')], localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home:Scaffold(body:SingleChildScrollView(child:CampusStatus(controller:controller,run:run,inline:true)))));
+    await tester.pumpAndSettle();
+    expect(find.byType(ExpansionTile), findsNothing);
+    final recapTitle = find.text('回顾');
+    final anecdote = find.textContaining('接下了「今晚的演出」', findRichText:true);
+    expect(find.textContaining('周把空闲时间完整留给了休息'), findsOneWidget);
+    expect(find.text('单科最高成绩'), findsOneWidget);
+    expect(find.textContaining('接下了「已经婉拒的邀请」', findRichText:true), findsNothing);
+    expect(tester.getTopLeft(recapTitle).dy, lessThan(tester.getTopLeft(anecdote).dy));
+    expect(tester.getTopLeft(anecdote).dy, lessThan(tester.getTopLeft(find.text('完整时间线')).dy));
+    final summer = find.text('大一暑假 · 2027');
+    final grade = find.textContaining('COMPSCI 306 · 4 学分 · 结课考核');
+    expect(tester.getTopLeft(find.text('第 08 周')).dy, lessThan(tester.getTopLeft(summer).dy));
+    expect(tester.getTopLeft(summer).dy, lessThan(tester.getTopLeft(grade).dy));
+    expect(tester.getTopLeft(grade).dy, lessThan(tester.getTopLeft(find.text('第 20 周')).dy));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('starting goal sets the recap focus even when the ending differs', (tester) async {
+    final c=GameController()..catalog=GameCatalog(File('assets/curriculum.json').readAsStringSync(), File('assets/events.json').readAsStringSync());
+    addTearDown(c.dispose);
+    final r=CampusRun.fresh(21)..phase=CampusPhase.finale..goal='research'..researchTopic='湖水酸碱度';
+    for (final goal in ['research','gpa','life','romance','balanced','open']) {
+      r.goal=goal;
+      await tester.pumpWidget(MaterialApp(locale:const Locale('zh'), supportedLocales:const [Locale('zh')],
+        localizationsDelegates:GlobalMaterialLocalizations.delegates,
+        home:Scaffold(body:SingleChildScrollView(child:CampusStatus(controller:c,run:r,inline:true)))));
+      await tester.pumpAndSettle();
+      final lead=switch(goal){'research'=>'亲手做一项研究','gpa'=>'稳住绩点','life'=>'课表之外','romance'=>'开局时想在校园里谈一场恋爱','balanced'=>'功课和课外生活',_=>'一周周的选择'};
+      expect(find.textContaining(lead), findsOneWidget);
+      expect(find.textContaining('我选的课题是「湖水酸碱度」'),goal=='research'?findsOneWidget:findsNothing);
+      expect(tester.takeException(), isNull);
     }
   });
 
@@ -156,9 +210,9 @@ void main() {
       }
     }
   });
-  test('both Wuhan visits use Cherry Blossom Avenue and events play at 1.2x',
+  test('spring Wuhan visit uses Cherry Blossom Avenue and events play at 1.2x',
       () {
-    for (final id in ['wuhanVisit', 'wuhanExchange']) {
+    for (final id in ['wuhanVisit']) {
       expect(eventSetting(campusVisits[id]!), CampusSetting.wuhanCherryLane);
     }
     expect(campusEventDuration(4400).inMicroseconds, 3666667);
@@ -288,6 +342,22 @@ void main() {
     expect(eventSetting(task('cultureBooth')), CampusSetting.market);
     expect(eventSetting(task('peerInvite:3:maya:lake', from: 'lake')),
         CampusSetting.lake);
+  });
+
+  test('laundry, showcase and picnic scenes keep their own places', () {
+    CampusTask task(String id, {String? from}) =>
+        CampusTask(id, ('', ''), ('', ''), 'life', 1, 1, sceneSource: from);
+    // Each laundry message stays in a laundry room, including the repeat prompt.
+    for (final id in ['washer', 'dryer', 'washerUnion']) {
+      expect(eventSetting(task(id)), CampusSetting.laundry);
+      expect(eventAct(task(id)), EventAct.laundry);
+    }
+    // A club showcase belongs to the club room, not to a lecture hall.
+    expect(eventSetting(task('clubShowcase')), CampusSetting.clubroom);
+    expect(eventSetting(task('guestLecture')), CampusSetting.tieredHall);
+    // The jogging club keeps the clock-tower path, the track keeps laps.
+    expect(eventSetting(task('fridayRun')), CampusSetting.treeAvenue);
+    expect(eventSetting(task('trackLaps')), CampusSetting.track);
   });
 
   testWidgets(
@@ -546,10 +616,12 @@ void main() {
             of: find.byKey(const ValueKey('event-completion')),
             matching: find.byType(CampusPortrait)));
         expect(portrait.appearance, shot.appearance);
+        expect(shot.scoreChange, shot.task.points);
         expect(
             portrait.expression,
-            campusActionExpression(shot.task.id, shot.task.metric,
-                character: shot.appearance.character));
+            campusDeltaExpression({shot.task.metric: shot.task.points},
+                fallback: campusActionExpression(shot.task.id, shot.task.metric,
+                    character: shot.appearance.character)));
         await tester.pump(campusEventDuration(950));
         await tester.pump();
         expect(
@@ -704,6 +776,8 @@ void main() {
     expect(tester.widget<CheckboxListTile>(cross).onChanged, isNull);
     expect(find.text('Scientific Computing'), findsOneWidget);
     expect(find.textContaining('First: MATH 302'), findsOneWidget);
+    expect(find.descendant(of: cross, matching: find.textContaining('Typical B+')),
+        findsOneWidget);
     await tester.enterText(search, '');
     await tester.pumpAndSettle();
     FocusManager.instance.primaryFocus?.unfocus();
@@ -748,6 +822,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('session grades show letters and marks at 360 dp', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = GameController()
+      ..catalog = GameCatalog(File('assets/curriculum.json').readAsStringSync(),
+          File('assets/events.json').readAsStringSync());
+    addTearDown(controller.dispose);
+    final run = CampusRun.fresh(43)
+      ..phase = CampusPhase.sessionEnd
+      ..courses = ['MATH202', 'EAP101A']
+      ..transcript = {'MATH202': 89, 'EAP101A': 92};
+
+    for (final locale in const [Locale('en'), Locale('zh')]) {
+      await tester.pumpWidget(MaterialApp(
+        locale: locale,
+        supportedLocales: const [Locale('en'), Locale('zh')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.3)),
+            child: child!),
+        home: Scaffold(
+            body: CampusPage(controller: controller, run: run, onHome: () {})),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('B+ · 89/100'), findsOneWidget);
+      expect(find.text('A− · 92/100'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets(
       'timeline taps preview tradeoffs and refuse to drop selected work',
       (tester) async {
@@ -789,11 +896,11 @@ void main() {
     Finder shown(int delta) => find.descendant(
         of: study, matching: find.text(delta > 0 ? '+$delta' : '$delta'));
     expect(shown(preview({})), findsOneWidget);
-    expect(find.textContaining('8 / 8 slots left'), findsOneWidget);
+    expect(find.textContaining('8 / 8'), findsOneWidget);
     await revealTimeline(tester, course);
     await tester.tap(course);
     await tester.pumpAndSettle();
-    expect(find.textContaining('7 / 8 slots left'), findsOneWidget);
+    expect(find.textContaining('7 / 8'), findsOneWidget);
     expect(shown(preview({'course:CS101': 1})), findsOneWidget);
     await revealTimeline(tester, activity);
     await tester.tap(activity);
@@ -803,7 +910,17 @@ void main() {
     await tester.tap(course);
     await tester.pumpAndSettle();
     expect(shown(preview({'social': 2})), findsOneWidget);
-    expect(find.textContaining('6 / 8 slots left'), findsOneWidget);
+    expect(find.textContaining('6 / 8'), findsOneWidget);
+    expect(find.text('Activity icons'), findsNothing);
+    final dining = find.text('Eat at the dining hall');
+    await revealTimeline(tester, dining);
+    await tester.tap(dining);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    await tester.tap(find.text('Salad bowl'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.textContaining('4 / 8'), findsOneWidget);
     expect(run.study, 65);
     expect(run.phase, CampusPhase.plan);
     expect(tester.takeException(), isNull);
@@ -948,6 +1065,7 @@ void main() {
           locale,
           CampusHome(
               controller: controller,
+              sessionAction: const SizedBox.shrink(),
               onPlay: (_) {},
               onLegacy: () {})));
       await tester.pumpAndSettle();
@@ -1012,7 +1130,7 @@ void main() {
     final incoming = find.byKey(const ValueKey('timeline:washerUnion'));
     expect(incoming, findsOneWidget);
     expect(find.byKey(const ValueKey('timeline:course:CS101')), findsNothing);
-    expect(find.textContaining('6 / 8 slots left'), findsOneWidget);
+    expect(find.textContaining('6 / 8'), findsOneWidget);
     await revealTimeline(tester, find.byType(CampusSceneCard));
     expect(find.byType(CampusPortrait), findsOneWidget);
     expect(find.byType(Dialog), findsNothing);
@@ -1073,7 +1191,7 @@ void main() {
       expect(find.byKey(const ValueKey('sample-boost-banner')), findsNothing);
       expect(find.byKey(const ValueKey('vital:sanity')), findsOneWidget);
       await revealTimeline(tester, find.byType(CampusSceneCard));
-      expect(find.byKey(const ValueKey('avd-face:surprised')), findsOneWidget);
+      expect(find.byKey(const ValueKey('wata-face:m16:f')), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
   });
@@ -1097,6 +1215,7 @@ void main() {
       home: Scaffold(
           body: CampusHome(
         controller: controller,
+        sessionAction: const SizedBox.shrink(),
         onPlay: started.add,
         onLegacy: () {},
       )),
@@ -1115,35 +1234,19 @@ void main() {
     }
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Expressions (36)'));
+    await tester.tap(find.text('Expressions (8)'));
     await tester.pumpAndSettle();
-    expect(find.text('Expression guide'), findsOneWidget);
-    expect(find.text('Calm'), findsOneWidget);
-    await tester.tap(find.byTooltip('Close').last);
+    expect(find.byKey(const ValueKey('wardrobe-frame:a')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('wardrobe-frame:g')));
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byKey(const ValueKey('wardrobe-page'))),
         const Size(360, 640));
-    final character = find.byKey(const ValueKey('wardrobe-character-blond'));
-    await tester.ensureVisible(character);
-    await tester.tap(character);
-    await tester.pumpAndSettle();
-    final neutral = find.byKey(const ValueKey('avd-face:neutral'));
-    final face = tester.element(neutral);
-    expect((tester.widget<Image>(neutral).image as AssetImage).assetName,
-        'assets/ui/avd/blond/neutral.png');
-    final hoodie = find.byKey(const ValueKey('wardrobe-hoodie'));
-    await tester.ensureVisible(hoodie);
-    await tester.tap(hoodie);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Forest').last);
-    await tester.pumpAndSettle();
-    final scarf = find.byKey(const ValueKey('wardrobe-scarf'));
-    await tester.ensureVisible(scarf);
-    await tester.tap(scarf);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Caramel').last);
-    await tester.pumpAndSettle();
-    expect(tester.element(neutral), same(face));
+    final preview = find.descendant(
+      of: find.byKey(const ValueKey('wardrobe-preview')),
+      matching: find.byKey(const ValueKey('wata-face:f03:g')),
+    );
+    expect((tester.widget<Image>(preview).image as AssetImage).assetName,
+        'assets/ui/wataokiba/f03-g.png');
     expect(started, isEmpty);
     await tester.ensureVisible(find.text('Start campus life'));
     await tester.tap(find.text('Start campus life'));
@@ -1152,9 +1255,8 @@ void main() {
     expect(started.single!.studentName, '林小满');
     expect(started.single!.gender,'woman');
     expect(started.single!.pronouns,'they');
-    expect(started.single!.appearance.character, CampusCharacter.blond);
-    expect(started.single!.appearance.hoodie, CampusHoodie.forest);
-    expect(started.single!.appearance.scarf, CampusScarf.caramel);
+    expect(started.single!.appearance.portraitLook, CampusPortraitLook.f03);
+    expect(started.single!.appearance.portraitFrame, CampusPortraitFrame.g);
     expect(tester.takeException(), isNull);
   });
 }

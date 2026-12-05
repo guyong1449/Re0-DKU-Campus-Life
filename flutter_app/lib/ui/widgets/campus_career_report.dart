@@ -1,215 +1,3042 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/amcs_courses.dart';
 import '../../domain/engine/campus_catalog.dart';
+import '../../domain/engine/campus_expression.dart';
 import '../../domain/engine/campus_requirements.dart';
+import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_career.dart';
+import '../../domain/models/campus_relationship.dart';
 import '../../domain/models/campus_run.dart';
 import '../../domain/models/game.dart';
 import '../language.dart';
-import '../theme.dart';
+import 'campus_activity_icons.dart';
+import 'campus_event_scene.dart';
+import 'campus_item_icon.dart';
+import 'campus_portrait.dart';
+
+const _ink = Color(0xff1d2b30);
+const _inkSurface = Color(0xff27383e);
+const _paper = Color(0xfff5f1e6);
+const _card = Color(0xfffdfbf5);
+const _tint = Color(0xffece7d9);
+const _muted = Color(0xff516062);
+const _rule = Color(0xffcfd0c4);
+const _gold = Color(0xffeec063);
+const _amber = Color(0xff8c5d14);
+const _teal = Color(0xff2c6f65);
+const _studyBlue = Color(0xff385f7c);
+const _lifeTerra = Color(0xffa85d38);
+const _romanceRose = Color(0xff9c4d6f);
+const _gameViolet = Color(0xff5f5584);
+const _restSage = Color(0xff6f7f72);
+const _switchSlate = Color(0xff6d5f86);
+
+const _titleStyle = TextStyle(
+  fontFamily: 'CampusTitle',
+  fontFamilyFallback: ['serif', 'sans-serif'],
+  fontWeight: FontWeight.w900,
+  height: 1.26,
+);
+
+const _actionStyle = TextStyle(
+  fontFamily: 'sans-serif',
+  fontWeight: FontWeight.w600,
+  fontSize: 15,
+  height: 1.38,
+  color: _ink,
+);
+
+const _goalNames = <String, CampusCopy>{
+  'open': ('Open campus run', '自由探索'),
+  'balanced': ('Balanced campus', '平和校园'),
+  'gpa': ('Chase GPA', '冲 GPA'),
+  'research': ('Chase research', '冲科研'),
+  'romance': ('Fall in love', '谈一场恋爱'),
+  'life': ('Free-spirited life', '随性生活'),
+};
+
+const _funEventPriority = <String>{
+  'posterBlank',
+  'washerUnion',
+  'dumplingAlibi',
+  'gpuAuction',
+  'diceThesis',
+  'hackSprint',
+  'shuttle',
+  'cultureAfterparty',
+  'farewell',
+  'cat',
+  'boardLost',
+  'takeout',
+  'ac',
+  'music',
+  'band',
+  'seminar',
+  'exhibit',
+};
+
+const _memorableActivityPriority = <String>{
+  'wuhanVisit',
+  'hangzhouDay',
+  'shanghaiDay',
+  'nyuChallenge',
+  'xjtluCup',
+  'algoRelay',
+  'mathModel',
+  'clubMusical',
+  'theatreNight',
+  'hackTeam',
+  'cultureBooth',
+  'micEncore',
+  'midAutumn',
+  'halloween',
+  'friendsgiving',
+  'newYearTable',
+  'countdown',
+  'dragonBoat',
+  'gradPhoto',
+};
+
+enum _EntryKind {
+  action,
+  courseAction,
+  event,
+  interaction,
+  peerMeet,
+  professor,
+  grade,
+}
+
+class _TimelineEntry {
+  const _TimelineEntry({
+    required this.kind,
+    required this.title,
+    required this.accent,
+    required this.icon,
+    this.subtitle,
+    this.badge,
+    this.dateTag,
+    this.highlight = false,
+    this.useTitleFont = false,
+    this.courseCode,
+    this.credits,
+    this.score,
+  });
+
+  final _EntryKind kind;
+  final String title;
+  final String? subtitle;
+  final String? badge;
+  final String? dateTag;
+  final Color accent;
+  final IconData icon;
+  final bool highlight;
+  final bool useTitleFont;
+  final String? courseCode;
+  final int? credits;
+  final int? score;
+}
+
+class _HighlightMoment {
+  const _HighlightMoment({
+    required this.order,
+    required this.timeLabel,
+    required this.text,
+    required this.tag,
+    required this.dedupKey,
+  });
+
+  final int order;
+  final String? timeLabel;
+  final String text;
+  final String tag;
+  final String dedupKey;
+}
+
+class _CourseRecord {
+  const _CourseRecord({
+    required this.courseId,
+    required this.score,
+    this.round,
+    this.term,
+  });
+
+  final String courseId;
+  final int score;
+  final int? round;
+  final int? term;
+}
+
+class _WeekBucket {
+  _WeekBucket(this.round, this.week);
+
+  final int round;
+  final CampusCareerWeek? week;
+  final List<_TimelineEntry> entries = [];
+  int get rest => week?.rest ?? 0;
+  int get switches => week?.switches ?? 0;
+}
 
 class CampusCareerReport extends StatelessWidget {
-  const CampusCareerReport(
-      {super.key, required this.run, required this.catalog});
+  const CampusCareerReport({
+    super.key,
+    required this.run,
+    required this.catalog,
+    this.appearance = const CampusAppearance(),
+    this.cardEndKey,
+    this.keepsakes = const [],
+    this.keepsakeIcons = const {},
+  });
+
   final CampusRun run;
   final GameCatalog catalog;
+  final CampusAppearance appearance;
+  final List<CampusCopy> keepsakes;
+  final Map<CampusCopy, CampusItem> keepsakeIcons;
+  final Key? cardEndKey;
 
   @override
   Widget build(BuildContext context) {
     final tr = context.choose;
+    String label(CampusCopy copy) => tr(copy.$1, copy.$2);
+    final ending = campusEnding(catalog, run);
+    final summary = campusRouteSummary(catalog, run);
     final weeks = run.careerWeeks.values.toList()
       ..sort((a, b) => a.round.compareTo(b.round));
-    final events = weeks.where((w) => w.eventId != null).toList();
-    final byEvent = <String, List<CampusCareerWeek>>{};
-    for (final week in events) {
-      final name =
-          tr(week.eventEn ?? week.eventId!, week.eventZh ?? week.eventId!);
-      byEvent.putIfAbsent(name, () => []).add(week);
-    }
-    final interactions = weeks.where((w) => w.interactionId != null);
-    final passed = run.transcript.entries.where((e) => e.value >= 60);
-    final credits =
-        passed.fold<int>(0, (n, e) => n + campusCredits(catalog, e.key));
-    final time = <String, int>{};
-    final frequency = <String, int>{};
+    final weekByRound = <int, CampusCareerWeek>{
+      for (final w in weeks) w.round: w,
+    };
+
+    final focus = run.goal == 'open'
+        ? switch (ending) {
+            CampusEnding.academic => 'gpa',
+            CampusEnding.research => 'research',
+            CampusEnding.romance => 'romance',
+            CampusEnding.life => 'life',
+            _ => 'balanced',
+          }
+        : run.goal;
+
+    // Aggregate time, event, and interaction statistics.
+    final totals = <String, int>{};
+    final actionCounts = <String, int>{};
+    final eventCounts = <String, int>{};
+    final allActions = <(int, CampusWeekAction)>[];
+    var restSlots = 0;
+    var switchSlots = 0;
+    var eventTaken = 0;
+    var eventSkipped = 0;
+    final miniGameWeeks = <CampusCareerWeek>[];
+    final weekGradeRecords = <_CourseRecord>[];
+
     for (final week in weeks) {
+      restSlots += week.rest;
+      switchSlots += week.switches;
+      if (week.reply == 'take') eventTaken++;
+      if (week.reply == 'skip') eventSkipped++;
+      if (week.eventId != null) {
+        final key =
+            tr(week.eventEn ?? week.eventId!, week.eventZh ?? week.eventId!);
+        eventCounts.update(key, (n) => n + 1, ifAbsent: () => 1);
+      }
+      if (week.interactionId != null &&
+          campusMiniGames.containsKey(week.interactionId)) {
+        miniGameWeeks.add(week);
+      }
       for (final a in week.actions) {
-        time.update(a.metric, (v) => v + a.slots, ifAbsent: () => a.slots);
-        final key = _actionName(context, a);
-        frequency.update(key, (v) => v + 1, ifAbsent: () => 1);
+        allActions.add((week.round, a));
+        totals.update(a.metric, (n) => n + a.slots, ifAbsent: () => a.slots);
+        actionCounts.update(_actionTitle(context, a), (n) => n + 1,
+            ifAbsent: () => 1);
+      }
+      for (final entry in week.grades.entries) {
+        weekGradeRecords.add(_CourseRecord(
+          courseId: entry.key,
+          score: entry.value,
+          round: week.round,
+          term: _termOfRound(week.round),
+        ));
       }
     }
-    final sorted = frequency.keys.toList()
-      ..sort((a, b) {
-        final count = frequency[b]!.compareTo(frequency[a]!);
-        return count == 0 ? a.compareTo(b) : count;
-      });
-    final totalRest = weeks.fold<int>(0, (n, w) => n + w.rest);
-    final totalSwitch = weeks.fold<int>(0, (n, w) => n + w.switches);
-    final totalSlots =
-        time.values.fold<int>(totalRest + totalSwitch, (a, b) => a + b);
-    final peers = run.studentHistory.entries.where((e) => e.value.isNotEmpty);
-    final encounters = peers.expand((e) => e.value);
-    final partners = peers.where(
-        (e) => campusPeerRelationship(run, e.key) == PeerRelationship.dating);
-    final completedStages =
-        campusPaperStages.where((s) => run.memories.contains('work:$s'));
-    final summerYears = run.summerPaths.keys.toList()..sort();
-    final gpa = campusGpa(catalog, run);
-    String sumMetric(String id) => '${time[id] ?? 0}';
-    String coverage =
-        tr('Weekly records: ${weeks.length}/20', '周记录 ${weeks.length}/20');
-    return Panel(
+
+    // Reconcile transcript entries without fabricating missing timestamps.
+    final lastWeekGradeScore = <String, int>{
+      for (final g in weekGradeRecords) g.courseId: g.score,
+    };
+    final lastCourseStudyRound = <String, int>{};
+    for (final (round, action) in allActions) {
+      if (action.id.startsWith('course:')) {
+        lastCourseStudyRound[action.id.substring(7)] = round;
+      }
+    }
+    final termOnlyGrades = <int, List<_CourseRecord>>{};
+    final undatedTranscript = <_CourseRecord>[];
+    for (final entry in run.transcript.entries) {
+      final recordedScore = lastWeekGradeScore[entry.key];
+      if (recordedScore == entry.value) continue;
+      if (recordedScore != null) {
+        undatedTranscript.add(_CourseRecord(
+          courseId: entry.key,
+          score: entry.value,
+        ));
+        continue;
+      }
+      final studiedRound = lastCourseStudyRound[entry.key];
+      if (studiedRound != null && studiedRound > 0) {
+        final t = _termOfRound(studiedRound);
+        termOnlyGrades.putIfAbsent(t, () => []).add(_CourseRecord(
+              courseId: entry.key,
+              score: entry.value,
+              term: t,
+            ));
+      } else {
+        undatedTranscript.add(_CourseRecord(
+          courseId: entry.key,
+          score: entry.value,
+        ));
+      }
+    }
+
+    // Track highest score across transcript and weekly grade records.
+    final combinedBestScores = <String, int>{...run.transcript};
+    for (final g in weekGradeRecords) {
+      if (g.score > (combinedBestScores[g.courseId] ?? -1)) {
+        combinedBestScores[g.courseId] = g.score;
+      }
+    }
+    final rankedScores = combinedBestScores.entries.toList()
+      ..sort((a, b) => b.value != a.value
+          ? b.value.compareTo(a.value)
+          : a.key.compareTo(b.key));
+    final bestScoreValue =
+        rankedScores.isEmpty ? null : rankedScores.first.value;
+    final bestGrades = bestScoreValue == null
+        ? const <MapEntry<String, int>>[]
+        : rankedScores.where((e) => e.value == bestScoreValue).toList();
+
+    final passedTranscript =
+        run.transcript.entries.where((e) => e.value >= 60).toList();
+    final earnedCredits = passedTranscript.fold<int>(
+        0, (sum, entry) => sum + _courseCredits(entry.key));
+    final transcriptCount = run.transcript.length;
+
+    // Parse professor encounters with exact rounds vs. legacy undated entries.
+    final profByRoundEvent = <(int, String), RelationshipCopy>{};
+    final extraProfByRound = <int, List<(String, RelationshipCopy)>>{};
+    final undatedProfessors = <RelationshipCopy>[];
+    for (final entry in run.professorEncounters.entries) {
+      final slash = entry.key.indexOf('/');
+      final parsedRound =
+          slash > 0 ? int.tryParse(entry.key.substring(0, slash)) : null;
+      if (parsedRound != null && parsedRound > 0) {
+        final eventId = entry.key.substring(slash + 1);
+        final w = weekByRound[parsedRound];
+        if (w != null && w.eventId == eventId) {
+          profByRoundEvent[(parsedRound, eventId)] = entry.value;
+        } else {
+          extraProfByRound
+              .putIfAbsent(parsedRound, () => [])
+              .add((eventId, entry.value));
+        }
+      } else {
+        undatedProfessors.add(entry.value);
+      }
+    }
+
+    // Parse student history entries that carry an exact round without duplicating
+    // actions already recorded in careerWeeks.
+    final peerMeetsByRound = <int, List<CampusRelationshipEpisode>>{};
+    final fallbackPeerPlansByRound = <int, List<CampusRelationshipEpisode>>{};
+    final peers = run.studentHistory.entries
+        .where((entry) => entry.value.isNotEmpty)
+        .toList();
+    for (final entry in peers) {
+      for (final ep in entry.value) {
+        final parts = ep.id.split(':');
+        if (ep.id.startsWith('meet:')) {
+          final r = int.tryParse(parts.elementAtOrNull(1) ?? '');
+          if (r != null && r > 0) {
+            peerMeetsByRound.putIfAbsent(r, () => []).add(ep);
+          }
+        } else if (isCampusPeerPlan(ep.id)) {
+          final r = int.tryParse(parts.elementAtOrNull(1) ?? '');
+          if (r != null && r > 0) {
+            final recorded =
+                weekByRound[r]?.actions.any((action) => action.id == ep.id) ??
+                    false;
+            if (!recorded) {
+              fallbackPeerPlansByRound.putIfAbsent(r, () => []).add(ep);
+            }
+          }
+        }
+      }
+    }
+
+    // Assemble chronological week buckets.
+    final allRounds = <int>{
+      ...weekByRound.keys,
+      ...extraProfByRound.keys,
+      ...peerMeetsByRound.keys,
+      ...fallbackPeerPlansByRound.keys,
+    }.where((r) => r > 0).toList()
+      ..sort();
+
+    final buckets = <int, _WeekBucket>{};
+    for (final round in allRounds) {
+      final w = weekByRound[round];
+      final bucket = _WeekBucket(round, w);
+      var eventEmitted = false;
+      final profForEvent =
+          (w?.eventId != null) ? profByRoundEvent[(round, w!.eventId!)] : null;
+
+      if (w != null) {
+        final festivalDates = {
+          for (final (id, date) in campusFestivals(run, round: round)) id: date,
+        };
+        final actions = w.actions.toList();
+        final dated = actions.indexed
+            .where((item) => festivalDates.containsKey(item.$2.id))
+            .toList();
+        final sortedDates = dated.toList()
+          ..sort((a, b) {
+            final byDate =
+                festivalDates[a.$2.id]!.compareTo(festivalDates[b.$2.id]!);
+            return byDate == 0 ? a.$1.compareTo(b.$1) : byDate;
+          });
+        for (var i = 0; i < dated.length; i++) {
+          actions[dated[i].$1] = sortedDates[i].$2;
+        }
+
+        for (final action in actions) {
+          if (!eventEmitted && w.eventId != null && action.id == w.eventId) {
+            bucket.entries.add(_buildEventEntry(
+              context,
+              w,
+              slots: action.slots,
+              metric: action.metric,
+              contact: profForEvent,
+            ));
+            eventEmitted = true;
+            continue;
+          }
+          bucket.entries.add(
+            _buildActionEntry(context, action, festivalDates[action.id]),
+          );
+        }
+
+        if (!eventEmitted && w.eventId != null) {
+          bucket.entries.add(_buildEventEntry(
+            context,
+            w,
+            contact: profForEvent,
+          ));
+        }
+
+        if (w.interactionId != null &&
+            campusMiniGames.containsKey(w.interactionId)) {
+          final game = campusMiniGames[w.interactionId]!;
+          final perfect = w.interactionScore == 3;
+          bucket.entries.add(_TimelineEntry(
+            kind: _EntryKind.interaction,
+            title: label(game.title),
+            subtitle: tr('Campus interaction', '校园互动'),
+            badge: perfect
+                ? tr('3/3 · Perfect', '3/3 · 满分')
+                : '${w.interactionScore}/3',
+            accent: perfect ? _amber : _gameViolet,
+            icon: campusActivityIcon(
+                CampusTask(game.id, game.title, ('', ''), 'life', 1, 0)),
+            highlight: perfect,
+          ));
+        }
+      }
+
+      for (final ep in fallbackPeerPlansByRound[round] ?? const []) {
+        final isDating = ep.bond == CampusBond.romance;
+        bucket.entries.add(_TimelineEntry(
+          kind: _EntryKind.action,
+          title: label(ep.title),
+          subtitle: label(ep.contact),
+          badge: isDating ? tr('Romance', '恋爱') : tr('Social', '社交'),
+          accent: isDating ? _romanceRose : _lifeTerra,
+          icon: isDating ? Icons.favorite_outline : Icons.people_outline,
+        ));
+      }
+
+      for (final ep in peerMeetsByRound[round] ?? const []) {
+        bucket.entries.add(_TimelineEntry(
+          kind: _EntryKind.peerMeet,
+          title: tr('Met ${label(ep.contact)}', '认识了${label(ep.contact)}'),
+          subtitle: label(ep.title),
+          badge: tr('New friend', '新朋友'),
+          accent: _teal,
+          icon: Icons.person_add_alt_1_outlined,
+          highlight: focus == 'romance',
+        ));
+      }
+
+      for (final (eventId, contact)
+          in extraProfByRound[round] ?? const <(String, RelationshipCopy)>[]) {
+        final title = campusEventTitles[eventId];
+        bucket.entries.add(_TimelineEntry(
+          kind: _EntryKind.professor,
+          title: title == null
+              ? tr('Met ${label(contact)}', '与${label(contact)}交流')
+              : label(title),
+          subtitle: label(contact),
+          badge: tr('Faculty', '教授'),
+          accent: _studyBlue,
+          icon: Icons.school_outlined,
+        ));
+      }
+
+      if (w != null && w.grades.isNotEmpty) {
+        for (final entry in w.grades.entries) {
+          bucket.entries.add(_buildGradeEntry(
+            context,
+            entry.key,
+            entry.value,
+            isBest: bestScoreValue != null && entry.value == bestScoreValue,
+            isTarget: run.goal == 'gpa' && entry.key == summary.targetCourse,
+          ));
+        }
+      }
+
+      if (bucket.entries.isNotEmpty || bucket.rest > 0 || bucket.switches > 0) {
+        buckets[round] = bucket;
+      }
+    }
+
+    // Pick cover scene and up to two distinct mid-scroll still frames.
+    final routeMetric = focus == 'gpa' ? 'academic' : focus;
+    final coverAction = _pickCoverAction(focus, routeMetric, weeks, allActions);
+    final fallbackSceneId = switch (ending) {
+      CampusEnding.romance => 'dateWalk',
+      CampusEnding.research => 'pilot',
+      CampusEnding.academic => 'homework',
+      CampusEnding.life => 'club',
+      _ => 'lakeWalk',
+    };
+    final coverTask = coverAction == null
+        ? CampusTask(fallbackSceneId, ('', ''), ('', ''), routeMetric, 0, 0)
+        : _taskForAction(coverAction.$2);
+
+    final inlineFrames = <int, CampusWeekAction>{};
+    final usedSceneKeys = <String>{campusRecurringEventKey(coverTask.id)};
+    for (final (round, action) in allActions) {
+      final t = _termOfRound(round);
+      if ((t == 1 || t == 3) &&
+          !inlineFrames.keys.any((r) => _termOfRound(r) == t) &&
+          usedSceneKeys.add(campusRecurringEventKey(action.id))) {
+        inlineFrames[round] = action;
+      }
+    }
+
+    // Build opening narrative & real highlights.
+    final (headlineQuote, narrativeBody) = _buildOpeningNarrative(
+      context,
+      focus: focus,
+      summary: summary,
+      weeks: weeks,
+    );
+    final highlights = _buildHighlights(
+      context,
+      focus: focus,
+      summary: summary,
+      weeks: weeks,
+      weekGradeRecords: weekGradeRecords,
+      bestGrades: bestGrades,
+      miniGameWeeks: miniGameWeeks,
+      peers: peers,
+    );
+
+    // Determine visible terms in chronological order.
+    var maxTerm = 4;
+    for (final r in buckets.keys) {
+      maxTerm = math.max(maxTerm, _termOfRound(r));
+    }
+    for (final t in termOnlyGrades.keys) {
+      maxTerm = math.max(maxTerm, t);
+    }
+
+    final hasTrackMilestone = run.track == 'cs' || run.track == 'math';
+    final hasAnyTimeline = buckets.isNotEmpty ||
+        termOnlyGrades.isNotEmpty ||
+        hasTrackMilestone ||
+        run.summerPaths.isNotEmpty ||
+        run.memories.any((m) => m.startsWith('summerFestival:'));
+
+    final timePalette = <String, (String, Color)>{
+      'academic': (tr('Study', '学业'), _studyBlue),
+      'research': (tr('Research', '科研'), _teal),
+      'life': (tr('Campus life', '校园活动'), _lifeTerra),
+      'romance': (tr('Romance', '恋爱'), _romanceRose),
+      'rest': (tr('Rest', '休息'), _restSage),
+      'switch': (tr('Task changes', '切换任务'), _switchSlate),
+    };
+    final allTimeSlots = <String, int>{
+      ...totals,
+      'rest': restSlots,
+      'switch': switchSlots,
+    };
+    final totalSlots = allTimeSlots.values.fold<int>(0, (a, b) => a + b);
+    final frequentActions = actionCounts.entries
+        .where((e) => e.value >= 2)
+        .toList()
+      ..sort((a, b) => b.value != a.value
+          ? b.value.compareTo(a.value)
+          : a.key.compareTo(b.key));
+    final totalEvents = eventCounts.values.fold<int>(0, (a, b) => a + b);
+    final completedPaperStages = campusPaperStages
+        .where((s) => run.memories.contains('work:$s'))
+        .toList();
+    final dedupKeepsakes = <String, CampusItem>{};
+    for (final keepsake in keepsakes) {
+      dedupKeepsakes.putIfAbsent(label(keepsake),
+          () => keepsakeIcons[keepsake] ?? CampusItem.gift);
+    }
+
+    final allProfessors = <RelationshipCopy, int>{};
+    for (final p in run.professorEncounters.values) {
+      allProfessors.update(p, (n) => n + 1, ifAbsent: () => 1);
+    }
+
+    return ColoredBox(
+      color: _paper,
+      child: DefaultTextStyle(
+        style: const TextStyle(
+          fontFamily: 'sans-serif',
+          fontSize: 14,
+          height: 1.48,
+          color: _ink,
+        ),
         child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // ── 1. TOP ARCHIVE BANNER (Hero + Ending Title + Portrait) ──
+            _buildHeroBanner(context, ending, summary, coverAction, coverTask),
+
+            // ── 2. OPENING OVERVIEW + HIGHLIGHTS + ACADEMIC RECORD (Card Export Area) ──
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _sectionBanner(tr('The journey', '回顾')),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+                    decoration: const BoxDecoration(
+                      color: _card,
+                      border: Border(
+                        left: BorderSide(color: _teal, width: 4),
+                        top: BorderSide(color: _rule),
+                        right: BorderSide(color: _rule),
+                        bottom: BorderSide(color: _rule),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          headlineQuote,
+                          style: _titleStyle.copyWith(
+                            fontSize: context.isChinese ? 18 : 17,
+                            color: _ink,
+                            height: 1.42,
+                          ),
+                        ),
+                        if (narrativeBody.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            narrativeBody,
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              height: 1.56,
+                              color: _ink,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (highlights.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    _subHeader(tr('Standout moments', '本局高光与趣事')),
+                    const SizedBox(height: 8),
+                    for (final item in highlights) _buildHighlightRow(item),
+                  ],
+                  const SizedBox(height: 18),
+                  _sectionBanner(tr('Academic record', '学业成绩')),
+                  const SizedBox(height: 10),
+                  _buildAcademicCard(
+                    context,
+                    summary: summary,
+                    earnedCredits: earnedCredits,
+                    passedCount: passedTranscript.length,
+                    transcriptCount: transcriptCount,
+                    bestGrades: bestGrades,
+                  ),
+                ],
+              ),
+            ),
+
+            // ── CARD EXPORT CUTOFF (Strictly no buttons inside report) ──
+            if (cardEndKey != null)
+              Container(
+                key: cardEndKey,
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: Row(
+                  children: [
+                    const SizedBox(
+                        width: 18, height: 2, child: ColoredBox(color: _teal)),
+                    const SizedBox(width: 6),
+                    const Expanded(
+                        child: SizedBox(
+                            height: 1, child: ColoredBox(color: _rule))),
+                    const SizedBox(width: 6),
+                    Text(
+                      'DKU AMCS',
+                      style: TextStyle(
+                        fontSize: 11,
+                        letterSpacing: 1.8,
+                        fontWeight: FontWeight.w700,
+                        color: _muted.withAlpha(200),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+            // ── 3. FULL CHRONOLOGICAL TIMELINE (Unfolded Scroll) ──
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 26),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _sectionBanner(
+                    tr('Chronicle', '完整时间线'),
+                    weeks.isNotEmpty
+                        ? tr('${weeks.length} weeks on record',
+                            '已记录 ${weeks.length} 周')
+                        : tr('Career log', '按学期展开'),
+                  ),
+                  const SizedBox(height: 10),
+                  if (!hasAnyTimeline)
+                    _emptyNotice(tr('No dated timeline records in this save.',
+                        '该存档未包含按周记录的时间线。')),
+                  for (var term = 0; term <= maxTerm; term++) ...[
+                    ..._buildTermChapter(
+                      context,
+                      term: term,
+                      buckets: buckets,
+                      termOnlyGrades: termOnlyGrades[term] ?? const [],
+                      inlineFrames: inlineFrames,
+                      bestScoreValue: bestScoreValue,
+                      targetCourse:
+                          run.goal == 'gpa' ? summary.targetCourse : null,
+                    ),
+                    if (term == 1 && hasTrackMilestone)
+                      _buildTrackMilestone(context, summary),
+                    if (term == 1 &&
+                        (run.summerPaths.containsKey(1) ||
+                            run.memories.contains('summerFestival:1')))
+                      _buildSummerChapter(context, 1),
+                    if (term == 3 &&
+                        (run.summerPaths.containsKey(2) ||
+                            run.memories.contains('summerFestival:2')))
+                      _buildSummerChapter(context, 2),
+                  ],
+
+                  // ── 4. UNDATED ARCHIVE (Only if legacy save lacks term/week for courses) ──
+                  if (undatedTranscript.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    _sectionBanner(
+                      tr('Additional course record', '其他课程成绩留档'),
+                      tr('No term recorded', '未记学期'),
+                    ),
+                    const SizedBox(height: 10),
+                    for (final record in undatedTranscript)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _buildTimelineRow(
+                          context,
+                          _buildGradeEntry(
+                            context,
+                            record.courseId,
+                            record.score,
+                            isBest: bestScoreValue != null &&
+                                record.score == bestScoreValue,
+                            isTarget: run.goal == 'gpa' &&
+                                record.courseId == summary.targetCourse,
+                          ),
+                        ),
+                      ),
+                  ],
+
+                  // ── 5. TIME ALLOCATION & EVENT SUMMARY ──
+                  if (totalSlots > 0 ||
+                      totalEvents > 0 ||
+                      miniGameWeeks.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    _sectionBanner(
+                      tr('Time & encounters', '全程统计'),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildStatsCard(
+                      context,
+                      allTimeSlots: allTimeSlots,
+                      totalSlots: totalSlots,
+                      timePalette: timePalette,
+                      frequentActions: frequentActions,
+                      totalEvents: totalEvents,
+                      eventTaken: eventTaken,
+                      eventSkipped: eventSkipped,
+                      miniGameWeeks: miniGameWeeks,
+                    ),
+                    const SizedBox(height: 10),
+                    _buildScoreStrip(context),
+                  ],
+
+                  // ── 6. PEOPLE MET ──
+                  if (peers.isNotEmpty || allProfessors.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    _sectionBanner(
+                      tr('People along the way', '遇见的人'),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildPeopleCard(
+                      context,
+                      peers: peers,
+                      allProfessors: allProfessors,
+                      undatedProfessors: undatedProfessors,
+                    ),
+                  ],
+
+                  // ── 7. RESEARCH & KEEPSAKES ARCHIVE ──
+                  if (run.researchTopic != null ||
+                      completedPaperStages.isNotEmpty ||
+                      dedupKeepsakes.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    _sectionBanner(
+                      tr('Archive & keepsakes', '课题与纪念物'),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildArchiveCard(
+                      context,
+                      completedPaperStages: completedPaperStages,
+                      keepsakes: dedupKeepsakes,
+                    ),
+                  ],
+
+                  // ── SCROLL FOOTER SEAL ──
+                  const SizedBox(height: 26),
+                  _buildFooterSeal(context),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeroBanner(
+    BuildContext context,
+    CampusEnding ending,
+    CampusRouteSummary summary,
+    (int, CampusWeekAction)? coverAction,
+    CampusTask coverTask,
+  ) {
+    final tr = context.choose;
+    String label(CampusCopy copy) => tr(copy.$1, copy.$2);
+    final endingTitle = label(ending.titleFor(run));
+    final goalLabel = label(_goalNames[run.goal] ?? _goalNames['open']!);
+    final trackTag = run.track == 'cs'
+        ? tr('AMCS · CS Track', 'AMCS · 计算机方向')
+        : run.track == 'math'
+            ? tr('AMCS · Math Track', 'AMCS · 数学方向')
+            : 'DKU AMCS';
+
+    final statusPill = run.goal == 'open'
+        ? goalLabel
+        : summary.reached
+            ? tr('$goalLabel · Reached', '$goalLabel · 已达成')
+            : goalLabel;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(tr('Career in numbers', '生涯统计'), style: sectionStyle(context)),
-        const SizedBox(height: 6),
-        Text(tr(
-            '${passed.length} courses passed · $credits credits · GPA ${gpa?.toStringAsFixed(2) ?? "—"}',
-            '通过 ${passed.length} 门课 · $credits 学分 · GPA ${gpa?.toStringAsFixed(2) ?? "—"}')),
-        Text(tr(
-            'Research ${run.research} · Campus activity points ${run.life} · Romance ${run.romanceScore}',
-            '科研 ${run.research} · 校园活动 ${run.life} · 恋爱 ${run.romanceScore}')),
-        if (run.researchTopic case final topic?)
-          Text(tr('Research topic: $topic', '研究课题：$topic')),
-        if (completedStages.isNotEmpty)
-          ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text(tr('Research milestones', '科研历程')),
+        ColoredBox(
+          color: _ink,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final id in completedStages)
-                  _line(tr(campusRouteTasks[id]!.title.$1,
-                      campusRouteTasks[id]!.title.$2))
-              ]),
-        Text(tr(
-            '${peers.length} student contacts · ${encounters.length} contact diary entries',
-            '认识 ${peers.length} 位同学 · ${encounters.length} 条人物往来')),
-        if (partners.isNotEmpty)
-          Text(tr('Dating: ', '交往对象：') +
-              partners
-                  .map((p) =>
-                      tr(p.value.last.contact.$1, p.value.last.contact.$2))
-                  .join('、')),
-        if (peers.isNotEmpty || run.professorEncounters.isNotEmpty)
-          ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text(tr('People I met', '人物往来')),
-              children: [
-                for (final peer in peers)
-                  _line(
-                      '${tr(peer.value.last.contact.$1, peer.value.last.contact.$2)} · ${tr("${peer.value.length} diary entries", "${peer.value.length} 条往来")}'),
-                for (final professor in run.professorEncounters.values.toSet())
-                  _line(
-                      '${tr(professor.$1, professor.$2)} · ${tr("Faculty encounters", "教授相遇")} ${run.professorEncounters.values.where((name) => name == professor).length}'),
-              ]),
-        if (weeks.length < 20)
-          Text(
-              '$coverage · ${tr("Earlier weeks have no detailed log.", "早期未记录的周次不计入下面的统计。")}'),
-        if (weeks.isNotEmpty) ...[
-          const Divider(),
-          Text(tr('$coverage · $totalSlots time slots',
-              '$coverage · 共 $totalSlots 行动格')),
-          Text(tr(
-              'Study ${sumMetric("academic")} · Research ${sumMetric("research")} · Activities ${sumMetric("life")} · Romance ${sumMetric("romance")}',
-              '学业 ${sumMetric("academic")} · 科研 ${sumMetric("research")} · 生活 ${sumMetric("life")} · 恋爱 ${sumMetric("romance")}')),
-          Text(tr('Rest $totalRest · Switching tasks $totalSwitch',
-              '休息 $totalRest · 切换任务 $totalSwitch')),
-          if (interactions.isNotEmpty)
-            Text(tr(
-                '${interactions.length} mini-games played · ${interactions.where((w) => w.interactionScore == 3).length} perfect scores',
-                '事件内互动 ${interactions.length} 次 · 满分 ${interactions.where((w) => w.interactionScore == 3).length} 次')),
-          ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text(tr(
-                  'Interruptions: ${events.length}', '插单 ${events.length} 次')),
-              subtitle: Text(tr(
-                  'Accepted ${events.where((w) => w.reply == "take").length} · Declined ${events.where((w) => w.reply == "skip").length}',
-                  '接受 ${events.where((w) => w.reply == "take").length} 次 · 婉拒 ${events.where((w) => w.reply == "skip").length} 次')),
-              children: [
-                for (final e in byEvent.entries)
-                  _line('${e.key}　×${e.value.length}')
-              ]),
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            title: Text(tr('Activity counts', '各项行动次数')),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const SizedBox(
+                      width: 22,
+                      height: 3,
+                      child: ColoredBox(color: _gold),
+                    ),
+                    Text(
+                      tr('CAREER RECORD · $trackTag', '结业档案 · $trackTag'),
+                      style: const TextStyle(
+                        color: _gold,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            endingTitle,
+                            style: _titleStyle.copyWith(
+                              color: _paper,
+                              fontSize: context.isChinese ? 28 : 24,
+                              height: 1.2,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              if (run.studentName.isNotEmpty)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: _inkSurface,
+                                    border:
+                                        Border.all(color: _gold.withAlpha(140)),
+                                  ),
+                                  child: Text(
+                                    run.studentName,
+                                    style: const TextStyle(
+                                      color: _paper,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: summary.reached && run.goal != 'open'
+                                      ? _teal
+                                      : _inkSurface,
+                                  border: Border.all(
+                                    color: summary.reached && run.goal != 'open'
+                                        ? _gold
+                                        : _paper.withAlpha(70),
+                                  ),
+                                ),
+                                child: Text(
+                                  statusPill,
+                                  style: TextStyle(
+                                    color: summary.reached && run.goal != 'open'
+                                        ? _gold
+                                        : _paper.withAlpha(220),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: _paper.withAlpha(22),
+                        border: Border.all(color: _gold.withAlpha(130)),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                      child: CampusPortrait(
+                        size: 76,
+                        appearance: appearance,
+                        expression: campusFinaleExpression(
+                          reached: ending != CampusEnding.open,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 2, child: ColoredBox(color: _gold)),
+        CampusSceneStill(
+          task: coverTask,
+          run: run,
+          appearance: appearance,
+        ),
+        if (coverAction != null)
+          ColoredBox(
+            color: _inkSurface,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+              child: Text(
+                '${_shortRoundTag(context, coverAction.$1)}  /  ${_actionTitle(context, coverAction.$2)}',
+                style: const TextStyle(
+                  color: _paper,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildHighlightRow(_HighlightMoment item) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(
+          color: _card,
+          border: Border.all(color: _rule),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 5, right: 10),
+              child: Transform.rotate(
+                angle: math.pi / 4,
+                child: const SizedBox.square(
+                  dimension: 8,
+                  child: ColoredBox(color: _amber),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        item.tag,
+                        style: const TextStyle(
+                          color: _amber,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      if (item.timeLabel != null)
+                        Text(
+                          item.timeLabel!,
+                          style: const TextStyle(
+                            color: _teal,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    item.text,
+                    style: _actionStyle.copyWith(fontSize: 14.5),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAcademicCard(
+    BuildContext context, {
+    required CampusRouteSummary summary,
+    required int earnedCredits,
+    required int passedCount,
+    required int transcriptCount,
+    required List<MapEntry<String, int>> bestGrades,
+  }) {
+    final tr = context.choose;
+    String label(CampusCopy copy) => tr(copy.$1, copy.$2);
+    final eapPassed = run.transcript.entries
+        .where((e) => e.key.startsWith('EAP') && e.value >= 60)
+        .length;
+    final corePassed = run.transcript.entries
+        .where((e) => e.key.startsWith('CCORE') && e.value >= 60)
+        .length;
+    final targetScore = run.transcript[summary.targetCourse];
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _card,
+        border: Border.all(color: _rule),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
             children: [
-              for (final k in sorted) _line('$k　×${frequency[k]}'),
+              _statTile(
+                summary.gpa?.toStringAsFixed(2) ?? '—',
+                'GPA',
+                accent: _ink,
+              ),
+              _statTile(
+                '$earnedCredits',
+                tr('Credits', '已修学分'),
+                accent: _teal,
+              ),
+              _statTile(
+                '$passedCount',
+                transcriptCount > passedCount
+                    ? tr('Passed / $transcriptCount',
+                        '通过 / 共 $transcriptCount 门')
+                    : tr('Courses passed', '通过课程'),
+                accent: _studyBlue,
+              ),
             ],
           ),
-          ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text(tr('Week by week', '逐周回顾')),
-              children: [for (final w in weeks) _week(context, w)]),
-        ],
-        if (summerYears.isNotEmpty)
-          ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text(tr('Summers', '暑期经历')),
+          if (bestGrades.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            const Divider(height: 1, color: _rule),
+            const SizedBox(height: 10),
+            Text(
+              tr('Highest course mark', '单科最高成绩'),
+              style: const TextStyle(
+                color: _amber,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              _bestCoursesLine(context, bestGrades),
+              style: _titleStyle.copyWith(fontSize: 16, color: _ink),
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 10,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                for (final year in summerYears) _line(_summer(context, year)),
-              ]),
+                Text(
+                  bestGrades
+                      .take(2)
+                      .map((e) => campusCode(catalog, e.key))
+                      .join(' / '),
+                  style: const TextStyle(color: _muted, fontSize: 13),
+                ),
+                _gradePill(context, bestGrades.first.value, highlighted: true),
+              ],
+            ),
+          ],
+          if (run.goal == 'gpa' && targetScore != null) ...[
+            const SizedBox(height: 10),
+            const Divider(height: 1, color: _rule),
+            const SizedBox(height: 8),
+            Text(
+              tr('Target course', '目标专业课'),
+              style: const TextStyle(
+                color: _teal,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              _courseName(context, summary.targetCourse),
+              style: _titleStyle.copyWith(fontSize: 15, color: _ink),
+            ),
+            const SizedBox(height: 3),
+            Wrap(
+              spacing: 10,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  '${campusCode(catalog, summary.targetCourse)} · ${_courseCredits(summary.targetCourse)} ${tr("credits", "学分")}',
+                  style: const TextStyle(color: _muted, fontSize: 13),
+                ),
+                _gradePill(context, targetScore),
+              ],
+            ),
+          ],
+          const SizedBox(height: 10),
+          const Divider(height: 1, color: _rule),
+          const SizedBox(height: 8),
+          Text(
+            tr(
+              'EAP $eapPassed/4 · Common Core $corePassed/3 · PE ${run.pe}/8',
+              'EAP $eapPassed/4 · 通识课 $corePassed/3 · 体育章 ${run.pe}/8',
+            ),
+            style: const TextStyle(
+              color: _muted,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          if (summary.bonus.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final extra in summary.bonus)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: _tint,
+                      border: Border.all(color: _amber.withAlpha(120)),
+                    ),
+                    child: Text(
+                      label(extra),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: _amber,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildScoreStrip(BuildContext context) {
+    final tr = context.choose;
+    final items = <(String, int, Color)>[
+      (tr('Study', '学业'), run.study, _studyBlue),
+      (tr('Research', '科研'), run.research, _teal),
+      (tr('Campus life', '校园活动'), run.life, _lifeTerra),
+      (tr('Romance', '恋爱'), run.romanceScore, _romanceRose),
+    ];
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: _tint,
+        border: Border.all(color: _rule),
+      ),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 8,
+        children: [
+          for (final (name, value, color) in items)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 4,
+                  height: 16,
+                  child: ColoredBox(color: color),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '$name  $value',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: _ink,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildTermChapter(
+    BuildContext context, {
+    required int term,
+    required Map<int, _WeekBucket> buckets,
+    required List<_CourseRecord> termOnlyGrades,
+    required Map<int, CampusWeekAction> inlineFrames,
+    required int? bestScoreValue,
+    required String? targetCourse,
+  }) {
+    final tr = context.choose;
+    final startRound = term * 4 + 1;
+    final endRound = term * 4 + 4;
+    final termBuckets = <_WeekBucket>[
+      for (var r = startRound; r <= endRound; r++)
+        if (buckets[r] case final b?) b,
+    ];
+    if (termBuckets.isEmpty && termOnlyGrades.isEmpty) {
+      return const [];
+    }
+
+    // Collect semester grades and activity counts for the matching term summary.
+    final termGrades = <_CourseRecord>[
+      for (final b in termBuckets)
+        if (b.week != null)
+          for (final e in b.week!.grades.entries)
+            _CourseRecord(
+              courseId: e.key,
+              score: e.value,
+              round: b.round,
+              term: term,
+            ),
+      ...termOnlyGrades,
+    ];
+    var actionTotal = 0;
+    var eventTotal = 0;
+    var perfectCount = 0;
+    for (final b in termBuckets) {
+      for (final entry in b.entries) {
+        if (entry.kind == _EntryKind.action ||
+            entry.kind == _EntryKind.courseAction) {
+          actionTotal++;
+        } else if (entry.kind == _EntryKind.event) {
+          eventTotal++;
+        } else if (entry.kind == _EntryKind.interaction && entry.highlight) {
+          perfectCount++;
+        }
+      }
+    }
+
+    final termCredits = termGrades
+        .where((g) => g.score >= 60)
+        .fold<int>(0, (sum, g) => sum + _courseCredits(g.courseId));
+    final termGpa = _computeWeightedGpa(termGrades);
+    final bestInTerm = termGrades.isEmpty
+        ? null
+        : termGrades.reduce((a, b) => b.score > a.score ? b : a);
+
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 14, bottom: 10),
+        child: Container(
+          color: _ink,
+          padding: const EdgeInsets.fromLTRB(13, 10, 13, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const SizedBox(
+                      width: 10, height: 10, child: ColoredBox(color: _gold)),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      _termTitle(context, term),
+                      style: _titleStyle.copyWith(color: _paper, fontSize: 19),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${_termWeekRange(context, term)} · ${_termCalendarSpan(context, term)}',
+                style: const TextStyle(
+                  color: _gold,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      for (final bucket in termBuckets) ...[
+        _buildWeekBlock(context, bucket),
+        if (inlineFrames[bucket.round] case final frameAction?)
+          Padding(
+            padding: const EdgeInsets.only(left: 12, bottom: 14),
+            child: Container(
+              decoration: BoxDecoration(border: Border.all(color: _rule)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  CampusSceneStill(
+                    task: _taskForAction(frameAction),
+                    run: run,
+                    appearance: appearance,
+                  ),
+                  ColoredBox(
+                    color: _inkSurface,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      child: Text(
+                        '${_shortRoundTag(context, bucket.round)}  /  ${_actionTitle(context, frameAction)}',
+                        style: const TextStyle(
+                          color: _paper,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
-    ));
+      if (termOnlyGrades.isNotEmpty) ...[
+        Padding(
+          padding: const EdgeInsets.only(left: 12, bottom: 10),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+            decoration: const BoxDecoration(
+              border: Border(left: BorderSide(color: _studyBlue, width: 3)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  tr('Courses recorded for this term', '本学期修读成绩（未记具体周）'),
+                  style: const TextStyle(
+                    color: _studyBlue,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                for (final record in termOnlyGrades)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _buildTimelineRow(
+                      context,
+                      _buildGradeEntry(
+                        context,
+                        record.courseId,
+                        record.score,
+                        isBest: bestScoreValue != null &&
+                            record.score == bestScoreValue,
+                        isTarget: targetCourse == record.courseId,
+                        termOnly: true,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+      // Term-end summary echoing the chapter above.
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
+          decoration: const BoxDecoration(
+            color: _tint,
+            border: Border(
+              left: BorderSide(color: _ink, width: 3.5),
+              top: BorderSide(color: _rule),
+              right: BorderSide(color: _rule),
+              bottom: BorderSide(color: _rule),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                tr(
+                  '${_termTitle(context, term)} · Summary',
+                  '${_termTitle(context, term)}小结',
+                ),
+                style: _actionStyle.copyWith(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                  color: _ink,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Wrap(
+                spacing: 14,
+                runSpacing: 4,
+                children: [
+                  if (termGrades.isNotEmpty)
+                    Text(
+                      tr(
+                        '${termGrades.length} courses · $termCredits credits${termGpa == null ? "" : " · Term GPA ${termGpa.toStringAsFixed(2)}"}',
+                        '结课 ${termGrades.length} 门 · 获得 $termCredits 学分${termGpa == null ? "" : " · 学期 GPA ${termGpa.toStringAsFixed(2)}"}',
+                      ),
+                      style: const TextStyle(
+                        color: _ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  if (actionTotal > 0 || eventTotal > 0)
+                    Text(
+                      tr(
+                        '$actionTotal activities · $eventTotal events${perfectCount > 0 ? " · $perfectCount perfect" : ""}',
+                        '完成 $actionTotal 项安排 · 经历 $eventTotal 次事件${perfectCount > 0 ? " · 满分互动 $perfectCount 次" : ""}',
+                      ),
+                      style: const TextStyle(color: _muted, fontSize: 13),
+                    ),
+                ],
+              ),
+              if (bestInTerm != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  tr(
+                    'Top mark this term: ${_courseName(context, bestInTerm.courseId)} (${bestInTerm.score})',
+                    '本学期最高分：${_courseName(context, bestInTerm.courseId)} ${bestInTerm.score} 分',
+                  ),
+                  style: const TextStyle(
+                    color: _teal,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ];
   }
 
-  String _summer(BuildContext context, int year) {
+  Widget _buildWeekBlock(BuildContext context, _WeekBucket bucket) {
     final tr = context.choose;
-    final summer = run.summerPaths[year]!;
-    final label = tr('Year $year', '大${year == 1 ? "一" : "二"}暑假');
-    final path = switch (summer.path) {
-      'srs' => tr('Summer research', '暑期科研'),
-      'intern' => tr('Internship', '实习'),
-      _ => tr('Personal project or break', '个人项目或休整'),
-    };
-    final result = summer.showcase ? tr(' · Showcased work', ' · 展示成果') : '';
-    return '$label · $path$result';
+    final hasHighlight = bucket.entries.any((e) => e.highlight);
+    final footerBits = <String>[
+      if (bucket.rest > 0)
+        tr('Rest ${bucket.rest} slots', '休息 ${bucket.rest} 格'),
+      if (bucket.switches > 0)
+        tr('Task changes ${bucket.switches}', '切换任务 ${bucket.switches} 次'),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Container(
+        padding: const EdgeInsets.only(left: 12),
+        decoration: BoxDecoration(
+          border: Border(
+            left: BorderSide(
+              color: hasHighlight ? _amber : _teal.withAlpha(130),
+              width: 3,
+            ),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    color: hasHighlight ? _amber : _ink,
+                    child: Text(
+                      tr(
+                        'W${bucket.round.toString().padLeft(2, "0")}',
+                        '第 ${bucket.round.toString().padLeft(2, "0")} 周',
+                      ),
+                      style: const TextStyle(
+                        color: _paper,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    _weekCalendarLabel(context, bucket.round),
+                    style: const TextStyle(
+                      color: _muted,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (bucket.entries.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  tr('Kept this week for rest', '这一周留给了休息'),
+                  style: _actionStyle.copyWith(color: _muted),
+                ),
+              )
+            else
+              for (final entry in bucket.entries)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _buildTimelineRow(context, entry),
+                ),
+            if (footerBits.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Text(
+                  footerBits.join(' · '),
+                  style: const TextStyle(color: _muted, fontSize: 12.5),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
-  Widget _line(String value) => Align(
-      alignment: Alignment.centerLeft,
-      child: Padding(
-          padding: const EdgeInsets.only(bottom: 5), child: Text(value)));
-
-  String _actionName(BuildContext context, CampusWeekAction a) {
-    final title = context.choose(a.en, a.zh);
-    return a.id.startsWith('course:')
-        ? '${campusCode(catalog, a.id.substring(7))} · $title'
-        : title;
-  }
-
-  Widget _week(BuildContext context, CampusCareerWeek w) {
+  Widget _buildTimelineRow(BuildContext context, _TimelineEntry entry) {
     final tr = context.choose;
-    return ExpansionTile(
-      tilePadding: EdgeInsets.zero,
-      title: Text(tr('Week ${w.round}', '第 ${w.round} 周')),
+    if (entry.kind == _EntryKind.grade) {
+      final passed = (entry.score ?? 0) >= 60;
+      return Container(
+        padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
+        decoration: BoxDecoration(
+          color: _card,
+          border: Border(
+            left: BorderSide(
+                color: entry.highlight ? _amber : _studyBlue, width: 3.5),
+            top: const BorderSide(color: _rule),
+            right: const BorderSide(color: _rule),
+            bottom: const BorderSide(color: _rule),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2, right: 8),
+                  child: Icon(
+                    entry.icon,
+                    size: 17,
+                    color: entry.highlight ? _amber : _studyBlue,
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    entry.title,
+                    style: _titleStyle.copyWith(
+                      fontSize: 16,
+                      color: _ink,
+                      height: 1.32,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 10,
+                runSpacing: 6,
+                children: [
+                  Text(
+                    [
+                      if (entry.courseCode != null) entry.courseCode!,
+                      if (entry.credits != null && entry.credits! > 0)
+                        tr('${entry.credits} credits', '${entry.credits} 学分'),
+                      if (entry.subtitle != null) entry.subtitle!,
+                    ].join(' · '),
+                    style: const TextStyle(
+                      color: _muted,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  _gradePill(
+                    context,
+                    entry.score ?? 0,
+                    highlighted: entry.highlight,
+                    passed: passed,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(11, 9, 11, 9),
+      decoration: BoxDecoration(
+        color: _card,
+        border: Border(
+          left: BorderSide(
+              color: entry.highlight ? _amber : entry.accent, width: 3),
+          top: const BorderSide(color: _rule),
+          right: const BorderSide(color: _rule),
+          bottom: const BorderSide(color: _rule),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2, right: 9),
+            child: Icon(
+              entry.icon,
+              size: 18,
+              color: entry.highlight ? _amber : entry.accent,
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (entry.dateTag != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Text(
+                      entry.dateTag!,
+                      style: const TextStyle(
+                        color: _teal,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                Text(
+                  entry.title,
+                  style: entry.useTitleFont
+                      ? _titleStyle.copyWith(fontSize: 15.5, color: _ink)
+                      : _actionStyle,
+                ),
+                if (entry.subtitle != null || entry.badge != null) ...[
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (entry.subtitle != null)
+                        Text(
+                          entry.subtitle!,
+                          style: const TextStyle(
+                            color: _muted,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      if (entry.badge != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 1.5),
+                          color: entry.highlight
+                              ? _amber.withAlpha(28)
+                              : entry.accent.withAlpha(24),
+                          child: Text(
+                            entry.badge!,
+                            style: TextStyle(
+                              color: entry.highlight ? _amber : entry.accent,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTrackMilestone(
+      BuildContext context, CampusRouteSummary summary) {
+    final tr = context.choose;
+    final isCs = run.track == 'cs';
+    final trackName = isCs
+        ? tr('Computer Science (CS)', '计算机科学（CS）')
+        : tr('Mathematics (MATH)', '数学（MATH）');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
+        decoration: const BoxDecoration(
+          color: _inkSurface,
+          border: Border(
+            left: BorderSide(color: _gold, width: 4),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              tr('END OF YEAR 1 · TRACK DECLARED', '大一学年末 · 方向分流'),
+              style: const TextStyle(
+                color: _gold,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              tr('Chose $trackName', '选定 $trackName 方向'),
+              style: _titleStyle.copyWith(color: _paper, fontSize: 17),
+            ),
+            if (run.goal == 'gpa') ...[
+              const SizedBox(height: 4),
+              Text(
+                tr(
+                  'Target course: ${_courseName(context, summary.targetCourse)} (${campusCode(catalog, summary.targetCourse)})',
+                  '目标课程：${_courseName(context, summary.targetCourse)}（${campusCode(catalog, summary.targetCourse)}）',
+                ),
+                style: TextStyle(
+                  color: _paper.withAlpha(215),
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSummerChapter(BuildContext context, int year) {
+    final tr = context.choose;
+    final summer = run.summerPaths[year];
+    final hasFestival = run.memories.contains('summerFestival:$year');
+    final calYear = 2025 + year + 1;
+    final dragonDate = summerDragonBoat[calYear];
+    final summerTitle =
+        tr('Summer after Year $year', year == 1 ? '大一暑假' : '大二暑假');
+
+    String? pathLabel;
+    String? showcaseLabel;
+    if (summer != null) {
+      pathLabel = switch (summer.path) {
+        'srs' => tr('Summer Research Scholars (SRS)', '暑期科研项目（SRS）'),
+        'intern' => tr('Summer internship', '暑期实习'),
+        _ => tr('Personal project or break', '个人项目或休整'),
+      };
+      if (summer.showcase) {
+        showcaseLabel = switch (summer.path) {
+          'srs' => tr('Presented research poster', '完成暑期科研海报展示'),
+          'intern' => tr('Saved internship portfolio case', '将实习项目收入作品集'),
+          _ => tr('Completed a personal project', '完成了一个个人小项目'),
+        };
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
+        decoration: const BoxDecoration(
+          color: Color(0xffeae6cf),
+          border: Border(
+            left: BorderSide(color: _amber, width: 4),
+            top: BorderSide(color: _rule),
+            right: BorderSide(color: _rule),
+            bottom: BorderSide(color: _rule),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$summerTitle · $calYear',
+              style: _titleStyle.copyWith(fontSize: 16.5, color: _ink),
+            ),
+            if (hasFestival) ...[
+              const SizedBox(height: 6),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2, right: 7),
+                    child: Icon(Icons.sailing, size: 16, color: _teal),
+                  ),
+                  Expanded(
+                    child: Text(
+                      dragonDate != null
+                          ? tr(
+                              'Jun ${dragonDate.$2} · Shared zongzi for Dragon Boat Festival',
+                              '${dragonDate.$1}月${dragonDate.$2}日 · 端午一起吃粽子',
+                            )
+                          : tr('Shared zongzi for Dragon Boat Festival',
+                              '端午一起吃粽子'),
+                      style: _actionStyle.copyWith(fontSize: 14),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (pathLabel != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                pathLabel,
+                style: _actionStyle.copyWith(fontSize: 15),
+              ),
+              if (showcaseLabel != null) ...[
+                const SizedBox(height: 3),
+                Text(
+                  showcaseLabel,
+                  style: const TextStyle(
+                    color: _amber,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatsCard(
+    BuildContext context, {
+    required Map<String, int> allTimeSlots,
+    required int totalSlots,
+    required Map<String, (String, Color)> timePalette,
+    required List<MapEntry<String, int>> frequentActions,
+    required int totalEvents,
+    required int eventTaken,
+    required int eventSkipped,
+    required List<CampusCareerWeek> miniGameWeeks,
+  }) {
+    final tr = context.choose;
+    final perfectGames =
+        miniGameWeeks.where((w) => w.interactionScore == 3).length;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _card,
+        border: Border.all(color: _rule),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (totalSlots > 0) ...[
+            SizedBox(
+              height: 12,
+              child: Row(
+                children: [
+                  for (final entry
+                      in allTimeSlots.entries.where((e) => e.value > 0))
+                    Expanded(
+                      flex: entry.value,
+                      child: ColoredBox(
+                        color: timePalette[entry.key]?.$2 ?? _muted,
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 14,
+              runSpacing: 6,
+              children: [
+                for (final entry
+                    in allTimeSlots.entries.where((e) => e.value > 0))
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 9,
+                        height: 9,
+                        child: ColoredBox(
+                            color: timePalette[entry.key]?.$2 ?? _muted),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${timePalette[entry.key]?.$1 ?? entry.key} ${entry.value}',
+                        style: const TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              tr('$totalSlots action slots recorded', '共投入 $totalSlots 格行动时间'),
+              style: const TextStyle(color: _muted, fontSize: 12.5),
+            ),
+          ],
+          if (frequentActions.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            const Divider(height: 1, color: _rule),
+            const SizedBox(height: 8),
+            Text(
+              tr('Most repeated activities', '最常做的安排'),
+              style: const TextStyle(
+                color: _teal,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 5),
+            for (final item in frequentActions.take(4))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(item.key,
+                          style: _actionStyle.copyWith(fontSize: 13.5)),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '×${item.value}',
+                      style: const TextStyle(
+                        color: _muted,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          if (totalEvents > 0 || miniGameWeeks.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Divider(height: 1, color: _rule),
+            const SizedBox(height: 8),
+            if (totalEvents > 0)
+              Text(
+                tr(
+                  '$totalEvents events · Accepted $eventTaken · Declined $eventSkipped',
+                  '临时事件 $totalEvents 次 · 接受 $eventTaken 次 · 婉拒 $eventSkipped 次',
+                ),
+                style: const TextStyle(
+                    fontSize: 13.5, fontWeight: FontWeight.w600),
+              ),
+            if (miniGameWeeks.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  tr(
+                    '${miniGameWeeks.length} interactions · $perfectGames perfect scores',
+                    '互动小游戏 ${miniGameWeeks.length} 次 · 满分 $perfectGames 次',
+                  ),
+                  style: const TextStyle(
+                      fontSize: 13.5, fontWeight: FontWeight.w600),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPeopleCard(
+    BuildContext context, {
+    required List<MapEntry<String, List<CampusRelationshipEpisode>>> peers,
+    required Map<RelationshipCopy, int> allProfessors,
+    required List<RelationshipCopy> undatedProfessors,
+  }) {
+    final tr = context.choose;
+    String label(CampusCopy copy) => tr(copy.$1, copy.$2);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _card,
+        border: Border.all(color: _rule),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final p in peers) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _personLine(
+                name: label(p.value.last.contact),
+                detail: [
+                  tr('${p.value.length} encounters', '${p.value.length} 次往来'),
+                  if (campusPeerRelationship(run, p.key) ==
+                      PeerRelationship.dating)
+                    tr('Dating', '交往中')
+                  else if (campusPeerRelationship(run, p.key) ==
+                      PeerRelationship.friends)
+                    tr('Close friends', '约好继续当朋友'),
+                ].join(' · '),
+                accent: campusPeerRelationship(run, p.key) ==
+                        PeerRelationship.dating
+                    ? _romanceRose
+                    : _teal,
+              ),
+            ),
+          ],
+          for (final prof in allProfessors.entries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _personLine(
+                name: label(prof.key),
+                detail: [
+                  tr('Faculty', '教授'),
+                  '×${prof.value}',
+                  if (undatedProfessors.contains(prof.key) &&
+                      run.careerWeeks.isEmpty)
+                    tr('Archive record', '历史记录'),
+                ].join(' · '),
+                accent: _studyBlue,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _personLine({
+    required String name,
+    required String detail,
+    required Color accent,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (w.eventId != null)
-          _line(
-              '${tr("Interruption: ", "插单：")}${tr(w.eventEn ?? w.eventId!, w.eventZh ?? w.eventId!)} · '
-              '${w.reply == "take" ? tr("Accepted", "接受") : tr("Declined", "婉拒")}'),
-        for (final a in w.actions)
-          _line('${_actionName(context, a)} · ${a.slots} ${tr("slots", "格")}'),
-        _line(tr('Rest ${w.rest} · Switching ${w.switches}',
-            '休息 ${w.rest} 格 · 切换 ${w.switches} 格')),
-        if (w.stats.isNotEmpty)
-          _line([
-            for (final (id, en, zh) in const [
-              ('academic', 'Study', '学业'),
-              ('research', 'Research', '科研'),
-              ('life', 'Life', '生活'),
-              ('romance', 'Romance', '恋爱'),
-              ('energy', 'Energy', '行动格'),
-              ('sanity', 'Sanity', '理智')
-            ])
-              if (w.stats[id] != null) '${tr(en, zh)} ${w.stats[id]}'
-          ].join(' · ')),
-        if (campusMiniGames[w.interactionId] case final game?)
-          _line(
-              '${tr(game.title.$1, game.title.$2)} · ${w.interactionScore}/3'),
-        for (final grade in w.grades.entries)
-          _line('${campusCode(catalog, grade.key)}　${grade.value}/100'),
+        Padding(
+          padding: const EdgeInsets.only(top: 4, right: 8),
+          child: SizedBox(
+            width: 6,
+            height: 6,
+            child: ColoredBox(color: accent),
+          ),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name, style: _actionStyle.copyWith(fontSize: 14.5)),
+              Text(detail, style: const TextStyle(color: _muted, fontSize: 13)),
+            ],
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _buildArchiveCard(
+    BuildContext context, {
+    required List<String> completedPaperStages,
+    required Map<String, CampusItem> keepsakes,
+  }) {
+    final tr = context.choose;
+    String label(CampusCopy copy) => tr(copy.$1, copy.$2);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _card,
+        border: Border.all(color: _rule),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (run.researchTopic case final topic?) ...[
+            Text(
+              tr('Research question', '研究课题'),
+              style: const TextStyle(
+                color: _teal,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              topic,
+              style: _titleStyle.copyWith(fontSize: 16, color: _ink),
+            ),
+            if (completedPaperStages.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                completedPaperStages
+                    .map((s) => label(campusRouteTasks[s]!.title))
+                    .join(' → '),
+                style: const TextStyle(
+                  color: _muted,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+            if (keepsakes.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Divider(height: 1, color: _rule),
+              const SizedBox(height: 10),
+            ],
+          ],
+          if (keepsakes.isNotEmpty) ...[
+            Text(
+              tr('Keepsakes', '带走的纪念品'),
+              style: const TextStyle(
+                color: _amber,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: [
+                for (final item in keepsakes.entries)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: _tint,
+                      border: Border.all(color: _rule),
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      CampusItemIcon(item.value, size: 19),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          item.key,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: _ink,
+                          ),
+                        ),
+                      ),
+                    ]),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFooterSeal(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: _ink, width: 2)),
+        ),
+        child: Text(
+          context.choose('Duke Kunshan University · AMCS', '昆山杜克大学 · AMCS'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: _muted,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      );
+
+  (String, String) _buildOpeningNarrative(
+    BuildContext context, {
+    required String focus,
+    required CampusRouteSummary summary,
+    required List<CampusCareerWeek> weeks,
+  }) {
+    final tr = context.choose;
+    String label(CampusCopy copy) => tr(copy.$1, copy.$2);
+    final selectedGoal = run.goal != 'open';
+    final targetName = _courseName(context, summary.targetCourse);
+    final targetCode = campusCode(catalog, summary.targetCourse)
+        .replaceFirst('COMPSCI ', 'CS ');
+    final targetScore = run.transcript[summary.targetCourse];
+    final storyKinds = campusDistinctLifeStories(run).length;
+    final datingPeers = run.studentHistory.entries
+        .where((p) =>
+            p.value.isNotEmpty &&
+            campusPeerRelationship(run, p.key) == PeerRelationship.dating)
+        .toList();
+    final researchStage = summary.milestones
+        .where((m) =>
+            m.done &&
+            (m.id == 'lab:baseline' ||
+                m.id == 'lab:compared' ||
+                m.id == 'topic' ||
+                campusPaperStages.contains(m.id)))
+        .lastOrNull;
+
+    final String quote;
+    final body = <String>[];
+
+    switch (focus) {
+      case 'gpa':
+        quote = selectedGoal
+            ? tr(
+                'I set out to finish $targetCode and keep my GPA steady.',
+                '开局想修完 $targetCode，也想稳住绩点。',
+              )
+            : tr(
+                'Without a preset goal, coursework became the steadying thread of this run.',
+                '开局没有预设路线。课业成了这一程最扎实的一笔。',
+              );
+        if (targetScore != null) {
+          body.add(tr(
+            '$targetName ($targetCode) finished at $targetScore/100.',
+            '$targetName（$targetCode）最终拿到了 $targetScore 分。',
+          ));
+        }
+      case 'research':
+        quote = selectedGoal
+            ? tr(
+                'I came in wanting to try research for myself.',
+                '开局想亲手做一项研究。',
+              )
+            : tr(
+                'Without a fixed plan at the start, lab work and experiments gradually took center stage.',
+                '最初没有给自己设限。实验室与一次次对照实验却慢慢成了这局的主线。',
+              );
+        if (run.researchTopic case final topic?) {
+          body.add(tr('I chose “$topic” as my topic.', '我选的课题是「$topic」。'));
+        }
+        if (researchStage != null) {
+          body.add(tr(
+            'I pushed the work through “${label(researchStage.label)}”.',
+            '研究一路推进到了「${label(researchStage.label)}」。',
+          ));
+        } else if (run.research > 0) {
+          body.add(tr(
+            'By the end I had built up ${run.research} research points.',
+            '到结局时科研累计达到了 ${run.research} 点。',
+          ));
+        }
+      case 'romance':
+        final partner = datingPeers.isNotEmpty
+            ? label(datingPeers.first.value.last.contact)
+            : null;
+        quote = selectedGoal
+            ? (partner != null
+                ? tr(
+                    'Between classes and lakeside walks, $partner and I ended up together.',
+                    '在课表与湖边散步之间，我和$partner走在了一起。',
+                  )
+                : tr(
+                    'I entered campus hoping to meet someone special.',
+                    '开局时想在校园里谈一场恋爱。',
+                  ))
+            : (partner != null
+                ? tr(
+                    'I began with no set route, yet meeting $partner became the heart of these years.',
+                    '原本只是顺着校历慢慢过日子。和$partner的相遇却成了最难忘的主线。',
+                  )
+                : tr(
+                    'I started without a preset target, and shared moments slowly took over the story.',
+                    '最初没有设定目标。一路上珍贵的相处却成了这段时光的中心。',
+                  ));
+        if (partner == null && run.romanceScore > 0) {
+          body.add(tr(
+            'Romance finished at ${run.romanceScore} points.',
+            '到结局时恋爱值停在了 ${run.romanceScore}。',
+          ));
+        }
+      case 'life':
+        quote = selectedGoal
+            ? tr(
+                'I wanted to see what campus offered outside class and filled the calendar with it.',
+                '开局就想看看课表之外的校园。',
+              )
+            : tr(
+                'With no goal locked in at the start, clubs, festivals and outings wrote the brightest chapters.',
+                '没有提前画定轨道。课外一场场活动却拼出了最鲜活的校园记忆。',
+              );
+        if (storyKinds > 0) {
+          body.add(tr(
+            'Across the run I explored $storyKinds distinct kinds of campus activities.',
+            '整段历程体验了 $storyKinds 类不同的校园活动。',
+          ));
+        }
+      default:
+        quote = selectedGoal
+            ? tr(
+                'I wanted room for both coursework and campus life, with space left to breathe.',
+                '开局想兼顾功课和课外生活，也给自己留一点休息时间。',
+              )
+            : tr(
+                'My campus years took shape one week and one decision at a time.',
+                '最初没有定死方向。校园生活就在一周周的选择里慢慢成形。',
+              );
+        final quietWeeks = weeks
+            .where((w) => w.actions.isEmpty && w.rest > 0 && w.reply != 'take')
+            .length;
+        if (quietWeeks > 0) {
+          body.add(tr(
+            'In $quietWeeks weeks I kept my schedule clear for rest.',
+            '其中有 $quietWeeks 周把空闲时间完整留给了休息。',
+          ));
+        }
+    }
+
+    if (run.track == 'cs' || run.track == 'math') {
+      final trackName = run.track == 'cs'
+          ? tr('Computer Science', '计算机科学')
+          : tr('Mathematics', '数学');
+      body.add(tr(
+        'At the end of freshman year I declared the $trackName track.',
+        '大一学年末选定了$trackName方向。',
+      ));
+    }
+
+    final summers = run.summerPaths.keys.toList()..sort();
+    if (summers.isNotEmpty) {
+      final summerText = summers.map((year) {
+        final s = run.summerPaths[year]!;
+        final tag = tr('Year $year summer', year == 1 ? '大一暑假' : '大二暑假');
+        final act = switch (s.path) {
+          'srs' => s.showcase
+              ? tr('SRS research with a poster', '参加暑期科研并展示了海报')
+              : tr('SRS research', '参加了暑期科研'),
+          'intern' => s.showcase
+              ? tr('an internship with a portfolio piece', '去实习并留下了作品集案例')
+              : tr('an internship', '去实习了一整个夏天'),
+          _ => s.showcase
+              ? tr('a personal project', '完成了一个个人小项目')
+              : tr('time for my own plans', '把时间留给了休整与自学'),
+        };
+        return tr('$tag went to $act', '$tag$act');
+      }).join(tr('. ', '。'));
+      body.add('$summerText${tr(".", "。")}');
+    }
+
+    return (quote, body.join(tr(' ', '')));
+  }
+
+  List<_HighlightMoment> _buildHighlights(
+    BuildContext context, {
+    required String focus,
+    required CampusRouteSummary summary,
+    required List<CampusCareerWeek> weeks,
+    required List<_CourseRecord> weekGradeRecords,
+    required List<MapEntry<String, int>> bestGrades,
+    required List<CampusCareerWeek> miniGameWeeks,
+    required List<MapEntry<String, List<CampusRelationshipEpisode>>> peers,
+  }) {
+    final tr = context.choose;
+    String label(CampusCopy copy) => tr(copy.$1, copy.$2);
+    final candidates = <_HighlightMoment>[];
+    final seenKeys = <String>{};
+
+    void addMoment(_HighlightMoment m) {
+      if (seenKeys.add(m.dedupKey)) candidates.add(m);
+    }
+
+    // 1. Best course mark (dated if recorded in weekly grades).
+    if (bestGrades.isNotEmpty) {
+      final top = bestGrades.first;
+      final dated = weekGradeRecords
+          .where((g) => g.courseId == top.key && g.score == top.value)
+          .firstOrNull;
+      final round = dated?.round;
+      addMoment(_HighlightMoment(
+        order: round == null ? 900 : round * 10 + 7,
+        timeLabel: round == null ? null : _shortTermWeekTag(context, round),
+        tag: tr('Top mark', '单科最高'),
+        text: tr(
+          '${_courseName(context, top.key)} reached ${top.value}/100 (${campusGrade(top.value).letter}).',
+          '${_courseName(context, top.key)}拿到了 ${top.value} 分（${campusGrade(top.value).letter}）',
+        ),
+        dedupKey: 'grade:${top.key}',
+      ));
+    }
+
+    // 2. Fun or memorable unexpected event (not limited to characters).
+    CampusCareerWeek? funWeek;
+    for (final w in weeks) {
+      if (w.eventId != null &&
+          _funEventPriority.contains(w.eventId) &&
+          w.reply == 'take') {
+        funWeek = w;
+        break;
+      }
+    }
+    funWeek ??=
+        weeks.where((w) => w.eventId != null && w.reply == 'take').firstOrNull;
+    if (funWeek != null) {
+      final eventName = tr(funWeek.eventEn ?? funWeek.eventId!,
+          funWeek.eventZh ?? funWeek.eventId!);
+      final punchline = campusPunchlines[funWeek.eventId];
+      addMoment(_HighlightMoment(
+        order: funWeek.round * 10 + 3,
+        timeLabel: _shortTermWeekTag(context, funWeek.round),
+        tag: tr('Memorable episode', '校园趣事'),
+        text: punchline != null
+            ? tr(
+                '“$eventName” — came away with “${label(punchline.keepsake)}”.',
+                '遇到「$eventName」并留下了「${label(punchline.keepsake)}」',
+              )
+            : tr('Took on “$eventName”.', '接下了「$eventName」'),
+        dedupKey: 'event:${funWeek.eventId}',
+      ));
+    }
+
+    // 3. First perfect mini-game score.
+    final firstPerfect =
+        miniGameWeeks.where((w) => w.interactionScore == 3).firstOrNull;
+    if (firstPerfect != null) {
+      final game = campusMiniGames[firstPerfect.interactionId]!;
+      addMoment(_HighlightMoment(
+        order: firstPerfect.round * 10 + 5,
+        timeLabel: _shortTermWeekTag(context, firstPerfect.round),
+        tag: tr('Perfect score', '满分互动'),
+        text: tr(
+          'Scored 3/3 in “${label(game.title)}”.',
+          '在「${label(game.title)}」打出了 3/3 满分',
+        ),
+        dedupKey: 'game:${game.id}',
+      ));
+    }
+
+    // 4. Route-aligned milestone or memorable activity.
+    if (focus == 'gpa') {
+      final targetScore = run.transcript[summary.targetCourse];
+      if (targetScore != null) {
+        final targetRecord = weekGradeRecords
+            .where((g) => g.courseId == summary.targetCourse)
+            .lastOrNull;
+        final round = targetRecord?.round;
+        addMoment(_HighlightMoment(
+          order: round == null ? 910 : round * 10 + 6,
+          timeLabel: round == null ? null : _shortTermWeekTag(context, round),
+          tag: tr('Target course', '目标专业课'),
+          text: tr(
+            'Completed ${_courseName(context, summary.targetCourse)} with $targetScore/100.',
+            '修完${_courseName(context, summary.targetCourse)}并拿到 $targetScore 分',
+          ),
+          dedupKey: 'grade:${summary.targetCourse}',
+        ));
+      }
+    } else if (focus == 'research') {
+      for (final w in weeks.reversed) {
+        final stage = w.actions
+            .where((a) =>
+                campusPaperStages.contains(a.id) ||
+                a.id == 'topicExperiment' ||
+                a.id == 'share' ||
+                a.id == 'compare')
+            .lastOrNull;
+        if (stage != null) {
+          addMoment(_HighlightMoment(
+            order: w.round * 10 + 4,
+            timeLabel: _shortTermWeekTag(context, w.round),
+            tag: tr('Research milestone', '科研里程碑'),
+            text: _actionTitle(context, stage),
+            dedupKey: 'action:${campusRecurringEventKey(stage.id)}',
+          ));
+          break;
+        }
+      }
+    } else if (focus == 'romance') {
+      final datingPeer = peers
+          .where((p) =>
+              campusPeerRelationship(run, p.key) == PeerRelationship.dating)
+          .firstOrNull;
+      if (datingPeer != null) {
+        final firstMeet =
+            datingPeer.value.where((e) => e.id.startsWith('meet:')).firstOrNull;
+        final meetRound = firstMeet == null
+            ? null
+            : int.tryParse(firstMeet.id.split(':').elementAtOrNull(1) ?? '');
+        addMoment(_HighlightMoment(
+          order: meetRound == null ? 920 : meetRound * 10 + 6,
+          timeLabel:
+              meetRound == null ? null : _shortTermWeekTag(context, meetRound),
+          tag: tr('Turning point', '心动时刻'),
+          text: tr(
+            'Met ${label(datingPeer.value.last.contact)} and later started dating.',
+            '与${label(datingPeer.value.last.contact)}相识并最终走到了一起',
+          ),
+          dedupKey: 'peer:${datingPeer.key}',
+        ));
+      }
+    }
+
+    // Memorable seasonal / off-campus / club activity.
+    for (final w in weeks) {
+      final notable = w.actions
+          .where((a) =>
+              _memorableActivityPriority.contains(a.id) ||
+              (focus == 'life' &&
+                  campusActivityStory(a.id) != null &&
+                  campusActivityStory(a.id) != 'relationships'))
+          .firstOrNull;
+      if (notable != null) {
+        final date = campusFestivals(run, round: w.round)
+            .where((festival) => festival.$1 == notable.id)
+            .firstOrNull
+            ?.$2;
+        final exactDate =
+            date == null ? null : _festivalDateLabel(context, date);
+        addMoment(_HighlightMoment(
+          order: w.round * 10 + 2,
+          timeLabel: exactDate != null
+              ? '${_shortTermWeekTag(context, w.round)} · $exactDate'
+              : _shortTermWeekTag(context, w.round),
+          tag: tr('Campus highlight', '难忘经历'),
+          text: _actionTitle(context, notable),
+          dedupKey: 'action:${campusRecurringEventKey(notable.id)}',
+        ));
+        break;
+      }
+    }
+
+    // 5. Summer highlight (prefer showcased summer).
+    final summerKeys = run.summerPaths.keys.toList()..sort();
+    final featuredSummer =
+        summerKeys.where((y) => run.summerPaths[y]!.showcase).firstOrNull ??
+            summerKeys.firstOrNull;
+    if (featuredSummer != null) {
+      final s = run.summerPaths[featuredSummer]!;
+      final text = switch (s.path) {
+        'srs' => s.showcase
+            ? tr('Presented summer research on a poster.', '完成暑期科研并展出研究海报')
+            : tr('Spent the summer in SRS research.', '在暑期科研项目度过一整个夏天'),
+        'intern' => s.showcase
+            ? tr('Turned summer internship work into a portfolio case.',
+                '把暑期实习做过的项目收进作品集')
+            : tr('Completed a summer internship.', '完成了一段暑期实习'),
+        _ => s.showcase
+            ? tr('Built and finished a personal summer project.',
+                '趁暑假独立做完了一个小项目')
+            : tr('Kept the summer open for personal plans.', '把暑假留给了自己的节奏与休整'),
+      };
+      addMoment(_HighlightMoment(
+        order: featuredSummer == 1 ? 89 : 169,
+        timeLabel: tr(
+          'Summer after Year $featuredSummer',
+          featuredSummer == 1 ? '大一暑假' : '大二暑假',
+        ),
+        tag: tr('Summer milestone', '暑期节点'),
+        text: text,
+        dedupKey: 'summer:$featuredSummer',
+      ));
+    }
+
+    candidates.sort((a, b) => a.order.compareTo(b.order));
+    return candidates.take(5).toList();
+  }
+
+  _TimelineEntry _buildActionEntry(
+    BuildContext context,
+    CampusWeekAction action,
+    DateTime? festivalDate,
+  ) {
+    final tr = context.choose;
+    final task = _taskForAction(action);
+    final icon = campusActivityIcon(task);
+    final slotsText = tr('${action.slots} slots', '${action.slots} 格');
+
+    if (action.id.startsWith('course:')) {
+      final courseId = action.id.substring(7);
+      final rawName = tr(action.en, action.zh);
+      return _TimelineEntry(
+        kind: _EntryKind.courseAction,
+        title: _courseName(context, courseId),
+        subtitle: '${campusCode(catalog, courseId)} · $rawName',
+        badge: slotsText,
+        accent: _studyBlue,
+        icon: Icons.menu_book_outlined,
+        useTitleFont: true,
+      );
+    }
+
+    final accent = _metricColor(action.metric);
+    final categoryLabel = _metricLabel(context, action.metric);
+    final dateTag =
+        festivalDate == null ? null : _festivalDateLabel(context, festivalDate);
+    final isResearchMilestone =
+        campusPaperStages.contains(action.id) || action.id == 'topicExperiment';
+
+    return _TimelineEntry(
+      kind: _EntryKind.action,
+      title: _actionTitle(context, action),
+      subtitle: categoryLabel,
+      badge: slotsText,
+      dateTag: dateTag,
+      accent: accent,
+      icon: icon,
+      highlight: isResearchMilestone,
+    );
+  }
+
+  _TimelineEntry _buildEventEntry(
+    BuildContext context,
+    CampusCareerWeek week, {
+    int? slots,
+    String? metric,
+    RelationshipCopy? contact,
+  }) {
+    final tr = context.choose;
+    final id = week.eventId!;
+    final title = tr(week.eventEn ?? id, week.eventZh ?? id);
+    final replyLabel = switch (week.reply) {
+      'take' => slots != null
+          ? tr('Accepted · $slots slots', '接受 · $slots 格')
+          : tr('Accepted', '接受'),
+      'skip' => tr('Declined', '婉拒'),
+      _ => tr('Event', '遇到事件'),
+    };
+    final subtitleParts = <String>[
+      tr('Campus event', '临时事件'),
+      if (contact != null) tr(contact.$1, contact.$2),
+    ];
+    final task = CampusTask(
+      id,
+      (week.eventEn ?? id, week.eventZh ?? id),
+      ('', ''),
+      metric ?? 'life',
+      slots ?? 1,
+      0,
+    );
+    final isHighlight = week.reply == 'take' && _funEventPriority.contains(id);
+
+    return _TimelineEntry(
+      kind: _EntryKind.event,
+      title: title,
+      subtitle: subtitleParts.join(' · '),
+      badge: replyLabel,
+      accent: week.reply == 'skip' ? _muted : _amber,
+      icon: campusActivityIcon(task),
+      highlight: isHighlight,
+    );
+  }
+
+  _TimelineEntry _buildGradeEntry(
+    BuildContext context,
+    String courseId,
+    int score, {
+    required bool isBest,
+    required bool isTarget,
+    bool termOnly = false,
+  }) {
+    final tr = context.choose;
+    final subtitle = termOnly
+        ? tr('Recorded by term', '本学期修读')
+        : isTarget
+            ? tr('Target course', '目标课程')
+            : tr('Course result', '结课考核');
+    return _TimelineEntry(
+      kind: _EntryKind.grade,
+      title: _courseName(context, courseId),
+      subtitle: subtitle,
+      accent: _studyBlue,
+      icon: Icons.school_outlined,
+      highlight: isBest || isTarget,
+      useTitleFont: true,
+      courseCode: campusCode(catalog, courseId),
+      credits: _courseCredits(courseId),
+      score: score,
+    );
+  }
+
+  (int, CampusWeekAction)? _pickCoverAction(
+    String focus,
+    String metric,
+    List<CampusCareerWeek> weeks,
+    List<(int, CampusWeekAction)> allActions,
+  ) {
+    final mainActions = [
+      for (final w in weeks)
+        if (w.actions.isNotEmpty) (w.round, w.actions.first),
+    ];
+    final routeScene = focus == 'life'
+        ? allActions
+            .where((e) =>
+                e.$2.metric == 'life' &&
+                campusActivityStory(e.$2.id) != null &&
+                campusActivityStory(e.$2.id) != 'relationships')
+            .lastOrNull
+        : null;
+    return routeScene ??
+        mainActions.where((e) => e.$2.metric == metric).lastOrNull ??
+        allActions.where((e) => e.$2.metric == metric).lastOrNull ??
+        mainActions.lastOrNull;
+  }
+
+  CampusTask _taskForAction(CampusWeekAction a) =>
+      campusRouteTasks[a.id] ??
+      CampusTask(
+        a.id,
+        (a.en, a.zh),
+        ('', ''),
+        a.metric,
+        a.slots,
+        0,
+        sceneSource:
+            a.id.startsWith('peerInvite:') ? a.id.split(':').last : null,
+      );
+
+  String _actionTitle(BuildContext context, CampusWeekAction a) {
+    final name = context.choose(a.en, a.zh);
+    if (a.id.startsWith('course:')) {
+      final courseId = a.id.substring(7);
+      return '${_courseName(context, courseId)} · $name';
+    }
+    return name;
+  }
+
+  String _courseName(BuildContext context, String id) {
+    final zh = campusCore[id]?.$2.$2 ?? catalog.courses[id]?.name ?? id;
+    final en =
+        amcsCourses[id]?.title ?? campusCore[id]?.$2.$1 ?? context.tr(zh);
+    return context.choose(en, zh);
+  }
+
+  int _courseCredits(String id) =>
+      amcsCourses[id]?.credits ??
+      campusCore[id]?.$3 ??
+      catalog.courses[id]?.credits ??
+      0;
+
+  String _bestCoursesLine(
+      BuildContext context, List<MapEntry<String, int>> bestGrades) {
+    final tr = context.choose;
+    final names = [
+      for (final e in bestGrades.take(2)) _courseName(context, e.key),
+    ].join(tr(' / ', '、'));
+    if (bestGrades.length <= 2) return names;
+    return '$names${tr(" and ${bestGrades.length - 2} more", " 等 ${bestGrades.length} 门")}';
+  }
+
+  double? _computeWeightedGpa(List<_CourseRecord> records) {
+    var credits = 0;
+    var points = 0.0;
+    for (final r in records) {
+      final c = _courseCredits(r.courseId);
+      credits += c;
+      points += c * campusGrade(r.score).points;
+    }
+    if (credits == 0) return null;
+    return points / credits;
+  }
+
+  int _termOfRound(int round) => (round - 1) ~/ 4;
+
+  String _termTitle(BuildContext context, int term) {
+    final tr = context.choose;
+    final yearIndex = term ~/ 2;
+    const cnYears = ['大一', '大二', '大三', '大四'];
+    final cnYear = yearIndex < cnYears.length
+        ? cnYears[yearIndex]
+        : '第 ${yearIndex + 1} 学年';
+    return tr(
+      'Year ${yearIndex + 1} · ${term.isEven ? "Fall" : "Spring"}',
+      '$cnYear${term.isEven ? "上" : "下"}学期',
+    );
+  }
+
+  String _termWeekRange(BuildContext context, int term) {
+    final start = (term * 4 + 1).toString().padLeft(2, '0');
+    final end = (term * 4 + 4).toString().padLeft(2, '0');
+    return context.choose('Weeks $start–$end', '第 $start–$end 周');
+  }
+
+  String _termCalendarSpan(BuildContext context, int term) {
+    final yearNum = term ~/ 2 + 1;
+    final calYear = term.isEven ? 2025 + yearNum : 2026 + yearNum;
+    return term.isEven
+        ? context.choose('Sep–Dec $calYear', '$calYear年9月–12月')
+        : context.choose('Jan–May $calYear', '$calYear年1月–5月');
+  }
+
+  String _weekCalendarLabel(BuildContext context, int round) {
+    final sessionInYear = ((round - 1) ~/ 2) % 4 + 1;
+    final (en, zh) = campusMonthLabel(run, round: round);
+    return 'S$sessionInYear · ${context.choose(en, zh)}';
+  }
+
+  String _shortRoundTag(BuildContext context, int round) =>
+      context.choose('Week $round', '第 $round 周');
+
+  String _shortTermWeekTag(BuildContext context, int round) {
+    final term = _termOfRound(round);
+    final yearIndex = term ~/ 2;
+    const cnYears = ['大一', '大二', '大三', '大四'];
+    final cnYear =
+        yearIndex < cnYears.length ? cnYears[yearIndex] : '第${yearIndex + 1}年';
+    return context.choose(
+      'Y${yearIndex + 1} ${term.isEven ? "Fall" : "Spring"} · W$round',
+      '$cnYear${term.isEven ? "上" : "下"} · 第 $round 周',
+    );
+  }
+
+  String _festivalDateLabel(BuildContext context, DateTime date) {
+    const enMonths = {
+      1: 'Jan',
+      2: 'Feb',
+      4: 'Apr',
+      5: 'May',
+      6: 'Jun',
+      9: 'Sep',
+      10: 'Oct',
+      11: 'Nov',
+      12: 'Dec',
+    };
+    return context.choose(
+      '${enMonths[date.month] ?? date.month} ${date.day}',
+      '${date.month}月${date.day}日',
+    );
+  }
+
+  Color _metricColor(String metric) => switch (metric) {
+        'academic' => _studyBlue,
+        'research' => _teal,
+        'life' => _lifeTerra,
+        'romance' => _romanceRose,
+        _ => _muted,
+      };
+
+  String _metricLabel(BuildContext context, String metric) => switch (metric) {
+        'academic' => context.choose('Study', '学业'),
+        'research' => context.choose('Research', '科研'),
+        'life' => context.choose('Campus life', '校园活动'),
+        'romance' => context.choose('Romance', '恋爱'),
+        _ => context.choose('Activity', '活动'),
+      };
+
+  Widget _sectionBanner(String title, [String? tag]) {
+    return Container(
+      padding: const EdgeInsets.only(bottom: 7),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: _ink, width: 2)),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.end,
+        spacing: 10,
+        runSpacing: 4,
+        children: [
+          Text(title, style: _titleStyle.copyWith(fontSize: 22, color: _ink)),
+          if (tag != null)
+            Text(
+              tag,
+              style: const TextStyle(
+                color: _teal,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _subHeader(String title) {
+    return Row(
+      children: [
+        const SizedBox(width: 4, height: 15, child: ColoredBox(color: _amber)),
+        const SizedBox(width: 7),
+        Expanded(
+          child: Text(
+            title,
+            style: _titleStyle.copyWith(fontSize: 17, color: _ink),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _statTile(String value, String caption, {required Color accent}) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 82),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 30,
+              height: 1.05,
+              fontWeight: FontWeight.w900,
+              color: accent,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            caption,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: _muted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _gradePill(
+    BuildContext context,
+    int score, {
+    bool highlighted = false,
+    bool passed = true,
+  }) {
+    final letter = campusGrade(score).letter;
+    final bg = !passed
+        ? const Color(0xfff4dedb)
+        : highlighted
+            ? const Color(0xfff6e7c4)
+            : const Color(0xffe1ece8);
+    final fg = !passed
+        ? const Color(0xff96362d)
+        : highlighted
+            ? _amber
+            : _teal;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        border: Border.all(color: fg.withAlpha(110)),
+      ),
+      child: Text(
+        '$letter · $score${context.choose("/100", " 分")}',
+        style: TextStyle(
+          color: fg,
+          fontSize: 13,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+
+  Widget _emptyNotice(String text) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _card,
+        border: Border.all(color: _rule),
+      ),
+      child: Text(text, style: const TextStyle(color: _muted)),
     );
   }
 }

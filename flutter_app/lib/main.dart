@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'domain/engine/game_engine.dart';
+import 'domain/models/campus_session.dart';
 import 'domain/models/game.dart';
 import 'ui/campus_pages.dart';
+import 'ui/campus_session_page.dart';
 import 'ui/game_controller.dart';
 import 'ui/language.dart';
 import 'ui/library_pages.dart';
@@ -58,6 +60,7 @@ class _GameShellState extends State<_GameShell> with WidgetsBindingObserver {
   final _controller = GameController();
   int _index = 0;
   bool _classic = false;
+  bool _sessionOpen = false;
   String? _lastError;
 
   @override
@@ -73,7 +76,8 @@ class _GameShellState extends State<_GameShell> with WidgetsBindingObserver {
   Future<void> _campus([CampusStart? setup]) async {
     final save = _controller.save!;
     if (save.campus == null && setup == null) {
-      setup = await chooseCampusStart(context, save.appearance, 'open');
+      setup = await chooseCampusStart(context, save.appearance, 'open',
+          studentName: save.studentName);
       if (!mounted || setup == null) return;
     }
     if (setup != null) {
@@ -91,6 +95,17 @@ class _GameShellState extends State<_GameShell> with WidgetsBindingObserver {
     _select(1);
   }
 
+  Future<void> _openSession() async {
+    if (_sessionOpen || _controller.busy) return;
+    _sessionOpen = true;
+    _controller.playVisible = false;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => CampusSessionPage(_controller)),
+    );
+    _sessionOpen = false;
+    if (mounted) _controller.playVisible = _classic && _index == 1;
+  }
+
   void _changed() {
     if (!mounted) return;
     setState(() {});
@@ -99,7 +114,7 @@ class _GameShellState extends State<_GameShell> with WidgetsBindingObserver {
       widget.onLanguage(language);
     }
     final error = _controller.actionError;
-    if (_lastError != error && error != null) {
+    if (!_sessionOpen && _lastError != error && error != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           ScaffoldMessenger.of(context)
@@ -178,6 +193,16 @@ class _GameShellState extends State<_GameShell> with WidgetsBindingObserver {
       else
         CampusHome(
             controller: _controller,
+            sessionAction: FilledButton(
+              key: const ValueKey('open-campus-session'),
+              onPressed: _controller.busy ? null : _openSession,
+              child: Text(switch (save.campusSession?.phase) {
+                null => context.choose('Play a seven-week Session', '开始七周 Session'),
+                SessionPhase.finished =>
+                  context.choose('View Session results', '查看 Session 结算'),
+                _ => context.choose('Continue Session', '继续七周 Session'),
+              }),
+            ),
             onPlay: (setup) => unawaited(_campus(setup)),
             onLegacy: () {
               _classic = true;

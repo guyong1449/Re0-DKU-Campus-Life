@@ -1,5 +1,11 @@
 part of 'campus_event_scene.dart';
 
+// ── 背景 · 校外与校际地标 ──
+// 英文：Off-campus & cross-institution landmarks.
+// 绘制 setting：上海外滩、杭州西湖、上纽前滩、西浦中心楼、春季武大樱花道等外出场景背景。
+// 对照参考图库：reference_images/DKU/ 的 01 校园外景与地标；外出城市地标参考图待补（见方案第 8 节）。
+// 分工：只画地标与环境；人物动作由动作层绘制。
+
 extension _CampusLandmarks on _EventPainter {
   void _sign(
       Canvas c, String title, double x, double y, Color color, double size) {

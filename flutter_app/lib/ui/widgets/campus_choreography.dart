@@ -2,6 +2,8 @@ part of 'campus_event_scene.dart';
 
 enum _ActivityFamily { academic, social, daily, special }
 
+enum _HeldFood { lollipop, sandwich, pizza, drumstick, chopsticks, fork }
+
 enum _Activity {
   write(_ActivityFamily.academic),
   peerReview(_ActivityFamily.academic),
@@ -59,7 +61,6 @@ enum _Activity {
   tour(_ActivityFamily.daily),
   sportsWatch(_ActivityFamily.daily),
   travelPhoto(_ActivityFamily.daily),
-  exchange(_ActivityFamily.daily),
   catMeet(_ActivityFamily.daily),
   find(_ActivityFamily.daily),
   countdown(_ActivityFamily.daily),
@@ -107,7 +108,7 @@ _Activity? _sceneActivity(
       CampusSetting.cafe => _Activity.drink,
       CampusSetting.pizzeria => _Activity.pizza,
       CampusSetting.chicken => _Activity.chicken,
-      CampusSetting.foodCart => _Activity.cart,
+      CampusSetting.foodCart => _Activity.eat,
       CampusSetting.dining => _Activity.eat,
       CampusSetting.theatre => _Activity.audience,
       CampusSetting.gallery => _Activity.viewPhoto,
@@ -222,7 +223,6 @@ _Activity? _sceneActivity(
     'visitorDay' || 'travel' || 'shuttle' => _Activity.tour,
     'xjtluCup' => _Activity.sportsWatch,
     'shanghaiDay' || 'hangzhouDay' || 'wuhanVisit' => _Activity.travelPhoto,
-    'wuhanExchange' => _Activity.exchange,
     'cat' || 'campusCatPlay' => _Activity.catMeet,
     'commonsMaze' ||
     'sortRush' ||
@@ -244,6 +244,7 @@ _Activity? _sceneActivity(
         EventAct.repair => _Activity.debug,
         EventAct.music => _Activity.perform,
         EventAct.game => _Activity.gameTable,
+        EventAct.laundry => _Activity.wash,
         _ => null,
       }
   };
@@ -254,6 +255,21 @@ extension _EventChoreography on _EventPainter {
     final action = _sceneActivity(id, setting, act, source);
     if (action == null) return false;
     final t = (timeline / _resultStart).clamp(0.0, 1.0);
+    final meal = switch (action) {
+      _Activity.eat when id.startsWith('dining:') => id.substring(7),
+      _Activity.eat when id == 'dumplingAlibi' => 'dumpling',
+      _Activity.eat when setting == CampusSetting.foodCart => 'skewer',
+      _Activity.eat => 'canteen',
+      _Activity.pizza => 'pizza',
+      _Activity.chicken => 'chicken',
+      _Activity.picnic => 'picnic',
+      _Activity.mooncake => 'mooncake',
+      _ => null,
+    };
+    if (meal != null) {
+      _drawTwoPersonMeal(c, meal, t);
+      return true;
+    }
     final beat = math.sin(t * math.pi * 4);
     final homeGame = action == _Activity.arcadePlay && (setting == CampusSetting.dormGaming || setting == CampusSetting.groupGaming);
     final workstation = homeGame || {_Activity.compute, _Activity.compare, _Activity.debug, _Activity.model,
@@ -270,9 +286,6 @@ extension _EventChoreography on _EventPainter {
       _Activity.revision ||
       _Activity.accept ||
       _Activity.mentor ||
-      _Activity.eat ||
-      _Activity.chicken ||
-      _Activity.pizza ||
       _Activity.drink ||
       _Activity.gameTable ||
       _Activity.audience ||
@@ -310,22 +323,19 @@ extension _EventChoreography on _EventPainter {
       _Activity.write,
       _Activity.catMeet
     }.contains(action);
-    final atTable = homeGame || action.family == _ActivityFamily.academic ||
-        {
-          _Activity.booth,
-          _Activity.packBooth,
-          _Activity.gameTable,
-          _Activity.eat,
-          _Activity.chicken,
-          _Activity.pizza,
-          _Activity.drink,
-          _Activity.prep,
-          _Activity.dumpling,
-          _Activity.zongzi,
-          _Activity.mooncake,
-          _Activity.pumpkin,
-          _Activity.couplet
-        }.contains(action);
+    final atTable = homeGame ||
+            action.family == _ActivityFamily.academic ||
+            {
+              _Activity.booth,
+              _Activity.packBooth,
+              _Activity.gameTable,
+              _Activity.drink,
+              _Activity.prep,
+              _Activity.dumpling,
+              _Activity.zongzi,
+              _Activity.pumpkin,
+              _Activity.couplet
+            }.contains(action);
     if (atTable) {
       x = 108;
       fx = 192;
@@ -370,33 +380,16 @@ extension _EventChoreography on _EventPainter {
         _ => 0.0
       };
       c.translate(offset, 0);
-      const top = Color(0xffbc906a), edge = Color(0xff885d47);
-      for (final xx in [127.0, 173.0]) {
-        box(c, xx, 128, 3, 18, 1, edge);
-        oval(c, xx + 2, 147, 8, 2, const Color(0x407c6b58));
-      }
-      fill(
-          c,
-          Path()
-            ..moveTo(124, 116)
-            ..lineTo(176, 116)
-            ..lineTo(183, 126)
-            ..lineTo(117, 126)
-            ..close(),
-          top);
-      box(c, 117, 125, 66, 4, 1, edge);
+      _drawEventTable(c);
     }
     if (seated && !outdoor && action != _Activity.piano) {
       for (final chair in [x, if (!solo) fx]) {
-        box(c, chair - 8, 128, 16, 8, 1.5, const Color(0xff8a6957));
-        for (final dx in [-6.0, 5.0]) {
-          line(c, chair + dx, 135, chair + dx, 146, const Color(0xff735342), 2);
-        }
+        _drawEventChair(c, chair);
       }
     }
     // Screens, poster stands and the volunteer counter sit behind the actors.
     if (action.family == _ActivityFamily.academic) {
-      _drawAcademicAction(c, action.name, t, x, fx);
+      _drawAcademicAction(c, action.name, t);
     }
     if (action == _Activity.volunteerRun) {
       _drawDailyAction(c, action.name, t, x, fx);
@@ -406,7 +399,8 @@ extension _EventChoreography on _EventPainter {
       final other = swapRoles ? !atRight : atRight;
       final anchor = atRight ? fx : x;
       final waiting = atRight ? rightWaiting : leftWaiting;
-      final fixed = outdoor || action == _Activity.pickup ||
+      final fixed = outdoor ||
+          action == _Activity.pickup ||
           workstation ||
           action == _Activity.catMeet ||
           action == _Activity.piano ||
@@ -432,6 +426,13 @@ extension _EventChoreography on _EventPainter {
           action == _Activity.ride || jog && entrance.walkDirection > 0;
       final face = outdoor ? forward : !atRight;
       final crouch = id == 'campusCatPlay';
+      final candy = action == _Activity.watchScare && t >= .65;
+      final gesture = switch (action) {
+        _ when moving => 0.0,
+        _Activity.piano when !atRight => 6.0 + beat * 1.5,
+        _Activity.present when !other => 3.0 + beat * 2.0,
+        _ => 1.5 + beat * 1.5,
+      };
       c.save();
       if (crouch) {
         c.translate(footX, y);
@@ -451,25 +452,17 @@ extension _EventChoreography on _EventPainter {
           seated: crouch ||
               (seated && (waiting || fixed || a >= 1)) ||
               action == _Activity.piano && !atRight,
-          gesture: moving ? 0 : 1.5 + beat * 1.5);
+          gesture: gesture,
+          food: candy ? _HeldFood.lollipop : null,
+          bite: candy ? _biteBetween(t, .67, .98) : 0);
       c.restore();
     }
     // Items in use appear only once their owners can reach them.
-    // Meals are already set on the table while a diner approaches.
     if (!outdoor &&
         action != _Activity.piano && !homeGame && action != _Activity.pickup &&
         action != _Activity.catMeet &&
         t < arrival) {
-      if ({
-        _Activity.pizza,
-        _Activity.eat,
-        _Activity.chicken,
-        _Activity.mooncake,
-        _Activity.zongzi,
-        _Activity.dumpling
-      }.contains(action)) {
-        oval(c, 150, 122, 42, 7, const Color(0xfff9ebcf));
-      } else if (action == _Activity.drink) {
+      if (action == _Activity.drink) {
         box(c, 144, 108, 11, 14, 2, const Color(0xff8dc1ae));
       }
       c.restore();
@@ -479,26 +472,13 @@ extension _EventChoreography on _EventPainter {
       case _ActivityFamily.academic:
         break;
       case _ActivityFamily.social:
-        if (action == _Activity.chicken || id.startsWith('dining:')) {
-          _drawCampusDish(
-              c,
-              action == _Activity.chicken ? 'chicken' : id.substring(7),
-              t,
-              x,
-              fx);
-        } else {
-          _drawSocialAction(c, action.name, t, x, fx);
-        }
+        _drawSocialAction(c, action.name, t, x, fx);
       case _ActivityFamily.daily:
         if (action != _Activity.volunteerRun) {
           _drawDailyAction(c, action.name, t, x, fx);
         }
       case _ActivityFamily.special:
         if (action == _Activity.piano) {
-          for (final shift in [0.0, 5.0]) {
-            final key = x + 12 + shift + beat * 1.4;
-            oval(c, key + 1, 113 + beat * .8, 4, 2.8, const Color(0xffebbf9b));
-          }
           if (t > .44 && t < .80) {
             final lift = math.sin((t - .44) / .36 * math.pi);
             fill(
@@ -513,7 +493,7 @@ extension _EventChoreography on _EventPainter {
           }
         } else if (action == _Activity.riddle) {
           line(c, x + 6, 124, x + 13, 115 - beat, _ink, 2);
-        } else if (action == _Activity.watchScare) {
+        } else if (action == _Activity.watchScare && t < .65) {
           fill(
               c,
               Path()
@@ -528,4 +508,36 @@ extension _EventChoreography on _EventPainter {
     c.restore();
     return true;
   }
+}
+
+extension _EventFurniture on _CampusBrushes {
+  void _drawEventTable(Canvas c) {
+    const top = Color(0xffbc906a), edge = Color(0xff885d47);
+    for (final x in [127.0, 173.0]) {
+      box(c, x, 128, 3, 18, 1, edge);
+      oval(c, x + 2, 147, 8, 2, const Color(0x407c6b58));
+    }
+    fill(
+        c,
+        Path()
+          ..moveTo(124, 116)
+          ..lineTo(176, 116)
+          ..lineTo(183, 126)
+          ..lineTo(117, 126)
+          ..close(),
+        top);
+    box(c, 117, 125, 66, 4, 1, edge);
+  }
+
+  void _drawEventChair(Canvas c, double x) {
+    box(c, x - 8, 128, 16, 8, 1.5, const Color(0xff8a6957));
+    for (final dx in [-6.0, 5.0]) {
+      line(c, x + dx, 135, x + dx, 146, const Color(0xff735342), 2);
+    }
+  }
+}
+
+double _biteBetween(double t, double start, double end) {
+  final phase = ((t - start) / (end - start)).clamp(0.0, 1.0);
+  return (1 - math.cos(phase * 2 * math.pi)) / 2;
 }

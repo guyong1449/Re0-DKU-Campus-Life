@@ -501,7 +501,7 @@ const campusEventResults = <String, CampusCopy>{
   'takeout': ("I sent the restaurant a photo of the empty locker first, and once they said they were on it, I went to the cafeteria for a hot bowl.", "我先拍了张空柜格的照片发给店家，他们回了个“马上处理”，我就去食堂吃了碗热乎的。"),
   'washer': ("I asked in the floor chat who had left their clothes in the washer, and the person upstairs came down and took them out.", "我在楼层群里喊了一句“谁的衣服还在洗衣机里”，楼上同学很快下来把衣服收走了。"),
   'dryer': ("I hung the wet hoodie on the back of a chair, pulled on a dry one and headed to the cafeteria just in time for dinner.", "我拎起卫衣挂到椅背上，换了件干的就往食堂走，正好赶上饭点。"),
-  'dinner': ("I shut my laptop and went over, and they had my usual dish already on the table.", "我把电脑一合就过去了，他们连我爱点的菜都已经摆好。"),
+  'dinner': ("I shut my laptop. We picked up our usual dishes and carried them over to the table together.", "我把电脑一合，和同学各端了一盘常点的菜，一起走到桌边坐下。"),
   'online': ("We didn't finish another round; we logged out after our last match and told each other we'd play again sometime.", "我们没打完新的一把，做完最后一场操作就退了，互相说“下次再约”。"),
   'desk': ("Today the experiment finally started running, so I saved the log first and then shut down my computer.", "今天那组实验总算跑起来了，我先把日志存好，然后才关电脑。"),
 };
@@ -1473,6 +1473,15 @@ const _fixedRouteTasks = <String, CampusTask>{
       'academic',
       1,
       5),
+  'labWrapup': CampusTask(
+      'labWrapup',
+      ('Tidy up the lab bench at term\'s end', '结课周整理实验台面'),
+      ("This is the last session before the break. I rinse the glassware, wipe the bench, log the remaining readings in my notebook, and put the equipment back where it belongs.", "这是放假前最后一次进实验室。我洗净器皿、擦干台面，把剩下的读数记进本子，器材一件件归回原位。"),
+      'life',
+      1,
+      3,
+      from: 3,
+      sceneSource: 'labUpdate'),
 };
 
 List<String> campusMentorCourses(CampusRun run) => {
@@ -1556,6 +1565,8 @@ List<CampusTask> campusStoryTasks(CampusRun run) {
       campusRouteTasks[research]!
     else if (campusPeak(run))
       campusRouteTasks['labUpdate']!,
+    if (run.week == 1 && campusLabMember(run))
+      campusRouteTasks['labWrapup']!,
     if (m.contains('lab:shared')) ..._paperTasks(run),
     if (!m.contains('study:hosted') &&
         (run.round % 3 == 0 || m.contains('study:partner')))

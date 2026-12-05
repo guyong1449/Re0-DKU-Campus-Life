@@ -87,10 +87,6 @@ const _meetings = <String, PeerMeeting>{
     people: ["zhou", "he"],
     greeting: ("I'll send you the intro for the course we just talked about?", "刚聊到的那门课，我把介绍发你？")
   ),
-  "wuhanExchange": (
-    people: ["zhou", "che"],
-    greeting: ("Can we grab seats together tomorrow? I still want to work through that last problem with you.", "明天那节课咱俩挨着坐呗？后头那道题我还想再跟你捋一遍")
-  ),
   "courseShowcase": (
     people: ["che", "zhou"],
     greeting: ("You mentioned an idea you didn't get to try—what was it?", "你刚说有个点子没机会试，是哪个来着？")
@@ -182,6 +178,30 @@ const _meetings = <String, PeerMeeting>{
   'greenTrail': (
     people: ['he', 'che'],
     greeting: ("At the last stop my teammate unfolds the map and runs a finger along it. \"I think we looped around in a big circle at the start.\"", "最后一站出来，队友把那张地图摊给我看，手指在上面划着：“咱俩开头好像绕了好大一圈。”")
+  ),
+  'morningSeat': (
+    people: ['zhou', 'he'],
+    greeting: ("I got here early and left a seat next to me. Did you find somewhere to sit?", "我到得早，旁边空了一个位子。你找到座位了吗？")
+  ),
+  'canteenNight': (
+    people: ['yan', 'he'],
+    greeting: ("The lunch window just opened. Want to grab a tray together and find a table?", "午饭窗口刚开，要不要一起去端餐盘，再拼个桌？")
+  ),
+  'bayNightRun': (
+    people: ['he', 'che'],
+    greeting: ("Still up for the night loop? I'll meet you by the lakeside path after dinner.", "今晚还跑不跑？晚饭后我在湖边步道等你。")
+  ),
+  'libraryClose': (
+    people: ['maya', 'zhou'],
+    greeting: ("Closing already? I packed up too, let's walk out of the reading room together.", "要闭馆了？我也收拾好了，一块儿走出自习区吧。")
+  ),
+  'laundryFold': (
+    people: ['he', 'che'],
+    greeting: ("Your dryer's done too? Let's carry the baskets downstairs and fold our clothes together.", "你烘干机也好了？一块儿把篮子端下楼，叠完衣服再上去。")
+  ),
+  'clubRehearsal': (
+    people: ['maya', 'yan'],
+    greeting: ("The practice room is free this afternoon. Want to run through the verse once more before the chorus?", "下午排练室空着，副歌进来之前，主歌要不要再合一遍？")
   ),
   'midAutumn': (
     people: ['yan', 'he'],
@@ -297,20 +317,66 @@ const extraClubs = <String, CampusTask>{
       'life',
       1,
       3),
+  'morningSeat': CampusTask(
+      'morningSeat',
+      ('Grab a seat in the 8 a.m. lecture', '早八课堂找座位'),
+      ("The lecture hall is already half full when I walk in. I pick a seat a few rows back, set my bag down, and open the notes before the instructor starts.", "走进阶梯教室时已经坐了一半人。我挑了靠后几排的位置放下包，趁老师还没开始把讲义摊开。"),
+      'academic',
+      1,
+      3,
+      from: 0,
+      sceneSource: 'guestLecture'),
+  'canteenNight': CampusTask(
+      'canteenNight',
+      ('A bite at the canteen window', '食堂窗口取份简餐'),
+      ("The light-meal counter just opened its lunch window. I grab a tray, pick something warm, and find a table before the crowd arrives.", "轻食窗口刚开午饭档。我端上餐盘挑了份热乎的，赶在人多之前找好位置。"),
+      'life',
+      1,
+      3,
+      from: 2,
+      until: 4,
+      sceneSource: 'shareTable'),
+  'libraryClose': CampusTask(
+      'libraryClose',
+      ('Leave when the library closes', '闭馆铃响后离开图书馆'),
+      ("The closing bell rings. I pack the notebook and laptop into my bag, slide the chair back, and walk out past the quiet carrels before the lights go off.", "闭馆铃响了。我把本子和电脑收进包里，椅子推回桌下，趁灯还没熄，安安静静走出自习区。"),
+      'life',
+      1,
+      3,
+      from: 5,
+      sceneSource: 'libraryCheckNotes'),
+  'laundryFold': CampusTask(
+      'laundryFold',
+      ('Fold the laundry in the laundry room', '洗衣房收叠衣服'),
+      ("The dryer buzzes. I carry the basket back to the lounge, fold each piece while it's still warm, and pair the socks before heading upstairs.", "烘干机响了。我端着篮子回到休息厅，趁衣服还暖和一件件叠好，袜子成对归拢，再端上楼。"),
+      'life',
+      1,
+      3,
+      from: 5,
+      sceneSource: 'washer'),
+  'clubRehearsal': CampusTask(
+      'clubRehearsal',
+      ('Rehearse in the club practice room', '社团教室乐器排练'),
+      ("The practice room is free this afternoon. We tune the instruments, run through the verse once, and stop to fix the transition before the next chorus.", "下午排练室空着。我们调好乐器，把主歌过一遍，副歌进来之前停下来把衔接处再理顺。"),
+      'life',
+      1,
+      3,
+      from: 3,
+      sceneSource: 'club'),
 };
 
 const _dinnerPlaces = {
   'mammamia': (
     ('Mammamia!', 'Mammamia!'),
-    ("We shared a pizza and talked for ages. When we finally looked down, the last slice was still sitting on the plate.", "我们点了一个披萨分着吃，聊了半天，一低头发现最后一块还在盘子里。")
+    ("We put a slice on each plate and carried them over to the table. By the time we looked down, we'd been talking for ages.", "我们各装了一块披萨，端到桌边坐下。一聊起来，半天才想起低头吃。")
   ),
   'goobne': (
     ('Goobne', 'Goobne'),
-    ("We split a plate of fried chicken. Even after the plate was empty, we stuck around and kept talking for a while.", "我们分了一盘炸鸡，盘子都见底了也没散，又坐着聊了好一会儿。")
+    ("We carried our plates of fried chicken to the table. Even after both plates were empty, we stayed and talked for a while.", "我们各端着炸鸡坐到桌边。两盘都吃空了还没散，又坐着聊了一会儿。")
   ),
   'stalls': (
     ('the waterfront stalls', '湖边的小摊'),
-    ("We wandered past the stalls by the lake, each picked something, and traded bites.", "我们沿着湖边的小摊一家家慢慢逛，各自挑了一样，再换着互相尝。")
+    ("We each picked something from the stalls, carried our plates to a table by the lake, and traded bites.", "我们在湖边的小摊各挑了一样，各自端到桌边，再换着互相尝。")
   ),
 };
 

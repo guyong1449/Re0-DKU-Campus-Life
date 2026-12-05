@@ -1,8 +1,11 @@
 import 'campus_portrait.dart';
+import 'campus_item_icon.dart';
 import '../../domain/models/campus_run.dart';
 import '../../domain/engine/campus_expression.dart';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../domain/engine/campus_catalog.dart';
 import '../../domain/models/campus_appearance.dart';
@@ -10,6 +13,7 @@ import '../language.dart';
 import '../../domain/models/campus_relationship.dart';
 
 part 'campus_npc_style.dart';
+part 'campus_person_sprite.dart';
 part 'campus_event_sets.dart';
 part 'campus_learning_spaces.dart';
 part 'campus_teaching_rooms.dart';
@@ -21,6 +25,7 @@ part 'campus_dining_art.dart';
 part 'campus_social_actions.dart';
 part 'campus_daily_actions.dart';
 part 'campus_piano_completion.dart';
+part 'campus_jogging_path.dart';
 part 'campus_choreography.dart';
 
 enum EventAct {
@@ -60,7 +65,7 @@ EventAct eventAct(CampusTask task) => switch (task.id) {
       'nyuChallenge' => EventAct.lab,
       'moonCake' || 'thanksKitchen' => EventAct.meal,
       'pumpkinCarve' || 'couplets' => EventAct.repair,
-      'courseShowcase' || 'wuhanExchange' => EventAct.talk,
+      'courseShowcase' => EventAct.talk,
       'countdown' || 'gradPhoto' => EventAct.chat,
       'midAutumn' => EventAct.readRiddle,
       'halloween' || 'greenTrail' => EventAct.hunt,
@@ -157,6 +162,7 @@ class CampusEventScene extends StatelessWidget {
       required this.title,
       required this.reward,
       required this.appearance,
+      this.scoreChange,
       this.companion,
       this.motion,
       this.npc,
@@ -169,6 +175,7 @@ class CampusEventScene extends StatelessWidget {
       required this.onSkip});
   final CampusTask task;
   final String title, reward;
+  final int? scoreChange;
   final CampusAppearance appearance;
   final CampusCharacter? companion;
   final CampusEntrance? motion;
@@ -234,7 +241,7 @@ class CampusEventScene extends StatelessWidget {
                                       npc: npc ?? campusSceneNpc(null, task),
                                       task: task,
                                       motion: motion,
-                                      character: appearance.character,
+                                      appearance: appearance,
                                       companion:
                                           companion ?? _namedCompanion(task),
                                       progress: reduced
@@ -246,6 +253,7 @@ class CampusEventScene extends StatelessWidget {
                             task: task,
                             appearance: appearance,
                             reward: reward,
+                            scoreChange: scoreChange,
                             progress: value,
                             reduced: reduced)
                     ])),
@@ -266,18 +274,28 @@ class _SceneResult extends StatelessWidget {
       required this.task,
       required this.appearance,
       required this.reward,
+      required this.scoreChange,
       required this.progress,
       required this.reduced});
   final CampusTask task;
   final CampusAppearance appearance;
   final String reward;
+  final int? scoreChange;
   final double progress;
   final bool reduced;
 
   @override
   Widget build(BuildContext context) {
     final location = eventSetting(task);
-    if (location == CampusSetting.catLane) {
+    final item = CampusItem.food(task.id) ??
+        (location == CampusSetting.chicken ? CampusItem.chicken : null);
+    final storyFace = campusActionExpression(task.id, task.metric,
+        character: appearance.character);
+    final face = scoreChange == null
+        ? storyFace
+        : campusDeltaExpression({task.metric: scoreChange!},
+            fallback: scoreChange == 0 ? appearance.restingFace : storyFace);
+    if (location == CampusSetting.catLane && scoreChange == null) {
       return Align(
           alignment: Alignment.topLeft,
           child: Padding(
@@ -393,9 +411,12 @@ class _SceneResult extends StatelessWidget {
                               child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    ExcludeSemantics(
-                                        child: Icon(icon,
-                                            size: 18, color: accent)),
+                                    if (item != null)
+                                      CampusItemIcon(item, size: 18, color: accent)
+                                    else
+                                      ExcludeSemantics(
+                                          child: Icon(icon,
+                                              size: 18, color: accent)),
                                     const SizedBox(width: 7),
                                     Flexible(
                                         child: Semantics(
@@ -415,8 +436,7 @@ class _SceneResult extends StatelessWidget {
                   child: CampusPortrait(
                       size: 103,
                       appearance: appearance,
-                      expression: campusActionExpression(task.id, task.metric,
-                          character: appearance.character)))),
+                      expression: scoreChange == 0 ? null : face))),
           Positioned(
               right: 88,
               bottom: 80,
@@ -450,17 +470,34 @@ CampusCharacter? campusPeerCharacter(String who) {
   };
 }
 
+/// A still frame from the same artwork used during the event.
+class CampusSceneStill extends StatelessWidget {
+  const CampusSceneStill({super.key, required this.task, required this.run,
+    required this.appearance});
+  final CampusTask task;
+  final CampusRun run;
+  final CampusAppearance appearance;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(child: AspectRatio(
+    aspectRatio: 300 / 128,
+    child: _SceneDrawing(task: task, npc: campusSceneNpc(run, task),
+      motion: CampusEntrance.meetAcross, appearance: appearance,
+      companion: _namedCompanion(task), progress: .62),
+  ));
+}
+
 class _SceneDrawing extends StatefulWidget {
   const _SceneDrawing(
       {super.key,
       required this.motion,
       required this.npc,
       required this.task,
-      required this.character,
+      required this.appearance,
       this.companion,
       required this.progress});
   final CampusTask task;
-  final CampusCharacter character;
+  final CampusAppearance appearance;
   final CampusNpcStyle npc;
   final CampusCharacter? companion;
   final CampusEntrance? motion;
@@ -472,26 +509,69 @@ class _SceneDrawing extends StatefulWidget {
 
 class _SceneDrawingState extends State<_SceneDrawing> {
   late final entrance = widget.motion ?? _nextCampusEntrance();
+  Future<List<ui.Image>>? _images;
+  (String, String, String, String)? _paths;
+
+  Future<List<ui.Image>> get images {
+    final appearance = widget.appearance;
+    final look = appearance.look;
+    final npc = widget.npc.portrait;
+    final paths = (
+      look.asset(appearance.frameFor()),
+      look.asset(look.frameFor(CampusExpression.happyLaugh)),
+      npc.asset(npc.frameFor(CampusExpression.neutral)),
+      npc.asset(npc.frameFor(CampusExpression.happyLaugh)),
+    );
+    if (_paths != paths) {
+      _paths = paths;
+      _images = Future.wait([
+        _loadScenePortrait(paths.$1),
+        _loadScenePortrait(paths.$2),
+        _loadScenePortrait(paths.$3),
+        _loadScenePortrait(paths.$4),
+      ]);
+    }
+    return _images!;
+  }
 
   @override
   Widget build(BuildContext context) {
     final bond = widget.task.id == 'contact'
         ? CampusBond.mentor
         : widget.task.contactBond;
-    return CustomPaint(
-        painter: _EventPainter(
-            eventAct(widget.task),
-            eventSetting(widget.task),
-            widget.task.id,
-            widget.task.sceneSource,
-            widget.motion ?? entrance,
-            widget.character,
-            widget.companion,
-            widget.progress,
-            widget.npc,
-            bond));
+    return FutureBuilder<List<ui.Image>>(
+      future: images,
+      builder: (context, snapshot) => CustomPaint(
+          painter: _EventPainter(
+              eventAct(widget.task),
+              eventSetting(widget.task),
+              widget.task.id,
+              widget.task.sceneSource,
+              widget.motion ?? entrance,
+              widget.appearance.character,
+              widget.companion,
+              widget.progress,
+              widget.npc,
+              bond,
+              snapshot.connectionState == ConnectionState.done ? snapshot.data : null)),
+    );
   }
 }
+
+final _scenePortraitCache = <String, Future<ui.Image>>{};
+
+Future<ui.Image> _loadScenePortrait(String path) =>
+    _scenePortraitCache.putIfAbsent(path, () async {
+      final bytes = await rootBundle.load(path);
+      final codec = await ui.instantiateImageCodec(
+          bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+          targetWidth: 112);
+      try {
+        return (await codec.getNextFrame()).image;
+      } finally {
+        codec.dispose();
+      }
+    });
 
 class CampusContactAvatar extends StatelessWidget {
   const CampusContactAvatar(this.bond,
@@ -501,37 +581,16 @@ class CampusContactAvatar extends StatelessWidget {
   final double size;
   final CampusCharacter? character;
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-        dimension: size,
-        child: CustomPaint(painter: _ContactPainter(bond, character, npc)),
-      );
-}
-
-class _ContactPainter extends CustomPainter with _CampusBrushes {
-  _ContactPainter(this.bond, this.character, this.npcStyle);
-  @override
-  final CampusNpcStyle? npcStyle;
-  final CampusCharacter? character;
-  final CampusBond bond;
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(size.width / 56, size.height / 56);
-    runner(canvas, const Offset(28, 51), true, true, .28, false,
-        character ?? CampusCharacter.blond,
-        bond: bond, castFriend: character != null);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_ContactPainter old) =>
-      old.bond != bond ||
-      old.character != character ||
-      old.npcStyle != npcStyle;
+  Widget build(BuildContext context) => CampusPortrait(
+      size: size,
+      appearance: CampusAppearance(
+          character: character ?? CampusCharacter.blond,
+          portraitLook: npc?.portrait));
 }
 
 mixin _CampusBrushes {
   CampusNpcStyle? get npcStyle => null;
+  ui.Image? scenePortrait({required bool friend, required bool joyful}) => null;
   final _ink = const Color(0xff354840);
   final _paint = Paint()..isAntiAlias = true;
   void fill(Canvas c, Path path, Color color) => c.drawPath(
@@ -577,227 +636,16 @@ mixin _CampusBrushes {
           color,
           width);
 
-  void runner(Canvas c, Offset at, bool friend, bool right, double stride,
-      bool joyful, CampusCharacter character,
-      {CampusBond? bond,
-      bool castFriend = false,
-      bool seated = false,
-      double gesture = 0}) {
-    final style = friend ? npcStyle : null;
-    final hair = style?.hair ??
-        (friend && !castFriend
-            ? switch (bond) {
-                CampusBond.friendship => const Color(0xff805a43),
-                CampusBond.romance => const Color(0xff965445),
-                CampusBond.mentor => const Color(0xff646675),
-                _ => const Color(0xff483953),
-              }
-            : switch (character) {
-                CampusCharacter.blond => const Color(0xffefc161),
-                CampusCharacter.bubblegum => const Color(0xffed9fa7),
-                CampusCharacter.black ||
-                CampusCharacter.tan =>
-                  const Color(0xff393438),
-                _ => const Color(0xff765343)
-              });
-    final skin = style?.skin ??
-        (friend && !castFriend
-            ? const Color(0xffdca37d)
-            : switch (character.skinTone) {
-                CampusSkinTone.light => const Color(0xffffd9b6),
-                CampusSkinTone.tan => const Color(0xffd69e78),
-                CampusSkinTone.deep => const Color(0xffaa7157)
-              });
-    final shirt = style?.shirt ??
-        (friend
-            ? switch (bond) {
-                CampusBond.friendship => const Color(0xff7fa587),
-                CampusBond.club => const Color(0xff9b89b1),
-                CampusBond.romance => const Color(0xffdc937f),
-                CampusBond.mentor => const Color(0xff506e87),
-                _ => const Color(0xffe88057),
-              }
-            : const Color(0xff528b78));
-    oval(c, at.dx, at.dy + 1, 37, 7, const Color(0x32776248));
-    c.save();
-    c.translate(at.dx, at.dy - stride.abs() * 1.7);
-    c.scale(right ? 1.0 : -1.0, 1.0);
-    final s = stride * 6;
-    final legs = style?.trousers ?? _ink;
-    if (seated) {
-      for (final side in [-1.0, 1.0]) {
-        final knee = 6 + side * 4;
-        line(c, side * 3, -12, knee, -10, legs, 4);
-        line(c, knee, -10, knee + 1, -2, legs, 3.5);
-        box(c, knee - 1, -3, 7, 3.5, 1.5, const Color(0xfffaf4db));
-      }
-    } else {
-      line(c, -4, -10, -6 - s, -3, legs, 4);
-      line(c, 3, -10, 4 + s, -2, legs, 4);
-      box(c, -9 - s, -4, 8, 4, 1.7, const Color(0xfffaf4db));
-      box(c, 2 + s, -3, 8, 4, 1.7, const Color(0xfffaf4db));
-    }
-    // Same sprite rig for every person; the feet stay anchored in every pose.
-    final senior = style?.faculty ?? false;
-    c.scale(senior ? 1.08 : 1.0, senior ? 1.09 : 1.0);
-    if (style == null || style.bag == 1) {
-      box(
-          c,
-          -12,
-          -23,
-          9,
-          14,
-          3,
-          style?.trim ??
-              (friend ? const Color(0xff7194a0) : const Color(0xffba744b)));
-    }
-    if (style?.bag == 2) {
-      // The free hand carries the bag. At a table it rests beside the chair.
-      final top = seated ? -6.0 : -10.5 + stride;
-      final bx = seated ? -15.0 : -11.0;
-      outline(
-          c,
-          Path()
-            ..moveTo(bx - 2.5, top)
-            ..quadraticBezierTo(bx, top - 7, bx + 2.5, top),
-          style!.trim,
-          1.4);
-      box(c, bx - 5, top, 10, 6.5, 1.6, style.trim);
-      if (!seated) {
-        dot(c, bx, top - 3, 1.8, skin);
-      }
-    }
-    box(c, -8, -24, 16, 16, 4, _ink);
-    box(c, -7, -24, 14, 14, 4, shirt);
-    fill(
-        c,
-        Path()
-          ..moveTo(-6, -24)
-          ..lineTo(6, -24)
-          ..lineTo(1, -18)
-          ..close(),
-        style?.collar ?? const Color(0xfff7df97));
-    if (style != null) {
-      if (style.skirt) {
-        fill(
-            c,
-            Path()
-              ..moveTo(-7, -14)
-              ..lineTo(6, -14)
-              ..lineTo(seated ? 12 : 9, -7)
-              ..lineTo(-9, -7)
-              ..close(),
-            legs);
-        line(c, -7, -8, seated ? 10 : 7, -8,
-            Color.lerp(legs, Colors.white, .32)!, 1);
-      }
-      if (style.neckline == 1) {
-        fill(
-            c,
-            Path()
-              ..moveTo(0, -21)
-              ..lineTo(3, -21)
-              ..lineTo(2, -19)
-              ..lineTo(4, -14)
-              ..lineTo(2, -12)
-              ..lineTo(0, -14)
-              ..lineTo(1, -19)
-              ..close(),
-            style.trim);
-      } else if (style.neckline == 2) {
-        line(c, -6, -22, -2, -17, style.trim, 2);
-        line(c, 6, -22, -2, -17, style.trim, 2);
-        line(c, -2, -17, -4, -13, style.trim, 2.5);
-      }
-    }
-    // Hands follow the torso, including when the sprite turns or takes a seat.
-    final handLift = (-16 - stride * 1.6 - gesture).clamp(-23.0, -13.0);
-    dot(c, joyful ? 9 : 7.8 + stride * .7, joyful ? -24 : handLift, 2.45, skin);
-    if (style?.bag != 2) dot(c, -7.3, -16 + stride * .9, 2.0, skin);
-    c.save();
-    c.translate(0, -24);
-    c.scale(senior ? .90 : (style?.isWoman == true ? .97 : 1.0),
-        senior ? .96 : 1.0);
-    c.translate(0, 24);
-    if (style?.tiedHair ??
-        (friend &&
-            bond != CampusBond.friendship &&
-            bond != CampusBond.mentor)) {
-      dot(c, -12, -39, style == null ? 6.8 : 4.8 + style.hairShape * .55, hair);
-      dot(c, -14, -40, 2.3, const Color(0xffeaa75f));
-    }
-    oval(c, 0, -34, 29, 28, _ink);
-    oval(c, 0, -34, 27, 26, hair);
-    oval(c, 1.6, -33, 23, 21, skin);
-    dot(c, -9, -32, 2.5, skin);
-    final bangs = Path()
-      ..moveTo(-12, -33)
-      ..quadraticBezierTo(-16, -51, 1, -48)
-      ..quadraticBezierTo(12, -48, 14, -38)
-      ..quadraticBezierTo(8, -37, 4, -42)
-      ..lineTo(4, -38)
-      ..lineTo(-1, -41)
-      ..quadraticBezierTo(-6, -34, -9, -35)
-      ..lineTo(-11, -29)
-      ..close();
-    c.save();
-    c.translate(0, -43);
-    c.scale(1, style == null ? 1 : .82 + .045 * style.hairShape);
-    c.translate(0, 43);
-    fill(c, bangs, hair);
-    c.restore();
-    outline(
-        c,
-        Path()
-          ..moveTo(-9, -42)
-          ..quadraticBezierTo(-6, -46, 0, -46),
-        const Color(0x66ffffff),
-        1.1);
-    if (style?.earrings == true) {
-      dot(c, -9.8, -30, 1.55, _ink);
-      dot(c, -9.8, -29.5, 1.20, const Color(0xffffda84));
-    }
-    if (joyful) {
-      outline(
-          c,
-          Path()
-            ..moveTo(-2, -33)
-            ..quadraticBezierTo(0, -36, 2, -33)
-            ..moveTo(7, -33)
-            ..quadraticBezierTo(8.5, -35.5, 10, -33),
-          _ink,
-          1.4);
-    } else {
-      oval(c, 0, -33, 2.5, 3.6, _ink);
-      oval(c, 8.5, -33.3, 2.3, 3.4, _ink);
-    }
-    if (style?.glasses ?? (bond == CampusBond.mentor)) {
-      final glasses = Path()
-        ..addOval(
-            Rect.fromCenter(center: const Offset(0, -33), width: 7, height: 6))
-        ..addOval(Rect.fromCenter(
-            center: const Offset(8.5, -33), width: 7, height: 6))
-        ..moveTo(3.5, -33)
-        ..lineTo(5, -33);
-      outline(c, glasses, _ink, 1);
-    }
-    oval(c, -3, -30.2, 4, 2, const Color(0xffdf907b));
-    oval(c, 10, -30.5, 3.2, 1.7, const Color(0xffdf907b));
-    outline(
-        c,
-        Path()
-          ..moveTo(3, -29.6)
-          ..quadraticBezierTo(5, -27.5, 6.8, -30),
-        _ink,
-        1.1);
-    c.restore();
-    c.restore();
-  }
 }
 
-class _EventPainter extends CustomPainter with _CampusBrushes {
+class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSprite {
   _EventPainter(this.act, this.setting, this.id, this.source, this.entrance,
-      this.character, this.companion, this.progress, this.npcStyle, this.bond);
+      this.character, this.companion, this.progress, this.npcStyle, this.bond,
+      this.portraits);
+  final List<ui.Image>? portraits;
+  @override
+  ui.Image? scenePortrait({required bool friend, required bool joyful}) =>
+      portraits?[(friend ? 2 : 0) + (joyful ? 1 : 0)];
   @override
   final CampusNpcStyle npcStyle;
   final CampusBond? bond;
@@ -919,21 +767,10 @@ class _EventPainter extends CustomPainter with _CampusBrushes {
       c.clipRect(Rect.fromLTWH(x - 20, y - 26, 40, 26));
       runner(c, Offset(x, y + 25 + stroke), friend, right, 0, false,
           friend ? companion ?? character : character,
-          bond: bond, castFriend: friend && companion != null);
+          bond: bond, castFriend: friend && companion != null,
+          frontHand: Offset(8 + stroke, -26.5 - stroke - stroke.abs()));
       c.restore();
       final sign = right ? 1.0 : -1.0;
-      dot(
-          c,
-          x + sign * (8 + stroke),
-          y - 1.5 - stroke.abs(),
-          2.3,
-          friend
-              ? npcStyle.skin
-              : switch (character.skinTone) {
-                  CampusSkinTone.light => const Color(0xffffd9b6),
-                  CampusSkinTone.tan => const Color(0xffd69e78),
-                  CampusSkinTone.deep => const Color(0xffaa7157),
-                });
       line(c, x - sign * 13, y + 1, x - sign * 23, y + 2,
           const Color(0xffdcf2ec), 1.4);
     }
@@ -1060,5 +897,6 @@ class _EventPainter extends CustomPainter with _CampusBrushes {
       bond != old.bond ||
       character != old.character ||
       companion != old.companion ||
+      portraits != old.portraits ||
       id != old.id;
 }

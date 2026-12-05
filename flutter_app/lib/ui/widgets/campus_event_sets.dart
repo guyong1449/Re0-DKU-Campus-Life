@@ -242,9 +242,10 @@ CampusSetting eventSetting(CampusTask task) {
     'seminar' ||
     'posterBlank' ||
     'pitch' ||
-    'teachBack' ||
-    'clubShowcase' =>
+    'teachBack' =>
       CampusSetting.lecture,
+    // A club showcase happens in the club's own room, not in a lecture hall.
+    'clubShowcase' => CampusSetting.clubroom,
     'dateInvite' ||
     'friendTea' ||
     'profCoffee' ||
@@ -486,7 +487,7 @@ extension _EventSets on _EventPainter {
       case CampusSetting.teaRoom:
         _drawCampusSpace(c, location);
       case CampusSetting.wuhanCherryLane:
-        _wuhanCherryLane(c, t, postcard: id == 'wuhanExchange');
+        _wuhanCherryLane(c, t, postcard: false);
       case CampusSetting.pianoRoom:
         _pianoRoom(c, t);
       case CampusSetting.kitchen:
@@ -519,6 +520,12 @@ extension _EventSets on _EventPainter {
           box(c, 128, 92, 20, 9, 1, ink);
         }
       case CampusSetting.track:
+        // The jogging club runs the campus path inside the clock tower's
+        // courtyard, so the run keeps its landmark instead of a bare lane.
+        if (source == 'fridayRun') {
+          _joggingPath(c, t);
+          break;
+        }
         room(const Color(0xffcee3dd), const Color(0xffbd7767), horizon: 102);
         box(c, 0, 85, 300, 17, 0, const Color(0xff82aa83));
         for (final y in [111.0, 128.0, 148.0]) {
@@ -582,11 +589,8 @@ extension _EventSets on _EventPainter {
         }
         for (var i = 0; i < 3; i++) {
           final x = 113 + i * 37.0;
-          dot(c, x, 81 + beat * (i.isEven ? 2 : -2), 5, paper);
-          box(c, x - 5, 86, 10, 14, 3, const Color(0xffd8957f));
-          line(c, x, 90, x + 11, 84 + beat * 5, paper, 2);
-          line(c, x - 2, 100, x - 6, 108, ink, 3);
-          line(c, x + 2, 100, x + 6, 108, ink, 3);
+          runner(c, Offset(x, 108), i.isOdd, i.isEven,
+              beat * (i.isEven ? .35 : -.35), true, character, scale: .52);
         }
         for (var i = 0; i < 13; i++) {
           box(c, i * 26.0 - 12, 150, 22, 17, 5, const Color(0xff6b334b));
@@ -907,31 +911,45 @@ extension _EventSets on _EventPainter {
           c.restore();
         }
       case CampusSetting.garden:
-        room(const Color(0xffd6e4d9), const Color(0xffbbae88), horizon: 103);
-        for (var i = 0; i < 10; i++) {
-          final x = 10 + i * 32.0;
-          final y = 50 + (i % 3) * 4.0;
-          box(c, x - 2, y, 5, 32, 1, wood);
-          line(c, x, y + 17, x - 7, y + 6, wood, 2);
-          oval(c, x - 6, y - 1, 33, 24, const Color(0xff668977));
-          oval(c, x + 8, y - 5, 32, 26, const Color(0xff82a389));
-          oval(c, x + 1, y - 10, 24, 18, const Color(0xff9cb597));
+        // 校园花园：草坪 + 左侧水榭倒影 + 沿径花坛；中央 120–190 留出浇水站位。
+        room(const Color(0xffcfe3e6), const Color(0xffa9c492), horizon: 104);
+        // 左侧水面与临水木栈道。
+        box(c, 0, 108, 64, 32, 0, const Color(0xff9fc9cf));
+        for (var i = 0; i < 5; i++) {
+          line(c, 6, 114 + i * 5.0, 58, 112 + i * 5.0,
+              const Color(0xffcfe6e6), .8);
         }
-        box(c, 0, 72, 300, 29, 0, const Color(0xffd2caba));
-        box(c, 0, 69, 300, 4, 1, const Color(0xff8c9486));
-        box(c, 0, 73, 300, 2, 0, const Color(0xffb5b4a4));
-        box(c, 0, 96, 300, 6, 0, const Color(0xffbab9a8));
-        for (final x in [26.0, 132.0, 254.0]) {
-          box(c, x, 72, 8, 29, .6, const Color(0xffc0bcab));
-          box(c, x - 1, 69, 10, 4, 1, const Color(0xff939889));
+        box(c, 0, 106, 68, 5, 0, wood);
+        for (var i = 0; i < 6; i++) {
+          line(c, 6 + i * 12.0, 106, 6 + i * 12.0, 111, wood, 1);
         }
-        for (final (left, n) in [(5.0, 8), (105.0, 7), (204.0, 8)]) {
-          oval(c, left + 41, 107, 90, 13, const Color(0xff9b9878));
-          oval(c, left + 41, 104, 86, 10, const Color(0xff796f51));
+        // 水边芦苇。
+        for (final rx in [6.0, 16.0, 28.0, 40.0, 52.0]) {
+          line(c, rx, 112, rx + 2, 98, const Color(0xff547b59), 1.2);
+          oval(c, rx + 2, 97, 5, 3, const Color(0xff72915d));
+        }
+        // 背景成排行道树：树干落在绿篱线上，带接触阴影与支撑杆。
+        for (final x in [104.0, 176.0, 252.0]) {
+          oval(c, x, 104, 26, 5, const Color(0xff7d9a72));
+          box(c, x - 2, 66, 5, 38, 1, wood);
+          line(c, x - 7, 74, x, 66, wood, 1.4);
+          line(c, x + 7, 74, x, 66, wood, 1.4);
+          oval(c, x, 56, 34, 26, const Color(0xff668977));
+          oval(c, x - 8, 50, 26, 18, const Color(0xff82a389));
+          oval(c, x + 7, 52, 24, 17, const Color(0xff9cb597));
+        }
+        // 低矮绿篱横贯背景。
+        oval(c, 150, 102, 300, 12, const Color(0xff8bae7f));
+        // 沿径花坛（中央留出浇水站位）。
+        for (final (left, n) in [(74.0, 5), (196.0, 8)]) {
+          final soilW = left < 100 ? 44.0 : 80.0;
+          oval(c, left + soilW / 2, 129, soilW, 11, const Color(0xff9b9878));
+          oval(c, left + soilW / 2, 127, soilW - 4, 8,
+              const Color(0xff796f51));
           for (var j = 0; j < n; j++) {
-            final x = left + 5 + j * 10;
-            final y = 102.0 + (j % 3);
-            line(c, x, y, x + beat * .6, y - 7, _ink, 1);
+            final x = left + 4 + j * 10;
+            final y = 126.0 + (j % 3);
+            line(c, x, y, x + beat * .6, y - 8, const Color(0xff547b59), 1.2);
             oval(c, x - 2, y - 4, 6, 3, const Color(0xff72915d));
             oval(c, x + 2, y - 7, 7, 4, const Color(0xff547b59));
             if (j % 3 != 0) {
@@ -1030,17 +1048,32 @@ extension _EventSets on _EventPainter {
         }
       case CampusSetting.laundry:
         room(const Color(0xffbad4d8), const Color(0xffd7d9c7));
-        for (var i = 0; i < 4; i++) {
+        // Three machines stand on the back wall. The one serving the action is
+        // drawn further down by the choreography, so an empty bay is kept here.
+        for (var i = 0; i < 3; i++) {
           final x = 11.0 + i * 72;
           box(c, x, 56, 57, 50, 4, paper);
           box(c, x + 5, 60, 44, 5, 1, ink);
           dot(c, x + 29, 84, 15, ink);
           dot(c, x + 29, 84, 11, const Color(0xff83aab8));
+          // Every drum turns while its cycle runs and stops on its own.
+          final stopped = t > .30 + i * .06;
           c.save();
           c.translate(x + 29, 84);
-          c.rotate(t * 9 + i);
+          c.rotate(stopped ? i * .8 : t * 9 + i);
           oval(c, 0, 4, 16, 6, const Color(0xffd8e8d1));
+          oval(c, 0, -2, 9, 4, const Color(0xffc6dfd2));
           c.restore();
+          if (stopped) dot(c, x + 29, 84, 3, const Color(0xffd8e8d1));
+        }
+        // A folding ledge and a laundry basket sit on the right of the floor.
+        box(c, 236, 96, 56, 3, 1, wood);
+        for (final x in [239.0, 289.0]) {
+          line(c, x, 99, x, 118, wood, 2);
+        }
+        for (var i = 0; i < 3; i++) {
+          oval(c, 246 + i * 12, 89 - i * 2, 22, 7, paper);
+          oval(c, 246 + i * 12, 88 - i * 2, 18, 5, const Color(0xffdceae0));
         }
       case CampusSetting.arcade:
         room(const Color(0xff42405d), const Color(0xff847692));
@@ -1066,14 +1099,38 @@ extension _EventSets on _EventPainter {
           glyph(c, Icons.sentiment_satisfied, x, 103, 15, ink);
         }
       case CampusSetting.dining:
-        room(const Color(0xffe4c5a3), const Color(0xffc9b499));
-        window(14, 45, 77, 47);
-        window(207, 45, 77, 47);
+        // 食堂大厅：白墙 + 绿色瓷砖取餐背景 + 挂式菜单屏；前景中央留给就餐者与餐盘。
+        room(const Color(0xfff1ece2), const Color(0xffd8d2c4), horizon: 104);
+        box(c, 0, 56, 300, 44, 0, const Color(0xff79a88f));
+        for (var gx = 12.0; gx < 300; gx += 12) {
+          line(c, gx, 56, gx, 100, const Color(0xffcfe0d2), .7);
+        }
+        for (final gy in [66.0, 76.0, 86.0, 96.0]) {
+          line(c, 0, gy, 300, gy, const Color(0xffcfe0d2), .7);
+        }
+        // 两块挂式菜单屏。
+        for (final mx in [36.0, 218.0]) {
+          box(c, mx, 42, 46, 22, 2, ink);
+          box(c, mx + 3, 45, 40, 16, 1, paper);
+          line(c, mx + 6, 49, mx + 38, 49, const Color(0xff79a88f), 1.2);
+          line(c, mx + 6, 53, mx + 30, 53, const Color(0xffc1a06b), 1.2);
+          line(c, mx + 6, 57, mx + 34, 57, const Color(0xff9c7a5f), 1.2);
+        }
         light(145, paper);
-        counter(98, const Color(0xffad8065));
-        for (var i = 0; i < 8; i++) {
-          oval(c, 27 + i * 36, 97, 21, 5, paper);
-          oval(c, 27 + i * 36, 95, 14, 5, const Color(0xffb98650));
+        counter(98, const Color(0xff9c7a5f));
+        // 餐盘点落在柜台台面上，带投影。
+        for (var i = 0; i < 6; i++) {
+          final px = 34 + i * 47.0;
+          oval(c, px, 100, 20, 4, const Color(0xff8a6a50));
+          oval(c, px, 97, 18, 5, paper);
+          oval(c, px, 96, 11, 3, const Color(0xffcf9660));
+        }
+        // 两侧餐椅靠背，中央不挡人物。
+        for (final cx in [10.0, 276.0]) {
+          box(c, cx, 112, 14, 22, 2, const Color(0xffb9d3d6));
+          box(c, cx + 2, 115, 10, 5, 1, paper);
+          line(c, cx + 3, 134, cx + 3, 140, wood, 1.6);
+          line(c, cx + 11, 134, cx + 11, 140, wood, 1.6);
         }
         if (id.startsWith('dining:')) {
           final (symbol, accent) = switch (id) {
@@ -1100,27 +1157,79 @@ extension _EventSets on _EventPainter {
           }
         }
       case CampusSetting.dorm:
-        room(const Color(0xffbfcdd1), const Color(0xffb9a498));
+        // 宿舍单间：左侧衣柜 + 窗下床铺 + 右侧书桌椅；中央留出站立通话站位。
+        room(const Color(0xffe9e6dd), const Color(0xffa9a79e), horizon: 108);
         window(111, 46, 74, 44);
-        for (final x in [7.0, 211.0]) {
-          box(c, x, 60, 80, 45, 2, wood);
-          for (final y in [65.0, 86.0]) {
-            box(c, x + 3, y, 74, 10, 2, const Color(0xffb9c9af));
-            box(c, x + 5, y, 18, 6, 2, paper);
-          }
-        }
+        box(c, 114, 46, 68, 5, 1, const Color(0xffc9c2b2));
+        // 左侧衣柜。
+        box(c, 8, 56, 40, 52, 2, const Color(0xffa97c55));
+        line(c, 28, 58, 28, 106, const Color(0xff8a6246), 1.2);
+        dot(c, 24, 82, 1.6, ink);
+        box(c, 6, 106, 44, 3, 1, const Color(0xff7d5a41));
+        // 窗下床铺：床架 + 床垫 + 枕头，床腿落到地毯。
+        box(c, 54, 88, 62, 16, 2, wood);
+        box(c, 54, 84, 62, 8, 2, paper);
+        oval(c, 63, 86, 16, 6, const Color(0xffe8e2d2));
+        line(c, 58, 104, 58, 108, wood, 1.6);
+        line(c, 112, 104, 112, 108, wood, 1.6);
+        // 右侧书桌与座椅。
+        box(c, 214, 80, 72, 7, 2, wood);
+        line(c, 218, 87, 218, 108, wood, 1.6);
+        line(c, 282, 87, 282, 108, wood, 1.6);
+        box(c, 228, 78, 5, 16, 2, const Color(0xff8f9aa0));
+        box(c, 226, 92, 22, 5, 2, const Color(0xffd98a3d));
+        line(c, 230, 97, 230, 108, const Color(0xff8f9aa0), 1.4);
+        line(c, 244, 97, 244, 108, const Color(0xff8f9aa0), 1.4);
+        // 地毯铺在床与书桌之间，接地。
+        oval(c, 150, 135, 104, 10, const Color(0xffc9c4b6));
+        // 书桌台灯与一摞书。
+        line(c, 268, 80, 268, 66, ink, 1.6);
+        box(c, 262, 62, 13, 6, 2, ink);
+        dot(c, 268, 69, 2, const Color(0xffffe7a3));
+        box(c, 218, 76, 18, 3, 1, const Color(0xff83a299));
+        box(c, 220, 73, 15, 3, 1, const Color(0xffbd8d84));
+        // 墙上小相框。
+        box(c, 190, 54, 18, 24, 1, wood);
+        box(c, 192, 56, 14, 20, 1, paper);
+        line(c, 195, 62, 203, 62, const Color(0xff82a389), 1);
+        line(c, 195, 67, 201, 67, const Color(0xffd3aa69), 1);
       case CampusSetting.clubroom:
         room(const Color(0xffd8cddf), const Color(0xffae9e93));
+        // The showcase runs against the board wall of the club's own room, so
+        // the space keeps its notice board instead of turning into a lecture hall.
         box(c, 17, 45, 90, 43, 2, wood);
         box(c, 20, 48, 84, 37, 1, const Color(0xffceab83));
         for (var i = 0; i < 4; i++) {
           box(c, 24 + i * 18, 52 + i % 2 * 6, 15, 20, 1,
               i.isEven ? paper : const Color(0xffa4cbc2));
         }
-        window(182, 46, 92, 47);
+        if (source == 'clubShowcase') {
+          // The club's own room sets out the run-of-show card on the board.
+          box(c, 96, 50, 34, 21, 1, paper);
+          line(c, 100, 55, 126, 55, const Color(0xff7c998f), 1.1);
+          line(c, 100, 59, 122, 59, const Color(0xffc1a06b), 1.1);
+          line(c, 100, 63, 124, 63, const Color(0xffa4cbc2), 1.1);
+          box(c, 138, 44, 38, 3, 1, const Color(0xffb7b0a2));
+        }
+        window(182, 46, 43, 47);
+        // Folding tables and clipboards wait by the door for the shape-up.
+        for (final x in [234.0, 264.0]) {
+          box(c, x - 3, 66, 5, 40, 1, const Color(0xff8f8a80));
+          box(c, x - 9, 62, 24, 5, 1, const Color(0xffb7b0a2));
+        }
+        box(c, 240, 90, 22, 5, 1, paper);
         oval(c, 151, 96, 100, 13, const Color(0xff7c998f));
         for (var i = 0; i < 4; i++) {
           box(c, 120 + i * 14, 91 + i % 2 * 3, 9, 6, 1, paper);
+        }
+        if (source == 'clubShowcase') {
+          // The club's sheet stand faces the seats, with the run-of-show card on it.
+          box(c, 124, 78, 46, 14, 2, ink);
+          box(c, 127, 81, 40, 9, 1, paper);
+          line(c, 131, 84, 162, 84, const Color(0xff7c998f), 1.2);
+          line(c, 131, 87, 155, 87, const Color(0xffc1a06b), 1.2);
+          line(c, 147, 92, 147, 104, ink, 1.6);
+          line(c, 140, 104, 154, 104, ink, 1.6);
         }
       case CampusSetting.pool:
         room(const Color(0xffb7dfdf), const Color(0xff78b8c5), horizon: 79);

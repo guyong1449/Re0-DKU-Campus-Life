@@ -2,70 +2,7 @@ import '../models/campus_appearance.dart';
 import '../models/campus_run.dart';
 import 'campus_catalog.dart';
 
-enum CampusExpression {
-  neutral('neutral', ('Calm', '平静睁眼')),
-  talk('talk', ('Speaking', '睁眼说话')),
-  smile('smile', ('Gentle smile', '睁眼轻笑')),
-  laugh('laugh', ('Laughing', '爽朗地笑')),
-  happySmile('happy', ('Happy smile', '开心闭眼笑')),
-  happyLaugh('happylaugh', ('Happy laugh', '开心大笑')),
-  resignedSmile('relieved', ('Wry smile', '释然地笑')),
-  resignedLaugh('resignedlaugh', ('Wry laugh', '无奈地笑出声')),
-  angry('angry', ('Annoyed', '生气皱眉')),
-  angryTalk('angrytalk', ('Protesting', '生气地说话')),
-  blush('blush', ('Blushing', '害羞脸红')),
-  blushHappyLaugh('blushhappylaugh', ('Blushing with joy', '脸红开心大笑')),
-  blushHappySmile('blushhappysmile', ('Beaming bashfully', '脸红开心微笑')),
-  blushLaugh('blushlaugh', ('Bashful laugh', '害羞地笑出声')),
-  blushSmile('blushsmile', ('Bashful smile', '脸红轻笑')),
-  blushTalk('blushtalk', ('Speaking bashfully', '脸红地说话')),
-  challengingLaugh('challenginglaugh', ('Playful victory laugh', '得意地笑出声')),
-  challengingSmile('challengingsmile', ('Competitive grin', '跃跃欲试的笑')),
-  flustered('flustered', ('Flustered', '手足无措')),
-  flusteredLaugh('flusteredlaugh', ('Awkward laugh', '尴尬地笑出声')),
-  flusteredSmile('flusteredsmile', ('Awkward smile', '尴尬微笑')),
-  flusteredTalk('flusteredtalk', ('Stumbling for words', '慌张地接话')),
-  sad('sad', ('Disappointed', '失落')),
-  sadTalk('sadtalk', ('Speaking sadly', '失落地说话')),
-  scared('scared', ('Alarmed', '被吓到')),
-  scaredLaugh('scaredlaugh', ('Laughing after a scare', '惊魂未定地笑出声')),
-  scaredSmile('scaredsmile', ('Shaken smile', '受惊后勉强微笑')),
-  scaredTalk('scaredtalk', ('Speaking in alarm', '惊慌地说话')),
-  surprised('surprised', ('Surprised', '意外睁大眼')),
-  surprisedSmile('surprisedsmile', ('Pleasantly surprised', '惊喜微笑')),
-  surprisedTalk('surprisedtalk', ('Exclaiming in surprise', '惊讶地开口')),
-  surprisedLaugh('surrpisedlaugh', ('Startled into laughing', '又惊又笑')),
-  sweat('sweat', ('Under pressure', '紧张冒汗')),
-  sweatLaugh('sweatlaugh', ('Nervous laugh', '冒汗地笑出声')),
-  sweatSmile('sweatsmile', ('Relieved under pressure', '冒汗后松口气')),
-  sweatTalk('sweattalk', ('Speaking under pressure', '边冒汗边说话')),
-  embarrassedLaughClosed(
-      'embarrassedlaughclosed', ('Eyes-closed awkward laugh', '尴尬得闭眼笑出声')),
-  embarrassedSmileClosed(
-      'embarrassedsmileclosed', ('Eyes-closed awkward smile', '尴尬地闭眼微笑')),
-  furious('vangry', ('Furious', '气得皱眉')),
-  furiousTalk('vangrytalk', ('Angry protest', '强烈地抱怨')),
-  furiousLaugh('vangrylaugh', ('Frustrated laugh', '气得笑出声')),
-  furiousLaughClosed(
-      'vangrylaughclosed', ('Eyes-closed frustrated laugh', '气得闭眼笑出声')),
-  furiousSmile('vangrysmile', ('Tense smile', '带着火气的笑')),
-  furiousSmileClosed(
-      'vangrysmileclosed', ('Eyes-closed tense smile', '憋着火闭眼微笑')),
-  furiousPoliteLaugh(
-      'vangrypolitelaugh', ('Polite laugh through frustration', '压着火气客套地笑出声')),
-  furiousPoliteSmile(
-      'vangrypolitesmile', ('Polite smile through frustration', '压着火气客套微笑')),
-  worriedSweat('worriedsweat', ('Worried and sweating', '担心得冒汗')),
-  worriedSweatTalk('worriedsweattalk', ('Worried speech', '担心得冒汗地说话')),
-  sadLaugh('sadlaugh', ('Laughing off a disappointment', '失落地笑出声')),
-  sadSmile('sadsmile', ('Disappointed smile', '有点失落的微笑')),
-  seriousLaugh('seriouslaugh', ('Getting serious with a laugh', '较真地笑出声')),
-  seriousSmile('serioussmile', ('A determined smile', '认真而坚定的笑'));
-
-  const CampusExpression(this.asset, this.label);
-  final String asset;
-  final CampusCopy label;
-}
+export '../models/campus_appearance.dart' show CampusExpression;
 
 typedef _Face = CampusExpression;
 typedef _Cast = CampusCharacter;
@@ -245,6 +182,70 @@ final _facesByCast = {
 Set<CampusExpression> campusExpressionsFor(CampusCharacter cast) =>
     _facesByCast[cast]!;
 
+const campusReactionFaces = [
+  _Face.triumphant,
+  _Face.focused,
+  _Face.refreshed,
+  _Face.tired,
+  _Face.dismayed,
+  _Face.moved,
+];
+
+CampusExpression campusPortraitFace(
+        CampusCharacter character, CampusExpression expression) =>
+    campusReactionFaces.contains(expression)
+        ? expression
+        : _supportedFace(character, expression);
+
+/// Uses signed changes on their own scales. A tiring week can still be a win
+/// as long as energy and sanity have not fallen into their low bands.
+CampusExpression campusDeltaExpression(
+  Map<String, int> changes, {
+  int? energyAfter,
+  bool lowSanity = false,
+  CampusExpression fallback = _Face.neutral,
+}) {
+  final academic = changes['academic'] ?? 0;
+  final research = changes['research'] ?? 0;
+  final social = changes['life'] ?? 0;
+  final romance = changes['romance'] ?? 0;
+  final energy = changes['energy'] ?? 0;
+  final sanity = changes['sanity'] ?? 0;
+  if (lowSanity && sanity < 0 ||
+      energyAfter != null && energyAfter <= 4 && energy < 0) {
+    return _Face.tired;
+  }
+  if (academic <= -6 || research <= -6 || social <= -6 || romance <= -4) {
+    return _Face.dismayed;
+  }
+  if (social >= 7 || romance >= 4) return _Face.moved;
+  if (academic >= 9 || research >= 9) return _Face.triumphant;
+  if (energy >= 3 || sanity >= 3) return _Face.refreshed;
+  if (academic > 0 || research > 0) return _Face.focused;
+  if (social > 0 || romance > 0) return _Face.smile;
+  if (academic < 0 || research < 0 || social < 0 || romance < 0) {
+    return _Face.sad;
+  }
+  if (energy <= -2) return _Face.tired;
+  if (energy > 0) return _Face.resignedSmile;
+  return fallback;
+}
+
+CampusExpression campusWeekReaction(CampusRun run,
+    {required CampusCharacter character}) {
+  final changes = run.settledChanges;
+  // Routine attendance points should not hide an actual missed deadline.
+  final missed = run.ledger
+      .where((row) => row.$1.startsWith('late:'))
+      .fold(0, (total, row) => total + row.$3);
+  return campusDeltaExpression(
+    {...changes, if (missed <= -6) 'academic': missed},
+    energyAfter: run.energy,
+    lowSanity: run.sanity <= (run.dailyLife == null ? 2 : run.lowSanity),
+    fallback: campusReceiptExpression(run, character: character),
+  );
+}
+
 CampusExpression _supportedFace(CampusCharacter cast, CampusExpression face) {
   final available = campusExpressionsFor(cast);
   if (available.contains(face)) return face;
@@ -342,6 +343,27 @@ CampusExpression campusFinaleExpression(
 List<CampusCopy> campusExpressionContexts(CampusExpression face,
         {CampusCharacter character = _Cast.brunet}) =>
     [
+      if (face == _Face.triumphant)
+        ('Course or research progress rises by 9 or more', '学业或科研进度增加 9 点及以上'),
+      if (face == _Face.focused)
+        ('A smaller gain in course or research progress', '学业或科研进度小幅增加'),
+      if (face == _Face.refreshed)
+        ('Energy or morale rises by 3 or more', '精力或心态恢复 3 点及以上'),
+      if (face == _Face.tired)
+        (
+          'Energy falls to 4 or below, or low morale falls further',
+          '精力降到 4 或以下，或心态偏低时继续下降'
+        ),
+      if (face == _Face.dismayed)
+        (
+          'A major setback, such as losing 6 academic points',
+          '遇到明显损失，例如学业扣 6 点'
+        ),
+      if (face == _Face.moved)
+        (
+          'Social support rises by 7 or affection rises by 4',
+          '校园经历或同伴支持增加 7 点，或好感增加 4 点'
+        ),
       if (face == _Face.neutral)
         (
           'Ordinary weeks, the wardrobe and routine interruptions',

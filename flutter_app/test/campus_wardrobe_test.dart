@@ -1,0 +1,123 @@
+import 'dart:io';
+
+import 'package:dku_amcs_os_simulator/domain/engine/campus_expression.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('old saves and new portrait choices round-trip', () {
+    final old = {'character': 'blond', 'hoodie': 'forest', 'scarf': 'caramel'};
+    expect(CampusAppearance.fromJson(old).toJson(), old);
+    final mixed = {
+      ...old,
+      'hair': 'waves',
+      'outerwear': 'denim',
+      'restingFace': 'moved',
+      'portraitLook': 'm07White',
+      'portraitFrame': 'h',
+    };
+    expect(CampusAppearance.fromJson(mixed).toJson(), mixed);
+    expect(
+        CampusAppearance.fromJson({
+          ...old,
+          'hair': 'unknown',
+          'outerwear': 'missing',
+          'restingFace': 'unknown',
+          'portraitLook': 'unknown',
+          'portraitFrame': 'h',
+        }).toJson(),
+        old);
+  });
+
+  test('all 21 authored looks bundle their original A–H variations', () {
+    expect(CampusPortraitLook.values, hasLength(21));
+    for (final look in CampusPortraitLook.values) {
+      for (final frame in CampusPortraitFrame.values) {
+        final path = look.asset(frame);
+        expect(File(path).existsSync(), isTrue, reason: path);
+      }
+    }
+  });
+
+  test(
+      'signed changes pick distinct reactions and keep critical fatigue visible',
+      () {
+    expect(
+        campusDeltaExpression({'academic': 10}), CampusExpression.triumphant);
+    expect(campusDeltaExpression({'research': 4}), CampusExpression.focused);
+    expect(campusDeltaExpression({'life': 7}), CampusExpression.moved);
+    expect(campusDeltaExpression({'energy': 3}), CampusExpression.refreshed);
+    expect(campusDeltaExpression({'energy': -3}), CampusExpression.tired);
+    expect(campusDeltaExpression({'academic': -6}), CampusExpression.dismayed);
+    expect(
+        campusDeltaExpression({'energy': -3, 'research': 10}, energyAfter: 4),
+        CampusExpression.tired);
+    expect(
+        campusDeltaExpression({'energy': -1, 'research': 10}, energyAfter: 7),
+        CampusExpression.triumphant);
+    expect(campusDeltaExpression({'academic': 0}), CampusExpression.neutral);
+
+    final run = CampusRun(7)
+      ..ledger = [('late:course:CS306', 'academic', -6)]
+      ..lastMetricChange = {'academic': 4};
+    expect(campusWeekReaction(run, character: CampusCharacter.brunet),
+        CampusExpression.dismayed);
+  });
+
+  testWidgets(
+      'numeric wardrobe preview leaves the saved face and outfit intact',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    CampusAppearance? saved;
+    await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: const TextScaler.linear(1.3)),
+        child: child!,
+      ),
+      home: Scaffold(body: Builder(builder: (context) {
+        return TextButton(
+          onPressed: () async => saved = await chooseCampusAppearance(
+            context,
+            const CampusAppearance(
+              portraitLook: CampusPortraitLook.m07White,
+              portraitFrame: CampusPortraitFrame.h,
+              character: CampusCharacter.blond,
+              hair: CampusHair.waves,
+              outerwear: CampusOuterwear.denim,
+              scarf: CampusScarf.caramel,
+              restingFace: CampusExpression.smile,
+            ),
+            starting: false,
+          ),
+          child: const Text('Open wardrobe'),
+        );
+      })),
+    ));
+    await tester.tap(find.text('Open wardrobe'));
+    await tester.pumpAndSettle();
+    Finder previewFrame(String frame) => find.descendant(
+        of: find.byKey(const ValueKey('wardrobe-preview')),
+        matching: find.byKey(ValueKey('wata-face:m07White:$frame')));
+    expect(previewFrame('h'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('wardrobe-reaction')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Coursework −6').last);
+    await tester.pumpAndSettle();
+    expect(previewFrame('e'), findsOneWidget);
+    await tester.tap(find.text('Save my look'));
+    await tester.pumpAndSettle();
+    expect(saved!.portraitLook, CampusPortraitLook.m07White);
+    expect(saved!.portraitFrame, CampusPortraitFrame.h);
+    expect(saved!.hair, CampusHair.waves);
+    expect(saved!.outerwear, CampusOuterwear.denim);
+    expect(saved!.restingFace, CampusExpression.smile);
+    expect(tester.takeException(), isNull);
+  });
+}

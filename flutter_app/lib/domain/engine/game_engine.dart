@@ -1,14 +1,18 @@
 import 'dart:math';
 
 import '../models/campus_appearance.dart';
+import '../models/campus_run.dart';
 import '../models/course.dart';
 import '../models/game.dart';
 import 'campus_engine.dart';
+import 'campus_session_engine.dart';
 import 'ending_engine.dart';
 import 'scheduler.dart';
 
 enum GameAction {
   campus,
+  campusSession,
+  studentName,
   language,
   appearance,
   start,
@@ -34,6 +38,14 @@ class GameEngine {
     switch (action) {
       case GameAction.campus:
         return CampusEngine(catalog, nowMs).apply(save, args);
+      case GameAction.campusSession:
+        CampusSessionEngine.apply(save, args, nowMs);
+      case GameAction.studentName:
+        final name = CampusRun.validStudentName(args['studentName']);
+        if (name == null) {
+          throw const FormatException('请输入 1 到 24 个字符的名字');
+        }
+        save.studentName = name;
       case GameAction.language:
         save.language = args['language'] == 'zh' ? 'zh' : 'en';
       case GameAction.appearance:

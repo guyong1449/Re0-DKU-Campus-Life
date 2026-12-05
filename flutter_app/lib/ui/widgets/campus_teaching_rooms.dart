@@ -1,5 +1,11 @@
 part of 'campus_event_scene.dart';
 
+// ── 背景 · 教室与授课空间 ──
+// 英文：Classroom & lecture spaces.
+// 绘制 setting：阶梯大教室、研讨教室、计算机机房、媒体/创作教室、教学实验室等授课类背景。
+// 对照参考图库：reference_images/DKU/ 的 02 教学楼与教室、03 实验室与机房。
+// 分工：只画教室家具与环境；人物动作由动作层绘制。
+
 const _campusBlue = Color(0xff044384);
 const _campusGreen = Color(0xff047444);
 
@@ -232,46 +238,83 @@ extension _TeachingRoom on _EventPainter {
         dark ? const Color(0xff8f8782) : const Color(0xffbbbab0));
     rect(0, 104, 300, 1.7, leg);
     if (room == CampusSetting.tieredHall) {
-      pane(242, 58);
-      slide(93, 48, 104, 39);
-      poly([
-        const Offset(141, 88),
-        const Offset(159, 88),
-        const Offset(183, 113),
-        const Offset(119, 113)
-      ], const Color(0xff86a94e));
+      // Reference 04: paneled off-white walls, gray carpet, oak tiered benches
+      // rising toward the back, with a lecturer podium at the front-left.
+      for (final px in [52.0, 120.0, 180.0, 248.0]) {
+        rect(px, 38, 1.4, 66, const Color(0xffd3d1c6));
+      }
+      // 吊顶线性灯带（对照 02-04 阶梯大教室）。
+      for (final lx in [36.0, 108.0, 180.0, 250.0]) {
+        rect(lx, 37, 34, 2.2, Colors.white);
+      }
+      // Central projection screen keeps the lecture slide content.
+      slide(98, 46, 104, 38);
+      // Center aisle stays clear for the foreground players.
+      rect(104, 88, 92, 54, const Color(0xffaaa99f));
+      line(c, 104, 88, 104, 140, const Color(0xffc9c7bc), 1);
+      line(c, 196, 88, 196, 140, const Color(0xffc9c7bc), 1);
+      // Three stepped rows; the back row sits higher on the canvas.
+      const mesh = Color(0xff68767e), seat = Color(0xff3f6188);
       for (var i = 0; i < 3; i++) {
-        final yy = 85 + i * 7.2;
-        for (final x in [7.0, 55.0, 205.0, 251.0]) {
-          table(x, yy, 40);
-          chair(x + 8, yy + 1.8, navy);
-          chair(x + 25, yy + 1.8, navy);
+        final dy = 77 + i * 10.0;
+        for (final bx in [8.0, 202.0]) {
+          rect(bx, dy, 90, 4.5, oak, 1);
+          rect(bx, dy + 4.5, 90, 2.2, const Color(0xff9c7f61));
+          for (final cx in [bx + 12.0, bx + 56.0]) {
+            rect(cx, dy - 2.6, 11, 6, mesh, 1.5);
+            rect(cx - .5, dy + 1.2, 12, 2.6, seat, 1);
+          }
         }
       }
+      // Lecturer podium standing on the carpet, monitor and mic on top.
+      oval(c, 33, 126, 36, 5, const Color(0x32776248));
+      rect(16, 101, 34, 3, desk, 1);
+      rect(18, 104, 30, 21, oak, 1);
+      rect(21, 108, 24, 17, const Color(0xffa8875f));
+      rect(26, 93, 14, 9, steel, 1);
+      rect(27.5, 94.5, 11, 6, const Color(0xffb6d6dd));
+      rect(31, 102, 4, 2, leg);
+      line(c, 40, 101, 44, 93, steel, 1.3);
+      dot(c, 44, 93, 1.5, steel);
     } else if (room == CampusSetting.seminarRoom ||
         room == CampusSetting.hybridForum) {
-      pane(0, 67);
-      slide(79, 48, room == CampusSetting.hybridForum ? 66 : 108, 35);
-      if (room == CampusSetting.hybridForum) {
-        slide(148, 48, 66, 35, second: true);
+      final hybrid = room == CampusSetting.hybridForum;
+      pane(246, 50);
+      // Reference 02/08: large whiteboard on the left of the back wall.
+      rect(10, 47, 62, 27, steel, 1);
+      rect(12.5, 49.5, 57, 22, const Color(0xfff7f8f4));
+      rect(10, 75, 62, 1.6, leg);
+      line(c, 17, 56, 58, 56, const Color(0xff9fb3ad), .9);
+      line(c, 17, 61, 49, 61, const Color(0xff9fb3ad), .9);
+      line(c, 17, 66, 54, 66, _campusGreen, .9);
+      dot(c, 62, 53, 1.6, const Color(0xffd5a75f));
+      // Projection screen / TV at center; hybrid forum keeps a second screen.
+      if (hybrid) {
+        slide(79, 47, 60, 33);
+        slide(148, 47, 60, 33, second: true);
+      } else {
+        slide(106, 47, 92, 33);
       }
-      poly([
-        const Offset(21, 81),
-        const Offset(30, 80),
-        const Offset(94, 100),
-        const Offset(85, 104)
-      ], oak);
-      poly([
-        const Offset(208, 100),
-        const Offset(269, 80),
-        const Offset(279, 81),
-        const Offset(216, 104)
-      ], oak);
-      for (var i = 0; i < 3; i++) {
-        chair(20 + i * 18, 84 + i * 5.0, navy);
-        chair(262 - i * 18, 84 + i * 5.0, navy);
+      // Midground conference table with gray mesh chairs on both sides.
+      rect(28, 90, 244, 4, desk, 1);
+      rect(28, 94, 244, 1.4, leg);
+      rect(32, 95.5, 3, 8, leg);
+      rect(265, 95.5, 3, 8, leg);
+      const mesh = Color(0xff68767e), seat = Color(0xff3f6188);
+      for (final cx in [36.0, 64.0, 200.0, 224.0]) {
+        rect(cx, 84, 11, 6, mesh, 1.5);
+        rect(cx - .5, 87.8, 12, 2.6, seat, 1);
       }
-      if (room == CampusSetting.hybridForum) {
+      // 右侧磨砂玻璃砖分格与桌面水杯（对照 02-08 研讨会议室）。
+      for (var bx = 252.0; bx < 296; bx += 10) {
+        line(c, bx, 44, bx, 99, ceiling, .8);
+      }
+      for (var by = 52.0; by < 99; by += 11) {
+        line(c, 246, by, 296, by, ceiling, .8);
+      }
+      dot(c, 120, 88, 2.4, const Color(0xff7fb6c9));
+      dot(c, 180, 88, 2.4, const Color(0xff7fb6c9));
+      if (hybrid) {
         rect(139, 44, 11, 3, steel, 1);
         dot(c, 144.5, 45.5, 1.2, _campusBlue);
       }

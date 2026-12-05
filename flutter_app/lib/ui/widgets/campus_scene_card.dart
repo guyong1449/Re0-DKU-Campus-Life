@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../domain/engine/campus_expression.dart';
 import '../../domain/models/campus_appearance.dart';
+import '../language.dart';
 import 'campus_portrait.dart';
 
 class CampusSceneCard extends StatelessWidget {
@@ -24,12 +24,13 @@ class CampusSceneCard extends StatelessWidget {
   final String title;
   final String message;
   final CampusAppearance appearance;
-  final CampusExpression expression;
+  final CampusExpression? expression;
   final String? eventId;
   final (Color, Color)? palette;
 
   static const _radius = BorderRadius.all(Radius.circular(20));
   static const _ink = Color(0xff2c2940);
+  static const _paper = Color(0xfff8f1de);
 
   (Color, Color) get _colors => switch (eventId) {
         'demoLab' ||
@@ -88,7 +89,7 @@ class CampusSceneCard extends StatelessWidget {
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration:
-          const BoxDecoration(color: Colors.white, borderRadius: _radius),
+          const BoxDecoration(color: _paper, borderRadius: _radius),
       foregroundDecoration: BoxDecoration(
         borderRadius: _radius,
         border: Border.all(color: outline),
@@ -106,9 +107,9 @@ class CampusSceneCard extends StatelessWidget {
                     Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Expanded(
                       child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 13, 5, 14),
+                    padding: const EdgeInsets.fromLTRB(14, 13, 5, 10),
                     child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
+                        mainAxisAlignment: MainAxisAlignment.start,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(children: [
@@ -152,11 +153,19 @@ class CampusSceneCard extends StatelessWidget {
                   const SizedBox(width: 7),
                 ]),
               ),
-              if (message.isNotEmpty || trailing != null)
-                Padding(
+              Builder(builder: (outerContext) {
+                final body = message.isNotEmpty
+                    ? message
+                    : outerContext.choose(
+                        'A quiet corner of campus, waiting for you to drop by.',
+                        '校园里的一个小角落，等着你顺路拐过去看看。');
+                if (body.isEmpty && trailing == null) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
                     padding: const EdgeInsets.fromLTRB(14, 9, 8, 7),
                     child: LayoutBuilder(builder: (context, bounds) {
-                      final note = Text(message,
+                      final note = Text(body,
                           style: const TextStyle(
                               color: _ink, height: 1.32, fontSize: 14));
                       if (trailing == null) return note;
@@ -179,7 +188,8 @@ class CampusSceneCard extends StatelessWidget {
                                 BoxConstraints(maxWidth: bounds.maxWidth * .4),
                             child: trailing)
                       ]);
-                    })),
+                    }));
+                  }),
             ]);
       }),
     );

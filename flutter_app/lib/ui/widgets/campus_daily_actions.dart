@@ -1,5 +1,11 @@
 part of 'campus_event_scene.dart';
 
+// ── 动作层 · 日常类动作 ──
+// 英文：Daily life actions.
+// 绘制人物：看手机通话、晾洗衣物、取外卖、调空调、操作摇杆、补觉躺卧、看猫、低头找物、倒计时、骑车、散步等日常动作。
+// 动作枚举入口：campus_choreography.dart 的 _Activity 映射；本文件负责对应分支的人物姿势与手部道具。
+// QA 重点：脚部落地面、物体不悬空、肢体比例正常（见方案第 5 节 A1–A7）。
+
 extension _DailyActions on _EventPainter {
   void _drawDailyAction(
       Canvas c, String action, double t, double x, double fx) {
@@ -73,25 +79,60 @@ extension _DailyActions on _EventPainter {
         for(var i=0;i<6;i++){dot(c,ax+35+(i%3)*3,119+(i~/3)*3,1,cream);}
         box(c,ax-4,132,56,9,1,blue);
       case 'phone':
-        box(c, x + (x < 150 ? 9 : -20), 102, 12, 21, 3,
-            const Color(0xff3c4954));
-        box(c, x + (x < 150 ? 11 : -18), 105, 8, 14, 1,
-            const Color(0xffb9d7d5));
+        final side = x < 150 ? 1.0 : -1.0;
+        final px = x + side * 9;
+        box(c, px, 104, 12, 21, 3, const Color(0xff3c4954));
+        box(c, px + 2, 107, 8, 14, 1, const Color(0xffb9d7d5));
+        // Chat lines on the screen instead of a blank panel.
+        for (var i = 0; i < 2; i++) {
+          box(c, px + 3, 110 + i * 4, 6 - i * 2, 1.4, 1, blue);
+        }
+        dot(c, px + 6, 122, 1.1, cream);
         for (var i = 0; i < 3; i++) {
-          final xx = x + (x < 150 ? 25 : -29) + i * (x < 150 ? 5 : -5);
-          line(c, xx, 100 - i * 3.0, xx + (x < 150 ? 3 : -3), 96 - i * 3.0,
-              blue, 1.2);
+          final xx = x + side * (25 + i * 5);
+          line(c, xx, 100 - i * 3.0, xx + side * 3, 96 - i * 3.0, blue,
+              1.2);
         }
         balloon(
-            c, 150, 77, Icons.favorite_border_rounded, const Color(0xffc56e79));
+            c, 150, 77, Icons.call_outlined, const Color(0xff5b8fb8));
       case 'wash':
+        // The machine in the foreground is the background machine the walker
+        // reaches: its drum turns, then stops once the cycle is over.
+        final stopped = t > .34;
         box(c, 204, 87, 66, 58, 4, const Color(0xff81999a));
         box(c, 209, 92, 56, 48, 3, const Color(0xffdcebe4));
         oval(c, 238, 117, 38, 37, blue);
         oval(c, 238, 117, 29, 28, const Color(0xffd5eee6));
+        c.save();
+        c.translate(238, 117);
+        c.rotate(stopped ? 1.2 : t * 11);
+        oval(c, 0, 5, 18, 7, const Color(0xffeef7ea));
+        oval(c, 0, -3, 9, 4, const Color(0xffcfe6da));
+        c.restore();
+        if (stopped) dot(c, 238, 117, 3, const Color(0xffeef7ea));
         line(c, 223, 94, 253, 94, _ink, 1.3);
         line(c, 244, 104, 229, 119, orange, 3);
         line(c, 229, 119, 244, 128, orange, 3);
+        // The door stays shut while the drum turns, then swings aside.
+        final open = Curves.easeInOut.transform(((t - .46) / .22).clamp(0.0, 1.0));
+        if (open > .02) {
+          final door = Path()
+            ..moveTo(238, 99)
+            ..lineTo(238 + 9 * open, 99 + 18 * open)
+            ..lineTo(238 + 9 * open, 135 - 18 * open)
+            ..lineTo(238, 135)
+            ..close();
+          fill(c, door, const Color(0xffc9dcd6));
+          outline(c, door, _ink, 1.2);
+        }
+        // Once it is open, the owner lifts the clothes out of the drum.
+        if (open > .55) {
+          final take = Curves.easeOut.transform(((t - .62) / .30).clamp(0.0, 1.0));
+          final bundleX = 228 - 22 * take, bundleY = 122 - 8 * take;
+          box(c, bundleX, bundleY, 16, 9, 3, const Color(0xffd9e6dd));
+          box(c, bundleX + 2, bundleY + 1, 12, 3, 1, const Color(0xffb9d2c6));
+          box(c, bundleX + 1, bundleY + 9, 14, 6, 3, green);
+        }
         box(c, x + 10, 104, 23, 18, 3, const Color(0xff83a99a));
       case 'dry':
         box(c, 211, 92, 64, 52, 4, const Color(0xff81999a));
@@ -114,6 +155,7 @@ extension _DailyActions on _EventPainter {
         glyph(c, Icons.check_circle_rounded, x + 19, 119, 8, orange);
       case 'water':
         // A single planter beside the path. Feet remain on either side.
+        oval(c, 160, 139, 32, 4, const Color(0x33776248));
         box(c, 145, 129, 30, 10, 2, const Color(0xff987351));
         oval(c, 160, 129, 30, 5, const Color(0xff715b44));
         for (final px in [150.0, 158.0, 168.0]) {
@@ -121,9 +163,12 @@ extension _DailyActions on _EventPainter {
           oval(c, px, 120, 8, 4, green);
           dot(c, px + 2, 117, 2.5, const Color(0xffd58a95));
         }
+        // Watering can held at the actor's side: body, lid, handle and spout.
         box(c, x + 8, 108, 19, 15, 5, blue);
+        oval(c, x + 17, 107, 10, 3, blue);
         outline(c, Path()..addOval(Rect.fromLTWH(x + 3, 111, 12, 9)), blue, 2);
         line(c, x + 26, 111, x + 38, 105, blue, 2);
+        oval(c, x + 39, 104, 4, 3, blue);
         for (var i = 0; i < 5; i++) {
           line(c, x + 36 + i * 3.0, 107 + (i % 2) * 2.0, x + 48 + i * 2.0,
               123 + i * 2.0, const Color(0xff66aeb2), 1.4);

@@ -5,6 +5,7 @@ import '../engine/scheduler.dart';
 import 'campus_appearance.dart';
 import 'course.dart';
 import 'campus_run.dart';
+import 'campus_session.dart';
 
 enum GamePhase { registration, planner, event, summary, track, ending }
 
@@ -353,6 +354,7 @@ class RunState {
 class GameSave {
   String language = 'en';
   CampusAppearance appearance = const CampusAppearance();
+  String _studentName = '';
   String nickname = '';
   int enrollment = DateTime.now().year;
   int memory = 0;
@@ -365,12 +367,22 @@ class GameSave {
   RunState? run;
   CampusRun? campus;
   CampusRun? campusDemo;
+  CampusSession? campusSession;
+
+  String get studentName =>
+      CampusRun.validStudentName(campus?.studentName) ?? _studentName;
+
+  set studentName(String name) {
+    _studentName = name;
+    campus?.studentName = name;
+  }
 
   GameSave();
 
   GameSave.fromJson(Json json)
       : language = json['language'] == 'zh' ? 'zh' : 'en',
         appearance = CampusAppearance.fromJson(json['appearance']),
+        _studentName = CampusRun.validStudentName(json['studentName']) ?? '',
         nickname = json['nickname'] as String? ?? '',
         enrollment = json['enrollment'] as int? ?? DateTime.now().year,
         memory = json['memory'] as int? ?? 0,
@@ -382,11 +394,15 @@ class GameSave {
         endings = Map<String, String>.from(json['endings'] as Map? ?? const {}),
         run = json['run'] == null ? null : RunState.fromJson(json['run'] as Json),
         campus = json['campus'] == null ? null : CampusRun.fromJson(json['campus'] as Json),
-        campusDemo = json['campusDemo'] == null ? null : CampusRun.fromJson(json['campusDemo'] as Json);
+        campusDemo = json['campusDemo'] == null ? null : CampusRun.fromJson(json['campusDemo'] as Json),
+        campusSession = json['campusSession'] == null
+            ? null
+            : CampusSession.fromJson(json['campusSession'] as Json);
 
   Json toJson() => {
         'language': language,
         'appearance': appearance.toJson(),
+        if (_studentName.isNotEmpty) 'studentName': _studentName,
         'nickname': nickname,
         'enrollment': enrollment,
         'memory': memory,
@@ -399,5 +415,6 @@ class GameSave {
         'run': run?.toJson(),
         'campus': campus?.toJson(),
         'campusDemo': campusDemo?.toJson(),
+        if (campusSession != null) 'campusSession': campusSession!.toJson(),
       };
 }

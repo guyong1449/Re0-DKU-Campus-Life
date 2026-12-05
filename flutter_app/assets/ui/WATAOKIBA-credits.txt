@@ -1,0 +1,28 @@
+Character art: わたおび / わたおきば
+https://wataokiba.net/
+https://wataokiba.net/利用規約/
+
+Cropped to head and shoulders for in-game use. Expression art and hair-color variants are from the artist.
+Assets live in assets/ui/wataokiba/. f/m + source number identifies the artist's character.
+Black/White identifies the two original yukata hair colors. a-h identifies the original expression.
+Source pages by character:
+
+f03 https://wataokiba.net/2018/02/11/7026278/
+f04 https://wataokiba.net/2018/02/15/7093679/
+f20 https://wataokiba.net/2023/05/01/josei20/
+m03 https://wataokiba.net/2018/02/13/7062203/
+m09 https://wataokiba.net/2018/12/09/dansei09/
+m14 https://wataokiba.net/2020/02/17/dansei14/
+m16 https://wataokiba.net/2023/05/03/dansei16/
+f01 https://wataokiba.net/2018/02/06/7000244/
+f06 https://wataokiba.net/2018/03/10/7729482/
+f07 https://wataokiba.net/2018/03/24/7831830/
+m01 https://wataokiba.net/2018/02/07/7001884/
+m05 https://wataokiba.net/2018/03/03/7236542/
+m06 https://wataokiba.net/2018/03/17/7815662/
+f11 https://wataokiba.net/2019/03/07/josei11/
+m15 https://wataokiba.net/2020/12/07/dansei15/
+f05 https://wataokiba.net/2018/02/24/7207999/
+m04 https://wataokiba.net/2018/02/17/7148522/
+m07 https://wataokiba.net/2018/06/20/dansei07/
+f09 https://wataokiba.net/2018/06/20/josei09/

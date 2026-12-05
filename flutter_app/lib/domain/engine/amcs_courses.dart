@@ -367,6 +367,18 @@ const amcsCourses = <String, AmcsCourse>{
   ),
 };
 
+// Typical marks for routine coursework in Campus Life.
+int campusBaselineMark(String id) => switch (id) {
+      'CCORE101' || 'CS203' || 'CS308' => 85,
+      'PHYS121' || 'CCORE201' || 'CS201' || 'CS309' || 'CS310' || 'CS311' => 89,
+      'CS205' || 'CS306' => 95,
+      'MATH101' => 99,
+      'MATH105' => 92,
+      _ when id.startsWith('MATH') ||
+          (id.startsWith('CS') && (int.tryParse(id.substring(2)) ?? 0) >= 320) => 89,
+      _ => 92,
+    };
+
 // Game workload ratings, independent of official course credit.
 int campusWorkload(String id) {
   if (const {

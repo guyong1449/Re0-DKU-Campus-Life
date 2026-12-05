@@ -5,12 +5,40 @@ part of 'campus_event_scene.dart';
 /// The six appearance choices are packed into [code] in the documented radix
 /// order. Keeping the code stable makes an NPC look the same across scenes.
 class CampusNpcStyle {
-  const CampusNpcStyle(this.code, this.faculty);
+  const CampusNpcStyle(this.code, this.faculty, {this.namedPortrait});
 
   final int code;
   final bool faculty;
+  final CampusPortraitLook? namedPortrait;
 
   bool get isWoman => code.isOdd;
+
+  CampusPortraitLook get portrait {
+    if (namedPortrait case final look?) return look;
+    final pool = switch ((faculty, isWoman)) {
+      (true, true) => const [CampusPortraitLook.f04, CampusPortraitLook.f03],
+      (true, false) => const [
+          CampusPortraitLook.m15,
+          CampusPortraitLook.m14,
+          CampusPortraitLook.m16
+        ],
+      (false, true) => const [
+          CampusPortraitLook.f03,
+          CampusPortraitLook.f04,
+          CampusPortraitLook.f06,
+          CampusPortraitLook.f07,
+          CampusPortraitLook.f20
+        ],
+      (false, false) => const [
+          CampusPortraitLook.m01,
+          CampusPortraitLook.m03,
+          CampusPortraitLook.m05,
+          CampusPortraitLook.m06,
+          CampusPortraitLook.m09
+        ],
+    };
+    return pool[_look % pool.length];
+  }
 
   int get _look => code ~/ 2;
   int get hairShape => _look % 8;
@@ -86,10 +114,13 @@ class CampusNpcStyle {
       ][(_wardrobe ~/ 864) % 4]);
   @override
   bool operator ==(Object other) =>
-      other is CampusNpcStyle && other.code == code && other.faculty == faculty;
+      other is CampusNpcStyle &&
+      other.code == code &&
+      other.faculty == faculty &&
+      other.namedPortrait == namedPortrait;
 
   @override
-  int get hashCode => Object.hash(code, faculty);
+  int get hashCode => Object.hash(code, faculty, namedPortrait);
 }
 
 int _castHash(String text) {
@@ -116,7 +147,15 @@ CampusNpcStyle campusPersonStyle(CampusRun? run, String key) {
   final seed = run?.seed ?? 306;
   return CampusNpcStyle(
       ((seed % 184320) * 8191 + (slot + (faculty ? 271 : 0)) * 19741) % 184320,
-      faculty);
+      faculty,
+      namedPortrait: switch (key) {
+        'peer:maya' => CampusPortraitLook.f20,
+        'peer:he' => CampusPortraitLook.m03,
+        'peer:zhou' => CampusPortraitLook.m01,
+        'peer:yan' => CampusPortraitLook.f01,
+        'peer:che' => CampusPortraitLook.m09,
+        _ => null,
+      });
 }
 
 CampusNpcStyle campusSceneNpc(CampusRun? run, CampusTask task,
@@ -136,7 +175,8 @@ CampusNpcStyle campusSceneNpc(CampusRun? run, CampusTask task,
     if (peer != null) return campusPersonStyle(run, 'peer:$peer');
   }
   final bond = task.contactBond;
-  final visitor = task.id == 'officeMap' || task.id == 'profLunch' ||
+  final visitor = task.id == 'officeMap' ||
+      task.id == 'profLunch' ||
       task.id == 'profCoffee' ||
       task.id.startsWith('facultyCustom:');
   final professor = visitor ||

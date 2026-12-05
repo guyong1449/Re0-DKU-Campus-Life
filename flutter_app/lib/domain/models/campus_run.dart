@@ -286,30 +286,39 @@ class CampusRun {
           ? value as String
           : 'unspecified';
 
-  static String validPronouns(Object? value) =>
-      const {'she', 'he', 'they', 'name'}.contains(value)
-          ? value as String
-          : 'name';
+  static const _fixedPronouns = {'she', 'he', 'they', 'name'};
+
+  static String validPronouns(Object? value) {
+    if (value is String) {
+      if (_fixedPronouns.contains(value)) return value;
+      final custom = relationshipText(value, 20);
+      if (custom != null) return custom;
+    }
+    return 'name';
+  }
+
+  bool get _isCustomPronoun =>
+      !const {'she', 'he', 'they', 'name'}.contains(pronouns);
 
   String get displayedPronouns => switch (pronouns) {
         'she' => 'she/her',
         'he' => 'he/him',
         'they' => 'they/them',
-        _ => studentName,
+        _ => _isCustomPronoun ? pronouns : studentName,
       };
 
   String get englishSubjectPronoun => switch (pronouns) {
         'she' => 'she',
         'he' => 'he',
         'they' => 'they',
-        _ => studentName,
+        _ => _isCustomPronoun ? pronouns : studentName,
       };
 
   String get englishObjectPronoun => switch (pronouns) {
         'she' => 'her',
         'he' => 'him',
         'they' => 'them',
-        _ => studentName,
+        _ => _isCustomPronoun ? pronouns : studentName,
       };
 
   factory CampusRun.fromJson(Map<String, dynamic> json) =>

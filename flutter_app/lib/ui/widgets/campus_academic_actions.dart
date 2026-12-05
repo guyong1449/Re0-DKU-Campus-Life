@@ -1,8 +1,13 @@
 part of 'campus_event_scene.dart';
 
+// ── 动作层 · 学术类动作 ──
+// 英文：Academic actions.
+// 绘制人物：写稿解题、互评批注、跑实验、并排核对结果、调试报错、上台讲解、听讲提问、海报看图等学术动作。
+// 动作枚举入口：campus_choreography.dart 的 _Activity 映射；本文件负责对应分支的人物姿势与手部道具。
+// QA 重点：手不过长、笔/书/电脑贴桌面、人物不与背景展板融为一体（见方案第 5 节 A1–A7）。
+
 extension _AcademicActions on _EventPainter {
-  void _drawAcademicAction(
-      Canvas c, String action, double t, double x, double fx) {
+  void _drawAcademicAction(Canvas c, String action, double t) {
     const paper = Color(0xfffff5d8);
     const ink = Color(0xff354840);
     const teal = Color(0xff4b8d7d);
@@ -26,8 +31,8 @@ extension _AcademicActions on _EventPainter {
           line(c, 132, 121 + i * 2.0, 158 - (i % 2) * 4, 121 + i * 2.0, teal,
               .7);
         }
-        line(c, x + 7, 122 + pulse * .3, 141 + (step % 3) * 2.0, 120,
-            const Color(0xffb4774e), 1.3);
+        final pen = 141 + (step % 3) * 2.0;
+        line(c, pen - 5, 117 + pulse * .3, pen, 120, ink, 1.3);
       case 'peerReview':
         sheet(132, 118, 32, 9);
         final shift = math.sin(t * math.pi * 2) * 12;
@@ -68,15 +73,18 @@ extension _AcademicActions on _EventPainter {
         if (!bad) glyph(c, Icons.check_rounded, 163, 116, 10, teal);
       case 'present':
         box(c, 121, 91, 58, 34, 2, ink);
-        box(c, 124, 94, 52, 28, 1, const Color(0xfff7f0d9));
+        box(c, 124, 94, 52, 28, 1, const Color(0xfff7f8f4));
+        box(c, 124, 94, 52, 5, 0, _campusBlue);
         final reveal = (t * 5).floor().clamp(0, 4);
         for (var i = 0; i < reveal; i++) {
-          box(c, 130, 99 + i * 4.0, 14 + i * 5.0, 1.5, .5, teal);
+          box(c, 130, 102 + i * 3.6, 14 + i * 5.0, 1.5, .5, teal);
         }
+        box(c, 156, 102, 13, 9, 1, const Color(0xffdce9db));
+        line(c, 150, 106.5, 156, 106.5, const Color(0xff8a9785), 1);
       case 'listen':
-        sheet(130, 119, 32, 8);
+        sheet(122, 117, 30, 10);
         for (var i = 0; i < 3; i++) {
-          line(c, 133, 121 + i * 2.0, 153, 121 + i * 2.0, teal, .7);
+          line(c, 126, 119.5 + i * 2.1, 146, 119.5 + i * 2.1, teal, .7);
         }
         glyph(c, Icons.volume_up_rounded, 191, 92, 12, const Color(0xff748c7c));
       case 'ask':
@@ -157,8 +165,6 @@ extension _AcademicActions on _EventPainter {
         for (var i = 0; i < 3; i++) {
           line(c, 137, 118 + i * 2.0, 145, 118 + i * 2.0, teal, .6);
         }
-        line(c, x + 7, 122, 141 + step % 2 * 2.0, 119, const Color(0xffad7651),
-            1.2);
         glyph(c, Icons.mic_rounded, 177, 115, 11, const Color(0xff77928a));
       case 'meet':
         sheet(137, 118, 27, 8);

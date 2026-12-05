@@ -1,5 +1,11 @@
 part of 'campus_event_scene.dart';
 
+// ── 动作层 · 社交类动作 ──
+// 英文：Social actions.
+// 绘制人物：围桌发牌掷骰、展台递资料/简历、聊天交换联系方式、两人靠近、分享食物饮品、递物合影等社交动作。
+// 动作枚举入口：campus_choreography.dart 的 _Activity 映射；本文件负责对应分支的人物姿势与手部道具。
+// QA 重点：多人间距不压团、递物前后手物闭合、人物与背景层级正确（见方案第 5 节 A1–A7）。
+
 extension _SocialActions on _EventPainter {
   void _drawSocialAction(
       Canvas c, String action, double t, double x, double fx) {
@@ -17,12 +23,11 @@ extension _SocialActions on _EventPainter {
         }
         // Small stage and a compact audience row leave the scene open.
         box(c, 130, 102, 40, 12, 2, const Color(0xff825c70));
-        dot(c, 150, 94, 4, const Color(0xffffd6ad));
-        line(c, 150, 99, 150, 106, const Color(0xff61516b), 3);
+        runner(c, const Offset(150, 105), true, true, 0, true, character,
+            scale: .26);
         for (final xx in [78.0, 92.0, 106.0, 194.0, 208.0, 222.0]) {
-          dot(c, xx, 121, 4, const Color(0xffdca27d));
-          line(c, xx - 2, 116, xx - 4, 110 - pulse.abs(), _ink, 1.5);
-          line(c, xx + 2, 116, xx + 4, 110 - pulse.abs(), _ink, 1.5);
+          runner(c, Offset(xx, 132), true, xx < mid, 0, false, character,
+              scale: .25, seated: true, gesture: pulse.abs() * 4);
         }
       case 'backstage':
         line(c, 122, 77, 122, 115, wood, 3);
@@ -128,30 +133,10 @@ extension _SocialActions on _EventPainter {
         line(c, mid - 13, 99, mid - 6, 91, const Color(0xff6976a0), 2);
         line(c, mid - 6, 91, mid + 2, 98, accent, 2);
         dot(c, mid + 10, 88 + pulse, 2, const Color(0xffd66c5f));
-        dot(c, left + 11, 119, 4, const Color(0xffbf7653));
+        dot(c, left + 11, 119, 2.4, wood);
         line(c, left + 11, 119, left + 11 + pulse, 112, _ink, 2);
-        dot(c, right - 11, 119, 4, const Color(0xffbf7653));
+        dot(c, right - 11, 119, 2.4, wood);
         line(c, right - 11, 119, right - 11 - pulse, 112, _ink, 2);
-      case 'pizza':
-      case 'eat':
-        oval(c, mid, 119, 44, 8, const Color(0xfff2e2c2));
-        if (action == 'pizza') {
-          fill(
-              c,
-              Path()
-                ..moveTo(mid - 15, 117)
-                ..lineTo(mid + 13, 114)
-                ..lineTo(mid + 4, 123)
-                ..close(),
-              const Color(0xffe6b96e));
-          for (var i = 0; i < 4; i++) {
-            dot(c, mid - 7 + i * 6.0, 117, 1.4, accent);
-          }
-        } else {
-          oval(c, mid, 117, 23, 5, const Color(0xffcf9660));
-          line(c, left + 8, 124, mid - 3, 117, const Color(0xfff4e8cf), 1.5);
-          line(c, right - 8, 124, mid + 5, 117, const Color(0xfff4e8cf), 1.5);
-        }
       case 'drink':
         box(c, mid - 5, 107, 11, 16, 2, const Color(0xff8dc1ae));
         line(c, mid + 1, 107, mid + 4, 100, paper, 1.4);
@@ -160,8 +145,6 @@ extension _SocialActions on _EventPainter {
             Curves.easeInOut.transform(((t - .35) / .45).clamp(0.0, 1.0));
         final bagX = right - 8 + (left + 8 - (right - 8)) * pass;
         final bagY = 122 - 3 * math.sin(pass * math.pi);
-        line(c, pass < .5 ? right - 8 : left + 8, 127, bagX, bagY,
-            const Color(0xffdbab85), 2.5);
         box(c, bagX - 4, bagY, 9, 9, 1, const Color(0xffc49861));
         outline(
             c,
@@ -173,7 +156,6 @@ extension _SocialActions on _EventPainter {
       case 'prep':
       case 'dumpling':
       case 'zongzi':
-      case 'mooncake':
         c.save();
         c.translate(0, 6);
         box(c, mid - 23, 114, 46, 5, 2, const Color(0xffd5b783));
@@ -194,7 +176,7 @@ extension _SocialActions on _EventPainter {
             line(c, mid - 13 + i * 12.0, 114, mid - 3 + i * 12.0, 114, accent,
                 1);
           }
-        } else if (action == 'zongzi') {
+        } else {
           fill(
               c,
               Path()
@@ -204,19 +186,6 @@ extension _SocialActions on _EventPainter {
                 ..close(),
               const Color(0xff7d9b59));
           line(c, mid, 102, mid, 114, const Color(0xffe2d69a), 1.2);
-        } else {
-          for (var i = 0; i < 3; i++) {
-            oval(c, mid - 13 + i * 13.0, 111, 10, 7, const Color(0xffd49b59));
-            line(c, mid - 17 + i * 13.0, 111, mid - 9 + i * 13.0, 111,
-                const Color(0xfff1d6a4), 1);
-          }
-        }
-        final reach = (1 - math.cos(t * math.pi * 4)) * .5;
-        for (final side in [-1.0, 1.0]) {
-          final handX = mid + side * (16 - 5 * reach);
-          line(c, mid + side * 24, 119, handX, 112 + reach,
-              const Color(0xffba896b), 2.5);
-          oval(c, handX, 112 + reach, 4, 3, const Color(0xffe4b08e));
         }
         c.restore();
       case 'pumpkin':

@@ -24,6 +24,101 @@ void main() {
   GameSave replay(GameSave state) =>
       GameSave.fromJson(jsonDecode(jsonEncode(state.toJson())) as Json);
 
+  test('session grading caps shortfall deductions at two points', () {
+    final run = CampusRun(5)
+      ..courses = ['CS306', 'CS101']
+      ..progress = {'CS306': 74, 'CS101': 84}
+      ..grading = 'projects';
+
+    expect(CampusEngine.sessionGrades(run), {'CS306': 96, 'CS101': 92});
+    run.progress['CS306'] = 75;
+    expect(CampusEngine.sessionGrades(run)['CS306'], 100);
+
+    run
+      ..grading = 'exam'
+      ..energy = 4;
+    expect(CampusEngine.sessionGrades(run)['CS306'], 96);
+    run.energy = 5;
+    expect(CampusEngine.sessionGrades(run)['CS306'], 100);
+    run.progress['CS306'] = 69;
+    expect(CampusEngine.sessionGrades(run)['CS306'], 95);
+  });
+
+  test('typical marks follow course tiers and use the transcript grade scale', () {
+    const tiers = {
+      'B': ['CCORE101', 'CS203', 'CS308'],
+      'B+': [
+        'PHYS121', 'CCORE201', 'CS201', 'CS309', 'CS310', 'CS311', 'CS320',
+        'CS401', 'CS403', 'CS404', 'CS405', 'CS406', 'MATH202', 'MATH413',
+      ],
+      'A−': [
+        'CS101', 'CS204', 'MATH105', 'IS205', 'EAP101A', 'EAP101B', 'EAP102A',
+        'EAP102B', 'CCORE202', 'WOC', 'WOC211', 'WOC201', 'WOC202', 'STAT301',
+        'ECON101',
+      ],
+      'A': ['CS205', 'CS306'],
+      'A+': ['MATH101'],
+    };
+    for (final tier in tiers.entries) {
+      for (final id in tier.value) {
+        expect(campusGrade(campusBaselineMark(id)).letter, tier.key, reason: id);
+      }
+    }
+    final run = CampusRun(5)
+      ..transcript = {'MATH202': 89, 'CS101': 90, 'CS306': 93};
+    expect(campusGpa(catalog, run), closeTo((3.3 + 3.7 + 4.0) / 3, 0.0001));
+  });
+
+  test('extra practice raises a B+ course through A− and A after reload', () {
+    String playSession(int practiceSlots) {
+      var save = send(GameSave(), 'start', {'seed': 43});
+      save.campus!
+        ..session = 1
+        ..transcript = {'MATH105': 92};
+      send(save, 'enroll', {'main': 'PHYS121', 'backup': 'CS101'});
+      expect(save.campus!.courses.first, 'PHYS121');
+
+      for (var week = 0; week < 2; week++) {
+        final run = save.campus!;
+        send(save, 'run', {
+          'strategy': 'fcfs',
+          'draft': List.filled(week == 1 ? practiceSlots : 0, 'course:PHYS121'),
+        });
+        if (run.phase == CampusPhase.message) {
+          send(save, 'reply', {
+            'reply': 'skip',
+            'draft': CampusEngine.suggested(run, 'skip'),
+          });
+        }
+        save = replay(save);
+        send(save, 'next');
+      }
+      final run = save.campus!;
+      final score = run.transcript['PHYS121']!;
+      expect(run.transcript['MATH105'], 92);
+      expect(run.careerWeeks[run.round]!.grades['PHYS121'], score);
+      return campusGrade(score).letter;
+    }
+
+    expect(playSession(0), 'B+');
+    expect(playSession(1), 'A−');
+    expect(playSession(2), 'A');
+  });
+
+  test('all enrolled courses can be practiced without spreading overdue penalties', () {
+    final run = CampusRun.fresh(5)
+      ..session = 1
+      ..week = 1
+      ..courses = ['CS306', 'PHYS121', 'MATH202', 'EAP101A']
+      ..memories.add('lab:joined');
+    final tasks = CampusEngine.tasks(run);
+    expect(tasks.where((task) => task.course != null).map((task) => task.course),
+        unorderedEquals(run.courses));
+    final outcome = CampusEngine.outcome(run, tasks, const ['rest']);
+    expect(outcome, contains(('late:course:MATH202', 'academic', -2)));
+    expect(outcome, isNot(contains(('late:course:PHYS121', 'academic', -2))));
+  });
+
   test(
       'an open start has no route milestones and seeded ordinary invitations',
       () {
@@ -772,7 +867,6 @@ void main() {
   test('campus visits recur in season and can lead to a real introduction', () {
     final run = CampusRun.fresh(4)..courses = ['CS101'];
     final seen = <String>{};
-    final winterExchangeYears = <int>[];
     for (var turn = 0; turn < 20; turn++) {
       run
         ..session = turn ~/ 2
@@ -781,8 +875,6 @@ void main() {
       final visits = campusVisitPlans(run).toList();
       seen.addAll(visits.map((task) => task.id));
       final ids = visits.map((task) => task.id).toSet();
-      expect(ids.contains('wuhanExchange'), campusCalendarMonth(run) == 12);
-      if (ids.contains('wuhanExchange')) winterExchangeYears.add(run.year);
       expect(ids.contains('gradPhoto'), campusCalendarMonth(run) == 5);
       expect(ids.contains('courseShowcase'), run.week == 1);
       for (final task in visits) {
@@ -793,7 +885,6 @@ void main() {
         expect(run.studentHistory, isEmpty);
       }
     }
-    expect(winterExchangeYears, [1, 2, 3]);
     expect(seen, campusVisits.keys.toSet());
     run
       ..phase = CampusPhase.message

@@ -22,6 +22,9 @@ class CampusEngine {
   static const requiredSlots = 3;
   static const switchPrefix = 'switch:';
   static const makeupPrefix = 'makeup:';
+  static const _mainStartingProgress = 65;
+  static const _otherStartingProgress = 80;
+  static const _weeklyRoutinePoints = 2;
 
   static bool hasInterruption(CampusRun run) {
     if (run.demo || run.facultyRequest != null) return true;
@@ -40,12 +43,19 @@ class CampusEngine {
     return min(1 + (run.seed + run.round) % 3, run.energy - 3);
   }
 
+  static String? _weeklyCompanion(CampusRun run) => run.courses.length > 1
+      ? run.courses[1 + run.week % (run.courses.length - 1)]
+      : null;
+
   static List<CampusTask> tasks(CampusRun run, {bool includeMessage = false}) {
-    final selected = [
+    final companion = _weeklyCompanion(run);
+    final selected = <String>{
       run.courses.first,
-      if (!run.demo && run.courses.length > 1)
-        run.courses[1 + run.week % (run.courses.length - 1)],
-    ];
+      if (!run.demo) ...[
+        if (companion != null && companion != 'PE') companion,
+        ...run.courses.skip(1).where((id) => id != 'PE'),
+      ],
+    };
     final activity = campusWeeklyActivity(run);
     final legacyMakeup = run.messageId == 'makeupReview'
         ? run.pendingDeadlines.firstOrNull
@@ -276,6 +286,7 @@ class CampusEngine {
   static List<(String, String, int)> outcome(
       CampusRun run, List<CampusTask> tasks, List<String> schedule) {
     final rows = <(String, String, int)>[];
+    final companion = _weeklyCompanion(run);
     var romance = run.romanceScore;
     void addRomance(String id, int amount) {
       final updated = (romance + amount).clamp(0, 99);
@@ -285,7 +296,7 @@ class CampusEngine {
 
     if (!run.demo) {
       for (final course in homeworkCourses(run)) {
-        rows.add(('routine:course:$course', 'academic', 2));
+        rows.add(('routine:course:$course', 'academic', _weeklyRoutinePoints));
         final cost = homeworkCost(run, course);
         if (cost > 0) rows.add(('homework:$course', 'sanity', -cost));
       }
@@ -318,6 +329,7 @@ class CampusEngine {
         if (run.demo ||
             (campusHasMidterm(task.course!) &&
                 campusPeak(run) &&
+                (task.course == run.courses.first || task.course == companion) &&
                 campusWorkload(task.course!) >= 2 &&
                 count == 0)) {
           rows.add(('late:${task.id}', task.metric, run.demo ? -6 : -2));
@@ -674,7 +686,7 @@ class CampusEngine {
             : 'balanced';
         run.progress = {
           for (final (index, id) in run.courses.indexed)
-            id: index == 0 ? 65 : 80,
+            id: index == 0 ? _mainStartingProgress : _otherStartingProgress,
         };
         run.doingPe = run.pe < 8 && args['pe'] != false;
         run.requiredProgress =
@@ -704,7 +716,8 @@ class CampusEngine {
             run.instructor(course);
           }
           run.progress = {
-            for (final (i, id) in run.courses.indexed) id: i == 0 ? 65 : 80
+            for (final (i, id) in run.courses.indexed)
+              id: i == 0 ? _mainStartingProgress : _otherStartingProgress,
           };
         }
         run.rushWaitlist = false;
@@ -934,15 +947,22 @@ class CampusEngine {
 
   static Map<String, int> sessionGrades(CampusRun run) {
     final major = run.courses.first;
-    final score = run.progress[major]!;
-    return {
-      ...run.progress,
-      major: switch (run.grading) {
-        'projects' => (score + (score >= 75 ? 4 : -4)).clamp(0, 100),
-        'exam' => (score + (run.energy >= 5 ? 5 : -5)).clamp(0, 100),
-        _ => score,
-      }
-    };
+    return run.progress.map((course, progress) {
+      final isMain = course == major;
+      final start = isMain ? _mainStartingProgress : _otherStartingProgress;
+      // Each session includes two weeks of routine work. Only progress above
+      // that amount counts as extra practice towards the final mark.
+      final practice = progress - start - 2 * _weeklyRoutinePoints;
+      final coursework = practice > 0 ? (practice + 1) ~/ 2 : practice;
+      final adjustment = switch (isMain ? run.grading : 'balanced') {
+        'projects' => practice >= 6 ? 4 : -2,
+        'exam' when run.energy < 5 => -2,
+        'exam' when practice > 0 => 5,
+        _ => 0,
+      };
+      final mark = campusBaselineMark(course) + coursework + adjustment;
+      return MapEntry(course, mark.clamp(0, 100));
+    });
   }
 
   static void _afterSession(CampusRun run) {

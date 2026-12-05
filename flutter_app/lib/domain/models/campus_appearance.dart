@@ -1,3 +1,5 @@
+part 'campus_portrait_look.dart';
+
 enum CampusSkinTone {
   light('Light skin', '浅肤色'),
   tan('Tan skin', '小麦肤色'),
@@ -75,16 +77,155 @@ enum CampusScarf {
   String get layer => 'scarf_${name.toLowerCase()}';
 }
 
+enum CampusHair {
+  original('Original', '原版'),
+  sidePart('Side part · Men', '侧分短发 · 男款'),
+  cropped('Textured crop · Men', '短碎发 · 男款'),
+  curls('Soft curls · Men', '蓬松卷发 · 男款'),
+  sweptBack('Brushed back · Men', '后梳短发 · 男款'),
+  bob('Chin-length bob · Women', '齐下巴波波头 · 女款'),
+  waves('Loose waves · Women', '披肩波浪 · 女款'),
+  lowPony('Low ponytail · Women', '侧低马尾 · 女款'),
+  twinBuns('Twin buns · Women', '双丸子头 · 女款');
+
+  const CampusHair(this.english, this.chinese);
+  final String english;
+  final String chinese;
+  bool get hasBack => this == waves || this == lowPony || this == bob;
+}
+
+enum CampusOuterwear {
+  none('None', '不加外衣'),
+  varsity('Varsity jacket', '棒球夹克'),
+  denim('Denim jacket', '牛仔外套'),
+  cardigan('Knit cardigan', '针织开衫'),
+  labCoat('Lab coat', '实验白外套'),
+  windbreaker('Windbreaker', '拼色防风衣');
+
+  const CampusOuterwear(this.english, this.chinese);
+  final String english;
+  final String chinese;
+}
+
+enum CampusExpression {
+  neutral('neutral', ('Calm', '平静睁眼')),
+  talk('talk', ('Speaking', '睁眼说话')),
+  smile('smile', ('Gentle smile', '睁眼轻笑')),
+  laugh('laugh', ('Laughing', '爽朗地笑')),
+  happySmile('happy', ('Happy smile', '开心闭眼笑')),
+  happyLaugh('happylaugh', ('Happy laugh', '开心大笑')),
+  resignedSmile('relieved', ('Wry smile', '释然地笑')),
+  resignedLaugh('resignedlaugh', ('Wry laugh', '无奈地笑出声')),
+  angry('angry', ('Annoyed', '生气皱眉')),
+  angryTalk('angrytalk', ('Protesting', '生气地说话')),
+  blush('blush', ('Blushing', '害羞脸红')),
+  blushHappyLaugh('blushhappylaugh', ('Blushing with joy', '脸红开心大笑')),
+  blushHappySmile('blushhappysmile', ('Beaming bashfully', '脸红开心微笑')),
+  blushLaugh('blushlaugh', ('Bashful laugh', '害羞地笑出声')),
+  blushSmile('blushsmile', ('Bashful smile', '脸红轻笑')),
+  blushTalk('blushtalk', ('Speaking bashfully', '脸红地说话')),
+  challengingLaugh('challenginglaugh', ('Playful victory laugh', '得意地笑出声')),
+  challengingSmile('challengingsmile', ('Competitive grin', '跃跃欲试的笑')),
+  flustered('flustered', ('Flustered', '手足无措')),
+  flusteredLaugh('flusteredlaugh', ('Awkward laugh', '尴尬地笑出声')),
+  flusteredSmile('flusteredsmile', ('Awkward smile', '尴尬微笑')),
+  flusteredTalk('flusteredtalk', ('Stumbling for words', '慌张地接话')),
+  sad('sad', ('Disappointed', '失落')),
+  sadTalk('sadtalk', ('Speaking sadly', '失落地说话')),
+  scared('scared', ('Alarmed', '被吓到')),
+  scaredLaugh('scaredlaugh', ('Laughing after a scare', '惊魂未定地笑出声')),
+  scaredSmile('scaredsmile', ('Shaken smile', '受惊后勉强微笑')),
+  scaredTalk('scaredtalk', ('Speaking in alarm', '惊慌地说话')),
+  surprised('surprised', ('Surprised', '意外睁大眼')),
+  surprisedSmile('surprisedsmile', ('Pleasantly surprised', '惊喜微笑')),
+  surprisedTalk('surprisedtalk', ('Exclaiming in surprise', '惊讶地开口')),
+  surprisedLaugh('surrpisedlaugh', ('Startled into laughing', '又惊又笑')),
+  sweat('sweat', ('Under pressure', '紧张冒汗')),
+  sweatLaugh('sweatlaugh', ('Nervous laugh', '冒汗地笑出声')),
+  sweatSmile('sweatsmile', ('Relieved under pressure', '冒汗后松口气')),
+  sweatTalk('sweattalk', ('Speaking under pressure', '边冒汗边说话')),
+  embarrassedLaughClosed(
+      'embarrassedlaughclosed', ('Eyes-closed awkward laugh', '尴尬得闭眼笑出声')),
+  embarrassedSmileClosed(
+      'embarrassedsmileclosed', ('Eyes-closed awkward smile', '尴尬地闭眼微笑')),
+  furious('vangry', ('Furious', '气得皱眉')),
+  furiousTalk('vangrytalk', ('Angry protest', '强烈地抱怨')),
+  furiousLaugh('vangrylaugh', ('Frustrated laugh', '气得笑出声')),
+  furiousLaughClosed(
+      'vangrylaughclosed', ('Eyes-closed frustrated laugh', '气得闭眼笑出声')),
+  furiousSmile('vangrysmile', ('Tense smile', '带着火气的笑')),
+  furiousSmileClosed(
+      'vangrysmileclosed', ('Eyes-closed tense smile', '憋着火闭眼微笑')),
+  furiousPoliteLaugh(
+      'vangrypolitelaugh', ('Polite laugh through frustration', '压着火气客套地笑出声')),
+  furiousPoliteSmile(
+      'vangrypolitesmile', ('Polite smile through frustration', '压着火气客套微笑')),
+  worriedSweat('worriedsweat', ('Worried and sweating', '担心得冒汗')),
+  worriedSweatTalk('worriedsweattalk', ('Worried speech', '担心得冒汗地说话')),
+  sadLaugh('sadlaugh', ('Laughing off a disappointment', '失落地笑出声')),
+  sadSmile('sadsmile', ('Disappointed smile', '有点失落的微笑')),
+  seriousLaugh('seriouslaugh', ('Getting serious with a laugh', '较真地笑出声')),
+  seriousSmile('serioussmile', ('A determined smile', '认真而坚定的笑')),
+  triumphant('reaction_triumphant', ('Thrilled', '喜出望外')),
+  focused('reaction_focused', ('Focused', '认真投入')),
+  refreshed('reaction_refreshed', ('Refreshed', '缓过来了')),
+  tired('reaction_tired', ('Tired', '疲惫')),
+  dismayed('reaction_dismayed', ('Dismayed', '心里一沉')),
+  moved('reaction_moved', ('Moved to tears', '感动含泪'));
+
+  const CampusExpression(this.asset, this.label);
+  final String asset;
+  final (String, String) label;
+}
+
 class CampusAppearance {
   const CampusAppearance({
     this.character = CampusCharacter.brunet,
     this.hoodie = CampusHoodie.cocoa,
     this.scarf = CampusScarf.none,
+    this.hair = CampusHair.original,
+    this.outerwear = CampusOuterwear.none,
+    this.restingFace = CampusExpression.neutral,
+    this.portraitLook,
+    this.portraitFrame,
   });
 
   final CampusCharacter character;
   final CampusHoodie hoodie;
   final CampusScarf scarf;
+  final CampusHair hair;
+  final CampusOuterwear outerwear;
+  final CampusExpression restingFace;
+  final CampusPortraitLook? portraitLook;
+  final CampusPortraitFrame? portraitFrame;
+
+  CampusPortraitLook get look =>
+      portraitLook ??
+      switch (character) {
+        CampusCharacter.brunet => CampusPortraitLook.m16,
+        CampusCharacter.blond => CampusPortraitLook.m01,
+        CampusCharacter.tan => CampusPortraitLook.m03,
+        CampusCharacter.bubblegum => CampusPortraitLook.f20,
+        CampusCharacter.black => CampusPortraitLook.f01,
+      };
+
+  CampusPortraitFrame frameFor([CampusExpression? expression]) =>
+      expression == null
+          ? portraitFrame ?? look.frameFor(restingFace)
+          : look.frameFor(expression);
+
+  CampusAppearance withPortrait(CampusPortraitLook look,
+          [CampusPortraitFrame? frame]) =>
+      CampusAppearance(
+        character: character,
+        hoodie: hoodie,
+        scarf: scarf,
+        hair: hair,
+        outerwear: outerwear,
+        restingFace: restingFace,
+        portraitLook: look,
+        portraitFrame: frame ?? look.frameFor(CampusExpression.neutral),
+      );
 
   factory CampusAppearance.fromJson(Object? value) {
     if (value is! Map) return const CampusAppearance();
@@ -94,6 +235,18 @@ class CampusAppearance {
       hoodie: CampusHoodie.values.asNameMap()[value['hoodie']] ??
           CampusHoodie.cocoa,
       scarf: CampusScarf.values.asNameMap()[value['scarf']] ?? CampusScarf.none,
+      hair: CampusHair.values.asNameMap()[value['hair']] ?? CampusHair.original,
+      outerwear: CampusOuterwear.values.asNameMap()[value['outerwear']] ??
+          CampusOuterwear.none,
+      restingFace: CampusExpression.values.asNameMap()[value['restingFace']] ??
+          CampusExpression.neutral,
+      portraitLook:
+          CampusPortraitLook.values.asNameMap()[value['portraitLook']],
+      portraitFrame: CampusPortraitLook.values
+              .asNameMap()
+              .containsKey(value['portraitLook'])
+          ? CampusPortraitFrame.values.asNameMap()[value['portraitFrame']]
+          : null,
     );
   }
 
@@ -101,5 +254,11 @@ class CampusAppearance {
         'character': character.name,
         'hoodie': hoodie.name,
         'scarf': scarf.name,
+        if (hair != CampusHair.original) 'hair': hair.name,
+        if (outerwear != CampusOuterwear.none) 'outerwear': outerwear.name,
+        if (restingFace != CampusExpression.neutral)
+          'restingFace': restingFace.name,
+        if (portraitLook != null) 'portraitLook': portraitLook!.name,
+        if (portraitFrame != null) 'portraitFrame': portraitFrame!.name,
       };
 }

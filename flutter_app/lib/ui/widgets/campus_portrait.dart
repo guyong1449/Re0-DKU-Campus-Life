@@ -9,43 +9,29 @@ class CampusPortrait extends StatelessWidget {
   const CampusPortrait({
     super.key,
     required this.size,
-    this.appearance = const CampusAppearance(),
-    this.expression = CampusExpression.neutral,
+    required this.appearance,
+    this.expression,
   });
 
   final double size;
   final CampusAppearance appearance;
-  final CampusExpression expression;
+  final CampusExpression? expression;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-        dimension: size,
-        child: FittedBox(
-          alignment: Alignment.bottomCenter,
-          child: SizedBox(
-            width: 334,
-            height: 354,
-            child: Stack(children: [
-              _layer('${appearance.character.assetPrefix}${expression.asset}',
-                  key: ValueKey('avd-face:${expression.name}')),
-              if (appearance.hoodie != CampusHoodie.cocoa)
-                _layer(appearance.hoodie.layer),
-              if (appearance.scarf != CampusScarf.none)
-                _layer(appearance.scarf.layer),
-            ]),
-          ),
-        ),
-      );
-
-  // The original face, hoodie, and scarf layers share a 420 × 720 canvas.
-  static Widget _layer(String name, {Key? key}) => Positioned(
-        left: -39,
-        top: -33,
-        width: 420,
-        height: 720,
-        child: Image.asset('assets/ui/avd/$name.png',
-            key: key, gaplessPlayback: true, excludeFromSemantics: true),
-      );
+  Widget build(BuildContext context) {
+    final look = appearance.look;
+    final frame = appearance.frameFor(expression);
+    return Image.asset(
+      look.asset(frame),
+      key: ValueKey('wata-face:${look.name}:${frame.name}'),
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      alignment: Alignment.bottomCenter,
+      gaplessPlayback: true,
+      excludeFromSemantics: true,
+    );
+  }
 }
 
 Future<CampusAppearance?> chooseCampusAppearance(
@@ -71,191 +57,247 @@ class _CampusWardrobe extends StatefulWidget {
 }
 
 class _CampusWardrobeState extends State<_CampusWardrobe> {
-  late CampusCharacter _character = widget.initial.character;
-  late CampusHoodie _hoodie = widget.initial.hoodie;
-  late CampusScarf _scarf = widget.initial.scarf;
+  late CampusAppearance _appearance = widget.initial;
+  late bool _women = _appearance.look.isWoman;
+  late CampusPortraitTheme _theme = _appearance.look.theme;
+  _WardrobeReaction _sample = _WardrobeReaction.idle;
 
   @override
   Widget build(BuildContext context) {
-    final appearance =
-        CampusAppearance(character: _character, hoodie: _hoodie, scarf: _scarf);
-    final expressionCount = campusExpressionsFor(_character).length;
+    final look = _appearance.look;
+    final face = _sample.face;
+    final frame = _appearance.frameFor(face);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final looks = CampusPortraitLook.values
+        .where((look) => look.isWoman == _women && look.theme == _theme)
+        .toList();
     return Scaffold(
       key: const ValueKey('wardrobe-page'),
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: Text(context.choose('Appearance', '造型')),
-        actions: [
-          TextButton(
-            onPressed: () => _showExpressions(context, appearance),
-            child: Text(context.choose(
-                'Expressions ($expressionCount)', '表情图鉴（$expressionCount）')),
-          )
+      appBar: AppBar(title: Text(context.choose('Appearance', '造型'))),
+      body: ListView(
+        children: [
+          ColoredBox(
+            key: const ValueKey('wardrobe-preview'),
+            color: panelLift,
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: reduceMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 220),
+                child: CampusPortrait(
+                  key: ValueKey((look, frame)),
+                  size: 174,
+                  appearance: _appearance,
+                  expression: face,
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: [
+                  Expanded(
+                    child: Text(context.choose(look.english, look.chinese),
+                        style: Theme.of(context).textTheme.titleMedium),
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      final selected = await _showExpressions(
+                          context, look, _appearance.frameFor());
+                      if (selected == null || !mounted) return;
+                      setState(() {
+                        _appearance = _appearance.withPortrait(look, selected);
+                        _sample = _WardrobeReaction.idle;
+                      });
+                    },
+                    child: Text(context.choose('Expressions (8)', '表情差分（8）')),
+                  ),
+                ]),
+                DropdownButtonFormField<_WardrobeReaction>(
+                  key: const ValueKey('wardrobe-reaction'),
+                  value: _sample,
+                  decoration: InputDecoration(
+                    labelText:
+                        context.choose('Preview a stat change', '数值表情预览'),
+                    isDense: true,
+                  ),
+                  items: [
+                    for (final reaction in _WardrobeReaction.values)
+                      DropdownMenuItem(
+                        value: reaction,
+                        child: Text(
+                            context.choose(reaction.english, reaction.chinese)),
+                      )
+                  ],
+                  onChanged: (value) => setState(() => _sample = value!),
+                ),
+                const SizedBox(height: 14),
+                Wrap(spacing: 8, children: [
+                  for (final women in [false, true])
+                    ChoiceChip(
+                      label: Text(women
+                          ? context.choose('Women', '女生')
+                          : context.choose('Men', '男生')),
+                      selected: _women == women,
+                      onSelected: (_) => setState(() => _women = women),
+                    ),
+                ]),
+                Wrap(spacing: 8, children: [
+                  for (final theme in CampusPortraitTheme.values)
+                    ChoiceChip(
+                      label: Text(context.choose(theme.english, theme.chinese)),
+                      selected: _theme == theme,
+                      onSelected: (_) => setState(() => _theme = theme),
+                    ),
+                ]),
+                const SizedBox(height: 8),
+                LayoutBuilder(builder: (context, bounds) {
+                  const spacing = 8.0;
+                  final columns = bounds.maxWidth >= 480 ? 4 : 3;
+                  final tile =
+                      (bounds.maxWidth - spacing * (columns - 1)) / columns;
+                  return Wrap(spacing: spacing, runSpacing: spacing, children: [
+                    for (final candidate in looks)
+                      SizedBox(
+                        width: tile,
+                        child: _PortraitChoice(
+                          key: ValueKey('wardrobe-look:${candidate.name}'),
+                          look: candidate,
+                          frame: candidate.frameFor(CampusExpression.neutral),
+                          label: context.choose(
+                              candidate.english, candidate.chinese),
+                          selected: look == candidate,
+                          onTap: () => setState(() {
+                            if (_appearance.look != candidate) {
+                              _appearance = _appearance.withPortrait(candidate);
+                              _sample = _WardrobeReaction.idle;
+                            }
+                          }),
+                        ),
+                      ),
+                  ]);
+                }),
+              ],
+            ),
+          ),
         ],
       ),
-      body: SafeArea(
-          bottom: false,
-          child: LayoutBuilder(
-              builder: (context, bounds) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ColoredBox(
-                            color: panelLift,
-                            child: Center(
-                              child: CampusPortrait(
-                                  size: (bounds.maxHeight * .28)
-                                      .clamp(0, 185)
-                                      .toDouble(),
-                                  appearance: appearance),
-                            )),
-                        Expanded(
-                            child: ListView(
-                                padding: const EdgeInsets.all(16),
-                                children: [
-                              for (final tone in CampusSkinTone.values) ...[
-                                Text(context.choose(tone.english, tone.chinese),
-                                    style: sectionStyle(context)),
-                                Wrap(spacing: 8, children: [
-                                  for (final cast in CampusCharacter.values
-                                      .where((c) => c.skinTone == tone))
-                                    ChoiceChip(
-                                      key: ValueKey(
-                                          'wardrobe-character-${cast.name}'),
-                                      selected: _character == cast,
-                                      label: Text(context.choose(
-                                          cast.english, cast.chinese)),
-                                      onSelected: (_) =>
-                                          setState(() => _character = cast),
-                                    ),
-                                ]),
-                                const SizedBox(height: 8),
-                              ],
-                              _picker(
-                                key: const ValueKey('wardrobe-hoodie'),
-                                label: context.choose('Hoodie', '卫衣'),
-                                value: _hoodie,
-                                choices: CampusHoodie.values,
-                                name: (hoodie) => context.choose(
-                                    hoodie.english, hoodie.chinese),
-                                onSelected: (hoodie) =>
-                                    setState(() => _hoodie = hoodie),
-                              ),
-                              const SizedBox(height: 8),
-                              _picker(
-                                key: const ValueKey('wardrobe-scarf'),
-                                label: context.choose('Scarf', '围巾'),
-                                value: _scarf,
-                                choices: CampusScarf.values,
-                                name: (scarf) => context.choose(
-                                    scarf.english, scarf.chinese),
-                                onSelected: (scarf) =>
-                                    setState(() => _scarf = scarf),
-                              ),
-                            ])),
-                      ]))),
       bottomNavigationBar: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48)),
-              onPressed: () => Navigator.pop(context, appearance),
-              child: Text(widget.starting
-                  ? context.choose('Start campus life', '开始校园生活')
-                  : context.choose('Save my look', '保存造型')),
-            ),
-          )),
+        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+        child: FilledButton(
+          onPressed: () => Navigator.pop(
+              context, _appearance.withPortrait(look, _appearance.frameFor())),
+          child: Text(widget.starting
+              ? context.choose('Start campus life', '开始校园生活')
+              : context.choose('Save my look', '保存造型')),
+        ),
+      ),
     );
   }
-
-  Widget _picker<T extends Enum>({
-    required Key key,
-    required String label,
-    required T value,
-    required List<T> choices,
-    required String Function(T) name,
-    required ValueChanged<T> onSelected,
-  }) =>
-      InputDecorator(
-        decoration: InputDecoration(
-            labelText: label,
-            border: const OutlineInputBorder(),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12)),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<T>(
-            key: key,
-            isExpanded: true,
-            value: value,
-            menuMaxHeight: 390,
-            items: [
-              for (final choice in choices)
-                DropdownMenuItem<T>(
-                  value: choice,
-                  child: Text(name(choice), overflow: TextOverflow.ellipsis),
-                )
-            ],
-            onChanged: (choice) {
-              if (choice != null) onSelected(choice);
-            },
-          ),
-        ),
-      );
 }
 
-Future<void> _showExpressions(
-    BuildContext context, CampusAppearance appearance) {
-  final faces =
-      campusExpressionsFor(appearance.character).toList(growable: false);
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (context) => FractionallySizedBox(
-      heightFactor: .9,
-      child: Column(children: [
-        ListTile(
-          title: Text(context.choose('Expression guide', '表情图鉴'),
-              style: sectionStyle(context)),
-          subtitle: Text(context.choose(
-              '${faces.length} original expressions for ${appearance.character.english}',
-              '${appearance.character.chinese}的 ${faces.length} 张原版表情与实际触发场景')),
-          trailing: IconButton(
-              icon: const Icon(Icons.close),
-              tooltip: context.choose('Close', '关闭'),
-              onPressed: () => Navigator.pop(context)),
+class _PortraitChoice extends StatelessWidget {
+  const _PortraitChoice({
+    super.key,
+    required this.look,
+    required this.frame,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final CampusPortraitLook look;
+  final CampusPortraitFrame frame;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      selected: selected,
+      child: Material(
+        color: selected ? colors.primaryContainer : panelLift,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(
+              color: selected ? colors.primary : colors.outlineVariant),
         ),
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-            itemCount: faces.length,
-            separatorBuilder: (_, index) => const Divider(),
-            itemBuilder: (context, index) {
-              final face = faces[index];
-              return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CampusPortrait(
-                        size: 74, appearance: appearance, expression: face),
-                    const SizedBox(width: 12),
-                    Expanded(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                          Text(context.choose(face.label.$1, face.label.$2),
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w800)),
-                          for (final (english, chinese)
-                              in campusExpressionContexts(face,
-                                  character: appearance.character))
-                            Text(context.choose(english, chinese),
-                                style: const TextStyle(color: softInk)),
-                        ])),
-                  ]);
-            },
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(children: [
+            CampusPortrait(
+                appearance:
+                    CampusAppearance(portraitLook: look, portraitFrame: frame),
+                size: 82),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+              child: Text(label,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelMedium),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+Future<CampusPortraitFrame?> _showExpressions(
+  BuildContext context,
+  CampusPortraitLook look,
+  CampusPortraitFrame current,
+) =>
+    showModalBottomSheet<CampusPortraitFrame>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) => FractionallySizedBox(
+        heightFactor: .72,
+        child: GridView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            crossAxisSpacing: 8,
+            mainAxisSpacing: 8,
+            mainAxisExtent: 126,
           ),
+          children: [
+            for (final frame in CampusPortraitFrame.values)
+              _PortraitChoice(
+                key: ValueKey('wardrobe-frame:${frame.name}'),
+                look: look,
+                frame: frame,
+                label: frame.name.toUpperCase(),
+                selected: current == frame,
+                onTap: () => Navigator.pop(context, frame),
+              ),
+          ],
         ),
-      ]),
-    ),
-  );
+      ),
+    );
+
+enum _WardrobeReaction {
+  idle('Resting expression', '常驻表情', {}),
+  gain('Coursework +10', '学业 +10', {'academic': 10}),
+  progress('Research +4', '科研 +4', {'research': 4}),
+  social('Peer support +7', '同伴支持 +7', {'life': 7}),
+  rest('Energy +3', '精力 +3', {'energy': 3}),
+  tired('Energy −3', '精力 −3', {'energy': -3}),
+  loss('Coursework −6', '学业 −6', {'academic': -6});
+
+  const _WardrobeReaction(this.english, this.chinese, this.changes);
+  final String english;
+  final String chinese;
+  final Map<String, int> changes;
+
+  CampusExpression? get face =>
+      this == idle ? null : campusDeltaExpression(changes);
 }
