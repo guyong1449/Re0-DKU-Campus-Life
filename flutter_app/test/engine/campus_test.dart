@@ -44,16 +44,41 @@ void main() {
     expect(CampusEngine.sessionGrades(run)['CS306'], 95);
   });
 
-  test('typical marks follow course tiers and use the transcript grade scale', () {
+  test('typical marks follow course tiers and use the transcript grade scale',
+      () {
     const tiers = {
       'B': ['CCORE101', 'CS203', 'CS308'],
       'B+': [
-        'PHYS121', 'CCORE201', 'CS201', 'CS309', 'CS310', 'CS311', 'CS320',
-        'CS401', 'CS403', 'CS404', 'CS405', 'CS406', 'MATH202', 'MATH413',
+        'PHYS121',
+        'CCORE201',
+        'CS201',
+        'CS309',
+        'CS310',
+        'CS311',
+        'CS320',
+        'CS401',
+        'CS403',
+        'CS404',
+        'CS405',
+        'CS406',
+        'MATH202',
+        'MATH413',
       ],
       'A−': [
-        'CS101', 'CS204', 'MATH105', 'IS205', 'EAP101A', 'EAP101B', 'EAP102A',
-        'EAP102B', 'CCORE202', 'WOC', 'WOC211', 'WOC201', 'WOC202', 'STAT301',
+        'CS101',
+        'CS204',
+        'MATH105',
+        'IS205',
+        'EAP101A',
+        'EAP101B',
+        'EAP102A',
+        'EAP102B',
+        'CCORE202',
+        'WOC',
+        'WOC211',
+        'WOC201',
+        'WOC202',
+        'STAT301',
         'ECON101',
       ],
       'A': ['CS205', 'CS306'],
@@ -61,7 +86,8 @@ void main() {
     };
     for (final tier in tiers.entries) {
       for (final id in tier.value) {
-        expect(campusGrade(campusBaselineMark(id)).letter, tier.key, reason: id);
+        expect(campusGrade(campusBaselineMark(id)).letter, tier.key,
+            reason: id);
       }
     }
     final run = CampusRun(5)
@@ -105,22 +131,24 @@ void main() {
     expect(playSession(2), 'A');
   });
 
-  test('all enrolled courses can be practiced without spreading overdue penalties', () {
+  test(
+      'all enrolled courses can be practiced without spreading overdue penalties',
+      () {
     final run = CampusRun.fresh(5)
       ..session = 1
       ..week = 1
       ..courses = ['CS306', 'PHYS121', 'MATH202', 'EAP101A']
       ..memories.add('lab:joined');
     final tasks = CampusEngine.tasks(run);
-    expect(tasks.where((task) => task.course != null).map((task) => task.course),
+    expect(
+        tasks.where((task) => task.course != null).map((task) => task.course),
         unorderedEquals(run.courses));
     final outcome = CampusEngine.outcome(run, tasks, const ['rest']);
     expect(outcome, contains(('late:course:MATH202', 'academic', -2)));
     expect(outcome, isNot(contains(('late:course:PHYS121', 'academic', -2))));
   });
 
-  test(
-      'an open start has no route milestones and seeded ordinary invitations',
+  test('an open start has no route milestones and seeded ordinary invitations',
       () {
     final fresh = send(GameSave(), 'start', {'seed': 41});
     final open = send(GameSave(), 'start', {'seed': 41, 'goal': 'open'});
@@ -131,9 +159,13 @@ void main() {
     for (var seed = 0; seed < 6; seed++) {
       final run = CampusRun.fresh(seed)..week = 1;
       secondWeek.add(campusMessage(run).id);
-      expect(campusStoryTasks(run).where((task) => task.metric == 'research'), isEmpty);
-      run..session = 1..week = 0;
-      expect(campusStoryTasks(run).where((task) => task.metric == 'research'), isNotEmpty);
+      expect(campusStoryTasks(run).where((task) => task.metric == 'research'),
+          isEmpty);
+      run
+        ..session = 1
+        ..week = 0;
+      expect(campusStoryTasks(run).where((task) => task.metric == 'research'),
+          isNotEmpty);
     }
     expect(secondWeek, {'expo', 'club', 'group'});
     expect(campusRouteSummary(catalog, fresh.campus!).milestones, isEmpty);
@@ -334,9 +366,10 @@ void main() {
     expect(names.toSet(), hasLength(3));
     expect(names.any((n) => RegExp('[A-Za-z]').hasMatch(n.$2)), isTrue);
     expect(names.any((n) => !RegExp('[A-Za-z]').hasMatch(n.$2)), isTrue);
-    final old = run.toJson()..['professorEncounters'] = {
-      'legacy/profCoffee': ['MATH105 instructor', 'MATH105 任课老师']
-    };
+    final old = run.toJson()
+      ..['professorEncounters'] = {
+        'legacy/profCoffee': ['MATH105 instructor', 'MATH105 任课老师']
+      };
     final restored = CampusRun.fromJson(old);
     expect(restored.professorEncounters.values.single, names.first);
     expect(restored.courses.reversed.map(restored.instructor), names.reversed);
@@ -351,12 +384,15 @@ void main() {
       final rows = CampusEngine.outcome(run, tasks, plan);
       return CampusEngine.metricChanges(run, rows)['sanity']!;
     }
+
     expect(change([]), 4);
     expect(change(['course:MATH105']), 2);
     expect(change(['course:MATH105', 'course:EAP101A']), 0);
   });
 
-  test('routine assignments cover each enrolled subject once and survive reload', () {
+  test(
+      'routine assignments cover each enrolled subject once and survive reload',
+      () {
     final run = CampusRun.fresh(17)
       ..courses = ['MATH105', 'CS306', 'WRIT', 'PE']
       ..session = 1;
@@ -370,9 +406,11 @@ void main() {
         ('homework:WRIT', 'sanity', -1),
       ]);
       final loaded = CampusRun.fromJson(run.toJson());
-      expect(CampusEngine.outcome(loaded, CampusEngine.tasks(loaded), plan), rows);
+      expect(
+          CampusEngine.outcome(loaded, CampusEngine.tasks(loaded), plan), rows);
       expect(rows, isNot(contains(('routine:course:PE', 'academic', 2))));
-      expect(campusAssignment('CS306', run.round), isNot(campusAssignment('CS306', run.round + 1)));
+      expect(campusAssignment('CS306', run.round),
+          isNot(campusAssignment('CS306', run.round + 1)));
     }
   });
 
@@ -397,7 +435,9 @@ void main() {
         rows.map((r) => r.$1), containsAll(['sanity:workload', 'sanity:peak']));
     final loss = CampusEngine.metricChanges(run, rows)['sanity']!;
     final actual = rows.where((row) => row.$2 == 'sanity').fold<int>(
-        0, (sum, row) => sum + (row.$1.startsWith('homework:') ? row.$3 : row.$3 * 2));
+        0,
+        (sum, row) =>
+            sum + (row.$1.startsWith('homework:') ? row.$3 : row.$3 * 2));
     expect(actual, lessThan(-6));
     expect(loss, actual);
     run.week = 0;
@@ -445,21 +485,32 @@ void main() {
     expect(restored.sanity, 5);
   });
 
-  test('recurring invitations keep their pace across weeks and distinct venues', () {
+  test('recurring invitations keep their pace across weeks and distinct venues',
+      () {
     final run = CampusRun.fresh(42)..session = 3;
     for (var round = 1; round <= 5; round++) {
       final id = 'peerInvite:$round:maya:lake';
-      run.careerWeeks[round] = CampusCareerWeek(round: round,
-        eventId: id, reply: round.isOdd ? 'skip' : 'take', rest: 0, switches: 0,
-        actions: [if (round.isEven)
-          (id: id, en: 'Walk', zh: '散步', metric: 'life', slots: 1)]);
+      run.careerWeeks[round] = CampusCareerWeek(
+          round: round,
+          eventId: id,
+          reply: round.isOdd ? 'skip' : 'take',
+          rest: 0,
+          switches: 0,
+          actions: [
+            if (round.isEven)
+              (id: id, en: 'Walk', zh: '散步', metric: 'life', slots: 1)
+          ]);
     }
     expect(run.sceneOccurrence('peerInvite:7:zhou:lake'), 6);
     expect(run.sceneOccurrence('peerInvite:7:zhou:theatre'), 1);
-    expect(CampusRun.fromJson(run.toJson()).sceneOccurrence('peerInvite:7:he:lake'), 6);
+    expect(
+        CampusRun.fromJson(run.toJson())
+            .sceneOccurrence('peerInvite:7:he:lake'),
+        6);
   });
 
-  test('a repeated activity counts once per week through restore and rewind', () {
+  test('a repeated activity counts once per week through restore and rewind',
+      () {
     var save = send(GameSave(), 'start', {'seed': 42});
     const action = 'dining:noodles';
     while (save.campus!.round <= 6) {
@@ -467,20 +518,27 @@ void main() {
       switch (run.phase) {
         case CampusPhase.enroll:
           final offer = campusOffer(run);
-          send(save, 'enroll', {'main': offer.choices.first,
-              'backup': offer.choices.skip(1).firstOrNull});
+          send(save, 'enroll', {
+            'main': offer.choices.first,
+            'backup': offer.choices.skip(1).firstOrNull
+          });
         case CampusPhase.plan:
           expect(run.sceneOccurrence(action), run.round);
           expect(run.sceneOccurrence('dining:steak'), 1);
-          send(save, 'run', {'strategy': 'fcfs', 'draft': [action]});
+          send(save, 'run', {
+            'strategy': 'fcfs',
+            'draft': [action]
+          });
         case CampusPhase.message:
-          send(save, 'reply', {'reply': 'skip', 'draft': CampusEngine.suggested(run, 'skip')});
+          send(save, 'reply',
+              {'reply': 'skip', 'draft': CampusEngine.suggested(run, 'skip')});
         case CampusPhase.receipt:
           expect(run.careerWeeks[run.round]!.actions.single.id, action);
           if (run.round == 6) {
             final branch = replay(save);
             send(branch, 'rewind');
-            expect(branch.campus!.careerWeeks.keys, orderedEquals([1, 2, 3, 4, 5]));
+            expect(branch.campus!.careerWeeks.keys,
+                orderedEquals([1, 2, 3, 4, 5]));
             expect(branch.campus!.sceneOccurrence(action), 6);
           }
           send(save, 'next', {'quick': true});
@@ -490,7 +548,9 @@ void main() {
       save = replay(save);
     }
     expect(save.campus!.careerWeeks, hasLength(6));
-    final legacy = save.campus!.toJson()..remove('careerWeeks')..remove('summerPaths');
+    final legacy = save.campus!.toJson()
+      ..remove('careerWeeks')
+      ..remove('summerPaths');
     expect(CampusRun.fromJson(legacy).careerWeeks, isEmpty);
   });
 
@@ -781,7 +841,8 @@ void main() {
     final legacy = replay(original).campus!
       ..memories.removeWhere((id) => id.startsWith('lifeStory:'));
     expect(campusHasLifeFollowUp(legacy), isTrue);
-    expect(campusDistinctLifeStories(legacy), unorderedEquals(['music', 'relationships']));
+    expect(campusDistinctLifeStories(legacy),
+        unorderedEquals(['music', 'relationships']));
     expect(r.romanceScore, 0);
     expect(campusCanChooseRelationship(r, who), isTrue);
     final postponed = replay(original);
@@ -981,12 +1042,17 @@ void main() {
             final resumed = replay(save).campus!;
             final original = resumed.schedule;
             expect(CampusEngine.locked(resumed), original.take(expected));
-            expect(CampusEngine.replySchedule(resumed, 'skip',
-                CampusEngine.tasks(resumed, includeMessage: true),
-                CampusEngine.suggested(resumed, 'skip')), original);
+            expect(
+                CampusEngine.replySchedule(
+                    resumed,
+                    'skip',
+                    CampusEngine.tasks(resumed, includeMessage: true),
+                    CampusEngine.suggested(resumed, 'skip')),
+                original);
             final task = campusMessage(resumed).task;
             expect(CampusEngine.fitSelections(resumed, {task.id: task.ap}),
-                isNotNull, reason: 'seed $seed round ${resumed.round} energy $capacity');
+                isNotNull,
+                reason: 'seed $seed round ${resumed.round} energy $capacity');
             slots.add(expected);
           }
         }
@@ -1191,13 +1257,19 @@ void main() {
           ..courses = ['CS101']
           ..progress = {'CS101': 65};
         final save = GameSave()..campus = run;
-        send(save, 'run', {'strategy':'fcfs', 'draft': [if (selected) task.id]});
+        send(save, 'run', {
+          'strategy': 'fcfs',
+          'draft': [if (selected) task.id]
+        });
         if (run.phase == CampusPhase.message) {
-          send(save, 'reply', {'reply':'skip','draft': CampusEngine.suggested(run, 'skip')});
+          send(save, 'reply',
+              {'reply': 'skip', 'draft': CampusEngine.suggested(run, 'skip')});
         }
         expect(run.life, selected ? task.points : 0);
-        expect(replay(save).campus!.memories.contains('keepsake:${task.id}'), selected);
-        expect(() => send(save, 'activity', {'id': task.id}), throwsFormatException);
+        expect(replay(save).campus!.memories.contains('keepsake:${task.id}'),
+            selected);
+        expect(() => send(save, 'activity', {'id': task.id}),
+            throwsFormatException);
       }
     }
   });
@@ -1513,6 +1585,7 @@ void main() {
     test('$track reaches junior fall with 20 receipts, two summers and Core 3',
         () {
       var save = send(GameSave(), 'start', {'seed': 43, 'goal': 'gpa'});
+      save.campus!.track = track;
       var receipts = 0;
       var holidays = 0;
       var registrations = 0;
@@ -1569,14 +1642,19 @@ void main() {
         save = replay(save);
       }
       final finished = save.campus!;
-      expect(finished.careerWeeks.keys, orderedEquals(List.generate(20, (i) => i + 1)));
-      expect(finished.careerWeeks.values.where((w) => w.eventId != null), hasLength(15));
-      expect(finished.careerWeeks.values.where((w) => w.grades.isNotEmpty), hasLength(10));
+      expect(finished.careerWeeks.keys,
+          orderedEquals(List.generate(20, (i) => i + 1)));
+      expect(finished.careerWeeks.values.where((w) => w.eventId != null),
+          hasLength(15));
+      expect(finished.careerWeeks.values.where((w) => w.grades.isNotEmpty),
+          hasLength(10));
       expect(finished.careerWeeks[20]!.stats, finished.metrics);
       expect(finished.summerPaths.keys, orderedEquals([1, 2]));
       for (final w in finished.careerWeeks.values) {
-        final slots = w.actions.fold<int>(w.rest + w.switches, (n, a) => n + a.slots);
-        expect(slots, inInclusiveRange(CampusRun.minEnergy, CampusRun.maxEnergy));
+        final slots =
+            w.actions.fold<int>(w.rest + w.switches, (n, a) => n + a.slots);
+        expect(
+            slots, inInclusiveRange(CampusRun.minEnergy, CampusRun.maxEnergy));
       }
       expect(receipts, 20);
       expect(holidays, 2);

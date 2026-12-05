@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../domain/engine/campus_catalog.dart';
 import '../domain/engine/campus_requirements.dart';
+import '../domain/engine/major_catalog.dart';
 import '../domain/models/campus_run.dart';
 import '../domain/models/game.dart';
 import 'language.dart';
@@ -45,7 +46,8 @@ class _CampusTreeState extends State<CampusTree> {
   @override
   void initState() {
     super.initState();
-    _focus = widget.startAt ?? (_run.track == 'math' ? 'MATH302' : 'CS306');
+    final core = majorPack(_run.majorId).coreCourseIds;
+    _focus = widget.startAt ?? (core.isEmpty ? 'MATH105' : core.first);
   }
 
   @override
@@ -333,8 +335,8 @@ class _CampusTreeState extends State<CampusTree> {
                             _caption(
                                 Icons.link_rounded,
                                 context.choose(
-                                    'Dotted line: before or together',
-                                    '虚线表示先修或同修'),
+                                    'Linked course: before or together',
+                                    '连线表示先修或同修'),
                                 _lilacInk),
                         ]),
                       ),
@@ -571,8 +573,7 @@ class _CourseLinks extends CustomPainter {
       ..style = PaintingStyle.stroke;
     final middle = size.height / 2;
     if (horizontal) {
-      canvas.drawLine(Offset(1, middle), Offset(5, middle), ink);
-      canvas.drawLine(Offset(8, middle), Offset(size.width - 1, middle), ink);
+      canvas.drawLine(Offset(1, middle), Offset(size.width - 1, middle), ink);
       return;
     }
     final center = size.width / 2;

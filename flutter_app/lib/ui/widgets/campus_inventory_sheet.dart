@@ -54,9 +54,7 @@ class _CampusInventorySheetState extends State<CampusInventorySheet>
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: cardLine,
-                          style: slot >= widget.run.equippedItemIds.length
-                              ? BorderStyle.solid
-                              : BorderStyle.solid,
+                          style: BorderStyle.solid,
                         ),
                       ),
                       child: Center(

@@ -214,9 +214,6 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                 style: const TextStyle(
                     color: seafoam, fontWeight: FontWeight.w800)),
           ]),
-          const SizedBox(height: 5),
-          Text('${_major.nameZh}课程优先展示，也可以跨专业选课。',
-              style: const TextStyle(color: softInk)),
           const SizedBox(height: 10),
           for (final id in _visibleCourses)
             CheckboxListTile(
@@ -230,22 +227,26 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                             : _courses.remove(id);
                       }),
               title: Row(children: [
-                Expanded(child: Text(courseTitleZh(id))),
+                Expanded(
+                  child: Text(courseTitleZh(id), style: campusHeading),
+                ),
                 if (_isCrossMajor(id))
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
-                      color: panelLift,
+                      color: seafoam,
+                      border: Border.all(color: seafoam),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: const Text('跨界',
-                        style: TextStyle(color: seafoam, fontSize: 12)),
+                        style: TextStyle(
+                            color: panelInk,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800)),
                   ),
               ]),
-              subtitle: Text(
-                '${courseCode(id)} · ${courseCredits(id)} 学分 · 工作量 ${courseWorkload(id)}/5',
-              ),
+              subtitle: Text('${courseCode(id)} · ${courseCredits(id)} 学分'),
             ),
         ],
       );

@@ -25,9 +25,6 @@ class CampusNetworkSheet extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             children: [
               const Text('校园人脉网', style: campusHeading),
-              const SizedBox(height: 5),
-              const Text('熟络度跨过 Lv2 / Lv4 / Lv6 会触发专属剧情。',
-                  style: TextStyle(color: softInk)),
               const SizedBox(height: 12),
               for (final entry in _labels.entries)
                 _NetworkCard(
@@ -86,10 +83,15 @@ class _NetworkCard extends StatelessWidget {
             if (crushTargets.isNotEmpty) ...[
               const Divider(height: 20),
               for (final target in crushTargets.entries)
-                Text('${target.key} · Lv${target.value.level} · '
+                Text('${_crushName(target.key)} · Lv${target.value.level} · '
                     '${target.value.familiarityPoints} 点'),
             ],
           ]),
         ),
       );
+
+  String _crushName(String id) {
+    final match = RegExp(r'^crush_(\d+)$').firstMatch(id);
+    return match == null ? '心动对象' : '心动对象 ${match.group(1)}';
+  }
 }

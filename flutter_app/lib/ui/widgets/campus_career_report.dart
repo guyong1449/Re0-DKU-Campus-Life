@@ -6,6 +6,7 @@ import '../../domain/engine/amcs_courses.dart';
 import '../../domain/engine/campus_catalog.dart';
 import '../../domain/engine/campus_expression.dart';
 import '../../domain/engine/campus_if_catalog.dart';
+import '../../domain/engine/major_catalog.dart';
 import '../../domain/engine/campus_requirements.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_career.dart';
@@ -563,10 +564,8 @@ class CampusCareerReport extends StatelessWidget {
       maxTerm = math.max(maxTerm, t);
     }
 
-    final hasTrackMilestone = run.track == 'cs' || run.track == 'math';
     final hasAnyTimeline = buckets.isNotEmpty ||
         termOnlyGrades.isNotEmpty ||
-        hasTrackMilestone ||
         run.summerPaths.isNotEmpty ||
         run.memories.any((m) => m.startsWith('summerFestival:'));
 
@@ -742,8 +741,6 @@ class CampusCareerReport extends StatelessWidget {
                       targetCourse:
                           run.goal == 'gpa' ? summary.targetCourse : null,
                     ),
-                    if (term == 1 && hasTrackMilestone)
-                      _buildTrackMilestone(context, summary),
                     if (term == 1 &&
                         (run.summerPaths.containsKey(1) ||
                             run.memories.contains('summerFestival:1')))
@@ -858,11 +855,8 @@ class CampusCareerReport extends StatelessWidget {
     String label(CampusCopy copy) => tr(copy.$1, copy.$2);
     final endingTitle = label(ending.titleFor(run));
     final goalLabel = label(_goalNames[run.goal] ?? _goalNames['open']!);
-    final trackTag = run.track == 'cs'
-        ? tr('AMCS · CS Track', 'AMCS · 计算机方向')
-        : run.track == 'math'
-            ? tr('AMCS · Math Track', 'AMCS · 数学方向')
-            : 'DKU AMCS';
+    final major = majorPack(run.majorId);
+    final careerTag = tr(major.nameEn, major.nameZh);
 
     final statusPill = run.goal == 'open'
         ? goalLabel
@@ -891,7 +885,7 @@ class CampusCareerReport extends StatelessWidget {
                       child: ColoredBox(color: _gold),
                     ),
                     Text(
-                      tr('CAREER RECORD · $trackTag', '结业档案 · $trackTag'),
+                      tr('CAREER RECORD · $careerTag', '结业档案 · $careerTag'),
                       style: const TextStyle(
                         color: _gold,
                         fontSize: 12,
@@ -1780,59 +1774,6 @@ class CampusCareerReport extends StatelessWidget {
     );
   }
 
-  Widget _buildTrackMilestone(
-      BuildContext context, CampusRouteSummary summary) {
-    final tr = context.choose;
-    final isCs = run.track == 'cs';
-    final trackName = isCs
-        ? tr('Computer Science (CS)', '计算机科学（CS）')
-        : tr('Mathematics (MATH)', '数学（MATH）');
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
-        decoration: const BoxDecoration(
-          color: _inkSurface,
-          border: Border(
-            left: BorderSide(color: _gold, width: 4),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              tr('END OF YEAR 1 · TRACK DECLARED', '大一学年末 · 方向分流'),
-              style: const TextStyle(
-                color: _gold,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.2,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              tr('Chose $trackName', '选定 $trackName 方向'),
-              style: _titleStyle.copyWith(color: _paper, fontSize: 17),
-            ),
-            if (run.goal == 'gpa') ...[
-              const SizedBox(height: 4),
-              Text(
-                tr(
-                  'Target course: ${_courseName(context, summary.targetCourse)} (${campusCode(catalog, summary.targetCourse)})',
-                  '目标课程：${_courseName(context, summary.targetCourse)}（${campusCode(catalog, summary.targetCourse)}）',
-                ),
-                style: TextStyle(
-                  color: _paper.withAlpha(215),
-                  fontSize: 13,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildSummerChapter(BuildContext context, int year) {
     final tr = context.choose;
     final summer = run.summerPaths[year];
@@ -2399,16 +2340,6 @@ class CampusCareerReport extends StatelessWidget {
             '其中有 $quietWeeks 周把空闲时间完整留给了休息。',
           ));
         }
-    }
-
-    if (run.track == 'cs' || run.track == 'math') {
-      final trackName = run.track == 'cs'
-          ? tr('Computer Science', '计算机科学')
-          : tr('Mathematics', '数学');
-      body.add(tr(
-        'At the end of freshman year I declared the $trackName track.',
-        '大一学年末选定了$trackName方向。',
-      ));
     }
 
     final summers = run.summerPaths.keys.toList()..sort();

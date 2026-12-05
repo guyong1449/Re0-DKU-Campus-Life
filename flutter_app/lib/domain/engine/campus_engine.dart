@@ -1134,7 +1134,7 @@ class CampusEngine {
     if (run.session + 1 == sessions) {
       run.phase = CampusPhase.finale;
     } else if (run.session == 3) {
-      run.phase = CampusPhase.track;
+      run.phase = CampusPhase.summer;
     } else if (run.session == 7) {
       run.phase = CampusPhase.summer;
     } else {

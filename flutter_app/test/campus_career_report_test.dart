@@ -254,14 +254,13 @@ void main() {
         lessThan(tester.getTopLeft(find.text('10月31日')).dy));
     expect(find.text('其他课程成绩留档'), findsNothing);
 
-    // Verify chronological vertical ordering across terms, courses, track & summers.
+    // Verify chronological vertical ordering across terms, courses and summers.
     final yTerm1 = tester.getTopLeft(find.text('大一上学期')).dy;
     final yCs101Grade = tester.getTopLeft(find.text('A− · 92 分')).dy;
     final yEventWeek3 = tester.getTopLeft(find.text('和教授喝杯咖啡')).dy;
     final yTerm1Summary = tester.getTopLeft(find.text('大一上学期小结')).dy;
     final yTerm2 = tester.getTopLeft(find.text('大一下学期')).dy;
     final yElectiveFirst = tester.getTopLeft(find.text('B− · 81 分')).dy;
-    final yTrack = tester.getTopLeft(find.text('选定 计算机科学（CS） 方向')).dy;
     final ySummer1 = tester.getTopLeft(find.text('大一暑假 · 2027')).dy;
     final yTerm3 = tester.getTopLeft(find.text('大二上学期')).dy;
     final yTermOnlyBanner = tester.getTopLeft(find.text('本学期修读成绩（未记具体周）')).dy;
@@ -275,8 +274,8 @@ void main() {
     expect(yEventWeek3, lessThan(yTerm1Summary));
     expect(yTerm1Summary, lessThan(yTerm2));
     expect(yTerm2, lessThan(yElectiveFirst));
-    expect(yElectiveFirst, lessThan(yTrack));
-    expect(yTrack, lessThan(ySummer1));
+    expect(yElectiveFirst, lessThan(ySummer1));
+    expect(find.textContaining('方向分流'), findsNothing);
     expect(ySummer1, lessThan(yTerm3));
     expect(yTerm3, lessThan(yTermOnlyBanner));
     expect(yTermOnlyBanner, lessThan(yTerm4));

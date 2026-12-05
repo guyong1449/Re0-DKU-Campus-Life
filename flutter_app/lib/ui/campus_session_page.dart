@@ -243,11 +243,9 @@ class _SessionStepState extends State<_SessionStep> {
         if (deadline != null)
           _deadline(deadline)
         else
-          Text(context.choose('No deadline this week', '本周无截止事项')),
+          Text(context.choose('Open week', '自由周')),
         if (budget < CampusSession.timeSlots)
-          Text(context.choose(
-              'Last week’s extra lab work leaves you two slots this week.',
-              '上周加测的收尾占了一格。本周还可安排两格。')),
+          Text(context.choose('Two slots available', '可用 2 格')),
         if (surprise && option != null) ...[
           const SizedBox(height: 10),
           _title(context.choose('Unexpected opening', '本周临时机会')),
@@ -271,8 +269,8 @@ class _SessionStepState extends State<_SessionStep> {
         ),
         if (_session.energy < CampusSessionEngine.steadyEnergy)
           Text(context.choose(
-            'Low energy slows study and project work this week.',
-            '本周精力偏低。补课和项目推进都会慢一些。',
+            'Low energy',
+            '低精力',
           ))
         else
           Text(context.choose(
@@ -459,7 +457,9 @@ class _SessionStepState extends State<_SessionStep> {
       children: [
         Row(
           children: [
-            Expanded(child: _title(context.choose('$_weekTitle recap', '$_weekTitle小结'))),
+            Expanded(
+                child: _title(
+                    context.choose('$_weekTitle recap', '$_weekTitle小结'))),
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0.0, end: 1.0),
               duration: MediaQuery.disableAnimationsOf(context)

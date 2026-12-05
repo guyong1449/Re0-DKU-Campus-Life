@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/campus_item_catalog.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_dialogue.dart';
 import '../language.dart';
@@ -63,7 +64,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                     margin: const EdgeInsets.all(12),
                     padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                     decoration: BoxDecoration(
-                      color: panelInk.withValues(alpha: .96),
+                      color: panelInk,
                       border: Border.all(color: cardLine),
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: const [
@@ -202,7 +203,7 @@ class _DialogueChoiceButton extends StatelessWidget {
               color: panelLift,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Text('物品 · $itemId',
+            child: Text('物品 · ${campusItemsById[itemId]?.nameZh ?? itemId}',
                 style: const TextStyle(color: seafoam, fontSize: 10)),
           ),
         ),
