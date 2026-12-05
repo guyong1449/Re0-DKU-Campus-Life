@@ -2465,9 +2465,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   @override
   void initState() {
     super.initState();
-    _selectedIndex = run.roguelikeCounters['courseSelectionRequired'] == 1
-        ? 1
-        : 0;
+    _selectedIndex = 0;
     updateAchievements(_achievementState, run);
     _scheduleWeekendShopPrompt();
   }
@@ -2527,7 +2525,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     if (mounted) {
       setState(() {
         _weekendPromptScheduled = false;
-        if (goShop) _selectedIndex = 2;
+        if (goShop) _selectedIndex = 1;
       });
     }
   }
@@ -2746,16 +2744,15 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                   majorName: context.isChinese ? major.nameZh : major.nameEn,
                   techLabel:
                       context.isChinese ? major.techLabelZh : major.techLabelEn,
+                  onLoadoutTap: () => setState(() => _selectedIndex = 2),
                 ),
                 Expanded(child: _campusPage()),
               ]),
-              _coursePage(),
               _shopPage(),
               CampusAchievementItemsPage(
                 run: run,
                 achievementState: _achievementState,
                 onChanged: () => setState(() {}),
-                showItems: false,
                 showNetwork: true,
                 showEndings: true,
               ),
@@ -2784,19 +2781,14 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             label: context.choose('Campus', '校园'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.calendar_month_outlined),
-            selectedIcon: const Icon(Icons.calendar_month_rounded),
-            label: context.choose('Courses', '课表'),
-          ),
-          NavigationDestination(
             icon: const Icon(Icons.storefront_outlined),
             selectedIcon: const Icon(Icons.storefront_rounded),
             label: context.choose('Shop', '小卖部'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.emoji_events_outlined),
-            selectedIcon: const Icon(Icons.emoji_events_rounded),
-            label: context.choose('Achievements & Network', '成就人脉'),
+            icon: const Icon(Icons.collections_bookmark_outlined),
+            selectedIcon: const Icon(Icons.collections_bookmark_rounded),
+            label: context.choose('Collection', '收藏'),
           ),
         ],
       ),
@@ -2926,8 +2918,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         ),
       );
 
-  Widget _coursePage() => _courseSelection();
-
   Widget _courseSelection() => CampusCourseSelectionPanel(
         run: run,
         majorId: run.majorId,
@@ -2937,18 +2927,11 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       );
 
   Widget _shopPage() => ListView(
-        key: const ValueKey('shop-items-combined-page'),
+        key: const ValueKey('shop-page'),
         children: [
           CampusMiniShopSheet(
             run: run,
             onChanged: () => setState(() {}),
-          ),
-          CampusAchievementItemsPage(
-            run: run,
-            achievementState: _achievementState,
-            onChanged: () => setState(() {}),
-            showAchievements: false,
-            embedded: true,
           ),
         ],
       );
@@ -2974,11 +2957,13 @@ class _RoguelikeHud extends StatelessWidget {
     required this.run,
     required this.majorName,
     required this.techLabel,
+    required this.onLoadoutTap,
   });
 
   final CampusRun run;
   final String majorName;
   final String techLabel;
+  final VoidCallback onLoadoutTap;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -3037,29 +3022,33 @@ class _RoguelikeHud extends StatelessWidget {
                     context.choose('Social', '人际'), run.social, alert)),
             const SizedBox(width: 5),
             for (var slot = 0; slot < CampusRun.maxEquippedItems; slot++)
-              Container(
+              GestureDetector(
                 key: ValueKey('hud-equipped-slot-$slot'),
-                width: 28,
-                height: 28,
-                margin: const EdgeInsets.only(left: 4),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: slot < run.equippedItemIds.length
-                      ? panelLift
-                      : Colors.transparent,
-                  border: Border.all(
+                onTap: onLoadoutTap,
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  margin: const EdgeInsets.only(left: 4),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: slot < run.equippedItemIds.length
+                        ? panelLift
+                        : Colors.transparent,
+                    border: Border.all(
+                      color: slot < run.equippedItemIds.length
+                          ? seafoam
+                          : cardLine,
+                    ),
+                  ),
+                  child: Icon(
+                    slot < run.equippedItemIds.length
+                        ? Icons.auto_awesome
+                        : Icons.add,
+                    size: 14,
                     color: slot < run.equippedItemIds.length
                         ? seafoam
                         : cardLine,
                   ),
-                ),
-                child: Icon(
-                  slot < run.equippedItemIds.length
-                      ? Icons.auto_awesome
-                      : Icons.add,
-                  size: 14,
-                  color:
-                      slot < run.equippedItemIds.length ? seafoam : cardLine,
                 ),
               ),
           ]),
