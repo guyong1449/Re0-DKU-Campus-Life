@@ -38,63 +38,50 @@ class CampusAchievementItemsPage extends StatefulWidget {
 
 class _CampusAchievementItemsPageState
     extends State<CampusAchievementItemsPage> {
+  _CollectionSection _section = _CollectionSection.items;
+
   @override
   Widget build(BuildContext context) {
-    final achievements = buildVisibleAchievements(widget.achievementState);
+    final sections = <_CollectionSection>[
+      if (widget.showItems) _CollectionSection.items,
+      if (widget.showNetwork) _CollectionSection.people,
+      if (widget.showAchievements) _CollectionSection.badges,
+      if (widget.showEndings) _CollectionSection.endings,
+    ];
+    final section = sections.contains(_section) ? _section : sections.first;
     final children = <Widget>[
-      if (widget.showItems) ...[
-        Text(
-          context.choose('Wearing now · 3 slots', '正在佩戴 3 槽'),
-          style: campusHeading,
+      SizedBox(
+        width: double.infinity,
+        child: SegmentedButton<_CollectionSection>(
+          key: const ValueKey('collection-section-switcher'),
+          segments: [
+            for (final item in sections)
+              ButtonSegment<_CollectionSection>(
+                value: item,
+                label: Text(
+                  _sectionLabel(context, item),
+                  key: ValueKey('collection-section-${item.name}'),
+                ),
+              ),
+          ],
+          selected: {section},
+          showSelectedIcon: false,
+          style: const ButtonStyle(
+            visualDensity: VisualDensity(horizontal: -3, vertical: -2),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onSelectionChanged: (selected) =>
+              setState(() => _section = selected.single),
         ),
-        const SizedBox(height: 9),
-        CampusEquippedSlots(
-          run: widget.run,
-          keyPrefix: 'achievement-item-slot',
-          onChanged: _changed,
+      ),
+      const SizedBox(height: 12),
+      KeyedSubtree(
+        key: ValueKey('collection-${section.name}-page'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: _sectionChildren(context, section),
         ),
-        const SizedBox(height: 14),
-        Text(context.choose('Owned wearable items', '已拥有道具'),
-            style: campusHeading),
-        CampusOwnedItemGrid(
-          run: widget.run,
-          keyPrefix: 'achievement-item',
-          shrinkWrap: true,
-          onChanged: _changed,
-        ),
-        const SizedBox(height: 16),
-        Text(context.choose('Consumables', '背包消耗品'), style: campusHeading),
-        CampusConsumableGrid(
-          run: widget.run,
-          keyPrefix: 'achievement-consumable',
-          shrinkWrap: true,
-          onChanged: _changed,
-        ),
-      ],
-      if (widget.showNetwork) ...[
-        if (widget.showItems) const SizedBox(height: 16),
-        Text(context.choose('Relationships', '人际关系'), style: campusHeading),
-        const SizedBox(height: 8),
-        CampusNetworkSheet(run: widget.run, embedded: true),
-      ],
-      if (widget.showAchievements) ...[
-        if (widget.showItems || widget.showNetwork) const SizedBox(height: 16),
-        Text(context.choose('Campus achievements', '校园成就'),
-            style: campusHeading),
-        const SizedBox(height: 8),
-        CampusAchievementGrid(
-          models: achievements,
-          state: widget.achievementState,
-        ),
-      ],
-      if (widget.showEndings) ...[
-        if (widget.showItems || widget.showNetwork || widget.showAchievements)
-          const SizedBox(height: 16),
-        Text(context.choose('Ending collection', '结局收集图鉴'),
-            style: campusHeading),
-        const SizedBox(height: 8),
-        CampusEndingGallery(run: widget.run),
-      ],
+      ),
     ];
     if (widget.embedded) {
       return Padding(
@@ -115,8 +102,74 @@ class _CampusAchievementItemsPageState
     );
   }
 
+  String _sectionLabel(BuildContext context, _CollectionSection section) =>
+      switch (section) {
+        _CollectionSection.items => context.choose('Items', '道具'),
+        _CollectionSection.people => context.choose('People', '人际'),
+        _CollectionSection.badges => context.choose('Badges', '成就'),
+        _CollectionSection.endings => context.choose('Endings', '结局'),
+      };
+
+  List<Widget> _sectionChildren(
+    BuildContext context,
+    _CollectionSection section,
+  ) =>
+      switch (section) {
+        _CollectionSection.items => [
+            Text(
+              context.choose('Wearing now · 3 slots', '正在佩戴 3 槽'),
+              style: campusHeading,
+            ),
+            const SizedBox(height: 9),
+            CampusEquippedSlots(
+              run: widget.run,
+              keyPrefix: 'achievement-item-slot',
+              onChanged: _changed,
+            ),
+            const SizedBox(height: 14),
+            Text(context.choose('Owned wearable items', '已拥有道具'),
+                style: campusHeading),
+            CampusOwnedItemGrid(
+              run: widget.run,
+              keyPrefix: 'achievement-item',
+              shrinkWrap: true,
+              onChanged: _changed,
+            ),
+            const SizedBox(height: 16),
+            Text(context.choose('Consumables', '背包消耗品'), style: campusHeading),
+            CampusConsumableGrid(
+              run: widget.run,
+              keyPrefix: 'achievement-consumable',
+              shrinkWrap: true,
+              onChanged: _changed,
+            ),
+          ],
+        _CollectionSection.people => [
+            Text(context.choose('Relationships', '人际关系'), style: campusHeading),
+            const SizedBox(height: 8),
+            CampusNetworkSheet(run: widget.run, embedded: true),
+          ],
+        _CollectionSection.badges => [
+            Text(context.choose('Campus achievements', '校园成就'),
+                style: campusHeading),
+            const SizedBox(height: 8),
+            CampusAchievementGrid(
+              models: buildVisibleAchievements(widget.achievementState),
+              state: widget.achievementState,
+            ),
+          ],
+        _CollectionSection.endings => [
+            Text(context.choose('Ending collection', '结局收集图鉴'),
+                style: campusHeading),
+            const SizedBox(height: 8),
+            CampusEndingGallery(run: widget.run),
+          ],
+      };
+
   void _changed() {
     setState(() {});
     widget.onChanged?.call();
   }
 }
+
+enum _CollectionSection { items, people, badges, endings }

@@ -201,18 +201,16 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('campus-equipped-item-slot-0')));
     await tester.pumpAndSettle();
     expect(
-        find.byKey(const ValueKey('achievement-network-page')), findsOneWidget);
-    expect(find.text('正在佩戴 3 槽'), findsOneWidget);
-    await tester.tap(find.text('校园'));
+        find.byKey(const ValueKey('campus-inventory-drawer')), findsOneWidget);
+    expect(find.text('背包与佩戴'), findsOneWidget);
+    await tester.tapAt(const Offset(8, 100));
     await tester.pumpAndSettle();
     expect(find.text('第 1 周 · 周一 · 上午'), findsOneWidget);
-    expect(find.text('今天能干点啥'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('今天撞上的新鲜事'),
-      220,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('今天撞上的新鲜事'), findsOneWidget);
+    expect(find.text('日常行动'), findsOneWidget);
+    expect(find.text('今日突发'), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('campus-daily-action-grid')), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-event-actions')), findsOneWidget);
     expect(find.byKey(const ValueKey('weekly-action-slot-0')), findsNothing);
     final extraEvents = campusExtraEventsForWeek(run);
     expect(5 + extraEvents.length, inInclusiveRange(6, 7));
@@ -237,19 +235,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(
         find.byKey(const ValueKey('achievement-network-page')), findsOneWidget);
+    expect(find.byKey(const ValueKey('collection-section-switcher')),
+        findsOneWidget);
     expect(find.text('正在佩戴 3 槽'), findsOneWidget);
-    final collectionScroll = find
-        .descendant(
-          of: find.byKey(const ValueKey('achievement-network-page'),
-              skipOffstage: false),
-          matching: find.byType(Scrollable, skipOffstage: false),
-        )
-        .first;
-    await tester.scrollUntilVisible(
-      find.text('人际关系'),
-      360,
-      scrollable: collectionScroll,
-    );
+    expect(find.text('人际关系'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('collection-section-people')));
+    await tester.pumpAndSettle();
     expect(find.text('人际关系'), findsOneWidget);
     for (final id in [
       'roommate',
@@ -261,21 +252,11 @@ void main() {
     ]) {
       expect(find.byKey(ValueKey('network-$id')), findsOneWidget);
     }
-    for (var i = 0; i < 5 && find.text('校园成就').evaluate().isEmpty; i++) {
-      await tester.drag(
-        find.byKey(const ValueKey('achievement-network-page')),
-        const Offset(0, -420),
-      );
-      await tester.pumpAndSettle();
-    }
+    await tester.tap(find.byKey(const ValueKey('collection-section-badges')));
+    await tester.pumpAndSettle();
     expect(find.text('校园成就'), findsOneWidget);
-    for (var i = 0; i < 5 && find.text('结局收集图鉴').evaluate().isEmpty; i++) {
-      await tester.drag(
-        find.byKey(const ValueKey('achievement-network-page')),
-        const Offset(0, -420),
-      );
-      await tester.pumpAndSettle();
-    }
+    await tester.tap(find.byKey(const ValueKey('collection-section-endings')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('ending-gallery')), findsOneWidget);
     expect(find.text('常规结局 · 7'), findsOneWidget);
     expect(find.text('隐藏 IF · 12'), findsOneWidget);

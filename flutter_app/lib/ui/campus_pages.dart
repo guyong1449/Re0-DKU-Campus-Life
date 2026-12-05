@@ -32,6 +32,7 @@ import 'widgets/campus_scene_card.dart';
 import 'widgets/campus_title_mark.dart';
 import 'widgets/campus_event_scene.dart';
 import 'widgets/campus_dialogue_overlay.dart';
+import 'widgets/campus_inventory_sheet.dart';
 import 'widgets/campus_item_icon.dart';
 import 'widgets/campus_mini_shop_sheet.dart';
 import 'widgets/campus_season_plan_dialog.dart';
@@ -2452,6 +2453,7 @@ class CampusRoguelikeDashboard extends StatefulWidget {
 }
 
 class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _achievementState = AchievementState();
   CampusTask? _activeTask;
   DialogueScene? _dialogue;
@@ -2791,16 +2793,22 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         _selectedIndex = 0;
       });
 
-  void _openCollection() => setState(() {
-        _showCourses = false;
-        _selectedIndex = 2;
-      });
+  void _openInventory() => _scaffoldKey.currentState?.openEndDrawer();
 
   @override
   Widget build(BuildContext context) {
     final major = majorPack(run.majorId);
     return Scaffold(
+      key: _scaffoldKey,
       backgroundColor: pageInk,
+      endDrawer: Drawer(
+        key: const ValueKey('campus-inventory-drawer'),
+        backgroundColor: pageInk,
+        child: CampusInventorySheet(
+          run: run,
+          onChanged: () => setState(() {}),
+        ),
+      ),
       body: SafeArea(
         child: IndexedStack(
           index: _selectedIndex,
@@ -2813,6 +2821,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                       context.isChinese ? major.techLabelZh : major.techLabelEn,
                   timeLabel: _timeLabel(),
                   spentApColors: _spentApColors,
+                  onInventory: _openInventory,
                   onHome: widget.onHome,
                 ),
               Expanded(child: _campusPage()),
@@ -2860,67 +2869,84 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       return _coursePage(canClose: !courseSelectionRequired);
     }
     final options = _weeklyActions(context);
-    final daily = options.where((option) => option.eventId == null);
-    final events = options.where((option) => option.eventId != null);
+    final daily = options.where((option) => option.eventId == null).toList();
+    final events = options.where((option) => option.eventId != null).toList();
     final major = majorPack(run.majorId);
     return ListView(
       key: const ValueKey('campus-daily-page'),
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
       children: [
         if (_activeTask == null)
-          Panel(
-            key: const ValueKey('campus-avatar-status-summary'),
-            color: panelLift,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                CampusPortrait(size: 72, appearance: widget.appearance),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        run.studentName.trim().isEmpty
-                            ? context.choose('Alex', 'Alex')
-                            : run.studentName,
-                        key: const ValueKey('campus-status-summary'),
-                        style: campusHeading,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        context.isChinese ? major.nameZh : major.nameEn,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: softInk, fontSize: 12),
-                      ),
-                      const SizedBox(height: 9),
-                      Row(
-                        key: const ValueKey('campus-equipped-items'),
-                        children: [
-                          for (var slot = 0;
-                              slot < CampusRun.maxEquippedItems;
-                              slot++) ...[
-                            _equippedItemSlot(slot),
-                            if (slot < CampusRun.maxEquippedItems - 1)
-                              const SizedBox(width: 7),
+          SizedBox(
+            height: 90,
+            child: Panel(
+              key: const ValueKey('campus-avatar-status-summary'),
+              color: panelLift,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  CampusPortrait(size: 66, appearance: widget.appearance),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          Flexible(
+                            flex: 4,
+                            child: Text(
+                              run.studentName.trim().isEmpty
+                                  ? context.choose('Alex', 'Alex')
+                                  : run.studentName,
+                              key: const ValueKey('campus-status-summary'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: campusHeading.copyWith(fontSize: 14),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            flex: 6,
+                            child: Text(
+                              context.isChinese ? major.nameZh : major.nameEn,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: softInk, fontSize: 10.5),
+                            ),
+                          ),
+                        ]),
+                        const SizedBox(height: 4),
+                        Row(
+                          key: const ValueKey('campus-equipped-items'),
+                          children: [
+                            for (var slot = 0;
+                                slot < CampusRun.maxEquippedItems;
+                                slot++) ...[
+                              _equippedItemSlot(slot),
+                              if (slot < CampusRun.maxEquippedItems - 1)
+                                const SizedBox(width: 6),
+                            ],
                           ],
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                IconButton(
-                  key: const ValueKey('campus-course-entry'),
-                  tooltip:
-                      context.choose('Courses and prerequisites', '课表与先修图'),
-                  onPressed: _busy ? null : _openCourses,
-                  icon: const Icon(Icons.calendar_month_outlined),
-                ),
-              ],
+                  IconButton(
+                    key: const ValueKey('campus-course-entry'),
+                    tooltip:
+                        context.choose('Courses and prerequisites', '课表与先修图'),
+                    onPressed: _busy ? null : _openCourses,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.calendar_month_outlined, size: 21),
+                  ),
+                ],
+              ),
             ),
           ),
-        if (_activeTask == null) const SizedBox(height: 12),
+        if (_activeTask == null) const SizedBox(height: 8),
         if (_activeTask case final task?)
           CampusEventScene(
             key: ValueKey('roguelike-scene-${task.id}'),
@@ -2944,18 +2970,37 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             onChoice: _applyChoice,
           ),
         if (_activeTask == null) ...[
-          const SizedBox(height: 16),
-          Text(context.choose('Things to do today', '今天能干点啥'),
-              style: campusHeading),
-          const SizedBox(height: 8),
-          for (final option in daily) _actionCard(option),
           if (events.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(context.choose('Fresh surprises', '今天撞上的新鲜事'),
+            Text(context.choose('Today\'s surprise', '今日突发'),
                 style: campusHeading),
-            const SizedBox(height: 8),
-            for (final option in events) _actionCard(option),
+            const SizedBox(height: 6),
+            Column(
+              key: const ValueKey('campus-event-actions'),
+              children: [
+                for (final option in events)
+                  _actionCard(option, highlighted: true),
+              ],
+            ),
+            const SizedBox(height: 6),
           ],
+          Text(context.choose('Everyday actions', '日常行动'),
+              style: campusHeading),
+          const SizedBox(height: 6),
+          GridView.builder(
+            key: const ValueKey('campus-daily-action-grid'),
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: daily.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              mainAxisExtent: 80,
+            ),
+            itemBuilder: (context, index) =>
+                _actionCard(daily[index], compact: true),
+          ),
+          const SizedBox(height: 10),
         ],
         if (_activeTask == null)
           OutlinedButton.icon(
@@ -2979,10 +3024,17 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     );
   }
 
-  Widget _actionCard(_RoguelikeActionOption option) => Padding(
-        padding: const EdgeInsets.only(bottom: 9),
+  Widget _actionCard(
+    _RoguelikeActionOption option, {
+    bool compact = false,
+    bool highlighted = false,
+  }) =>
+      Padding(
+        padding: EdgeInsets.only(bottom: compact ? 0 : 8),
         child: _WeeklyActionCard(
           option: option,
+          compact: compact,
+          highlighted: highlighted,
           enabled: !_busy,
           onTap: option.actionId == 'social'
               ? _chooseSocialAction
@@ -3009,17 +3061,17 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         ),
         child: InkWell(
           key: ValueKey('campus-equipped-item-slot-$slot'),
-          onTap: _openCollection,
+          onTap: _openInventory,
           borderRadius: BorderRadius.circular(11),
           child: SizedBox(
-            width: 38,
-            height: 38,
+            width: 31,
+            height: 31,
             child: item == null
-                ? const Icon(Icons.add_rounded, color: cardLine, size: 20)
+                ? const Icon(Icons.add_rounded, color: cardLine, size: 18)
                 : Icon(
                     _equippedItemIcon(item.id),
                     color: seafoam,
-                    size: 22,
+                    size: 19,
                   ),
           ),
         ),
@@ -3100,6 +3152,7 @@ class _RoguelikeHud extends StatelessWidget {
     required this.techLabel,
     required this.timeLabel,
     required this.spentApColors,
+    required this.onInventory,
     required this.onHome,
   });
 
@@ -3107,39 +3160,26 @@ class _RoguelikeHud extends StatelessWidget {
   final String techLabel;
   final String timeLabel;
   final List<Color> spentApColors;
+  final VoidCallback onInventory;
   final VoidCallback onHome;
 
   @override
   Widget build(BuildContext context) => Container(
         key: const ValueKey('roguelike-double-hud'),
-        padding: const EdgeInsets.fromLTRB(10, 5, 10, 10),
+        padding: const EdgeInsets.fromLTRB(10, 4, 10, 7),
         decoration: const BoxDecoration(
           color: panelInk,
           border: Border(bottom: BorderSide(color: cardLine)),
         ),
-        child: Column(children: [
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
-            Expanded(
-              child: Text(
-                timeLabel,
-                style: campusHeading.copyWith(fontSize: 13),
-                overflow: TextOverflow.ellipsis,
-              ),
+            Flexible(
+              child: Text(timeLabel,
+                  maxLines: 1,
+                  style: campusHeading.copyWith(fontSize: 12.5),
+                  overflow: TextOverflow.ellipsis),
             ),
-            Text('¥${run.money}',
-                style:
-                    const TextStyle(color: sand, fontWeight: FontWeight.w800)),
-            const SizedBox(width: 4),
-            IconButton(
-              key: const ValueKey('campus-home-action'),
-              tooltip: context.choose('Home', '首页'),
-              onPressed: onHome,
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.home_outlined, size: 20),
-            ),
-          ]),
-          const SizedBox(height: 4),
-          Row(children: [
+            const SizedBox(width: 7),
             for (var index = 0;
                 index < CampusRoguelikeEngine.actionSlotsPerWeek;
                 index++) ...[
@@ -3148,43 +3188,48 @@ class _RoguelikeHud extends StatelessWidget {
                     index < spentApColors.length ? spentApColors[index] : null,
               ),
               if (index < CampusRoguelikeEngine.actionSlotsPerWeek - 1)
-                const SizedBox(width: 4),
+                const SizedBox(width: 3),
             ],
-            const SizedBox(width: 9),
-            const Icon(Icons.battery_charging_full_rounded,
-                size: 15, color: sand),
-            const SizedBox(width: 4),
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                  key: const ValueKey('campus-energy-bar'),
-                  value: (run.energy / 100).clamp(0, 1),
-                  minHeight: 9,
-                  color: sand,
-                  backgroundColor: cardLine,
-                ),
-              ),
-            ),
-            const SizedBox(width: 5),
-            Text('${run.energy}',
-                key: const ValueKey('campus-energy-value'),
+            const Spacer(),
+            Text('¥${run.money}',
                 style: const TextStyle(
-                    color: gameInk, fontSize: 12, fontWeight: FontWeight.w800)),
+                    color: sand, fontSize: 12, fontWeight: FontWeight.w800)),
+            IconButton(
+              key: const ValueKey('campus-inventory-action'),
+              tooltip: context.choose('Quick bag', '快捷背包'),
+              onPressed: onInventory,
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+              icon: const Icon(Icons.backpack_outlined, size: 20),
+            ),
+            IconButton(
+              key: const ValueKey('campus-home-action'),
+              tooltip: context.choose('Home', '首页'),
+              onPressed: onHome,
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+              icon: const Icon(Icons.home_outlined, size: 20),
+            ),
           ]),
-          const SizedBox(height: 7),
+          const SizedBox(height: 3),
           Row(children: [
             Expanded(
                 child: _GrowthStat(Icons.school_outlined,
                     context.choose('Academic', '学业'), run.academic, seafoam)),
-            const SizedBox(width: 6),
+            const SizedBox(width: 5),
             Expanded(
                 child: _GrowthStat(
                     Icons.auto_awesome_outlined, techLabel, run.tech, sky)),
-            const SizedBox(width: 6),
+            const SizedBox(width: 5),
             Expanded(
                 child: _GrowthStat(Icons.favorite_border_rounded,
                     context.choose('Social', '人际'), run.social, alert)),
+            const SizedBox(width: 5),
+            Expanded(
+              child: _GrowthStat(Icons.battery_charging_full_rounded,
+                  context.choose('Energy', '精力'), run.energy, sand,
+                  key: const ValueKey('campus-energy-bar')),
+            ),
           ]),
         ]),
       );
@@ -3198,8 +3243,8 @@ class _ApDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         key: ValueKey(color == null ? 'ap-unused' : 'ap-used'),
-        width: 12,
-        height: 12,
+        width: 10,
+        height: 10,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: color ?? Colors.transparent,
@@ -3209,7 +3254,7 @@ class _ApDot extends StatelessWidget {
 }
 
 class _GrowthStat extends StatelessWidget {
-  const _GrowthStat(this.icon, this.label, this.value, this.color);
+  const _GrowthStat(this.icon, this.label, this.value, this.color, {super.key});
 
   final IconData icon;
   final String label;
@@ -3218,20 +3263,22 @@ class _GrowthStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(11),
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, size: 15, color: gameInk),
-          const SizedBox(width: 4),
+          Icon(icon, size: 14, color: gameInk),
+          const SizedBox(width: 3),
           Flexible(
             child: Text('$label $value',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                    fontSize: 11, color: gameInk, fontWeight: FontWeight.w800)),
+                    fontSize: 10.5,
+                    color: gameInk,
+                    fontWeight: FontWeight.w800)),
           ),
         ]),
       );
@@ -3240,52 +3287,97 @@ class _GrowthStat extends StatelessWidget {
 class _WeeklyActionCard extends StatelessWidget {
   const _WeeklyActionCard({
     required this.option,
+    required this.compact,
+    required this.highlighted,
     required this.enabled,
     required this.onTap,
   });
 
   final _RoguelikeActionOption option;
+  final bool compact;
+  final bool highlighted;
   final bool enabled;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Material(
-        key: ValueKey('weekly-action-card-${option.actionId}'),
-        color: panelInk,
+        key: ValueKey(option.eventId == null
+            ? 'weekly-action-card-${option.actionId}'
+            : 'weekly-event-card-${option.eventId}'),
+        color: highlighted
+            ? Color.alphaBlend(option.color.withValues(alpha: .14), panelInk)
+            : panelInk,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: option.color),
+          side: BorderSide(color: option.color, width: highlighted ? 1.6 : 1),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: enabled ? onTap : null,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-            child: Row(children: [
-              Icon(option.icon, color: option.color, size: 24),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(option.title, style: campusAction),
-                    const SizedBox(height: 2),
-                    Text(option.preview,
-                        style: TextStyle(
-                            color: option.color,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 2),
-                    Text(option.detail,
-                        style: const TextStyle(color: softInk, fontSize: 12)),
-                  ],
-                ),
-              ),
-              Icon(Icons.bolt_outlined,
-                  color: enabled ? option.color : cardLine, size: 20),
-            ]),
-          ),
+          child: compact ? _compactContent(context) : _wideContent(context),
         ),
+      );
+
+  Widget _compactContent(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(9, 8, 9, 7),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Icon(option.icon, color: option.color, size: 19),
+              const Spacer(),
+              Icon(Icons.arrow_forward_rounded,
+                  color: enabled ? option.color : cardLine, size: 15),
+            ]),
+            const SizedBox(height: 3),
+            Expanded(
+              child: Text(option.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: campusAction.copyWith(fontSize: 13, height: 1.05)),
+            ),
+            Text(option.preview,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    color: option.color,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800)),
+          ],
+        ),
+      );
+
+  Widget _wideContent(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+        child: Row(children: [
+          Icon(option.icon, color: option.color, size: 23),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(option.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: campusAction),
+                const SizedBox(height: 2),
+                Text(option.preview,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: option.color,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800)),
+                Text(option.detail,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: softInk, fontSize: 11)),
+              ],
+            ),
+          ),
+          Icon(Icons.bolt_outlined,
+              color: enabled ? option.color : cardLine, size: 19),
+        ]),
       );
 }
 
