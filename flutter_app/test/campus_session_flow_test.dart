@@ -130,8 +130,7 @@ void main() {
       await waitFor(appEntry);
       await tap(tester, appEntry);
       await tester.tap(find.text('Start'));
-      await waitFor(find.byKey(const ValueKey('session-start-coursework')));
-      await tap(tester, find.byKey(const ValueKey('session-start-coursework')));
+      await waitFor(primary);
       await tester.tap(primary);
       await waitFor(find.text('Week 1 / 7'));
       await tap(tester, find.byKey(const ValueKey('session-add-study')));
@@ -146,14 +145,14 @@ void main() {
           await StorageWorker.load('${directory.path}/amcs-save.json');
       expect(loaded.campusSession!.week, 1);
       expect(loaded.campusSession!.phase, SessionPhase.review);
-      expect(loaded.campusSession!.preparation, 4);
+      expect(loaded.campusSession!.preparation, 3);
       expect(loaded.campusSession!.lastResult!.mealId, 'dining:noodles');
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(const DkuAmcsApp());
       await waitFor(appEntry);
       await tap(tester, appEntry);
       expect(find.text('Week 1 / 7 recap'), findsOneWidget);
-      expect(find.text('Finals prep +4'), findsOneWidget);
+      expect(find.text('Study +3'), findsOneWidget);
       expect(find.text('Recovery at the dining hall · Noodle soup'),
           findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -162,8 +161,7 @@ void main() {
   });
 
   for (final language in ['en', 'zh']) {
-    testWidgets('seven weeks, reading days and finals at 360 dp ($language)',
-        (tester) async {
+    testWidgets('seven-week quick game at 360 dp ($language)', (tester) async {
       narrow(tester);
       final controller = _SessionController(engine);
       addTearDown(controller.dispose);
@@ -175,7 +173,6 @@ void main() {
       await tester.pumpWidget(app(language, home(controller)));
       await tap(tester, open);
       await tap(tester, find.text(language == 'zh' ? '开始' : 'Start'));
-      await tap(tester, find.byKey(const ValueKey('session-start-coursework')));
       await tap(tester, primary);
       expect(find.byType(PopupMenuButton<String>), findsNothing);
       expect(find.byIcon(Icons.apps_rounded), findsNothing);
@@ -251,9 +248,6 @@ void main() {
         await tap(tester, primary);
       }
       expect(controller.confirmations, 7);
-      expect(controller.save!.campusSession!.phase, SessionPhase.readingDay);
-      await tap(tester, find.byKey(const ValueKey('session-reading-revise')));
-      await tap(tester, primary);
       expect(controller.save!.campusSession!.phase, SessionPhase.finished);
       expect(find.text(language == 'zh' ? 'Session 结算' : 'Session results'),
           findsOneWidget);

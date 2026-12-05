@@ -58,14 +58,11 @@ class _SessionStep extends StatefulWidget {
 }
 
 class _SessionStepState extends State<_SessionStep> {
-  late SessionFocus? _focus = widget.session?.focus;
   final _activities = <SessionActivity>[];
   bool _takeOpportunity = false;
   bool _showDining = false;
   String? _mealId;
-  bool _newSession = false;
   bool _failed = false;
-  SessionReadingChoice? _readingChoice;
   Timer? _reviewTapGuard;
 
   CampusSession get _session => widget.session!;
@@ -127,36 +124,21 @@ class _SessionStepState extends State<_SessionStep> {
 
   @override
   Widget build(BuildContext context) {
-    if (_newSession || widget.session == null) return _setup();
+    if (widget.session == null) return _setup();
     return switch (_session.phase) {
       SessionPhase.planning => _planning(),
       SessionPhase.review => _review(),
-      SessionPhase.readingDay => _readingDay(),
-      SessionPhase.finished => _finals(),
+      SessionPhase.finished => _results(),
     };
   }
 
   Widget _setup() => PhaseLayout(
         actions: _footer(
           context.choose('Start Session', '开始 Session'),
-          _focus == null ? null : () => _send('start', {'focus': _focus!.name}),
+          () => _send('start'),
         ),
         children: [
-          _title(context.choose('Pick your starting goal', '选择开局目标')),
-          const SizedBox(height: 6),
-          Text(context.choose(
-            'This is one of DKU’s two seven-week Sessions in a semester. You can change your focus each week.',
-            '一个学期有两个七周 Session。每周都可以调整重心。',
-          )),
-          const SizedBox(height: 12),
-          for (final focus in SessionFocus.values)
-            _choice(
-              key: ValueKey('session-start-${focus.name}'),
-              title: sessionFocusLabel(context, focus),
-              detail: sessionFocusDetail(context, focus),
-              selected: _focus == focus,
-              onTap: () => setState(() => _focus = focus),
-            ),
+          _title(context.choose('Seven-week quick game', '七周快局')),
         ],
       );
 
@@ -200,11 +182,9 @@ class _SessionStepState extends State<_SessionStep> {
       );
 
   Widget _planning() {
-    final deadline = CampusSessionEngine.deadline(_session.week);
     final opportunity =
         CampusSessionEngine.opportunity(_session, _session.week);
     final budget = _session.weekBudget;
-    final surprise = CampusSessionEngine.surprises.contains(opportunity);
     final option = opportunity == null
         ? null
         : _choice(
@@ -221,69 +201,30 @@ class _SessionStepState extends State<_SessionStep> {
         _used < CampusSession.minAllocation
             ? null
             : () => _send('confirm', {
-                  'focus': _focus!.name,
                   'activities':
                       _activities.map((activity) => activity.name).toList(),
                   if (_takeOpportunity) 'opportunity': opportunity!.name,
                   if (_mealId != null) 'mealId': _mealId,
                 }),
-        hint: budget == CampusSession.timeSlots
-            ? context.choose(
-                '$_remaining of $budget slots left · Use 2–3',
-                '剩余 $_remaining / $budget 格 · 分配 2–3 格',
-              )
-            : context.choose(
-                '$_remaining of $budget slots left · Use both',
-                '剩余 $_remaining / $budget 格 · 分配 2 格',
-              ),
+        hint: context.choose(
+          '$_remaining of $budget slots left · Use 2–3',
+          '剩余 $_remaining / $budget 格 · 分配 2–3 格',
+        ),
       ),
       children: [
         _title(_weekTitle),
-        const SizedBox(height: 4),
-        if (deadline != null)
-          _deadline(deadline)
-        else
-          Text(context.choose('Open week', '自由周')),
-        if (budget < CampusSession.timeSlots)
-          Text(context.choose('Two slots available', '可用 2 格')),
-        if (surprise && option != null) ...[
+        if (option != null) ...[
           const SizedBox(height: 10),
-          _title(context.choose('Unexpected opening', '本周临时机会')),
+          _title(context.choose('This week', '本周机会')),
           option,
         ],
         const SizedBox(height: 10),
-        Text(context.choose('This week’s focus', '本周重心')),
-        Wrap(
-          spacing: 6,
-          children: [
-            for (final focus in SessionFocus.values)
-              ChoiceChip(
-                key: ValueKey('session-focus-${focus.name}'),
-                label: Text(sessionFocusLabel(context, focus)),
-                showCheckmark: false,
-                selected: _focus == focus,
-                onSelected:
-                    _busy ? null : (_) => setState(() => _focus = focus),
-              ),
-          ],
-        ),
-        if (_session.energy < CampusSessionEngine.steadyEnergy)
-          Text(context.choose(
-            'Low energy',
-            '低精力',
-          ))
-        else
-          Text(context.choose(
-            'Energy ${_session.energy}/${CampusRun.maxEnergy}',
-            '精力 ${_session.energy}/${CampusRun.maxEnergy}',
-          )),
+        Text(context.choose(
+          'Energy ${_session.energy}/${CampusRun.maxEnergy}',
+          '精力 ${_session.energy}/${CampusRun.maxEnergy}',
+        )),
         for (final activity in SessionActivity.values) _actionRow(activity),
         if (_activities.contains(SessionActivity.rest)) _diningChoice(),
-        if (option != null && !surprise)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: option,
-          ),
       ],
     );
   }
@@ -306,10 +247,6 @@ class _SessionStepState extends State<_SessionStep> {
                   : context.choose('Eat at the dining hall', '去食堂吃饭')),
             ),
             if (_showDining) ...[
-              Text(context.choose(
-                'This meal uses one planned recovery slot and restores the same energy as rest.',
-                '这餐使用已安排的一格恢复。效果和普通休息相同。',
-              )),
               Wrap(
                 spacing: 6,
                 children: [
@@ -333,18 +270,6 @@ class _SessionStepState extends State<_SessionStep> {
           ],
         ),
       );
-
-  Widget _deadline(SessionDeadline deadline) => Text(switch (deadline) {
-        SessionDeadline.firstAssignment => context.choose(
-            '${sessionDeadlineLabel(context, deadline)} · Prep ${_session.preparation}/${CampusSessionEngine.assignmentTarget}',
-            '${sessionDeadlineLabel(context, deadline)} · 准备度 ${_session.preparation}/${CampusSessionEngine.assignmentTarget}',
-          ),
-        SessionDeadline.milestone => context.choose(
-            '${sessionDeadlineLabel(context, deadline)} · Progress ${_session.project}/${CampusSessionEngine.milestoneTarget}',
-            '${sessionDeadlineLabel(context, deadline)} · 进度 ${_session.project}/${CampusSessionEngine.milestoneTarget}',
-          ),
-        _ => sessionDeadlineLabel(context, deadline),
-      });
 
   Widget _actionRow(SessionActivity activity) {
     final count = _activities.where((value) => value == activity).length;
@@ -393,35 +318,16 @@ class _SessionStepState extends State<_SessionStep> {
 
   String _nextUp() {
     final nextWeek = _session.week + 1;
-    if (_session.shortenedWeek == nextWeek) {
-      return context.choose(
-          'Wrapping up the extra lab work leaves two slots next week.',
-          '加测后的收尾会占一格。下周可安排两格。');
-    }
     if (_session.week == CampusSession.weeks) {
-      return context.choose(
-          'Reading days and finals come next.', '接下来是阅读日和期末考试。');
+      return context.choose('Your Session result is ready.', 'Session 结果已生成。');
     }
     final opportunity = CampusSessionEngine.opportunity(_session, nextWeek);
-    return switch (opportunity) {
-      SessionOpportunity.showcase => context.choose(
-          'Your demo is ready. A showcase slot opens next week.',
-          'demo 已经准备好。下周可以报名展示。'),
-      SessionOpportunity.studyTogether => context.choose(
-          'Your club peers can review with you next week.', '下周可以和社团伙伴一起复习。'),
-      null when nextWeek == 2 =>
-        context.choose('The first assignment is due next week.', '下周要交首个小作业。'),
-      null when nextWeek == 5 && !_session.assignmentSubmitted =>
-        context.choose('Studying next week gives you extra catch-up progress.',
-            '下周补课可以额外追回一些准备度。'),
-      null when nextWeek == 6 => context.choose(
-          'The project milestone is due next week.', '下周是项目里程碑截止周。'),
-      _ when _session.energy < CampusSessionEngine.steadyEnergy =>
-        context.choose('Low energy will slow study and project work next week.',
-            '当前精力偏低。下周补课和推进项目都会慢一些。'),
-      _ => context.choose(
-          'Your progress and energy carry into next week.', '现有进度和精力会带入下周。'),
-    };
+    return opportunity == null
+        ? context.choose('Continue to Week $nextWeek.', '继续进入第 $nextWeek 周。')
+        : context.choose(
+            'Next: ${sessionOpportunityLabel(context, opportunity)}',
+            '下周：${sessionOpportunityLabel(context, opportunity)}',
+          );
   }
 
   Widget _review() {
@@ -439,7 +345,7 @@ class _SessionStepState extends State<_SessionStep> {
     }, energyAfter: _session.energy, fallback: appearance.restingFace);
     final changes = [
       if (change.preparation != 0)
-        _delta(context.choose('Finals prep', '期末准备度'), change.preparation),
+        _delta(context.choose('Study', '学业'), change.preparation),
       if (change.project != 0)
         _delta(context.choose('Project', '项目进度'), change.project),
       if (change.support != 0)
@@ -450,7 +356,7 @@ class _SessionStepState extends State<_SessionStep> {
     return PhaseLayout(
       actions: _footer(
         lastWeek
-            ? context.choose('Go to reading days', '进入阅读日')
+            ? context.choose('View Session result', '查看 Session 结果')
             : context.choose('Next week', '进入下周'),
         _reviewTapGuard == null ? () => _send('next') : null,
       ),
@@ -500,23 +406,6 @@ class _SessionStepState extends State<_SessionStep> {
         if (changes.isEmpty)
           _line(context.choose(
               'Progress and energy stayed steady.', '进度和精力保持原状。')),
-        if (_session.week == 2)
-          _line(_session.assignmentSubmitted
-              ? context.choose(
-                  'You submitted the first assignment.', '首个小作业已交。')
-              : context.choose('You missed the first assignment.', '首个小作业未交。')),
-        if (_session.week == 4 && _session.project > 0)
-          _line(_session.project >= CampusSessionEngine.milestoneTarget
-              ? context.choose('Project feedback: your demo is ready to show.',
-                  '项目反馈：demo 已具备展示条件。')
-              : context.choose(
-                  'Project feedback: build out the demo before the Week 6 milestone.',
-                  '项目反馈：第 6 周截止前还要继续推进 demo。')),
-        if (_session.week == 6)
-          _line(_session.milestoneMet
-              ? context.choose('You met the project milestone.', '项目里程碑已达成。')
-              : context.choose(
-                  'You missed the project milestone.', '项目里程碑未达成。')),
         const SizedBox(height: 10),
         _title(context.choose('What comes next', '接下来')),
         _line(_nextUp()),
@@ -532,36 +421,7 @@ class _SessionStepState extends State<_SessionStep> {
         child: Text(text, style: const TextStyle(fontWeight: FontWeight.w500)),
       );
 
-  Widget _readingDay() => PhaseLayout(
-        actions: _footer(
-          context.choose('See finals result', '查看期末结果'),
-          _readingChoice == null
-              ? null
-              : () => _send('finish', {'choice': _readingChoice!.name}),
-        ),
-        children: [
-          _title(context.choose('Reading days', '阅读日')),
-          const SizedBox(height: 6),
-          Text(context.choose(
-              'Finals prep ${_session.preparation} · Energy ${_session.energy}',
-              '期末准备度 ${_session.preparation} · 精力 ${_session.energy}')),
-          const SizedBox(height: 12),
-          for (final choice in SessionReadingChoice.values)
-            _choice(
-              key: ValueKey('session-reading-${choice.name}'),
-              title: choice == SessionReadingChoice.revise
-                  ? context.choose('Review notes', '复习笔记')
-                  : context.choose('Get some sleep', '补眠休息'),
-              detail: choice == SessionReadingChoice.revise
-                  ? context.choose('Finals prep +3', '期末准备度 +3')
-                  : context.choose('Recover up to 3 energy', '最多恢复 3 点精力'),
-              selected: _readingChoice == choice,
-              onTap: () => setState(() => _readingChoice = choice),
-            ),
-        ],
-      );
-
-  Widget _finals() => PhaseLayout(
+  Widget _results() => PhaseLayout(
         actions: _footer(
           context.choose('Back to campus home', '返回校园首页'),
           () => Navigator.of(context).pop(),
@@ -570,32 +430,18 @@ class _SessionStepState extends State<_SessionStep> {
           _title(context.choose('Session results', 'Session 结算')),
           const SizedBox(height: 10),
           _line(context.choose(
-            'Final exam ${_session.finalsMark}/100',
-            '期末考试 ${_session.finalsMark}/100',
+            'Study ${_session.preparation}',
+            '学业 ${_session.preparation}',
           )),
-          _line(_session.showcased
-              ? context.choose('You presented your demo.', '你完成了 demo 展示。')
-              : _session.milestoneMet
-                  ? context.choose(
-                      'You completed the project milestone.', '你完成了项目里程碑。')
-                  : context.choose(
-                      'Project progress ${_session.project}/${CampusSessionEngine.milestoneTarget}',
-                      '项目进度 ${_session.project}/${CampusSessionEngine.milestoneTarget}')),
-          _line(_session.studiedTogether
-              ? context.choose(
-                  'You reviewed with your club peers.', '你和社团伙伴一起复习了。')
-              : context.choose('Peer support ${_session.support}',
-                  '同伴支持 ${_session.support}')),
-          _line('${sessionFocusLabel(context, _session.focus)} · '
-              '${_session.goalMet ? context.choose('Goal met', '目标达成') : context.choose('Goal missed', '目标未达成')}'),
+          _line(context.choose(
+              'Project ${_session.project}', '项目 ${_session.project}')),
+          _line(context.choose(
+              'Peer support ${_session.support}', '同伴支持 ${_session.support}')),
+          _line(context.choose(
+              'Energy ${_session.energy}', '精力 ${_session.energy}')),
           const SizedBox(height: 16),
           OutlinedButton(
-            onPressed: _busy
-                ? null
-                : () => setState(() {
-                      _focus = null;
-                      _newSession = true;
-                    }),
+            onPressed: _busy ? null : () => _send('start'),
             child:
                 Text(context.choose('Start another Session', '开启新的 Session')),
           ),

@@ -6,32 +6,18 @@ import '../models/game.dart';
 import 'campus_catalog.dart' show campusDiningTasks;
 
 class CampusSessionEngine {
-  static const milestoneTarget = 10;
-  static const partnerTarget = 8;
-  static const assignmentTarget = 5;
-  static const steadyEnergy = 6;
   static const surprises = [
     SessionOpportunity.lunchWithTa,
     SessionOpportunity.lateLab,
     SessionOpportunity.clubCover,
   ];
 
-  static SessionDeadline? deadline(int week) => switch (week) {
-        1 => SessionDeadline.addDrop,
-        2 => SessionDeadline.firstAssignment,
-        6 => SessionDeadline.milestone,
-        7 => SessionDeadline.lastClass,
-        _ => null,
-      };
-
   static SessionOpportunity? opportunity(CampusSession session, int week) =>
       switch (week) {
         1 => SessionOpportunity.adjustCourses,
         3 || 4 || 5 => _surprise(session.seed, week),
-        6 when session.project >= milestoneTarget =>
-          SessionOpportunity.showcase,
-        7 when session.support >= partnerTarget =>
-          SessionOpportunity.studyTogether,
+        6 => SessionOpportunity.showcase,
+        7 => SessionOpportunity.studyTogether,
         _ => null,
       };
 
@@ -52,11 +38,9 @@ class CampusSessionEngine {
               args['id'] != session.id)) {
         throw const FormatException('当前 Session 已经开始');
       }
-      final focus = _read(SessionFocus.values, args['focus']);
       save.campusSession = CampusSession(
         id: max(nowMs, (session?.id ?? 0) + 1),
         seed: args['seed'] as int? ?? nowMs,
-        focus: focus,
       );
       return;
     }
@@ -72,16 +56,12 @@ class CampusSessionEngine {
       case 'next':
         _require(session, SessionPhase.review);
         session.lastResult = null;
-        if (session.shortenedWeek == session.week) session.shortenedWeek = null;
         if (session.week == CampusSession.weeks) {
-          session.phase = SessionPhase.readingDay;
+          session.phase = SessionPhase.finished;
         } else {
           session.week++;
           session.phase = SessionPhase.planning;
         }
-      case 'finish':
-        _require(session, SessionPhase.readingDay);
-        _finish(session, _read(SessionReadingChoice.values, args['choice']));
       default:
         throw const FormatException('当前操作无法执行');
     }
@@ -113,7 +93,6 @@ class CampusSessionEngine {
     final activities = [
       for (final name in selected) _read(SessionActivity.values, name),
     ];
-    final focus = _read(SessionFocus.values, args['focus']);
     int count(SessionActivity activity) =>
         activities.where((selected) => selected == activity).length;
     final study = count(SessionActivity.study);
@@ -125,32 +104,26 @@ class CampusSessionEngine {
         (rest == 0 || !campusDiningTasks.any((dish) => dish.id == meal))) {
       throw const FormatException('请先安排一格恢复，再选择食堂菜品');
     }
-    final sustainable = session.energy >= steadyEnergy;
-    final workRate = sustainable ? 3 : 2;
-    final catchUp =
-        session.week == 5 && !session.assignmentSubmitted && study > 0;
     final adjusted = extra == SessionOpportunity.adjustCourses;
     final teamwork = extra == SessionOpportunity.studyTogether;
     final taTip = extra == SessionOpportunity.lunchWithTa;
     final lateLab = extra == SessionOpportunity.lateLab;
     final coveredClub = extra == SessionOpportunity.clubCover;
     final nextPreparation = session.preparation +
-        study * workRate +
-        (study > 0 && focus == SessionFocus.coursework ? 1 : 0) +
+        study * 3 +
         (adjusted ? 2 : 0) +
-        (catchUp ? 2 : 0) +
-        (taTip ? 3 : 0) +
-        (teamwork ? 4 : 0);
+        (taTip ? 2 : 0) +
+        (teamwork ? 2 : 0);
     final nextProject = session.project +
-        project * workRate +
-        (project > 0 && focus == SessionFocus.project ? 1 : 0) +
-        (lateLab ? 5 : 0) +
-        (coveredClub ? 1 : 0);
+        project * 3 +
+        (lateLab ? 3 : 0) +
+        (coveredClub ? 1 : 0) +
+        (extra == SessionOpportunity.showcase ? 2 : 0);
     final nextSupport = session.support +
-        club * 2 +
-        (club > 0 && focus == SessionFocus.campus ? 1 : 0) +
+        club * 3 +
         (taTip ? 1 : 0) +
-        (coveredClub ? 3 : 0);
+        (coveredClub ? 2 : 0) +
+        (teamwork ? 1 : 0);
     final nextEnergy =
         (session.energy + rest * 3 - (slots - rest) + (adjusted ? 1 : 0))
             .clamp(CampusRun.minEnergy, CampusRun.maxEnergy);
@@ -171,34 +144,6 @@ class CampusSessionEngine {
       ..project = nextProject
       ..support = nextSupport
       ..energy = nextEnergy
-      ..focus = focus
       ..phase = SessionPhase.review;
-    if (lateLab) session.shortenedWeek = session.week + 1;
-    if (session.week == 2) {
-      session.assignmentSubmitted = nextPreparation >= assignmentTarget;
-    }
-    if (session.week == 6) {
-      session.milestoneMet = nextProject >= milestoneTarget;
-      session.showcased = extra == SessionOpportunity.showcase;
-    }
-    if (teamwork) session.studiedTogether = true;
-  }
-
-  static void _finish(CampusSession session, SessionReadingChoice choice) {
-    final revised = choice == SessionReadingChoice.revise;
-    session.readingChoice = choice;
-    session.preparation += revised ? 3 : 0;
-    session.energy =
-        min(CampusRun.maxEnergy, session.energy + (revised ? 0 : 3));
-    final variation = Random(session.seed).nextInt(5) - 2;
-    // `clamp` keeps the num type; the mark is stored as an int.
-    session.finalsMark = (57 +
-            min(28, session.preparation) +
-            (session.energy - CampusRun.minEnergy) * 2 +
-            (session.assignmentSubmitted ? 4 : -4) +
-            variation)
-        .clamp(0, 100)
-        .toInt();
-    session.phase = SessionPhase.finished;
   }
 }
