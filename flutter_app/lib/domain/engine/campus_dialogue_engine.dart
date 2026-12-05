@@ -3,6 +3,7 @@ import 'dart:math';
 import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
 import 'campus_catalog.dart';
+import 'campus_dialogue_catalog.dart';
 import 'campus_if_catalog.dart';
 import 'campus_item_catalog.dart';
 import 'campus_shop_engine.dart';
@@ -52,8 +53,10 @@ DialogueScene resolvePostAnimationDialogue(
       return DialogueScene(
         sceneId: ordinary.sceneId,
         speakerNameZh: ordinary.speakerNameZh,
+        speakerNameEn: ordinary.speakerNameEn,
         expressionTag: ordinary.expressionTag,
         linesZh: ordinary.linesZh,
+        linesEn: ordinary.linesEn,
         choices: [...ordinary.choices, ...stage1Route.stage1Scene.choices],
       );
     }
@@ -210,19 +213,28 @@ int _activeStage1Count(CampusRun run) =>
     run.ifProgress.values.where((progress) => progress.stage >= 1).length;
 
 DialogueScene _regularScene(CampusRun run, String actionId) {
+  final template = campusRegularDialogueScene(actionId);
   final choices = <DialogueChoice>[
-    DialogueChoice(
-      choiceId: 'regular_focus:$actionId',
-      labelZh: '把刚才的思路记下来',
-      statDeltas: const {'academic': 1},
-      resultTextZh: '你把最关键的一句写进了本周笔记。',
-    ),
-    DialogueChoice(
-      choiceId: 'regular_chat:$actionId',
-      labelZh: '和身边的人聊两句',
-      statDeltas: const {'social': 1},
-      resultTextZh: '短短几句话，让这次行动有了可以记住的余温。',
-    ),
+    ...?template?.choices,
+    if (template == null) ...[
+      DialogueChoice(
+        choiceId: 'regular_focus:$actionId',
+        labelZh: '把刚才的思路记下来',
+        labelEn: 'Write down the idea',
+        statDeltas: const {'academic': 1},
+        resultTextZh: '你把最关键的一句写进了本周笔记。',
+        resultTextEn: 'You save the key idea in this week’s notes.',
+      ),
+      DialogueChoice(
+        choiceId: 'regular_chat:$actionId',
+        labelZh: '和身边的人聊两句',
+        labelEn: 'Talk with someone nearby',
+        statDeltas: const {'social': 1},
+        resultTextZh: '短短几句话，让这次行动有了可以记住的余温。',
+        resultTextEn:
+            'A brief exchange gives the moment a warmth worth remembering.',
+      ),
+    ],
   ];
   for (final itemId in run.equippedItemIds) {
     final item = campusItemsById[itemId];
@@ -230,17 +242,25 @@ DialogueScene _regularScene(CampusRun run, String actionId) {
     choices.add(DialogueChoice(
       choiceId: 'item:${item!.unlockedChoiceTag}:$actionId',
       labelZh: '【${item.nameZh}】试试专属联动',
+      labelEn: '【${item.nameEn}】Use item link',
       requiredItemId: item.id,
       statDeltas: const {'tech': 1, 'social': 1},
       resultTextZh: '${item.nameZh} 让现场多出了一种新的解法。',
+      resultTextEn: '${item.nameEn} opens another way through the moment.',
     ));
     break;
   }
   return DialogueScene(
     sceneId: 'regular:$actionId',
-    speakerNameZh: '校园一隅',
-    expressionTag: 'normal',
-    linesZh: ['动画停下后，刚才的行动还留着一点回声。', '你决定怎样收住这一刻？'],
+    speakerNameZh: template?.speakerNameZh ?? '校园一隅',
+    speakerNameEn: template?.speakerNameEn ?? 'A corner of campus',
+    expressionTag: template?.expressionTag ?? 'normal',
+    linesZh: template?.linesZh ?? const ['动画停下后，刚才的行动还留着一点回声。', '你决定怎样收住这一刻？'],
+    linesEn: template?.linesEn ??
+        const [
+          'After the animation stops, the action leaves a faint echo.',
+          'How will you bring this moment to a close?',
+        ],
     choices: choices,
   );
 }

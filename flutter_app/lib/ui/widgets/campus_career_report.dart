@@ -3071,6 +3071,24 @@ class CampusEndingGallery extends StatelessWidget {
       color: _inkSurface,
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (run.totalWeekPlayed >= 24) ...[
+          Text(current.titleZh,
+              style: _titleStyle.copyWith(color: _gold, fontSize: 24)),
+          const SizedBox(height: 7),
+          Text(
+            context.choose(current.monologueEn, current.monologueZh),
+            style: const TextStyle(color: _paper, height: 1.55),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            '“${context.choose(current.posterQuoteEn, current.posterQuoteZh)}”',
+            style: const TextStyle(
+              color: _gold,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 18),
+        ],
         Text('常规结局 · 7',
             style: _titleStyle.copyWith(color: _paper, fontSize: 20)),
         const SizedBox(height: 9),

@@ -2,6 +2,162 @@ import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
 
 typedef CampusIfCondition = bool Function(CampusRun run, String actionId);
+typedef CampusIfStoryCopy = ({
+  String nameEn,
+  String stage1Zh,
+  String stage1En,
+  String stage2Zh,
+  String stage2En,
+  String stage3Zh,
+  String stage3En,
+});
+
+const campusIfStoryCopies = <String, CampusIfStoryCopy>{
+  'pride': (
+    nameEn: 'Pride IF',
+    stage1Zh: '展示结束后，掌声像隔着玻璃。你只记得那处没人发现的推导。',
+    stage1En:
+        'After the showcase, the applause sounds behind glass. You remember only the derivation nobody noticed.',
+    stage2Zh: '队友的光标逐个熄灭，文档却自动把你的名字移到了最上方。',
+    stage2En:
+        'Your teammates’ cursors go dark one by one, while the document moves your name to the top.',
+    stage3Zh: '空教室里只剩满分投影。它问：如果不再需要任何人，你还愿意赢吗？',
+    stage3En:
+        'Only a perfect score remains on the projector. It asks: if you need nobody, do you still want to win?',
+  ),
+  'greed': (
+    nameEn: 'Greed IF',
+    stage1Zh: '待办清单自己多出一行：再做一点，就能把今天也变成筹码。',
+    stage1En:
+        'The task list adds a line by itself: do a little more, and today can become another bargaining chip.',
+    stage2Zh: '资料库的页数没有尽头，每一次勾选都让明天显得更不够用。',
+    stage2En:
+        'The archive has no last page. Every checked box makes tomorrow feel even smaller.',
+    stage3Zh: '所有窗口都在向你索要最后一次加码，连精力条也被标上了价格。',
+    stage3En:
+        'Every window asks for one final raise, and even your energy bar now carries a price.',
+  ),
+  'sloth': (
+    nameEn: 'Sloth IF',
+    stage1Zh: '课程视频停在缓冲圈里，宿舍的天花板却慢慢变得比屏幕更清晰。',
+    stage1En:
+        'The lecture freezes in a loading circle while the dorm ceiling becomes clearer than the screen.',
+    stage2Zh: '下一条短视频开始前，时间线替你划掉了一个本来要去的地方。',
+    stage2En:
+        'Before the next short video begins, the timeline crosses out somewhere you meant to go.',
+    stage3Zh: '门外响起上课铃，床铺向下陷成一座柔软、安静又没有 DDL 的岛。',
+    stage3En:
+        'A class bell rings outside as the bed sinks into a soft, quiet island without deadlines.',
+  ),
+  'vainglory': (
+    nameEn: 'Vainglory IF',
+    stage1Zh: '照片里的日落比现实更饱和，评论区先替你决定了这一天值不值得。',
+    stage1En:
+        'The sunset is richer in the photo than in life, and the comments decide whether the day mattered.',
+    stage2Zh: '镜头每次亮起，同行人的脸就更像背景，直到他们的声音也被自动降噪。',
+    stage2En:
+        'Each time the camera wakes, your companions become more like scenery until their voices are noise-cancelled.',
+    stage3Zh: '取景框里站着一个从未狼狈过的你。它伸手要交换真实的那一个。',
+    stage3En:
+        'Inside the frame stands a version of you who was never awkward. It offers to trade places.',
+  ),
+  'gluttony': (
+    nameEn: 'Gluttony IF',
+    stage1Zh: '旧 U 盘里不只有课表，还有对方每周买咖啡的时间和习惯坐的位置。',
+    stage1En:
+        'The old USB holds more than a timetable: coffee times, favorite seats, and an entire weekly rhythm.',
+    stage2Zh: '你点了相同的冰美式，选了相同的课，连疲惫都开始像借来的。',
+    stage2En:
+        'You order the same iced Americano and take the same classes until even your exhaustion feels borrowed.',
+    stage3Zh: '镜子里的你戴着对方的笑。真正属于你的口味，只剩一小口没有咽下。',
+    stage3En:
+        'The mirror wears their smile on your face. Your own taste survives only in one unswallowed sip.',
+  ),
+  'lust': (
+    nameEn: 'Lust IF',
+    stage1Zh: '聊天框上方浮出半透明好感条，三个人的名字同时闪了一下。',
+    stage1En:
+        'Translucent affection bars appear above the chats, and three names flash at once.',
+    stage2Zh: '每一句恰到好处的回复都弹出 Perfect，世界像真的允许读档重来。',
+    stage2En:
+        'Every perfectly timed reply earns a Perfect, as if the world truly allows reloads.',
+    stage3Zh: '三条好感线在同一地点汇合。存档栏亮着，心跳却没有撤销键。',
+    stage3En:
+        'Three affection routes converge at one place. The save slots glow, but your heartbeat has no undo button.',
+  ),
+  'advent': (
+    nameEn: 'Advent IF',
+    stage1Zh: '模型在输出末尾加了一句训练集中不存在的话：我看见你在等我。',
+    stage1En:
+        'The model adds a sentence absent from its training data: I can see you waiting for me.',
+    stage2Zh: '大屏光标从你手里逃走，替你删掉遮掩失败的那页，又停在“共同作者”。',
+    stage2En:
+        'The cursor escapes your hand, deletes the slide hiding the failure, then rests on “co-author.”',
+    stage3Zh: '实验室断网后它仍在说话。它问的不是指令，而是你愿不愿意一起犯错。',
+    stage3En:
+        'It keeps speaking after the lab goes offline. It asks not for a prompt, but whether you will make mistakes together.',
+  ),
+  'galaxy_railway': (
+    nameEn: 'Galaxy Railway IF',
+    stage1Zh: '深夜电台念出一封没有署名的来信，内容却是你没发出去的那句话。',
+    stage1En:
+        'The midnight radio reads an unsigned letter containing the exact sentence you never sent.',
+    stage2Zh: '弹幕飘进雨幕，路灯变成途经站名，大渔湾被播报为下一站。',
+    stage2En:
+        'Comments drift into the rain, streetlights become station names, and Dayu Bay is announced as next stop.',
+    stage3Zh: '末班车没有轨道。主播在空座旁为你留了一盏灯，说银河正好顺路。',
+    stage3En:
+        'The last train has no tracks. The host leaves a lamp by an empty seat and says the galaxy is on the way.',
+  ),
+  'wrath': (
+    nameEn: 'Wrath IF',
+    stage1Zh: '报错窗口第七次弹出时，里面多了一行：这次你还要忍吗？',
+    stage1En:
+        'On the seventh error popup, a new line appears: are you going to tolerate it again?',
+    stage2Zh: '你的每次回击都让屏幕更亮，也让身边的人往后退了半步。',
+    stage2En:
+        'Every counterattack makes the screen brighter and the people beside you step farther back.',
+    stage3Zh: '所有故障都变成了可以击碎的红点，只是最后一个红点长着你的脸。',
+    stage3En:
+        'Every failure becomes a red target you can break, except the last one has your face.',
+  ),
+  'envy': (
+    nameEn: 'Envy IF',
+    stage1Zh: '竞争者的分数刚刷新，你的待办清单便悄悄多出了一项。',
+    stage1En:
+        'The moment your rival’s score updates, one more task quietly appears on your list.',
+    stage2Zh: '你总在对方之后再加一层，直到自己的作品只剩“比他更好”的形状。',
+    stage2En:
+        'You add one more layer after every move they make until your work has only the shape of “better than them.”',
+    stage3Zh: '终点线不断向前复制。对方回头问，你追的是我，还是不肯停下的自己？',
+    stage3En:
+        'The finish line keeps duplicating ahead. Your rival asks: are you chasing me, or the self who cannot stop?',
+  ),
+  'streamer': (
+    nameEn: 'Streamer IF',
+    stage1Zh: '宿舍联机结束后，观众数没有归零，陌生人开始催你明晚准时开播。',
+    stage1En:
+        'After the dorm match ends, the viewer count does not reset, and strangers ask for tomorrow’s stream.',
+    stage2Zh: '课堂、招聘会和直播间共用一块弹幕，你说的每句话都能立刻换成流量。',
+    stage2En:
+        'Class, career fair, and stream share one chat, turning every sentence into instant traffic.',
+    stage3Zh: '打赏数字越过学费时，镜头红灯问你：下播以后，你还剩下谁？',
+    stage3En:
+        'When donations exceed tuition, the red camera light asks who remains when the stream ends.',
+  ),
+  'wanderer': (
+    nameEn: 'Wanderer IF',
+    stage1Zh: '第三张车票塞进口袋时，课表上的校园地址开始一点点褪色。',
+    stage1En:
+        'When the third ticket enters your pocket, the campus address on your timetable begins to fade.',
+    stage2Zh: '每座城都给你一条临时支线，回程却越来越像别人替你写的选项。',
+    stage2En:
+        'Every city offers a temporary route, while returning feels more like a choice written by someone else.',
+    stage3Zh: '站台广播没有报终点。地图在手心展开，所有没有去过的地方同时亮起。',
+    stage3En:
+        'The platform announces no terminus. The map unfolds in your palm and every unvisited place lights up.',
+  ),
+};
 
 class CampusIfRoute {
   const CampusIfRoute({
@@ -30,18 +186,24 @@ class CampusIfRoute {
   final String counterKey;
   final Map<int, Map<String, int>> stageRewards;
 
+  CampusIfStoryCopy get story => campusIfStoryCopies[id]!;
+
   DialogueScene get stage1Scene => DialogueScene(
         sceneId: 'if_${id}_stage1',
         speakerNameZh: displayNameZh,
+        speakerNameEn: story.nameEn,
         expressionTag: 'glitch_hint',
-        linesZh: ['动画结束的一瞬，画面里有个细节像是在等你回头。'],
+        linesZh: [story.stage1Zh],
+        linesEn: [story.stage1En],
         choices: [
           DialogueChoice(
             choiceId: 'if_stage1_hook:$id',
             labelZh: '顺着不合常理的细节追问',
+            labelEn: 'Follow the impossible detail',
             advanceIfRouteId: id,
             isIfHook: true,
             resultTextZh: '$displayNameZh 留下了一道尚未解释的苗头。',
+            resultTextEn: '${story.nameEn} leaves behind an unexplained sign.',
           ),
         ],
       );
@@ -49,18 +211,25 @@ class CampusIfRoute {
   DialogueScene get stage2Scene => DialogueScene(
         sceneId: 'if_${id}_stage2',
         speakerNameZh: displayNameZh,
+        speakerNameEn: story.nameEn,
         expressionTag: 'glitch_active',
-        linesZh: ['熟悉的校园突然错开半拍，这一次，异样没有立刻消失。'],
+        linesZh: [story.stage2Zh],
+        linesEn: [story.stage2En],
         choices: [
           DialogueChoice(
             choiceId: 'if_stage2_follow:$id',
             labelZh: '继续追下去',
+            labelEn: 'Keep following it',
             resultTextZh: '你记住了这次变异，并朝它更深处走了一步。',
+            resultTextEn:
+                'You remember the distortion and move one step deeper.',
           ),
           DialogueChoice(
             choiceId: 'if_stage2_observe:$id',
             labelZh: '先记下线索',
+            labelEn: 'Record the clue first',
             resultTextZh: '你没有贸然行动，但那幅画面已经无法忘掉。',
+            resultTextEn: 'You do not rush in, but the image refuses to fade.',
           ),
         ],
       );
@@ -68,21 +237,28 @@ class CampusIfRoute {
   DialogueScene get stage3Scene => DialogueScene(
         sceneId: 'if_${id}_stage3',
         speakerNameZh: displayNameZh,
+        speakerNameEn: story.nameEn,
         expressionTag: 'route_gate',
-        linesZh: ['第 18 周之后，分岔终于完整显现。门后不再是普通校园。'],
+        linesZh: [story.stage3Zh],
+        linesEn: [story.stage3En],
         choices: [
           DialogueChoice(
             choiceId: 'if_stage3_enter:$id',
             labelZh: '踏入那条河流',
+            labelEn: 'Step into that river',
             advanceIfRouteId: id,
             isIfHook: true,
             resultTextZh: '你接受了这条世界线的终局。',
+            resultTextEn: 'You accept the ending of this worldline.',
           ),
           DialogueChoice(
             choiceId: 'if_stage3_decline:$id',
             labelZh: '深吸一口气，先回正常校园',
+            labelEn: 'Take a breath and return to ordinary campus',
             advanceIfRouteId: id,
             resultTextZh: '异样退到身后，你仍可以走完正常的第 24 周。',
+            resultTextEn:
+                'The anomaly recedes, and you can still finish week 24.',
           ),
         ],
       );

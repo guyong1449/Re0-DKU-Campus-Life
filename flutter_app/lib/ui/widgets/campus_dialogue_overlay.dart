@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_dialogue.dart';
+import '../language.dart';
 import '../theme.dart';
 import 'campus_portrait.dart';
 
@@ -34,7 +35,8 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
   }
 
   Future<void> _choose(DialogueChoice choice) async {
-    setState(() => _feedback = choice.resultTextZh);
+    setState(() =>
+        _feedback = context.choose(choice.resultTextEn, choice.resultTextZh));
     await Future<void>.delayed(const Duration(milliseconds: 260));
     if (!mounted) return;
     setState(() => _visible = false);
@@ -99,7 +101,10 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                                       borderRadius: BorderRadius.circular(30),
                                     ),
                                     child: Text(
-                                      widget.scene.speakerNameZh,
+                                      context.choose(
+                                        widget.scene.speakerNameEn,
+                                        widget.scene.speakerNameZh,
+                                      ),
                                       style: const TextStyle(
                                         color: panelInk,
                                         fontWeight: FontWeight.w800,
@@ -107,8 +112,10 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                                     ),
                                   ),
                                   const SizedBox(height: 9),
-                                  for (final line
-                                      in widget.scene.linesZh.take(2))
+                                  for (final line in (context.isChinese
+                                          ? widget.scene.linesZh
+                                          : widget.scene.linesEn)
+                                      .take(2))
                                     Padding(
                                       padding: const EdgeInsets.only(bottom: 4),
                                       child: Text(line,
@@ -176,13 +183,13 @@ class _DialogueChoiceButton extends StatelessWidget {
                   side: const BorderSide(color: sky, width: 1.5),
                 ),
                 onPressed: onPressed,
-                child: Text(choice.labelZh),
+                child: Text(context.choose(choice.labelEn, choice.labelZh)),
               )
             : OutlinedButton(
                 key: ValueKey(choice.choiceId),
                 style: OutlinedButton.styleFrom(backgroundColor: panelInk),
                 onPressed: onPressed,
-                child: Text(choice.labelZh),
+                child: Text(context.choose(choice.labelEn, choice.labelZh)),
               ),
       ),
       if (choice.requiredItemId case final itemId?)

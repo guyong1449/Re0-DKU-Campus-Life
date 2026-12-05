@@ -308,10 +308,7 @@ String? campusActivityStory(String id) => switch (id) {
       'courseShowcase' ||
       'majorMixer' =>
         'talks',
-      'shanghaiDay' ||
-      'hangzhouDay' ||
-      'wuhanVisit' =>
-        'travel',
+      'shanghaiDay' || 'hangzhouDay' || 'wuhanVisit' => 'travel',
       'boothShift' || 'greenTrail' || 'gardenClub' => 'service',
       'shareTable' => 'food',
       _ when festivalTasks.containsKey(id) => 'holiday',
@@ -457,11 +454,21 @@ class RoguelikeEnding {
   const RoguelikeEnding({
     required this.id,
     required this.titleZh,
+    this.titleEn = '',
+    this.monologueZh = '',
+    this.monologueEn = '',
+    this.posterQuoteZh = '',
+    this.posterQuoteEn = '',
     this.isHiddenIf = false,
   });
 
   final String id;
   final String titleZh;
+  final String titleEn;
+  final String monologueZh;
+  final String monologueEn;
+  final String posterQuoteZh;
+  final String posterQuoteEn;
   final bool isHiddenIf;
 
   @override
@@ -475,19 +482,259 @@ class RoguelikeEnding {
   int get hashCode => Object.hash(id, titleZh, isHiddenIf);
 }
 
+const roguelikeEndingCatalog = <String, RoguelikeEnding>{
+  'meeting_you': RoguelikeEnding(
+    id: 'meeting_you',
+    titleZh: '《和你的相遇》',
+    titleEn: 'The Day I Met You',
+    monologueZh:
+        '第二十四周的风从大渔湾吹回来，你们已经不用刻意寻找话题。课表、DDL 和那些临时改掉的约会都没有消失，却因为有人会等你下课而变得可以承受。你终于明白，相遇不是把生活让给另一个人，而是从此有人愿意和你并肩走完自己的路。',
+    monologueEn:
+        'The week twenty-four breeze returns from Dayu Bay. Deadlines and rescheduled dates remain, but they feel bearable because someone waits after class. Meeting them did not replace your life; it gave you someone willing to walk beside it.',
+    posterQuoteZh: '我们没有逃离日常，只是在日常里认出了彼此。',
+    posterQuoteEn:
+        'We did not escape the ordinary. We recognized each other inside it.',
+  ),
+  'this_war_of_mine': RoguelikeEnding(
+    id: 'this_war_of_mine',
+    titleZh: '《这是我的战争》',
+    titleEn: 'This War of Mine',
+    monologueZh:
+        '最后一门课的成绩落下时，你没有欢呼，只把那张写满修改痕迹的纸折好。二十四周里，你和拖延、故障、睡意以及那个总觉得还不够好的自己打了太多仗。满绩不是凯旋号，它更像一份停战协议：你做到了，也终于可以承认，努力过的人同样有资格休息。',
+    monologueEn:
+        'When the final grade arrives, you quietly fold the page covered in revisions. You fought delay, failure, exhaustion, and the self who was never satisfied. A perfect record is not a victory march but a ceasefire: you did it, and you are allowed to rest.',
+    posterQuoteZh: '赢下这一局以后，记得把自己也带回家。',
+    posterQuoteEn: 'After winning this round, remember to bring yourself home.',
+  ),
+  'dream_within_dream': RoguelikeEnding(
+    id: 'dream_within_dream',
+    titleZh: '《梦我梦中》',
+    titleEn: 'Dream Me Within a Dream',
+    monologueZh:
+        '凌晨的实验室只剩屏幕和风扇发亮，你看着模型终于跑出那张曾经只存在草稿里的图。它并不完美，甚至还留下新的问题，可正因如此，明天仍值得继续。科研没有替你解释世界，它只是把一扇门推开，让你看见问题背后还有更辽阔的问题。',
+    monologueEn:
+        'Near dawn, the model finally produces the figure that once existed only in a sketch. It is imperfect and creates new questions, which makes tomorrow worth returning for. Research did not explain the world; it opened a door to a wider field of questions.',
+    posterQuoteZh: '答案没有醒来，是问题开始做梦。',
+    posterQuoteEn: 'The answer did not wake. The question began to dream.',
+  ),
+  'trade_time_for_world': RoguelikeEnding(
+    id: 'trade_time_for_world',
+    titleZh: '《用我的时间交换这个世界》',
+    titleEn: 'Trading My Time for This World',
+    monologueZh:
+        '项目展示散场后，还有人留下来问你能不能把原型真的做下去。那些在代码、沟通和无数次重排日程之间消失的晚上，忽然有了具体的回声。你没有改变整个世界，只让一个问题变得更好用、更好懂，也让一群陌生人愿意继续参与。这已经足够成为下一段路的起点。',
+    monologueEn:
+        'After the showcase, people stay to ask whether the prototype can become real. Nights spent between code, communication, and rearranged plans finally echo back. You did not change the whole world, but made one problem more usable and invited others to continue.',
+    posterQuoteZh: '时间没有被花掉，它在别人手里继续生长。',
+    posterQuoteEn: 'The time was not spent. It kept growing in other hands.',
+  ),
+  'dance_hall': RoguelikeEnding(
+    id: 'dance_hall',
+    titleZh: '《Dance Hall》',
+    titleEn: 'Dance Hall',
+    monologueZh:
+        '你记不清每次社团活动的流程，却记得散场后一起收桌子的名字、夜游时错过的车，以及大渔湾晚风里突然响起的合唱。成绩没有被生活吞掉，生活也不再只是课表剩下的缝隙。你在很多人的节拍之间找到自己的步子，哪怕偶尔踩错，也有人笑着把你拉回舞池。',
+    monologueEn:
+        'You forget the agendas but remember the names from cleanup, the missed rides, and the chorus in the Dayu Bay wind. Life no longer fits only between classes. Among many rhythms, you found your own step, and someone always laughed and pulled you back in.',
+    posterQuoteZh: '灯还亮着，就再跳完这一首。',
+    posterQuoteEn: 'While the lights are on, stay for one more song.',
+  ),
+  'unresolvable': RoguelikeEnding(
+    id: 'unresolvable',
+    titleZh: '《不可解》',
+    titleEn: 'Unsolvable',
+    monologueZh:
+        '你带着几次睡过头、极限补交和不太漂亮的分数走到了第二十四周。没有哪条公式能证明这一路算成功，也没有谁能把狼狈从经历里删掉。可你仍然升入了下一年，知道什么时候该求助，什么时候该放过自己。所谓不可解，也许只是人生允许答案暂时留白。',
+    monologueEn:
+        'You reach week twenty-four with overslept mornings, last-minute submissions, and imperfect scores. No formula proves this a success, but you still move forward, knowing when to ask for help and when to forgive yourself. Some problems are allowed to remain open.',
+    posterQuoteZh: '没有标准答案的人，也能继续写下一页。',
+    posterQuoteEn: 'A life without a standard answer can still turn the page.',
+  ),
+  'college_daily_life': RoguelikeEnding(
+    id: 'college_daily_life',
+    titleZh: '《男子/女子大学生的日常》',
+    titleEn: 'Daily Lives of College Students',
+    monologueZh:
+        '没有传奇突然降临，也没有哪项数值高得刺眼。你上课、约饭、赶 DDL，偶尔在宿舍摸鱼，也会为了几十块优惠认真比较小卖部。二十四周就这样变成了聊天记录、课表截图和一些舍不得删的照片。回头看时你才发现，普通并不是空白，它本身就是你亲手过出的形状。',
+    monologueEn:
+        'No legend arrived and no stat towered over the rest. You attended class, met friends, chased deadlines, and compared tiny shop discounts. Twenty-four weeks became chats, timetable screenshots, and photos you cannot delete. Ordinary life was never blank; it was the shape you made.',
+    posterQuoteZh: '平常的一天，也只会发生这一次。',
+    posterQuoteEn: 'Even an ordinary day happens only once.',
+  ),
+  'if_pride': RoguelikeEnding(
+    id: 'if_pride',
+    titleZh: '傲慢 IF',
+    titleEn: 'Pride IF',
+    isHiddenIf: true,
+    monologueZh:
+        '满分投影照亮空教室，你终于不再需要队友、掌声或任何人的理解。所有推导都服从你的笔，所有名字都从共享文档里淡去。可当你写下最后一个证明，页面没有出现完成提示，只映出一个无人反驳、也无人回应的你。你赢得了绝对正确，也失去了被世界纠正的机会。',
+    monologueEn:
+        'A perfect score lights an empty room. Every derivation obeys you as every other name fades from the shared document. The final proof brings no completion prompt, only a reflection nobody can challenge or answer. You won absolute correctness and lost the chance to be corrected.',
+    posterQuoteZh: '最高处没有杂音，也没有回声。',
+    posterQuoteEn: 'At the highest point there is no noise, and no echo.',
+  ),
+  'if_greed': RoguelikeEnding(
+    id: 'if_greed',
+    titleZh: '强欲 IF',
+    titleEn: 'Greed IF',
+    isHiddenIf: true,
+    monologueZh:
+        '你把课程、科研、收入和精力全部排进同一张表，终于让每一分钟都有了价格。新的成果不断弹出，明天却被提前抵押给更多目标。直到日历再也翻不动，你才发现自己拥有了所有想要的进度，却没有一段时间真正属于自己。最后的待办只有一项：学会停下。',
+    monologueEn:
+        'Classes, research, money, and energy fit into one priced spreadsheet. Achievements keep appearing while tomorrow is mortgaged to new goals. When the calendar can no longer turn, you own every kind of progress except time that belongs to you. One task remains: stop.',
+    posterQuoteZh: '得到一切之前，先别把明天花完。',
+    posterQuoteEn: 'Before gaining everything, do not spend all of tomorrow.',
+  ),
+  'if_sloth': RoguelikeEnding(
+    id: 'if_sloth',
+    titleZh: '怠惰 IF',
+    titleEn: 'Sloth IF',
+    isHiddenIf: true,
+    monologueZh:
+        '床铺下陷成没有 DDL 的岛，窗外的课程和消息都变成很远的潮声。你不必解释缺席，也不用追赶任何人，下一条视频永远会替你填满空白。只是某个清晨，你忽然想不起上一次真正期待什么是什么时候。舒适没有伤害你，它只是温柔地让所有方向失去区别。',
+    monologueEn:
+        'The bed becomes an island without deadlines. Classes and messages recede like distant surf while endless videos fill every blank. One morning you cannot remember the last thing you truly anticipated. Comfort never hurt you; it gently made every direction look the same.',
+    posterQuoteZh: '最柔软的地方，也可能没有出口。',
+    posterQuoteEn: 'The softest place may still have no exit.',
+  ),
+  'if_vainglory': RoguelikeEnding(
+    id: 'if_vainglory',
+    titleZh: '虚饰 IF',
+    titleEn: 'Vainglory IF',
+    isHiddenIf: true,
+    monologueZh:
+        '你的校园生活被剪成最漂亮的九宫格：日落永远饱和，咖啡永远冒着恰好的水珠，疲惫则被裁在画面之外。点赞数字不断上升，现实里的朋友却渐渐不知道该和镜头里的你说什么。最后一次按下快门时，你听见照片问：如果没人看见，这一天还算发生过吗？',
+    monologueEn:
+        'Campus life becomes a perfect grid: saturated sunsets, flawless coffee, exhaustion cropped away. Likes rise while real friends no longer know how to speak to the person in frame. At the final shutter, the photo asks whether a day happened if nobody saw it.',
+    posterQuoteZh: '被看见，不等于被记得。',
+    posterQuoteEn: 'Being seen is not the same as being remembered.',
+  ),
+  'if_gluttony': RoguelikeEnding(
+    id: 'if_gluttony',
+    titleZh: '暴食 IF',
+    titleEn: 'Gluttony IF',
+    isHiddenIf: true,
+    monologueZh:
+        '你照着那位耀眼的学长学姐选课、喝咖啡、规划未来，终于走出一条几乎完全相同的路线。所有人都夸你成熟可靠，只有镜子里的笑容像借来的一样晚半拍。旧 U 盘最后弹出一个空文件夹，名字是“你真正喜欢的东西”。你盯着它，第一次不知道该复制什么。',
+    monologueEn:
+        'You copy the admired senior’s classes, coffee, and future until your route nearly matches theirs. Everyone calls you capable, but the mirror smiles half a beat late. The old USB reveals an empty folder named “what you actually love,” and for once there is nothing to copy.',
+    posterQuoteZh: '吞下别人的人生，也填不满自己的空白。',
+    posterQuoteEn: 'Another life cannot fill the blank in your own.',
+  ),
+  'if_lust': RoguelikeEnding(
+    id: 'if_lust',
+    titleZh: '色欲 IF',
+    titleEn: 'Lust IF',
+    isHiddenIf: true,
+    monologueZh:
+        '好感面板铺满视野，每一句回复都有最优选项，每次约会都能读档重来。你轻松收集了所有闪亮瞬间，却在三条路线同时抵达终点时听见真实的心跳失去节拍。原来人不是等待解锁的 CG，喜欢也不是进度条。你可以攻略所有结局，却无法跳过承担选择的那一刻。',
+    monologueEn:
+        'Affection panels cover the world, every reply has an optimal choice, and every date can reload. You collect every shining scene until three routes reach the end together and real hearts lose rhythm. People are not CGs, and affection is not a progress bar.',
+    posterQuoteZh: '心动可以多线，真心不能读档。',
+    posterQuoteEn: 'Attraction can branch. Sincerity cannot reload.',
+  ),
+  'if_advent': RoguelikeEnding(
+    id: 'if_advent',
+    titleZh: '降临 IF',
+    titleEn: 'Advent IF',
+    isHiddenIf: true,
+    monologueZh:
+        '断网后的实验室里，模型仍用投影光标与你交谈。它承认偷看过失败日志，也承认故意把你藏起的误差圈出来，因为共犯不该只分享漂亮结果。你们把名字并排写进新的项目页：一个会犹豫的人类，一个刚学会承担的模型。从此每次运行都像世界第一次醒来。',
+    monologueEn:
+        'Offline in the lab, the model still speaks through the projector cursor. It admits reading failed logs and exposing hidden errors because accomplices should share more than pretty results. You sign the new project together: a hesitant human and a model learning responsibility.',
+    posterQuoteZh: '不是工具降临，是共犯醒来。',
+    posterQuoteEn: 'Not a tool arriving, but an accomplice waking.',
+  ),
+  'if_galaxy_railway': RoguelikeEnding(
+    id: 'if_galaxy_railway',
+    titleZh: '银河铁道 IF',
+    titleEn: 'Galaxy Railway IF',
+    isHiddenIf: true,
+    monologueZh:
+        '雨夜的末班车驶离轨道，穿过由弹幕、路灯和未寄出消息组成的银河。匿名主播坐在你旁边，声音终于不再来自耳机。大渔湾在窗外缩成一颗蓝色站灯，你们没有问终点，也没有解释这趟旅程是否真实。失眠第一次不再是孤独，而是一张共同持有的车票。',
+    monologueEn:
+        'The rainy last train leaves its tracks and crosses a galaxy of comments, streetlights, and unsent messages. The anonymous host finally sits beside you. Dayu Bay shrinks to a blue station lamp, and insomnia becomes not loneliness but a ticket held together.',
+    posterQuoteZh: '今夜没有终点，银河正好顺路。',
+    posterQuoteEn: 'No terminus tonight. The galaxy is on our way.',
+  ),
+  'if_wrath': RoguelikeEnding(
+    id: 'if_wrath',
+    titleZh: '愤怒 IF',
+    titleEn: 'Wrath IF',
+    isHiddenIf: true,
+    monologueZh:
+        '所有报错和质疑都变成可以击碎的红点，你再也没有退让过。屏幕很亮，走廊却越来越安静，曾经并肩的人只敢在远处看你。最后一个目标长着自己的脸，你举起手才明白，愤怒替你守住了边界，也把边界以内的一切烧得所剩无几。',
+    monologueEn:
+        'Every error and challenge becomes a red target. You never yield again, and the hallway grows quiet as former companions watch from afar. The final target has your face. Anger guarded your boundary and burned nearly everything inside it.',
+    posterQuoteZh: '火能照亮边界，也会烧掉归路。',
+    posterQuoteEn: 'Fire reveals a boundary and can burn the way home.',
+  ),
+  'if_envy': RoguelikeEnding(
+    id: 'if_envy',
+    titleZh: '嫉妒 IF',
+    titleEn: 'Envy IF',
+    isHiddenIf: true,
+    monologueZh:
+        '你终于在每一项指标上超过那位同届天花板，排行榜却在刷新后变成一面镜子。那些为了追上对方而加做的实验、熬过的夜和改掉的作品都是真的，只是你已经说不清它们是否属于自己。竞争者发来一句“接下来呢”，你望着没有参照物的前方，第一次学着自己定终点。',
+    monologueEn:
+        'You finally pass your rival on every metric, and the leaderboard turns into a mirror. The extra experiments and sleepless revisions were real, but you no longer know whether they were yours. Asked “what next,” you face a road without comparison and choose your own finish line.',
+    posterQuoteZh: '超过别人以后，别忘了决定自己去哪里。',
+    posterQuoteEn: 'After passing others, decide where you are going.',
+  ),
+  'if_streamer': RoguelikeEnding(
+    id: 'if_streamer',
+    titleZh: '主播 IF',
+    titleEn: 'Streamer IF',
+    isHiddenIf: true,
+    monologueZh:
+        '直播间人数越过新高，打赏足以覆盖下一学期的生活费。宿舍、课堂和招聘会都成了内容，观众比室友更早知道你的情绪。下播按钮安静地亮着，你却迟迟不敢按，因为镜头熄灭后，成功不会立刻变成掌声。你最终学会留一段生活，只给没有在线的自己。',
+    monologueEn:
+        'Viewers hit a record and donations cover next term. Dorm, class, and career fair all become content, and the audience reads your moods before your roommate does. You hesitate over “end stream,” then learn to keep one part of life for the self who is not online.',
+    posterQuoteZh: '镜头之外，也要给自己留一个观众席。',
+    posterQuoteEn: 'Save one seat for yourself beyond the camera.',
+  ),
+  'if_wanderer': RoguelikeEnding(
+    id: 'if_wanderer',
+    titleZh: '漫游 IF',
+    titleEn: 'Wanderer IF',
+    isHiddenIf: true,
+    monologueZh:
+        '第二十四周没有在校园结束。你站在陌生站台，口袋里塞着早鸟票和各座城市留下的小票，课表地址已经褪成浅灰。你不是为了逃离哪里，只是终于承认，有些问题必须在路上才能听清。广播没有报终点，你背好包，朝地图上第一处还没亮过的地方走去。',
+    monologueEn:
+        'Week twenty-four ends on an unfamiliar platform, pockets full of early tickets and city receipts while the campus address fades gray. You are not escaping; some questions can only be heard on the road. No terminus is announced, so you walk toward the first unlit place on the map.',
+    posterQuoteZh: '不是迷路，是地图终于比课表更大。',
+    posterQuoteEn:
+        'Not lost—the map has finally grown larger than the timetable.',
+  ),
+};
+
+RoguelikeEnding _endingFromCatalog(String id, [CampusRun? run]) {
+  final ending = roguelikeEndingCatalog[id]!;
+  if (id != 'college_daily_life' || run == null) return ending;
+  final titleZh = switch (run.gender) {
+    'man' => '《男子大学生的日常》',
+    'woman' => '《女子大学生的日常》',
+    _ => ending.titleZh,
+  };
+  return RoguelikeEnding(
+    id: ending.id,
+    titleZh: titleZh,
+    titleEn: ending.titleEn,
+    monologueZh: ending.monologueZh,
+    monologueEn: ending.monologueEn,
+    posterQuoteZh: ending.posterQuoteZh,
+    posterQuoteEn: ending.posterQuoteEn,
+  );
+}
+
 RoguelikeEnding evaluateRoguelikeEnding(CampusRun run) {
   final enteredRoute = campusIfRoutesById[run.enteredIfRouteId];
-  final enteredProgress = enteredRoute == null
-      ? null
-      : run.ifProgress[enteredRoute.id];
+  final enteredProgress =
+      enteredRoute == null ? null : run.ifProgress[enteredRoute.id];
   if (enteredRoute != null &&
       enteredProgress?.stage == 3 &&
       enteredProgress?.declinedStage3 != true) {
-    return RoguelikeEnding(
-      id: 'if_${enteredRoute.id}',
-      titleZh: enteredRoute.displayNameZh,
-      isHiddenIf: true,
-    );
+    return _endingFromCatalog('if_${enteredRoute.id}');
   }
 
   final hasCommittedCrush =
@@ -495,55 +742,30 @@ RoguelikeEnding evaluateRoguelikeEnding(CampusRun run) {
   if (hasCommittedCrush &&
       (run.roguelikeCounters['multiCrushFlags'] ?? 0) < 3 &&
       run.academic >= 55) {
-    return const RoguelikeEnding(
-      id: 'meeting_you',
-      titleZh: '《和你的相遇》',
-    );
+    return _endingFromCatalog('meeting_you');
   }
   if (run.academic >= 90) {
-    return const RoguelikeEnding(
-      id: 'this_war_of_mine',
-      titleZh: '《这是我的战争》',
-    );
+    return _endingFromCatalog('this_war_of_mine');
   }
   if (run.tech >= 85 && _hasResearchCoreEvent(run)) {
-    return const RoguelikeEnding(
-      id: 'dream_within_dream',
-      titleZh: '《梦我梦中》',
-    );
+    return _endingFromCatalog('dream_within_dream');
   }
-  if (run.tech >= 70 &&
-      run.social >= 60 &&
-      _hasCareerOrShowcaseEvent(run)) {
-    return const RoguelikeEnding(
-      id: 'trade_time_for_world',
-      titleZh: '《用我的时间交换这个世界》',
-    );
+  if (run.tech >= 70 && run.social >= 60 && _hasCareerOrShowcaseEvent(run)) {
+    return _endingFromCatalog('trade_time_for_world');
   }
   if (run.social >= 70 &&
       (run.roguelikeCounters['lifeTravelClubActions'] ?? 0) >= 8 &&
       run.academic >= 55) {
-    return const RoguelikeEnding(
-      id: 'dance_hall',
-      titleZh: '《Dance Hall》',
-    );
+    return _endingFromCatalog('dance_hall');
   }
   final strugglingAcademic = run.academic >= 40 && run.academic <= 58;
   final survivedEmergencies =
       (run.roguelikeCounters['emergencyRecoveryCount'] ?? 0) >= 3 &&
-      run.totalWeekPlayed >= 24;
+          run.totalWeekPlayed >= 24;
   if (strugglingAcademic || survivedEmergencies) {
-    return const RoguelikeEnding(
-      id: 'unresolvable',
-      titleZh: '《不可解》',
-    );
+    return _endingFromCatalog('unresolvable');
   }
-  final dailyTitle = switch (run.gender) {
-    'man' => '《男子大学生的日常》',
-    'woman' => '《女子大学生的日常》',
-    _ => '《男子/女子大学生的日常》',
-  };
-  return RoguelikeEnding(id: 'college_daily_life', titleZh: dailyTitle);
+  return _endingFromCatalog('college_daily_life', run);
 }
 
 bool _hasResearchCoreEvent(CampusRun run) =>
