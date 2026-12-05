@@ -1112,15 +1112,10 @@ void main() {
       await tester.pumpWidget(app(
           locale,
           CampusHome(
-              controller: controller,
-              sessionAction: const SizedBox.shrink(),
-              onPlay: (_) {},
-              onLegacy: () {})));
+              controller: controller, onPlay: (_) {}, onSession: () {})));
       await tester.pumpAndSettle();
       expect(find.text(cover), findsOneWidget);
-      expect(
-          find.text(
-              locale.languageCode == 'zh' ? '开始大一生活' : 'Start freshman year'),
+      expect(find.text(locale.languageCode == 'zh' ? '开始游戏' : 'Start game'),
           findsOneWidget);
       expect(find.byIcon(Icons.confirmation_number_outlined), findsNothing);
       expect(tester.takeException(), isNull);
@@ -1241,7 +1236,7 @@ void main() {
   });
 
   testWidgets(
-      'freshman setup previews a character and clothes before a new run',
+      'new-game setup offers defaults and optional appearance before onboarding',
       (tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
@@ -1249,7 +1244,6 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final controller = GameController()..save = GameSave();
     addTearDown(controller.dispose);
-    final started = <CampusStart?>[];
     await tester.pumpWidget(MaterialApp(
       theme: appTheme,
       builder: (context, child) => MediaQuery(
@@ -1259,46 +1253,37 @@ void main() {
       home: Scaffold(
           body: CampusHome(
         controller: controller,
-        sessionAction: const SizedBox.shrink(),
-        onPlay: started.add,
-        onLegacy: () {},
+        onPlay: (_) {},
+        onSession: () {},
       )),
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start freshman year'));
+    await tester.tap(find.text('24 weeks'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Start game'));
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .widget<TextFormField>(
+                find.byKey(const ValueKey('campus-student-name')))
+            .initialValue,
+        'Alex');
     await tester.enterText(
         find.byKey(const ValueKey('campus-student-name')), '林小满');
-    for (final label in ['Woman', 'they/them']) {
-      final chip = find.widgetWithText(ChoiceChip, label);
-      await Scrollable.ensureVisible(tester.element(chip), alignment: 0.5);
-      await tester.pumpAndSettle();
-      await tester.tap(chip.hitTestable());
-      await tester.pumpAndSettle();
-    }
-    await tester.tap(find.text('Continue'));
+    await tester.tap(find.byKey(const ValueKey('campus-start-appearance')));
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byKey(const ValueKey('wardrobe-page'))),
         const Size(360, 640));
-    await tester.tap(find.byKey(const ValueKey('wardrobe-look:f04')));
+    final look = find.byKey(const ValueKey('wardrobe-look:f04'));
+    await tester.ensureVisible(look);
     await tester.pumpAndSettle();
-    expect(started, isEmpty);
+    await tester.tap(look.hitTestable());
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Start campus life'));
-    await tester.pump();
-    expect(started, isEmpty);
-    expect(
-        find.descendant(
-            of: find.byKey(const ValueKey('wardrobe-greeting')),
-            matching: find.byKey(const ValueKey('wata-face:f04:f'))),
-        findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 520));
     await tester.pumpAndSettle();
-    expect(started.single!.goal, 'open');
-    expect(started.single!.studentName, '林小满');
-    expect(started.single!.gender, 'woman');
-    expect(started.single!.pronouns, 'they');
-    expect(started.single!.appearance.portraitLook, CampusPortraitLook.f04);
-    expect(started.single!.appearance.portraitFrame, CampusPortraitFrame.a);
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('onboarding-major-step')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -136,9 +136,6 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
           const Text('先选专业', style: campusHeading),
-          const SizedBox(height: 5),
-          const Text('按学部浏览 15 个专业，核心课会跟着切换。',
-              style: TextStyle(color: softInk)),
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final entry in _divisionNames.entries)
@@ -186,8 +183,6 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
           const Text('再定开局性格', style: campusHeading),
-          const SizedBox(height: 6),
-          const Text('性格决定第一周的手感，不锁死后面的玩法。', style: TextStyle(color: softInk)),
           const SizedBox(height: 14),
           for (final entry in _traits.entries)
             Card(

@@ -30,7 +30,6 @@ import 'widgets/campus_relationship_panel.dart';
 import 'widgets/campus_scene_card.dart';
 import 'widgets/campus_title_mark.dart';
 import 'widgets/campus_event_scene.dart';
-import 'widgets/campus_activity_icons.dart';
 import 'widgets/campus_dialogue_overlay.dart';
 import 'widgets/campus_inventory_sheet.dart';
 import 'widgets/campus_item_icon.dart';
@@ -258,33 +257,6 @@ const _goals = {
   'life': ('Free-spirited life', '随性生活'),
 };
 
-const _goalSubtitles = {
-  'open': (
-    'Let the campus calendar and the people you meet shape your story.',
-    '跟着校历和遇见的人，慢慢写出自己的校园故事'
-  ),
-  'balanced': (
-    'Keep up with class, make time for campus life, and get some rest.',
-    '跟上课程、过好校园生活，也留出休息时间'
-  ),
-  'gpa': (
-    'Unlock my target major course early and keep GPA at 3.50+.',
-    '选定目标专业课，提前解决先修，把 GPA 守在 3.50 以上。'
-  ),
-  'research': (
-    'Benchmark a baseline, explore a question, publish the work, present it and mentor a newcomer.',
-    '写下自己想研究的问题，做实验、写论文、参会，再带新人复现。'
-  ),
-  'romance': (
-    'Meet someone on campus, make time for dates and decide how you feel.',
-    '在校园里认识对方，约出去散步、逛夜市或做陶艺，再决定要不要正式交往。'
-  ),
-  'life': (
-    'Join events I genuinely like and collect distinct campus stories.',
-    '参加自己喜欢的活动，收集有区别的校园经历'
-  ),
-};
-
 const _grading = {
   'balanced': ('Balanced grading', '均衡评分'),
   'projects': ('Project-heavy', '项目占比高'),
@@ -299,46 +271,46 @@ typedef CampusStart = ({
   CampusAppearance appearance
 });
 
-typedef _CampusStudentSetup = ({String name, String gender, String pronouns});
+typedef _CampusStudentSetup = ({
+  String name,
+  String gender,
+  String pronouns,
+  CampusAppearance appearance,
+});
 
 Future<CampusStart?> chooseCampusStart(
     BuildContext context, CampusAppearance current, String goal,
     {String studentName = ''}) async {
-  final student = await _chooseStudentSetup(context, studentName);
+  final student = await _chooseStudentSetup(context, studentName, current);
   if (student == null || !context.mounted) return null;
-  final initial = current.portraitLook == null && student.gender == 'woman'
-      ? current.withPortrait(CampusPortraitLook.f03)
-      : current;
-  final appearance =
-      await chooseCampusAppearance(context, initial, starting: true);
-  return appearance == null
-      ? null
-      : (
-          goal: goal,
-          studentName: student.name,
-          gender: student.gender,
-          pronouns: student.pronouns,
-          appearance: appearance
-        );
+  return (
+    goal: goal,
+    studentName: student.name,
+    gender: student.gender,
+    pronouns: student.pronouns,
+    appearance: student.appearance,
+  );
 }
 
 Future<_CampusStudentSetup?> _chooseStudentSetup(
-        BuildContext context, String current) =>
+        BuildContext context, String current,
+        [CampusAppearance appearance = const CampusAppearance()]) =>
     showDialog<_CampusStudentSetup>(
         context: context,
-        builder: (_) =>
-            _StudentNameDialog(initial: current, preferences: true));
-
-Future<String?> _chooseStudentName(BuildContext context, String current) async {
-  final setup = await showDialog<_CampusStudentSetup>(
-      context: context,
-      builder: (_) => _StudentNameDialog(initial: current, preferences: false));
-  return setup?.name;
-}
+        builder: (_) => _StudentNameDialog(
+              initial: current,
+              appearance: appearance,
+              preferences: true,
+            ));
 
 class _StudentNameDialog extends StatefulWidget {
-  const _StudentNameDialog({required this.initial, this.preferences = false});
+  const _StudentNameDialog({
+    required this.initial,
+    required this.appearance,
+    this.preferences = false,
+  });
   final String initial;
+  final CampusAppearance appearance;
   final bool preferences;
 
   @override
@@ -347,27 +319,16 @@ class _StudentNameDialog extends StatefulWidget {
 
 class _StudentNameDialogState extends State<_StudentNameDialog> {
   final _form = GlobalKey<FormState>();
-  final _pronounController = TextEditingController();
-  late String _name = widget.initial;
-  String? _gender;
-  String? _pronouns;
-  String? _customPronouns;
-
-  @override
-  void dispose() {
-    _pronounController.dispose();
-    super.dispose();
-  }
+  late String _name = widget.initial.trim().isEmpty ? 'Alex' : widget.initial;
+  late CampusAppearance _appearance = widget.appearance;
 
   void _submit() {
     if (!_form.currentState!.validate()) return;
-    final pronouns = _pronouns == 'custom'
-        ? CampusRun.validPronouns(_customPronouns ?? _pronounController.text)
-        : (_pronouns ?? 'name');
     Navigator.pop(context, (
       name: CampusRun.validStudentName(_name)!,
-      gender: _gender ?? 'unspecified',
-      pronouns: pronouns,
+      gender: 'unspecified',
+      pronouns: 'name',
+      appearance: _appearance,
     ));
   }
 
@@ -375,7 +336,7 @@ class _StudentNameDialogState extends State<_StudentNameDialog> {
   Widget build(BuildContext context) => AlertDialog(
         scrollable: true,
         title: Text(widget.preferences
-            ? context.choose('What\'s your name?', '你的名字是？')
+            ? context.choose('Your character', '你的角色')
             : context.choose('Set your name', '修改姓名')),
         content: Form(
           key: _form,
@@ -383,13 +344,10 @@ class _StudentNameDialogState extends State<_StudentNameDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(context.choose(
-                    'Your name will appear in the campus diary.',
-                    '校园日记会显示你的姓名')),
                 TextFormField(
                   key: const ValueKey('campus-student-name'),
                   autofocus: true,
-                  initialValue: widget.initial,
+                  initialValue: _name,
                   textInputAction: TextInputAction.done,
                   decoration:
                       InputDecoration(labelText: context.choose('Name', '姓名')),
@@ -402,57 +360,27 @@ class _StudentNameDialogState extends State<_StudentNameDialog> {
                 ),
                 if (widget.preferences) ...[
                   const SizedBox(height: 12),
-                  Text(context.choose('Gender', '性别')),
-                  Wrap(spacing: 8, children: [
-                    for (final option in [
-                      ('man', 'Man', '男'),
-                      ('woman', 'Woman', '女'),
-                      ('other', 'Other', '其他'),
-                    ])
-                      ChoiceChip(
-                        showCheckmark: false,
-                        label: Text(context.choose(option.$2, option.$3)),
-                        selected: _gender == option.$1,
-                        onSelected: (_) => setState(() => _gender = option.$1),
+                  Row(children: [
+                    CampusPortrait(size: 68, appearance: _appearance),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton(
+                        key: const ValueKey('campus-start-appearance'),
+                        onPressed: () async {
+                          final appearance = await chooseCampusAppearance(
+                            context,
+                            _appearance,
+                            starting: true,
+                          );
+                          if (appearance != null && mounted) {
+                            setState(() => _appearance = appearance);
+                          }
+                        },
+                        child: Text(
+                            context.choose('Customize appearance', '自定义造型')),
                       ),
-                  ]),
-                  const SizedBox(height: 12),
-                  Text(context.choose('What should we call you?', '希望被称呼为？')),
-                  Wrap(spacing: 8, children: [
-                    for (final option in [
-                      ('she', 'she/her', 'she/her'),
-                      ('he', 'he/him', 'he/him'),
-                      ('they', 'they/them', 'they/them'),
-                      ('name', 'Use my name', '用名字称呼'),
-                    ])
-                      ChoiceChip(
-                        showCheckmark: false,
-                        label: Text(context.choose(option.$2, option.$3)),
-                        selected: _pronouns == option.$1,
-                        onSelected: (_) =>
-                            setState(() => _pronouns = option.$1),
-                      ),
-                    ChoiceChip(
-                      showCheckmark: false,
-                      label: Text(context.choose('Other', '其他')),
-                      selected: _pronouns == 'custom',
-                      onSelected: (_) => setState(() => _pronouns = 'custom'),
                     ),
                   ]),
-                  if (_pronouns == 'custom') ...[
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: _pronounController,
-                      textInputAction: TextInputAction.done,
-                      decoration: InputDecoration(
-                        labelText: context.choose(
-                            'Custom nickname / pronoun', '自定义称呼'),
-                        hintText: context.choose(
-                            'Type whatever you like to be called', '填一个你想用的称呼'),
-                      ),
-                      onChanged: (value) => _customPronouns = value,
-                    ),
-                  ],
                 ],
                 const SizedBox(height: 8),
               ]),
@@ -464,32 +392,54 @@ class _StudentNameDialogState extends State<_StudentNameDialog> {
           FilledButton(
               onPressed: _submit,
               child: Text(widget.preferences
-                  ? context.choose('Continue', '继续')
+                  ? context.choose('Start', '开始')
                   : context.choose('Confirm name', '确认名字'))),
         ],
       );
 }
 
-class CampusHome extends StatelessWidget {
+enum _CampusMode { quick, career }
+
+class CampusHome extends StatefulWidget {
   const CampusHome(
       {super.key,
       required this.controller,
       required this.onPlay,
-      required this.onLegacy,
-      required this.sessionAction});
+      required this.onSession});
   final GameController controller;
   final ValueChanged<CampusStart?> onPlay;
-  final VoidCallback onLegacy;
-  final Widget sessionAction;
+  final VoidCallback onSession;
 
-  Future<void> _startWithAppearance(BuildContext context, String goal) async {
-    final setup = await chooseCampusStart(
-        context, controller.save!.appearance, goal,
-        studentName: controller.save!.studentName);
-    if (context.mounted && setup != null) onPlay(setup);
+  @override
+  State<CampusHome> createState() => _CampusHomeState();
+}
+
+class _CampusHomeState extends State<CampusHome> {
+  _CampusMode _mode = _CampusMode.quick;
+
+  GameController get controller => widget.controller;
+
+  Future<CampusStart?> _profile(BuildContext context) => chooseCampusStart(
+        context,
+        controller.save!.appearance,
+        'open',
+        studentName: controller.save!.studentName,
+      );
+
+  Future<void> _startSession(BuildContext context) async {
+    final setup = await _profile(context);
+    if (setup == null || !context.mounted) return;
+    final named = await controller
+        .dispatch(GameAction.studentName, {'studentName': setup.studentName});
+    if (!named || !context.mounted) return;
+    final styled = await controller.dispatch(
+        GameAction.appearance, {'appearance': setup.appearance.toJson()});
+    if (styled && context.mounted) widget.onSession();
   }
 
   Future<void> _startRoguelike(BuildContext context) async {
+    final setup = await _profile(context);
+    if (setup == null || !context.mounted) return;
     final selection = await Navigator.of(context)
         .push<CampusOnboardingSelection>(MaterialPageRoute(
       builder: (_) => CampusOnboardingFlow(
@@ -497,158 +447,66 @@ class CampusHome extends StatelessWidget {
       ),
     ));
     if (selection == null || !context.mounted) return;
-    final current = controller.save!.campus;
     final saved = await controller.dispatch(GameAction.campus, {
       'action': 'start',
       'goal': 'open',
       'majorId': selection.majorId,
       'traitId': selection.traitId,
       'courseIds': selection.courseIds,
-      'studentName': controller.save!.studentName,
-      'gender': current?.gender ?? 'unspecified',
-      'pronouns': current?.pronouns ?? 'name',
-      'appearance': controller.save!.appearance.toJson(),
+      'studentName': setup.studentName,
+      'gender': setup.gender,
+      'pronouns': setup.pronouns,
+      'appearance': setup.appearance.toJson(),
     });
-    if (saved && context.mounted) onPlay(null);
+    if (saved && context.mounted) widget.onPlay(null);
   }
 
   @override
   Widget build(BuildContext context) {
     final save = controller.save!;
     final run = save.campus;
+    final continuing =
+        _mode == _CampusMode.quick ? save.campusSession != null : run != null;
     return ListView(padding: semesterPadding, children: [
-      _Paper(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
-          child: Column(children: [
-            const CampusTitleMark(),
-            const SizedBox(height: 12),
-            Text(
-                context.choose('Make your way through DKU, one week at a time',
-                    '一周一周过好 DKU 的校园生活'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: softInk, height: 1.3)),
-          ])),
+      const _Paper(
+          padding: EdgeInsets.fromLTRB(16, 20, 16, 18),
+          child: CampusTitleMark()),
       const SizedBox(height: 16),
-      sessionAction,
-      TextButton.icon(
-          key: const ValueKey('campus-home-name'),
-          onPressed: controller.busy
-              ? null
-              : () async {
-                  final name = await _chooseStudentName(
-                      context, controller.save!.studentName);
-                  if (name != null && context.mounted) {
-                    await controller.dispatch(
-                        GameAction.studentName, {'studentName': name});
-                  }
-                },
-          icon: const Icon(Icons.edit_outlined),
-          label: Text(save.studentName.isEmpty
-              ? context.choose('Set name', '设置姓名')
-              : save.studentName)),
-      TextButton.icon(
-          key: const ValueKey('campus-home-outfit'),
-          onPressed: controller.busy
-              ? null
-              : () async {
-                  final appearance = await chooseCampusAppearance(
-                      context, controller.save!.appearance,
-                      starting: false);
-                  if (appearance != null && context.mounted) {
-                    final saved = await controller.dispatch(
-                        GameAction.appearance,
-                        {'appearance': appearance.toJson()});
-                    if (saved &&
-                        context.mounted &&
-                        controller.save?.campus != null) {
-                      onPlay(null);
-                    }
-                  }
-                },
-          icon: CampusPortrait(size: 38, appearance: save.appearance),
-          label: Text(context.choose('Customize look', '捏人换装'))),
-      OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-              backgroundColor: panelLift,
-              foregroundColor: gameInk,
-              side: const BorderSide(color: seafoam, width: 1.5)),
-          onPressed: controller.busy
-              ? null
-              : run == null
-                  ? () => _startWithAppearance(context, 'open')
-                  : () => onPlay(null),
-          icon: const Icon(Icons.play_arrow_rounded),
-          label: Text(run == null
-              ? context.choose('Start freshman year', '开始大一生活')
-              : run.phase == CampusPhase.finale
-                  ? context.choose('View campus summary', '查看生涯总结')
-                  : context.choose('Continue campus life', '继续校园生活'))),
-      const SizedBox(height: 8),
-      FilledButton.icon(
-        key: const ValueKey('start-roguelike-campus'),
-        onPressed: controller.busy ? null : () => _startRoguelike(context),
-        icon: const Icon(Icons.auto_awesome_rounded),
-        label: Text(context.choose(
-          'Start 24-week roguelike campus',
-          '开启 24 周轻肉鸽校园',
-        )),
+      SegmentedButton<_CampusMode>(
+        key: const ValueKey('campus-mode-selector'),
+        segments: [
+          ButtonSegment(
+            value: _CampusMode.quick,
+            label: Text(context.choose('7 weeks', '7 周模式')),
+          ),
+          ButtonSegment(
+            value: _CampusMode.career,
+            label: Text(context.choose('24 weeks', '24 周模式')),
+          ),
+        ],
+        selected: {_mode},
+        onSelectionChanged: controller.busy
+            ? null
+            : (value) => setState(() => _mode = value.single),
       ),
-      if (run != null)
-        Padding(
-            padding: const EdgeInsets.all(10),
-            child: Text(_when(context, run),
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: softInk))),
-      if (run != null && run.pronouns != 'name')
-        Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Text(run.displayedPronouns,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: softInk))),
-      Column(children: [
-        TextButton.icon(
-            onPressed: controller.busy
-                ? null
-                : () async {
-                    final goal = await showModalBottomSheet<String>(
-                        context: context,
-                        builder: (sheet) => SafeArea(
-                                child: SingleChildScrollView(
-                                    child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                  ListTile(
-                                      title: Text(sheet.choose(
-                                          'Choose a starting goal', '选择开局目标')),
-                                      subtitle: run == null
-                                          ? null
-                                          : Text(sheet.choose(
-                                              'Starting here replaces my current campus run.',
-                                              '从这里开局会替换我当前的校园生涯'))),
-                                  for (final entry in _goals.entries)
-                                    ListTile(
-                                        title: Text(_say(sheet, entry.value),
-                                            style: const TextStyle(
-                                                fontWeight: FontWeight.w800)),
-                                        subtitle: Text(_say(
-                                            sheet, _goalSubtitles[entry.key]!)),
-                                        onTap: () =>
-                                            Navigator.pop(sheet, entry.key)),
-                                ]))));
-                    if (goal != null && context.mounted) {
-                      await _startWithAppearance(context, goal);
-                    }
-                  },
-            icon: const Icon(Icons.flag_outlined),
-            label: Text(context.choose('Choose starting goal', '选择开局目标'))),
-      ]),
-      if (save.run != null)
-        TextButton(
-            onPressed: onLegacy,
-            child: Text(context.choose('Open classic save', '打开旧版模拟存档'))),
-      TextButton(
-          onPressed: () => showCampusActivityIndex(context),
-          child: Text(context.choose('Activity icons', '活动图鉴'))),
+      const SizedBox(height: 12),
+      FilledButton.icon(
+          key: const ValueKey('campus-home-primary'),
+          onPressed: controller.busy
+              ? null
+              : _mode == _CampusMode.quick
+                  ? continuing
+                      ? widget.onSession
+                      : () => _startSession(context)
+                  : continuing
+                      ? () => widget.onPlay(null)
+                      : () => _startRoguelike(context),
+          icon: Icon(continuing
+              ? Icons.play_arrow_rounded
+              : Icons.arrow_forward_rounded),
+          label: Text(continuing
+              ? context.choose('Continue game', '继续游戏')
+              : context.choose('Start game', '开始游戏'))),
     ]);
   }
 }

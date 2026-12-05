@@ -80,14 +80,8 @@ void main() {
           body: CampusHome(
             controller: controller,
             onPlay: (_) {},
-            onLegacy: () {},
-            sessionAction: FilledButton(
-              key: const ValueKey('open-session-test'),
-              onPressed: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                    builder: (_) => CampusSessionPage(controller)),
-              ),
-              child: const Text('Session'),
+            onSession: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => CampusSessionPage(controller)),
             ),
           ),
         ),
@@ -119,7 +113,7 @@ void main() {
       return Future.value(directory.path);
     });
     addTearDown(() => messenger.setMockMethodCallHandler(storage, null));
-    final appEntry = find.byKey(const ValueKey('open-campus-session'));
+    final appEntry = find.byKey(const ValueKey('campus-home-primary'));
 
     Future<void> waitFor(Finder finder) async {
       final timer = Stopwatch()..start();
@@ -135,6 +129,8 @@ void main() {
       await tester.pumpWidget(const DkuAmcsApp());
       await waitFor(appEntry);
       await tap(tester, appEntry);
+      await tester.tap(find.text('Start'));
+      await waitFor(find.byKey(const ValueKey('session-start-coursework')));
       await tap(tester, find.byKey(const ValueKey('session-start-coursework')));
       await tester.tap(primary);
       await waitFor(find.text('Week 1 / 7'));
@@ -171,13 +167,14 @@ void main() {
       narrow(tester);
       final controller = _SessionController(engine);
       addTearDown(controller.dispose);
-      final open = find.byKey(const ValueKey('open-session-test'));
+      final open = find.byKey(const ValueKey('campus-home-primary'));
       final study = find.byKey(const ValueKey('session-add-study'));
       final rest = find.byKey(const ValueKey('session-add-rest'));
       final dining = find.byKey(const ValueKey('session-dining'));
       final dish = find.byKey(const ValueKey('session-dish-dining:salad'));
       await tester.pumpWidget(app(language, home(controller)));
       await tap(tester, open);
+      await tap(tester, find.text(language == 'zh' ? '开始' : 'Start'));
       await tap(tester, find.byKey(const ValueKey('session-start-coursework')));
       await tap(tester, primary);
       expect(find.byType(PopupMenuButton<String>), findsNothing);
@@ -264,48 +261,40 @@ void main() {
     });
   }
 
-  testWidgets('home name and outfit save, cancel and reopen at 360 dp',
+  testWidgets(
+      'home starts with defaults and keeps appearance optional at 360 dp',
       (tester) async {
     narrow(tester);
     final controller = _SessionController(engine);
     addTearDown(controller.dispose);
-    final name = find.byKey(const ValueKey('campus-home-name'));
-    final outfit = find.byKey(const ValueKey('campus-home-outfit'));
+    final primaryHome = find.byKey(const ValueKey('campus-home-primary'));
     final input = find.byKey(const ValueKey('campus-student-name'));
-    final wardrobe = find.byKey(const ValueKey('wardrobe-page'));
     await tester.pumpWidget(app('zh', home(controller)));
-    expect(name.hitTestable(), findsOneWidget);
-    expect(outfit.hitTestable(), findsOneWidget);
-    await tap(tester, name);
-    await tester.enterText(input, '林小满');
-    await tap(tester, find.text('确认名字'));
-    expect(find.text('林小满'), findsOneWidget);
-    await tap(tester, name);
-    await tester.enterText(input, '未保存的名字');
-    await tap(tester, find.text('取消'));
-    expect(controller.save!.studentName, '林小满');
-
-    await tap(tester, outfit);
-    expect(wardrobe, findsOneWidget);
-    final hoodie = find.byKey(const ValueKey('wardrobe-look:m03'));
-    await tap(tester, hoodie);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
+    expect(find.text('7 周模式'), findsOneWidget);
+    expect(find.text('24 周模式'), findsOneWidget);
+    expect(find.text('选择开局目标'), findsNothing);
+    expect(find.text('活动图鉴'), findsNothing);
+    expect(find.text('捏人换装'), findsNothing);
+    await tap(tester, primaryHome);
+    expect(tester.widget<TextFormField>(input).initialValue, 'Alex');
+    await tap(tester, find.text('开始'));
+    expect(controller.save!.studentName, 'Alex');
     expect(controller.save!.appearance.toJson(),
         const CampusAppearance().toJson());
-    await tap(tester, outfit);
-    await tap(tester, hoodie);
-    await tap(tester, find.text('保存造型'));
-    await tester.pump(const Duration(milliseconds: 520));
+
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    await tap(tester, primaryHome);
+    await tester.enterText(input, '林小满');
+    await tap(tester, find.byKey(const ValueKey('campus-start-appearance')));
+    final hoodie = find.byKey(const ValueKey('wardrobe-look:m03'));
+    await tap(tester, hoodie);
+    await tap(tester, find.text('开始校园生活'));
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('开始'));
     controller.save = GameSave.fromJson(controller.save!.toJson());
-    await tester.pumpWidget(app('zh', home(controller)));
     expect(controller.save!.appearance.portraitLook, CampusPortraitLook.m03);
-    expect(find.text('林小满'), findsOneWidget);
-    await tap(tester, outfit);
-    expect(find.descendant(
-        of: hoodie,
-        matching: find.byKey(const ValueKey('wata-face:m03:a'))), findsOneWidget);
+    expect(controller.save!.studentName, '林小满');
     expect(tester.takeException(), isNull);
   });
 }

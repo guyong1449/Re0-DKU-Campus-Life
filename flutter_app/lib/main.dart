@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'domain/engine/game_engine.dart';
-import 'domain/models/campus_session.dart';
 import 'domain/models/game.dart';
 import 'ui/campus_pages.dart';
 import 'ui/campus_session_page.dart';
@@ -192,22 +191,10 @@ class _GameShellState extends State<_GameShell> with WidgetsBindingObserver {
         ])
       else
         CampusHome(
-            controller: _controller,
-            sessionAction: FilledButton(
-              key: const ValueKey('open-campus-session'),
-              onPressed: _controller.busy ? null : _openSession,
-              child: Text(switch (save.campusSession?.phase) {
-                null => context.choose('Play a seven-week Session', '开始七周 Session'),
-                SessionPhase.finished =>
-                  context.choose('View Session results', '查看 Session 结算'),
-                _ => context.choose('Continue Session', '继续七周 Session'),
-              }),
-            ),
-            onPlay: (setup) => unawaited(_campus(setup)),
-            onLegacy: () {
-              _classic = true;
-              _select(1);
-            }),
+          controller: _controller,
+          onSession: _openSession,
+          onPlay: (setup) => unawaited(_campus(setup)),
+        ),
       if (_classic)
         RunPage(
             key: ValueKey(save.run?.seed),
@@ -236,9 +223,7 @@ class _GameShellState extends State<_GameShell> with WidgetsBindingObserver {
         StatusPage(_controller)
       else
         CampusStatus(
-            controller: _controller,
-            run: campus,
-            onOpenWeek: () => _campus()),
+            controller: _controller, run: campus, onOpenWeek: () => _campus()),
       LibraryPage(
           controller: _controller, open: _open, openKnowledge: _knowledge),
     ];
@@ -264,9 +249,8 @@ class _GameShellState extends State<_GameShell> with WidgetsBindingObserver {
                             '${campus.studentName}的校园日记'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: campusHeading.copyWith(
-                        letterSpacing: .1,
-                        fontSize: 19))
+                    style:
+                        campusHeading.copyWith(letterSpacing: .1, fontSize: 19))
                 : GameText(const ['DKU AMCS', '学期模拟', '状态面板', '本机档案'][_index],
                     style: campusHeading),
             actions: [
@@ -306,8 +290,7 @@ class _GameShellState extends State<_GameShell> with WidgetsBindingObserver {
                   if (focused)
                     PopupMenuItem(
                         value: 'outfit',
-                        child: Text(context.choose(
-                            'Appearance', '造型'))),
+                        child: Text(context.choose('Appearance', '造型'))),
                   if (focused)
                     PopupMenuItem(
                         value: 'records',
