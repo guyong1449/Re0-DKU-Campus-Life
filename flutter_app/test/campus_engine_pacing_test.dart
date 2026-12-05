@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/major_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -164,14 +165,14 @@ void main() {
       }
 
       expect(settledWeeks, 24);
-      expect(actionCount, 24 * 6);
+      expect(actionCount, 24 * 5);
       expect(session, 10);
       expect(totalWeek, 24);
       expect(seasonTransitions, 9);
       expect(allowance, 9 * 300);
     });
 
-    test('only the sixth action slot settles the week', () {
+    test('the base fifth action slot settles the week', () {
       for (var slot = 1;
           slot < CampusRoguelikeEngine.actionSlotsPerWeek;
           slot++) {
@@ -185,15 +186,15 @@ void main() {
         expect(result.weekSettled, isFalse);
       }
 
-      final sixth = CampusRoguelikeEngine.advanceAfterAction(
+      final fifth = CampusRoguelikeEngine.advanceAfterAction(
         sessionIndex: 1,
         weekInSession: 1,
         totalWeekPlayed: 1,
-        actionSlot: 6,
+        actionSlot: 5,
       );
-      expect(sixth.weekSettled, isTrue);
-      expect(sixth.weekInSession, 2);
-      expect(sixth.totalWeekPlayed, 2);
+      expect(fifth.weekSettled, isTrue);
+      expect(fifth.weekInSession, 2);
+      expect(fifth.totalWeekPlayed, 2);
     });
 
     test('a new session pauses for course selection with the later cap', () {
@@ -202,7 +203,7 @@ void main() {
         ..weekInSession = 4
         ..totalWeekPlayed = 4
         ..enrolledCourseIds = ['MATH105', 'CS101'];
-      run.roguelikeCounters['actionSlot'] = 6;
+      run.roguelikeCounters['actionSlot'] = 5;
       final result = CampusRoguelikeEngine.performAction(run, 'rest');
       expect(result.requiresCourseSelection, isTrue);
       expect(run.sessionIndex, 2);
@@ -210,7 +211,7 @@ void main() {
       expect(campusRoguelikeCreditLimit(run.sessionIndex), 10);
     });
 
-    test('seven-week sprint covers exactly 42 slots without course selection',
+    test('seven-week sprint covers exactly 35 base AP without course selection',
         () {
       var week = 1;
       var totalWeek = 1;
@@ -236,12 +237,38 @@ void main() {
         if (result.campaignComplete) break;
       }
 
-      expect(actionCount, 7 * 6);
+      expect(actionCount, 7 * 5);
       expect(week, 7);
       expect(totalWeek, 7);
-      expect(actionSlot, 6);
+      expect(actionSlot, 5);
       expect(seasonTransitions, 1);
       expect(allowance, CampusRoguelikeEngine.sessionAllowance);
+    });
+
+    test('two permanent upgrades raise weekly AP from five to seven', () {
+      final run = CampusRun.fresh(93)..money = 1000;
+      expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 5);
+
+      expect(CampusShopEngine.purchase(run, 'dual_core_schedule'), isFalse);
+      expect(CampusShopEngine.purchase(run, 'time_block_planner'), isTrue);
+      expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 6);
+      expect(CampusShopEngine.purchase(run, 'dual_core_schedule'), isFalse);
+      run.totalWeekPlayed = 12;
+      expect(CampusShopEngine.purchase(run, 'dual_core_schedule'), isTrue);
+      expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 7);
+      expect(CampusShopEngine.purchase(run, 'time_block_planner'), isFalse);
+      final restored = CampusRun.fromJson(run.toJson());
+      expect(CampusRoguelikeEngine.weeklyActionPointLimit(restored), 7);
+    });
+
+    test('a legacy sixth-slot save finishes safely before adopting five AP',
+        () {
+      final run = CampusRun.fresh(94)..enrolledCourseIds = ['MATH105', 'CS101'];
+      run.roguelikeCounters['actionSlot'] = 6;
+      expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 6);
+      final result = CampusRoguelikeEngine.performAction(run, 'rest');
+      expect(result.weekSettled, isTrue);
+      expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 5);
     });
 
     test('seven-week work rewards are accelerated', () {

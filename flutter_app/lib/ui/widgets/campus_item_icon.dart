@@ -107,6 +107,8 @@ enum CampusItem {
         'literature_manager' => literatureManager,
         'latex_notion_library' => latexLibrary,
         'cross_major_timetable' => timetable,
+        'time_block_planner' => notebook,
+        'dual_core_schedule' => timetable,
         'noise_cancelling_headphones' => headphones,
         'custom_mechanical_keyboard' => mechanicalKeyboard,
         'portable_high_refresh_monitor' => monitor,
@@ -142,6 +144,8 @@ enum CampusItem {
         'cross_major_timetable' ||
         'printing_voucher' =>
           const Color(0xff9a7041),
+        'time_block_planner' => energyMint,
+        'dual_core_schedule' => const Color(0xff39737b),
         'noise_cancelling_headphones' ||
         'portable_high_refresh_monitor' =>
           const Color(0xff4d6974),
@@ -256,7 +260,54 @@ List<String> campusItemEffectLines(model.CampusItem item, bool isChinese) {
 String campusItemEffectLabel(model.CampusItem item, bool isChinese) =>
     campusItemEffectLines(item, isChinese).join('\n');
 
+Color campusItemAccentColor(model.CampusItem item) {
+  final modifiers = item.statModifiers;
+  if ((modifiers['weeklyActionPoints'] ?? 0) > 0 ||
+      (modifiers['energy'] ?? 0) > 0 ||
+      (modifiers['restBonus'] ?? 0) > 0 ||
+      (modifiers['energyCostReductionPercent'] ?? 0) > 0) {
+    return energyMint;
+  }
+  if ((modifiers['academic'] ?? 0) > 0 ||
+      (modifiers['academicPercent'] ?? 0) > 0) {
+    return seafoam;
+  }
+  if ((modifiers['tech'] ?? 0) > 0 ||
+      (modifiers['techPercent'] ?? 0) > 0) {
+    return sky;
+  }
+  if ((modifiers['social'] ?? 0) > 0 ||
+      (modifiers['socialPercent'] ?? 0) > 0 ||
+      (modifiers['socialCostReductionPercent'] ?? 0) > 0) {
+    return alert;
+  }
+  if ((modifiers['money'] ?? 0) > 0 ||
+      (modifiers['moneyGainPercent'] ?? 0) > 0 ||
+      (modifiers['shopDiscountPercent'] ?? 0) > 0) {
+    return sand;
+  }
+  return switch (item.category) {
+    'hardware_compute' => sky,
+    'social_romance' || 'aesthetics_traffic' => alert,
+    'home_side_hustle' => sand,
+    'life_endurance' => energyMint,
+    _ => seafoam,
+  };
+}
+
+Color campusItemCardColor(model.CampusItem item) {
+  final accent = campusItemAccentColor(item);
+  if (accent == sky) return professionalMist;
+  if (accent == alert) return socialClayMist;
+  if (accent == sand) return moneySandMist;
+  if (accent == energyMint) return energyMintMist;
+  return academicMist;
+}
+
 String _effectEntry(String key, int value, bool isChinese) {
+  if (key == 'weeklyActionPoints') {
+    return isChinese ? '+$value 每周行动点' : '+$value weekly AP';
+  }
   final (labelZh, labelEn, isReduction, isPercent) = switch (key) {
     'academicPercent' => ('学业', 'Academic', false, true),
     'techPercent' => ('专业', 'Tech', false, true),

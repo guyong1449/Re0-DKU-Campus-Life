@@ -4,6 +4,52 @@ import '../../domain/models/campus_run.dart';
 import '../language.dart';
 import '../theme.dart';
 
+const campusNetworkInteractionLabels = <String, (String, String)>{
+  'dormCoop': ('Dorm co-op game', '寝室联机'),
+  'studyRoomCoop': ('Study-room co-op', '学习室联机'),
+  'noodlePickup': ('Late-night noodle pickup', '去外卖柜拿晚饭'),
+  'gcc': ('Group project', '小组讨论'),
+  'peer': ('Study together', '一起学习'),
+  'libraryCheckNotes': ('Compare library notes', '在图书馆对笔记'),
+  'swapNotes': ('Swap class notes', '交换课堂笔记'),
+  'dateMeet': ('Meet on campus', '在校园见面'),
+  'peerMeal': ('Dinner together', '一起吃饭'),
+  'peerInvite': ('Campus invitation', '校园邀约'),
+  'outing': ('Campus outing', '一起出门逛逛'),
+  'majorMixer': ('Major mixer', '专业交流会'),
+  'gradPhoto': ('Graduation photo', '一起拍毕业照'),
+  'officeMap': ('Office-hour visit', '一起去办公时间'),
+  'courseShowcase': ('Course showcase', '课程展示'),
+  'srsPoster': ('Research poster session', '科研海报交流'),
+  'algoRelay': ('Algorithm relay', '算法接力'),
+  'help': ('Helped each other', '互相帮了个忙'),
+  'expo': ('Campus expo', '校园展会'),
+  'fair': ('Career fair', '招聘会同行'),
+};
+
+String campusNetworkInteractionLabel(String id, {required bool isChinese}) {
+  final milestone = RegExp(r'^network_milestone:[^:]+:(\d+)$').firstMatch(id);
+  if (milestone != null) {
+    final level = milestone.group(1)!;
+    return isChinese ? '熟络度升至 Lv$level' : 'Reached Lv$level';
+  }
+  if (id.startsWith('peerMeal:')) {
+    return isChinese ? '和同学一起吃饭' : 'Dinner with a classmate';
+  }
+  if (id.startsWith('peerInvite:')) {
+    return isChinese ? '回应同学邀约' : 'Accepted a classmate invitation';
+  }
+  if (id.startsWith('regular:')) {
+    return campusNetworkInteractionLabel(
+      id.substring('regular:'.length),
+      isChinese: isChinese,
+    );
+  }
+  final label = campusNetworkInteractionLabels[id];
+  if (label != null) return isChinese ? label.$2 : label.$1;
+  return isChinese ? '一起经历校园日常' : 'Shared a campus moment';
+}
+
 class CampusNetworkSheet extends StatelessWidget {
   const CampusNetworkSheet({
     super.key,
@@ -120,10 +166,6 @@ class _NetworkCard extends StatelessWidget {
   }
 
   String _interactionName(BuildContext context, String id) => context.isChinese
-      ? '共同经历'
-      : id
-          .split(RegExp(r'[_-]'))
-          .where((part) => part.isNotEmpty)
-          .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
-          .join(' ');
+      ? campusNetworkInteractionLabel(id, isChinese: true)
+      : campusNetworkInteractionLabel(id, isChinese: false);
 }

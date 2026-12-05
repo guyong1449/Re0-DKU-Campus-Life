@@ -2421,14 +2421,17 @@ class _CampusPageState extends State<CampusPage> {
   }
 }
 
+typedef _RoguelikePreviewPart = ({String text, Color color});
+
 typedef _RoguelikeActionOption = ({
   String actionId,
   String title,
   String detail,
-  String preview,
+  List<_RoguelikePreviewPart> preview,
   IconData icon,
   String sceneSource,
   Color color,
+  Color fillColor,
   String? eventId,
 });
 
@@ -2464,7 +2467,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   String? _pendingEventId;
   Color? _pendingActionColor;
   int _activeSceneOccurrence = 1;
-  late final List<Color> _spentApColors;
+  late List<Color> _spentApColors;
   bool _busy = false;
   bool _weekendPromptScheduled = false;
   bool _showCourses = false;
@@ -2477,9 +2480,11 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   void initState() {
     super.initState();
     _selectedIndex = 0;
+    final actionPointLimit = CampusRoguelikeEngine.weeklyActionPointLimit(run);
     _spentApColors = List<Color>.generate(
-      (_actionSlot - 1).clamp(0, CampusRoguelikeEngine.actionSlotsPerWeek),
-      (index) => const [seafoam, sky, alert, sand, seafoam, sky][index % 6],
+      (_actionSlot - 1).clamp(0, actionPointLimit),
+      (index) =>
+          const [seafoam, sky, alert, sand, energyMint, sky, alert][index % 7],
     );
     updateAchievements(_achievementState, run);
     _scheduleWeekendShopPrompt();
@@ -2488,6 +2493,27 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   @override
   void didUpdateWidget(covariant CampusRoguelikeDashboard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final expectedSpent = (_actionSlot - 1).clamp(
+      0,
+      CampusRoguelikeEngine.weeklyActionPointLimit(run),
+    );
+    if (_spentApColors.length > expectedSpent) {
+      _spentApColors.removeRange(expectedSpent, _spentApColors.length);
+    } else {
+      const restoredColors = [
+        seafoam,
+        sky,
+        alert,
+        sand,
+        energyMint,
+        sky,
+        alert,
+      ];
+      while (_spentApColors.length < expectedSpent) {
+        _spentApColors
+            .add(restoredColors[_spentApColors.length % restoredColors.length]);
+      }
+    }
     updateAchievements(_achievementState, run);
     _scheduleWeekendShopPrompt();
   }
@@ -2563,10 +2589,11 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             : courseTitleEn(courseId),
         detail: '${courseCode(courseId)} · '
             '${context.choose('Core coursework', '核心课业')}',
-        preview: context.choose('Academic +3 · Energy -10', '学业 +3 · 精力 -10'),
+        preview: _actionPreview('class', techLabel),
         icon: Icons.menu_book_outlined,
         sceneSource: 'gcc',
         color: seafoam,
+        fillColor: academicMist,
         eventId: null,
       ),
       (
@@ -2574,10 +2601,11 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         title: context.choose('Research and projects', '科研与项目'),
         detail: context.choose(
             'Advance an experiment, model, or creative work', '推进实验、模型或作品'),
-        preview: '$techLabel +3 · ${context.choose('Energy -10', '精力 -10')}',
+        preview: _actionPreview('research', techLabel),
         icon: Icons.science_outlined,
         sceneSource: 'lab',
         color: sky,
+        fillColor: professionalMist,
         eventId: null,
       ),
       for (final extra in extras)
@@ -2593,6 +2621,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           },
           sceneSource: extra.sceneSource,
           color: _actionColor(extra.actionId),
+          fillColor: _actionFillColor(extra.actionId),
           eventId: extra.id,
         ),
       (
@@ -2600,46 +2629,67 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         title: context.choose('Invitations and romance', '人脉邀约与心动'),
         detail: context.choose(
             'Meals, meetups, and relationship events', '食堂、约饭与关系事件'),
-        preview: context.choose('Social +3 · Energy -10', '人际 +3 · 精力 -10'),
+        preview: _actionPreview('social', techLabel),
         icon: Icons.favorite_border_rounded,
         sceneSource: 'peerMeal',
         color: alert,
+        fillColor: socialClayMist,
         eventId: null,
       ),
       (
         actionId: 'work',
         title: context.choose('Part-time work', '副业与打工'),
         detail: context.choose('Earn some spending money', '赚点生活费'),
-        preview: context.choose('¥+50 · Energy -10', '¥+50 · 精力 -10'),
+        preview: _actionPreview('work', techLabel),
         icon: Icons.payments_outlined,
         sceneSource: 'fair',
         color: sand,
+        fillColor: moneySandMist,
         eventId: null,
       ),
       (
         actionId: 'rest',
         title: context.choose('Life and rest', '生活与休息'),
         detail: context.choose('Use a slot to recover energy', '留一格恢复精力'),
-        preview: context.choose('Energy +18', '精力 +18'),
+        preview: _actionPreview('rest', techLabel),
         icon: Icons.bedtime_outlined,
         sceneSource: 'lessonOffline',
-        color: seafoam,
+        color: energyMint,
+        fillColor: energyMintMist,
         eventId: null,
       ),
     ];
   }
 
-  String _actionPreview(String actionId, String techLabel) =>
+  List<_RoguelikePreviewPart> _actionPreview(
+          String actionId, String techLabel) =>
       switch (actionId) {
-        'class' => context.choose('Academic +3 · Energy -10', '学业 +3 · 精力 -10'),
-        'research' =>
-          '$techLabel +3 · ${context.choose('Energy -10', '精力 -10')}',
-        'social' ||
-        'meal' =>
-          context.choose('Social +3 · Energy -10', '人际 +3 · 精力 -10'),
-        'work' => context.choose('¥+50 · Energy -10', '¥+50 · 精力 -10'),
-        'rest' => context.choose('Energy +18', '精力 +18'),
-        _ => context.choose('Energy -10 · Outcome varies', '精力 -10 · 结果随选择变化'),
+        'class' => [
+            (text: context.choose('+3 Academic', '+3 学业'), color: seafoam),
+            (text: context.choose('-10 Energy', '-10 精力'), color: energyMint),
+          ],
+        'research' => [
+            (text: '+3 $techLabel', color: sky),
+            (text: context.choose('-10 Energy', '-10 精力'), color: energyMint),
+          ],
+        'social' || 'meal' => [
+            (text: context.choose('+3 Social', '+3 人际'), color: alert),
+            (text: context.choose('-10 Energy', '-10 精力'), color: energyMint),
+          ],
+        'work' => [
+            (text: '+¥50', color: sand),
+            (text: context.choose('-10 Energy', '-10 精力'), color: energyMint),
+          ],
+        'rest' => [
+            (text: context.choose('+18 Energy', '+18 精力'), color: energyMint),
+          ],
+        _ => [
+            (text: context.choose('-10 Energy', '-10 精力'), color: energyMint),
+            (
+              text: context.choose('Outcome varies', '结果随选择变化'),
+              color: _actionColor(actionId),
+            ),
+          ],
       };
 
   Color _actionColor(String actionId) => switch (actionId) {
@@ -2647,8 +2697,17 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         'research' => sky,
         'social' || 'meal' => alert,
         'work' => sand,
-        'rest' => const Color(0xffa9d9bd),
+        'rest' => energyMint,
         _ => seafoam,
+      };
+
+  Color _actionFillColor(String actionId) => switch (actionId) {
+        'class' => academicMist,
+        'research' => professionalMist,
+        'social' || 'meal' => socialClayMist,
+        'work' => moneySandMist,
+        'rest' => energyMintMist,
+        _ => academicMist,
       };
 
   void _startAction(_RoguelikeActionOption selected) {
@@ -2682,22 +2741,24 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         actionId: 'meal',
         title: context.choose('Grab Canteen Food', '去食堂吃饭'),
         detail: context.choose('Quick meal', '快速吃一顿'),
-        preview: context.choose('Social +3 · Energy -10', '人际 +3 · 精力 -10'),
+        preview: _actionPreview('meal', ''),
         icon: Icons.ramen_dining_outlined,
         sceneSource: 'noodlePickup',
         color: alert,
+        fillColor: socialClayMist,
         eventId: null,
       ),
       (
         actionId: 'meal',
         title: context.choose('Eat Out & Hang Out', '约人吃饭与邀约'),
         detail: context.choose('Friends or your crush', '约同学或心动对象'),
-        preview: context.choose('Social +3 · Energy -10', '人际 +3 · 精力 -10'),
+        preview: _actionPreview('meal', ''),
         icon: Icons.people_outline_rounded,
         sceneSource: run.crushTargets.isNotEmpty && _actionSlot.isEven
             ? 'dateMeet'
             : 'peerMeal',
         color: alert,
+        fillColor: socialClayMist,
         eventId: null,
       ),
     ];
@@ -2718,6 +2779,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                 leading: Icon(option.icon, color: option.color),
                 title: Text(option.title),
                 subtitle: Text(option.detail),
+                trailing: const _ApCostBadge(),
                 onTap: () => Navigator.pop(sheet, option),
               ),
           ],
@@ -2748,6 +2810,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     if (_pendingEventId case final eventId?) {
       run.memories.add('extraEvent:$eventId');
     }
+    final weekBeforeAction = run.totalWeekPlayed;
     final saved = await widget.onAction(actionId);
     if (!mounted) return;
     setState(() {
@@ -2757,7 +2820,12 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       _pendingEventId = null;
       _pendingActionColor = null;
       _busy = false;
-      if (saved && actionColor != null && _spentApColors.length < 6) {
+      if (saved && run.totalWeekPlayed != weekBeforeAction) {
+        _spentApColors = [];
+      } else if (saved &&
+          actionColor != null &&
+          _spentApColors.length <
+              CampusRoguelikeEngine.weeklyActionPointLimit(run)) {
         _spentApColors.add(actionColor);
       }
     });
@@ -2826,19 +2894,14 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                       context.isChinese ? major.techLabelZh : major.techLabelEn,
                   timeLabel: _timeLabel(),
                   spentApColors: _spentApColors,
+                  onCourses: _openCourses,
                   onInventory: _openInventory,
                   onHome: widget.onHome,
                 ),
               Expanded(child: _campusPage()),
             ]),
             _shopPage(),
-            CampusAchievementItemsPage(
-              run: run,
-              achievementState: _achievementState,
-              onChanged: () => setState(() {}),
-              showNetwork: true,
-              showEndings: true,
-            ),
+            _collectionPage(),
           ],
         ),
       ),
@@ -2887,11 +2950,17 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             child: Panel(
               key: const ValueKey('campus-avatar-status-summary'),
               color: panelLift,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  CampusPortrait(size: 66, appearance: widget.appearance),
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: CampusPortrait(
+                      size: 74,
+                      appearance: widget.appearance,
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
@@ -2962,7 +3031,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             appearance: widget.appearance,
             occurrence: _activeSceneOccurrence,
             index: _actionSlot - 1,
-            total: CampusRoguelikeEngine.actionSlotsPerWeek,
+            total: CampusRoguelikeEngine.weeklyActionPointLimit(run),
             reduced: MediaQuery.disableAnimationsOf(context),
             onEnd: _finishAnimation,
             onSkip: _finishAnimation,
@@ -3059,10 +3128,13 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     return Tooltip(
       message: name,
       child: Material(
-        color: panelInk,
+        color: item == null ? panelInk : campusItemCardColor(item),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(11),
-          side: const BorderSide(color: cardLine),
+          side: BorderSide(
+            color: item == null ? cardLine : campusItemAccentColor(item),
+            width: item == null ? 1 : 1.2,
+          ),
         ),
         child: InkWell(
           key: ValueKey('campus-equipped-item-slot-$slot'),
@@ -3075,7 +3147,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                 ? const Icon(Icons.add_rounded, color: cardLine, size: 18)
                 : Icon(
                     _equippedItemIcon(item.id),
-                    color: seafoam,
+                    color: campusItemAccentColor(item),
                     size: 19,
                   ),
           ),
@@ -3094,6 +3166,36 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         'home_side_hustle' => Icons.sports_esports_outlined,
         _ => Icons.inventory_2_outlined,
       };
+
+  Widget _collectionPage() => Column(
+        key: const ValueKey('collection-page-with-course-entry'),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const ValueKey('collection-course-entry'),
+                onPressed: _busy ? null : _openCourses,
+                icon: const Icon(Icons.calendar_month_outlined),
+                label: Text(context.choose(
+                  'My courses and prerequisites',
+                  '我的课表与先修图',
+                )),
+              ),
+            ),
+          ),
+          Expanded(
+            child: CampusAchievementItemsPage(
+              run: run,
+              achievementState: _achievementState,
+              onChanged: () => setState(() {}),
+              showNetwork: true,
+              showEndings: true,
+            ),
+          ),
+        ],
+      );
 
   Widget _coursePage({required bool canClose}) => Column(
         children: [
@@ -3157,6 +3259,7 @@ class _RoguelikeHud extends StatelessWidget {
     required this.techLabel,
     required this.timeLabel,
     required this.spentApColors,
+    required this.onCourses,
     required this.onInventory,
     required this.onHome,
   });
@@ -3165,79 +3268,105 @@ class _RoguelikeHud extends StatelessWidget {
   final String techLabel;
   final String timeLabel;
   final List<Color> spentApColors;
+  final VoidCallback onCourses;
   final VoidCallback onInventory;
   final VoidCallback onHome;
 
   @override
-  Widget build(BuildContext context) => Container(
-        key: const ValueKey('roguelike-double-hud'),
-        padding: const EdgeInsets.fromLTRB(10, 4, 10, 7),
-        decoration: const BoxDecoration(
-          color: panelInk,
-          border: Border(bottom: BorderSide(color: cardLine)),
-        ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            Flexible(
-              child: Text(timeLabel,
-                  maxLines: 1,
-                  style: campusHeading.copyWith(fontSize: 12.5),
-                  overflow: TextOverflow.ellipsis),
-            ),
-            const SizedBox(width: 7),
-            for (var index = 0;
-                index < CampusRoguelikeEngine.actionSlotsPerWeek;
-                index++) ...[
-              _ApDot(
-                color:
-                    index < spentApColors.length ? spentApColors[index] : null,
-              ),
-              if (index < CampusRoguelikeEngine.actionSlotsPerWeek - 1)
-                const SizedBox(width: 3),
-            ],
-            const Spacer(),
-            Text('¥${run.money}',
-                style: const TextStyle(
-                    color: sand, fontSize: 12, fontWeight: FontWeight.w800)),
-            IconButton(
-              key: const ValueKey('campus-inventory-action'),
-              tooltip: context.choose('Quick bag', '快捷背包'),
-              onPressed: onInventory,
+  Widget build(BuildContext context) {
+    final totalAp = CampusRoguelikeEngine.weeklyActionPointLimit(run);
+    final spentAp = (run.roguelikeCounters['actionSlot'] ?? 1) - 1;
+    final remainingAp = (totalAp - spentAp).clamp(0, totalAp);
+    return Container(
+      key: const ValueKey('roguelike-double-hud'),
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 7),
+      decoration: const BoxDecoration(
+        color: panelInk,
+        border: Border(bottom: BorderSide(color: cardLine)),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          Flexible(
+            child: Text(timeLabel,
+                maxLines: 1,
+                style: campusHeading.copyWith(fontSize: 12.5),
+                overflow: TextOverflow.ellipsis),
+          ),
+          const Spacer(),
+          TextButton.icon(
+            key: const ValueKey('campus-top-course-entry'),
+            onPressed: onCourses,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 34),
+              padding: const EdgeInsets.symmetric(horizontal: 7),
               visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-              icon: const Icon(Icons.backpack_outlined, size: 20),
             ),
-            IconButton(
-              key: const ValueKey('campus-home-action'),
-              tooltip: context.choose('Home', '首页'),
-              onPressed: onHome,
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-              icon: const Icon(Icons.home_outlined, size: 20),
-            ),
-          ]),
-          const SizedBox(height: 3),
-          Row(children: [
-            Expanded(
-                child: _GrowthStat(Icons.school_outlined,
-                    context.choose('Academic', '学业'), run.academic, seafoam)),
-            const SizedBox(width: 5),
-            Expanded(
-                child: _GrowthStat(
-                    Icons.auto_awesome_outlined, techLabel, run.tech, sky)),
-            const SizedBox(width: 5),
-            Expanded(
-                child: _GrowthStat(Icons.favorite_border_rounded,
-                    context.choose('Social', '人际'), run.social, alert)),
-            const SizedBox(width: 5),
-            Expanded(
-              child: _GrowthStat(Icons.battery_charging_full_rounded,
-                  context.choose('Energy', '精力'), run.energy, sand,
-                  key: const ValueKey('campus-energy-bar')),
-            ),
-          ]),
+            icon: const Icon(Icons.calendar_month_outlined, size: 18),
+            label: Text(context.choose('Courses', '课表')),
+          ),
+          IconButton(
+            key: const ValueKey('campus-inventory-action'),
+            tooltip: context.choose('Quick bag', '快捷背包'),
+            onPressed: onInventory,
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+            icon: const Icon(Icons.backpack_outlined, size: 20),
+          ),
+          IconButton(
+            key: const ValueKey('campus-home-action'),
+            tooltip: context.choose('Home', '首页'),
+            onPressed: onHome,
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+            icon: const Icon(Icons.home_outlined, size: 20),
+          ),
         ]),
-      );
+        const SizedBox(height: 3),
+        Row(children: [
+          Text(
+            '$remainingAp / $totalAp AP',
+            key: const ValueKey('campus-ap-counter'),
+            style: const TextStyle(
+              color: gameInk,
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(width: 7),
+          for (var index = 0; index < totalAp; index++) ...[
+            _ApDot(
+              color: index < spentApColors.length ? spentApColors[index] : null,
+            ),
+            if (index < totalAp - 1) const SizedBox(width: 3),
+          ],
+          const Spacer(),
+          Text('¥${run.money}',
+              style: const TextStyle(
+                  color: sand, fontSize: 12, fontWeight: FontWeight.w800)),
+        ]),
+        const SizedBox(height: 4),
+        Row(children: [
+          Expanded(
+              child: _GrowthStat(Icons.school_outlined,
+                  context.choose('Academic', '学业'), run.academic, seafoam)),
+          const SizedBox(width: 5),
+          Expanded(
+              child: _GrowthStat(
+                  Icons.auto_awesome_outlined, techLabel, run.tech, sky)),
+          const SizedBox(width: 5),
+          Expanded(
+              child: _GrowthStat(Icons.favorite_border_rounded,
+                  context.choose('Social', '人际'), run.social, alert)),
+          const SizedBox(width: 5),
+          Expanded(
+            child: _GrowthStat(Icons.battery_charging_full_rounded,
+                context.choose('Energy', '精力'), run.energy, sand,
+                key: const ValueKey('campus-energy-bar')),
+          ),
+        ]),
+      ]),
+    );
+  }
 }
 
 class _ApDot extends StatelessWidget {
@@ -3310,8 +3439,9 @@ class _WeeklyActionCard extends StatelessWidget {
             ? 'weekly-action-card-${option.actionId}'
             : 'weekly-event-card-${option.eventId}'),
         color: highlighted
-            ? Color.alphaBlend(option.color.withValues(alpha: .14), panelInk)
-            : panelInk,
+            ? Color.alphaBlend(
+                option.color.withValues(alpha: .07), option.fillColor)
+            : option.fillColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(color: option.color, width: highlighted ? 1.6 : 1),
@@ -3331,8 +3461,7 @@ class _WeeklyActionCard extends StatelessWidget {
             Row(children: [
               Icon(option.icon, color: option.color, size: 19),
               const Spacer(),
-              Icon(Icons.arrow_forward_rounded,
-                  color: enabled ? option.color : cardLine, size: 15),
+              _ApCostBadge(color: enabled ? option.color : cardLine),
             ]),
             const SizedBox(height: 3),
             Expanded(
@@ -3341,13 +3470,7 @@ class _WeeklyActionCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: campusAction.copyWith(fontSize: 13, height: 1.05)),
             ),
-            Text(option.preview,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    color: option.color,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800)),
+            _ActionPreview(parts: option.preview, fontSize: 10.5),
           ],
         ),
       );
@@ -3366,13 +3489,7 @@ class _WeeklyActionCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: campusAction),
                 const SizedBox(height: 2),
-                Text(option.preview,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        color: option.color,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800)),
+                _ActionPreview(parts: option.preview, fontSize: 11.5),
                 Text(option.detail,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -3380,9 +3497,59 @@ class _WeeklyActionCard extends StatelessWidget {
               ],
             ),
           ),
-          Icon(Icons.bolt_outlined,
-              color: enabled ? option.color : cardLine, size: 19),
+          _ApCostBadge(color: enabled ? option.color : cardLine),
         ]),
+      );
+}
+
+class _ActionPreview extends StatelessWidget {
+  const _ActionPreview({required this.parts, required this.fontSize});
+
+  final List<_RoguelikePreviewPart> parts;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) => RichText(
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        text: TextSpan(
+          style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w800),
+          children: [
+            for (final (index, part) in parts.indexed) ...[
+              if (index > 0)
+                const TextSpan(
+                  text: ' · ',
+                  style: TextStyle(color: softInk),
+                ),
+              TextSpan(text: part.text, style: TextStyle(color: part.color)),
+            ],
+          ],
+        ),
+      );
+}
+
+class _ApCostBadge extends StatelessWidget {
+  const _ApCostBadge({this.color = seafoam});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        key: const ValueKey('action-ap-cost'),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .54),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color),
+        ),
+        child: Text(
+          '1 AP',
+          style: TextStyle(
+            color: color,
+            fontSize: 9.5,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
       );
 }
 

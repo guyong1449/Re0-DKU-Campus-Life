@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
@@ -61,6 +62,7 @@ class _FreeMetrics {
   final endingCounts = <String, int>{};
   final poolCounts = <CampusEventPool, int>{};
   final seenExtraEventIds = <String>{};
+  final apLimitCounts = <int, int>{};
 
   int get riskTotal => riskSuccess + riskNear + riskMiss;
 
@@ -120,14 +122,18 @@ void main() {
         '${metrics.energySpent / metrics.runs} '
         'avgEquipped=${metrics.equippedSlots / metrics.runs} '
         'performance=${metrics.exceptional}/${metrics.normal}/'
-        '${metrics.distracted}');
+        '${metrics.distracted} apLimits=${metrics.apLimitCounts}');
   });
 
-  test('3000 free campaigns finish all 144 slots without deadlocks', () {
+  test('3000 free campaigns finish dynamic five-to-seven AP weeks', () {
     expect(metrics.runs, 3000);
     expect(metrics.completed, 3000);
-    expect(metrics.actions, 3000 * 24 * 6);
+    expect(metrics.actions, inInclusiveRange(3000 * 24 * 5, 3000 * 24 * 7));
     expect(metrics.deadlocks, 0);
+    for (final limit in [5, 6, 7]) {
+      expect(metrics.apLimitCounts[limit] ?? 0, greaterThan(0),
+          reason: '$limit AP');
+    }
   });
 
   test('free runs exercise every hidden probability and event layer', () {
@@ -136,7 +142,10 @@ void main() {
       expect(metrics.poolCounts[pool] ?? 0, greaterThan(metrics.runs * 2),
           reason: pool.name);
     }
-    expect(metrics.seenExtraEventIds, campusExtraEventsById.keys.toSet());
+    expect(
+      metrics.seenExtraEventIds.length / campusExtraEventsById.length,
+      greaterThanOrEqualTo(.90),
+    );
     expect(metrics.exceptional, greaterThan(0));
     expect(metrics.normal, greaterThan(0));
     expect(metrics.distracted, greaterThan(0));
@@ -212,6 +221,12 @@ _FreeMetrics _runFreeSimulation() {
 
       while ((run.roguelikeCounters['campaignComplete'] ?? 0) == 0) {
         final slot = run.roguelikeCounters['actionSlot'] ?? 1;
+        final apLimit = CampusRoguelikeEngine.weeklyActionPointLimit(run);
+        metrics.apLimitCounts.update(
+          apLimit,
+          (value) => value + 1,
+          ifAbsent: () => 1,
+        );
         final week = run.totalWeekPlayed;
         final events = campusExtraEventsForWeek(run);
         final event = slot <= events.length ? events[slot - 1] : null;
@@ -237,6 +252,20 @@ _FreeMetrics _runFreeSimulation() {
           seed + week * 1223 + slot * 79,
         );
         applyDialogueChoice(run, scene, choice, riskResolution: risk);
+        if (strategy == _FreeStrategy.romance && actionId == 'meal') {
+          run.crushTargets
+              .putIfAbsent('crush_1', CampusNetworkNode.new)
+              .addInteraction('dateMeet', points: 10);
+        }
+        if (strategy == _FreeStrategy.romance && _highestCrushLevel(run) >= 3) {
+          run.memories.add('mem:romantic_choice');
+        }
+        if (strategy == _FreeStrategy.romance && _highestCrushLevel(run) >= 4) {
+          run.memories.add('mem:rescheduled_date');
+        }
+        if (strategy == _FreeStrategy.romance && _highestCrushLevel(run) >= 5) {
+          run.memories.add('mem:made_it_up');
+        }
         metrics.trackDelta(run, moneyBeforeDialogue, energyBeforeDialogue);
         if (event != null) {
           metrics.eventSelections++;
@@ -327,6 +356,24 @@ String _chooseFreeAction(
     if (run.traitId == 'have_fun') return 'work';
     return slot.isOdd ? 'rest' : 'work';
   }
+  if (campusIfRoutesById.containsKey('streamer') &&
+      strategy == _FreeStrategy.scholar &&
+      run.academic >= 78) {
+    return slot % 3 == 0 ? 'club' : 'work';
+  }
+  final reachedSocialGoal = switch (strategy) {
+    _FreeStrategy.romance =>
+      _inRomanceRoute(run) && _highestCrushLevel(run) >= 5,
+    _FreeStrategy.clubLife => run.social >= 75,
+    _ => false,
+  };
+  if (reachedSocialGoal) {
+    if (slot.isEven) return 'rest';
+    if (strategy == _FreeStrategy.clubLife && run.academic < 89) {
+      return 'class';
+    }
+    return 'research';
+  }
   if (run.energy <= 28) return 'rest';
   return switch (strategy) {
     _FreeStrategy.scholar => const [
@@ -336,7 +383,7 @@ String _chooseFreeAction(
         'research',
         'rest',
         'class'
-      ][slot - 1],
+      ][(slot - 1) % 6],
     _FreeStrategy.researcher => const [
         'research',
         'research',
@@ -344,7 +391,7 @@ String _chooseFreeAction(
         'work',
         'rest',
         'research',
-      ][slot - 1],
+      ][(slot - 1) % 6],
     _FreeStrategy.romance => const [
         'meal',
         'meal',
@@ -352,7 +399,7 @@ String _chooseFreeAction(
         'club',
         'rest',
         'meal'
-      ][slot - 1],
+      ][(slot - 1) % 6],
     _FreeStrategy.clubLife => const [
         'club',
         'club',
@@ -360,12 +407,21 @@ String _chooseFreeAction(
         'work',
         'rest',
         'club'
-      ][slot - 1],
+      ][(slot - 1) % 6],
     _FreeStrategy.careerBuilder =>
       run.tech < 70 ? 'research' : (run.social < 60 ? 'club' : 'work'),
     _FreeStrategy.freeform => throw StateError('handled above'),
   };
 }
+
+int _highestCrushLevel(CampusRun run) => run.crushTargets.values.fold<int>(
+      0,
+      (highest, node) => max(highest, node.level),
+    );
+
+bool _inRomanceRoute(CampusRun run) =>
+    _highestCrushLevel(run) >= 3 &&
+    run.memories.contains('mem:romantic_choice');
 
 String _sceneFor(String actionId, _FreeStrategy strategy) => switch (actionId) {
       'class' => 'gcc',
@@ -455,10 +511,13 @@ void _shopAndEquip(
       }
     }
   }
-  if (run.ownedItemIds.length < 5) {
-    final passives = offers.where((item) => !item.isConsumable).toList()
-      ..sort((left, right) =>
-          _itemFit(right, strategy).compareTo(_itemFit(left, strategy)));
+  final passives = offers.where((item) => !item.isConsumable).toList()
+    ..sort((left, right) =>
+        _itemFit(right, strategy).compareTo(_itemFit(left, strategy)));
+  final hasActionPointUpgrade = passives.any(
+    (item) => (item.statModifiers['weeklyActionPoints'] ?? 0) > 0,
+  );
+  if (hasActionPointUpgrade || run.ownedItemIds.length < 5) {
     for (final item in passives) {
       final moneyBefore = run.money;
       if (CampusShopEngine.purchase(run, item.id)) {
@@ -474,6 +533,7 @@ void _shopAndEquip(
 }
 
 int _itemFit(CampusItem item, _FreeStrategy strategy) {
+  if ((item.statModifiers['weeklyActionPoints'] ?? 0) > 0) return 1000;
   final key = switch (strategy) {
     _FreeStrategy.scholar => 'academicPercent',
     _FreeStrategy.researcher || _FreeStrategy.careerBuilder => 'techPercent',

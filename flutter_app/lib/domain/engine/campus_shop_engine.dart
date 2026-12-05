@@ -6,6 +6,11 @@ import 'campus_engine.dart';
 import 'campus_item_catalog.dart';
 
 class CampusShopEngine {
+  static const actionPointUpgradeIds = <String>[
+    'time_block_planner',
+    'dual_core_schedule',
+  ];
+
   static List<CampusItem> refreshWeeklyOffers(
     CampusRun run, {
     int? seed,
@@ -17,9 +22,24 @@ class CampusShopEngine {
       random,
     );
     final passivePool = purchasablePermanentCampusItems
-        .where((item) => !run.ownedItemIds.contains(item.id))
+        .where((item) =>
+            !run.ownedItemIds.contains(item.id) &&
+            _isActionPointUpgradeAvailable(run, item.id))
         .toList();
     final passives = <CampusItem>[];
+    final pendingActionPointUpgrade = actionPointUpgradeIds
+        .where((id) =>
+            !run.ownedItemIds.contains(id) &&
+            _isActionPointUpgradeAvailable(run, id))
+        .map((id) => campusItemsById[id])
+        .whereType<CampusItem>()
+        .firstOrNull;
+    if (pendingActionPointUpgrade != null) {
+      passives.add(pendingActionPointUpgrade);
+      passivePool.removeWhere(
+        (item) => item.id == pendingActionPointUpgrade.id,
+      );
+    }
     while (passives.length < 2 && passivePool.isNotEmpty) {
       final selected = _drawWeighted(passivePool, run, random);
       if (selected == null) break;
@@ -37,6 +57,11 @@ class CampusShopEngine {
   static bool purchase(CampusRun run, String itemId) {
     final item = campusItemsById[itemId];
     if (item == null || item.price <= 0) return false;
+    if (!_isActionPointUpgradeAvailable(run, itemId)) return false;
+    if (itemId == 'dual_core_schedule' &&
+        !run.ownedItemIds.contains('time_block_planner')) {
+      return false;
+    }
     if (!item.isConsumable && run.ownedItemIds.contains(itemId)) return false;
     final price = ItemModifierPipeline.forRun(run).purchasePrice(item);
     if (run.money < price) return false;
@@ -50,7 +75,17 @@ class CampusShopEngine {
     return true;
   }
 
+  static bool _isActionPointUpgradeAvailable(CampusRun run, String itemId) {
+    if (itemId != 'dual_core_schedule') return true;
+    final unlockWeek = run.campaignWeeks == 7 ? 4 : 12;
+    return run.totalWeekPlayed >= unlockWeek;
+  }
+
   static void _autoEquipPurchasedItem(CampusRun run, String itemId) {
+    if ((campusItemsById[itemId]?.statModifiers['weeklyActionPoints'] ?? 0) >
+        0) {
+      return;
+    }
     if (run.equippedItemIds.length >= CampusRun.maxEquippedItems) return;
     final wasLocked = run.itemLoadoutLocked;
     if (wasLocked) run.itemLoadoutLocked = false;
@@ -119,6 +154,7 @@ class CampusShopEngine {
     if (run.itemLoadoutLocked ||
         item == null ||
         item.isConsumable ||
+        (item.statModifiers['weeklyActionPoints'] ?? 0) > 0 ||
         !run.ownedItemIds.contains(itemId)) {
       return false;
     }

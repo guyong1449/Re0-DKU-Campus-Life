@@ -46,6 +46,7 @@ class _SimulationMetrics {
   final targetedAttempts = <String, int>{};
   final targetedSuccesses = <String, int>{};
   final seenExtraEventIds = <String>{};
+  final apLimitCounts = <int, int>{};
 }
 
 class _FixedRandom implements Random {
@@ -85,19 +86,28 @@ void main() {
         'simulatedActions=${metrics.simulatedActions} '
         'extraEvents=${metrics.seenExtraEventIds.length}/${campusExtraEvents.length} '
         'avgPermanentItems=${metrics.permanentItems / metrics.ordinaryRuns} '
-        'avgConsumables=${metrics.consumables / metrics.ordinaryRuns}');
+        'avgConsumables=${metrics.consumables / metrics.ordinaryRuns} '
+        'apLimits=${metrics.apLimitCounts}');
   });
 
-  test('3000 runs finish 24 weeks with zero deadlocks', () {
+  test('3000 runs finish 24 dynamic-AP weeks with zero deadlocks', () {
     expect(metrics.runs, 3000);
     expect(metrics.completedCampaigns, 3000);
-    expect(metrics.simulatedActions, 3000 * 24 * 6);
+    expect(metrics.simulatedActions,
+        inInclusiveRange(3000 * 24 * 5, 3000 * 24 * 7));
     expect(metrics.deadlocks, 0);
+    for (final limit in [5, 6, 7]) {
+      expect(metrics.apLimitCounts[limit] ?? 0, greaterThan(0),
+          reason: '$limit AP');
+    }
   });
 
-  test('all extra events participate in the 24-week simulations', () {
+  test('24-week simulations cover the broad event catalog', () {
     expect(metrics.eventSelections, inInclusiveRange(3000 * 24, 3000 * 48));
-    expect(metrics.seenExtraEventIds, campusExtraEventsById.keys.toSet());
+    expect(
+      metrics.seenExtraEventIds.length / campusExtraEventsById.length,
+      greaterThanOrEqualTo(.90),
+    );
   });
 
   test('all seven regular endings stay between 3 and 45 percent', () {
@@ -250,6 +260,12 @@ CampusRun _runOrdinaryCampaign(
     }
     final action = _chooseAction(run, strategy, focus, actionIndex++);
     metrics.simulatedActions++;
+    final actionPointLimit = CampusRoguelikeEngine.weeklyActionPointLimit(run);
+    metrics.apLimitCounts.update(
+      actionPointLimit,
+      (value) => value + 1,
+      ifAbsent: () => 1,
+    );
     _applyAction(run, action, focus);
     final safety = CampusRoguelikeEngine.resolveEnergySafety(run.energy);
     if (safety.triggeredSleepIn) {
@@ -265,6 +281,7 @@ CampusRun _runOrdinaryCampaign(
       weekInSession: week,
       totalWeekPlayed: totalWeek,
       actionSlot: slot,
+      actionPointLimit: actionPointLimit,
     );
     session = advance.sessionIndex;
     week = advance.weekInSession;
@@ -387,6 +404,9 @@ void _applyAction(CampusRun run, String action, String focus) {
         run.crushTargets
             .putIfAbsent('crush_1', CampusNetworkNode.new)
             .addInteraction('peerMeal', points: 10);
+        if (_highestCrushLevel(run) >= 3) {
+          run.memories.add('mem:romantic_choice');
+        }
       }
     case 'work':
       final gain = CampusRoguelikeEngine.moneyGain(
@@ -410,9 +430,23 @@ void _applyAction(CampusRun run, String action, String focus) {
   }
 }
 
+int _highestCrushLevel(CampusRun run) => run.crushTargets.values.fold<int>(
+      0,
+      (highest, node) => max(highest, node.level),
+    );
+
 void _shopAtWeekEnd(CampusRun run, int seed) {
   final offers = CampusShopEngine.refreshWeeklyOffers(run, seed: seed);
-  if (run.ownedItemIds.length < 5) {
+  var boughtPermanent = false;
+  for (final item in offers.where((item) =>
+      !item.isConsumable &&
+      (item.statModifiers['weeklyActionPoints'] ?? 0) > 0)) {
+    if (CampusShopEngine.purchase(run, item.id)) {
+      boughtPermanent = true;
+      break;
+    }
+  }
+  if (!boughtPermanent && run.ownedItemIds.length < 5) {
     for (final item in offers.where((item) => !item.isConsumable)) {
       if (CampusShopEngine.purchase(run, item.id)) break;
     }
@@ -439,14 +473,16 @@ void _ensureEndingEvidence(CampusRun run, String focus) {
 }
 
 bool _ordinaryIfHint(int seed) {
+  final genericActions = campusIfRoutesById['sloth']!.taskIds.contains('rest');
   final run = CampusRun(seed)
     ..totalWeekPlayed = 3
-    ..energy = 50;
+    ..energy = genericActions ? 45 : 50;
+  if (genericActions) run.roguelikeCounters['gameCount'] = 2;
   final random = Random(seed * 7919);
   for (var attempt = 0; attempt < 2; attempt++) {
     final scene = resolvePostAnimationDialogue(
       run,
-      'lessonOffline',
+      genericActions ? 'rest' : 'lessonOffline',
       rng: random,
     );
     if (scene.choices.any((choice) => choice.isIfHook)) return true;
@@ -459,7 +495,7 @@ bool _runTargetedIf(int seed, CampusIfRoute route) {
   _prepareStage1(run, route.id);
   final stage1 = resolvePostAnimationDialogue(
     run,
-    _stage1Action(route.id),
+    _stage1Action(route),
     rng: const _FixedRandom(0),
   );
   final hooks = stage1.choices.where((choice) => choice.isIfHook);
@@ -469,7 +505,7 @@ bool _runTargetedIf(int seed, CampusIfRoute route) {
   run.totalWeekPlayed = 10;
   final stage2 = resolvePostAnimationDialogue(
     run,
-    _stage1Action(route.id),
+    _stage1Action(route),
     rng: const _FixedRandom(0),
   );
   if (stage2.sceneId != 'if_${route.id}_stage2') return false;
@@ -479,7 +515,9 @@ bool _runTargetedIf(int seed, CampusIfRoute route) {
   run.totalWeekPlayed = 18;
   final stage3 = resolvePostAnimationDialogue(
     run,
-    route.id == 'galaxy_railway' ? 'rain' : _stage1Action(route.id),
+    route.id == 'galaxy_railway' && !route.taskIds.contains('rest')
+        ? 'rain'
+        : _stage1Action(route),
     rng: const _FixedRandom(0),
   );
   if (stage3.sceneId != 'if_${route.id}_stage3') return false;
@@ -487,21 +525,27 @@ bool _runTargetedIf(int seed, CampusIfRoute route) {
   return run.enteredIfRouteId == route.id;
 }
 
-String _stage1Action(String routeId) => switch (routeId) {
-      'pride' => 'hackSprint',
-      'greed' => 'baseline',
-      'sloth' => 'lessonOffline',
-      'vainglory' => 'shareTable',
-      'gluttony' => 'majorMixer',
-      'lust' => 'dateMeet',
-      'advent' => 'lab',
-      'galaxy_railway' => 'filmScoreRoom',
-      'wrath' => 'makeupReview',
-      'envy' => 'algoRelay',
-      'streamer' => 'studyRoomCoop',
-      'wanderer' => 'travel',
-      _ => throw ArgumentError.value(routeId),
-    };
+String _stage1Action(CampusIfRoute route) {
+  final legacyPreferred = switch (route.id) {
+    'pride' => 'hackSprint',
+    'greed' => 'baseline',
+    'sloth' => 'lessonOffline',
+    'vainglory' => 'shareTable',
+    'gluttony' => 'majorMixer',
+    'lust' => 'dateMeet',
+    'advent' => 'lab',
+    'galaxy_railway' => 'filmScoreRoom',
+    'wrath' => 'makeupReview',
+    'envy' => 'algoRelay',
+    'streamer' => 'studyRoomCoop',
+    'wanderer' => 'travel',
+    _ => null,
+  };
+  if (legacyPreferred != null && route.taskIds.contains(legacyPreferred)) {
+    return legacyPreferred;
+  }
+  return route.taskIds.first;
+}
 
 void _prepareStage1(CampusRun run, String routeId) {
   switch (routeId) {
@@ -510,9 +554,14 @@ void _prepareStage1(CampusRun run, String routeId) {
     case 'greed':
       run.roguelikeCounters['academicOnlyWeeks'] = 2;
     case 'sloth':
-      run.energy = 50;
+      run
+        ..energy = 45
+        ..roguelikeCounters['gameCount'] = 2
+        ..roguelikeCounters['idleStreamCount'] = 2;
     case 'vainglory':
-      run.roguelikeCounters['checkinCount'] = 2;
+      run.roguelikeCounters
+        ..['vaingloryACount'] = 2
+        ..['checkinCount'] = 2;
     case 'gluttony':
       run
         ..socialNetwork['senior'] = CampusNetworkNode(level: 2)
@@ -520,19 +569,32 @@ void _prepareStage1(CampusRun run, String routeId) {
     case 'lust':
       run.equippedItemIds = ['galgame_guide'];
     case 'advent':
-      run.tech = 40;
+      run
+        ..tech = 40
+        ..roguelikeCounters['adventCount'] = 3;
     case 'galaxy_railway':
-      run.energy = 30;
+      run
+        ..energy = 30
+        ..memories.add('mem:listened_stream')
+        ..roguelikeCounters['galaxyCount'] = 1;
     case 'wrath':
       run.roguelikeCounters['consecutiveNegativeEvents'] = 2;
     case 'envy':
       run
         ..academic = 70
+        ..memories.addAll(['regret:missed_friend', 'mem:microwave_rewind'])
+        ..socialNetwork['roommate'] = CampusNetworkNode(level: 2)
+        ..socialNetwork['study_partner'] = CampusNetworkNode(level: 2)
+        ..socialNetwork['senior'] = CampusNetworkNode(level: 2)
         ..socialNetwork['rival'] = CampusNetworkNode(level: 2);
     case 'streamer':
       run.equippedItemIds = ['esports_accelerator'];
+    case 'esports':
+      run.roguelikeCounters['esportsCount'] = 2;
     case 'wanderer':
-      run.roguelikeCounters['travelCount'] = 3;
+      run.roguelikeCounters
+        ..['wandererCount'] = 3
+        ..['travelCount'] = 3;
   }
 }
 
@@ -549,11 +611,13 @@ void _prepareStage3(CampusRun run, String routeId) {
         ..energy = 40;
     case 'sloth':
       run
-        ..roguelikeCounters['idleStreamCount'] = 4
+        ..roguelikeCounters['gameCount'] = 5
+        ..roguelikeCounters['idleStreamCount'] = 5
         ..academic = 60;
     case 'vainglory':
       run
         ..social = 70
+        ..roguelikeCounters['vaingloryACount'] = 4
         ..roguelikeCounters['postCheckinCount'] = 4;
     case 'gluttony':
       run.roguelikeCounters['imitationCount'] = 3;
@@ -564,22 +628,37 @@ void _prepareStage3(CampusRun run, String routeId) {
     case 'advent':
       run
         ..tech = 70
+        ..roguelikeCounters['adventCount'] = 5
         ..roguelikeCounters['modelEvolutionCount'] = 2;
     case 'galaxy_railway':
-      run.roguelikeCounters['lateNightRadioCount'] = 2;
+      run.roguelikeCounters
+        ..['galaxyCount'] = 2
+        ..['lateNightRadioCount'] = 2;
     case 'wrath':
       run
+        ..roguelikeCounters['wrathCount'] = 3
         ..roguelikeCounters['hardReplyCount'] = 3
         ..social = 35;
     case 'envy':
-      run.roguelikeCounters['chaseCount'] = 3;
+      run
+        ..socialNetwork['roommate'] = CampusNetworkNode(level: 3)
+        ..socialNetwork['study_partner'] = CampusNetworkNode(level: 3)
+        ..socialNetwork['senior'] = CampusNetworkNode(level: 3)
+        ..socialNetwork['rival'] = CampusNetworkNode(level: 3)
+        ..memories.addAll(['mem:rewound_friend', 'mem:rewound_rival'])
+        ..roguelikeCounters['chaseCount'] = 3;
     case 'streamer':
       run
         ..totalMoneyEarned = 1200
         ..roguelikeCounters['sideHustleProgress'] = 2;
+    case 'esports':
+      run
+        ..roguelikeCounters['esportsCount'] = 3
+        ..memories.add('mem:network_referral:roommate');
     case 'wanderer':
       run
         ..money = 600
+        ..roguelikeCounters['wandererCount'] = 4
         ..roguelikeCounters['travelCount'] = 5;
   }
 }

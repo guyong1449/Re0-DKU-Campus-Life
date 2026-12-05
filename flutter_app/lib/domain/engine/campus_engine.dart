@@ -1394,7 +1394,11 @@ class RoguelikePerformanceResult {
 
 class CampusRoguelikeEngine {
   static const sessionCount = 10;
-  static const actionSlotsPerWeek = 6;
+  static const baseActionPointsPerWeek = 5;
+  static const maxActionPointsPerWeek = 7;
+  // Kept as a source-compatible name for callers that only need the new-run
+  // baseline. Runtime pacing must use [weeklyActionPointLimit].
+  static const actionSlotsPerWeek = baseActionPointsPerWeek;
   static const curatedCardsPerWeek = 6;
   static const sessionAllowance = 300;
   static const sprintCampaignWeeks = 7;
@@ -1403,6 +1407,21 @@ class CampusRoguelikeEngine {
     'galaxy_railway',
     'wrath',
   };
+
+  static int weeklyActionPointLimit(CampusRun run) {
+    final purchased = CampusShopEngine.actionPointUpgradeIds
+        .where(run.ownedItemIds.contains)
+        .length;
+    final configured =
+        (baseActionPointsPerWeek + purchased).clamp(0, maxActionPointsPerWeek);
+    // Saves created before the 5-AP baseline may already be waiting on their
+    // sixth action. Let that one week finish, then use the purchased limit.
+    final storedSlot = run.roguelikeCounters['actionSlot'] ?? 1;
+    return max(configured, storedSlot).clamp(
+      baseActionPointsPerWeek,
+      maxActionPointsPerWeek,
+    );
+  }
 
   static int maxWeeksInSession(int sessionIndex) {
     _validateSession(sessionIndex);
@@ -1433,6 +1452,7 @@ class CampusRoguelikeEngine {
     required int totalWeekPlayed,
     required int actionSlot,
     int campaignWeeks = 24,
+    int actionPointLimit = baseActionPointsPerWeek,
   }) {
     if (campaignWeeks != sprintCampaignWeeks &&
         campaignWeeks != totalCampaignWeeks) {
@@ -1448,6 +1468,7 @@ class CampusRoguelikeEngine {
         weekInSession: weekInSession,
         totalWeekPlayed: totalWeekPlayed,
         actionSlot: actionSlot,
+        actionPointLimit: actionPointLimit,
       );
     }
     _validateSession(sessionIndex);
@@ -1463,15 +1484,24 @@ class CampusRoguelikeEngine {
         'totalWeekPlayed',
       );
     }
-    if (actionSlot < 1 || actionSlot > actionSlotsPerWeek) {
+    if (actionPointLimit < baseActionPointsPerWeek ||
+        actionPointLimit > maxActionPointsPerWeek) {
+      throw RangeError.range(
+        actionPointLimit,
+        baseActionPointsPerWeek,
+        maxActionPointsPerWeek,
+        'actionPointLimit',
+      );
+    }
+    if (actionSlot < 1 || actionSlot > actionPointLimit) {
       throw RangeError.range(
         actionSlot,
         1,
-        actionSlotsPerWeek,
+        actionPointLimit,
         'actionSlot',
       );
     }
-    if (actionSlot < actionSlotsPerWeek) {
+    if (actionSlot < actionPointLimit) {
       return RoguelikeAdvanceResult(
         sessionIndex: sessionIndex,
         weekInSession: weekInSession,
@@ -1494,7 +1524,7 @@ class CampusRoguelikeEngine {
           sessionEnded && !campaignComplete ? sessionIndex + 1 : sessionIndex,
       weekInSession: sessionEnded ? 1 : weekInSession + 1,
       totalWeekPlayed: campaignComplete ? totalWeekPlayed : totalWeekPlayed + 1,
-      nextActionSlot: campaignComplete ? actionSlotsPerWeek : 1,
+      nextActionSlot: campaignComplete ? actionPointLimit : 1,
       weekSettled: true,
       refreshShop: true,
       checkAchievements: true,
@@ -1511,6 +1541,7 @@ class CampusRoguelikeEngine {
     required int weekInSession,
     required int totalWeekPlayed,
     required int actionSlot,
+    required int actionPointLimit,
   }) {
     if (sessionIndex != 1) {
       throw RangeError.range(sessionIndex, 1, 1, 'sessionIndex');
@@ -1531,15 +1562,24 @@ class CampusRoguelikeEngine {
         'totalWeekPlayed',
       );
     }
-    if (actionSlot < 1 || actionSlot > actionSlotsPerWeek) {
+    if (actionPointLimit < baseActionPointsPerWeek ||
+        actionPointLimit > maxActionPointsPerWeek) {
+      throw RangeError.range(
+        actionPointLimit,
+        baseActionPointsPerWeek,
+        maxActionPointsPerWeek,
+        'actionPointLimit',
+      );
+    }
+    if (actionSlot < 1 || actionSlot > actionPointLimit) {
       throw RangeError.range(
         actionSlot,
         1,
-        actionSlotsPerWeek,
+        actionPointLimit,
         'actionSlot',
       );
     }
-    if (actionSlot < actionSlotsPerWeek) {
+    if (actionSlot < actionPointLimit) {
       return RoguelikeAdvanceResult(
         sessionIndex: 1,
         weekInSession: weekInSession,
@@ -1562,7 +1602,7 @@ class CampusRoguelikeEngine {
       weekInSession: campaignComplete ? sprintCampaignWeeks : weekInSession + 1,
       totalWeekPlayed:
           campaignComplete ? sprintCampaignWeeks : totalWeekPlayed + 1,
-      nextActionSlot: campaignComplete ? actionSlotsPerWeek : 1,
+      nextActionSlot: campaignComplete ? actionPointLimit : 1,
       weekSettled: true,
       refreshShop: true,
       checkAchievements: true,
@@ -1602,16 +1642,26 @@ class CampusRoguelikeEngine {
     String actionId, {
     Random? rng,
   }) {
-    if (!const {'class', 'research', 'club', 'meal', 'work', 'rest'}
+    if (!const {
+      'class',
+      'research',
+      'club',
+      'social',
+      'life',
+      'meal',
+      'work',
+      'rest'
+    }
         .contains(actionId)) {
       throw ArgumentError.value(actionId, 'actionId', '未知校园行动');
     }
     final pipeline = ItemModifierPipeline.forRun(run);
     final slot = run.roguelikeCounters['actionSlot'] ?? 1;
+    final actionPointLimit = weeklyActionPointLimit(run);
     final performanceStat = switch (actionId) {
       'class' => 'academic',
       'research' => 'tech',
-      'club' || 'meal' => 'social',
+      'club' || 'social' || 'life' || 'meal' => 'social',
       'work' => 'money',
       _ => 'energy',
     };
@@ -1669,7 +1719,7 @@ class CampusRoguelikeEngine {
           ifAbsent: () => 1,
         );
         break;
-      case 'club' || 'meal':
+      case 'club' || 'social' || 'life' || 'meal':
         actionGain = pipeline.positiveStatGain(
           stat: 'social',
           baseGain: 2 * sprintGain,
@@ -1704,7 +1754,7 @@ class CampusRoguelikeEngine {
                   baseRecovery: 18,
                   traitId: run.traitId,
                   currentSeasonPlan: run.currentSeasonPlan,
-                  isWeekend: slot == actionSlotsPerWeek,
+                  isWeekend: slot == actionPointLimit,
                 ) *
                 performance.gainMultiplier)
             .round();
@@ -1735,6 +1785,7 @@ class CampusRoguelikeEngine {
       totalWeekPlayed: run.totalWeekPlayed,
       actionSlot: slot,
       campaignWeeks: run.campaignWeeks,
+      actionPointLimit: actionPointLimit,
     );
     run
       ..sessionIndex = pacing.sessionIndex

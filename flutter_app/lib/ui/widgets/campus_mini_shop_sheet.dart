@@ -142,12 +142,22 @@ class _ShopOfferCard extends StatelessWidget {
   final VoidCallback onBuy;
 
   @override
-  Widget build(BuildContext context) => Card(
-        key: ValueKey('shop-item-$itemId'),
-        color: expanded ? panelLift : panelInk,
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
+  Widget build(BuildContext context) {
+    final item = campusItemsById[itemId]!;
+    final accent = campusItemAccentColor(item);
+    return Card(
+      key: ValueKey('shop-item-$itemId'),
+      color: expanded
+          ? Color.alphaBlend(accent.withValues(alpha: .08),
+              campusItemCardColor(item))
+          : campusItemCardColor(item),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: accent, width: expanded ? 1.7 : 1.2),
+      ),
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
           onTap: onExpand,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
@@ -172,8 +182,8 @@ class _ShopOfferCard extends StatelessWidget {
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: seafoam,
+                  style: TextStyle(
+                    color: accent,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     height: 1.18,
@@ -199,5 +209,6 @@ class _ShopOfferCard extends StatelessWidget {
             ]),
           ),
         ),
-      );
+    );
+  }
 }

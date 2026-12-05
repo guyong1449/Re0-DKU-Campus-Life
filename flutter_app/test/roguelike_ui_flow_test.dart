@@ -14,6 +14,7 @@ import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
 import 'package:dku_amcs_os_simulator/ui/theme.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_dialogue_overlay.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_mini_shop_sheet.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_network_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -179,7 +180,9 @@ void main() {
     for (final label in ['校园', '小卖部', '收藏']) {
       expect(find.text(label), findsOneWidget);
     }
-    expect(find.text('课表'), findsNothing);
+    expect(
+        find.byKey(const ValueKey('campus-top-course-entry')), findsOneWidget);
+    expect(find.text('课表'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('campus-play-navigation')),
@@ -197,7 +200,9 @@ void main() {
           findsOneWidget);
     }
     expect(find.byKey(const ValueKey('campus-energy-bar')), findsOneWidget);
-    expect(find.byKey(const ValueKey('ap-unused')), findsNWidgets(6));
+    expect(find.byKey(const ValueKey('campus-ap-counter')), findsOneWidget);
+    expect(find.text('5 / 5 AP'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ap-unused')), findsNWidgets(5));
     await tester.tap(find.byKey(const ValueKey('campus-equipped-item-slot-0')));
     await tester.pumpAndSettle();
     expect(
@@ -238,6 +243,8 @@ void main() {
     expect(find.byKey(const ValueKey('collection-section-switcher')),
         findsOneWidget);
     expect(find.text('正在佩戴 3 槽'), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('collection-course-entry')), findsOneWidget);
     expect(find.text('人际关系'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('collection-section-people')));
     await tester.pumpAndSettle();
@@ -260,20 +267,13 @@ void main() {
     expect(find.byKey(const ValueKey('ending-gallery')), findsOneWidget);
     expect(find.text('常规结局 · 7'), findsOneWidget);
     expect(find.text('隐藏 IF · 12'), findsOneWidget);
-    await tester.tap(find.text('校园'));
-    await tester.pumpAndSettle();
-    final courseEntry = find.byKey(const ValueKey('campus-course-entry'));
-    await tester.scrollUntilVisible(
-      courseEntry,
-      -320,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(courseEntry);
+    await tester.tap(find.byKey(const ValueKey('collection-course-entry')));
     await tester.pumpAndSettle();
     expect(
         find.byKey(const ValueKey('session-course-selection')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('campus-course-close')));
     await tester.pumpAndSettle();
+    expect(find.text('1 AP'), findsWidgets);
     final restCard = find.byKey(const ValueKey('weekly-action-card-rest'));
     await tester.scrollUntilVisible(
       restCard,
@@ -299,6 +299,33 @@ void main() {
         findsOneWidget);
     expect(find.byKey(const ValueKey('roguelike-social-peerMeal')),
         findsOneWidget);
+  });
+
+  test('network recent labels never expose raw IDs', () {
+    for (final id in campusNetworkInteractionLabels.keys) {
+      final zh = campusNetworkInteractionLabel(id, isChinese: true);
+      final en = campusNetworkInteractionLabel(id, isChinese: false);
+      expect(zh, isNot(id), reason: id);
+      expect(en, isNot(id), reason: id);
+    }
+    expect(
+      campusNetworkInteractionLabel(
+        'network_milestone:study_partner:2',
+        isChinese: true,
+      ),
+      '熟络度升至 Lv2',
+    );
+    expect(
+      campusNetworkInteractionLabel(
+        'network_milestone:roommate:2',
+        isChinese: false,
+      ),
+      'Reached Lv2',
+    );
+    expect(
+      campusNetworkInteractionLabel('unknownRawKey:2', isChinese: false),
+      'Shared a campus moment',
+    );
   });
 
   testWidgets('English social sheet has exactly two merged light entries',
@@ -407,7 +434,7 @@ void main() {
     expect(run.roguelikeCounters['courseSelectionRequired'], isNull);
   });
 
-  testWidgets('dialogue overlay renders and accepts the river choice',
+  testWidgets('dialogue overlay renders and accepts the stage-three choice',
       (tester) async {
     String? selected;
     final run = CampusRun.fresh(19);
@@ -422,8 +449,10 @@ void main() {
       ),
     ])));
     await tester.pump();
-    expect(find.text('踏入那条河流'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('if_stage3_enter:advent')));
+    expect(find.text(route.stage3Scene.choices.first.labelZh), findsOneWidget);
+    final enterChoice = find.byKey(const ValueKey('if_stage3_enter:advent'));
+    await tester.ensureVisible(enterChoice);
+    await tester.tap(enterChoice);
     await tester.pump(const Duration(milliseconds: 500));
     expect(selected, 'if_stage3_enter:advent');
   });
@@ -540,6 +569,33 @@ void main() {
     expect(run.ownedItemIds, contains(item.id));
     expect(run.equippedItemIds, contains(item.id));
     expect(run.money, 1000 - item.price);
+  });
+
+  testWidgets('permanent AP upgrades show their effect and raise the HUD cap',
+      (tester) async {
+    final run = CampusRun.fresh(121)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..money = 1000
+      ..weeklyShopOfferIds = ['time_block_planner'];
+    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+      run: run,
+      appearance: const CampusAppearance(),
+      onHome: () {},
+      onAction: (_) async => true,
+    )));
+    expect(find.text('5 / 5 AP'), findsOneWidget);
+    await tester.tap(find.text('小卖部'));
+    await tester.pumpAndSettle();
+    expect(find.text('+1 每周行动点'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('buy-time_block_planner')));
+    await tester.pumpAndSettle();
+    expect(run.ownedItemIds, contains('time_block_planner'));
+    expect(run.equippedItemIds, isNot(contains('time_block_planner')));
+    await tester.tap(find.text('校园'));
+    await tester.pumpAndSettle();
+    expect(find.text('6 / 6 AP'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ap-unused')), findsNWidgets(6));
   });
 
   testWidgets('shop purchase can be equipped and removed without leaving',

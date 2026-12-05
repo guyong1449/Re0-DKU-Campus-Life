@@ -246,11 +246,12 @@ class _EquippedSlotCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final item = itemId == null ? null : campusItemsById[itemId];
+    final accent = item == null ? cardLine : campusItemAccentColor(item);
     return Material(
-      color: panelInk,
+      color: item == null ? panelInk : campusItemCardColor(item),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: item == null ? cardLine : sand),
+        side: BorderSide(color: accent, width: item == null ? 1 : 1.3),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -280,8 +281,11 @@ class _EquippedSlotCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          color: seafoam, fontSize: 10.5, height: 1.1),
+                      style: TextStyle(
+                          color: accent,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          height: 1.1),
                     ),
                   ]),
                 ),
@@ -310,11 +314,15 @@ class _InventoryItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final item = campusItemsById[itemId]!;
+    final accent = campusItemAccentColor(item);
     return Material(
-      color: equipped ? panelLift : panelInk,
+      color: equipped
+          ? Color.alphaBlend(
+              accent.withValues(alpha: .09), campusItemCardColor(item))
+          : campusItemCardColor(item),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: equipped ? seafoam : cardLine),
+        side: BorderSide(color: accent, width: equipped ? 1.7 : 1.2),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -344,7 +352,7 @@ class _InventoryItemCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: equipped ? seafoam : softInk,
+                  color: accent,
                   fontSize: 10.5,
                   fontWeight: equipped ? FontWeight.w800 : FontWeight.w500,
                   height: 1.1,
@@ -353,10 +361,10 @@ class _InventoryItemCard extends StatelessWidget {
             ]),
           ),
           if (equipped)
-            const Positioned(
+            Positioned(
               right: 5,
               top: 5,
-              child: Icon(Icons.check_circle_rounded, size: 15, color: seafoam),
+              child: Icon(Icons.check_circle_rounded, size: 15, color: accent),
             ),
         ]),
       ),

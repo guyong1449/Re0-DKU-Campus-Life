@@ -5,14 +5,16 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('28-item modern campus catalog', () {
-    test('contains all 22 passives and 6 consumables at specified prices', () {
+  group('30-item modern campus catalog', () {
+    test('contains all 24 passives and 6 consumables at specified prices', () {
       const expectedPrices = {
         'ai_membership': 180,
         'ai_coding_assistant': 200,
         'literature_manager': 160,
         'latex_notion_library': 120,
         'cross_major_timetable': 0,
+        'time_block_planner': 150,
+        'dual_core_schedule': 260,
         'noise_cancelling_headphones': 220,
         'custom_mechanical_keyboard': 240,
         'portable_high_refresh_monitor': 300,
@@ -38,9 +40,9 @@ void main() {
         'saturday_rail_ticket': 65,
       };
 
-      expect(campusItems, hasLength(28));
-      expect(campusItemsById, hasLength(28));
-      expect(permanentCampusItems, hasLength(22));
+      expect(campusItems, hasLength(30));
+      expect(campusItemsById, hasLength(30));
+      expect(permanentCampusItems, hasLength(24));
       expect(consumableCampusItems, hasLength(6));
       expect(campusItems.map((item) => item.id).toSet(), expectedPrices.keys);
       for (final entry in expectedPrices.entries) {
@@ -69,10 +71,40 @@ void main() {
       expect(offers.where((item) => item.isConsumable), hasLength(1));
       final passives = offers.where((item) => !item.isConsumable).toList();
       expect(passives, hasLength(2));
+      expect(passives.first.id, 'time_block_planner');
       expect(passives.every((item) => item.price > 0), isTrue);
       expect(passives.every((item) => !run.ownedItemIds.contains(item.id)),
           isTrue);
       expect(run.weeklyShopOfferIds, offers.map((item) => item.id));
+    });
+
+    test('second AP upgrade unlocks midway in both campaign lengths', () {
+      final standard = CampusRun.fresh(25)
+        ..money = 1000
+        ..ownedItemIds = ['time_block_planner'];
+      expect(
+        CampusShopEngine.refreshWeeklyOffers(standard, seed: 1)
+            .map((item) => item.id),
+        isNot(contains('dual_core_schedule')),
+      );
+      expect(
+          CampusShopEngine.purchase(standard, 'dual_core_schedule'), isFalse);
+      standard.totalWeekPlayed = 12;
+      expect(
+        CampusShopEngine.refreshWeeklyOffers(standard, seed: 1)
+            .map((item) => item.id),
+        contains('dual_core_schedule'),
+      );
+
+      final sprint = CampusRun.fresh(26, campaignWeeks: 7)
+        ..money = 1000
+        ..ownedItemIds = ['time_block_planner']
+        ..totalWeekPlayed = 4;
+      expect(
+        CampusShopEngine.refreshWeeklyOffers(sprint, seed: 1)
+            .map((item) => item.id),
+        contains('dual_core_schedule'),
+      );
     });
 
     test('purchase deducts money and consumables apply once', () {
