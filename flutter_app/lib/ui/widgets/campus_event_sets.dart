@@ -587,11 +587,6 @@ extension _EventSets on _EventPainter {
           dot(c, x + 8, 101, 5, const Color(0xff675969));
           dot(c, x + 8, 90, 2, paper);
         }
-        for (var i = 0; i < 3; i++) {
-          final x = 113 + i * 37.0;
-          runner(c, Offset(x, 108), i.isOdd, i.isEven,
-              beat * (i.isEven ? .35 : -.35), true, character, scale: .52);
-        }
         for (var i = 0; i < 13; i++) {
           box(c, i * 26.0 - 12, 150, 22, 17, 5, const Color(0xff6b334b));
         }

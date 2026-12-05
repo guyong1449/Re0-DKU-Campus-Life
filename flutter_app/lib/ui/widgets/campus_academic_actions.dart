@@ -24,6 +24,13 @@ extension _AcademicActions on _EventPainter {
       box(c, sx + w * .35, sy + h - 3, w * .3, 2, 1, ink);
     }
 
+    void ruledLines(double lx, double ly, int count, double dy, double len,
+        {Color color = teal, double width = .7}) {
+      for (var i = 0; i < count; i++) {
+        line(c, lx, ly + i * dy, lx + len, ly + i * dy, color, width);
+      }
+    }
+
     switch (action) {
       case 'write':
         sheet(128, 119, 38, 8);
@@ -37,9 +44,7 @@ extension _AcademicActions on _EventPainter {
         sheet(132, 118, 32, 9);
         final shift = math.sin(t * math.pi * 2) * 12;
         sheet(106 + shift, 116, 20, 8);
-        for (var i = 0; i < 3; i++) {
-          line(c, 136, 120 + i * 2.0, 157, 120 + i * 2.0, teal, .7);
-        }
+        ruledLines(136, 120, 3, 2.0, 21);
       case 'compute':
         screen(127, 106, 45, 22);
         box(c, 122, 128, 54, 2, 1, ink);
@@ -83,15 +88,11 @@ extension _AcademicActions on _EventPainter {
         line(c, 150, 106.5, 156, 106.5, const Color(0xff8a9785), 1);
       case 'listen':
         sheet(122, 117, 30, 10);
-        for (var i = 0; i < 3; i++) {
-          line(c, 126, 119.5 + i * 2.1, 146, 119.5 + i * 2.1, teal, .7);
-        }
+        ruledLines(126, 119.5, 3, 2.1, 20);
         glyph(c, Icons.volume_up_rounded, 191, 92, 12, const Color(0xff748c7c));
       case 'ask':
         sheet(145, 119, 28, 8);
-        for (var i = 0; i < 2; i++) {
-          line(c, 149, 121 + i * 2.0, 165, 121 + i * 2.0, teal, .7);
-        }
+        ruledLines(149, 121, 2, 2.0, 16);
       case 'poster':
         box(c, 109, 83, 83, 43, 1, ink);
         box(c, 112, 86, 77, 37, 0, paper);
@@ -141,20 +142,14 @@ extension _AcademicActions on _EventPainter {
         }
       case 'contest':
         sheet(105, 113, 24, 12);
-        for (var i = 0; i < 3; i++) {
-          line(c, 108, 116 + i * 3.0, 124, 116 + i * 3.0, teal, .7);
-        }
+        ruledLines(108, 116, 3, 3.0, 16);
         screen(147, 108, 34, 20);
-        for (var i = 0; i < 3; i++) {
-          line(c, 152, 114 + i * 4.0, 170, 114 + i * 4.0, teal, .8);
-        }
+        ruledLines(152, 114, 3, 4.0, 18, width: .8);
         box(c, 179, 98, 18, 10, 2, const Color(0xfffff1c9));
         glyph(c, Icons.timer_rounded, 188, 103, 8, const Color(0xffbd7958));
       case 'model':
         sheet(111, 115, 29, 10);
-        for (var i = 0; i < 3; i++) {
-          line(c, 115, 118 + i * 2.5, 134, 118 + i * 2.5, teal, .7);
-        }
+        ruledLines(115, 118, 3, 2.5, 19);
         screen(150, 106, 36, 22);
         for (var i = 0; i < 3; i++) {
           box(c, 155, 112 + i * 4.0, 7 + ((step + i) % 3) * 3.0, 1.5, .5, teal);
@@ -162,9 +157,7 @@ extension _AcademicActions on _EventPainter {
       case 'interview':
         box(c, 132, 115, 19, 12, 1, const Color(0xffb6a27f));
         sheet(134, 116, 15, 9);
-        for (var i = 0; i < 3; i++) {
-          line(c, 137, 118 + i * 2.0, 145, 118 + i * 2.0, teal, .6);
-        }
+        ruledLines(137, 118, 3, 2.0, 8, width: .6);
         glyph(c, Icons.mic_rounded, 177, 115, 11, const Color(0xff77928a));
       case 'meet':
         sheet(137, 118, 27, 8);

@@ -38,13 +38,11 @@ const _switchSlate = Color(0xff6d5f86);
 
 const _titleStyle = TextStyle(
   fontFamily: 'CampusTitle',
-  fontFamilyFallback: ['serif', 'sans-serif'],
   fontWeight: FontWeight.w900,
   height: 1.26,
 );
 
 const _actionStyle = TextStyle(
-  fontFamily: 'sans-serif',
   fontWeight: FontWeight.w600,
   fontSize: 15,
   height: 1.38,
@@ -608,7 +606,6 @@ class CampusCareerReport extends StatelessWidget {
       color: _paper,
       child: DefaultTextStyle(
         style: const TextStyle(
-          fontFamily: 'sans-serif',
           fontSize: 14,
           height: 1.48,
           color: _ink,
@@ -629,17 +626,10 @@ class CampusCareerReport extends StatelessWidget {
                 children: [
                   _sectionBanner(tr('The journey', '回顾')),
                   const SizedBox(height: 10),
-                  Container(
+                  _accentCard(
+                    accent: _teal,
+                    width: 4,
                     padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
-                    decoration: const BoxDecoration(
-                      color: _card,
-                      border: Border(
-                        left: BorderSide(color: _teal, width: 4),
-                        top: BorderSide(color: _rule),
-                        right: BorderSide(color: _rule),
-                        bottom: BorderSide(color: _rule),
-                      ),
-                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -918,46 +908,24 @@ class CampusCareerReport extends StatelessWidget {
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               if (run.studentName.isNotEmpty)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: _inkSurface,
-                                    border:
-                                        Border.all(color: _gold.withAlpha(140)),
-                                  ),
-                                  child: Text(
-                                    run.studentName,
-                                    style: const TextStyle(
-                                      color: _paper,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
+                                _heroTag(
+                                  run.studentName,
+                                  bg: _inkSurface,
+                                  border: _gold.withAlpha(140),
+                                  fg: _paper,
+                                  fontSize: 13,
                                 ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: summary.reached && run.goal != 'open'
-                                      ? _teal
-                                      : _inkSurface,
-                                  border: Border.all(
-                                    color: summary.reached && run.goal != 'open'
-                                        ? _gold
-                                        : _paper.withAlpha(70),
-                                  ),
-                                ),
-                                child: Text(
-                                  statusPill,
-                                  style: TextStyle(
-                                    color: summary.reached && run.goal != 'open'
-                                        ? _gold
-                                        : _paper.withAlpha(220),
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
+                              _heroTag(
+                                statusPill,
+                                bg: summary.reached && run.goal != 'open'
+                                    ? _teal
+                                    : _inkSurface,
+                                border: summary.reached && run.goal != 'open'
+                                    ? _gold
+                                    : _paper.withAlpha(70),
+                                fg: summary.reached && run.goal != 'open'
+                                    ? _gold
+                                    : _paper.withAlpha(220),
                               ),
                             ],
                           ),
@@ -992,33 +960,65 @@ class CampusCareerReport extends StatelessWidget {
           appearance: appearance,
         ),
         if (coverAction != null)
-          ColoredBox(
-            color: _inkSurface,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-              child: Text(
-                '${_shortRoundTag(context, coverAction.$1)}  /  ${_actionTitle(context, coverAction.$2)}',
-                style: const TextStyle(
-                  color: _paper,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
+          _sceneCaptionBar(
+            context,
+            coverAction.$1,
+            coverAction.$2,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+            fontSize: 12.5,
           ),
       ],
     );
   }
 
+  Widget _heroTag(
+    String text, {
+    required Color bg,
+    required Color border,
+    required Color fg,
+    double fontSize = 12,
+  }) =>
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: bg, border: Border.all(color: border)),
+        child: Text(
+          text,
+          style: TextStyle(
+            color: fg,
+            fontSize: fontSize,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+
+  Widget _sceneCaptionBar(
+    BuildContext context,
+    int round,
+    CampusWeekAction action, {
+    EdgeInsetsGeometry padding =
+        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    double fontSize = 12,
+  }) =>
+      ColoredBox(
+        color: _inkSurface,
+        child: Padding(
+          padding: padding,
+          child: Text(
+            '${_shortRoundTag(context, round)}  /  ${_actionTitle(context, action)}',
+            style: TextStyle(
+              color: _paper,
+              fontSize: fontSize,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      );
+
   Widget _buildHighlightRow(_HighlightMoment item) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
-      child: Container(
+      child: _paperCard(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        decoration: BoxDecoration(
-          color: _card,
-          border: Border.all(color: _rule),
-        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1092,12 +1092,7 @@ class CampusCareerReport extends StatelessWidget {
         .length;
     final targetScore = run.transcript[summary.targetCourse];
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: _card,
-        border: Border.all(color: _rule),
-      ),
+    return _paperCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1243,12 +1238,9 @@ class CampusCareerReport extends StatelessWidget {
       (tr('Campus life', '校园活动'), run.life, _lifeTerra),
       (tr('Romance', '恋爱'), run.romanceScore, _romanceRose),
     ];
-    return Container(
+    return _paperCard(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: _tint,
-        border: Border.all(color: _rule),
-      ),
+      color: _tint,
       child: Wrap(
         spacing: 16,
         runSpacing: 8,
@@ -1385,21 +1377,7 @@ class CampusCareerReport extends StatelessWidget {
                     run: run,
                     appearance: appearance,
                   ),
-                  ColoredBox(
-                    color: _inkSurface,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
-                      child: Text(
-                        '${_shortRoundTag(context, bucket.round)}  /  ${_actionTitle(context, frameAction)}',
-                        style: const TextStyle(
-                          color: _paper,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ),
+                  _sceneCaptionBar(context, bucket.round, frameAction),
                 ],
               ),
             ),
@@ -1449,17 +1427,9 @@ class CampusCareerReport extends StatelessWidget {
       // Term-end summary echoing the chapter above.
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
-          decoration: const BoxDecoration(
-            color: _tint,
-            border: Border(
-              left: BorderSide(color: _ink, width: 3.5),
-              top: BorderSide(color: _rule),
-              right: BorderSide(color: _rule),
-              bottom: BorderSide(color: _rule),
-            ),
-          ),
+        child: _accentCard(
+          accent: _ink,
+          color: _tint,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1613,18 +1583,9 @@ class CampusCareerReport extends StatelessWidget {
     final tr = context.choose;
     if (entry.kind == _EntryKind.grade) {
       final passed = (entry.score ?? 0) >= 60;
-      return Container(
+      return _accentCard(
+        accent: entry.highlight ? _amber : _studyBlue,
         padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
-        decoration: BoxDecoration(
-          color: _card,
-          border: Border(
-            left: BorderSide(
-                color: entry.highlight ? _amber : _studyBlue, width: 3.5),
-            top: const BorderSide(color: _rule),
-            right: const BorderSide(color: _rule),
-            bottom: const BorderSide(color: _rule),
-          ),
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1687,18 +1648,10 @@ class CampusCareerReport extends StatelessWidget {
       );
     }
 
-    return Container(
+    return _accentCard(
+      accent: entry.highlight ? _amber : entry.accent,
+      width: 3,
       padding: const EdgeInsets.fromLTRB(11, 9, 11, 9),
-      decoration: BoxDecoration(
-        color: _card,
-        border: Border(
-          left: BorderSide(
-              color: entry.highlight ? _amber : entry.accent, width: 3),
-          top: const BorderSide(color: _rule),
-          right: const BorderSide(color: _rule),
-          bottom: const BorderSide(color: _rule),
-        ),
-      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1802,17 +1755,10 @@ class CampusCareerReport extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
-        decoration: const BoxDecoration(
-          color: Color(0xffeae6cf),
-          border: Border(
-            left: BorderSide(color: _amber, width: 4),
-            top: BorderSide(color: _rule),
-            right: BorderSide(color: _rule),
-            bottom: BorderSide(color: _rule),
-          ),
-        ),
+      child: _accentCard(
+        accent: _amber,
+        width: 4,
+        color: const Color(0xffeae6cf),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1883,12 +1829,7 @@ class CampusCareerReport extends StatelessWidget {
     final perfectGames =
         miniGameWeeks.where((w) => w.interactionScore == 3).length;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: _card,
-        border: Border.all(color: _rule),
-      ),
+    return _paperCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -2015,12 +1956,7 @@ class CampusCareerReport extends StatelessWidget {
   }) {
     final tr = context.choose;
     String label(CampusCopy copy) => tr(copy.$1, copy.$2);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: _card,
-        border: Border.all(color: _rule),
-      ),
+    return _paperCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -2101,12 +2037,7 @@ class CampusCareerReport extends StatelessWidget {
   }) {
     final tr = context.choose;
     String label(CampusCopy copy) => tr(copy.$1, copy.$2);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: _card,
-        border: Border.all(color: _rule),
-      ),
+    return _paperCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -2776,16 +2707,24 @@ class CampusCareerReport extends StatelessWidget {
 
   int _termOfRound(int round) => (round - 1) ~/ 4;
 
-  String _termTitle(BuildContext context, int term) {
-    final tr = context.choose;
+  ({int yearNum, String cnYear, String enTerm, String zhTerm}) _termCopy(
+      int term) {
     final yearIndex = term ~/ 2;
     const cnYears = ['大一', '大二', '大三', '大四'];
-    final cnYear = yearIndex < cnYears.length
-        ? cnYears[yearIndex]
-        : '第 ${yearIndex + 1} 学年';
-    return tr(
-      'Year ${yearIndex + 1} · ${term.isEven ? "Fall" : "Spring"}',
-      '$cnYear${term.isEven ? "上" : "下"}学期',
+    return (
+      yearNum: yearIndex + 1,
+      cnYear:
+          yearIndex < cnYears.length ? cnYears[yearIndex] : '第 ${yearIndex + 1} 学年',
+      enTerm: term.isEven ? 'Fall' : 'Spring',
+      zhTerm: term.isEven ? '上' : '下',
+    );
+  }
+
+  String _termTitle(BuildContext context, int term) {
+    final meta = _termCopy(term);
+    return context.choose(
+      'Year ${meta.yearNum} · ${meta.enTerm}',
+      '${meta.cnYear}${meta.zhTerm}学期',
     );
   }
 
@@ -2813,14 +2752,10 @@ class CampusCareerReport extends StatelessWidget {
       context.choose('Week $round', '第 $round 周');
 
   String _shortTermWeekTag(BuildContext context, int round) {
-    final term = _termOfRound(round);
-    final yearIndex = term ~/ 2;
-    const cnYears = ['大一', '大二', '大三', '大四'];
-    final cnYear =
-        yearIndex < cnYears.length ? cnYears[yearIndex] : '第${yearIndex + 1}年';
+    final meta = _termCopy(_termOfRound(round));
     return context.choose(
-      'Y${yearIndex + 1} ${term.isEven ? "Fall" : "Spring"} · W$round',
-      '$cnYear${term.isEven ? "上" : "下"} · 第 $round 周',
+      'Y${meta.yearNum} ${meta.enTerm} · W$round',
+      '${meta.cnYear}${meta.zhTerm} · 第 $round 周',
     );
   }
 
@@ -2857,6 +2792,41 @@ class CampusCareerReport extends StatelessWidget {
         'romance' => context.choose('Romance', '恋爱'),
         _ => context.choose('Activity', '活动'),
       };
+
+  Widget _paperCard({
+    required Widget child,
+    EdgeInsetsGeometry padding = const EdgeInsets.all(14),
+    Color color = _card,
+  }) =>
+      Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: color,
+          border: Border.all(color: _rule),
+        ),
+        child: child,
+      );
+
+  Widget _accentCard({
+    required Color accent,
+    required Widget child,
+    double width = 3.5,
+    Color color = _card,
+    EdgeInsetsGeometry padding = const EdgeInsets.fromLTRB(13, 11, 13, 11),
+  }) =>
+      Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: color,
+          border: Border(
+            left: BorderSide(color: accent, width: width),
+            top: const BorderSide(color: _rule),
+            right: const BorderSide(color: _rule),
+            bottom: const BorderSide(color: _rule),
+          ),
+        ),
+        child: child,
+      );
 
   Widget _sectionBanner(String title, [String? tag]) {
     return Container(

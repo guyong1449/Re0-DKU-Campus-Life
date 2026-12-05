@@ -7,22 +7,6 @@ part of 'campus_event_scene.dart';
 // 分工：只画地标与环境；人物动作由动作层绘制。
 
 extension _CampusLandmarks on _EventPainter {
-  void _sign(
-      Canvas c, String title, double x, double y, Color color, double size) {
-    final label = TextPainter(
-        text: TextSpan(
-            text: title,
-            style: TextStyle(
-                fontFamily: 'Roboto',
-                color: color,
-                fontWeight: FontWeight.w800,
-                fontSize: size)),
-        textDirection: TextDirection.ltr)
-      ..layout();
-    label.paint(c, Offset(x, y));
-    label.dispose();
-  }
-
   void _qiantanCourtyard(Canvas c) {
     const sky = Color(0xffcddfe5),
         stone = Color(0xffe5e1d8),
@@ -118,7 +102,8 @@ extension _CampusLandmarks on _EventPainter {
       oval(c, x, 86, 20, 12, const Color(0xff789780));
     }
     box(c, 8, 98, 68, 13, 1.5, purple);
-    _sign(c, 'NYU SHANGHAI', 12, 99, Colors.white, 7.4);
+    _sceneText(c, 'NYU SHANGHAI', 12, 99, 7.4, Colors.white,
+        weight: FontWeight.w800);
   }
 
   void _centralBuilding(Canvas c) {
@@ -179,7 +164,7 @@ extension _CampusLandmarks on _EventPainter {
     outline(c, shell, const Color(0xff8e776a), 1);
     box(c, 0, 110, 300, 8, 0, const Color(0xff83a6a4));
     box(c, 8, 100, 42, 12, 1, const Color(0xff384766));
-    _sign(c, 'XJTLU', 13, 100, Colors.white, 8);
+    _sceneText(c, 'XJTLU', 13, 100, 8, Colors.white, weight: FontWeight.w800);
   }
 
   void _lujiazui(Canvas c, double t) {

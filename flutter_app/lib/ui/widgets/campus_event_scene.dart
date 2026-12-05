@@ -12,6 +12,7 @@ import '../../domain/models/campus_relationship.dart';
 
 part 'campus_npc_style.dart';
 part 'campus_person_sprite.dart';
+part 'campus_sprite_wardrobe.dart';
 part 'campus_event_sets.dart';
 part 'campus_learning_spaces.dart';
 part 'campus_teaching_rooms.dart';
@@ -240,6 +241,7 @@ class CampusEventScene extends StatelessWidget {
                                       task: task,
                                       motion: motion,
                                       appearance: appearance,
+                                      scoreChange: scoreChange,
                                       companion:
                                           companion ?? _namedCompanion(task),
                                       progress: reduced
@@ -493,11 +495,13 @@ class _SceneDrawing extends StatefulWidget {
       required this.task,
       required this.appearance,
       this.companion,
+      this.scoreChange,
       required this.progress});
   final CampusTask task;
   final CampusAppearance appearance;
   final CampusNpcStyle npc;
   final CampusCharacter? companion;
+  final int? scoreChange;
   final CampusEntrance? motion;
   final double progress;
 
@@ -525,6 +529,7 @@ class _SceneDrawingState extends State<_SceneDrawing> {
         widget.npc,
         bond,
         widget.appearance.look,
+        widget.scoreChange,
       ),
     );
   }
@@ -548,6 +553,9 @@ class CampusContactAvatar extends StatelessWidget {
 mixin _CampusBrushes {
   CampusNpcStyle? get npcStyle => null;
   CampusPortraitLook? get playerLook => null;
+  int get _crowdSeed => 306;
+  bool get showSpriteBags => true;
+  _SpriteExpression spriteExpression(bool companion) => _SpriteExpression.calm;
   final _ink = const Color(0xff354840);
   final _paint = Paint()..isAntiAlias = true;
   void fill(Canvas c, Path path, Color color) => c.drawPath(
@@ -598,9 +606,10 @@ mixin _CampusBrushes {
 class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSprite {
   _EventPainter(this.act, this.setting, this.id, this.source, this.entrance,
       this.character, this.companion, this.progress, this.npcStyle, this.bond,
-      this.playerLook);
+      this.playerLook, this.scoreChange);
   @override
   final CampusPortraitLook playerLook;
+  final int? scoreChange;
   @override
   final CampusNpcStyle npcStyle;
   final CampusBond? bond;
@@ -612,6 +621,45 @@ class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSpri
   final String? source;
   final CampusCharacter character;
   final double progress;
+  @override
+  int get _crowdSeed => _castHash(id) ^ npcStyle.code;
+  @override
+  bool get showSpriteBags => switch (setting) {
+        CampusSetting.pool || CampusSetting.track || CampusSetting.badmintonHall ||
+        CampusSetting.sportsLawn || CampusSetting.bayBikePath => false,
+        _ => switch (act) {
+            EventAct.meal || EventAct.music || EventAct.laundry || EventAct.repair =>
+              progress < campusEntranceEnd,
+            _ => true,
+          },
+      };
+
+  @override
+  _SpriteExpression spriteExpression(bool companion) {
+    if (!companion && progress >= _resultStart && scoreChange != null) {
+      return switch (scoreChange!) {
+        < -3 => _SpriteExpression.squeeze,
+        < 0 => _SpriteExpression.tired,
+        > 3 => _SpriteExpression.grin,
+        _ => _SpriteExpression.smile,
+      };
+    }
+    final beat = (progress * 100).round() + (companion ? 7 : 0);
+    if (beat % 33 == 12) return _SpriteExpression.blink;
+    if (progress < campusEntranceEnd) return _SpriteExpression.calm;
+    return switch (act) {
+      EventAct.chat || EventAct.talk =>
+        beat % 14 < 6 ? _SpriteExpression.talk : _SpriteExpression.smile,
+      EventAct.date || EventAct.music => _SpriteExpression.smirk,
+      EventAct.cat || EventAct.hunt => _SpriteExpression.surprise,
+      EventAct.lab || EventAct.repair || EventAct.homework || EventAct.readRiddle =>
+        _SpriteExpression.stern,
+      EventAct.game =>
+        beat % 14 < 6 ? _SpriteExpression.squeeze : _SpriteExpression.smile,
+      EventAct.laundry => _SpriteExpression.tired,
+      _ => _SpriteExpression.calm,
+    };
+  }
   void courtyard(Canvas c) {
     box(c, 0, 0, 300, 210, 0, const Color(0xffc9e9e7));
     dot(c, 249, 28, 15, const Color(0xffffefb6));
@@ -853,5 +901,6 @@ class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSpri
       character != old.character ||
       companion != old.companion ||
       playerLook != old.playerLook ||
+      scoreChange != old.scoreChange ||
       id != old.id;
 }

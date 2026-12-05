@@ -29,7 +29,5 @@ flutter:
     - assets/curriculum.json
     - assets/events.json
     - assets/ui/reward_star.png
-    - assets/ui/campus_cat.png
-    - assets/ui/campus_friend.png
     - assets/ui/wataokiba/
     - assets/ui/WATAOKIBA-credits.txt

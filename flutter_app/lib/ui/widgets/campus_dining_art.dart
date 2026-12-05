@@ -18,6 +18,18 @@ extension _DiningArt on _CampusBrushes {
       if (onTable) oval(c, 150, 123.4, w, 2.1, const Color(0x337c6b58));
     }
 
+    void plate(double shadowW, double w, double h,
+        [Color color = const Color(0xfff4ead2)]) {
+      dishShadow(shadowW);
+      oval(c, 150, 121, w, h, color);
+    }
+
+    void bowl(double shadowW, double w, Color contents) {
+      dishShadow(shadowW);
+      oval(c, 150, 122, w - 2, 3, const Color(0xffc5d5d1));
+      oval(c, 150, 120, w - 5, 5, contents);
+    }
+
     if (dish == 'chicken') {
       dishShadow(28);
       oval(c, 150, 122, 28, 6, const Color(0xff855b42));
@@ -49,8 +61,7 @@ extension _DiningArt on _CampusBrushes {
 
     switch (dish) {
       case 'salad':
-        dishShadow(29);
-        oval(c, 150, 121, 27, 4, const Color(0xfff4ead2));
+        plate(29, 27, 4);
         oval(c, 150, 120, 23, 3.2, const Color(0xff83a95f));
         for (final p in const [
           Offset(143, 119),
@@ -63,9 +74,7 @@ extension _DiningArt on _CampusBrushes {
         dot(c, 155, 120, 1.1, const Color(0xffffd36d));
         break;
       case 'noodles':
-        dishShadow(28);
-        oval(c, 150, 122, 26, 3, const Color(0xffc5d5d1));
-        oval(c, 150, 120, 23, 5, const Color(0xfff4e6c8));
+        bowl(28, 28, const Color(0xfff4e6c8));
         for (var i = 0; i < 4; i++) {
           outline(
               c,
@@ -99,17 +108,14 @@ extension _DiningArt on _CampusBrushes {
         line(c, 143, 121, 157, 121, const Color(0xffc94f41), 1.1);
         break;
       case 'steak':
-        dishShadow(31);
-        oval(c, 150, 121, 29, 4, const Color(0xfff0e5d0));
+        plate(31, 29, 4, const Color(0xfff0e5d0));
         oval(c, 150, 119.5, 17, 5, const Color(0xff865039));
         line(c, 144, 119, 156, 120, const Color(0xffd7a06d), 1.1);
         line(c, 159, 118, 164, 122, const Color(0xffbfc2bb), 1.5);
         line(c, 161, 117, 166, 121, const Color(0xffbfc2bb), 1.5);
         break;
       case 'pasta':
-        dishShadow(29);
-        oval(c, 150, 122, 27, 3, const Color(0xffc5d5d1));
-        oval(c, 150, 120, 24, 5, const Color(0xffffe9bd));
+        bowl(29, 29, const Color(0xffffe9bd));
         for (var i = 0; i < 4; i++) {
           outline(
               c,
@@ -123,16 +129,14 @@ extension _DiningArt on _CampusBrushes {
         dot(c, 149, 117.5, .8, const Color(0xffffd16c));
         break;
       case 'dumpling':
-        dishShadow(30);
-        oval(c, 150, 121, 28, 5, const Color(0xfff4ead2));
+        plate(30, 28, 5);
         for (final x in [142.0, 150.0, 158.0]) {
           oval(c, x, 119, 7, 4, const Color(0xffe6c891));
           oval(c, x, 118, 6, 3, const Color(0xfff6e1b6));
         }
         break;
       case 'pizza':
-        dishShadow(28);
-        oval(c, 150, 121, 27, 5, const Color(0xfff4ead2));
+        plate(28, 27, 5);
         final slice = Path()
           ..moveTo(140, 115)
           ..quadraticBezierTo(152, 112, 160, 117)
@@ -144,16 +148,14 @@ extension _DiningArt on _CampusBrushes {
         dot(c, 153, 117.7, 1.2, const Color(0xffb65349));
         break;
       case 'mooncake':
-        dishShadow(27);
-        oval(c, 150, 121, 26, 5, const Color(0xfff4ead2));
+        plate(27, 26, 5);
         for (final x in [145.0, 154.0]) {
           box(c, x - 3.5, 114, 7, 6, 1.6, const Color(0xffb47b49));
           line(c, x - 1.8, 116, x + 1.8, 116, const Color(0xffefd094), 1);
         }
         break;
       case 'skewer':
-        dishShadow(27);
-        oval(c, 150, 121, 26, 5, const Color(0xfff4ead2));
+        plate(27, 26, 5);
         for (final offset in [-2.0, 1.0]) {
           line(c, 141, 120 + offset, 158, 117 + offset, const Color(0xffa57748),
               1);
@@ -165,8 +167,7 @@ extension _DiningArt on _CampusBrushes {
         break;
       default:
         // Unrecognized values retain a simple plated meal.
-        dishShadow(28);
-        oval(c, 150, 121, 26, 4, const Color(0xfff2e6ca));
+        plate(28, 26, 4, const Color(0xfff2e6ca));
         oval(c, 145, 119.2, 9, 3.2, const Color(0xfffbf2d8));
         oval(c, 151, 118.6, 7, 3, const Color(0xffa86b49));
         oval(c, 155, 120.2, 7, 2.6, const Color(0xff789756));

@@ -23,11 +23,18 @@ extension _SocialActions on _EventPainter {
         }
         // Small stage and a compact audience row leave the scene open.
         box(c, 130, 102, 40, 12, 2, const Color(0xff825c70));
-        runner(c, const Offset(150, 105), true, true, 0, true, character,
-            scale: .26);
-        for (final xx in [78.0, 92.0, 106.0, 194.0, 208.0, 222.0]) {
-          runner(c, Offset(xx, 132), true, xx < mid, 0, false, character,
-              scale: .25, seated: true, gesture: pulse.abs() * 4);
+        _drawCrowdMember(c, const Offset(150, 105), 0,
+            right: true, scale: .34, cheerful: true);
+        final inTheatre = setting == CampusSetting.theatre;
+        final seats = inTheatre
+            ? const [51.0, 77.0, 103.0, 207.0, 233.0, 259.0]
+            : const [78.0, 92.0, 106.0, 194.0, 208.0, 222.0];
+        for (final (slot, xx) in seats.indexed) {
+          _drawCrowdMember(c, Offset(xx, inTheatre ? 160 : 132), slot + 3,
+              right: xx < mid,
+              scale: inTheatre ? .31 : .25,
+              seated: true,
+              gesture: pulse.abs() * 4);
         }
       case 'backstage':
         line(c, 122, 77, 122, 115, wood, 3);

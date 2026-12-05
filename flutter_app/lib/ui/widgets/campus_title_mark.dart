@@ -78,7 +78,6 @@ class CampusTitleMark extends StatelessWidget {
                   textScaler: TextScaler.noScaling,
                   style: TextStyle(
                     color: _ink,
-                    fontFamily: 'sans-serif',
                     fontWeight: FontWeight.w700,
                     fontSize: 10,
                     letterSpacing: 2.35,

@@ -20,7 +20,6 @@ const campusHeading = TextStyle(
 );
 
 const campusAction = TextStyle(
-  fontFamily: 'sans-serif',
   fontWeight: FontWeight.w500,
   fontSize: 17,
   height: 1.35,
@@ -29,7 +28,6 @@ const campusAction = TextStyle(
 
 final appTheme = ThemeData(
   brightness: Brightness.light,
-  fontFamily: 'sans-serif',
   textTheme: const TextTheme(
     titleLarge: campusHeading,
     titleMedium: campusHeading,
