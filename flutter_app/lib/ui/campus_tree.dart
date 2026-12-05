@@ -14,6 +14,10 @@ const _leaf = Color(0xffe3edd8);
 const _plum = Color(0xffeae4f2);
 const _gold = Color(0xfff7ebc8);
 const _lilacInk = Color(0xff63536e);
+const _selectedFill = Color(0xff3f624d);
+const _selectedInk = Color(0xfffffbf1);
+const _lockedFill = Color(0xffdfe2de);
+const _lockedInk = Color(0xff697169);
 
 typedef _Badge = ({String label, IconData icon, Color color, Color ink});
 
@@ -45,9 +49,9 @@ class CampusTree extends StatefulWidget {
 }
 
 class _CampusTreeState extends State<CampusTree> {
-  final _history = <String>[];
   final _bodyScroll = ScrollController();
   late final Set<String> _selectedCourses;
+  late String _majorId;
   late String _focus;
 
   CampusRun get _run => widget.run;
@@ -55,6 +59,8 @@ class _CampusTreeState extends State<CampusTree> {
   @override
   void initState() {
     super.initState();
+    final majorIds = _majorIds;
+    _majorId = majorIds.contains(_run.majorId) ? _run.majorId : majorIds.first;
     final core = majorPack(_run.majorId).coreCourseIds;
     _focus = widget.startAt ??
         widget.courseIds?.firstOrNull ??
@@ -93,17 +99,16 @@ class _CampusTreeState extends State<CampusTree> {
   void _select(String id) {
     if (id == _focus) return;
     HapticFeedback.selectionClick();
-    setState(() {
-      _history.add(_focus);
-      _focus = id;
-    });
+    setState(() => _focus = id);
     _top();
   }
 
-  void _back() {
-    if (_history.isEmpty) return;
+  void _switchMajor(String? majorId) {
+    if (majorId == null || majorId == _majorId) return;
+    HapticFeedback.selectionClick();
     setState(() {
-      _focus = _history.removeLast();
+      _majorId = majorId;
+      _focus = majorPack(majorId).coreCourseIds.first;
     });
     _top();
   }
@@ -112,24 +117,30 @@ class _CampusTreeState extends State<CampusTree> {
     if (_bodyScroll.hasClients) _bodyScroll.jumpTo(0);
   }
 
+  List<String> get _majorIds => [
+        for (final pack in majorPacks.values)
+          if (pack.id != 'undecided') pack.id,
+      ];
+
+  List<String> get _visibleCourseIds {
+    final pack = majorPack(_majorId);
+    return {
+      ...pack.coreCourseIds,
+      ...pack.electiveCourseIds,
+      ...sharedGeneralCourseIds,
+    }.toList();
+  }
+
   List<String> _dependingOn(String id) => [
         for (final entry in campusRules.entries)
-          if ((widget.courseIds == null ||
-                  widget.courseIds!.contains(entry.key)) &&
+          if (_visibleCourseIds.contains(entry.key) &&
               [...entry.value.before, ...entry.value.withCourse]
                   .any((group) => group.contains(id)))
             entry.key,
       ];
 
   List<String> get _index => {
-        if (widget.courseIds case final courses?) ...courses,
-        if (widget.courseIds == null) ...campusRules.keys,
-        if (widget.courseIds == null)
-          ...campusRules.values.expand((rule) => [
-                ...rule.before.expand((group) => group),
-                ...rule.withCourse.expand((group) => group),
-                ...rule.excludes
-              ]),
+        ..._visibleCourseIds,
         ...?widget.offer?.choices,
         ...?widget.offer?.locked,
       }.toList()
@@ -316,7 +327,6 @@ class _CampusTreeState extends State<CampusTree> {
       ..transcript = {..._run.transcript, _focus: 100};
     final next = _dependingOn(_focus);
     final downstream = {
-      if (next.contains(_history.lastOrNull)) _history.last,
       ...next.where((id) => campusGates(after, id).isEmpty),
       ...next.where((id) => campusGates(after, id).isNotEmpty),
     }.toList();
@@ -334,22 +344,12 @@ class _CampusTreeState extends State<CampusTree> {
       body: SafeArea(
         top: false,
         child: Column(children: [
+          _majorSwitcher(),
           Expanded(
             child: ListView(
               controller: _bodyScroll,
               padding: const EdgeInsets.fromLTRB(13, 5, 13, 24),
               children: [
-                if (_history.isNotEmpty)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: _back,
-                      icon: const Icon(Icons.undo_rounded, size: 19),
-                      label: Text(context.choose(
-                          'Back to ${_code(_history.last)}',
-                          '回到 ${_code(_history.last)}')),
-                    ),
-                  ),
                 _focusRoute(before, together, downstream),
                 const SizedBox(height: 12),
                 _details(
@@ -367,42 +367,126 @@ class _CampusTreeState extends State<CampusTree> {
     );
   }
 
+  Widget _majorSwitcher() {
+    String label(String id) {
+      final pack = majorPack(id);
+      return context.choose(pack.nameEn, pack.nameZh);
+    }
+
+    return Container(
+      key: const ValueKey('course-tree-major-switcher'),
+      margin: const EdgeInsets.fromLTRB(13, 7, 13, 5),
+      padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
+      decoration: BoxDecoration(
+        color: panelInk,
+        border: Border.all(color: cardLine),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(children: [
+        const Icon(Icons.explore_rounded, color: seafoam, size: 22),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.choose('Explore majors', '跨专业探索'),
+                style:
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+              ),
+              DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  key: const ValueKey('course-tree-major-selector'),
+                  value: _majorId,
+                  isExpanded: true,
+                  isDense: true,
+                  borderRadius: BorderRadius.circular(14),
+                  items: [
+                    for (final id in _majorIds)
+                      DropdownMenuItem<String>(
+                        value: id,
+                        child: Text(
+                          label(id),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                  ],
+                  onChanged: _switchMajor,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ]),
+    );
+  }
+
   Widget _focusRoute(
     List<String> before,
     List<String> together,
     List<String> downstream,
   ) {
     final prerequisites = {...before, ...together}.toList();
-    Widget node(String id, {required bool current}) => Material(
-          color: current ? _gold : panelInk,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(13),
-            side: BorderSide(
-              color: current ? _focusInk : seafoam,
-              width: current ? 2 : 1,
-            ),
+    Widget node(String id, {required bool current}) {
+      final selected = _selectedCourses.contains(id);
+      final locked = _known(id) && campusGates(_run, id).isNotEmpty;
+      final fill = selected
+          ? _selectedFill
+          : campusPassed(_run, id)
+              ? _leaf
+              : locked
+                  ? _lockedFill
+                  : current
+                      ? _gold
+                      : panelInk;
+      final ink = selected
+          ? _selectedInk
+          : locked
+              ? _lockedInk
+              : gameInk;
+      return Material(
+        color: fill,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(13),
+          side: BorderSide(
+            color: current
+                ? _focusInk
+                : locked
+                    ? _lockedInk
+                    : seafoam,
+            width: current ? 3 : 1,
           ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(13),
-            onTap: current ? null : () => _select(id),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(_code(id),
-                    style: const TextStyle(fontWeight: FontWeight.w900)),
-                const SizedBox(height: 2),
-                Text(
-                  current
-                      ? context.choose('Current', '当前课')
-                      : prerequisites.contains(id)
-                          ? context.choose('Prerequisite', '前置课')
-                          : context.choose('Unlocks', '后置解锁课'),
-                  style: const TextStyle(fontSize: 11, color: softInk),
-                ),
-              ]),
-            ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(13),
+          onTap: current ? null : () => _select(id),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(_code(id),
+                  style: TextStyle(color: ink, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 2),
+              Text(
+                current
+                    ? context.choose('Current', '当前课')
+                    : prerequisites.contains(id)
+                        ? context.choose('Prerequisite', '前置课')
+                        : context.choose('Unlocks', '后置解锁课'),
+                style: TextStyle(
+                    fontSize: 11,
+                    color: selected
+                        ? _selectedInk
+                        : locked
+                            ? _lockedInk
+                            : softInk),
+              ),
+            ]),
           ),
-        );
+        ),
+      );
+    }
 
     final left = prerequisites.isEmpty ? <String>[] : prerequisites;
     final right = downstream.take(5).toList();
@@ -608,13 +692,27 @@ class _CampusTreeState extends State<CampusTree> {
   Widget _mapNode(String id) {
     final badge = _badge(id);
     final focus = id == _focus;
+    final selected = _selectedCourses.contains(id);
+    final passed = campusPassed(_run, id);
+    final locked = _known(id) && campusGates(_run, id).isNotEmpty;
     final related = _focusBefore.contains(id) || _focusAfter.contains(id);
     final highlighted = widget.newlyUnlocked.contains(id);
-    final color = focus
-        ? _gold
-        : related
-            ? _mist
-            : badge.color;
+    final color = selected
+        ? _selectedFill
+        : passed
+            ? _leaf
+            : locked
+                ? _lockedFill
+                : focus
+                    ? _gold
+                    : related
+                        ? _mist
+                        : badge.color;
+    final ink = selected
+        ? _selectedInk
+        : locked
+            ? _lockedInk
+            : badge.ink;
     return Tooltip(
       message: _name(id),
       child: Material(
@@ -627,8 +725,12 @@ class _CampusTreeState extends State<CampusTree> {
                 ? _focusInk
                 : related
                     ? seafoam
-                    : badge.ink.withValues(alpha: .58),
-            width: focus || related ? 2 : 1,
+                    : ink.withValues(alpha: .72),
+            width: focus
+                ? 3
+                : related
+                    ? 2
+                    : 1,
           ),
         ),
         elevation: focus ? 3 : 1,
@@ -655,7 +757,7 @@ class _CampusTreeState extends State<CampusTree> {
                       child: FittedBox(child: CourseUnlockMark()),
                     )
                   else
-                    Icon(badge.icon, size: 18, color: badge.ink),
+                    Icon(badge.icon, size: 18, color: ink),
                   const SizedBox(width: 5),
                   Expanded(
                     child: Column(
@@ -665,8 +767,10 @@ class _CampusTreeState extends State<CampusTree> {
                         Text(_code(id),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w900)),
+                            style: TextStyle(
+                                color: selected ? _selectedInk : gameInk,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w900)),
                         Text(badge.label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -674,7 +778,7 @@ class _CampusTreeState extends State<CampusTree> {
                                 fontSize: 10.5,
                                 height: 1.1,
                                 fontWeight: FontWeight.w800,
-                                color: badge.ink)),
+                                color: ink)),
                       ],
                     ),
                   ),

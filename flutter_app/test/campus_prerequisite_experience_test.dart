@@ -155,16 +155,18 @@ void main() {
       (tester) async {
     final majors =
         majorPacks.values.where((pack) => pack.id != 'undecided').toList();
-    for (final major in majors) {
-      final run = CampusRun.fresh(major.id.hashCode)..majorId = major.id;
-      await tester.pumpWidget(_app(CampusTree(
-        key: ValueKey('major-tree-${major.id}'),
-        run: run,
-        courseIds: major.coreCourseIds,
-      )));
-      await tester.pumpAndSettle();
+    final run = CampusRun.fresh(52)..majorId = 'global_china';
+    await tester.pumpWidget(_app(CampusTree(run: run)));
+    await tester.pumpAndSettle();
 
-      expect(find.text('课程技能树'), findsOneWidget, reason: major.id);
+    final selector = tester.widget<DropdownButton<String>>(
+        find.byKey(const ValueKey('course-tree-major-selector')));
+    expect(selector.value, run.majorId);
+    expect(selector.items, hasLength(15));
+    expect(find.text('跨专业探索'), findsOneWidget);
+    for (final major in majors) {
+      selector.onChanged!(major.id);
+      await tester.pump();
       expect(
         find.byKey(ValueKey('course-node:${major.coreCourseIds.first}')),
         findsOneWidget,
@@ -172,6 +174,34 @@ void main() {
       );
       expect(tester.takeException(), isNull, reason: major.id);
     }
+  });
+
+  testWidgets(
+      'course browsing has no history-back button and selected nodes '
+      'use a deep solid fill', (tester) async {
+    final run = CampusRun.fresh(61)..majorId = 'global_china';
+    await tester.pumpWidget(_app(CampusTree(
+      run: run,
+      selectedCourseIds: const ['GCHINA108'],
+      creditLimit: 10,
+      onSelectionChanged: (_) {},
+    )));
+    await tester.pumpAndSettle();
+
+    final selected = tester
+        .widget<Material>(find.byKey(const ValueKey('course-node:GCHINA108')));
+    final unselected = tester
+        .widget<Material>(find.byKey(const ValueKey('course-node:ARHU101')));
+    expect(selected.color, isNot(unselected.color));
+    expect(selected.color!.computeLuminance(),
+        lessThan(unselected.color!.computeLuminance() - .3));
+
+    await tester.tap(find.byKey(const ValueKey('course-node:GCHINA205')));
+    await tester.pump();
+    expect(find.textContaining('Back to '), findsNothing);
+    expect(find.textContaining('回到 '), findsNothing);
+    expect(find.byIcon(Icons.undo_rounded), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   for (final locale in const [Locale('zh'), Locale('en')]) {
