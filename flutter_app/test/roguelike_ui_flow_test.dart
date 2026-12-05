@@ -1,6 +1,6 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/major_catalog.dart';
@@ -68,7 +68,7 @@ void main() {
     expect(result?.courseIds, hasLength(3));
   });
 
-  testWidgets('double HUD shows six weekly slots and six curated cards',
+  testWidgets('double HUD shows six slots and six or seven curated cards',
       (tester) async {
     final run = CampusRun.fresh(7)
       ..majorId = 'media_arts'
@@ -87,7 +87,17 @@ void main() {
     for (var slot = 0; slot < 6; slot++) {
       expect(find.byKey(ValueKey('weekly-action-slot-$slot')), findsOneWidget);
     }
-    expect(CampusRoguelikeEngine.curatedCardsPerWeek, 6);
+    final extraEvents = campusExtraEventsForWeek(run);
+    expect(5 + extraEvents.length, inInclusiveRange(6, 7));
+    for (final event in extraEvents) {
+      final eventCard = find.text(event.titleZh);
+      await tester.scrollUntilVisible(
+        eventCard,
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(eventCard, findsOneWidget);
+    }
     final restCard = find.byKey(const ValueKey('weekly-action-card-rest'));
     await tester.scrollUntilVisible(
       restCard,
@@ -96,11 +106,8 @@ void main() {
     );
     expect(restCard, findsOneWidget);
     final socialCard = find.byKey(const ValueKey('weekly-action-card-social'));
-    await tester.scrollUntilVisible(
-      socialCard,
-      -180,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(socialCard);
+    await tester.pumpAndSettle();
     await tester.tap(
       socialCard,
     );

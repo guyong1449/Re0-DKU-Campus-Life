@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
@@ -61,7 +63,7 @@ void main() {
     expect(itemEvent.dialogueFor(run).choices, hasLength(3));
   });
 
-  test('selectors expose the whole event pool and prefer matching majors', () {
+  test('selectors expose the whole event pool and weight matching majors', () {
     final seen = <String>{};
     for (var seed = 1; seed <= 200; seed++) {
       final run = CampusRun(seed)..majorId = 'amcs';
@@ -71,13 +73,152 @@ void main() {
     }
     expect(seen, campusExtraEventsById.keys.toSet());
 
-    final behavioral = CampusRun(9)..majorId = 'behavioral';
-    for (final week in [4, 8, 12, 16, 20, 24]) {
-      expect(
-        campusExtraEventFor(behavioral, week: week).majorIds,
-        contains('behavioral'),
+    var matching = 0;
+    var nonMatching = 0;
+    for (var seed = 1; seed <= 3000; seed++) {
+      final behavioral = CampusRun(seed)..majorId = 'behavioral';
+      final other = CampusRun(seed)..majorId = 'materials';
+      final randomSeed = seed * 97;
+      final behavioralDraw = campusExtraEventsForWeek(
+        behavioral,
+        rng: Random(randomSeed),
+        commit: false,
       );
+      final otherDraw = campusExtraEventsForWeek(
+        other,
+        rng: Random(randomSeed),
+        commit: false,
+      );
+      matching += behavioralDraw
+          .where((event) => event.majorIds.contains('behavioral'))
+          .length;
+      nonMatching += otherDraw
+          .where((event) => event.majorIds.contains('behavioral'))
+          .length;
     }
+    expect(matching, greaterThan(nonMatching * 1.5));
+  });
+
+  test('stratified PRD scheduler gives one or two events with cooldowns', () {
+    expect(
+      campusExtraEvents
+          .where((event) => event.pool == CampusEventPool.opportunity),
+      hasLength(16),
+    );
+    expect(
+      campusExtraEvents
+          .where((event) => event.pool == CampusEventPool.pressure),
+      hasLength(15),
+    );
+    expect(
+      campusExtraEvents
+          .where((event) => event.pool == CampusEventPool.turnaround),
+      hasLength(10),
+    );
+
+    final run = CampusRun(2026)..majorId = 'global_health';
+    final recent = <String>[];
+    var secondEventDrought = 0;
+    var longestSecondEventDrought = 0;
+    final poolsSeen = <CampusEventPool>{};
+    for (var week = 1; week <= 24; week++) {
+      run.totalWeekPlayed = week;
+      final events = campusExtraEventsForWeek(run);
+      expect(events.length, inInclusiveRange(1, 2));
+      expect(events.map((event) => event.id).toSet(), hasLength(events.length));
+      for (final event in events) {
+        expect(recent, isNot(contains(event.id)), reason: 'week $week');
+        poolsSeen.add(event.pool);
+        recent.add(event.id);
+        if (recent.length > 6) recent.removeAt(0);
+      }
+      if (events.length == 2) {
+        secondEventDrought = 0;
+      } else {
+        secondEventDrought++;
+        longestSecondEventDrought = max(
+          longestSecondEventDrought,
+          secondEventDrought,
+        );
+      }
+      expect(campusExtraEventsForWeek(run).map((event) => event.id),
+          events.map((event) => event.id));
+    }
+    expect(longestSecondEventDrought, lessThanOrEqualTo(5));
+    expect(poolsSeen, CampusEventPool.values.toSet());
+  });
+
+  test('low points favor turnarounds and surplus cash favors pressure', () {
+    var healthyTurnarounds = 0;
+    var lowTurnarounds = 0;
+    var normalPressure = 0;
+    var surplusPressure = 0;
+    for (var seed = 1; seed <= 3000; seed++) {
+      final healthy = CampusRun(seed)
+        ..energy = 70
+        ..money = 400;
+      final low = CampusRun(seed)
+        ..energy = 20
+        ..money = 400
+        ..roguelikeCounters['lastRiskMissWeek'] = 1;
+      final surplus = CampusRun(seed)
+        ..energy = 70
+        ..money = 1200;
+      final randomSeed = seed * 193;
+      healthyTurnarounds += campusExtraEventsForWeek(
+        healthy,
+        rng: Random(randomSeed),
+        commit: false,
+      ).where((event) => event.pool == CampusEventPool.turnaround).length;
+      lowTurnarounds += campusExtraEventsForWeek(
+        low,
+        rng: Random(randomSeed),
+        commit: false,
+      ).where((event) => event.pool == CampusEventPool.turnaround).length;
+      normalPressure += campusExtraEventsForWeek(
+        healthy,
+        rng: Random(randomSeed + 1),
+        commit: false,
+      ).where((event) => event.pool == CampusEventPool.pressure).length;
+      surplusPressure += campusExtraEventsForWeek(
+        surplus,
+        rng: Random(randomSeed + 1),
+        commit: false,
+      ).where((event) => event.pool == CampusEventPool.pressure).length;
+    }
+    expect(lowTurnarounds, greaterThan(healthyTurnarounds * 2));
+    expect(surplusPressure, greaterThan(normalPressure * 1.5));
+  });
+
+  test('equipped passives raise matching opportunity-event weight', () {
+    var baselineResearch = 0;
+    var equippedResearch = 0;
+    for (var seed = 1; seed <= 4000; seed++) {
+      final baseline = CampusRun(seed);
+      final equipped = CampusRun(seed)
+        ..ownedItemIds = ['cloud_gpu_pack']
+        ..equippedItemIds = ['cloud_gpu_pack'];
+      final randomSeed = seed * 389;
+      baselineResearch += campusExtraEventsForWeek(
+        baseline,
+        rng: Random(randomSeed),
+        commit: false,
+      )
+          .where((event) =>
+              event.pool == CampusEventPool.opportunity &&
+              event.actionId == 'research')
+          .length;
+      equippedResearch += campusExtraEventsForWeek(
+        equipped,
+        rng: Random(randomSeed),
+        commit: false,
+      )
+          .where((event) =>
+              event.pool == CampusEventPool.opportunity &&
+              event.actionId == 'research')
+          .length;
+    }
+    expect(equippedResearch, greaterThan(baselineResearch * 1.05));
   });
 
   test('event choices apply money, contacts and an IF stage-one hook', () {

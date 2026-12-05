@@ -1,6 +1,11 @@
+import 'dart:math';
+
 import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
 import 'campus_item_catalog.dart';
+import 'campus_shop_engine.dart';
+
+enum CampusEventPool { opportunity, pressure, turnaround }
 
 class CampusExtraEvent {
   CampusExtraEvent({
@@ -12,6 +17,7 @@ class CampusExtraEvent {
     required this.lineEn,
     required this.actionId,
     required this.sceneSource,
+    required this.pool,
     this.majorIds = const [],
     required this.dialogue,
   });
@@ -24,6 +30,7 @@ class CampusExtraEvent {
   final String lineEn;
   final String actionId;
   final String sceneSource;
+  final CampusEventPool pool;
   final List<String> majorIds;
   final DialogueScene dialogue;
 
@@ -600,25 +607,177 @@ final campusExtraEventsById = Map<String, CampusExtraEvent>.unmodifiable({
   for (final event in campusExtraEvents) event.id: event,
 });
 
-CampusExtraEvent campusExtraEventFor(CampusRun run, {int? week}) {
+CampusExtraEvent campusExtraEventFor(CampusRun run, {int? week}) =>
+    campusExtraEventsForWeek(run, week: week).first;
+
+List<CampusExtraEvent> campusExtraEventsForWeek(
+  CampusRun run, {
+  int? week,
+  Random? rng,
+  bool commit = true,
+}) {
   final currentWeek = week ?? run.totalWeekPlayed;
-  final preferred = campusExtraEvents
-      .where((event) => event.majorIds.contains(run.majorId))
-      .toList();
-  if (preferred.isNotEmpty && currentWeek % 4 == 0) {
-    return preferred[(run.seed + currentWeek) % preferred.length];
+  if (commit &&
+      run.scheduledRandomEventWeek == currentWeek &&
+      run.scheduledRandomEventIds.isNotEmpty) {
+    final restored = [
+      for (final id in run.scheduledRandomEventIds)
+        if (campusExtraEventsById[id] case final event?) event,
+    ];
+    if (restored.isNotEmpty) return List.unmodifiable(restored);
   }
-  return campusExtraEvents[
-      (run.seed * 31 + currentWeek * 17) % campusExtraEvents.length];
+
+  final random = rng ?? Random(run.seed * 7919 + currentWeek * 104729);
+  final secondPity = run.randomEventPity['secondEvent'] ?? 0;
+  final secondChance = min(1.0, .24 + secondPity * .16);
+  final eventCount = 1 + (random.nextDouble() < secondChance ? 1 : 0);
+  final selected = <CampusExtraEvent>[];
+  final localRecent = [...run.recentRandomEventIds];
+  final pity = Map<String, int>.of(run.randomEventPity);
+
+  for (var draw = 0; draw < eventCount; draw++) {
+    final pool = _drawPool(run, pity, random);
+    final candidates = _cooldownCandidates(pool, localRecent, selected);
+    final event = _drawEvent(run, candidates, random);
+    selected.add(event);
+    localRecent
+      ..remove(event.id)
+      ..add(event.id);
+    while (localRecent.length > 6) {
+      localRecent.removeAt(0);
+    }
+    for (final candidatePool in CampusEventPool.values) {
+      pity[candidatePool.name] = candidatePool == pool
+          ? 0
+          : min(6, (pity[candidatePool.name] ?? 0) + 1);
+    }
+  }
+
+  if (commit) {
+    run
+      ..scheduledRandomEventWeek = currentWeek
+      ..scheduledRandomEventIds = [for (final event in selected) event.id]
+      ..recentRandomEventIds = localRecent
+      ..randomEventPity = pity;
+    run.randomEventPity['secondEvent'] = eventCount == 2 ? 0 : secondPity + 1;
+    run.roguelikeCounters.update(
+      'randomEventsScheduled',
+      (value) => value + eventCount,
+      ifAbsent: () => eventCount,
+    );
+  }
+  return List.unmodifiable(selected);
+}
+
+CampusEventPool _drawPool(
+  CampusRun run,
+  Map<String, int> pity,
+  Random random,
+) {
+  final longestMissed =
+      CampusEventPool.values.map((pool) => pity[pool.name] ?? 0).reduce(max);
+  if (longestMissed >= 4) {
+    final guaranteed = CampusEventPool.values
+        .where((pool) => (pity[pool.name] ?? 0) == longestMissed)
+        .toList();
+    return guaranteed[random.nextInt(guaranteed.length)];
+  }
+  final weights = <CampusEventPool, int>{
+    CampusEventPool.opportunity:
+        100 + (pity[CampusEventPool.opportunity.name] ?? 0) * 18,
+    CampusEventPool.pressure: 62 +
+        (pity[CampusEventPool.pressure.name] ?? 0) * 18 +
+        (run.money >= 900 ? 90 : 0) +
+        (run.energy >= 85 ? 30 : 0),
+    CampusEventPool.turnaround: 34 +
+        (pity[CampusEventPool.turnaround.name] ?? 0) * 18 +
+        (run.energy <= 30 ? 170 : 0) +
+        ((run.roguelikeCounters['lastRiskMissWeek'] ?? -2) >=
+                run.totalWeekPlayed - 1
+            ? 110
+            : 0),
+  };
+  var roll =
+      random.nextInt(weights.values.fold(0, (sum, value) => sum + value));
+  for (final pool in CampusEventPool.values) {
+    roll -= weights[pool]!;
+    if (roll < 0) return pool;
+  }
+  return CampusEventPool.opportunity;
+}
+
+List<CampusExtraEvent> _cooldownCandidates(
+  CampusEventPool pool,
+  List<String> recent,
+  List<CampusExtraEvent> selected,
+) {
+  final selectedIds = selected.map((event) => event.id).toSet();
+  var candidates = campusExtraEvents
+      .where((event) =>
+          event.pool == pool &&
+          !recent.contains(event.id) &&
+          !selectedIds.contains(event.id))
+      .toList();
+  if (candidates.isEmpty) {
+    final lastTwo = recent.skip(max(0, recent.length - 2)).toSet();
+    candidates = campusExtraEvents
+        .where((event) =>
+            event.pool == pool &&
+            !lastTwo.contains(event.id) &&
+            !selectedIds.contains(event.id))
+        .toList();
+  }
+  if (candidates.isEmpty) {
+    candidates = campusExtraEvents
+        .where((event) => !selectedIds.contains(event.id))
+        .toList();
+  }
+  return candidates;
+}
+
+CampusExtraEvent _drawEvent(
+  CampusRun run,
+  List<CampusExtraEvent> candidates,
+  Random random,
+) {
+  final pipeline = ItemModifierPipeline.forRun(run);
+  final weights = [
+    for (final event in candidates)
+      max(
+        1,
+        (100 *
+                (event.majorIds.contains(run.majorId) ? 2.2 : 1) *
+                (event.pool == CampusEventPool.opportunity
+                    ? pipeline.opportunityWeightMultiplier(
+                        _primaryStat(event.actionId),
+                      )
+                    : 1))
+            .round(),
+      ),
+  ];
+  var roll = random.nextInt(weights.fold(0, (sum, value) => sum + value));
+  for (var index = 0; index < candidates.length; index++) {
+    roll -= weights[index];
+    if (roll < 0) return candidates[index];
+  }
+  return candidates.last;
 }
 
 CampusExtraEvent _buildEvent(_ExtraEventSpec spec) {
+  final pool = _eventPool(spec);
+  final focusDeltas = <String, int>{_primaryStat(spec.actionId): 2};
+  if (pool == CampusEventPool.pressure) {
+    focusDeltas.update('energy', (value) => value - 3, ifAbsent: () => -3);
+  } else if (pool == CampusEventPool.turnaround) {
+    focusDeltas.update('energy', (value) => value + 4, ifAbsent: () => 4);
+  }
   final choices = <DialogueChoice>[
     DialogueChoice(
       choiceId: 'extra_focus:${spec.id}',
       labelZh: _focusLabelZh(spec.actionId),
       labelEn: _focusLabelEn(spec.actionId),
-      statDeltas: {_primaryStat(spec.actionId): 2},
+      statDeltas: focusDeltas,
+      moneyDelta: pool == CampusEventPool.pressure ? -100 : 0,
       resultTextZh: '你把最急的一步先稳稳做完了。',
       resultTextEn: 'You finish the most urgent step with a steady hand.',
     ),
@@ -628,6 +787,7 @@ CampusExtraEvent _buildEvent(_ExtraEventSpec spec) {
       labelZh: '先留出余地',
       labelEn: 'Leave some breathing room',
       statDeltas: const {'energy': 1},
+      moneyDelta: pool == CampusEventPool.pressure ? -40 : 0,
       resultTextZh: '你没有把这件事继续拖成新的麻烦。',
       resultTextEn: 'You keep the situation from becoming a second problem.',
     ),
@@ -641,6 +801,7 @@ CampusExtraEvent _buildEvent(_ExtraEventSpec spec) {
     lineEn: spec.lineEn,
     actionId: spec.actionId,
     sceneSource: spec.sceneSource,
+    pool: pool,
     majorIds: List.unmodifiable(spec.majorIds),
     dialogue: DialogueScene(
       sceneId: 'extra:${spec.id}',
@@ -652,6 +813,41 @@ CampusExtraEvent _buildEvent(_ExtraEventSpec spec) {
       choices: choices,
     ),
   );
+}
+
+CampusEventPool _eventPool(_ExtraEventSpec spec) {
+  const turnaroundIds = {
+    'takeout_mystery',
+    'lawson_professor',
+    'library_tea_room',
+    'cat_on_keyboard',
+    'silent_alarm',
+    'encrypted_usb',
+    'rain_bus_breakdown',
+    'dayuwan_radio',
+    'local_model_todo',
+    'fieldwork_dialect',
+  };
+  const pressureIds = {
+    'wifi_ddl',
+    'shared_doc_invisible',
+    'used_monitor_meetup',
+    'ai_fake_library',
+    'study_room_socket',
+    'bio_culture_crash',
+    'materials_sem_queue',
+    'curation_labels',
+    'film_construction_audio',
+    'finance_margin_call',
+    'anonymous_treehole',
+    'two_crushes_table',
+    'summer_research_rival',
+    'teammate_missing',
+    'miniprogram_rush',
+  };
+  if (turnaroundIds.contains(spec.id)) return CampusEventPool.turnaround;
+  if (pressureIds.contains(spec.id)) return CampusEventPool.pressure;
+  return CampusEventPool.opportunity;
 }
 
 DialogueChoice _linkedChoice(_ExtraEventSpec spec) {

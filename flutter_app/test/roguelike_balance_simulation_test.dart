@@ -96,7 +96,7 @@ void main() {
   });
 
   test('all 41 extra events participate in the 24-week simulations', () {
-    expect(metrics.eventSelections, 3000 * 24);
+    expect(metrics.eventSelections, inInclusiveRange(3000 * 24, 3000 * 48));
     expect(metrics.seenExtraEventIds, campusExtraEventsById.keys.toSet());
   });
 
@@ -239,12 +239,14 @@ CampusRun _runOrdinaryCampaign(
   var actionIndex = 0;
   while ((run.roguelikeCounters['campaignComplete'] ?? 0) == 0) {
     if (slot == 1) {
-      final event = campusExtraEventFor(run);
-      metrics.eventSelections++;
-      metrics.seenExtraEventIds.add(event.id);
-      final scene = event.dialogueFor(run);
-      final choice = scene.choices[(seed + totalWeek) % scene.choices.length];
-      applyDialogueChoice(run, scene, choice);
+      final events = campusExtraEventsForWeek(run);
+      for (final event in events) {
+        metrics.eventSelections++;
+        metrics.seenExtraEventIds.add(event.id);
+        final scene = event.dialogueFor(run);
+        final choice = scene.choices[(seed + totalWeek) % scene.choices.length];
+        applyDialogueChoice(run, scene, choice);
+      }
     }
     final action = _chooseAction(run, strategy, focus, actionIndex++);
     metrics.simulatedActions++;

@@ -216,6 +216,9 @@ class ItemModifierPipeline {
     return (statBonus + generalBonus).clamp(0, .20);
   }
 
+  double opportunityWeightMultiplier(String stat) =>
+      1 + performanceChanceBonus(stat) * 3;
+
   double get moneyGainMultiplier =>
       1 + _boundedPercent('moneyGainPercent', maximum: 100) / 100;
 

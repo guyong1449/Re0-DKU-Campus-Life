@@ -79,14 +79,14 @@ void main() {
         currentValue: 70,
         energyBeforeAction: 50,
       ),
-      closeTo(.74, .0001),
+      closeTo(.30, .0001),
     );
     expect(
       CampusRoguelikeEngine.regularGrowthChance(
         currentValue: 85,
         energyBeforeAction: 50,
       ),
-      closeTo(.30, .0001),
+      closeTo(.02, .0001),
     );
     expect(
       CampusRoguelikeEngine.positiveStatGain(
@@ -145,7 +145,7 @@ void main() {
     )!;
     applyDialogueChoice(success, scene, choice, riskResolution: successRisk);
     expect(successRisk.outcome, DialogueRiskOutcome.success);
-    expect(success.tech, 56);
+    expect(success.tech, 55);
     expect(success.roguelikeCounters['riskSuccessCount'], 1);
 
     final near = CampusRun.fresh(11)
@@ -203,5 +203,30 @@ void main() {
     expect(run.academic, 60);
     expect(revealedChance - hiddenChance, closeTo(.08, .0001));
     expect(run.roguelikeCounters['riskInsightConsumablesUsed'], 1);
+  });
+
+  test('production action settlement applies one action and advances one slot',
+      () {
+    final run = CampusRun(27)
+      ..traitId = 'perfect_gpa'
+      ..enrolledCourseIds = ['MATH105', 'CS101', 'CCORE101'];
+    CampusRoguelikeEngine.initializeNewRun(run);
+    final beforeTech = run.tech;
+    final beforeSocial = run.social;
+    final beforeMoney = run.money;
+
+    final advance = CampusRoguelikeEngine.performAction(
+      run,
+      'class',
+      rng: const _FixedRandom(.10),
+    );
+
+    expect(run.academic, greaterThan(70));
+    expect(run.tech, beforeTech);
+    expect(run.social, beforeSocial);
+    expect(run.money, beforeMoney);
+    expect(run.energy, lessThan(75));
+    expect(advance.nextActionSlot, 2);
+    expect(run.roguelikeCounters['actionSlot'], 2);
   });
 }

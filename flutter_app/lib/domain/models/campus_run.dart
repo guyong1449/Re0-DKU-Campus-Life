@@ -218,6 +218,10 @@ class CampusRun {
   List<String> ownedItemIds = [];
   Map<String, int> consumables = {};
   List<String> weeklyShopOfferIds = [];
+  int scheduledRandomEventWeek = 0;
+  List<String> scheduledRandomEventIds = [];
+  List<String> recentRandomEventIds = [];
+  Map<String, int> randomEventPity = {};
   Map<String, IfRouteProgress> ifProgress = {};
   String? lockedIfRouteId;
   Map<String, CampusNetworkNode> socialNetwork = {};
@@ -613,6 +617,12 @@ class CampusRun {
     ..ownedItemIds = _restoredStringList(json['ownedItemIds'])
     ..consumables = _restoredStringIntMap(json['consumables'])
     ..weeklyShopOfferIds = _restoredStringList(json['weeklyShopOfferIds'])
+    ..scheduledRandomEventWeek =
+        (json['scheduledRandomEventWeek'] as int? ?? 0).clamp(0, 24)
+    ..scheduledRandomEventIds =
+        _restoredStringList(json['scheduledRandomEventIds'])
+    ..recentRandomEventIds = _restoredStringList(json['recentRandomEventIds'])
+    ..randomEventPity = _restoredStringIntMap(json['randomEventPity'])
     ..ifProgress = _restoredIfProgress(json['ifProgress'])
     ..lockedIfRouteId = json['lockedIfRouteId'] as String?
     ..socialNetwork = _restoredNetworkNodes(json['socialNetwork'])
@@ -820,6 +830,10 @@ class CampusRun {
         'ownedItemIds': ownedItemIds,
         'consumables': consumables,
         'weeklyShopOfferIds': weeklyShopOfferIds,
+        'scheduledRandomEventWeek': scheduledRandomEventWeek,
+        'scheduledRandomEventIds': scheduledRandomEventIds,
+        'recentRandomEventIds': recentRandomEventIds,
+        'randomEventPity': randomEventPity,
         'ifProgress': ifProgress.map(
           (key, value) => MapEntry(key, value.toJson()),
         ),

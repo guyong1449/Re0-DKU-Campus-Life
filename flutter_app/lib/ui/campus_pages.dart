@@ -2518,7 +2518,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
 
   List<_RoguelikeActionOption> get _weeklyActions {
     final courseId = run.enrolledCourseIds.first;
-    final extra = campusExtraEventFor(run);
+    final extras = campusExtraEventsForWeek(run);
     return [
       (
         actionId: 'class',
@@ -2538,25 +2538,24 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         color: sky,
         eventId: null,
       ),
-      (
-        actionId: extra.actionId,
-        title: extra.titleZh,
-        detail: extra.lineZh,
-        icon: switch (extra.group) {
-          'major' => Icons.school_outlined,
-          'daily' => Icons.bolt_outlined,
-          'side_hustle' => Icons.payments_outlined,
-          _ => Icons.priority_high_rounded,
-        },
-        sceneSource: extra.sceneSource,
-        color: switch (extra.group) {
-          'major' => seafoam,
-          'daily' => sky,
-          'side_hustle' => sand,
-          _ => alert,
-        },
-        eventId: extra.id,
-      ),
+      for (final extra in extras)
+        (
+          actionId: extra.actionId,
+          title: extra.titleZh,
+          detail: extra.lineZh,
+          icon: switch (extra.pool) {
+            CampusEventPool.opportunity => Icons.auto_awesome_outlined,
+            CampusEventPool.pressure => Icons.schedule_rounded,
+            CampusEventPool.turnaround => Icons.wb_sunny_outlined,
+          },
+          sceneSource: extra.sceneSource,
+          color: switch (extra.pool) {
+            CampusEventPool.opportunity => seafoam,
+            CampusEventPool.pressure => alert,
+            CampusEventPool.turnaround => sky,
+          },
+          eventId: extra.id,
+        ),
       (
         actionId: 'social',
         title: '人脉邀约与心动',

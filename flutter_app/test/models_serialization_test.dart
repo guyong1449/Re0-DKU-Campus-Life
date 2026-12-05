@@ -31,6 +31,10 @@ void main() {
         ..remove('ownedItemIds')
         ..remove('consumables')
         ..remove('weeklyShopOfferIds')
+        ..remove('scheduledRandomEventWeek')
+        ..remove('scheduledRandomEventIds')
+        ..remove('recentRandomEventIds')
+        ..remove('randomEventPity')
         ..remove('ifProgress')
         ..remove('lockedIfRouteId');
       legacy['energy'] = 7;
@@ -55,6 +59,10 @@ void main() {
       expect(restored.ownedItemIds, isEmpty);
       expect(restored.consumables, isEmpty);
       expect(restored.weeklyShopOfferIds, isEmpty);
+      expect(restored.scheduledRandomEventWeek, 0);
+      expect(restored.scheduledRandomEventIds, isEmpty);
+      expect(restored.recentRandomEventIds, isEmpty);
+      expect(restored.randomEventPity, isEmpty);
       expect(restored.ifProgress, isEmpty);
       expect(restored.lockedIfRouteId, isNull);
     });
@@ -79,6 +87,19 @@ void main() {
         ..ownedItemIds = ['laptop', 'coffee_card', 'running_shoes', 'camera']
         ..consumables = {'coffee': 2, 'meal_coupon': 1}
         ..weeklyShopOfferIds = ['camera', 'notebook', 'tea']
+        ..scheduledRandomEventWeek = 16
+        ..scheduledRandomEventIds = ['wifi_ddl', 'behavior_subject']
+        ..recentRandomEventIds = [
+          'cat_on_keyboard',
+          'wifi_ddl',
+          'behavior_subject',
+        ]
+        ..randomEventPity = {
+          'opportunity': 0,
+          'pressure': 1,
+          'turnaround': 3,
+          'secondEvent': 2,
+        }
         ..ifProgress = {
           'if_research': IfRouteProgress(stage: 2, pityCount: 3),
           'if_romance': IfRouteProgress(

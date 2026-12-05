@@ -185,21 +185,21 @@ void main() {
           currentValue: 70,
           energyBeforeAction: 80,
         ),
-        closeTo(.82, .0001),
+        closeTo(.33, .0001),
       );
       expect(
         CampusRoguelikeEngine.regularGrowthChance(
           currentValue: 85,
           energyBeforeAction: 80,
         ),
-        closeTo(.38, .0001),
+        closeTo(.05, .0001),
       );
       expect(
         CampusRoguelikeEngine.regularGrowthChance(
           currentValue: 99,
           energyBeforeAction: 20,
         ),
-        closeTo(.20, .0001),
+        closeTo(.02, .0001),
       );
     });
 

@@ -557,141 +557,7 @@ class CampusEngine {
                 .contains(taskId)) {
           throw const FormatException('请选择有效行动');
         }
-        final pipeline = ItemModifierPipeline.forRun(run);
-        final slot = run.roguelikeCounters['actionSlot'] ?? 1;
-        final performanceStat = switch (taskId) {
-          'class' => 'academic',
-          'research' => 'tech',
-          'club' || 'meal' => 'social',
-          'work' => 'money',
-          _ => 'energy',
-        };
-        final actionRandom = Random(CampusRoguelikeEngine.stableActionSeed(
-          runSeed: run.seed,
-          totalWeekPlayed: run.totalWeekPlayed,
-          actionSlot: slot,
-          actionId: taskId,
-        ));
-        final performance = CampusRoguelikeEngine.rollActionPerformance(
-          energyBeforeAction: run.energy,
-          equipmentChanceBonus:
-              pipeline.performanceChanceBonus(performanceStat),
-          rng: actionRandom,
-        );
-        run.roguelikeCounters['lastActionPerformance'] =
-            performance.storageCode;
-        run.roguelikeCounters.update(
-          'performance${performance.tier.name}',
-          (value) => value + 1,
-          ifAbsent: () => 1,
-        );
-        var actionGain = 0;
-        CampusShopEngine.lockLoadoutForWeeklyActions(run);
-        switch (taskId) {
-          case 'class':
-            actionGain = pipeline.positiveStatGain(
-              stat: 'academic',
-              baseGain: 3,
-              currentValue: run.academic,
-              energyBeforeAction: run.energy,
-              traitId: run.traitId,
-              currentSeasonPlan: run.currentSeasonPlan,
-              performanceMultiplier: performance.gainMultiplier,
-              rng: actionRandom,
-            );
-            run.academic += actionGain;
-          case 'research':
-            actionGain = pipeline.positiveStatGain(
-              stat: 'tech',
-              baseGain: 3,
-              currentValue: run.tech,
-              energyBeforeAction: run.energy,
-              traitId: run.traitId,
-              currentSeasonPlan: run.currentSeasonPlan,
-              performanceMultiplier: performance.gainMultiplier,
-              rng: actionRandom,
-            );
-            run.tech += actionGain;
-            run.roguelikeCounters.update(
-              'researchPosterCoreEvents',
-              (value) => value + 1,
-              ifAbsent: () => 1,
-            );
-          case 'club' || 'meal':
-            actionGain = pipeline.positiveStatGain(
-              stat: 'social',
-              baseGain: 3,
-              currentValue: run.social,
-              energyBeforeAction: run.energy,
-              traitId: run.traitId,
-              currentSeasonPlan: run.currentSeasonPlan,
-              performanceMultiplier: performance.gainMultiplier,
-              rng: actionRandom,
-            );
-            run.social += actionGain;
-            run.roguelikeCounters.update(
-              'lifeTravelClubActions',
-              (value) => value + 1,
-              ifAbsent: () => 1,
-            );
-          case 'work':
-            actionGain = (pipeline.moneyGain(
-                      baseGain: 80,
-                      traitId: run.traitId,
-                      currentSeasonPlan: run.currentSeasonPlan,
-                    ) *
-                    performance.gainMultiplier)
-                .round();
-            run.money += actionGain;
-            run.totalMoneyEarned += actionGain;
-          case 'rest':
-            actionGain = (pipeline.restRecovery(
-                      baseRecovery: 16,
-                      traitId: run.traitId,
-                      currentSeasonPlan: run.currentSeasonPlan,
-                      isWeekend:
-                          slot == CampusRoguelikeEngine.actionSlotsPerWeek,
-                    ) *
-                    performance.gainMultiplier)
-                .round();
-            run.energy += actionGain;
-        }
-        run.roguelikeCounters['lastActionGain'] = actionGain;
-        if (taskId != 'rest') {
-          run.energy -= pipeline.energyCost(
-            baseCost: 8,
-            traitId: run.traitId,
-            currentSeasonPlan: run.currentSeasonPlan,
-          );
-        }
-        run.memories.add('roguelike:$taskId');
-        final safety = CampusRoguelikeEngine.resolveEnergySafety(run.energy);
-        if (safety.triggeredSleepIn) {
-          run.energy = safety.energy;
-          run.roguelikeCounters.update(
-            'emergencyRecoveryCount',
-            (value) => value + 1,
-            ifAbsent: () => 1,
-          );
-        }
-        final pacing = CampusRoguelikeEngine.advanceAfterAction(
-          sessionIndex: run.sessionIndex,
-          weekInSession: run.weekInSession,
-          totalWeekPlayed: run.totalWeekPlayed,
-          actionSlot: slot,
-        );
-        run
-          ..sessionIndex = pacing.sessionIndex
-          ..weekInSession = pacing.weekInSession
-          ..totalWeekPlayed = pacing.totalWeekPlayed;
-        run.roguelikeCounters['actionSlot'] = pacing.nextActionSlot;
-        if (pacing.weekSettled) {
-          CampusShopEngine.unlockLoadoutForNewWeek(run);
-          CampusShopEngine.refreshWeeklyOffers(run);
-        }
-        if (pacing.allowanceGranted > 0) {
-          run.money += pacing.allowanceGranted;
-        }
+        CampusRoguelikeEngine.performAction(run, taskId);
       case 'roguelikePurchase':
         if (!CampusShopEngine.purchase(run, args['itemId'] as String)) {
           throw const FormatException('余额不足或商品不可购买');
@@ -1612,6 +1478,159 @@ class CampusRoguelikeEngine {
       ..money = stats.money;
   }
 
+  static RoguelikeAdvanceResult performAction(
+    CampusRun run,
+    String actionId, {
+    Random? rng,
+  }) {
+    if (!const {'class', 'research', 'club', 'meal', 'work', 'rest'}
+        .contains(actionId)) {
+      throw ArgumentError.value(actionId, 'actionId', '未知校园行动');
+    }
+    final pipeline = ItemModifierPipeline.forRun(run);
+    final slot = run.roguelikeCounters['actionSlot'] ?? 1;
+    final performanceStat = switch (actionId) {
+      'class' => 'academic',
+      'research' => 'tech',
+      'club' || 'meal' => 'social',
+      'work' => 'money',
+      _ => 'energy',
+    };
+    final actionRandom = rng ??
+        Random(stableActionSeed(
+          runSeed: run.seed,
+          totalWeekPlayed: run.totalWeekPlayed,
+          actionSlot: slot,
+          actionId: actionId,
+        ));
+    final performance = rollActionPerformance(
+      energyBeforeAction: run.energy,
+      equipmentChanceBonus: pipeline.performanceChanceBonus(performanceStat),
+      rng: actionRandom,
+    );
+    run.roguelikeCounters['lastActionPerformance'] = performance.storageCode;
+    run.roguelikeCounters.update(
+      'performance${performance.tier.name}',
+      (value) => value + 1,
+      ifAbsent: () => 1,
+    );
+
+    var actionGain = 0;
+    CampusShopEngine.lockLoadoutForWeeklyActions(run);
+    switch (actionId) {
+      case 'class':
+        actionGain = pipeline.positiveStatGain(
+          stat: 'academic',
+          baseGain: 2,
+          currentValue: run.academic,
+          energyBeforeAction: run.energy,
+          traitId: run.traitId,
+          currentSeasonPlan: run.currentSeasonPlan,
+          performanceMultiplier: performance.gainMultiplier,
+          rng: actionRandom,
+        );
+        run.academic += actionGain;
+        break;
+      case 'research':
+        actionGain = pipeline.positiveStatGain(
+          stat: 'tech',
+          baseGain: 2,
+          currentValue: run.tech,
+          energyBeforeAction: run.energy,
+          traitId: run.traitId,
+          currentSeasonPlan: run.currentSeasonPlan,
+          performanceMultiplier: performance.gainMultiplier,
+          rng: actionRandom,
+        );
+        run.tech += actionGain;
+        run.roguelikeCounters.update(
+          'researchPosterCoreEvents',
+          (value) => value + 1,
+          ifAbsent: () => 1,
+        );
+        break;
+      case 'club' || 'meal':
+        actionGain = pipeline.positiveStatGain(
+          stat: 'social',
+          baseGain: 2,
+          currentValue: run.social,
+          energyBeforeAction: run.energy,
+          traitId: run.traitId,
+          currentSeasonPlan: run.currentSeasonPlan,
+          performanceMultiplier: performance.gainMultiplier,
+          rng: actionRandom,
+        );
+        run.social += actionGain;
+        run.roguelikeCounters.update(
+          'lifeTravelClubActions',
+          (value) => value + 1,
+          ifAbsent: () => 1,
+        );
+        break;
+      case 'work':
+        actionGain = (pipeline.moneyGain(
+                  baseGain: 25,
+                  traitId: run.traitId,
+                  currentSeasonPlan: run.currentSeasonPlan,
+                ) *
+                performance.gainMultiplier)
+            .round();
+        run
+          ..money += actionGain
+          ..totalMoneyEarned += actionGain;
+        break;
+      case 'rest':
+        actionGain = (pipeline.restRecovery(
+                  baseRecovery: 16,
+                  traitId: run.traitId,
+                  currentSeasonPlan: run.currentSeasonPlan,
+                  isWeekend: slot == actionSlotsPerWeek,
+                ) *
+                performance.gainMultiplier)
+            .round();
+        run.energy += actionGain;
+        break;
+    }
+    run.roguelikeCounters['lastActionGain'] = actionGain;
+    if (actionId != 'rest') {
+      run.energy -= pipeline.energyCost(
+        baseCost: 8,
+        traitId: run.traitId,
+        currentSeasonPlan: run.currentSeasonPlan,
+      );
+    }
+    run.memories.add('roguelike:$actionId');
+    final safety = resolveEnergySafety(run.energy);
+    if (safety.triggeredSleepIn) {
+      run.energy = safety.energy;
+      run.roguelikeCounters.update(
+        'emergencyRecoveryCount',
+        (value) => value + 1,
+        ifAbsent: () => 1,
+      );
+    }
+    final pacing = advanceAfterAction(
+      sessionIndex: run.sessionIndex,
+      weekInSession: run.weekInSession,
+      totalWeekPlayed: run.totalWeekPlayed,
+      actionSlot: slot,
+    );
+    run
+      ..sessionIndex = pacing.sessionIndex
+      ..weekInSession = pacing.weekInSession
+      ..totalWeekPlayed = pacing.totalWeekPlayed;
+    run.roguelikeCounters['actionSlot'] = pacing.nextActionSlot;
+    if (pacing.weekSettled) {
+      CampusShopEngine.unlockLoadoutForNewWeek(run);
+      CampusShopEngine.refreshWeeklyOffers(run);
+    }
+    if (pacing.allowanceGranted > 0) run.money += pacing.allowanceGranted;
+    if (pacing.campaignComplete) {
+      run.roguelikeCounters['campaignComplete'] = 1;
+    }
+    return pacing;
+  }
+
   static RoguelikeModifierProfile modifierProfile({
     required String traitId,
     String? currentSeasonPlan,
@@ -1704,12 +1723,12 @@ class CampusRoguelikeEngine {
     double externalBonus = 0,
   }) {
     if (!isRegularSmallAction || currentValue < 70) return 1;
-    var chance = currentValue < 85 ? .74 : .30;
-    if (energyBeforeAction >= 75) chance += .08;
-    if (energyBeforeAction <= 25) chance -= .10;
-    if (currentValue < 85 && currentSeasonPlan != null) chance += .04;
+    var chance = currentValue < 85 ? .30 : .02;
+    if (energyBeforeAction >= 75) chance += .03;
+    if (energyBeforeAction <= 25) chance -= .07;
+    if (currentValue < 85 && currentSeasonPlan != null) chance += .02;
     chance += externalBonus;
-    return chance.clamp(.12, .92);
+    return chance.clamp(.02, .92);
   }
 
   static RoguelikePerformanceResult rollActionPerformance({

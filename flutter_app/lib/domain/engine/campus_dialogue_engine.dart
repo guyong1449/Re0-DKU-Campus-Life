@@ -157,6 +157,14 @@ void applyDialogueChoice(
   DialogueChoice choice, {
   DialogueRiskResolution? riskResolution,
 }) {
+  if (scene.sceneId.startsWith('regular:')) {
+    final actionId = scene.sceneId.substring('regular:'.length);
+    recordCampusNetworkInteraction(
+      run,
+      actionId,
+    );
+    run.memories.add('roguelikeScene:$actionId');
+  }
   final risk = choice.isRisky
       ? riskResolution ?? resolveDialogueRisk(run, choice)
       : null;
@@ -185,7 +193,7 @@ void applyDialogueChoice(
       _ => 0,
     };
     final baseDelta = riskSucceeded && entry.value > 0
-        ? (entry.value * 1.5).ceil()
+        ? (entry.value * 1.35).round()
         : entry.value;
     final adjusted = baseDelta > 0
         ? pipeline.positiveStatGain(
@@ -241,6 +249,7 @@ void applyDialogueChoice(
       ..money -= min(20, max(0, run.money));
   } else if (riskMissed) {
     run.energy -= 3;
+    run.roguelikeCounters['lastRiskMissWeek'] = run.totalWeekPlayed;
   }
 
   final routeId = choice.riskIfRouteId ??
@@ -501,14 +510,19 @@ void _addStat(CampusRun run, String stat, int delta) {
   switch (stat) {
     case 'academic':
       run.academic += delta;
+      break;
     case 'tech':
       run.tech += delta;
+      break;
     case 'social':
       run.social += delta;
+      break;
     case 'energy':
       run.energy += delta;
+      break;
     case 'money':
       run.money += delta;
+      break;
   }
 }
 
