@@ -5,12 +5,22 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('major catalog and free course selection', () {
-    test('contains five complete packs and reuses AMCS courses', () {
+    test('contains fifteen complete packs and reuses AMCS courses', () {
       expect(majorPacks.keys, {
         'amcs',
         'ds',
+        'comp_design',
+        'mol_bio',
+        'materials',
+        'env_sci',
+        'behavioral',
         'econ_pe',
+        'ppe',
+        'inst_gov',
+        'cultures_soc',
         'media_arts',
+        'humanities',
+        'global_china',
         'global_health',
       });
       for (final pack in majorPacks.values) {
@@ -20,6 +30,13 @@ void main() {
         expect(pack.starterHintZh, isNotEmpty);
       }
       expect(amcsPackUsesExistingCatalog, isTrue);
+      expect(allMajorCoursesHaveMetadata, isTrue);
+      expect(majorDivision('comp_design'), 'natural_applied');
+      expect(majorDivision('ppe'), 'social_sciences');
+      expect(majorDivision('global_china'), 'arts_humanities');
+      expect(courseTitleZh('GCHINA108'), '从帝国到民族国家');
+      expect(courseTitleEn('CS101'), isNot('CS101'));
+      expect(courseCredits('CS101'), greaterThan(0));
       expect(
         selectableCourseIdsForMajor('amcs'),
         containsAll(['MATH105', 'DS101', 'MEDIART101', 'CCORE101']),
@@ -112,33 +129,29 @@ void main() {
       expect(allowance, 9 * 300);
     });
 
-    test('only the third action slot settles the week', () {
-      final first = CampusRoguelikeEngine.advanceAfterAction(
-        sessionIndex: 1,
-        weekInSession: 1,
-        totalWeekPlayed: 1,
-        actionSlot: 1,
-      );
-      final second = CampusRoguelikeEngine.advanceAfterAction(
-        sessionIndex: 1,
-        weekInSession: 1,
-        totalWeekPlayed: 1,
-        actionSlot: 2,
-      );
-      final third = CampusRoguelikeEngine.advanceAfterAction(
-        sessionIndex: 1,
-        weekInSession: 1,
-        totalWeekPlayed: 1,
-        actionSlot: 3,
-      );
+    test('only the fifth action slot settles the week', () {
+      for (var slot = 1;
+          slot < CampusRoguelikeEngine.actionSlotsPerWeek;
+          slot++) {
+        final result = CampusRoguelikeEngine.advanceAfterAction(
+          sessionIndex: 1,
+          weekInSession: 1,
+          totalWeekPlayed: 1,
+          actionSlot: slot,
+        );
+        expect(result.nextActionSlot, slot + 1);
+        expect(result.weekSettled, isFalse);
+      }
 
-      expect(first.nextActionSlot, 2);
-      expect(second.nextActionSlot, 3);
-      expect(first.weekSettled, isFalse);
-      expect(second.weekSettled, isFalse);
-      expect(third.weekSettled, isTrue);
-      expect(third.weekInSession, 2);
-      expect(third.totalWeekPlayed, 2);
+      final fifth = CampusRoguelikeEngine.advanceAfterAction(
+        sessionIndex: 1,
+        weekInSession: 1,
+        totalWeekPlayed: 1,
+        actionSlot: 5,
+      );
+      expect(fifth.weekSettled, isTrue);
+      expect(fifth.weekInSession, 2);
+      expect(fifth.totalWeekPlayed, 2);
     });
   });
 

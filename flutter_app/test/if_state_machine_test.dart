@@ -59,7 +59,7 @@ void main() {
         );
         expect(stage3.sceneId, 'if_${route.id}_stage3');
         expect(stage3.choices.map((choice) => choice.labelZh), [
-          '踏入 ${route.displayNameZh}',
+          '踏入那条河流',
           '深吸一口气，先回正常校园',
         ]);
         applyDialogueChoice(run, stage3, stage3.choices.first);

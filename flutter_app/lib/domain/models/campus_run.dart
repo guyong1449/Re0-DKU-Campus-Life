@@ -107,9 +107,8 @@ class CampusNetworkNode {
     }
     recentInteractions
       ..add(actionId)
-      ..removeRange(0, recentInteractions.length > 6
-          ? recentInteractions.length - 6
-          : 0);
+      ..removeRange(
+          0, recentInteractions.length > 6 ? recentInteractions.length - 6 : 0);
   }
 
   int? consumePendingMilestone() {
@@ -153,8 +152,18 @@ class CampusRun {
   static const supportedMajorIds = {
     'amcs',
     'ds',
+    'comp_design',
+    'mol_bio',
+    'materials',
+    'env_sci',
+    'behavioral',
     'econ_pe',
+    'ppe',
+    'inst_gov',
+    'cultures_soc',
     'media_arts',
+    'humanities',
+    'global_china',
     'global_health',
   };
   static const maxEquippedItems = 3;
@@ -582,151 +591,146 @@ class CampusRun {
         _ => _isCustomPronoun ? pronouns : studentName,
       };
 
-  factory CampusRun.fromJson(Map<String, dynamic> json) =>
-      CampusRun(json['seed'] as int, demo: json['demo'] == true)
-        ..majorId = _restoredMajorId(json['majorId'])
-        ..enrolledCourseIds = _restoredStringList(json['enrolledCourseIds'])
-        ..completedCourseIds =
-            _restoredStringList(json['completedCourseIds']).toSet()
-        ..sessionIndex = (json['sessionIndex'] as int? ?? 1).clamp(1, 10)
-        ..weekInSession = (json['weekInSession'] as int? ?? 1).clamp(1, 24)
-        ..totalWeekPlayed = (json['totalWeekPlayed'] as int? ?? 1).clamp(1, 24)
-        ..academic = (json['academic'] as int? ?? 60).clamp(0, 100)
-        ..tech = (json['tech'] as int? ?? 20).clamp(0, 100)
-        ..social = (json['social'] as int? ?? 30).clamp(0, 100)
-        ..money = json['money'] as int? ?? 300
-        ..totalMoneyEarned = json['totalMoneyEarned'] as int? ?? 0
-        ..traitId = json['traitId'] as String? ?? 'perfect_gpa'
-        ..currentSeasonPlan = json['currentSeasonPlan'] as String?
-        ..equippedItemIds = _restoredStringList(json['equippedItemIds'])
-        ..itemLoadoutLocked = json['itemLoadoutLocked'] == true
-        ..ownedItemIds = _restoredStringList(json['ownedItemIds'])
-        ..consumables = _restoredStringIntMap(json['consumables'])
-        ..weeklyShopOfferIds = _restoredStringList(json['weeklyShopOfferIds'])
-        ..ifProgress = _restoredIfProgress(json['ifProgress'])
-        ..lockedIfRouteId = json['lockedIfRouteId'] as String?
-        ..socialNetwork = _restoredNetworkNodes(json['socialNetwork'])
-        ..crushTargets = _restoredNetworkNodes(json['crushTargets'])
-        ..roguelikeCounters = _restoredStringIntMap(json['roguelikeCounters'])
-        ..chosenSeasonPlans =
-            _restoredStringList(json['chosenSeasonPlans']).toSet()
-        ..enteredIfRouteId = json['enteredIfRouteId'] as String?
-        ..studentName = validStudentName(json['studentName']) ?? ''
-        ..gender = validGender(json['gender'])
-        ..pronouns = validPronouns(json['pronouns'])
-        ..researchTopic = relationshipText(json['researchTopic'], 80)
-        ..mentorCourse = relationshipText(json['mentorCourse'], 32)
-        ..mentorName = relationshipText(json['mentorName'], 24)
-        ..relationships = CampusRelationships.fromJson(json['relationships'])
-        ..studentHistory = {
-          for (final entry in (json['studentHistory'] as Map? ?? {}).entries)
-            if (entry.value is List)
-              entry.key as String: [
-                for (final raw in entry.value as List)
-                  if (CampusRelationshipEpisode.fromJson(raw)
-                      case final episode?)
-                    episode
-              ],
-        }
-        ..pendingRelationship =
-            CampusRelationshipEpisode.fromJson(json['pendingRelationship'])
-        ..completedCustomInvites = {
-          if (json['completedCustomInvites'] is Map)
-            for (final item in (json['completedCustomInvites'] as Map).values)
-              if (CampusRelationshipEpisode.fromJson(item) case final episode?)
-                episode.id: episode,
-        }
-        ..relationshipChange = json['relationshipChange'] as int? ?? 0
-        ..session = json['session'] as int
-        ..week = json['week'] as int
-        ..phase = CampusPhase.values.byName(json['phase'] as String)
-        ..track = json['track'] as String?
-        ..targetCourse = json['targetCourse'] as String?
-        ..goal = json['goal'] as String? ?? 'balanced'
-        ..grading = json['grading'] as String? ?? 'balanced'
-        ..strategy =
-            SchedulingStrategy.values.byName(json['strategy'] as String)
-        ..energy = _restoredEnergy(json)
-        ..dailyLife = (json['dailyLife'] as int?)?.clamp(0, 100)
-        ..sanity = (json['sanity'] as int? ?? 5)
-            .clamp(0, json['dailyLife'] == null ? 8 : 100)
-        ..facultyRequest =
-            CampusRelationshipEpisode.fromJson(json['facultyRequest'])
-        ..research = json['research'] as int
-        ..life = json['life'] as int
-        ..pe = json['pe'] as int
-        ..doingPe = json['doingPe'] == true
-        ..rushWaitlist = json['rushWaitlist'] == true
-        ..waitlist = json['waitlist'] as String?
-        ..backup = json['backup'] as String?
-        ..fullCourse = json['fullCourse'] as String?
-        ..courses = List<String>.from(json['courses'] as List)
-        ..progress = Map<String, int>.from(json['progress'] as Map)
-        ..careerWeeks.addEntries([
-          for (final item
-              in (json['careerWeeks'] as List? ?? const []).whereType<Map>())
-            MapEntry(item['round'] as int, CampusCareerWeek.fromJson(item)),
-        ])
-        ..summerPaths.addEntries([
-          for (final item
-              in (json['summerPaths'] as List? ?? const []).whereType<Map>())
-            MapEntry(item['year'] as int, (
-              path: item['path'] as String,
-              showcase: item['showcase'] == true
-            )),
-        ])
-        ..transcript = Map<String, int>.from(json['transcript'] as Map)
-        ..study = (json['study'] as int? ?? _restoredStudy(json)).clamp(0, 100)
-        ..recentStudy = List<int>.from(json['recentStudy'] as List? ?? const [])
-        ..requiredProgress = json['requiredProgress'] as int?
-        ..deferredLab = json['deferredLab'] == true
-        ..checkpoint = (json['checkpoint'] as Map?)?.cast<String, dynamic>()
-        ..memories = [
-          ...List<String>.from(json['memories'] as List),
-          if (json['experimentVersion'] == null &&
-              (json['memories'] as List).any((m) => const {
-                    'lab:pilot',
-                    'sample',
-                    'replicatedSample',
-                    'lab:shared',
-                    'labEvidence'
-                  }.contains(m)))
-            'lab:baseline',
-          if (json['experimentVersion'] == null &&
-              (json['memories'] as List).any((m) => const {
-                    'replicatedSample',
-                    'lab:shared',
-                    'researchShared',
-                    'poster'
-                  }.contains(m)))
-            'lab:compared',
-          if (json['experimentVersion'] == null &&
-              (json['memories'] as List).contains('met:dateInvite'))
-            'met:dateMeet',
-          if (json['labRouteVersion'] == null &&
-              (json['memories'] as List).contains('labEvidence') &&
-              !(json['memories'] as List).contains('lab:joined'))
-            'lab:joined'
-        ]
-        ..schedule = [
-          for (final slot in (json['schedule'] as List).cast<String>())
-            _restoredActivity(slot)
-        ]
-        ..messageId = json['messageId'] as String?
-        ..messageSlot = (json['messageSlot'] as int?)?.clamp(1, 3)
-        ..messageAp = json['messageAp'] as int?
-        ..reply = json['reply'] as String?
-        ..lastMetricChange =
-            (json['lastMetricChange'] as Map?)?.cast<String, int>()
-        ..ledger = [
-          for (final row in json['ledger'] as List)
-            (
-              _restoredActivity((row as List)[0] as String),
-              row[1] as String,
-              row[2] as int
-            ),
-        ]
-        .._restoreProfessors(json);
+  factory CampusRun.fromJson(Map<String, dynamic> json) => CampusRun(
+      json['seed'] as int,
+      demo: json['demo'] == true)
+    ..majorId = _restoredMajorId(json['majorId'])
+    ..enrolledCourseIds = _restoredStringList(json['enrolledCourseIds'])
+    ..completedCourseIds =
+        _restoredStringList(json['completedCourseIds']).toSet()
+    ..sessionIndex = (json['sessionIndex'] as int? ?? 1).clamp(1, 10)
+    ..weekInSession = (json['weekInSession'] as int? ?? 1).clamp(1, 24)
+    ..totalWeekPlayed = (json['totalWeekPlayed'] as int? ?? 1).clamp(1, 24)
+    ..academic = (json['academic'] as int? ?? 60).clamp(0, 100)
+    ..tech = (json['tech'] as int? ?? 20).clamp(0, 100)
+    ..social = (json['social'] as int? ?? 30).clamp(0, 100)
+    ..money = json['money'] as int? ?? 300
+    ..totalMoneyEarned = json['totalMoneyEarned'] as int? ?? 0
+    ..traitId = json['traitId'] as String? ?? 'perfect_gpa'
+    ..currentSeasonPlan = json['currentSeasonPlan'] as String?
+    ..equippedItemIds = _restoredStringList(json['equippedItemIds'])
+    ..itemLoadoutLocked = json['itemLoadoutLocked'] == true
+    ..ownedItemIds = _restoredStringList(json['ownedItemIds'])
+    ..consumables = _restoredStringIntMap(json['consumables'])
+    ..weeklyShopOfferIds = _restoredStringList(json['weeklyShopOfferIds'])
+    ..ifProgress = _restoredIfProgress(json['ifProgress'])
+    ..lockedIfRouteId = json['lockedIfRouteId'] as String?
+    ..socialNetwork = _restoredNetworkNodes(json['socialNetwork'])
+    ..crushTargets = _restoredNetworkNodes(json['crushTargets'])
+    ..roguelikeCounters = _restoredStringIntMap(json['roguelikeCounters'])
+    ..chosenSeasonPlans = _restoredStringList(json['chosenSeasonPlans']).toSet()
+    ..enteredIfRouteId = json['enteredIfRouteId'] as String?
+    ..studentName = validStudentName(json['studentName']) ?? ''
+    ..gender = validGender(json['gender'])
+    ..pronouns = validPronouns(json['pronouns'])
+    ..researchTopic = relationshipText(json['researchTopic'], 80)
+    ..mentorCourse = relationshipText(json['mentorCourse'], 32)
+    ..mentorName = relationshipText(json['mentorName'], 24)
+    ..relationships = CampusRelationships.fromJson(json['relationships'])
+    ..studentHistory = {
+      for (final entry in (json['studentHistory'] as Map? ?? {}).entries)
+        if (entry.value is List)
+          entry.key as String: [
+            for (final raw in entry.value as List)
+              if (CampusRelationshipEpisode.fromJson(raw) case final episode?)
+                episode
+          ],
+    }
+    ..pendingRelationship =
+        CampusRelationshipEpisode.fromJson(json['pendingRelationship'])
+    ..completedCustomInvites = {
+      if (json['completedCustomInvites'] is Map)
+        for (final item in (json['completedCustomInvites'] as Map).values)
+          if (CampusRelationshipEpisode.fromJson(item) case final episode?)
+            episode.id: episode,
+    }
+    ..relationshipChange = json['relationshipChange'] as int? ?? 0
+    ..session = json['session'] as int
+    ..week = json['week'] as int
+    ..phase = CampusPhase.values.byName(json['phase'] as String)
+    ..track = json['track'] as String?
+    ..targetCourse = json['targetCourse'] as String?
+    ..goal = json['goal'] as String? ?? 'balanced'
+    ..grading = json['grading'] as String? ?? 'balanced'
+    ..strategy = SchedulingStrategy.values.byName(json['strategy'] as String)
+    ..energy = _restoredEnergy(json)
+    ..dailyLife = (json['dailyLife'] as int?)?.clamp(0, 100)
+    ..sanity = (json['sanity'] as int? ?? 5)
+        .clamp(0, json['dailyLife'] == null ? 8 : 100)
+    ..facultyRequest =
+        CampusRelationshipEpisode.fromJson(json['facultyRequest'])
+    ..research = json['research'] as int
+    ..life = json['life'] as int
+    ..pe = json['pe'] as int
+    ..doingPe = json['doingPe'] == true
+    ..rushWaitlist = json['rushWaitlist'] == true
+    ..waitlist = json['waitlist'] as String?
+    ..backup = json['backup'] as String?
+    ..fullCourse = json['fullCourse'] as String?
+    ..courses = List<String>.from(json['courses'] as List)
+    ..progress = Map<String, int>.from(json['progress'] as Map)
+    ..careerWeeks.addEntries([
+      for (final item
+          in (json['careerWeeks'] as List? ?? const []).whereType<Map>())
+        MapEntry(item['round'] as int, CampusCareerWeek.fromJson(item)),
+    ])
+    ..summerPaths.addEntries([
+      for (final item
+          in (json['summerPaths'] as List? ?? const []).whereType<Map>())
+        MapEntry(item['year'] as int,
+            (path: item['path'] as String, showcase: item['showcase'] == true)),
+    ])
+    ..transcript = Map<String, int>.from(json['transcript'] as Map)
+    ..study = (json['study'] as int? ?? _restoredStudy(json)).clamp(0, 100)
+    ..recentStudy = List<int>.from(json['recentStudy'] as List? ?? const [])
+    ..requiredProgress = json['requiredProgress'] as int?
+    ..deferredLab = json['deferredLab'] == true
+    ..checkpoint = (json['checkpoint'] as Map?)?.cast<String, dynamic>()
+    ..memories = [
+      ...List<String>.from(json['memories'] as List),
+      if (json['experimentVersion'] == null &&
+          (json['memories'] as List).any((m) => const {
+                'lab:pilot',
+                'sample',
+                'replicatedSample',
+                'lab:shared',
+                'labEvidence'
+              }.contains(m)))
+        'lab:baseline',
+      if (json['experimentVersion'] == null &&
+          (json['memories'] as List).any((m) => const {
+                'replicatedSample',
+                'lab:shared',
+                'researchShared',
+                'poster'
+              }.contains(m)))
+        'lab:compared',
+      if (json['experimentVersion'] == null &&
+          (json['memories'] as List).contains('met:dateInvite'))
+        'met:dateMeet',
+      if (json['labRouteVersion'] == null &&
+          (json['memories'] as List).contains('labEvidence') &&
+          !(json['memories'] as List).contains('lab:joined'))
+        'lab:joined'
+    ]
+    ..schedule = [
+      for (final slot in (json['schedule'] as List).cast<String>())
+        _restoredActivity(slot)
+    ]
+    ..messageId = json['messageId'] as String?
+    ..messageSlot = (json['messageSlot'] as int?)?.clamp(1, 3)
+    ..messageAp = json['messageAp'] as int?
+    ..reply = json['reply'] as String?
+    ..lastMetricChange = (json['lastMetricChange'] as Map?)?.cast<String, int>()
+    ..ledger = [
+      for (final row in json['ledger'] as List)
+        (
+          _restoredActivity((row as List)[0] as String),
+          row[1] as String,
+          row[2] as int
+        ),
+    ]
+    .._restoreProfessors(json);
 
   static String _restoredActivity(String id) => switch (id) {
         'womensDay' => 'readingCircle',
@@ -757,7 +761,8 @@ class CampusRun {
               entry.key as String: IfRouteProgress.fromJson(entry.value),
       };
 
-  static Map<String, CampusNetworkNode> _restoredNetworkNodes(Object? value) => {
+  static Map<String, CampusNetworkNode> _restoredNetworkNodes(Object? value) =>
+      {
         if (value is Map)
           for (final entry in value.entries)
             if (entry.key is String)

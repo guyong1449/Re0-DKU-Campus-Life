@@ -73,7 +73,7 @@ class CampusIfRoute {
         choices: [
           DialogueChoice(
             choiceId: 'if_stage3_enter:$id',
-            labelZh: '踏入 $displayNameZh',
+            labelZh: '踏入那条河流',
             advanceIfRouteId: id,
             isIfHook: true,
             resultTextZh: '你接受了这条世界线的终局。',
