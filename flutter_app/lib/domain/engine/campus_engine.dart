@@ -528,16 +528,19 @@ class CampusEngine {
                 'have_fun',
                 'popular_maybe',
               }.contains(traitId) ||
-              selectedCourses is! List ||
-              !isValidCourseSelection(
-                majorId,
-                selectedCourses.whereType<String>(),
-                sessionIndex: 1,
-              )) {
+              selectedCourses is! List) {
+            throw const FormatException('请选择有效的专业、性格与课程');
+          }
+          created.majorId = majorId;
+          if (!isValidCourseSelection(
+            majorId,
+            selectedCourses.whereType<String>(),
+            sessionIndex: 1,
+            progress: created,
+          )) {
             throw const FormatException('请选择有效的专业、性格与课程');
           }
           created
-            ..majorId = majorId
             ..traitId = traitId
             ..enrolledCourseIds = selectedCourses.whereType<String>().toList();
           CampusRoguelikeEngine.initializeNewRun(created);
@@ -569,6 +572,7 @@ class CampusEngine {
               run.majorId,
               selectedCourses.whereType<String>(),
               sessionIndex: run.sessionIndex,
+              progress: run,
             )) {
           throw const FormatException('请在当前学分上限内选课');
         }
@@ -1643,9 +1647,11 @@ class CampusRoguelikeEngine {
     }
     if (pacing.allowanceGranted > 0) run.money += pacing.allowanceGranted;
     if (pacing.requiresCourseSelection) {
+      run.completedCourseIds.addAll(run.enrolledCourseIds);
       run.roguelikeCounters['courseSelectionRequired'] = 1;
     }
     if (pacing.campaignComplete) {
+      run.completedCourseIds.addAll(run.enrolledCourseIds);
       run.roguelikeCounters['campaignComplete'] = 1;
     }
     return pacing;

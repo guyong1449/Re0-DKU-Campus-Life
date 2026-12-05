@@ -95,7 +95,7 @@ void main() {
     await tester.tap(
         find.byKey(const ValueKey('onboarding-course-filter-arts_humanities')));
     await tester.pump();
-    for (final id in ['GCHINA108', 'GCHINA205']) {
+    for (final id in ['GCHINA108', 'ARHU101']) {
       await tester.enterText(search, id);
       await tester.pump();
       final course = find.byKey(ValueKey('course-$id'));
@@ -104,7 +104,7 @@ void main() {
     }
     await tester.tap(find.byKey(const ValueKey('onboarding-next-2')));
     expect(result?.majorId, 'undecided');
-    expect(result?.courseIds, containsAll(['GCHINA108', 'GCHINA205']));
+    expect(result?.courseIds, containsAll(['GCHINA108', 'ARHU101']));
     expect(selectedCourseCredits(result!.courseIds), 8);
   });
 
@@ -255,7 +255,9 @@ void main() {
           )
           .first,
     );
-    await tester.tap(writing);
+    await tester.ensureVisible(writing);
+    await tester.pumpAndSettle();
+    await tester.tap(writing.hitTestable());
     await tester.pump();
     expect(tester.widget<CheckboxListTile>(writing).value, isTrue);
     final creditTotal =

@@ -1,0 +1,214 @@
+import 'dart:io';
+
+import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/major_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
+import 'package:dku_amcs_os_simulator/domain/models/game.dart';
+import 'package:dku_amcs_os_simulator/ui/campus_onboarding_flow.dart';
+import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
+import 'package:dku_amcs_os_simulator/ui/campus_tree.dart';
+import 'package:dku_amcs_os_simulator/ui/game_controller.dart';
+import 'package:dku_amcs_os_simulator/ui/theme.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget _app(Widget child, {Locale locale = const Locale('zh')}) => MaterialApp(
+      locale: locale,
+      supportedLocales: const [Locale('zh'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: appTheme,
+      home: Scaffold(
+        body: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 640),
+            textScaler: TextScaler.linear(1.3),
+            disableAnimations: true,
+          ),
+          child: child,
+        ),
+      ),
+    );
+
+void main() {
+  test('all 15 majors expose a linked core-course route', () {
+    final majors =
+        majorPacks.values.where((pack) => pack.id != 'undecided').toList();
+    expect(majors, hasLength(15));
+    for (final major in majors) {
+      final linked = major.coreCourseIds.where((id) {
+        final rule = campusRules[id];
+        return rule != null &&
+            (rule.before.isNotEmpty || rule.withCourse.isNotEmpty);
+      });
+      expect(linked, isNotEmpty, reason: major.id);
+    }
+  });
+
+  test('finishing a session records courses and unlocks downstream courses',
+      () {
+    final run = CampusRun.fresh(31)
+      ..majorId = 'mol_bio'
+      ..sessionIndex = 1
+      ..weekInSession = 4
+      ..totalWeekPlayed = 4
+      ..enrolledCourseIds = ['BIOL110', 'CHEM110'];
+    run.roguelikeCounters['actionSlot'] = 6;
+
+    expect(campusGates(run, 'BIOL201'), isNotEmpty);
+    expect(
+      isValidCourseSelection(
+        'mol_bio',
+        const ['BIOL201', 'BIOL202'],
+        sessionIndex: 2,
+        progress: run,
+      ),
+      isFalse,
+    );
+
+    final result = CampusRoguelikeEngine.performAction(run, 'rest');
+
+    expect(result.requiresCourseSelection, isTrue);
+    expect(run.completedCourseIds, containsAll(['BIOL110', 'CHEM110']));
+    expect(campusGates(run, 'BIOL201'), isEmpty);
+    expect(
+      isValidCourseSelection(
+        'mol_bio',
+        const ['BIOL201', 'BIOL202'],
+        sessionIndex: 2,
+        progress: run,
+      ),
+      isTrue,
+    );
+  });
+
+  for (final locale in const [Locale('zh'), Locale('en')]) {
+    testWidgets('home shows the exact AI notice in ${locale.languageCode}',
+        (tester) async {
+      final controller = GameController()
+        ..catalog = GameCatalog(
+          File('assets/curriculum.json').readAsStringSync(),
+          File('assets/events.json').readAsStringSync(),
+        )
+        ..save = GameSave();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(
+        CampusHome(
+          controller: controller,
+          onPlay: (_) {},
+          onSession: () {},
+        ),
+        locale: locale,
+      ));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(locale.languageCode == 'zh'
+            ? '本作完全由AI协作制作，内含大量AI素材，请勿抱有过高期待。'
+            : 'Built entirely in collaboration with AI and filled with AI-generated assets—please keep your expectations low.'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('campus-ai-collaboration-notice')),
+          findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('all 15 major prerequisite maps render on a narrow screen',
+      (tester) async {
+    final majors =
+        majorPacks.values.where((pack) => pack.id != 'undecided').toList();
+    for (final major in majors) {
+      final run = CampusRun.fresh(major.id.hashCode)..majorId = major.id;
+      await tester.pumpWidget(_app(CampusTree(
+        key: ValueKey('major-tree-${major.id}'),
+        run: run,
+        courseIds: major.coreCourseIds,
+      )));
+      await tester.pumpAndSettle();
+
+      expect(find.text('课程技能树'), findsOneWidget, reason: major.id);
+      expect(
+        find.byKey(ValueKey('course-node:${major.coreCourseIds.first}')),
+        findsOneWidget,
+        reason: major.id,
+      );
+      expect(tester.takeException(), isNull, reason: major.id);
+    }
+  });
+
+  for (final locale in const [Locale('zh'), Locale('en')]) {
+    testWidgets(
+        'locked courses explain prerequisites and unlock after completion in ${locale.languageCode}',
+        (tester) async {
+      final run = CampusRun.fresh(73)
+        ..majorId = 'mol_bio'
+        ..sessionIndex = 2
+        ..enrolledCourseIds = ['BIOL110', 'CHEM110'];
+
+      Future<void> showPanel(Key key) => tester.pumpWidget(_app(
+            CampusCourseSelectionPanel(
+              key: key,
+              run: run,
+              majorId: run.majorId,
+              sessionIndex: run.sessionIndex,
+              initialCourseIds: const [],
+              onComplete: (_) async {},
+            ),
+            locale: locale,
+          ));
+
+      await showPanel(const ValueKey('locked-panel'));
+      await tester.pumpAndSettle();
+
+      final treeButton = find.byKey(const ValueKey('session-course-tree'));
+      await tester.ensureVisible(treeButton);
+      await tester.tap(treeButton);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(locale.languageCode == 'zh'
+            ? '前置课程：BIOL 110 ＋ CHEM 110'
+            : 'Prerequisites: BIOL 110 + CHEM 110'),
+        findsOneWidget,
+      );
+      Navigator.of(tester.element(find.byType(CampusTree))).pop();
+      await tester.pumpAndSettle();
+
+      final search = find.byKey(const ValueKey('session-course-search'));
+      await tester.ensureVisible(search);
+      await tester.enterText(search, 'BIOL 201');
+      await tester.pump();
+      final lockedCourse = find.byKey(const ValueKey('session-course-BIOL201'));
+      await tester.ensureVisible(lockedCourse);
+      expect(tester.widget<CheckboxListTile>(lockedCourse).onChanged, isNull);
+      expect(
+        find.textContaining(locale.languageCode == 'zh' ? '未解锁' : 'Locked'),
+        findsOneWidget,
+      );
+
+      run.completedCourseIds.addAll(['BIOL110', 'CHEM110']);
+      await showPanel(const ValueKey('unlocked-panel'));
+      await tester.pumpAndSettle();
+      final unlockedSearch =
+          find.byKey(const ValueKey('session-course-search'));
+      await tester.enterText(unlockedSearch, 'BIOL 201');
+      await tester.pump();
+      final unlockedCourse =
+          find.byKey(const ValueKey('session-course-BIOL201'));
+      await tester.ensureVisible(unlockedCourse);
+      expect(
+          tester.widget<CheckboxListTile>(unlockedCourse).onChanged, isNotNull);
+
+      await tester.enterText(unlockedSearch, '');
+      await tester.pump();
+      final unlockedTreeButton =
+          find.byKey(const ValueKey('session-course-tree'));
+      await tester.ensureVisible(unlockedTreeButton);
+      await tester.tap(unlockedTreeButton);
+      await tester.pumpAndSettle();
+      expect(find.byType(CourseUnlockMark), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

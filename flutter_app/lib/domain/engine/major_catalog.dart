@@ -1,5 +1,7 @@
 import '../models/major_pack.dart';
+import '../models/campus_run.dart';
 import 'amcs_courses.dart';
+import 'campus_requirements.dart';
 
 class CampusCourseMetadata {
   const CampusCourseMetadata({
@@ -1531,9 +1533,11 @@ bool courseMatchesQuery(String courseId, String query) {
 List<String> presetCourseIdsForMajor(
   String majorId, {
   required int sessionIndex,
+  CampusRun? progress,
 }) {
   if (majorId == 'undecided') return const [];
   final pack = majorPack(majorId);
+  final gateRun = progress ?? (CampusRun.fresh(0)..majorId = majorId);
   final own =
       <String>{...pack.coreCourseIds, ...pack.electiveCourseIds}.toList();
   if (own.isEmpty) return const [];
@@ -1543,6 +1547,10 @@ List<String> presetCourseIdsForMajor(
   final selected = <String>[];
   var credits = 0.0;
   for (final courseId in [...rotated, ...sharedGeneralCourseIds]) {
+    if (campusPassed(gateRun, courseId) ||
+        campusGates(gateRun, courseId, selected).isNotEmpty) {
+      continue;
+    }
     final next = credits + courseCredits(courseId);
     if (next > limit) continue;
     selected.add(courseId);
@@ -1578,13 +1586,20 @@ bool isValidCourseSelection(
   String majorId,
   Iterable<String> selectedIds, {
   required int sessionIndex,
+  CampusRun? progress,
 }) {
   final listed = selectedIds.toList();
   final selected = listed.toSet();
   if (selected.isEmpty || selected.length != listed.length) return false;
   final available = selectableCourseIdsForMajor(majorId).toSet();
   final credits = selectedCourseCredits(selected);
+  final gateRun = progress ?? (CampusRun.fresh(0)..majorId = majorId);
   return selected.every(available.contains) &&
+      selected.every((courseId) => campusGates(
+            gateRun,
+            courseId,
+            selected.where((other) => other != courseId),
+          ).isEmpty) &&
       credits > 0 &&
       credits <= campusRoguelikeCreditLimit(sessionIndex);
 }

@@ -471,6 +471,16 @@ class _CampusHomeState extends State<CampusHome> {
       const _Paper(
           padding: EdgeInsets.fromLTRB(16, 20, 16, 18),
           child: CampusTitleMark()),
+      const SizedBox(height: 10),
+      Text(
+        context.choose(
+          'Built entirely in collaboration with AI and filled with AI-generated assets—please keep your expectations low.',
+          '本作完全由AI协作制作，内含大量AI素材，请勿抱有过高期待。',
+        ),
+        key: const ValueKey('campus-ai-collaboration-notice'),
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: softInk, fontSize: 12, height: 1.35),
+      ),
       const SizedBox(height: 16),
       SegmentedButton<_CampusMode>(
         key: const ValueKey('campus-mode-selector'),
@@ -2627,6 +2637,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             Expanded(
               child: run.roguelikeCounters['courseSelectionRequired'] == 1
                   ? CampusCourseSelectionPanel(
+                      run: run,
                       majorId: run.majorId,
                       sessionIndex: run.sessionIndex,
                       initialCourseIds: run.majorId == 'undecided'

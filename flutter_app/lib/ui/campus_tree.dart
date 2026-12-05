@@ -21,14 +21,16 @@ class CampusTree extends StatefulWidget {
   const CampusTree(
       {super.key,
       required this.run,
-      required this.catalog,
-      required this.offer,
+      this.catalog,
+      this.offer,
+      this.courseIds,
       this.startAt,
       this.newlyUnlocked = const {}});
 
   final CampusRun run;
-  final GameCatalog catalog;
-  final CampusOffer offer;
+  final GameCatalog? catalog;
+  final CampusOffer? offer;
+  final List<String>? courseIds;
   final String? startAt;
   final Set<String> newlyUnlocked;
 
@@ -57,15 +59,24 @@ class _CampusTreeState extends State<CampusTree> {
   }
 
   bool _known(String id) =>
-      widget.catalog.courses.containsKey(id) || campusCore.containsKey(id);
-  String _code(String id) =>
-      campusCode(widget.catalog, id).replaceFirst('COMPSCI ', 'CS ');
+      campusCourseCatalog.containsKey(id) ||
+      (widget.catalog?.courses.containsKey(id) ?? false) ||
+      campusCore.containsKey(id);
+  String _code(String id) {
+    final majorCode = campusCourseCatalog[id]?.code;
+    final legacyCode =
+        widget.catalog == null ? null : campusCode(widget.catalog!, id);
+    return (majorCode ?? legacyCode ?? id).replaceFirst('COMPSCI ', 'CS ');
+  }
 
   String _name(String id) {
     if (campusCore[id] case final value?) {
       return context.choose(value.$2.$1, value.$2.$2);
     }
-    final entry = widget.catalog.courses[id];
+    if (campusCourseCatalog[id] case final entry?) {
+      return context.choose(entry.titleEn, entry.titleZh);
+    }
+    final entry = widget.catalog?.courses[id];
     return entry == null ? _code(id) : context.tr(entry.name);
   }
 
@@ -93,20 +104,24 @@ class _CampusTreeState extends State<CampusTree> {
 
   List<String> _dependingOn(String id) => [
         for (final entry in campusRules.entries)
-          if ([...entry.value.before, ...entry.value.withCourse]
-              .any((group) => group.contains(id)))
+          if ((widget.courseIds == null ||
+                  widget.courseIds!.contains(entry.key)) &&
+              [...entry.value.before, ...entry.value.withCourse]
+                  .any((group) => group.contains(id)))
             entry.key,
       ];
 
   List<String> get _index => {
-        ...campusRules.keys,
-        ...campusRules.values.expand((rule) => [
-              ...rule.before.expand((group) => group),
-              ...rule.withCourse.expand((group) => group),
-              ...rule.excludes
-            ]),
-        ...widget.offer.choices,
-        ...widget.offer.locked,
+        if (widget.courseIds case final courses?) ...courses,
+        if (widget.courseIds == null) ...campusRules.keys,
+        if (widget.courseIds == null)
+          ...campusRules.values.expand((rule) => [
+                ...rule.before.expand((group) => group),
+                ...rule.withCourse.expand((group) => group),
+                ...rule.excludes
+              ]),
+        ...?widget.offer?.choices,
+        ...?widget.offer?.locked,
       }.toList()
         ..sort((a, b) => _code(a).compareTo(_code(b)));
 
@@ -176,14 +191,6 @@ class _CampusTreeState extends State<CampusTree> {
         ink: softInk
       );
     }
-    if (widget.offer.plans.containsKey(id)) {
-      return (
-        label: context.choose('Seat open', '本段可选'),
-        icon: Icons.local_activity_outlined,
-        color: _leaf,
-        ink: seafoam
-      );
-    }
     final missing = campusGates(_run, id);
     if (projection != null &&
         missing.isNotEmpty &&
@@ -195,20 +202,28 @@ class _CampusTreeState extends State<CampusTree> {
         ink: seafoam
       );
     }
-    if (connected) {
-      return (
-        label: context.choose('Can pair', '可配对'),
-        icon: Icons.link_rounded,
-        color: _leaf,
-        ink: seafoam
-      );
-    }
     if (missing.isNotEmpty) {
       return (
         label: context.choose('Locked', '待解锁'),
         icon: Icons.lock_outline_rounded,
         color: _plum,
         ink: _lilacInk
+      );
+    }
+    if (widget.offer?.plans.containsKey(id) ?? false) {
+      return (
+        label: context.choose('Seat open', '本段可选'),
+        icon: Icons.local_activity_outlined,
+        color: _leaf,
+        ink: seafoam
+      );
+    }
+    if (connected) {
+      return (
+        label: context.choose('Can pair', '可配对'),
+        icon: Icons.link_rounded,
+        color: _leaf,
+        ink: seafoam
       );
     }
     return (
@@ -239,6 +254,8 @@ class _CampusTreeState extends State<CampusTree> {
     final together = rule.withCourse.expand((group) => group).toSet().toList();
     final after = CampusRun(_run.seed)
       ..session = _run.session
+      ..sessionIndex = _run.sessionIndex
+      ..completedCourseIds = {..._run.completedCourseIds, _focus}
       ..transcript = {..._run.transcript, _focus: 100};
     final next = _dependingOn(_focus);
     final downstream = {
@@ -246,7 +263,7 @@ class _CampusTreeState extends State<CampusTree> {
       ...next.where((id) => campusGates(after, id).isEmpty),
       ...next.where((id) => campusGates(after, id).isNotEmpty),
     }.toList();
-    final plan = widget.offer.plans[_focus] ?? const <String>[];
+    final plan = widget.offer?.plans[_focus] ?? const <String>[];
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 210);
@@ -343,8 +360,11 @@ class _CampusTreeState extends State<CampusTree> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  _details(rule,
-                      before.isEmpty && together.isEmpty && downstream.isEmpty),
+                  _details(
+                    rule,
+                    before.isEmpty && together.isEmpty && downstream.isEmpty,
+                    downstream,
+                  ),
                 ],
               ),
             ),
@@ -437,9 +457,9 @@ class _CampusTreeState extends State<CampusTree> {
     ]);
   }
 
-  Widget _details(CampusRule rule, bool isolated) {
+  Widget _details(CampusRule rule, bool isolated, List<String> downstream) {
     final gates =
-        campusGates(_run, _focus, widget.offer.plans[_focus] ?? const []);
+        campusGates(_run, _focus, widget.offer?.plans[_focus] ?? const []);
     String alternatives(List<List<String>> groups) => groups.map((group) {
           final names = group.map(_code).join(context.choose(' or ', ' 或 '));
           return group.length > 1 && groups.length > 1 ? '($names)' : names;
@@ -447,14 +467,16 @@ class _CampusTreeState extends State<CampusTree> {
     final requirements = [
       if (gates.isNotEmpty && !campusPassed(_run, _focus))
         _blocker(gates.first),
-      if (rule.before.length > 1 ||
-          rule.before.any((group) => group.length > 1))
-        context.choose('Pass ${alternatives(rule.before)}',
-            '先通过 ${alternatives(rule.before)}'),
-      if (rule.withCourse.any((group) => group.length > 1))
+      if (rule.before.isNotEmpty)
+        context.choose('Prerequisites: ${alternatives(rule.before)}',
+            '前置课程：${alternatives(rule.before)}'),
+      if (rule.withCourse.isNotEmpty)
         context.choose(
-            'Take ${alternatives(rule.withCourse)} before or alongside',
-            '先修或同修 ${alternatives(rule.withCourse)}'),
+            'Prerequisite or corequisite: ${alternatives(rule.withCourse)}',
+            '先修或并修：${alternatives(rule.withCourse)}'),
+      if (downstream.isNotEmpty)
+        context.choose('Unlocks: ${downstream.map(_code).join(', ')}',
+            '解锁后置课：${downstream.map(_code).join('、')}'),
       if (isolated && gates.isEmpty)
         context.choose('No linked courses', '这门课没有相连的路线'),
     ];

@@ -188,6 +188,148 @@ const campusRules = <String, CampusRule>{
     ['MATH201'],
     mathFoundations
   ]),
+  // Data Science. DATA 201/202 are local catalogue aliases; their sequence
+  // follows the programme's introductory data, statistics, and math spine.
+  'DS201': CampusRule(before: [
+    ['DS101'],
+    ['STAT102']
+  ]),
+  'DS202': CampusRule(before: [
+    ['DS201'],
+    ['MATH202', 'MATH206']
+  ]),
+  // Computation and Design. INFOSCI 102 and STATS 202 follow the bulletin;
+  // the senior seminar opens after the programme foundations.
+  'INFOSCI102': CampusRule(before: [
+    ['CS101', 'STAT102']
+  ]),
+  'STAT202': CampusRule(before: [
+    ['STATS101', 'MATH206']
+  ]),
+  'COMPDSGN490': CampusRule(before: [
+    ['INFOSCI102'],
+    ['INFOSCI103', 'INFOSCI104'],
+    ['CS201']
+  ]),
+  // Molecular Bioscience.
+  'BIOL201': CampusRule(before: [
+    ['BIOL110'],
+    ['CHEM110']
+  ]),
+  'BIOL202': CampusRule(before: [
+    ['BIOL110']
+  ]),
+  'BIOL214': CampusRule(before: [
+    ['BIOL110']
+  ], withCourse: [
+    ['CHEM110']
+  ]),
+  'BIOL310': CampusRule(before: [
+    ['BIOL201']
+  ]),
+  // Materials Science.
+  'MATSCI201': CampusRule(before: [
+    ['CHEM110'],
+    ['PHYS121']
+  ]),
+  'MATSCI202': CampusRule(before: [
+    ['MATH201']
+  ]),
+  // Environmental Science.
+  'ENVIR201': CampusRule(before: [
+    ['ENVIR101']
+  ]),
+  'ENVIR202': CampusRule(before: [
+    ['ENVIR102']
+  ]),
+  // Global Health.
+  'GLHLTH301': CampusRule(before: [
+    ['GLHLTH101']
+  ]),
+  'GLHLTH302': CampusRule(before: [
+    ['GLHLTH201', 'GLHLTH202']
+  ]),
+  // Behavioral Science. The local BEHAV aliases correspond to the
+  // BEHAVSCI introductory and individual-decision sequence.
+  'BEHAV201': CampusRule(before: [
+    ['BEHAV101'],
+    ['STATS101', 'MATH206']
+  ]),
+  // Quantitative Political Economy.
+  'ECON201': CampusRule(before: [
+    ['ECON101'],
+    calculus
+  ]),
+  'ECON202': CampusRule(before: [
+    ['ECON201'],
+    calculus
+  ]),
+  'ECON205': CampusRule(before: [
+    ['ECON101']
+  ], excludes: [
+    'ECON201'
+  ]),
+  'ECON301': CampusRule(before: [
+    ['ECON201', 'ECON205']
+  ]),
+  // Philosophy, Politics, and Economics.
+  'PPE202': CampusRule(before: [
+    ['PPE101', 'ECON101']
+  ]),
+  'PPE303': CampusRule(before: [
+    ['SOSC101'],
+    ['PPE202']
+  ]),
+  // Institutions and Governance.
+  'INSTGOV201': CampusRule(before: [
+    ['SOSC101', 'POLSCI101', 'PUBPOL101']
+  ]),
+  'INSTGOV301': CampusRule(before: [
+    ['INSTGOV201']
+  ]),
+  // Cultures and Societies.
+  'CULSOC201': CampusRule(before: [
+    ['CULANTH101', 'SOCIOL101']
+  ]),
+  'CULSOC301': CampusRule(before: [
+    ['CULSOC201']
+  ]),
+  // Media and Arts.
+  'MEDIART201': CampusRule(before: [
+    ['MEDIART101', 'MEDIART102']
+  ]),
+  'MEDIART202': CampusRule(before: [
+    ['MEDIART101', 'MEDIART102']
+  ]),
+  'MEDIART206': CampusRule(before: [
+    ['MEDIART201', 'MEDIART202']
+  ]),
+  'MEDIART301': CampusRule(before: [
+    ['MEDIART206']
+  ]),
+  // Humanities. The local 101 aliases form a compact interpretation spine.
+  'HUM101': CampusRule(before: [
+    ['ARHU101', 'ARHU102']
+  ]),
+  'LIT101': CampusRule(before: [
+    ['ARHU101', 'HUM101']
+  ]),
+  'HIST101': CampusRule(before: [
+    ['ARHU101', 'HUM101']
+  ]),
+  'PHIL101': CampusRule(before: [
+    ['ARHU101', 'HUM101']
+  ]),
+  // Global China Studies.
+  'GCHINA205': CampusRule(before: [
+    ['GCHINA108']
+  ]),
+  'GCHINA305': CampusRule(before: [
+    ['GCHINA108']
+  ]),
+  'GCHINA490': CampusRule(before: [
+    ['GCHINA305']
+  ]),
   'CCORE201': CampusRule(before: [
     ['CCORE101']
   ], year: 2),
@@ -211,6 +353,7 @@ enum GateKind { before, together, excluded, year }
 typedef CourseGate = ({GateKind kind, List<String> ids, int year});
 
 bool campusPassed(CampusRun run, String id) =>
+    run.completedCourseIds.contains(id) ||
     (run.transcript[id] ?? 0) >= 60 ||
     (id == 'MATH101B' && (run.transcript['MATH101'] ?? 0) >= 60);
 
