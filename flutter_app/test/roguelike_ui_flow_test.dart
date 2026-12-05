@@ -1,9 +1,11 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/major_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_achievement_page.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_onboarding_flow.dart';
@@ -111,13 +113,15 @@ void main() {
   testWidgets('dialogue overlay renders and accepts the river choice',
       (tester) async {
     String? selected;
+    final run = CampusRun.fresh(19);
     final route = campusIfRoutesById['advent']!;
     await tester.pumpWidget(_app(Stack(children: [
       const ColoredBox(color: pageInk),
       CampusDialogueOverlay(
         scene: route.stage3Scene,
+        run: run,
         appearance: const CampusAppearance(),
-        onChoice: (choice) => selected = choice.choiceId,
+        onChoice: (choice, _) async => selected = choice.choiceId,
       ),
     ])));
     await tester.pump();
@@ -125,6 +129,62 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('if_stage3_enter:advent')));
     await tester.pump(const Duration(milliseconds: 500));
     expect(selected, 'if_stage3_enter:advent');
+  });
+
+  testWidgets('risky choice hides odds until a consumable reveals them',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    DialogueRiskResolution? selectedRisk;
+    final run = CampusRun.fresh(23)
+      ..tech = 50
+      ..energy = 50
+      ..consumables['printing_voucher'] = 1;
+    final risky = DialogueChoice(
+      choiceId: 'widget-risk',
+      labelZh: '冒险推进',
+      labelEn: 'Risky push',
+      statDeltas: const {'tech': 3},
+      riskStat: 'tech',
+      riskBaseChance: .50,
+      resultTextZh: '成功了。',
+      resultTextEn: 'It works.',
+    );
+    final scene = DialogueScene(
+      sceneId: 'widget-risk-scene',
+      speakerNameZh: '项目搭档',
+      speakerNameEn: 'Project partner',
+      expressionTag: 'risk',
+      linesZh: const ['要不要趁现在试一次？'],
+      linesEn: const ['Try it while the timing is right?'],
+      choices: [risky],
+    );
+    await tester.pumpWidget(_app(Stack(children: [
+      const ColoredBox(color: pageInk),
+      CampusDialogueOverlay(
+        scene: scene,
+        run: run,
+        appearance: const CampusAppearance(),
+        onChoice: (choice, risk) async => selectedRisk = risk,
+      ),
+    ])));
+    await tester.pumpAndSettle();
+
+    expect(find.text('有点冒险'), findsOneWidget);
+    expect(find.textContaining('成功率'), findsNothing);
+    final reveal = find.byKey(const ValueKey('reveal-risk-widget-risk'));
+    await tester.ensureVisible(reveal);
+    await tester.tap(reveal);
+    await tester.pump();
+    expect(find.textContaining('成功率 58%'), findsOneWidget);
+    expect(run.consumables['printing_voucher'], isNull);
+
+    final riskyButton = find.byKey(const ValueKey('widget-risk'));
+    await tester.ensureVisible(riskyButton);
+    await tester.tap(riskyButton);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(selectedRisk, isNotNull);
+    expect(selectedRisk!.insightBoosted, isTrue);
   });
 
   testWidgets('mini shop purchase moves an item into the bag', (tester) async {

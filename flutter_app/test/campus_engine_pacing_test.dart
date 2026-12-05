@@ -179,36 +179,27 @@ void main() {
       expect(safe.energy, 12);
     });
 
-    test('high energy and 80-plus diminishing returns compose in order', () {
+    test('70 and 85 mark the two regular-growth bottlenecks', () {
       expect(
-        CampusRoguelikeEngine.positiveStatGain(
-          stat: 'academic',
-          baseGain: 10,
+        CampusRoguelikeEngine.regularGrowthChance(
           currentValue: 70,
           energyBeforeAction: 80,
-          traitId: 'neutral',
         ),
-        12,
+        closeTo(.82, .0001),
       );
       expect(
-        CampusRoguelikeEngine.positiveStatGain(
-          stat: 'academic',
-          baseGain: 10,
-          currentValue: 80,
+        CampusRoguelikeEngine.regularGrowthChance(
+          currentValue: 85,
           energyBeforeAction: 80,
-          traitId: 'neutral',
         ),
-        8,
+        closeTo(.38, .0001),
       );
       expect(
-        CampusRoguelikeEngine.positiveStatGain(
-          stat: 'social',
-          baseGain: 1,
+        CampusRoguelikeEngine.regularGrowthChance(
           currentValue: 99,
           energyBeforeAction: 20,
-          traitId: 'neutral',
         ),
-        1,
+        closeTo(.20, .0001),
       );
     });
 

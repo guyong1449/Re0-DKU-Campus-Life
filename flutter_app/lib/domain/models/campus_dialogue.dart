@@ -75,6 +75,13 @@ class DialogueChoice {
     String? grantItemId,
     String? advanceIfRouteId,
     bool isIfHook = false,
+    String? riskStat,
+    double riskBaseChance = .55,
+    String? riskIfRouteId,
+    String? riskNearTextZh,
+    String? riskNearTextEn,
+    String? riskMissTextZh,
+    String? riskMissTextEn,
     required String resultTextZh,
     String? resultTextEn,
   }) =>
@@ -90,6 +97,13 @@ class DialogueChoice {
         grantItemId: grantItemId,
         advanceIfRouteId: advanceIfRouteId,
         isIfHook: isIfHook,
+        riskStat: riskStat,
+        riskBaseChance: riskBaseChance.clamp(0.0, 1.0),
+        riskIfRouteId: riskIfRouteId,
+        riskNearTextZh: riskNearTextZh,
+        riskNearTextEn: riskNearTextEn,
+        riskMissTextZh: riskMissTextZh,
+        riskMissTextEn: riskMissTextEn,
         resultTextZh: resultTextZh,
         resultTextEn: resultTextEn ?? resultTextZh,
       );
@@ -106,6 +120,13 @@ class DialogueChoice {
     required this.grantItemId,
     required this.advanceIfRouteId,
     required this.isIfHook,
+    required this.riskStat,
+    required this.riskBaseChance,
+    required this.riskIfRouteId,
+    required this.riskNearTextZh,
+    required this.riskNearTextEn,
+    required this.riskMissTextZh,
+    required this.riskMissTextEn,
     required this.resultTextZh,
     required this.resultTextEn,
   });
@@ -122,6 +143,13 @@ class DialogueChoice {
         grantItemId: json['grantItemId'] as String?,
         advanceIfRouteId: json['advanceIfRouteId'] as String?,
         isIfHook: json['isIfHook'] == true,
+        riskStat: json['riskStat'] as String?,
+        riskBaseChance: (json['riskBaseChance'] as num?)?.toDouble() ?? .55,
+        riskIfRouteId: json['riskIfRouteId'] as String?,
+        riskNearTextZh: json['riskNearTextZh'] as String?,
+        riskNearTextEn: json['riskNearTextEn'] as String?,
+        riskMissTextZh: json['riskMissTextZh'] as String?,
+        riskMissTextEn: json['riskMissTextEn'] as String?,
         resultTextZh: json['resultTextZh'] as String,
         resultTextEn: json['resultTextEn'] as String?,
       );
@@ -137,8 +165,17 @@ class DialogueChoice {
   final String? grantItemId;
   final String? advanceIfRouteId;
   final bool isIfHook;
+  final String? riskStat;
+  final double riskBaseChance;
+  final String? riskIfRouteId;
+  final String? riskNearTextZh;
+  final String? riskNearTextEn;
+  final String? riskMissTextZh;
+  final String? riskMissTextEn;
   final String resultTextZh;
   final String resultTextEn;
+
+  bool get isRisky => riskStat != null;
 
   Map<String, dynamic> toJson() => {
         'choiceId': choiceId,
@@ -152,6 +189,13 @@ class DialogueChoice {
         'grantItemId': grantItemId,
         'advanceIfRouteId': advanceIfRouteId,
         'isIfHook': isIfHook,
+        if (riskStat != null) 'riskStat': riskStat,
+        if (riskStat != null) 'riskBaseChance': riskBaseChance,
+        if (riskIfRouteId != null) 'riskIfRouteId': riskIfRouteId,
+        if (riskNearTextZh != null) 'riskNearTextZh': riskNearTextZh,
+        if (riskNearTextEn != null) 'riskNearTextEn': riskNearTextEn,
+        if (riskMissTextZh != null) 'riskMissTextZh': riskMissTextZh,
+        if (riskMissTextEn != null) 'riskMissTextEn': riskMissTextEn,
         'resultTextZh': resultTextZh,
         'resultTextEn': resultTextEn,
       };

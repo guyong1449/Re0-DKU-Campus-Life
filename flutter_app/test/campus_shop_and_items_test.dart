@@ -172,7 +172,7 @@ void main() {
           traitId: 'perfect_gpa',
           currentSeasonPlan: 'want_gpa',
         ),
-        20,
+        17,
       );
     });
 

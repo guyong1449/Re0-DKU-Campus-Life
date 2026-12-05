@@ -187,6 +187,13 @@ void main() {
       grantItemId: 'group_photo',
       advanceIfRouteId: 'if_media',
       isIfHook: true,
+      riskStat: 'social',
+      riskBaseChance: .62,
+      riskIfRouteId: 'vainglory',
+      riskNearTextZh: '险些错过。',
+      riskNearTextEn: 'It nearly slips away.',
+      riskMissTextZh: '快门慢了一拍。',
+      riskMissTextEn: 'The shutter is one beat late.',
       resultTextZh: '快门声让气氛轻松下来。',
     );
     final scene = DialogueScene(

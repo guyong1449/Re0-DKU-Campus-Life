@@ -200,7 +200,7 @@ void main() {
         (choice) => choice.requiredItemId == 'ai_membership',
       );
       expect(itemChoice.labelZh, contains('AI 会员订阅'));
-      expect(scene.choices.length, 3);
+      expect(scene.choices.length, 4);
     });
   });
 }

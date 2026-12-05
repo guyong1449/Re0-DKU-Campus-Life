@@ -8,6 +8,87 @@ import 'campus_if_catalog.dart';
 import 'campus_item_catalog.dart';
 import 'campus_shop_engine.dart';
 
+enum DialogueRiskOutcome { success, nearMiss, miss }
+
+class DialogueRiskResolution {
+  const DialogueRiskResolution({
+    required this.outcome,
+    required this.successChance,
+    required this.insightBoosted,
+    required this.feedbackZh,
+    required this.feedbackEn,
+  });
+
+  final DialogueRiskOutcome outcome;
+  final double successChance;
+  final bool insightBoosted;
+  final String feedbackZh;
+  final String feedbackEn;
+}
+
+double dialogueRiskSuccessChance(
+  CampusRun run,
+  DialogueChoice choice, {
+  bool insightBoosted = false,
+}) {
+  if (!choice.isRisky) return 1;
+  final stat = choice.riskStat!;
+  final coreValue = switch (stat) {
+    'academic' => run.academic,
+    'tech' => run.tech,
+    'social' => run.social,
+    'energy' => run.energy,
+    'money' => run.tech,
+    _ => 50,
+  };
+  var chance = choice.riskBaseChance + (coreValue - 50) * .003;
+  if (run.energy >= 75) chance += .10;
+  if (run.energy <= 25) chance -= .14;
+  chance += ItemModifierPipeline.forRun(run).riskChanceBonus(stat);
+  if (insightBoosted) chance += .08;
+  return chance.clamp(.15, .92);
+}
+
+DialogueRiskResolution? resolveDialogueRisk(
+  CampusRun run,
+  DialogueChoice choice, {
+  bool insightBoosted = false,
+  Random? rng,
+}) {
+  if (!choice.isRisky) return null;
+  final chance = dialogueRiskSuccessChance(
+    run,
+    choice,
+    insightBoosted: insightBoosted,
+  );
+  final random = rng ?? Random(_stableChoiceSeed(run, choice.choiceId));
+  final roll = random.nextDouble();
+  final outcome = roll < chance
+      ? DialogueRiskOutcome.success
+      : roll < min(.98, chance + .18)
+          ? DialogueRiskOutcome.nearMiss
+          : DialogueRiskOutcome.miss;
+  return DialogueRiskResolution(
+    outcome: outcome,
+    successChance: chance,
+    insightBoosted: insightBoosted,
+    feedbackZh: switch (outcome) {
+      DialogueRiskOutcome.success => choice.resultTextZh,
+      DialogueRiskOutcome.nearMiss =>
+        choice.riskNearTextZh ?? '最后一刻勉强接住了，只是多花了点精力和零钱。',
+      DialogueRiskOutcome.miss =>
+        choice.riskMissTextZh ?? '这次没接住，现场安静一秒后大家决定换个办法。',
+    },
+    feedbackEn: switch (outcome) {
+      DialogueRiskOutcome.success => choice.resultTextEn,
+      DialogueRiskOutcome.nearMiss => choice.riskNearTextEn ??
+          'You barely pull it off, spending a little extra energy and cash.',
+      DialogueRiskOutcome.miss => choice.riskMissTextEn ??
+          'It slips this time. After one quiet second, everyone tries another way.',
+    },
+  );
+}
+
 DialogueScene resolvePostAnimationDialogue(
   CampusRun run,
   String actionId, {
@@ -73,10 +154,29 @@ DialogueScene resolvePostAnimationDialogue(
 void applyDialogueChoice(
   CampusRun run,
   DialogueScene scene,
-  DialogueChoice choice,
-) {
+  DialogueChoice choice, {
+  DialogueRiskResolution? riskResolution,
+}) {
+  final risk = choice.isRisky
+      ? riskResolution ?? resolveDialogueRisk(run, choice)
+      : null;
+  final riskMissed = risk?.outcome == DialogueRiskOutcome.miss;
+  final riskSucceeded = risk?.outcome == DialogueRiskOutcome.success;
+  if (risk != null) {
+    final counter = switch (risk.outcome) {
+      DialogueRiskOutcome.success => 'riskSuccessCount',
+      DialogueRiskOutcome.nearMiss => 'riskNearMissCount',
+      DialogueRiskOutcome.miss => 'riskMissCount',
+    };
+    run.roguelikeCounters.update(
+      counter,
+      (value) => value + 1,
+      ifAbsent: () => 1,
+    );
+  }
   final pipeline = ItemModifierPipeline.forRun(run);
   for (final entry in choice.statDeltas.entries) {
+    if (riskMissed && entry.value > 0) continue;
     final currentValue = switch (entry.key) {
       'academic' => run.academic,
       'tech' => run.tech,
@@ -84,22 +184,28 @@ void applyDialogueChoice(
       'energy' => run.energy,
       _ => 0,
     };
-    final adjusted = entry.value > 0
+    final baseDelta = riskSucceeded && entry.value > 0
+        ? (entry.value * 1.5).ceil()
+        : entry.value;
+    final adjusted = baseDelta > 0
         ? pipeline.positiveStatGain(
             stat: entry.key,
-            baseGain: entry.value,
+            baseGain: baseDelta,
             currentValue: currentValue,
             energyBeforeAction: run.energy,
             traitId: run.traitId,
             currentSeasonPlan: run.currentSeasonPlan,
+            isRegularSmallAction: !choice.isRisky,
           )
-        : entry.value;
+        : baseDelta;
     _addStat(run, entry.key, adjusted);
   }
 
-  if (choice.moneyDelta > 0) {
+  if (choice.moneyDelta > 0 && !riskMissed) {
+    final baseMoney =
+        riskSucceeded ? (choice.moneyDelta * 1.5).round() : choice.moneyDelta;
     final gain = pipeline.moneyGain(
-      baseGain: choice.moneyDelta,
+      baseGain: baseMoney,
       traitId: run.traitId,
       currentSeasonPlan: run.currentSeasonPlan,
     );
@@ -115,22 +221,41 @@ void applyDialogueChoice(
     run.money -= cost;
   }
 
-  if (choice.contactDelta > 0 && choice.requiredContactId != null) {
+  if (choice.contactDelta > 0 &&
+      choice.requiredContactId != null &&
+      !riskMissed) {
     _applyContactDelta(
       run,
       choice.requiredContactId!,
       scene.sceneId,
-      choice.contactDelta,
+      choice.contactDelta + (riskSucceeded ? 2 : 0),
     );
   }
-  if (choice.grantItemId != null) {
+  if (choice.grantItemId != null && !riskMissed) {
     CampusShopEngine.grantItem(run, choice.grantItemId!);
   }
 
-  final routeId =
-      choice.advanceIfRouteId ?? _routeIdFromChoice(choice.choiceId);
+  if (risk?.outcome == DialogueRiskOutcome.nearMiss) {
+    run
+      ..energy -= 5
+      ..money -= min(20, max(0, run.money));
+  } else if (riskMissed) {
+    run.energy -= 3;
+  }
+
+  final routeId = choice.riskIfRouteId ??
+      choice.advanceIfRouteId ??
+      _routeIdFromChoice(choice.choiceId);
   final route = routeId == null ? null : campusIfRoutesById[routeId];
   if (route == null) return;
+  if (riskMissed) {
+    run.roguelikeCounters.update(
+      route.counterKey,
+      (value) => value + 1,
+      ifAbsent: () => 1,
+    );
+    return;
+  }
   final progress = run.ifProgress[route.id] ?? IfRouteProgress();
 
   if (choice.choiceId.startsWith('if_stage3_decline:')) {
@@ -169,6 +294,19 @@ void applyDialogueChoice(
     run.ifProgress[route.id] = IfRouteProgress(stage: 1);
     _applyIfReward(run, route, 1);
   }
+}
+
+int _stableChoiceSeed(CampusRun run, String choiceId) {
+  var choiceCode = 23;
+  for (final unit in choiceId.codeUnits) {
+    choiceCode = (choiceCode * 41 + unit) & 0x7fffffff;
+  }
+  final slot = run.roguelikeCounters['actionSlot'] ?? 1;
+  return (run.seed * 100003 +
+          run.totalWeekPlayed * 1009 +
+          slot * 97 +
+          choiceCode) &
+      0x7fffffff;
 }
 
 CampusIfRoute? _eligibleStage3Route(CampusRun run, String actionId) {
@@ -214,6 +352,19 @@ int _activeStage1Count(CampusRun run) =>
 
 DialogueScene _regularScene(CampusRun run, String actionId) {
   final template = campusRegularDialogueScene(actionId);
+  final category = campusDialogueCopies[actionId]?.category;
+  final riskStat = switch (category) {
+    'academic' => 'academic',
+    'research' => 'tech',
+    'social' => 'social',
+    _ => 'energy',
+  };
+  final riskRoute = switch (riskStat) {
+    'academic' => 'pride',
+    'tech' => 'envy',
+    'social' => 'lust',
+    _ => 'sloth',
+  };
   final choices = <DialogueChoice>[
     ...?template?.choices,
     if (template == null) ...[
@@ -235,6 +386,24 @@ DialogueScene _regularScene(CampusRun run, String actionId) {
             'A brief exchange gives the moment a warmth worth remembering.',
       ),
     ],
+    DialogueChoice(
+      choiceId: 'regular_risk:$actionId',
+      labelZh: '趁手感正好再往前试一步',
+      labelEn: 'Push one step further while it feels right',
+      statDeltas: {riskStat: 3},
+      riskStat: riskStat,
+      riskBaseChance: .52,
+      riskIfRouteId: riskRoute,
+      resultTextZh: '这一步踩得很准，额外进展比预想中更快。',
+      resultTextEn:
+          'The move lands cleanly and progress comes faster than expected.',
+      riskNearTextZh: '差一点就乱了节奏，好在最后还是勉强接住。',
+      riskNearTextEn:
+          'The rhythm almost breaks, but you catch it at the last moment.',
+      riskMissTextZh: '这次用力过猛，大家对视一眼后默契地换回稳妥方案。',
+      riskMissTextEn:
+          'You overreach this time, and everyone quietly returns to the safer plan.',
+    ),
   ];
   for (final itemId in run.equippedItemIds) {
     final item = campusItemsById[itemId];

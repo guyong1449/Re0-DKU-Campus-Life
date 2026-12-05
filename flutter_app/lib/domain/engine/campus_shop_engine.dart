@@ -78,6 +78,30 @@ class CampusShopEngine {
     return true;
   }
 
+  static CampusItem? firstRiskInsightConsumable(CampusRun run) {
+    for (final item in consumableCampusItems) {
+      if ((run.consumables[item.id] ?? 0) > 0) return item;
+    }
+    return null;
+  }
+
+  static bool consumeForRiskInsight(CampusRun run, String itemId) {
+    final item = campusItemsById[itemId];
+    final count = run.consumables[itemId] ?? 0;
+    if (item == null || !item.isConsumable || count <= 0) return false;
+    if (count == 1) {
+      run.consumables.remove(itemId);
+    } else {
+      run.consumables[itemId] = count - 1;
+    }
+    run.roguelikeCounters.update(
+      'riskInsightConsumablesUsed',
+      (value) => value + 1,
+      ifAbsent: () => 1,
+    );
+    return true;
+  }
+
   static bool equip(CampusRun run, String itemId) {
     final item = campusItemsById[itemId];
     if (run.itemLoadoutLocked ||
@@ -176,6 +200,22 @@ class ItemModifierPipeline {
   double statMultiplier(String stat) =>
       1 + _boundedPercent('${stat}Percent', maximum: 100) / 100;
 
+  double performanceChanceBonus(String stat) {
+    final key = switch (stat) {
+      'money' => 'moneyGainPercent',
+      'energy' => 'energyCostReductionPercent',
+      _ => '${stat}Percent',
+    };
+    return _boundedPercent(key, maximum: 30) / 200;
+  }
+
+  double riskChanceBonus(String stat) {
+    final statBonus = performanceChanceBonus(stat);
+    final generalBonus =
+        _boundedPercent('riskChancePercent', maximum: 20) / 100;
+    return (statBonus + generalBonus).clamp(0, .20);
+  }
+
   double get moneyGainMultiplier =>
       1 + _boundedPercent('moneyGainPercent', maximum: 100) / 100;
 
@@ -204,6 +244,8 @@ class ItemModifierPipeline {
     required String traitId,
     String? currentSeasonPlan,
     bool isRegularSmallAction = true,
+    double performanceMultiplier = 1,
+    Random? rng,
   }) =>
       CampusRoguelikeEngine.positiveStatGain(
         stat: stat,
@@ -214,6 +256,9 @@ class ItemModifierPipeline {
         currentSeasonPlan: currentSeasonPlan,
         isRegularSmallAction: isRegularSmallAction,
         externalMultiplier: statMultiplier(stat),
+        performanceMultiplier: performanceMultiplier,
+        growthChanceBonus: performanceChanceBonus(stat),
+        rng: rng,
       );
 
   int moneyGain({

@@ -559,61 +559,104 @@ class CampusEngine {
         }
         final pipeline = ItemModifierPipeline.forRun(run);
         final slot = run.roguelikeCounters['actionSlot'] ?? 1;
+        final performanceStat = switch (taskId) {
+          'class' => 'academic',
+          'research' => 'tech',
+          'club' || 'meal' => 'social',
+          'work' => 'money',
+          _ => 'energy',
+        };
+        final actionRandom = Random(CampusRoguelikeEngine.stableActionSeed(
+          runSeed: run.seed,
+          totalWeekPlayed: run.totalWeekPlayed,
+          actionSlot: slot,
+          actionId: taskId,
+        ));
+        final performance = CampusRoguelikeEngine.rollActionPerformance(
+          energyBeforeAction: run.energy,
+          equipmentChanceBonus:
+              pipeline.performanceChanceBonus(performanceStat),
+          rng: actionRandom,
+        );
+        run.roguelikeCounters['lastActionPerformance'] =
+            performance.storageCode;
+        run.roguelikeCounters.update(
+          'performance${performance.tier.name}',
+          (value) => value + 1,
+          ifAbsent: () => 1,
+        );
+        var actionGain = 0;
         CampusShopEngine.lockLoadoutForWeeklyActions(run);
         switch (taskId) {
           case 'class':
-            run.academic += pipeline.positiveStatGain(
+            actionGain = pipeline.positiveStatGain(
               stat: 'academic',
               baseGain: 3,
               currentValue: run.academic,
               energyBeforeAction: run.energy,
               traitId: run.traitId,
               currentSeasonPlan: run.currentSeasonPlan,
+              performanceMultiplier: performance.gainMultiplier,
+              rng: actionRandom,
             );
+            run.academic += actionGain;
           case 'research':
-            run.tech += pipeline.positiveStatGain(
+            actionGain = pipeline.positiveStatGain(
               stat: 'tech',
               baseGain: 3,
               currentValue: run.tech,
               energyBeforeAction: run.energy,
               traitId: run.traitId,
               currentSeasonPlan: run.currentSeasonPlan,
+              performanceMultiplier: performance.gainMultiplier,
+              rng: actionRandom,
             );
+            run.tech += actionGain;
             run.roguelikeCounters.update(
               'researchPosterCoreEvents',
               (value) => value + 1,
               ifAbsent: () => 1,
             );
           case 'club' || 'meal':
-            run.social += pipeline.positiveStatGain(
+            actionGain = pipeline.positiveStatGain(
               stat: 'social',
               baseGain: 3,
               currentValue: run.social,
               energyBeforeAction: run.energy,
               traitId: run.traitId,
               currentSeasonPlan: run.currentSeasonPlan,
+              performanceMultiplier: performance.gainMultiplier,
+              rng: actionRandom,
             );
+            run.social += actionGain;
             run.roguelikeCounters.update(
               'lifeTravelClubActions',
               (value) => value + 1,
               ifAbsent: () => 1,
             );
           case 'work':
-            final gain = pipeline.moneyGain(
-              baseGain: 80,
-              traitId: run.traitId,
-              currentSeasonPlan: run.currentSeasonPlan,
-            );
-            run.money += gain;
-            run.totalMoneyEarned += gain;
+            actionGain = (pipeline.moneyGain(
+                      baseGain: 80,
+                      traitId: run.traitId,
+                      currentSeasonPlan: run.currentSeasonPlan,
+                    ) *
+                    performance.gainMultiplier)
+                .round();
+            run.money += actionGain;
+            run.totalMoneyEarned += actionGain;
           case 'rest':
-            run.energy += pipeline.restRecovery(
-              baseRecovery: 16,
-              traitId: run.traitId,
-              currentSeasonPlan: run.currentSeasonPlan,
-              isWeekend: slot == CampusRoguelikeEngine.actionSlotsPerWeek,
-            );
+            actionGain = (pipeline.restRecovery(
+                      baseRecovery: 16,
+                      traitId: run.traitId,
+                      currentSeasonPlan: run.currentSeasonPlan,
+                      isWeekend:
+                          slot == CampusRoguelikeEngine.actionSlotsPerWeek,
+                    ) *
+                    performance.gainMultiplier)
+                .round();
+            run.energy += actionGain;
         }
+        run.roguelikeCounters['lastActionGain'] = actionGain;
         if (taskId != 'rest') {
           run.energy -= pipeline.energyCost(
             baseCost: 8,
@@ -1423,6 +1466,32 @@ class EnergySafetyResult {
   final bool triggeredSleepIn;
 }
 
+enum RoguelikePerformanceTier { distracted, normal, exceptional }
+
+class RoguelikePerformanceResult {
+  const RoguelikePerformanceResult({
+    required this.tier,
+    required this.exceptionalChance,
+    required this.distractedChance,
+  });
+
+  final RoguelikePerformanceTier tier;
+  final double exceptionalChance;
+  final double distractedChance;
+
+  double get gainMultiplier => switch (tier) {
+        RoguelikePerformanceTier.distracted => .60,
+        RoguelikePerformanceTier.normal => 1.0,
+        RoguelikePerformanceTier.exceptional => 1.55,
+      };
+
+  int get storageCode => switch (tier) {
+        RoguelikePerformanceTier.distracted => -1,
+        RoguelikePerformanceTier.normal => 0,
+        RoguelikePerformanceTier.exceptional => 1,
+      };
+}
+
 class CampusRoguelikeEngine {
   static const sessionCount = 10;
   static const actionSlotsPerWeek = 6;
@@ -1597,6 +1666,9 @@ class CampusRoguelikeEngine {
     String? currentSeasonPlan,
     bool isRegularSmallAction = true,
     double externalMultiplier = 1,
+    double performanceMultiplier = 1,
+    double growthChanceBonus = 0,
+    Random? rng,
   }) {
     if (baseGain <= 0) return baseGain;
     final profile = modifierProfile(
@@ -1609,14 +1681,81 @@ class CampusRoguelikeEngine {
       'social' => profile.socialMultiplier,
       _ => 1.0,
     };
-    var adjusted = baseGain * statMultiplier * externalMultiplier;
-    final highEnergy = energyBeforeAction >= 75;
-    if (highEnergy) adjusted *= 1.15;
-    final diminishing = currentValue >= 80 && isRegularSmallAction;
-    if (diminishing) adjusted *= 0.75;
-    if (diminishing) return max(1, adjusted.floor());
-    if (highEnergy) return max(1, adjusted.ceil());
+    final chance = regularGrowthChance(
+      currentValue: currentValue,
+      energyBeforeAction: energyBeforeAction,
+      currentSeasonPlan: currentSeasonPlan,
+      isRegularSmallAction: isRegularSmallAction,
+      externalBonus: growthChanceBonus,
+    );
+    final growthRandom = rng ??
+        Random(currentValue * 1009 + energyBeforeAction * 97 + stat.length);
+    if (growthRandom.nextDouble() >= chance) return 0;
+    final adjusted =
+        baseGain * statMultiplier * externalMultiplier * performanceMultiplier;
     return max(1, adjusted.round());
+  }
+
+  static double regularGrowthChance({
+    required int currentValue,
+    required int energyBeforeAction,
+    String? currentSeasonPlan,
+    bool isRegularSmallAction = true,
+    double externalBonus = 0,
+  }) {
+    if (!isRegularSmallAction || currentValue < 70) return 1;
+    var chance = currentValue < 85 ? .74 : .30;
+    if (energyBeforeAction >= 75) chance += .08;
+    if (energyBeforeAction <= 25) chance -= .10;
+    if (currentValue < 85 && currentSeasonPlan != null) chance += .04;
+    chance += externalBonus;
+    return chance.clamp(.12, .92);
+  }
+
+  static RoguelikePerformanceResult rollActionPerformance({
+    required int energyBeforeAction,
+    double equipmentChanceBonus = 0,
+    Random? rng,
+  }) {
+    var exceptionalChance = .18 + equipmentChanceBonus;
+    var distractedChance = .15;
+    if (energyBeforeAction >= 75) {
+      exceptionalChance += .12;
+      distractedChance -= .06;
+    } else if (energyBeforeAction <= 25) {
+      exceptionalChance -= .07;
+      distractedChance += .20;
+    }
+    exceptionalChance = exceptionalChance.clamp(.08, .45);
+    distractedChance = distractedChance.clamp(.06, .42);
+    final roll = (rng ?? Random()).nextDouble();
+    final tier = roll < distractedChance
+        ? RoguelikePerformanceTier.distracted
+        : roll < distractedChance + exceptionalChance
+            ? RoguelikePerformanceTier.exceptional
+            : RoguelikePerformanceTier.normal;
+    return RoguelikePerformanceResult(
+      tier: tier,
+      exceptionalChance: exceptionalChance,
+      distractedChance: distractedChance,
+    );
+  }
+
+  static int stableActionSeed({
+    required int runSeed,
+    required int totalWeekPlayed,
+    required int actionSlot,
+    required String actionId,
+  }) {
+    var actionCode = 17;
+    for (final unit in actionId.codeUnits) {
+      actionCode = (actionCode * 37 + unit) & 0x7fffffff;
+    }
+    return (runSeed * 1000003 +
+            totalWeekPlayed * 1009 +
+            actionSlot * 97 +
+            actionCode) &
+        0x7fffffff;
   }
 
   static int moneyGain({

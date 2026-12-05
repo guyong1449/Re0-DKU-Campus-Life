@@ -82,23 +82,31 @@ void main() {
 
   test('event choices apply money, contacts and an IF stage-one hook', () {
     final run = CampusRun(13);
+    const success = DialogueRiskResolution(
+      outcome: DialogueRiskOutcome.success,
+      successChance: 1,
+      insightBoosted: false,
+      feedbackZh: '成功',
+      feedbackEn: 'Success',
+    );
     final tutoring = campusExtraEventsById['peer_tutoring']!;
     final paid = tutoring.dialogue.choices
         .singleWhere((choice) => choice.moneyDelta > 0);
-    applyDialogueChoice(run, tutoring.dialogue, paid);
-    expect(run.money, 380);
-    expect(run.totalMoneyEarned, 80);
+    applyDialogueChoice(run, tutoring.dialogue, paid, riskResolution: success);
+    expect(run.money, 420);
+    expect(run.totalMoneyEarned, 120);
 
     final survey = campusExtraEventsById['health_community_survey']!;
     final contact = survey.dialogue.choices
         .singleWhere((choice) => choice.requiredContactId != null);
-    applyDialogueChoice(run, survey.dialogue, contact);
-    expect(run.socialNetwork['mentor_club']?.familiarityPoints, 4);
+    applyDialogueChoice(run, survey.dialogue, contact, riskResolution: success);
+    expect(run.socialNetwork['mentor_club']?.familiarityPoints, 6);
 
     final localModel = campusExtraEventsById['local_model_todo']!;
     final hook =
         localModel.dialogue.choices.singleWhere((choice) => choice.isIfHook);
-    applyDialogueChoice(run, localModel.dialogue, hook);
+    applyDialogueChoice(run, localModel.dialogue, hook,
+        riskResolution: success);
     expect(run.ifProgress['advent']?.stage, 1);
   });
 }

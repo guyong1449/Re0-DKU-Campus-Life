@@ -2673,11 +2673,14 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     setState(() => _dialogue = scene);
   }
 
-  Future<void> _applyChoice(DialogueChoice choice) async {
+  Future<void> _applyChoice(
+    DialogueChoice choice,
+    DialogueRiskResolution? risk,
+  ) async {
     final scene = _dialogue;
     final actionId = _pendingActionId;
     if (scene == null || actionId == null) return;
-    applyDialogueChoice(run, scene, choice);
+    applyDialogueChoice(run, scene, choice, riskResolution: risk);
     if (_pendingEventId case final eventId?) {
       run.memories.add('extraEvent:$eventId');
     }
@@ -2771,6 +2774,28 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                         children: [
                           Text('本周行动排程 · 第 $actionSlot 格',
                               style: campusHeading),
+                          if (run.roguelikeCounters['lastActionPerformance']
+                              case final tier?) ...[
+                            const SizedBox(height: 5),
+                            Text(
+                              switch (tier) {
+                                1 => context.choose(
+                                    'Everything clicks. You move one extra step forward.',
+                                    '手感正好，额外往前推进了一步。',
+                                  ),
+                                -1 => context.choose(
+                                    'You drift for a moment, then catch the rhythm again.',
+                                    '刚才有点走神，好在很快收住了。',
+                                  ),
+                                _ => context.choose(
+                                    'The action lands steadily inside the plan.',
+                                    '这次发挥稳定，节奏落在计划里。',
+                                  ),
+                              },
+                              key: const ValueKey(
+                                  'roguelike-performance-feedback'),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -2836,6 +2861,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         if (_dialogue case final scene?)
           CampusDialogueOverlay(
             scene: scene,
+            run: run,
             appearance: widget.appearance,
             onChoice: _applyChoice,
           ),

@@ -663,8 +663,17 @@ DialogueChoice _linkedChoice(_ExtraEventSpec spec) {
         labelEn: 'Use ${campusItemsById[parts[1]]!.nameEn}',
         requiredItemId: parts[1],
         statDeltas: const {'tech': 2},
+        riskStat: 'tech',
+        riskBaseChance: .58,
+        riskIfRouteId: 'advent',
         resultTextZh: '随身物品刚好给了你一个更快的解法。',
         resultTextEn: 'The item gives you a quicker way through the problem.',
+        riskNearTextZh: '设备差点掉链子，好在最后一个步骤及时补上了。',
+        riskNearTextEn:
+            'The gear nearly lets you down, but the final step lands in time.',
+        riskMissTextZh: '设备今天偏偏不配合，你只好先把失败日志认真存好。',
+        riskMissTextEn:
+            'The gear refuses to cooperate today, so you carefully save the failed log.',
       ),
     'contact' => DialogueChoice(
         choiceId: 'extra_contact:${spec.id}',
@@ -673,9 +682,18 @@ DialogueChoice _linkedChoice(_ExtraEventSpec spec) {
         requiredContactId: parts[1],
         contactDelta: 4,
         statDeltas: const {'social': 1},
+        riskStat: 'social',
+        riskBaseChance: .56,
+        riskIfRouteId: 'lust',
         resultTextZh: '这次没有敷衍的合作让彼此更熟了一点。',
         resultTextEn:
             'Working together sincerely makes the relationship closer.',
+        riskNearTextZh: '话说得有点满，好在对方还是愿意一起把事情收完。',
+        riskNearTextEn:
+            'You promise a little too much, but they still help finish the job.',
+        riskMissTextZh: '开场白完全没对上频道，你们笑着约好下次再聊。',
+        riskMissTextEn:
+            'The opening lands on the wrong wavelength, so you laugh and try another day.',
       ),
     'if' => DialogueChoice(
         choiceId: 'if_stage1_hook:${parts[1]}',
@@ -683,17 +701,35 @@ DialogueChoice _linkedChoice(_ExtraEventSpec spec) {
         labelEn: 'Follow the thought a little further',
         advanceIfRouteId: parts[1],
         isIfHook: true,
+        riskStat: _primaryStat(spec.actionId),
+        riskBaseChance: .50,
+        riskIfRouteId: parts[1],
         resultTextZh: '这个选择留下了一道还没解释的苗头。',
         resultTextEn:
             'The choice leaves behind a hint that is not yet explained.',
+        riskNearTextZh: '苗头一闪而过，你付了点代价才勉强把它记下来。',
+        riskNearTextEn:
+            'The hint almost disappears, and it costs a little to hold on to it.',
+        riskMissTextZh: '你追得太急，线索反而拐进了一个更奇怪的方向。',
+        riskMissTextEn:
+            'You chase too quickly and the clue turns somewhere even stranger.',
       ),
     'money' => DialogueChoice(
         choiceId: 'extra_money:${spec.id}',
         labelZh: '先把报酬和边界说清楚',
         labelEn: 'Set the pay and boundaries first',
         moneyDelta: 80,
+        riskStat: 'money',
+        riskBaseChance: .54,
+        riskIfRouteId: 'greed',
         resultTextZh: '你把交付和报酬写清楚，没有白忙这一趟。',
         resultTextEn: 'Clear terms keep the job from turning into unpaid work.',
+        riskNearTextZh: '对方最后答应了，只是临时成本也跟着多出一点。',
+        riskNearTextEn:
+            'They agree in the end, though a small last-minute cost appears too.',
+        riskMissTextZh: '报价刚发出去就被已读，你决定把这次沉默当作经验。',
+        riskMissTextEn:
+            'The quote is read without a reply, so you keep the silence as experience.',
       ),
     _ => throw StateError('Unknown extra-event link: ${spec.link}'),
   };
