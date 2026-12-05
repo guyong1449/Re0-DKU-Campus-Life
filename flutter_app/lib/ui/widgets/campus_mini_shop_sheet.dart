@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/campus_item_catalog.dart';
 import '../../domain/engine/campus_shop_engine.dart';
 import '../../domain/models/campus_run.dart';
+import '../language.dart';
 import '../theme.dart';
 
 class CampusMiniShopSheet extends StatefulWidget {
@@ -43,16 +44,22 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
             ),
             const SizedBox(height: 14),
             Row(children: [
-              const Expanded(child: Text('周末小卖部', style: campusHeading)),
+              Expanded(
+                child: Text(context.choose('Weekend shop', '周末小卖部'),
+                    style: campusHeading),
+              ),
               Text('¥${widget.run.money}',
                   style: const TextStyle(
                       color: sand, fontWeight: FontWeight.w800)),
             ]),
             const SizedBox(height: 4),
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
-              child:
-                  Text('本周 1 件消耗品 + 2 件佩戴品', style: TextStyle(color: softInk)),
+              child: Text(
+                context.choose(
+                    '1 consumable · 2 wearable items', '本周 1 件消耗品 + 2 件佩戴品'),
+                style: const TextStyle(color: softInk),
+              ),
             ),
             const SizedBox(height: 10),
             for (final id in _offers)
@@ -67,9 +74,13 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
                           : Icons.auto_awesome_outlined,
                       color: item.isConsumable ? sand : sky,
                     ),
-                    title: Text(item.nameZh, style: campusHeading),
-                    subtitle: Text(item.flavorTextZh,
-                        maxLines: 2, overflow: TextOverflow.ellipsis),
+                    title: Text(context.isChinese ? item.nameZh : item.nameEn,
+                        style: campusHeading),
+                    subtitle: Text(
+                        context.choose(
+                            'Available this week.', item.flavorTextZh),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis),
                     trailing: FilledButton.tonal(
                       key: ValueKey('buy-${item.id}'),
                       onPressed: widget.run.money <

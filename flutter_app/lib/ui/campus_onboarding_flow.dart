@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/engine/major_catalog.dart';
 import '../domain/models/major_pack.dart';
+import 'language.dart';
 import 'theme.dart';
 
 class CampusOnboardingSelection {
@@ -26,16 +27,28 @@ class CampusOnboardingFlow extends StatefulWidget {
 }
 
 class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
-  static const _divisionNames = {
-    'natural_applied': '自然科学与应用科学',
-    'social_sciences': '社会科学',
-    'arts_humanities': '艺术与人文',
+  static const _divisionNames = <String, (String, String)>{
+    'natural_applied': ('Natural and Applied Sciences', '自然科学与应用科学'),
+    'social_sciences': ('Social Sciences', '社会科学'),
+    'arts_humanities': ('Arts and Humanities', '艺术与人文'),
   };
-  static const _traits = {
-    'perfect_gpa': ('满绩梦', '学业行动 +15%'),
-    'tech_lover': ('技术党', '专业技术行动 +20%'),
-    'have_fun': ('耍起耍起', '精力上限 110，周末多回 8'),
-    'popular_maybe': ('好像很受欢迎？', '人际消费 -25%'),
+  static const _traits = <String, ((String, String), (String, String))>{
+    'perfect_gpa': (
+      ('GPA focused', '满绩梦'),
+      ('Academic actions +15%', '学业行动 +15%')
+    ),
+    'tech_lover': (
+      ('Tech enthusiast', '技术党'),
+      ('Major tech actions +20%', '专业技术行动 +20%')
+    ),
+    'have_fun': (
+      ('Enjoy campus life', '耍起耍起'),
+      ('110 max energy · weekend recovery +8', '精力上限 110，周末多回 8')
+    ),
+    'popular_maybe': (
+      ('People person', '好像很受欢迎？'),
+      ('Social costs -25%', '人际消费 -25%')
+    ),
   };
 
   var _step = 0;
@@ -77,7 +90,9 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('开启 24 周校园生涯', style: campusHeading),
+          title: Text(
+              context.choose('Start a 24-week campus life', '开启 24 周校园生涯'),
+              style: campusHeading),
           leading: _step == 0
               ? const BackButton()
               : IconButton(
@@ -123,7 +138,9 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                 child: FilledButton(
                   key: ValueKey('onboarding-next-$_step'),
                   onPressed: _step == 2 && _courses.length != 3 ? null : _next,
-                  child: Text(_step == 2 ? '带着这三门课出发' : '下一步'),
+                  child: Text(_step == 2
+                      ? context.choose('Start with these courses', '带着这三门课出发')
+                      : context.choose('Next', '下一步')),
                 ),
               ),
             ),
@@ -135,13 +152,13 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         key: const ValueKey('onboarding-major-step'),
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
-          const Text('先选专业', style: campusHeading),
+          Text(context.choose('Choose a major', '先选专业'), style: campusHeading),
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final entry in _divisionNames.entries)
               ChoiceChip(
                 key: ValueKey('division-${entry.key}'),
-                label: Text(entry.value),
+                label: Text(context.choose(entry.value.$1, entry.value.$2)),
                 selected: _division == entry.key,
                 onSelected: (_) => setState(() {
                   _division = entry.key;
@@ -168,10 +185,14 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${_major.nameZh} · 核心课预览', style: campusHeading),
+                Text(
+                    '${context.isChinese ? _major.nameZh : _major.nameEn} · '
+                    '${context.choose('Core course preview', '核心课预览')}',
+                    style: campusHeading),
                 const SizedBox(height: 7),
                 for (final id in _major.coreCourseIds.take(4))
-                  Text('• ${courseTitleZh(id)}  ${courseCode(id)}'),
+                  Text(
+                      '• ${context.isChinese ? courseTitleZh(id) : courseTitleEn(id)}  ${courseCode(id)}'),
               ],
             ),
           ),
@@ -182,7 +203,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         key: const ValueKey('onboarding-trait-step'),
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
-          const Text('再定开局性格', style: campusHeading),
+          Text(context.choose('Choose a starting trait', '再定开局性格'),
+              style: campusHeading),
           const SizedBox(height: 14),
           for (final entry in _traits.entries)
             Card(
@@ -192,8 +214,11 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                 value: entry.key,
                 groupValue: _traitId,
                 onChanged: (value) => setState(() => _traitId = value!),
-                title: Text(entry.value.$1, style: campusHeading),
-                subtitle: Text(entry.value.$2),
+                title: Text(
+                    context.choose(entry.value.$1.$1, entry.value.$1.$2),
+                    style: campusHeading),
+                subtitle:
+                    Text(context.choose(entry.value.$2.$1, entry.value.$2.$2)),
               ),
             ),
         ],
@@ -204,7 +229,10 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
           Row(children: [
-            const Expanded(child: Text('自由勾选 3 门课', style: campusHeading)),
+            Expanded(
+              child: Text(context.choose('Choose 3 courses', '自由勾选 3 门课'),
+                  style: campusHeading),
+            ),
             Text('${_courses.length}/3',
                 style: const TextStyle(
                     color: seafoam, fontWeight: FontWeight.w800)),
@@ -223,7 +251,9 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                       }),
               title: Row(children: [
                 Expanded(
-                  child: Text(courseTitleZh(id), style: campusHeading),
+                  child: Text(
+                      context.isChinese ? courseTitleZh(id) : courseTitleEn(id),
+                      style: campusHeading),
                 ),
                 if (_isCrossMajor(id))
                   Container(
@@ -234,14 +264,15 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                       border: Border.all(color: seafoam),
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Text('跨界',
-                        style: TextStyle(
+                    child: Text(context.choose('Cross-major', '跨界'),
+                        style: const TextStyle(
                             color: panelInk,
                             fontSize: 12,
                             fontWeight: FontWeight.w800)),
                   ),
               ]),
-              subtitle: Text('${courseCode(id)} · ${courseCredits(id)} 学分'),
+              subtitle: Text('${courseCode(id)} · ${courseCredits(id)} '
+                  '${context.choose('credits', '学分')}'),
             ),
         ],
       );
@@ -274,11 +305,8 @@ class _MajorCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(pack.nameZh, style: campusHeading),
-                Text(pack.nameEn,
-                    style: const TextStyle(color: softInk, fontSize: 12)),
-                const SizedBox(height: 5),
-                Text(pack.starterHintZh),
+                Text(context.isChinese ? pack.nameZh : pack.nameEn,
+                    style: campusHeading),
               ],
             ),
           ),

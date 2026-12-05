@@ -2713,8 +2713,9 @@ class CampusCareerReport extends StatelessWidget {
     const cnYears = ['大一', '大二', '大三', '大四'];
     return (
       yearNum: yearIndex + 1,
-      cnYear:
-          yearIndex < cnYears.length ? cnYears[yearIndex] : '第 ${yearIndex + 1} 学年',
+      cnYear: yearIndex < cnYears.length
+          ? cnYears[yearIndex]
+          : '第 ${yearIndex + 1} 学年',
       enTerm: term.isEven ? 'Fall' : 'Spring',
       zhTerm: term.isEven ? '上' : '下',
     );
@@ -2950,14 +2951,14 @@ class CampusEndingGallery extends StatelessWidget {
 
   final CampusRun run;
 
-  static const _regular = <(String, String)>[
-    ('meeting_you', '《和你的相遇》'),
-    ('this_war_of_mine', '《这是我的战争》'),
-    ('dream_within_dream', '《梦我梦中》'),
-    ('trade_time_for_world', '《用我的时间交换这个世界》'),
-    ('dance_hall', '《Dance Hall》'),
-    ('unresolvable', '《不可解》'),
-    ('college_daily_life', '《男子/女子大学生的日常》'),
+  static const _regular = <(String, String, String)>[
+    ('meeting_you', 'Meeting You', '《和你的相遇》'),
+    ('this_war_of_mine', 'This War of Mine', '《这是我的战争》'),
+    ('dream_within_dream', 'Dream Within a Dream', '《梦我梦中》'),
+    ('trade_time_for_world', 'Trading Time for the World', '《用我的时间交换这个世界》'),
+    ('dance_hall', 'Dance Hall', '《Dance Hall》'),
+    ('unresolvable', 'Unresolvable', '《不可解》'),
+    ('college_daily_life', 'Everyday College Life', '《男子/女子大学生的日常》'),
   ];
 
   @override
@@ -2973,7 +2974,7 @@ class CampusEndingGallery extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (run.totalWeekPlayed >= 24) ...[
-          Text(current.titleZh,
+          Text(context.choose(current.titleEn, current.titleZh),
               style: _titleStyle.copyWith(color: _gold, fontSize: 24)),
           const SizedBox(height: 7),
           Text(
@@ -2990,26 +2991,30 @@ class CampusEndingGallery extends StatelessWidget {
           ),
           const SizedBox(height: 18),
         ],
-        Text('常规结局 · 7',
+        Text(context.choose('Regular endings · 7', '常规结局 · 7'),
             style: _titleStyle.copyWith(color: _paper, fontSize: 20)),
         const SizedBox(height: 9),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final ending in _regular)
             _endingCard(
-              ending.$2,
+              context.choose(ending.$2, ending.$3),
               unlocked: !current.isHiddenIf && current.id == ending.$1,
             ),
         ]),
         const SizedBox(height: 18),
-        Text('隐藏 IF · 12',
+        Text(context.choose('Hidden IF · 12', '隐藏 IF · 12'),
             style: _titleStyle.copyWith(color: _paper, fontSize: 20)),
         const SizedBox(height: 9),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final route in campusIfRoutes)
             _endingCard(
-              unlockedIfIds.contains(route.id) ? route.displayNameZh : '??? IF',
+              unlockedIfIds.contains(route.id)
+                  ? context.choose(route.story.nameEn, route.displayNameZh)
+                  : '??? IF',
               unlocked: unlockedIfIds.contains(route.id),
-              clue: unlockedIfIds.contains(route.id) ? null : '一段模糊的校园回声',
+              clue: unlockedIfIds.contains(route.id)
+                  ? null
+                  : context.choose('A faint campus echo', '一段模糊的校园回声'),
             ),
         ]),
       ]),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_achievement_engine.dart';
+import 'language.dart';
 import 'theme.dart';
 
 class CampusAchievementPage extends StatefulWidget {
@@ -18,15 +19,15 @@ class CampusAchievementPage extends StatefulWidget {
 }
 
 class _CampusAchievementPageState extends State<CampusAchievementPage> {
-  static const _domains = {
-    'all': '全部',
-    'academic': '学业',
-    'tech': '技术',
-    'social': '人际',
-    'wealth': '财富',
-    'life': '生活',
-    'collection': '收藏',
-    'endings': '结局',
+  static const _domains = <String, (String, String)>{
+    'all': ('All', '全部'),
+    'academic': ('Academic', '学业'),
+    'tech': ('Tech', '技术'),
+    'social': ('Social', '人际'),
+    'wealth': ('Wealth', '财富'),
+    'life': ('Life', '生活'),
+    'collection': ('Collection', '收藏'),
+    'endings': ('Endings', '结局'),
   };
   var _domain = 'all';
 
@@ -36,7 +37,10 @@ class _CampusAchievementPageState extends State<CampusAchievementPage> {
         .where((model) => _domain == 'all' || model.domain == _domain)
         .toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('成就墙', style: campusHeading)),
+      appBar: AppBar(
+        title:
+            Text(context.choose('Achievements', '成就墙'), style: campusHeading),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -49,7 +53,8 @@ class _CampusAchievementPageState extends State<CampusAchievementPage> {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
-                '新成就：${widget.unlockToasts.last.titleZh} '
+                '${context.choose('New achievement', '新成就')}：'
+                '${context.isChinese ? widget.unlockToasts.last.titleZh : _englishId(widget.unlockToasts.last.trackId)} '
                 'Lv${widget.unlockToasts.last.level}',
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
@@ -59,7 +64,7 @@ class _CampusAchievementPageState extends State<CampusAchievementPage> {
             for (final entry in _domains.entries)
               ChoiceChip(
                 key: ValueKey('achievement-domain-${entry.key}'),
-                label: Text(entry.value),
+                label: Text(context.choose(entry.value.$1, entry.value.$2)),
                 selected: _domain == entry.key,
                 onSelected: (_) => setState(() => _domain = entry.key),
               ),
@@ -77,13 +82,19 @@ class _CampusAchievementPageState extends State<CampusAchievementPage> {
                       ? Icons.help_outline_rounded
                       : Icons.emoji_events_outlined),
                 ),
-                title: Text(model.titleZh, style: campusHeading),
+                title: Text(
+                  context.isChinese ? model.titleZh : _englishId(model.id),
+                  style: campusHeading,
+                ),
                 subtitle: model.nextTier == null
-                    ? Text(model.isHidden ? '遇见苗头后才会显现' : '已解锁全部档位')
+                    ? Text(model.isHidden
+                        ? context.choose(
+                            'Keep exploring to reveal it', '遇见苗头后才会显现')
+                        : context.choose('All tiers unlocked', '已解锁全部档位'))
                     : Text(
-                        '下一档 Lv${model.nextTier!.level} · '
-                        '目标 ${model.nextTier!.targetValue}\n'
-                        '${model.nextTier!.rewardDescZh}',
+                        '${context.choose('Next', '下一档')} Lv${model.nextTier!.level} · '
+                        '${context.choose('Target', '目标')} ${model.nextTier!.targetValue}'
+                        '${context.isChinese ? '\n${model.nextTier!.rewardDescZh}' : ''}',
                       ),
                 trailing: Text('Lv${model.unlockedLevel}'),
               ),
@@ -92,4 +103,10 @@ class _CampusAchievementPageState extends State<CampusAchievementPage> {
       ),
     );
   }
+
+  String _englishId(String id) => id
+      .split('_')
+      .map((word) =>
+          word.isEmpty ? word : '${word[0].toUpperCase()}${word.substring(1)}')
+      .join(' ');
 }

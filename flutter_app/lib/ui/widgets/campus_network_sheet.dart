@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_run.dart';
+import '../language.dart';
 import '../theme.dart';
 
 class CampusNetworkSheet extends StatelessWidget {
@@ -8,13 +9,13 @@ class CampusNetworkSheet extends StatelessWidget {
 
   final CampusRun run;
 
-  static const _labels = {
-    'roommate': '室友 / 游戏搭子',
-    'study_partner': '同专业学习伙伴',
-    'crush': '心动对象',
-    'senior': '耀眼的学长 / 学姐',
-    'rival': '同届天花板 / 竞争者',
-    'mentor_club': '导师 / 助教与社团熟人',
+  static const _labels = <String, (String, String)>{
+    'roommate': ('Roommate / gaming buddy', '室友 / 游戏搭子'),
+    'study_partner': ('Major study partner', '同专业学习伙伴'),
+    'crush': ('Crush', '心动对象'),
+    'senior': ('Senior student', '耀眼的学长 / 学姐'),
+    'rival': ('Class rival', '同届天花板 / 竞争者'),
+    'mentor_club': ('Mentors and club friends', '导师 / 助教与社团熟人'),
   };
 
   @override
@@ -24,12 +25,13 @@ class CampusNetworkSheet extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text('校园人脉网', style: campusHeading),
+              Text(context.choose('Campus network', '校园人脉网'),
+                  style: campusHeading),
               const SizedBox(height: 12),
               for (final entry in _labels.entries)
                 _NetworkCard(
                   id: entry.key,
-                  label: entry.value,
+                  label: context.choose(entry.value.$1, entry.value.$2),
                   node: run.socialNetwork[entry.key] ?? CampusNetworkNode(),
                   crushTargets:
                       entry.key == 'crush' ? run.crushTargets : const {},
@@ -77,21 +79,33 @@ class _NetworkCard extends StatelessWidget {
             ),
             if (node.recentInteractions.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('最近：${node.recentInteractions.reversed.take(3).join(' · ')}',
+              Text(
+                  '${context.choose('Recent', '最近')}：'
+                  '${node.recentInteractions.reversed.take(3).map((id) => _interactionName(context, id)).join(' · ')}',
                   style: const TextStyle(color: softInk)),
             ],
             if (crushTargets.isNotEmpty) ...[
               const Divider(height: 20),
               for (final target in crushTargets.entries)
-                Text('${_crushName(target.key)} · Lv${target.value.level} · '
-                    '${target.value.familiarityPoints} 点'),
+                Text(
+                    '${_crushName(context, target.key)} · Lv${target.value.level} · '
+                    '${target.value.familiarityPoints} ${context.choose('points', '点')}'),
             ],
           ]),
         ),
       );
 
-  String _crushName(String id) {
+  String _crushName(BuildContext context, String id) {
     final match = RegExp(r'^crush_(\d+)$').firstMatch(id);
-    return match == null ? '心动对象' : '心动对象 ${match.group(1)}';
+    final label = context.choose('Crush', '心动对象');
+    return match == null ? label : '$label ${match.group(1)}';
   }
+
+  String _interactionName(BuildContext context, String id) => context.isChinese
+      ? '共同经历'
+      : id
+          .split(RegExp(r'[_-]'))
+          .where((part) => part.isNotEmpty)
+          .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+          .join(' ');
 }

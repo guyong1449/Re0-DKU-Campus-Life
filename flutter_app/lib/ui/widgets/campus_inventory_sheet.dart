@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/campus_item_catalog.dart';
 import '../../domain/engine/campus_shop_engine.dart';
 import '../../domain/models/campus_run.dart';
+import '../language.dart';
 import '../theme.dart';
 
 class CampusInventorySheet extends StatefulWidget {
@@ -38,9 +39,10 @@ class _CampusInventorySheetState extends State<CampusInventorySheet>
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             child: Column(children: [
-              const Align(
+              Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('背包与佩戴', style: campusHeading)),
+                  child: Text(context.choose('Bag and loadout', '背包与佩戴'),
+                      style: campusHeading)),
               const SizedBox(height: 10),
               Row(children: [
                 for (var slot = 0; slot < CampusRun.maxEquippedItems; slot++)
@@ -60,10 +62,15 @@ class _CampusInventorySheetState extends State<CampusInventorySheet>
                       child: Center(
                         child: slot < widget.run.equippedItemIds.length
                             ? Text(
-                                campusItemsById[
-                                            widget.run.equippedItemIds[slot]]
-                                        ?.nameZh ??
-                                    widget.run.equippedItemIds[slot],
+                                context.isChinese
+                                    ? campusItemsById[widget
+                                                .run.equippedItemIds[slot]]
+                                            ?.nameZh ??
+                                        widget.run.equippedItemIds[slot]
+                                    : campusItemsById[widget
+                                                .run.equippedItemIds[slot]]
+                                            ?.nameEn ??
+                                        widget.run.equippedItemIds[slot],
                                 textAlign: TextAlign.center,
                               )
                             : const Icon(Icons.add_rounded, color: cardLine),
@@ -72,15 +79,20 @@ class _CampusInventorySheetState extends State<CampusInventorySheet>
                   ),
               ]),
               if (widget.run.itemLoadoutLocked)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text('本周行动已经开始，佩戴槽暂时锁定',
-                      key: ValueKey('inventory-locked'),
-                      style: TextStyle(color: alert)),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                      context.choose(
+                          'Loadout locked for this week', '本周行动已经开始，佩戴槽暂时锁定'),
+                      key: const ValueKey('inventory-locked'),
+                      style: const TextStyle(color: alert)),
                 ),
               TabBar(
                 controller: _tabs,
-                tabs: const [Tab(text: '随身物品'), Tab(text: '消耗品')],
+                tabs: [
+                  Tab(text: context.choose('Items', '随身物品')),
+                  Tab(text: context.choose('Consumables', '消耗品')),
+                ],
               ),
               Expanded(
                 child: TabBarView(controller: _tabs, children: [
@@ -102,8 +114,10 @@ class _CampusInventorySheetState extends State<CampusInventorySheet>
                                     widget.onChanged?.call();
                                   }
                                 },
-                          title: Text(item.nameZh),
-                          subtitle: Text(item.flavorTextZh),
+                          title: Text(
+                              context.isChinese ? item.nameZh : item.nameEn),
+                          subtitle: Text(context.choose(
+                              'Equip it in an open slot.', item.flavorTextZh)),
                         ),
                   ]),
                   ListView(children: [
@@ -111,8 +125,10 @@ class _CampusInventorySheetState extends State<CampusInventorySheet>
                       if (campusItemsById[entry.key] case final item?)
                         ListTile(
                           key: ValueKey('consumable-${entry.key}'),
-                          title: Text('${item.nameZh} × ${entry.value}'),
-                          subtitle: Text(item.flavorTextZh),
+                          title: Text(
+                              '${context.isChinese ? item.nameZh : item.nameEn} × ${entry.value}'),
+                          subtitle: Text(
+                              context.choose('Use it now.', item.flavorTextZh)),
                           trailing: TextButton(
                             onPressed: () {
                               if (CampusShopEngine.useConsumable(
@@ -121,7 +137,7 @@ class _CampusInventorySheetState extends State<CampusInventorySheet>
                                 widget.onChanged?.call();
                               }
                             },
-                            child: const Text('使用'),
+                            child: Text(context.choose('Use', '使用')),
                           ),
                         ),
                   ]),

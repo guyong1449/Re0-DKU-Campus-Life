@@ -259,7 +259,9 @@ class _DialogueChoiceButton extends StatelessWidget {
                 color: panelLift,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text('物品 · ${campusItemsById[itemId]?.nameZh ?? itemId}',
+              child: Text(
+                  '${context.choose('Item', '物品')} · '
+                  '${context.isChinese ? campusItemsById[itemId]?.nameZh ?? itemId : campusItemsById[itemId]?.nameEn ?? itemId}',
                   style: const TextStyle(color: seafoam, fontSize: 10)),
             ),
           ),
