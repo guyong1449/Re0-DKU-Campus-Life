@@ -45,8 +45,20 @@ class CampusShopEngine {
       run.consumables.update(itemId, (count) => count + 1, ifAbsent: () => 1);
     } else {
       run.ownedItemIds.add(itemId);
+      _autoEquipPurchasedItem(run, itemId);
     }
     return true;
+  }
+
+  static void _autoEquipPurchasedItem(CampusRun run, String itemId) {
+    if (run.equippedItemIds.length >= CampusRun.maxEquippedItems) return;
+    final wasLocked = run.itemLoadoutLocked;
+    if (wasLocked) run.itemLoadoutLocked = false;
+    try {
+      run.equipItem(itemId);
+    } finally {
+      run.itemLoadoutLocked = wasLocked;
+    }
   }
 
   static bool grantItem(CampusRun run, String itemId) {

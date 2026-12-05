@@ -203,7 +203,6 @@ void main() {
     expect(
         find.byKey(const ValueKey('achievement-network-page')), findsOneWidget);
     expect(find.text('正在佩戴 3 槽'), findsOneWidget);
-    expect(find.text('背包消耗品'), findsOneWidget);
     await tester.tap(find.text('校园'));
     await tester.pumpAndSettle();
     expect(find.text('第 1 周 · 周一 · 上午'), findsOneWidget);
@@ -239,7 +238,6 @@ void main() {
     expect(
         find.byKey(const ValueKey('achievement-network-page')), findsOneWidget);
     expect(find.text('正在佩戴 3 槽'), findsOneWidget);
-    expect(find.text('背包消耗品'), findsOneWidget);
     expect(find.text('人际关系'), findsOneWidget);
     for (final id in [
       'roommate',

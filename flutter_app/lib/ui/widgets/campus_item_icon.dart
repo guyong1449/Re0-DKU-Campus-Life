@@ -1,29 +1,58 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/models/campus_item.dart' as model;
 import '../theme.dart';
 
 enum CampusItem {
+  aiMembership,
+  aiCodingAssistant,
   backpack,
+  bikePass,
+  blindBox,
   books,
+  camera,
   chart,
   chicken,
+  cloudGpu,
+  coffee,
+  coffeePass,
   degree,
+  deliveryPass,
   dice,
   dumpling,
+  energyDrink,
+  esportsGear,
+  fragrance,
+  galgameGuide,
   gift,
+  gimbal,
+  headphones,
   lab,
   laptop,
+  latexLibrary,
   lollipop,
+  literatureManager,
+  localModel,
+  mechanicalKeyboard,
   medal,
   microphone,
+  monitor,
   noodles,
   notebook,
   pasta,
+  powerBank,
+  printingVoucher,
+  railTicket,
   postcard,
+  showVoucher,
   salad,
   sandwich,
   steak,
-  ticket;
+  streamBadge,
+  takoyaki,
+  timetable,
+  ticket,
+  usbDrive;
 
   static CampusItem? food(String id) => switch (id) {
         'dining:salad' => salad,
@@ -71,11 +100,78 @@ enum CampusItem {
       _ => medal,
     };
   }
+
+  static CampusItem product(String id) => switch (id) {
+        'ai_membership' => aiMembership,
+        'ai_coding_assistant' => aiCodingAssistant,
+        'literature_manager' => literatureManager,
+        'latex_notion_library' => latexLibrary,
+        'cross_major_timetable' => timetable,
+        'noise_cancelling_headphones' => headphones,
+        'custom_mechanical_keyboard' => mechanicalKeyboard,
+        'portable_high_refresh_monitor' => monitor,
+        'cloud_gpu_pack' => cloudGpu,
+        'local_open_model' => localModel,
+        'coffee_monthly_pass' => coffeePass,
+        'bike_monthly_pass' => bikePass,
+        'delivery_saver_pass' => deliveryPass,
+        'magnetic_power_bank' => powerBank,
+        'retro_ccd_camera' => camera,
+        'handheld_gimbal' => gimbal,
+        'niche_fragrance' => fragrance,
+        'duo_show_ticket' => showVoucher,
+        'galgame_guide' => galgameGuide,
+        'senior_usb_drive' => usbDrive,
+        'stream_fan_badge' => streamBadge,
+        'esports_accelerator' => esportsGear,
+        'iced_americano' => coffee,
+        'dayuwan_takoyaki' => takoyaki,
+        'energy_drink' => energyDrink,
+        'blind_box_figure' => blindBox,
+        'printing_voucher' => printingVoucher,
+        'saturday_rail_ticket' => railTicket,
+        _ => gift,
+      };
+
+  static Color productColor(String id) => switch (id) {
+        'ai_membership' || 'local_open_model' => const Color(0xff536fa3),
+        'ai_coding_assistant' || 'cloud_gpu_pack' => const Color(0xff557c8c),
+        'literature_manager' ||
+        'latex_notion_library' =>
+          const Color(0xff7a5f91),
+        'cross_major_timetable' ||
+        'printing_voucher' =>
+          const Color(0xff9a7041),
+        'noise_cancelling_headphones' ||
+        'portable_high_refresh_monitor' =>
+          const Color(0xff4d6974),
+        'custom_mechanical_keyboard' ||
+        'esports_accelerator' =>
+          const Color(0xff8b554d),
+        'coffee_monthly_pass' || 'iced_americano' => const Color(0xff895b36),
+        'bike_monthly_pass' ||
+        'saturday_rail_ticket' =>
+          const Color(0xff39737b),
+        'delivery_saver_pass' || 'dayuwan_takoyaki' => const Color(0xffa4663f),
+        'magnetic_power_bank' || 'energy_drink' => const Color(0xff557345),
+        'retro_ccd_camera' || 'blind_box_figure' => const Color(0xffa45f72),
+        'handheld_gimbal' || 'duo_show_ticket' => const Color(0xff4f7696),
+        'niche_fragrance' || 'galgame_guide' => const Color(0xff9a668d),
+        'senior_usb_drive' || 'stream_fan_badge' => const Color(0xff6c6b9a),
+        _ => softInk,
+      };
 }
 
 class CampusItemIcon extends StatelessWidget {
   const CampusItemIcon(this.item,
       {super.key, this.size = 20, this.color = softInk});
+
+  CampusItemIcon.product(
+    String itemId, {
+    super.key,
+    this.size = 20,
+  })  : item = CampusItem.product(itemId),
+        color = CampusItem.productColor(itemId);
 
   final CampusItem item;
   final double size;
@@ -84,23 +180,51 @@ class CampusItemIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final symbol = switch (item) {
+      CampusItem.aiMembership => Icons.psychology_alt_outlined,
+      CampusItem.aiCodingAssistant => Icons.code_rounded,
       CampusItem.backpack => Icons.backpack_outlined,
+      CampusItem.bikePass => Icons.pedal_bike_rounded,
+      CampusItem.blindBox => Icons.inventory_2_outlined,
       CampusItem.books => Icons.menu_book_outlined,
+      CampusItem.camera => Icons.camera_alt_outlined,
       CampusItem.chart => Icons.insert_chart_outlined,
       CampusItem.chicken => Icons.outdoor_grill_outlined,
+      CampusItem.cloudGpu => Icons.cloud_outlined,
+      CampusItem.coffeePass => Icons.local_cafe_outlined,
       CampusItem.degree => Icons.school_outlined,
+      CampusItem.deliveryPass => Icons.delivery_dining_outlined,
       CampusItem.dice => Icons.casino_outlined,
+      CampusItem.energyDrink => Icons.bolt_rounded,
+      CampusItem.esportsGear => Icons.sports_esports_outlined,
+      CampusItem.fragrance => Icons.spa_outlined,
+      CampusItem.galgameGuide => Icons.favorite_border_rounded,
       CampusItem.gift => Icons.redeem_outlined,
+      CampusItem.gimbal => Icons.videocam_outlined,
+      CampusItem.headphones => Icons.headphones_rounded,
       CampusItem.lab => Icons.science_outlined,
       CampusItem.laptop => Icons.computer_outlined,
+      CampusItem.latexLibrary => Icons.functions_rounded,
+      CampusItem.literatureManager => Icons.library_books_outlined,
+      CampusItem.localModel => Icons.memory_rounded,
+      CampusItem.mechanicalKeyboard => Icons.keyboard_outlined,
       CampusItem.medal => Icons.military_tech_outlined,
       CampusItem.microphone => Icons.mic_none_rounded,
+      CampusItem.monitor => Icons.monitor_outlined,
       CampusItem.noodles => Icons.ramen_dining_outlined,
       CampusItem.notebook => Icons.note_alt_outlined,
       CampusItem.pasta => Icons.dinner_dining_outlined,
+      CampusItem.powerBank => Icons.battery_charging_full_rounded,
+      CampusItem.printingVoucher => Icons.print_outlined,
+      CampusItem.railTicket => Icons.train_outlined,
       CampusItem.postcard => Icons.photo_outlined,
+      CampusItem.showVoucher => Icons.theater_comedy_outlined,
+      CampusItem.streamBadge => Icons.live_tv_outlined,
+      CampusItem.timetable => Icons.calendar_month_outlined,
+      CampusItem.usbDrive => Icons.usb_rounded,
       CampusItem.steak => Icons.restaurant_rounded,
       CampusItem.ticket => Icons.confirmation_number_outlined,
+      CampusItem.coffee => Icons.coffee_rounded,
+      CampusItem.takoyaki => Icons.tapas_outlined,
       CampusItem.lollipop ||
       CampusItem.dumpling ||
       CampusItem.salad ||
@@ -116,6 +240,49 @@ class CampusItemIcon extends StatelessWidget {
           : Icon(symbol, size: size, color: color),
     );
   }
+}
+
+List<String> campusItemEffectLines(model.CampusItem item, bool isChinese) {
+  final statLine = item.statModifiers.entries
+      .map((entry) => _effectEntry(entry.key, entry.value, isChinese))
+      .where((label) => label.isNotEmpty)
+      .join(' · ');
+  return [
+    if (statLine.isNotEmpty) statLine,
+    if (item.isConsumable) isChinese ? '揭晓高风险 +8%' : 'Reveal risky odds +8%',
+  ];
+}
+
+String campusItemEffectLabel(model.CampusItem item, bool isChinese) =>
+    campusItemEffectLines(item, isChinese).join('\n');
+
+String _effectEntry(String key, int value, bool isChinese) {
+  final (labelZh, labelEn, isReduction, isPercent) = switch (key) {
+    'academicPercent' => ('学业', 'Academic', false, true),
+    'techPercent' => ('专业', 'Tech', false, true),
+    'socialPercent' => ('人际', 'Social', false, true),
+    'moneyGainPercent' => ('收入', 'Income', false, true),
+    'energyCostReductionPercent' => ('精力消耗', 'Energy cost', true, true),
+    'socialCostReductionPercent' => ('社交消耗', 'Social cost', true, true),
+    'shopDiscountPercent' => ('购买价格', 'Shop price', true, true),
+    'crossMajorEventWeightPercent' => (
+        '跨专业事件',
+        'Cross-major events',
+        false,
+        true
+      ),
+    'riskChancePercent' => ('高风险胜率', 'Risky odds', false, true),
+    'restBonus' => ('休息恢复', 'Rest recovery', false, false),
+    'academic' => ('立刻加学业', 'Academic now', false, false),
+    'tech' => ('立刻加专业', 'Tech now', false, false),
+    'social' => ('立刻加人际', 'Social now', false, false),
+    'energy' => ('立刻回精力', 'Energy now', false, false),
+    'money' => ('立刻得金钱', 'Money now', false, false),
+    _ => ('', '', false, false),
+  };
+  if (labelZh.isEmpty) return '';
+  final sign = isReduction ? '-' : '+';
+  return '${isChinese ? labelZh : labelEn} $sign$value${isPercent ? '%' : ''}';
 }
 
 class _CampusFoodMark extends CustomPainter {

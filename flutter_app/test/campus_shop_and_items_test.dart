@@ -83,6 +83,7 @@ void main() {
       expect(CampusShopEngine.purchase(run, 'ai_membership'), isTrue);
       expect(run.money, 120);
       expect(run.ownedItemIds, ['ai_membership']);
+      expect(run.equippedItemIds, ['ai_membership']);
       expect(CampusShopEngine.purchase(run, 'ai_membership'), isFalse);
 
       expect(CampusShopEngine.purchase(run, 'iced_americano'), isTrue);
@@ -96,6 +97,31 @@ void main() {
       expect(CampusShopEngine.purchase(run, 'local_open_model'), isFalse);
       expect(CampusShopEngine.grantItem(run, 'local_open_model'), isTrue);
       expect(run.ownedItemIds, contains('local_open_model'));
+    });
+
+    test('purchased wearables auto-equip into an open slot', () {
+      final run = CampusRun.fresh(22)
+        ..money = 1000
+        ..ownedItemIds = [
+          'literature_manager',
+          'custom_mechanical_keyboard',
+        ];
+      expect(CampusShopEngine.equip(run, 'literature_manager'), isTrue);
+      expect(CampusShopEngine.equip(run, 'custom_mechanical_keyboard'), isTrue);
+      CampusShopEngine.lockLoadoutForWeeklyActions(run);
+
+      expect(CampusShopEngine.purchase(run, 'ai_membership'), isTrue);
+      expect(run.equippedItemIds, [
+        'literature_manager',
+        'custom_mechanical_keyboard',
+        'ai_membership',
+      ]);
+      expect(run.itemLoadoutLocked, isTrue);
+
+      expect(CampusShopEngine.purchase(run, 'ai_coding_assistant'), isTrue);
+      expect(run.ownedItemIds, contains('ai_coding_assistant'));
+      expect(run.equippedItemIds, isNot(contains('ai_coding_assistant')));
+      expect(run.equippedItemIds, hasLength(CampusRun.maxEquippedItems));
     });
 
     test('equipped shop discount is applied to purchases', () {
