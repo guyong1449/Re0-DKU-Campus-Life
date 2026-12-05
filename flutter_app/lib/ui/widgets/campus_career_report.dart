@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/amcs_courses.dart';
 import '../../domain/engine/campus_catalog.dart';
 import '../../domain/engine/campus_expression.dart';
+import '../../domain/engine/campus_if_catalog.dart';
 import '../../domain/engine/campus_requirements.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_career.dart';
@@ -595,8 +596,8 @@ class CampusCareerReport extends StatelessWidget {
         .toList();
     final dedupKeepsakes = <String, CampusItem>{};
     for (final keepsake in keepsakes) {
-      dedupKeepsakes.putIfAbsent(label(keepsake),
-          () => keepsakeIcons[keepsake] ?? CampusItem.gift);
+      dedupKeepsakes.putIfAbsent(
+          label(keepsake), () => keepsakeIcons[keepsake] ?? CampusItem.gift);
     }
 
     final allProfessors = <RelationshipCopy, int>{};
@@ -618,6 +619,8 @@ class CampusCareerReport extends StatelessWidget {
           children: [
             // ── 1. TOP ARCHIVE BANNER (Hero + Ending Title + Portrait) ──
             _buildHeroBanner(context, ending, summary, coverAction, coverTask),
+
+            CampusEndingGallery(run: run),
 
             // ── 2. OPENING OVERVIEW + HIGHLIGHTS + ACADEMIC RECORD (Card Export Area) ──
             Padding(
@@ -3039,4 +3042,85 @@ class CampusCareerReport extends StatelessWidget {
       child: Text(text, style: const TextStyle(color: _muted)),
     );
   }
+}
+
+class CampusEndingGallery extends StatelessWidget {
+  const CampusEndingGallery({super.key, required this.run});
+
+  final CampusRun run;
+
+  static const _regular = <(String, String)>[
+    ('meeting_you', '《和你的相遇》'),
+    ('this_war_of_mine', '《这是我的战争》'),
+    ('dream_within_dream', '《梦我梦中》'),
+    ('trade_time_for_world', '《用我的时间交换这个世界》'),
+    ('dance_hall', '《Dance Hall》'),
+    ('unresolvable', '《不可解》'),
+    ('college_daily_life', '《男子/女子大学生的日常》'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final current = evaluateRoguelikeEnding(run);
+    final unlockedIfIds = {
+      for (final entry in run.ifProgress.entries)
+        if (entry.value.stage == 3 && !entry.value.declinedStage3) entry.key,
+    };
+    return Container(
+      key: const ValueKey('ending-gallery'),
+      color: _inkSurface,
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('常规结局 · 7',
+            style: _titleStyle.copyWith(color: _paper, fontSize: 20)),
+        const SizedBox(height: 9),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final ending in _regular)
+            _endingCard(
+              ending.$2,
+              unlocked: !current.isHiddenIf && current.id == ending.$1,
+            ),
+        ]),
+        const SizedBox(height: 18),
+        Text('隐藏 IF · 12',
+            style: _titleStyle.copyWith(color: _paper, fontSize: 20)),
+        const SizedBox(height: 9),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final route in campusIfRoutes)
+            _endingCard(
+              unlockedIfIds.contains(route.id) ? route.displayNameZh : '??? IF',
+              unlocked: unlockedIfIds.contains(route.id),
+              clue: unlockedIfIds.contains(route.id) ? null : '一段模糊的校园回声',
+            ),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _endingCard(String title, {required bool unlocked, String? clue}) =>
+      Container(
+        width: 150,
+        constraints: const BoxConstraints(minHeight: 72),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: unlocked ? _card : _ink,
+          border: Border.all(color: unlocked ? _gold : _muted),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(
+            unlocked ? Icons.auto_awesome : Icons.person_outline_rounded,
+            color: unlocked ? _amber : _muted,
+            size: 18,
+          ),
+          const SizedBox(height: 5),
+          Text(title,
+              style: _titleStyle.copyWith(
+                color: unlocked ? _ink : _paper,
+                fontSize: 13,
+              )),
+          if (clue != null)
+            Text(clue, style: const TextStyle(color: _muted, fontSize: 10)),
+        ]),
+      );
 }

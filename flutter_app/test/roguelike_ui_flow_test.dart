@@ -1,0 +1,136 @@
+import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/major_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
+import 'package:dku_amcs_os_simulator/ui/campus_achievement_page.dart';
+import 'package:dku_amcs_os_simulator/ui/campus_onboarding_flow.dart';
+import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
+import 'package:dku_amcs_os_simulator/ui/theme.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_dialogue_overlay.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_mini_shop_sheet.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget _app(Widget child) => MaterialApp(
+      theme: appTheme,
+      home: MediaQuery(
+        data: const MediaQueryData(
+          size: Size(430, 900),
+          disableAnimations: true,
+        ),
+        child: child,
+      ),
+    );
+
+void main() {
+  testWidgets(
+      'three-step onboarding switches all divisions and selects 3 courses',
+      (tester) async {
+    CampusOnboardingSelection? result;
+    await tester.pumpWidget(_app(CampusOnboardingFlow(
+      onComplete: (value) => result = value,
+    )));
+
+    expect(majorPacks, hasLength(15));
+    expect(find.byKey(const ValueKey('major-amcs')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('division-social_sciences')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('major-ppe')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('division-arts_humanities')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('major-global_china')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('division-natural_applied')));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('onboarding-next-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('trait-tech_lover')));
+    await tester.tap(find.byKey(const ValueKey('onboarding-next-1')));
+    await tester.pumpAndSettle();
+    for (final id in majorPack('amcs').coreCourseIds.take(3)) {
+      final finder = find.byKey(ValueKey('course-$id'));
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pump();
+    }
+    await tester.tap(find.byKey(const ValueKey('onboarding-next-2')));
+    expect(result?.majorId, 'amcs');
+    expect(result?.traitId, 'tech_lover');
+    expect(result?.courseIds, hasLength(3));
+  });
+
+  testWidgets('double HUD shows three equipment slots and five weekly slots',
+      (tester) async {
+    final run = CampusRun.fresh(7)
+      ..majorId = 'media_arts'
+      ..enrolledCourseIds = ['MEDIART101', 'MEDIART102', 'CCORE101'];
+    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+      run: run,
+      appearance: const CampusAppearance(),
+      onHome: () {},
+      onAction: (_) async => true,
+    )));
+
+    expect(find.byKey(const ValueKey('roguelike-double-hud')), findsOneWidget);
+    for (var slot = 0; slot < 3; slot++) {
+      expect(find.byKey(ValueKey('hud-equipped-slot-$slot')), findsOneWidget);
+    }
+    for (var slot = 0; slot < 5; slot++) {
+      expect(find.byKey(ValueKey('weekly-action-slot-$slot')), findsOneWidget);
+    }
+    expect(find.textContaining('媒体与艺术'), findsOneWidget);
+  });
+
+  testWidgets('dialogue overlay renders and accepts the river choice',
+      (tester) async {
+    String? selected;
+    final route = campusIfRoutesById['advent']!;
+    await tester.pumpWidget(_app(Stack(children: [
+      const ColoredBox(color: pageInk),
+      CampusDialogueOverlay(
+        scene: route.stage3Scene,
+        appearance: const CampusAppearance(),
+        onChoice: (choice) => selected = choice.choiceId,
+      ),
+    ])));
+    await tester.pump();
+    expect(find.text('踏入那条河流'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('if_stage3_enter:advent')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(selected, 'if_stage3_enter:advent');
+  });
+
+  testWidgets('mini shop purchase moves an item into the bag', (tester) async {
+    final item = purchasablePermanentCampusItems.first;
+    final run = CampusRun.fresh(11)
+      ..money = 1000
+      ..weeklyShopOfferIds = [item.id];
+    await tester.pumpWidget(_app(Scaffold(
+      body: CampusMiniShopSheet(run: run),
+    )));
+    await tester.tap(find.byKey(ValueKey('buy-${item.id}')));
+    await tester.pump();
+    expect(run.ownedItemIds, contains(item.id));
+    expect(run.money, 1000 - item.price);
+  });
+
+  testWidgets('achievement wall renders only the immediate next tier',
+      (tester) async {
+    final state = AchievementState(
+      unlockedLevels: const {'deadline_master': 1},
+    );
+    await tester.pumpWidget(_app(CampusAchievementPage(state: state)));
+    final card = find.byKey(const ValueKey('achievement-deadline_master'));
+    await tester.ensureVisible(card);
+    expect(
+      find.descendant(of: card, matching: find.textContaining('目标 5')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.textContaining('目标 12')),
+      findsNothing,
+    );
+  });
+}

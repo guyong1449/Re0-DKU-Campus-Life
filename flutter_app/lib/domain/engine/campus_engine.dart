@@ -10,6 +10,8 @@ import '../models/game.dart';
 import 'campus_catalog.dart';
 import 'amcs_courses.dart';
 import 'campus_requirements.dart';
+import 'campus_shop_engine.dart';
+import 'major_catalog.dart';
 import 'scheduler.dart';
 
 class CampusEngine {
@@ -513,12 +515,172 @@ class CampusEngine {
         if (args.containsKey('appearance')) {
           save.appearance = CampusAppearance.fromJson(args['appearance']);
         }
+        final majorId = args['majorId'];
+        final traitId = args['traitId'];
+        final selectedCourses = args['courseIds'];
+        if (majorId is String || traitId is String || selectedCourses is List) {
+          if (majorId is! String ||
+              !majorPacks.containsKey(majorId) ||
+              traitId is! String ||
+              !const {
+                'perfect_gpa',
+                'tech_lover',
+                'have_fun',
+                'popular_maybe',
+              }.contains(traitId) ||
+              selectedCourses is! List ||
+              !isValidThreeCourseSelection(
+                majorId,
+                selectedCourses.whereType<String>(),
+              )) {
+            throw const FormatException('请选择有效的专业、性格与三门课程');
+          }
+          created
+            ..majorId = majorId
+            ..traitId = traitId
+            ..enrolledCourseIds = selectedCourses.whereType<String>().toList();
+          CampusRoguelikeEngine.initializeNewRun(created);
+        }
         save.campus = created;
       }
       return save;
     }
     final run = (demo ? save.campusDemo : save.campus)!;
     switch (action) {
+      case 'roguelikeAction':
+        if (demo || run.enrolledCourseIds.isEmpty) {
+          throw const FormatException('当前存档不是 24 周校园模式');
+        }
+        final taskId = args['taskId'];
+        if (taskId is! String ||
+            !const {'class', 'research', 'club', 'meal', 'work', 'rest'}
+                .contains(taskId)) {
+          throw const FormatException('请选择有效行动');
+        }
+        final pipeline = ItemModifierPipeline.forRun(run);
+        final slot = run.roguelikeCounters['actionSlot'] ?? 1;
+        CampusShopEngine.lockLoadoutForWeeklyActions(run);
+        switch (taskId) {
+          case 'class':
+            run.academic += pipeline.positiveStatGain(
+              stat: 'academic',
+              baseGain: 3,
+              currentValue: run.academic,
+              energyBeforeAction: run.energy,
+              traitId: run.traitId,
+              currentSeasonPlan: run.currentSeasonPlan,
+            );
+          case 'research':
+            run.tech += pipeline.positiveStatGain(
+              stat: 'tech',
+              baseGain: 3,
+              currentValue: run.tech,
+              energyBeforeAction: run.energy,
+              traitId: run.traitId,
+              currentSeasonPlan: run.currentSeasonPlan,
+            );
+            run.roguelikeCounters.update(
+              'researchPosterCoreEvents',
+              (value) => value + 1,
+              ifAbsent: () => 1,
+            );
+          case 'club' || 'meal':
+            run.social += pipeline.positiveStatGain(
+              stat: 'social',
+              baseGain: 3,
+              currentValue: run.social,
+              energyBeforeAction: run.energy,
+              traitId: run.traitId,
+              currentSeasonPlan: run.currentSeasonPlan,
+            );
+            run.roguelikeCounters.update(
+              'lifeTravelClubActions',
+              (value) => value + 1,
+              ifAbsent: () => 1,
+            );
+          case 'work':
+            final gain = pipeline.moneyGain(
+              baseGain: 80,
+              traitId: run.traitId,
+              currentSeasonPlan: run.currentSeasonPlan,
+            );
+            run.money += gain;
+            run.totalMoneyEarned += gain;
+          case 'rest':
+            run.energy += pipeline.restRecovery(
+              baseRecovery: 16,
+              traitId: run.traitId,
+              currentSeasonPlan: run.currentSeasonPlan,
+              isWeekend: slot == CampusRoguelikeEngine.actionSlotsPerWeek,
+            );
+        }
+        if (taskId != 'rest') {
+          run.energy -= pipeline.energyCost(
+            baseCost: 8,
+            traitId: run.traitId,
+            currentSeasonPlan: run.currentSeasonPlan,
+          );
+        }
+        run.memories.add('roguelike:$taskId');
+        final safety = CampusRoguelikeEngine.resolveEnergySafety(run.energy);
+        if (safety.triggeredSleepIn) {
+          run.energy = safety.energy;
+          run.roguelikeCounters.update(
+            'emergencyRecoveryCount',
+            (value) => value + 1,
+            ifAbsent: () => 1,
+          );
+        }
+        final pacing = CampusRoguelikeEngine.advanceAfterAction(
+          sessionIndex: run.sessionIndex,
+          weekInSession: run.weekInSession,
+          totalWeekPlayed: run.totalWeekPlayed,
+          actionSlot: slot,
+        );
+        run
+          ..sessionIndex = pacing.sessionIndex
+          ..weekInSession = pacing.weekInSession
+          ..totalWeekPlayed = pacing.totalWeekPlayed;
+        run.roguelikeCounters['actionSlot'] = pacing.nextActionSlot;
+        if (pacing.weekSettled) {
+          CampusShopEngine.unlockLoadoutForNewWeek(run);
+          CampusShopEngine.refreshWeeklyOffers(run);
+        }
+        if (pacing.allowanceGranted > 0) {
+          run.money += pacing.allowanceGranted;
+        }
+      case 'roguelikePurchase':
+        if (!CampusShopEngine.purchase(run, args['itemId'] as String)) {
+          throw const FormatException('余额不足或商品不可购买');
+        }
+      case 'roguelikeEquip':
+        if (!CampusShopEngine.equip(run, args['itemId'] as String)) {
+          throw const FormatException('当前无法佩戴这件物品');
+        }
+      case 'roguelikeUnequip':
+        if (!CampusShopEngine.unequip(run, args['itemId'] as String)) {
+          throw const FormatException('当前无法卸下这件物品');
+        }
+      case 'roguelikeUseItem':
+        if (!CampusShopEngine.useConsumable(run, args['itemId'] as String)) {
+          throw const FormatException('当前无法使用这件物品');
+        }
+      case 'roguelikeSeasonPlan':
+        final plan = args['planId'];
+        if (plan is! String ||
+            !const {
+              'want_gpa',
+              'grind_hard',
+              'play_hard',
+              'make_money',
+              'take_rest',
+              'bored_of_routine',
+            }.contains(plan)) {
+          throw const FormatException('请选择有效的换季重心');
+        }
+        run
+          ..currentSeasonPlan = plan
+          ..chosenSeasonPlans.add(plan);
       case 'rewind':
         final checkpoint = run.checkpoint;
         if (demo || checkpoint == null) {
