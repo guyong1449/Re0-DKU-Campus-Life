@@ -13,6 +13,44 @@ enum CampusPhase {
   finale
 }
 
+class IfRouteProgress {
+  factory IfRouteProgress({
+    int stage = 0,
+    int pityCount = 0,
+    bool declinedStage3 = false,
+  }) =>
+      IfRouteProgress._(
+        stage: stage.clamp(0, 3),
+        pityCount: pityCount < 0 ? 0 : pityCount,
+        declinedStage3: declinedStage3,
+      );
+
+  const IfRouteProgress._({
+    required this.stage,
+    required this.pityCount,
+    required this.declinedStage3,
+  });
+
+  factory IfRouteProgress.fromJson(Object? value) {
+    final json = value is Map ? value : const <String, dynamic>{};
+    return IfRouteProgress(
+      stage: json['stage'] as int? ?? 0,
+      pityCount: json['pityCount'] as int? ?? 0,
+      declinedStage3: json['declinedStage3'] == true,
+    );
+  }
+
+  final int stage;
+  final int pityCount;
+  final bool declinedStage3;
+
+  Map<String, dynamic> toJson() => {
+        'stage': stage,
+        'pityCount': pityCount,
+        'declinedStage3': declinedStage3,
+      };
+}
+
 class CampusRun {
   CampusRun(this.seed, {this.demo = false});
 
@@ -30,8 +68,66 @@ class CampusRun {
 
   static const minEnergy = 4;
   static const maxEnergy = 8;
+  static const supportedMajorIds = {
+    'amcs',
+    'ds',
+    'econ_pe',
+    'media_arts',
+    'global_health',
+  };
+  static const maxEquippedItems = 3;
   final int seed;
   final bool demo;
+  String _majorId = 'amcs';
+  String get majorId => _majorId;
+  set majorId(String value) {
+    _majorId = supportedMajorIds.contains(value) ? value : 'amcs';
+  }
+
+  List<String> enrolledCourseIds = [];
+  Set<String> completedCourseIds = {};
+  int _sessionIndex = 1;
+  int get sessionIndex => _sessionIndex;
+  set sessionIndex(int value) => _sessionIndex = value.clamp(1, 10);
+
+  int _weekInSession = 1;
+  int get weekInSession => _weekInSession;
+  set weekInSession(int value) => _weekInSession = value.clamp(1, 24);
+
+  int _totalWeekPlayed = 1;
+  int get totalWeekPlayed => _totalWeekPlayed;
+  set totalWeekPlayed(int value) => _totalWeekPlayed = value.clamp(1, 24);
+
+  int _academic = 60;
+  int get academic => _academic;
+  set academic(int value) => _academic = value.clamp(0, 100);
+
+  int _tech = 20;
+  int get tech => _tech;
+  set tech(int value) => _tech = value.clamp(0, 100);
+
+  int _social = 30;
+  int get social => _social;
+  set social(int value) => _social = value.clamp(0, 100);
+
+  int _money = 300;
+  int get money => _money;
+  set money(int value) => _money = value < 0 ? 0 : value;
+
+  int _totalMoneyEarned = 0;
+  int get totalMoneyEarned => _totalMoneyEarned;
+  set totalMoneyEarned(int value) {
+    _totalMoneyEarned = value < 0 ? 0 : value;
+  }
+
+  String traitId = 'perfect_gpa';
+  String? currentSeasonPlan;
+  List<String> _equippedItemIds = [];
+  List<String> ownedItemIds = [];
+  Map<String, int> consumables = {};
+  List<String> weeklyShopOfferIds = [];
+  Map<String, IfRouteProgress> ifProgress = {};
+  String? lockedIfRouteId;
   String studentName = '';
   String gender = 'unspecified';
   String pronouns = 'name';
@@ -43,8 +139,8 @@ class CampusRun {
 
   final Map<String, String> _facultyNames = {};
   // Insertion order is preserved in the saved faculty roster.
-  int facultyAppearanceSlot(String name) => _facultyNames.values.toList().indexOf(name);
-
+  int facultyAppearanceSlot(String name) =>
+      _facultyNames.values.toList().indexOf(name);
 
   RelationshipCopy instructor(String course) {
     final custom = course == mentorCourse ? mentorName : null;
@@ -60,16 +156,52 @@ class CampusRun {
   RelationshipCopy _assignedFaculty(String id) {
     final name = _facultyNames.putIfAbsent(id, () {
       const chineseFamily = ['陈', '何', '周', '林', '方', '高', '张', '于', '程', '齐'];
-      const chineseGiven = ['明远', '知秋', '以安', '清和', '思源', '书宁', '景行', '晨星', '以南', '言秋'];
-      const given = ['Eleanor', 'Daniel', 'Amelia', 'Oliver', 'Priya', 'Leila', 'Sofia', 'Samuel', 'Aisha', 'Mateo'];
-      const family = ['Bennett', 'Morgan', 'Clarke', 'Patel', 'Haddad', 'Ortiz', 'Brooks', 'Reed', 'Costa', 'Rahman'];
-      final used = {..._facultyNames.values, if (mentorName != null) mentorName!,
-        ...relationships.contacts.values};
+      const chineseGiven = [
+        '明远',
+        '知秋',
+        '以安',
+        '清和',
+        '思源',
+        '书宁',
+        '景行',
+        '晨星',
+        '以南',
+        '言秋'
+      ];
+      const given = [
+        'Eleanor',
+        'Daniel',
+        'Amelia',
+        'Oliver',
+        'Priya',
+        'Leila',
+        'Sofia',
+        'Samuel',
+        'Aisha',
+        'Mateo'
+      ];
+      const family = [
+        'Bennett',
+        'Morgan',
+        'Clarke',
+        'Patel',
+        'Haddad',
+        'Ortiz',
+        'Brooks',
+        'Reed',
+        'Costa',
+        'Rahman'
+      ];
+      final used = {
+        ..._facultyNames.values,
+        if (mentorName != null) mentorName!,
+        ...relationships.contacts.values
+      };
       var first = seed;
       for (final unit in id.codeUnits) {
         first = (first * 31 + unit) & 0x7fffffff;
       }
-      for (var attempt = 0; ; attempt++) {
+      for (var attempt = 0;; attempt++) {
         final kind = (seed + _facultyNames.length) % 2;
         final group = (first + 37 * attempt) % 100;
         final index = group * 2 + (attempt < 100 ? kind : 1 - kind);
@@ -86,7 +218,9 @@ class CampusRun {
   }
 
   RelationshipCopy _restoredContact(RelationshipCopy old) {
-    if (old == CampusBond.mentor.defaultContact) return _assignedFaculty('@visitor');
+    if (old == CampusBond.mentor.defaultContact) {
+      return _assignedFaculty('@visitor');
+    }
     if (old == ('Research mentor', '科研导师')) return _assignedFaculty('@mentor');
     const suffix = ' instructor';
     if (old.$1.endsWith(suffix)) {
@@ -102,10 +236,17 @@ class CampusRun {
     final name = _restoredContact(old);
     if (old == name) return event;
     return CampusRelationshipEpisode(
-      id: event.id, bond: event.bond, contact: name, title: event.title,
-      message: (event.message.$1.replaceAll(old.$1, name.$1),
-                event.message.$2.replaceAll(old.$2, name.$2)),
-      action: event.action, success: event.success, affinity: event.affinity);
+        id: event.id,
+        bond: event.bond,
+        contact: name,
+        title: event.title,
+        message: (
+          event.message.$1.replaceAll(old.$1, name.$1),
+          event.message.$2.replaceAll(old.$2, name.$2)
+        ),
+        action: event.action,
+        success: event.success,
+        affinity: event.affinity);
   }
 
   void recordProfessor(CampusRelationshipEpisode? event) {
@@ -117,9 +258,11 @@ class CampusRun {
   void _restoreProfessors(Map<String, dynamic> json) {
     final names = json['facultyNames'];
     if (names is Map) {
-      _facultyNames.addAll({for (final entry in names.entries)
-        if (entry.key is String && entry.value is String)
-          entry.key as String: entry.value as String});
+      _facultyNames.addAll({
+        for (final entry in names.entries)
+          if (entry.key is String && entry.value is String)
+            entry.key as String: entry.value as String
+      });
     }
     for (final course in {...transcript.keys, ...courses}) {
       instructor(course);
@@ -181,7 +324,24 @@ class CampusRun {
   String goal = 'balanced';
   String grading = 'balanced';
   SchedulingStrategy strategy = SchedulingStrategy.fcfs;
-  int energy = maxEnergy;
+  int _energy = maxEnergy;
+  int get energy => _energy;
+  set energy(int value) => _energy = value.clamp(0, 110);
+
+  List<String> get equippedItemIds => List.unmodifiable(_equippedItemIds);
+  set equippedItemIds(Iterable<String> value) {
+    _equippedItemIds = value.take(maxEquippedItems).toList();
+  }
+
+  bool equipItem(String itemId) {
+    if (_equippedItemIds.contains(itemId)) return true;
+    if (_equippedItemIds.length >= maxEquippedItems) return false;
+    _equippedItemIds.add(itemId);
+    return true;
+  }
+
+  bool unequipItem(String itemId) => _equippedItemIds.remove(itemId);
+
   int sanity = 5;
   int study = 65;
   List<int> recentStudy = [];
@@ -207,18 +367,28 @@ class CampusRun {
     var count = 1;
     for (final week in careerWeeks.values) {
       if (week.round < round) {
-        count += week.triggers.where((trigger) => campusRecurringEventKey(trigger) == key).length;
+        count += week.triggers
+            .where((trigger) => campusRecurringEventKey(trigger) == key)
+            .length;
       }
     }
     if (id == 'peerChat') {
-      count += studentHistory.values.expand((h) => h).where((e) => e.id.startsWith('meet:')).length;
+      count += studentHistory.values
+          .expand((h) => h)
+          .where((e) => e.id.startsWith('meet:'))
+          .length;
     }
     if (id == 'dragonBoat') {
       count += memories.where((m) => m.startsWith('summerFestival:')).length;
     }
-    return count + earlier.toSet().where((other) =>
-        other != id && campusRecurringEventKey(other) == key).length;
+    return count +
+        earlier
+            .toSet()
+            .where(
+                (other) => other != id && campusRecurringEventKey(other) == key)
+            .length;
   }
+
   List<String> memories = [];
   List<String> schedule = [];
   String? messageId;
@@ -323,6 +493,26 @@ class CampusRun {
 
   factory CampusRun.fromJson(Map<String, dynamic> json) =>
       CampusRun(json['seed'] as int, demo: json['demo'] == true)
+        ..majorId = _restoredMajorId(json['majorId'])
+        ..enrolledCourseIds = _restoredStringList(json['enrolledCourseIds'])
+        ..completedCourseIds =
+            _restoredStringList(json['completedCourseIds']).toSet()
+        ..sessionIndex = (json['sessionIndex'] as int? ?? 1).clamp(1, 10)
+        ..weekInSession = (json['weekInSession'] as int? ?? 1).clamp(1, 24)
+        ..totalWeekPlayed = (json['totalWeekPlayed'] as int? ?? 1).clamp(1, 24)
+        ..academic = (json['academic'] as int? ?? 60).clamp(0, 100)
+        ..tech = (json['tech'] as int? ?? 20).clamp(0, 100)
+        ..social = (json['social'] as int? ?? 30).clamp(0, 100)
+        ..money = json['money'] as int? ?? 300
+        ..totalMoneyEarned = json['totalMoneyEarned'] as int? ?? 0
+        ..traitId = json['traitId'] as String? ?? 'perfect_gpa'
+        ..currentSeasonPlan = json['currentSeasonPlan'] as String?
+        ..equippedItemIds = _restoredStringList(json['equippedItemIds'])
+        ..ownedItemIds = _restoredStringList(json['ownedItemIds'])
+        ..consumables = _restoredStringIntMap(json['consumables'])
+        ..weeklyShopOfferIds = _restoredStringList(json['weeklyShopOfferIds'])
+        ..ifProgress = _restoredIfProgress(json['ifProgress'])
+        ..lockedIfRouteId = json['lockedIfRouteId'] as String?
         ..studentName = validStudentName(json['studentName']) ?? ''
         ..gender = validGender(json['gender'])
         ..pronouns = validPronouns(json['pronouns'])
@@ -375,12 +565,17 @@ class CampusRun {
         ..courses = List<String>.from(json['courses'] as List)
         ..progress = Map<String, int>.from(json['progress'] as Map)
         ..careerWeeks.addEntries([
-          for (final item in (json['careerWeeks'] as List? ?? const []).whereType<Map>())
+          for (final item
+              in (json['careerWeeks'] as List? ?? const []).whereType<Map>())
             MapEntry(item['round'] as int, CampusCareerWeek.fromJson(item)),
         ])
         ..summerPaths.addEntries([
-          for (final item in (json['summerPaths'] as List? ?? const []).whereType<Map>())
-            MapEntry(item['year'] as int, (path: item['path'] as String, showcase: item['showcase'] == true)),
+          for (final item
+              in (json['summerPaths'] as List? ?? const []).whereType<Map>())
+            MapEntry(item['year'] as int, (
+              path: item['path'] as String,
+              showcase: item['showcase'] == true
+            )),
         ])
         ..transcript = Map<String, int>.from(json['transcript'] as Map)
         ..study = (json['study'] as int? ?? _restoredStudy(json)).clamp(0, 100)
@@ -415,7 +610,10 @@ class CampusRun {
               !(json['memories'] as List).contains('lab:joined'))
             'lab:joined'
         ]
-        ..schedule = [for (final slot in (json['schedule'] as List).cast<String>()) _restoredActivity(slot)]
+        ..schedule = [
+          for (final slot in (json['schedule'] as List).cast<String>())
+            _restoredActivity(slot)
+        ]
         ..messageId = json['messageId'] as String?
         ..messageSlot = (json['messageSlot'] as int?)?.clamp(1, 3)
         ..messageAp = json['messageAp'] as int?
@@ -424,7 +622,11 @@ class CampusRun {
             (json['lastMetricChange'] as Map?)?.cast<String, int>()
         ..ledger = [
           for (final row in json['ledger'] as List)
-            (_restoredActivity((row as List)[0] as String), row[1] as String, row[2] as int),
+            (
+              _restoredActivity((row as List)[0] as String),
+              row[1] as String,
+              row[2] as int
+            ),
         ]
         .._restoreProfessors(json);
 
@@ -432,6 +634,29 @@ class CampusRun {
         'womensDay' => 'readingCircle',
         'switch:womensDay' => 'switch:readingCircle',
         _ => id,
+      };
+
+  static String _restoredMajorId(Object? value) =>
+      value is String && supportedMajorIds.contains(value) ? value : 'amcs';
+
+  static List<String> _restoredStringList(Object? value) => [
+        if (value is List)
+          for (final item in value)
+            if (item is String) item,
+      ];
+
+  static Map<String, int> _restoredStringIntMap(Object? value) => {
+        if (value is Map)
+          for (final entry in value.entries)
+            if (entry.key is String && entry.value is int)
+              entry.key as String: entry.value as int,
+      };
+
+  static Map<String, IfRouteProgress> _restoredIfProgress(Object? value) => {
+        if (value is Map)
+          for (final entry in value.entries)
+            if (entry.key is String)
+              entry.key as String: IfRouteProgress.fromJson(entry.value),
       };
 
   static int _restoredStudy(Map<String, dynamic> json) {
@@ -448,12 +673,46 @@ class CampusRun {
     if (json['study'] == null && json['phase'] == 'message') {
       return (json['schedule'] as List).length.clamp(minEnergy, maxEnergy);
     }
+    if (_hasRoguelikeState(json)) {
+      return (json['energy'] as int? ?? 80).clamp(0, 110);
+    }
     return (json['energy'] as int).clamp(minEnergy, maxEnergy);
   }
+
+  static bool _hasRoguelikeState(Map<String, dynamic> json) => const {
+        'majorId',
+        'enrolledCourseIds',
+        'sessionIndex',
+        'academic',
+        'tech',
+        'traitId',
+        'ifProgress',
+      }.any(json.containsKey);
 
   Map<String, dynamic> toJson({bool includeCheckpoint = true}) => {
         'seed': seed,
         'demo': demo,
+        'majorId': majorId,
+        'enrolledCourseIds': enrolledCourseIds,
+        'completedCourseIds': completedCourseIds.toList(),
+        'sessionIndex': sessionIndex,
+        'weekInSession': weekInSession,
+        'totalWeekPlayed': totalWeekPlayed,
+        'academic': academic,
+        'tech': tech,
+        'social': social,
+        'money': money,
+        'totalMoneyEarned': totalMoneyEarned,
+        'traitId': traitId,
+        'currentSeasonPlan': currentSeasonPlan,
+        'equippedItemIds': equippedItemIds,
+        'ownedItemIds': ownedItemIds,
+        'consumables': consumables,
+        'weeklyShopOfferIds': weeklyShopOfferIds,
+        'ifProgress': ifProgress.map(
+          (key, value) => MapEntry(key, value.toJson()),
+        ),
+        'lockedIfRouteId': lockedIfRouteId,
         'studentName': studentName,
         'gender': gender,
         'pronouns': pronouns,
@@ -504,9 +763,17 @@ class CampusRun {
         'courses': courses,
         'progress': progress,
         'transcript': transcript,
-        if (careerWeeks.isNotEmpty) 'careerWeeks': [for (final w in careerWeeks.values) w.toJson()],
-        if (summerPaths.isNotEmpty) 'summerPaths': [for (final s in summerPaths.entries)
-          {'year': s.key, 'path': s.value.path, 'showcase': s.value.showcase}],
+        if (careerWeeks.isNotEmpty)
+          'careerWeeks': [for (final w in careerWeeks.values) w.toJson()],
+        if (summerPaths.isNotEmpty)
+          'summerPaths': [
+            for (final s in summerPaths.entries)
+              {
+                'year': s.key,
+                'path': s.value.path,
+                'showcase': s.value.showcase
+              }
+          ],
         'labRouteVersion': 1,
         'experimentVersion': 1,
         'memories': memories,

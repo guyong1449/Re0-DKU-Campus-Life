@@ -1,0 +1,83 @@
+class CampusItem {
+  factory CampusItem({
+    required String id,
+    required String nameZh,
+    required String nameEn,
+    required String category,
+    bool isConsumable = false,
+    required int price,
+    required String flavorTextZh,
+    Map<String, int> statModifiers = const {},
+    String? unlockedChoiceTag,
+    String? ifAffinityRouteId,
+  }) =>
+      CampusItem._(
+        id: id,
+        nameZh: nameZh,
+        nameEn: nameEn,
+        category: category,
+        isConsumable: isConsumable,
+        price: price,
+        flavorTextZh: flavorTextZh,
+        statModifiers: Map.unmodifiable(statModifiers),
+        unlockedChoiceTag: unlockedChoiceTag,
+        ifAffinityRouteId: ifAffinityRouteId,
+      );
+
+  const CampusItem._({
+    required this.id,
+    required this.nameZh,
+    required this.nameEn,
+    required this.category,
+    required this.isConsumable,
+    required this.price,
+    required this.flavorTextZh,
+    required this.statModifiers,
+    required this.unlockedChoiceTag,
+    required this.ifAffinityRouteId,
+  });
+
+  factory CampusItem.fromJson(Map<String, dynamic> json) => CampusItem(
+        id: json['id'] as String,
+        nameZh: json['nameZh'] as String,
+        nameEn: json['nameEn'] as String,
+        category: json['category'] as String,
+        isConsumable: json['isConsumable'] == true,
+        price: json['price'] as int,
+        flavorTextZh: json['flavorTextZh'] as String,
+        statModifiers: _stringIntMap(json['statModifiers']),
+        unlockedChoiceTag: json['unlockedChoiceTag'] as String?,
+        ifAffinityRouteId: json['ifAffinityRouteId'] as String?,
+      );
+
+  final String id;
+  final String nameZh;
+  final String nameEn;
+  final String category;
+  final bool isConsumable;
+  final int price;
+  final String flavorTextZh;
+  final Map<String, int> statModifiers;
+  final String? unlockedChoiceTag;
+  final String? ifAffinityRouteId;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'nameZh': nameZh,
+        'nameEn': nameEn,
+        'category': category,
+        'isConsumable': isConsumable,
+        'price': price,
+        'flavorTextZh': flavorTextZh,
+        'statModifiers': statModifiers,
+        'unlockedChoiceTag': unlockedChoiceTag,
+        'ifAffinityRouteId': ifAffinityRouteId,
+      };
+}
+
+Map<String, int> _stringIntMap(Object? value) => {
+      if (value is Map)
+        for (final entry in value.entries)
+          if (entry.key is String && entry.value is int)
+            entry.key as String: entry.value as int,
+    };
