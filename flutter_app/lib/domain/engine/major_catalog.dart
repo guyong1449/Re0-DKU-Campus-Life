@@ -56,11 +56,22 @@ const sharedGeneralCourseIds = <String>[
 ];
 
 final majorPacks = Map<String, MajorPack>.unmodifiable({
+  'undecided': MajorPack(
+    id: 'undecided',
+    nameZh: '暂未定专业（探索中）',
+    nameEn: 'Undecided (Exploring)',
+    techLabelZh: '探索',
+    techLabelEn: 'Explore',
+    starterHintZh: 'DKU 通常在大二下正式确定专业；你可以先跨学部探索，但每期需要手动选课。',
+    starterHintEn:
+        'DKU students typically declare in sophomore spring. Feel free to explore across divisions, though you will pick courses manually each session.',
+  ),
   'amcs': MajorPack(
     id: 'amcs',
     nameZh: '应用数学与计算科学',
     nameEn: 'Applied Mathematics and Computational Sciences',
     techLabelZh: '技术',
+    techLabelEn: 'Tech',
     coreCourseIds: const [
       'MATH105',
       'CS101',
@@ -80,13 +91,16 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
       'CS401',
     ],
     signatureEventTags: const ['hackathon', 'systems_lab', 'math_modeling'],
-    starterHintZh: '先把数学和编程基础搭稳，再决定向算法还是系统深入。',
+    starterHintZh: '以数学推导和计算机系统为主线，日常在理论证明、写代码和调试之间切换。',
+    starterHintEn:
+        'Centered on mathematical proof and computing systems, balancing theory, coding, and debugging.',
   ),
   'ds': MajorPack(
     id: 'ds',
     nameZh: '数据科学',
     nameEn: 'Data Science',
     techLabelZh: '建模',
+    techLabelEn: 'Modeling',
     coreCourseIds: const [
       'DS101',
       'STAT102',
@@ -98,13 +112,16 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     ],
     electiveCourseIds: const ['DS301', 'DS302', 'MATH405', 'CS310'],
     signatureEventTags: const ['data_challenge', 'model_demo', 'field_data'],
-    starterHintZh: '统计、代码和领域问题要一起练，模型才不会只停在分数上。',
+    starterHintZh: '从数据清洗、统计建模到机器学习，用数据回答跨学科里的实际问题。',
+    starterHintEn:
+        'From data cleaning and statistical modeling to machine learning, using data to answer real-world questions.',
   ),
   'comp_design': MajorPack(
     id: 'comp_design',
     nameZh: '计算与设计',
     nameEn: 'Computation and Design',
     techLabelZh: '设计',
+    techLabelEn: 'Design',
     coreCourseIds: const [
       'CS101',
       'INFOSCI102',
@@ -116,13 +133,16 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     ],
     electiveCourseIds: const ['CS208', 'INFOSCI302', 'CS310', 'MEDIART207'],
     signatureEventTags: const ['prototype', 'human_centered_ai', 'design_show'],
-    starterHintZh: '从真实使用场景出发，让代码、媒介和公共问题在原型里碰面。',
+    starterHintZh: '结合软件开发与交互设计，既要让原型稳定运行，也要顾及真实使用体验。',
+    starterHintEn:
+        'Combining software engineering and interaction design to build prototypes that work well and feel intuitive.',
   ),
   'mol_bio': MajorPack(
     id: 'mol_bio',
     nameZh: '分子生物科学',
     nameEn: 'Molecular Bioscience',
     techLabelZh: '实验',
+    techLabelEn: 'Wet Lab',
     coreCourseIds: const [
       'MATH105',
       'BIOL110',
@@ -134,13 +154,16 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     ],
     electiveCourseIds: const ['BIOL311', 'BIOL314', 'BIOL405'],
     signatureEventTags: const ['wet_lab', 'genomics', 'microscopy'],
-    starterHintZh: '先把生物和化学基础做扎实，再让实验数据回答分子层的问题。',
+    starterHintZh: '围绕分子与细胞实验展开，花大量时间在湿实验室里设计对照、记录结果。',
+    starterHintEn:
+        'Built around molecular and cellular lab work, spending long hours running controls and analyzing assays.',
   ),
   'materials': MajorPack(
     id: 'materials',
     nameZh: '材料科学',
     nameEn: 'Materials Science',
     techLabelZh: '材料',
+    techLabelEn: 'Materials',
     coreCourseIds: const [
       'MATH105',
       'CHEM110',
@@ -155,13 +178,16 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
       'fabrication',
       'characterization'
     ],
-    starterHintZh: '从结构和性质的关系入手，仪器读数要和手里的样品对得上。',
+    starterHintZh: '研究材料结构与性能之间的关系，日常交替进行样品制备、仪器表征与数据分析。',
+    starterHintEn:
+        'Exploring how structure shapes material properties through synthesis, characterization, and analysis.',
   ),
   'env_sci': MajorPack(
     id: 'env_sci',
     nameZh: '环境科学',
     nameEn: 'Environmental Science',
     techLabelZh: '环境',
+    techLabelEn: 'Field',
     coreCourseIds: const [
       'MATH105',
       'BIOL110',
@@ -173,13 +199,16 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     ],
     electiveCourseIds: const ['ENVIR301', 'ENVIR304', 'BIOL311'],
     signatureEventTags: const ['field_sampling', 'climate_case', 'water_lab'],
-    starterHintZh: '把野外采样、实验分析和政策判断串起来，问题才有完整尺度。',
+    starterHintZh: '把野外采样、实验监测与环境政策连在一起，关注气候、水体与生态议题。',
+    starterHintEn:
+        'Linking field sampling, lab monitoring, and environmental policy across climate, water, and ecosystems.',
   ),
   'global_health': MajorPack(
     id: 'global_health',
     nameZh: '全球健康',
     nameEn: 'Global Health',
-    techLabelZh: '实验',
+    techLabelZh: '公卫',
+    techLabelEn: 'Health',
     coreCourseIds: const [
       'GLHLTH101',
       'BIOL110',
@@ -199,13 +228,16 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
       'health_lab',
       'case_round'
     ],
-    starterHintZh: '把实验、统计和社区现场连起来，先问清楚谁真正需要帮助。',
+    starterHintZh: '结合流行病学、统计方法与社区调研，关注公共卫生体系与健康公平问题。',
+    starterHintEn:
+        'Combining epidemiology, statistics, and community fieldwork to address public health and health equity.',
   ),
   'behavioral': MajorPack(
     id: 'behavioral',
     nameZh: '行为科学',
     nameEn: 'Behavioral Science',
     techLabelZh: '行为',
+    techLabelEn: 'Behavior',
     coreCourseIds: const [
       'SOSC101',
       'STATS101',
@@ -216,13 +248,16 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     ],
     electiveCourseIds: const ['ECON201', 'PSY201', 'NEURO201'],
     signatureEventTags: const ['behavior_lab', 'survey', 'neuro_demo'],
-    starterHintZh: '先学会区分直觉和证据，再去解释人为什么会这样选择。',
+    starterHintZh: '通过心理学实验、神经科学与行为数据，研究人的判断、情绪与决策机制。',
+    starterHintEn:
+        'Using psychology experiments, neuroscience, and behavioral data to study human judgment and decision-making.',
   ),
   'econ_pe': MajorPack(
     id: 'econ_pe',
     nameZh: '量化政治经济学',
     nameEn: 'Quantitative Political Economy',
     techLabelZh: '研判',
+    techLabelEn: 'Policy',
     coreCourseIds: const [
       'ECON101',
       'ECON201',
@@ -234,13 +269,16 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     ],
     electiveCourseIds: const ['ECON302', 'ECON317', 'PUBPOL301', 'MATH317'],
     signatureEventTags: const ['policy_brief', 'market_case', 'public_forum'],
-    starterHintZh: '先学会读数据和制度背景，再对现实问题作出判断。',
+    starterHintZh: '用计量模型和制度分析理解市场运行、公共政策与全球经济之间的互动。',
+    starterHintEn:
+        'Applying econometrics and institutional analysis to study markets, public policy, and the global economy.',
   ),
   'ppe': MajorPack(
     id: 'ppe',
     nameZh: '哲学、政治与经济学',
     nameEn: 'Philosophy, Politics, and Economics',
     techLabelZh: '论证',
+    techLabelEn: 'Argument',
     coreCourseIds: const [
       'SOSC101',
       'SOSC102',
@@ -252,13 +290,16 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     ],
     electiveCourseIds: const ['PUBPOL303', 'POLECON201', 'HIST227'],
     signatureEventTags: const ['ethics_debate', 'policy_case', 'public_reason'],
-    starterHintZh: '同一件事先问事实、制度与价值，再决定自己愿意承担什么答案。',
+    starterHintZh: '从哲学、政治与经济三个角度拆解公共议题，课程以大量阅读、研讨和论文为主。',
+    starterHintEn:
+        'Examining public issues through philosophy, politics, and economics with heavy reading, seminars, and essays.',
   ),
   'inst_gov': MajorPack(
     id: 'inst_gov',
     nameZh: '制度与治理',
     nameEn: 'Institutions and Governance',
     techLabelZh: '治理',
+    techLabelEn: 'Governance',
     coreCourseIds: const [
       'SOSC101',
       'SOSC102',
@@ -273,13 +314,16 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
       'institution_map',
       'civic_lab'
     ],
-    starterHintZh: '从规则如何运作开始，比较制度设计与真实执行之间的距离。',
+    starterHintZh: '关注法律、公共机构与治理体系如何运转，比较制度设计与现实执行之间的差异。',
+    starterHintEn:
+        'Studying how laws, public institutions, and governance systems operate from design to real-world execution.',
   ),
   'cultures_soc': MajorPack(
     id: 'cultures_soc',
     nameZh: '文化与社会',
     nameEn: 'Cultures and Societies',
     techLabelZh: '田野',
+    techLabelEn: 'Fieldwork',
     coreCourseIds: const [
       'SOSC101',
       'SOSC102',
@@ -290,13 +334,16 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     ],
     electiveCourseIds: const ['CULANTH206', 'SOCIOL201', 'GCHINA203'],
     signatureEventTags: const ['ethnography', 'community_story', 'social_map'],
-    starterHintZh: '把日常当作田野，先认真听别人怎样描述自己的生活。',
+    starterHintZh: '以人类学和社会学视角切入日常现场，通过访谈和田野笔记观察文化与社群变化。',
+    starterHintEn:
+        'Approaching everyday life through anthropology and sociology, using interviews and fieldwork to study communities.',
   ),
   'media_arts': MajorPack(
     id: 'media_arts',
     nameZh: '媒体与艺术',
     nameEn: 'Media and Arts',
     techLabelZh: '创作',
+    techLabelEn: 'Studio',
     coreCourseIds: const [
       'MEDIART101',
       'MEDIART102',
@@ -307,13 +354,16 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     ],
     electiveCourseIds: const ['CS208', 'MEDIART302', 'MEDIART305', 'VMS201'],
     signatureEventTags: const ['gallery', 'campus_film', 'creative_jam'],
-    starterHintZh: '尽早做出第一件作品，灵感会在一次次修改里变得具体。',
+    starterHintZh: '覆盖影像、声音、策展与新媒体创作，以作品集、展演和跨媒介项目为核心。',
+    starterHintEn:
+        'Spanning film, sound, curation, and new media, centered on studio projects, exhibitions, and portfolios.',
   ),
   'humanities': MajorPack(
     id: 'humanities',
     nameZh: '人文科学',
     nameEn: 'Humanities',
     techLabelZh: '阐释',
+    techLabelEn: 'Text',
     coreCourseIds: const [
       'ARHU101',
       'ARHU102',
@@ -324,13 +374,16 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     ],
     electiveCourseIds: const ['LIT208', 'HIST201', 'RELIG101'],
     signatureEventTags: const ['archive', 'translation', 'public_humanities'],
-    starterHintZh: '从细读一段文本开始，让历史、语言和观念彼此照亮。',
+    starterHintZh: '围绕历史、文学、哲学与档案细读展开，通过文本分析和写作理解思想与时代。',
+    starterHintEn:
+        'Grounded in history, literature, philosophy, and archival close reading to interpret ideas across eras.',
   ),
   'global_china': MajorPack(
     id: 'global_china',
     nameZh: '全球中国学',
     nameEn: 'Global China Studies',
     techLabelZh: '史察',
+    techLabelEn: 'China',
     coreCourseIds: const [
       'SOSC101',
       'ARHU101',
@@ -346,7 +399,9 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
       'china_archive',
       'global_lens'
     ],
-    starterHintZh: '从江南现场出发，把中国经验放回更长的历史和全球联系中。',
+    starterHintZh: '立足江南与中国现场，结合史料与田野调查，在全球视野下理解当代与历史中国。',
+    starterHintEn:
+        'Rooted in Jiangnan and Chinese fieldwork, pairing archives with on-site research in a global context.',
   ),
 });
 
@@ -1448,6 +1503,54 @@ String formatCourseCredits(num credits) => credits == credits.roundToDouble()
 int courseWorkload(String id) => campusCourseCatalog[id]?.workload ?? 3;
 
 String courseCode(String id) => campusCourseCatalog[id]?.code ?? id;
+
+Set<String> courseIdsForDivision(String divisionId) => {
+      for (final majorId in majorDivisionIds[divisionId] ?? const <String>[])
+        ...majorPack(majorId).coreCourseIds,
+      for (final majorId in majorDivisionIds[divisionId] ?? const <String>[])
+        ...majorPack(majorId).electiveCourseIds,
+    };
+
+bool courseMatchesQuery(String courseId, String query) {
+  String normalize(String value) => value
+      .trim()
+      .toLowerCase()
+      .replaceAll('compsci', 'cs')
+      .replaceAll(RegExp(r'[\s-]+'), '');
+
+  final needle = normalize(query);
+  if (needle.isEmpty) return true;
+  return [
+    courseId,
+    courseCode(courseId),
+    courseTitleZh(courseId),
+    courseTitleEn(courseId),
+  ].any((value) => normalize(value).contains(needle));
+}
+
+List<String> presetCourseIdsForMajor(
+  String majorId, {
+  required int sessionIndex,
+}) {
+  if (majorId == 'undecided') return const [];
+  final pack = majorPack(majorId);
+  final own =
+      <String>{...pack.coreCourseIds, ...pack.electiveCourseIds}.toList();
+  if (own.isEmpty) return const [];
+  final offset = ((sessionIndex - 1) * 2) % own.length;
+  final rotated = [...own.skip(offset), ...own.take(offset)];
+  final limit = campusRoguelikeCreditLimit(sessionIndex);
+  final selected = <String>[];
+  var credits = 0.0;
+  for (final courseId in [...rotated, ...sharedGeneralCourseIds]) {
+    final next = credits + courseCredits(courseId);
+    if (next > limit) continue;
+    selected.add(courseId);
+    credits = next;
+    if (credits == limit) break;
+  }
+  return List.unmodifiable(selected);
+}
 
 List<String> selectableCourseIdsForMajor(String majorId) {
   final own = majorPack(majorId);

@@ -17,9 +17,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget child) => MaterialApp(
+Widget _app(Widget child, {Locale locale = const Locale('zh')}) => MaterialApp(
       theme: appTheme,
-      locale: const Locale('zh'),
+      locale: locale,
       supportedLocales: const [Locale('zh'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: MediaQuery(
@@ -40,7 +40,7 @@ void main() {
       onComplete: (value) => result = value,
     )));
 
-    expect(majorPacks, hasLength(15));
+    expect(majorPacks, hasLength(16));
     expect(find.byKey(const ValueKey('major-amcs')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('division-social_sciences')));
     await tester.pump();
@@ -67,6 +67,72 @@ void main() {
     expect(result?.traitId, 'tech_lover');
     expect(result?.courseIds, hasLength(2));
     expect(selectedCourseCredits(result!.courseIds), 8);
+  });
+
+  testWidgets('undecided onboarding searches and manually selects courses',
+      (tester) async {
+    CampusOnboardingSelection? result;
+    await tester.pumpWidget(_app(CampusOnboardingFlow(
+      onComplete: (value) => result = value,
+    )));
+
+    expect(find.text('选定专业方向可直接使用预设课表；若暂不定专业，每期需手动选课。'), findsOneWidget);
+    expect(find.text('DKU 通常在大二下正式确定专业；你可以先跨学部探索，但每期需要手动选课。'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('major-undecided')));
+    await tester.tap(find.byKey(const ValueKey('onboarding-next-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('onboarding-next-1')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('use-major-preset')), findsNothing);
+    expect(find.text('0 / 8 学分'), findsOneWidget);
+    final search = find.byKey(const ValueKey('onboarding-course-search'));
+    await tester.enterText(search, 'GCHINA 108');
+    await tester.pump();
+    expect(find.byKey(const ValueKey('course-GCHINA108')), findsOneWidget);
+    expect(find.byKey(const ValueKey('course-CS101')), findsNothing);
+
+    await tester.tap(
+        find.byKey(const ValueKey('onboarding-course-filter-arts_humanities')));
+    await tester.pump();
+    for (final id in ['GCHINA108', 'GCHINA205']) {
+      await tester.enterText(search, id);
+      await tester.pump();
+      final course = find.byKey(ValueKey('course-$id'));
+      await tester.tap(course);
+      await tester.pump();
+    }
+    await tester.tap(find.byKey(const ValueKey('onboarding-next-2')));
+    expect(result?.majorId, 'undecided');
+    expect(result?.courseIds, containsAll(['GCHINA108', 'GCHINA205']));
+    expect(selectedCourseCredits(result!.courseIds), 8);
+  });
+
+  testWidgets(
+      'English onboarding keeps undecided copy and course search English',
+      (tester) async {
+    await tester.pumpWidget(_app(
+      CampusOnboardingFlow(onComplete: (_) {}),
+      locale: const Locale('en'),
+    ));
+
+    expect(
+      find.text(
+          'Choose a major direction for preset course schedules; staying undecided means selecting courses manually each session.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+          'DKU students typically declare in sophomore spring. Feel free to explore across divisions, though you will pick courses manually each session.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('major-undecided')));
+    await tester.tap(find.byKey(const ValueKey('onboarding-next-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('onboarding-next-1')));
+    await tester.pumpAndSettle();
+    expect(
+        find.widgetWithText(TextField, 'Course code or title'), findsOneWidget);
   });
 
   testWidgets('double HUD shows six slots and six or seven curated cards',
@@ -115,7 +181,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('吃饭与邀约'), findsOneWidget);
     expect(find.text('去食堂吃饭'), findsOneWidget);
+    expect(find.text('快速吃一顿'), findsOneWidget);
+    expect(find.text('约人吃饭与邀约'), findsOneWidget);
+    expect(find.text('约同学或心动对象'), findsOneWidget);
+    expect(find.text('约同学吃饭'), findsNothing);
+    expect(find.text('邀请心动对象'), findsNothing);
+    expect(find.byKey(const ValueKey('roguelike-social-noodlePickup')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('roguelike-social-peerMeal')),
+        findsOneWidget);
     expect(find.textContaining('媒体与艺术'), findsOneWidget);
+  });
+
+  testWidgets('English social sheet has exactly two merged light entries',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final run = CampusRun.fresh(8)
+      ..majorId = 'media_arts'
+      ..enrolledCourseIds = ['MEDIART101', 'MEDIART102'];
+    await tester.pumpWidget(_app(
+      CampusRoguelikeDashboard(
+        run: run,
+        appearance: const CampusAppearance(),
+        onHome: () {},
+        onAction: (_) async => true,
+      ),
+      locale: const Locale('en'),
+    ));
+    final socialCard = find.byKey(const ValueKey('weekly-action-card-social'));
+    await tester.scrollUntilVisible(
+      socialCard,
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(socialCard);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Meals & Hangouts'), findsOneWidget);
+    expect(find.text('Grab Canteen Food'), findsOneWidget);
+    expect(find.text('Quick meal'), findsOneWidget);
+    expect(find.text('Eat Out & Hang Out'), findsOneWidget);
+    expect(find.text('Friends or your crush'), findsOneWidget);
+    expect(find.text('Invite a classmate'), findsNothing);
+    expect(find.text('Invite your crush'), findsNothing);
   });
 
   testWidgets('later sessions show selected credits against the 10-credit cap',
@@ -139,10 +248,12 @@ void main() {
     await tester.scrollUntilVisible(
       writing,
       250,
-      scrollable: find.descendant(
-        of: find.byKey(const ValueKey('session-course-selection')),
-        matching: find.byType(Scrollable),
-      ),
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('session-course-selection')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
     await tester.tap(writing);
     await tester.pump();
@@ -152,20 +263,24 @@ void main() {
     await tester.scrollUntilVisible(
       creditTotal,
       -250,
-      scrollable: find.descendant(
-        of: find.byKey(const ValueKey('session-course-selection')),
-        matching: find.byType(Scrollable),
-      ),
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('session-course-selection')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
     expect(find.text('10 / 10 学分'), findsOneWidget);
     final confirm = find.byKey(const ValueKey('session-course-confirm'));
     await tester.scrollUntilVisible(
       confirm,
       300,
-      scrollable: find.descendant(
-        of: find.byKey(const ValueKey('session-course-selection')),
-        matching: find.byType(Scrollable),
-      ),
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('session-course-selection')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
     await tester.tap(confirm);
     await tester.pumpAndSettle();

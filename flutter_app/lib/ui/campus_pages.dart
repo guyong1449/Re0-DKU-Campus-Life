@@ -2480,8 +2480,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     final options = <_RoguelikeActionOption>[
       (
         actionId: 'meal',
-        title: context.choose('Eat at the dining hall', '去食堂吃饭'),
-        detail: context.choose('Pick a meal', '选一份餐食'),
+        title: context.choose('Grab Canteen Food', '去食堂吃饭'),
+        detail: context.choose('Quick meal', '快速吃一顿'),
         icon: Icons.ramen_dining_outlined,
         sceneSource: 'noodlePickup',
         color: sand,
@@ -2489,23 +2489,15 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       ),
       (
         actionId: 'meal',
-        title: context.choose('Invite a classmate', '约同学吃饭'),
-        detail: context.choose('Catch up over a meal', '在饭桌上聊聊近况'),
+        title: context.choose('Eat Out & Hang Out', '约人吃饭与邀约'),
+        detail: context.choose('Friends or your crush', '约同学或心动对象'),
         icon: Icons.people_outline_rounded,
-        sceneSource: 'peerMeal',
+        sceneSource: run.crushTargets.isNotEmpty && _scheduled.length.isOdd
+            ? 'dateMeet'
+            : 'peerMeal',
         color: sky,
         eventId: null,
       ),
-      if (run.crushTargets.isNotEmpty)
-        (
-          actionId: 'meal',
-          title: context.choose('Invite your crush', '邀请心动对象'),
-          detail: context.choose('See if they are free this week', '看看这周有没有空'),
-          icon: Icons.favorite_rounded,
-          sceneSource: 'dateMeet',
-          color: alert,
-          eventId: null,
-        ),
     ];
     final selected = await showModalBottomSheet<_RoguelikeActionOption>(
       context: context,
@@ -2515,7 +2507,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           shrinkWrap: true,
           children: [
             ListTile(
-              title: Text(context.choose('Meals and invitations', '吃饭与邀约'),
+              title: Text(context.choose('Meals & Hangouts', '吃饭与邀约'),
                   style: campusHeading),
             ),
             for (final option in options)
@@ -2613,7 +2605,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             _RoguelikeHud(
               run: run,
               majorName: context.isChinese ? major.nameZh : major.nameEn,
-              techLabel: context.isChinese ? major.techLabelZh : 'Tech',
+              techLabel:
+                  context.isChinese ? major.techLabelZh : major.techLabelEn,
               onHome: widget.onHome,
               onShop: _openShop,
               onInventory: _openInventory,
@@ -2636,7 +2629,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                   ? CampusCourseSelectionPanel(
                       majorId: run.majorId,
                       sessionIndex: run.sessionIndex,
-                      initialCourseIds: run.enrolledCourseIds,
+                      initialCourseIds: run.majorId == 'undecided'
+                          ? const []
+                          : run.enrolledCourseIds,
                       onComplete: _saveCourses,
                     )
                   : ListView(

@@ -73,18 +73,14 @@ DialogueRiskResolution? resolveDialogueRisk(
     successChance: chance,
     insightBoosted: insightBoosted,
     feedbackZh: switch (outcome) {
-      DialogueRiskOutcome.success => choice.resultTextZh,
-      DialogueRiskOutcome.nearMiss =>
-        choice.riskNearTextZh ?? '最后一刻勉强接住了，只是多花了点精力和零钱。',
-      DialogueRiskOutcome.miss =>
-        choice.riskMissTextZh ?? '这次没接住，现场安静一秒后大家决定换个办法。',
+      DialogueRiskOutcome.success => '顺手拿下。',
+      DialogueRiskOutcome.nearMiss => '勉强过关，花了点代价。',
+      DialogueRiskOutcome.miss => '这次没成，但后劲很大。',
     },
     feedbackEn: switch (outcome) {
-      DialogueRiskOutcome.success => choice.resultTextEn,
-      DialogueRiskOutcome.nearMiss => choice.riskNearTextEn ??
-          'You barely pull it off, spending a little extra energy and cash.',
-      DialogueRiskOutcome.miss => choice.riskMissTextEn ??
-          'It slips this time. After one quiet second, everyone tries another way.',
+      DialogueRiskOutcome.success => 'Nailed it.',
+      DialogueRiskOutcome.nearMiss => 'Scraped by—at a cost.',
+      DialogueRiskOutcome.miss => 'Didn\'t work out this time—and it lingers.',
     },
   );
 }

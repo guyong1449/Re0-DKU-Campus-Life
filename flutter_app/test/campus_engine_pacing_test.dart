@@ -7,6 +7,7 @@ void main() {
   group('major catalog and free course selection', () {
     test('contains fifteen complete packs and reuses AMCS courses', () {
       expect(majorPacks.keys, {
+        'undecided',
         'amcs',
         'ds',
         'comp_design',
@@ -24,10 +25,14 @@ void main() {
         'global_health',
       });
       for (final pack in majorPacks.values) {
-        expect(pack.coreCourseIds.length, inInclusiveRange(6, 8));
-        expect(pack.electiveCourseIds, isNotEmpty);
+        if (pack.id != 'undecided') {
+          expect(pack.coreCourseIds.length, inInclusiveRange(6, 8));
+          expect(pack.electiveCourseIds, isNotEmpty);
+        }
         expect(pack.techLabelZh, isNotEmpty);
+        expect(pack.techLabelEn, isNotEmpty);
         expect(pack.starterHintZh, isNotEmpty);
+        expect(pack.starterHintEn, isNotEmpty);
       }
       expect(amcsPackUsesExistingCatalog, isTrue);
       expect(allMajorCoursesHaveMetadata, isTrue);
@@ -48,6 +53,10 @@ void main() {
       expect(courseCredits('PE101'), .5);
       expect(
         selectableCourseIdsForMajor('amcs'),
+        containsAll(['MATH105', 'DS101', 'MEDIART101', 'CCORE101']),
+      );
+      expect(
+        selectableCourseIdsForMajor('undecided'),
         containsAll(['MATH105', 'DS101', 'MEDIART101', 'CCORE101']),
       );
     });

@@ -5,6 +5,40 @@ import '../domain/models/major_pack.dart';
 import 'language.dart';
 import 'theme.dart';
 
+const _courseFilterIds = <String>[
+  'all',
+  'major',
+  'general',
+  'natural_applied',
+  'social_sciences',
+  'arts_humanities',
+];
+
+bool _matchesCourseFilter(String courseId, String filterId, String majorId) {
+  return switch (filterId) {
+    'major' => {
+        ...majorPack(majorId).coreCourseIds,
+        ...majorPack(majorId).electiveCourseIds,
+      }.contains(courseId),
+    'general' => sharedGeneralCourseIds.contains(courseId),
+    'natural_applied' ||
+    'social_sciences' ||
+    'arts_humanities' =>
+      courseIdsForDivision(filterId).contains(courseId),
+    _ => true,
+  };
+}
+
+String _courseFilterLabel(BuildContext context, String filterId) =>
+    switch (filterId) {
+      'major' => context.choose('Major', '专业'),
+      'general' => context.choose('General', '通识'),
+      'natural_applied' => context.choose('Natural & Applied', '自然与应用'),
+      'social_sciences' => context.choose('Social Sciences', '社会科学'),
+      'arts_humanities' => context.choose('Arts & Humanities', '艺术与人文'),
+      _ => context.choose('All', '全部'),
+    };
+
 class CampusOnboardingSelection {
   const CampusOnboardingSelection({
     required this.majorId,
@@ -56,6 +90,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   var _majorId = 'amcs';
   var _traitId = 'perfect_gpa';
   final _courses = <String>{};
+  var _courseQuery = '';
+  var _courseFilter = 'all';
 
   MajorPack get _major => majorPack(_majorId);
   double get _creditLimit => campusRoguelikeCreditLimit(1);
@@ -73,12 +109,24 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   }
 
   List<String> get _visibleCourses {
-    final own = [..._major.coreCourseIds, ..._major.electiveCourseIds];
-    final cross = majorPacks.values
-        .where((pack) => pack.id != _majorId)
-        .expand((pack) => pack.coreCourseIds.take(2));
-    return <String>{...own, ...sharedGeneralCourseIds, ...cross}.toList();
+    return selectableCourseIdsForMajor(_majorId)
+        .where((id) => courseMatchesQuery(id, _courseQuery))
+        .where((id) => _matchesCourseFilter(id, _courseFilter, _majorId))
+        .toList();
   }
+
+  void _selectMajor(String majorId) => setState(() {
+        _majorId = majorId;
+        _courses.clear();
+        _courseQuery = '';
+        _courseFilter = 'all';
+      });
+
+  void _usePreset() => setState(() {
+        _courses
+          ..clear()
+          ..addAll(presetCourseIdsForMajor(_majorId, sessionIndex: 1));
+      });
 
   void _next() {
     if (_step < 2) {
@@ -160,6 +208,20 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
           Text(context.choose('Choose a major', '先选专业'), style: campusHeading),
+          const SizedBox(height: 5),
+          Text(
+            context.choose(
+              'Choose a major direction for preset course schedules; staying undecided means selecting courses manually each session.',
+              '选定专业方向可直接使用预设课表；若暂不定专业，每期需手动选课。',
+            ),
+            style: const TextStyle(color: softInk),
+          ),
+          const SizedBox(height: 12),
+          _MajorCard(
+            pack: majorPack('undecided'),
+            selected: _majorId == 'undecided',
+            onTap: () => _selectMajor('undecided'),
+          ),
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final entry in _divisionNames.entries)
@@ -171,6 +233,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                   _division = entry.key;
                   _majorId = majorDivisionIds[entry.key]!.first;
                   _courses.clear();
+                  _courseQuery = '';
+                  _courseFilter = 'all';
                 }),
               ),
           ]),
@@ -181,28 +245,26 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
               child: _MajorCard(
                 pack: majorPack(id),
                 selected: _majorId == id,
-                onTap: () => setState(() {
-                  _majorId = id;
-                  _courses.clear();
-                }),
+                onTap: () => _selectMajor(id),
               ),
             ),
-          Panel(
-            color: panelLift,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                    '${context.isChinese ? _major.nameZh : _major.nameEn} · '
-                    '${context.choose('Core course preview', '核心课预览')}',
-                    style: campusHeading),
-                const SizedBox(height: 7),
-                for (final id in _major.coreCourseIds.take(4))
+          if (_majorId != 'undecided')
+            Panel(
+              color: panelLift,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                      '• ${context.isChinese ? courseTitleZh(id) : courseTitleEn(id)}  ${courseCode(id)}'),
-              ],
+                      '${context.isChinese ? _major.nameZh : _major.nameEn} · '
+                      '${context.choose('Core course preview', '核心课预览')}',
+                      style: campusHeading),
+                  const SizedBox(height: 7),
+                  for (final id in _major.coreCourseIds.take(4))
+                    Text(
+                        '• ${context.isChinese ? courseTitleZh(id) : courseTitleEn(id)}  ${courseCode(id)}'),
+                ],
+              ),
             ),
-          ),
         ],
       );
 
@@ -248,6 +310,43 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                     color: seafoam, fontWeight: FontWeight.w800)),
           ]),
           const SizedBox(height: 10),
+          if (_majorId != 'undecided') ...[
+            OutlinedButton.icon(
+              key: const ValueKey('use-major-preset'),
+              onPressed: _usePreset,
+              icon: const Icon(Icons.auto_awesome_rounded),
+              label: Text(context.choose('Use major preset', '使用专业预设课表')),
+            ),
+            const SizedBox(height: 10),
+          ],
+          TextField(
+            key: const ValueKey('onboarding-course-search'),
+            onChanged: (value) => setState(() => _courseQuery = value),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: context.choose('Course code or title', '搜课程代码或中英文名'),
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              for (final filterId in _courseFilterIds)
+                if (filterId != 'major' || _majorId != 'undecided')
+                  ChoiceChip(
+                    key: ValueKey('onboarding-course-filter-$filterId'),
+                    label: Text(_courseFilterLabel(context, filterId)),
+                    selected: _courseFilter == filterId,
+                    onSelected: (_) => setState(() => _courseFilter = filterId),
+                  ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_visibleCourses.isEmpty)
+            Text(context.choose('No matching courses', '没有找到课程')),
           for (final id in _visibleCourses)
             CheckboxListTile(
               key: ValueKey('course-$id'),
@@ -313,6 +412,8 @@ class _CampusCourseSelectionPanelState
     extends State<CampusCourseSelectionPanel> {
   late final Set<String> _selected = widget.initialCourseIds.toSet();
   var _busy = false;
+  var _query = '';
+  var _filter = 'all';
 
   double get _limit => campusRoguelikeCreditLimit(widget.sessionIndex);
   double get _credits => selectedCourseCredits(_selected);
@@ -321,6 +422,20 @@ class _CampusCourseSelectionPanelState
         _selected,
         sessionIndex: widget.sessionIndex,
       );
+  List<String> get _visibleCourses =>
+      selectableCourseIdsForMajor(widget.majorId)
+          .where((id) => courseMatchesQuery(id, _query))
+          .where((id) => _matchesCourseFilter(id, _filter, widget.majorId))
+          .toList();
+
+  void _usePreset() => setState(() {
+        _selected
+          ..clear()
+          ..addAll(presetCourseIdsForMajor(
+            widget.majorId,
+            sessionIndex: widget.sessionIndex,
+          ));
+      });
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -347,7 +462,44 @@ class _CampusCourseSelectionPanelState
             ),
           ]),
           const SizedBox(height: 10),
-          for (final id in selectableCourseIdsForMajor(widget.majorId))
+          if (widget.majorId != 'undecided') ...[
+            OutlinedButton.icon(
+              key: const ValueKey('session-use-major-preset'),
+              onPressed: _usePreset,
+              icon: const Icon(Icons.auto_awesome_rounded),
+              label: Text(context.choose('Use major preset', '使用专业预设课表')),
+            ),
+            const SizedBox(height: 10),
+          ],
+          TextField(
+            key: const ValueKey('session-course-search'),
+            onChanged: (value) => setState(() => _query = value),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: context.choose('Course code or title', '搜课程代码或中英文名'),
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              for (final filterId in _courseFilterIds)
+                if (filterId != 'major' || widget.majorId != 'undecided')
+                  ChoiceChip(
+                    key: ValueKey('session-course-filter-$filterId'),
+                    label: Text(_courseFilterLabel(context, filterId)),
+                    selected: _filter == filterId,
+                    onSelected: (_) => setState(() => _filter = filterId),
+                  ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_visibleCourses.isEmpty)
+            Text(context.choose('No matching courses', '没有找到课程')),
+          for (final id in _visibleCourses)
             CheckboxListTile(
               key: ValueKey('session-course-$id'),
               value: _selected.contains(id),
@@ -414,6 +566,10 @@ class _MajorCard extends StatelessWidget {
               children: [
                 Text(context.isChinese ? pack.nameZh : pack.nameEn,
                     style: campusHeading),
+                const SizedBox(height: 5),
+                Text(
+                  context.isChinese ? pack.starterHintZh : pack.starterHintEn,
+                ),
               ],
             ),
           ),

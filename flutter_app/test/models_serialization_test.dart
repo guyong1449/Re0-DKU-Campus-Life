@@ -181,10 +181,12 @@ void main() {
       nameZh: '媒体与艺术',
       nameEn: 'Media and Arts',
       techLabelZh: '创作',
+      techLabelEn: 'Studio',
       coreCourseIds: ['MED101'],
       electiveCourseIds: ['ART202'],
       signatureEventTags: ['gallery'],
       starterHintZh: '先完成一件小作品。',
+      starterHintEn: 'Complete a small project first.',
     );
     final item = CampusItem(
       id: 'camera',
@@ -227,6 +229,12 @@ void main() {
 
     expect(MajorPack.fromJson(jsonRoundTrip(major.toJson())).toJson(),
         major.toJson());
+    final legacyMajor = Map<String, dynamic>.of(major.toJson())
+      ..remove('techLabelEn')
+      ..remove('starterHintEn');
+    final restoredLegacyMajor = MajorPack.fromJson(legacyMajor);
+    expect(restoredLegacyMajor.techLabelEn, major.techLabelZh);
+    expect(restoredLegacyMajor.starterHintEn, major.starterHintZh);
     expect(CampusItem.fromJson(jsonRoundTrip(item.toJson())).toJson(),
         item.toJson());
     expect(DialogueScene.fromJson(jsonRoundTrip(scene.toJson())).toJson(),

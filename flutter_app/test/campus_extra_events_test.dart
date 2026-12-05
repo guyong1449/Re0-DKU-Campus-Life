@@ -70,8 +70,11 @@ void main() {
   });
 
   test('all 15 majors have at least two exclusive events', () {
-    expect(majorPacks, hasLength(15));
-    for (final majorId in majorPacks.keys) {
+    final declaredMajorIds =
+        majorDivisionIds.values.expand((ids) => ids).toSet();
+    expect(declaredMajorIds, hasLength(15));
+    expect(majorPacks, hasLength(16));
+    for (final majorId in declaredMajorIds) {
       final exclusive = campusExtraEvents.where(
         (event) =>
             event.majorIds.length == 1 && event.majorIds.single == majorId,

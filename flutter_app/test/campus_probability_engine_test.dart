@@ -145,6 +145,8 @@ void main() {
     )!;
     applyDialogueChoice(success, scene, choice, riskResolution: successRisk);
     expect(successRisk.outcome, DialogueRiskOutcome.success);
+    expect(successRisk.feedbackZh, '顺手拿下。');
+    expect(successRisk.feedbackEn, 'Nailed it.');
     expect(success.tech, 55);
     expect(success.roguelikeCounters['riskSuccessCount'], 1);
 
@@ -158,6 +160,8 @@ void main() {
     )!;
     applyDialogueChoice(near, scene, choice, riskResolution: nearRisk);
     expect(nearRisk.outcome, DialogueRiskOutcome.nearMiss);
+    expect(nearRisk.feedbackZh, '勉强过关，花了点代价。');
+    expect(nearRisk.feedbackEn, 'Scraped by—at a cost.');
     expect(near.tech, 54);
     expect(near.energy, 45);
     expect(near.roguelikeCounters['riskNearMissCount'], 1);
@@ -172,6 +176,11 @@ void main() {
     )!;
     applyDialogueChoice(miss, scene, choice, riskResolution: missRisk);
     expect(missRisk.outcome, DialogueRiskOutcome.miss);
+    expect(missRisk.feedbackZh, '这次没成，但后劲很大。');
+    expect(
+      missRisk.feedbackEn,
+      'Didn\'t work out this time—and it lingers.',
+    );
     expect(miss.tech, 50);
     expect(miss.energy, 47);
     expect(miss.roguelikeCounters['riskMissCount'], 1);
