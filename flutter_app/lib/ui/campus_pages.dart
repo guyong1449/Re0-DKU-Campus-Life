@@ -7,6 +7,7 @@ import '../domain/engine/campus_engine.dart';
 import '../domain/engine/campus_achievement_engine.dart';
 import '../domain/engine/campus_dialogue_engine.dart';
 import '../domain/engine/campus_expression.dart';
+import '../domain/engine/campus_extra_events.dart';
 import '../domain/engine/major_catalog.dart';
 import '../domain/engine/campus_requirements.dart';
 import '../domain/engine/game_engine.dart';
@@ -2482,6 +2483,7 @@ typedef _RoguelikeActionOption = ({
   IconData icon,
   String sceneSource,
   Color color,
+  String? eventId,
 });
 
 class CampusRoguelikeDashboard extends StatefulWidget {
@@ -2509,38 +2511,14 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   CampusTask? _activeTask;
   DialogueScene? _dialogue;
   String? _pendingActionId;
+  String? _pendingEventId;
   bool _busy = false;
 
   CampusRun get run => widget.run;
 
   List<_RoguelikeActionOption> get _weeklyActions {
     final courseId = run.enrolledCourseIds.first;
-    final rotations = <_RoguelikeActionOption>[
-      (
-        actionId: 'club',
-        title: '社团开放夜',
-        detail: '这周去一个没试过的摊位',
-        icon: Icons.groups_outlined,
-        sceneSource: 'expo',
-        color: sky,
-      ),
-      (
-        actionId: 'club',
-        title: '大渔湾出游',
-        detail: '换个地方和朋友走走',
-        icon: Icons.directions_walk_outlined,
-        sceneSource: 'travel',
-        color: sand,
-      ),
-      (
-        actionId: 'club',
-        title: '校园特色活动',
-        detail: '本周轮换活动',
-        icon: Icons.local_activity_outlined,
-        sceneSource: 'fair',
-        color: alert,
-      ),
-    ];
+    final extra = campusExtraEventFor(run);
     return [
       (
         actionId: 'class',
@@ -2549,6 +2527,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         icon: Icons.menu_book_outlined,
         sceneSource: 'gcc',
         color: seafoam,
+        eventId: null,
       ),
       (
         actionId: 'research',
@@ -2557,8 +2536,27 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         icon: Icons.science_outlined,
         sceneSource: 'lab',
         color: sky,
+        eventId: null,
       ),
-      rotations[(run.seed + run.totalWeekPlayed) % rotations.length],
+      (
+        actionId: extra.actionId,
+        title: extra.titleZh,
+        detail: extra.lineZh,
+        icon: switch (extra.group) {
+          'major' => Icons.school_outlined,
+          'daily' => Icons.bolt_outlined,
+          'side_hustle' => Icons.payments_outlined,
+          _ => Icons.priority_high_rounded,
+        },
+        sceneSource: extra.sceneSource,
+        color: switch (extra.group) {
+          'major' => seafoam,
+          'daily' => sky,
+          'side_hustle' => sand,
+          _ => alert,
+        },
+        eventId: extra.id,
+      ),
       (
         actionId: 'social',
         title: '人脉邀约与心动',
@@ -2566,6 +2564,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         icon: Icons.favorite_border_rounded,
         sceneSource: 'peerMeal',
         color: alert,
+        eventId: null,
       ),
       (
         actionId: 'work',
@@ -2574,6 +2573,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         icon: Icons.payments_outlined,
         sceneSource: 'fair',
         color: sand,
+        eventId: null,
       ),
       (
         actionId: 'rest',
@@ -2582,6 +2582,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         icon: Icons.bedtime_outlined,
         sceneSource: 'lessonOffline',
         color: seafoam,
+        eventId: null,
       ),
     ];
   }
@@ -2591,8 +2592,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     setState(() {
       _busy = true;
       _pendingActionId = selected.actionId;
+      _pendingEventId = selected.eventId;
       _activeTask = CampusTask(
-        selected.sceneSource,
+        selected.eventId ?? selected.sceneSource,
         (selected.title, selected.title),
         ('', ''),
         switch (selected.actionId) {
@@ -2602,6 +2604,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         },
         1,
         1,
+        sceneSource: selected.sceneSource,
       );
     });
   }
@@ -2616,6 +2619,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         icon: Icons.ramen_dining_outlined,
         sceneSource: 'noodlePickup',
         color: sand,
+        eventId: null,
       ),
       (
         actionId: 'meal',
@@ -2624,6 +2628,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         icon: Icons.people_outline_rounded,
         sceneSource: 'peerMeal',
         color: sky,
+        eventId: null,
       ),
       if (run.crushTargets.isNotEmpty)
         (
@@ -2633,6 +2638,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           icon: Icons.favorite_rounded,
           sceneSource: 'dateMeet',
           color: alert,
+          eventId: null,
         ),
     ];
     final selected = await showModalBottomSheet<_RoguelikeActionOption>(
@@ -2661,7 +2667,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   void _finishAnimation() {
     final task = _activeTask;
     if (task == null) return;
-    final scene = resolvePostAnimationDialogue(run, task.id);
+    final extra = campusExtraEventsById[_pendingEventId];
+    final scene = extra?.dialogueFor(run) ??
+        resolvePostAnimationDialogue(run, task.sceneSource ?? task.id);
     setState(() => _dialogue = scene);
   }
 
@@ -2670,6 +2678,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     final actionId = _pendingActionId;
     if (scene == null || actionId == null) return;
     applyDialogueChoice(run, scene, choice);
+    if (_pendingEventId case final eventId?) {
+      run.memories.add('extraEvent:$eventId');
+    }
     final saved = await widget.onAction(actionId);
     if (!mounted) return;
     setState(() {
@@ -2677,6 +2688,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       _activeTask = null;
       _dialogue = null;
       _pendingActionId = null;
+      _pendingEventId = null;
       _busy = false;
       if (_scheduled.length == CampusRoguelikeEngine.actionSlotsPerWeek) {
         _scheduled.clear();

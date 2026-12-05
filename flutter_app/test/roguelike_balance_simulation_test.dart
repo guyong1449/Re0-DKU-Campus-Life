@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
@@ -33,6 +34,9 @@ class _SimulationMetrics {
   _SimulationMetrics();
 
   var runs = 0;
+  var completedCampaigns = 0;
+  var simulatedActions = 0;
+  var eventSelections = 0;
   var deadlocks = 0;
   var ordinaryRuns = 0;
   var ordinaryIfHints = 0;
@@ -41,6 +45,7 @@ class _SimulationMetrics {
   final endingCounts = <String, int>{};
   final targetedAttempts = <String, int>{};
   final targetedSuccesses = <String, int>{};
+  final seenExtraEventIds = <String>{};
 }
 
 class _FixedRandom implements Random {
@@ -76,13 +81,23 @@ void main() {
         'deadlocks=${metrics.deadlocks} endings=$distribution '
         'ordinaryIfHintRate=${metrics.ordinaryIfHints / metrics.ordinaryRuns} '
         'targetedIfRates=$ifRates '
+        'completedCampaigns=${metrics.completedCampaigns} '
+        'simulatedActions=${metrics.simulatedActions} '
+        'extraEvents=${metrics.seenExtraEventIds.length}/41 '
         'avgPermanentItems=${metrics.permanentItems / metrics.ordinaryRuns} '
         'avgConsumables=${metrics.consumables / metrics.ordinaryRuns}');
   });
 
   test('3000 runs finish 24 weeks with zero deadlocks', () {
     expect(metrics.runs, 3000);
+    expect(metrics.completedCampaigns, 3000);
+    expect(metrics.simulatedActions, 3000 * 24 * 6);
     expect(metrics.deadlocks, 0);
+  });
+
+  test('all 41 extra events participate in the 24-week simulations', () {
+    expect(metrics.eventSelections, 3000 * 24);
+    expect(metrics.seenExtraEventIds, campusExtraEventsById.keys.toSet());
   });
 
   test('all seven regular endings stay between 3 and 45 percent', () {
@@ -129,6 +144,23 @@ void main() {
       }
     }
   });
+
+  test('achievement progress stays isolated between saves', () {
+    final firstSave = AchievementState();
+    final secondSave = AchievementState();
+    firstSave
+      ..unlockedLevels['campus_life'] = 2
+      ..triggeredIfRouteIds.add('pride')
+      ..runSnapshots['run-a'] = {'weeks': 24};
+
+    expect(secondSave.unlockedLevels, isEmpty);
+    expect(secondSave.triggeredIfRouteIds, isEmpty);
+    expect(secondSave.runSnapshots, isEmpty);
+
+    final reloadedSave = AchievementState.fromJson(firstSave.toJson());
+    reloadedSave.runSnapshots['run-a']!['weeks'] = 1;
+    expect(firstSave.runSnapshots['run-a']!['weeks'], 24);
+  });
 }
 
 _SimulationMetrics _runSimulation() {
@@ -138,6 +170,13 @@ _SimulationMetrics _runSimulation() {
       metrics.runs++;
       final seed = strategy.index * 100000 + index + 1;
       if (strategy == _Strategy.targetedIf) {
+        final campaign = _runOrdinaryCampaign(
+          seed,
+          strategy,
+          'college_daily_life',
+          metrics,
+        );
+        _recordCampaignCompletion(metrics, campaign);
         final route = campusIfRoutes[index % campusIfRoutes.length];
         metrics.targetedAttempts.update(
           route.id,
@@ -156,12 +195,8 @@ _SimulationMetrics _runSimulation() {
 
       metrics.ordinaryRuns++;
       final focus = _regularEndingIds[(index + strategy.index * 3) % 7];
-      final run = _runOrdinaryCampaign(seed, strategy, focus);
-      if (run.totalWeekPlayed != 24 ||
-          (run.roguelikeCounters['campaignComplete'] ?? 0) != 1 ||
-          run.energy <= 0) {
-        metrics.deadlocks++;
-      }
+      final run = _runOrdinaryCampaign(seed, strategy, focus, metrics);
+      _recordCampaignCompletion(metrics, run);
       final ending = evaluateRoguelikeEnding(run);
       metrics.endingCounts.update(
         ending.id,
@@ -181,6 +216,7 @@ CampusRun _runOrdinaryCampaign(
   int seed,
   _Strategy strategy,
   String focus,
+  _SimulationMetrics metrics,
 ) {
   final run = CampusRun(seed)
     ..majorId = 'amcs'
@@ -202,7 +238,16 @@ CampusRun _runOrdinaryCampaign(
   var slot = 1;
   var actionIndex = 0;
   while ((run.roguelikeCounters['campaignComplete'] ?? 0) == 0) {
+    if (slot == 1) {
+      final event = campusExtraEventFor(run);
+      metrics.eventSelections++;
+      metrics.seenExtraEventIds.add(event.id);
+      final scene = event.dialogueFor(run);
+      final choice = scene.choices[(seed + totalWeek) % scene.choices.length];
+      applyDialogueChoice(run, scene, choice);
+    }
     final action = _chooseAction(run, strategy, focus, actionIndex++);
+    metrics.simulatedActions++;
     _applyAction(run, action, focus);
     final safety = CampusRoguelikeEngine.resolveEnergySafety(run.energy);
     if (safety.triggeredSleepIn) {
@@ -235,6 +280,16 @@ CampusRun _runOrdinaryCampaign(
   }
   _ensureEndingEvidence(run, focus);
   return run;
+}
+
+void _recordCampaignCompletion(_SimulationMetrics metrics, CampusRun run) {
+  if (run.totalWeekPlayed == 24 &&
+      (run.roguelikeCounters['campaignComplete'] ?? 0) == 1 &&
+      run.energy > 0) {
+    metrics.completedCampaigns++;
+  } else {
+    metrics.deadlocks++;
+  }
 }
 
 String _chooseAction(
