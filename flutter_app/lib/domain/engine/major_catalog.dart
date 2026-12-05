@@ -16,7 +16,7 @@ class CampusCourseMetadata {
   final String code;
   final String titleZh;
   final String titleEn;
-  final int credits;
+  final double credits;
   final int workload;
   final String defaultMajorId;
 }
@@ -436,7 +436,7 @@ const campusCourseCatalog = <String, CampusCourseMetadata>{
       code: 'PE 101',
       titleZh: '体育与健康',
       titleEn: 'Physical Education and Wellness',
-      credits: 0,
+      credits: 0.5,
       workload: 1,
       defaultMajorId: 'general'),
   'MATH105': CampusCourseMetadata(
@@ -1439,7 +1439,11 @@ String courseTitleZh(String id) => campusCourseCatalog[id]?.titleZh ?? id;
 
 String courseTitleEn(String id) => campusCourseCatalog[id]?.titleEn ?? id;
 
-int courseCredits(String id) => campusCourseCatalog[id]?.credits ?? 4;
+double courseCredits(String id) => campusCourseCatalog[id]?.credits ?? 4;
+
+String formatCourseCredits(num credits) => credits == credits.roundToDouble()
+    ? credits.toInt().toString()
+    : credits.toStringAsFixed(1);
 
 int courseWorkload(String id) => campusCourseCatalog[id]?.workload ?? 3;
 
@@ -1460,11 +1464,26 @@ List<String> selectableCourseIdsForMajor(String majorId) {
   return List.unmodifiable(result);
 }
 
-bool isValidThreeCourseSelection(String majorId, Iterable<String> selectedIds) {
-  final selected = selectedIds.toSet();
-  if (selected.length != 3) return false;
+double selectedCourseCredits(Iterable<String> selectedIds) => selectedIds
+    .toSet()
+    .fold(0, (total, courseId) => total + courseCredits(courseId));
+
+double campusRoguelikeCreditLimit(int sessionIndex) =>
+    sessionIndex <= 1 ? 8 : 10;
+
+bool isValidCourseSelection(
+  String majorId,
+  Iterable<String> selectedIds, {
+  required int sessionIndex,
+}) {
+  final listed = selectedIds.toList();
+  final selected = listed.toSet();
+  if (selected.isEmpty || selected.length != listed.length) return false;
   final available = selectableCourseIdsForMajor(majorId).toSet();
-  return selected.every(available.contains);
+  final credits = selectedCourseCredits(selected);
+  return selected.every(available.contains) &&
+      credits > 0 &&
+      credits <= campusRoguelikeCreditLimit(sessionIndex);
 }
 
 int crossMajorCourseCount(String majorId, Iterable<String> selectedIds) {

@@ -58,6 +58,13 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   final _courses = <String>{};
 
   MajorPack get _major => majorPack(_majorId);
+  double get _creditLimit => campusRoguelikeCreditLimit(1);
+  double get _selectedCredits => selectedCourseCredits(_courses);
+  bool get _validCourses => isValidCourseSelection(
+        _majorId,
+        _courses,
+        sessionIndex: 1,
+      );
 
   bool _isCrossMajor(String courseId) {
     final own = {..._major.coreCourseIds, ..._major.electiveCourseIds};
@@ -78,7 +85,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
       setState(() => _step++);
       return;
     }
-    if (_courses.length == 3) {
+    if (_validCourses) {
       widget.onComplete(CampusOnboardingSelection(
         majorId: _majorId,
         traitId: _traitId,
@@ -137,9 +144,9 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                 width: double.infinity,
                 child: FilledButton(
                   key: ValueKey('onboarding-next-$_step'),
-                  onPressed: _step == 2 && _courses.length != 3 ? null : _next,
+                  onPressed: _step == 2 && !_validCourses ? null : _next,
                   child: Text(_step == 2
-                      ? context.choose('Start with these courses', '带着这三门课出发')
+                      ? context.choose('Start with these courses', '带着这些课出发')
                       : context.choose('Next', '下一步')),
                 ),
               ),
@@ -230,10 +237,13 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         children: [
           Row(children: [
             Expanded(
-              child: Text(context.choose('Choose 3 courses', '自由勾选 3 门课'),
+              child: Text(context.choose('Choose courses', '选择课程'),
                   style: campusHeading),
             ),
-            Text('${_courses.length}/3',
+            Text(
+                '${formatCourseCredits(_selectedCredits)} / '
+                '${formatCourseCredits(_creditLimit)} '
+                '${context.choose('credits', '学分')}',
                 style: const TextStyle(
                     color: seafoam, fontWeight: FontWeight.w800)),
           ]),
@@ -242,7 +252,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
             CheckboxListTile(
               key: ValueKey('course-$id'),
               value: _courses.contains(id),
-              onChanged: _courses.length >= 3 && !_courses.contains(id)
+              onChanged: !_courses.contains(id) &&
+                      _selectedCredits + courseCredits(id) > _creditLimit
                   ? null
                   : (selected) => setState(() {
                         selected == true
@@ -271,9 +282,105 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                             fontWeight: FontWeight.w800)),
                   ),
               ]),
-              subtitle: Text('${courseCode(id)} · ${courseCredits(id)} '
+              subtitle: Text('${courseCode(id)} · '
+                  '${formatCourseCredits(courseCredits(id))} '
                   '${context.choose('credits', '学分')}'),
             ),
+        ],
+      );
+}
+
+class CampusCourseSelectionPanel extends StatefulWidget {
+  const CampusCourseSelectionPanel({
+    super.key,
+    required this.majorId,
+    required this.sessionIndex,
+    required this.initialCourseIds,
+    required this.onComplete,
+  });
+
+  final String majorId;
+  final int sessionIndex;
+  final List<String> initialCourseIds;
+  final Future<void> Function(List<String> courseIds) onComplete;
+
+  @override
+  State<CampusCourseSelectionPanel> createState() =>
+      _CampusCourseSelectionPanelState();
+}
+
+class _CampusCourseSelectionPanelState
+    extends State<CampusCourseSelectionPanel> {
+  late final Set<String> _selected = widget.initialCourseIds.toSet();
+  var _busy = false;
+
+  double get _limit => campusRoguelikeCreditLimit(widget.sessionIndex);
+  double get _credits => selectedCourseCredits(_selected);
+  bool get _valid => isValidCourseSelection(
+        widget.majorId,
+        _selected,
+        sessionIndex: widget.sessionIndex,
+      );
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        key: const ValueKey('session-course-selection'),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          Row(children: [
+            Expanded(
+              child: Text(
+                context.choose(
+                  'Session ${widget.sessionIndex} courses',
+                  '第 ${widget.sessionIndex} 段选课',
+                ),
+                style: campusHeading,
+              ),
+            ),
+            Text(
+              '${formatCourseCredits(_credits)} / '
+              '${formatCourseCredits(_limit)} '
+              '${context.choose('credits', '学分')}',
+              key: const ValueKey('session-course-credit-total'),
+              style:
+                  const TextStyle(color: seafoam, fontWeight: FontWeight.w800),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          for (final id in selectableCourseIdsForMajor(widget.majorId))
+            CheckboxListTile(
+              key: ValueKey('session-course-$id'),
+              value: _selected.contains(id),
+              onChanged: !_selected.contains(id) &&
+                      _credits + courseCredits(id) > _limit
+                  ? null
+                  : (selected) => setState(() {
+                        selected == true
+                            ? _selected.add(id)
+                            : _selected.remove(id);
+                      }),
+              title: Text(
+                context.isChinese ? courseTitleZh(id) : courseTitleEn(id),
+                style: campusHeading,
+              ),
+              subtitle: Text(
+                '${courseCode(id)} · '
+                '${formatCourseCredits(courseCredits(id))} '
+                '${context.choose('credits', '学分')}',
+              ),
+            ),
+          const SizedBox(height: 10),
+          FilledButton(
+            key: const ValueKey('session-course-confirm'),
+            onPressed: !_valid || _busy
+                ? null
+                : () async {
+                    setState(() => _busy = true);
+                    await widget.onComplete(List.unmodifiable(_selected));
+                    if (mounted) setState(() => _busy = false);
+                  },
+            child: Text(context.choose('Confirm courses', '确认选课')),
+          ),
         ],
       );
 }

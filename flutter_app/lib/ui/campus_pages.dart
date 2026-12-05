@@ -733,6 +733,8 @@ class _CampusPageState extends State<CampusPage> {
         appearance: appearance,
         onHome: widget.onHome,
         onAction: (taskId) => _send('roguelikeAction', {'taskId': taskId}),
+        onCourses: (courseIds) =>
+            _send('roguelikeCourses', {'courseIds': courseIds}),
       );
     }
     if (run.phase == CampusPhase.plan || run.phase == CampusPhase.message) {
@@ -2351,12 +2353,14 @@ class CampusRoguelikeDashboard extends StatefulWidget {
     required this.appearance,
     required this.onHome,
     required this.onAction,
+    this.onCourses,
   });
 
   final CampusRun run;
   final CampusAppearance appearance;
   final VoidCallback onHome;
   final Future<bool> Function(String taskId) onAction;
+  final Future<bool> Function(List<String> courseIds)? onCourses;
 
   @override
   State<CampusRoguelikeDashboard> createState() =>
@@ -2584,6 +2588,19 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         ),
       );
 
+  Future<void> _saveCourses(List<String> courseIds) async {
+    final save = widget.onCourses;
+    if (save == null) {
+      setState(() {
+        run
+          ..enrolledCourseIds = List.of(courseIds)
+          ..roguelikeCounters.remove('courseSelectionRequired');
+      });
+      return;
+    }
+    await save(courseIds);
+  }
+
   @override
   Widget build(BuildContext context) {
     final major = majorPack(run.majorId);
@@ -2615,118 +2632,130 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
               ),
             ),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-                children: [
-                  if (_activeTask case final task?)
-                    CampusEventScene(
-                      key: ValueKey('roguelike-scene-${task.id}'),
-                      task: task,
-                      title: task.title.$2,
-                      reward: context.choose(
-                          'Action complete. See what happens next.',
-                          '行动结束。看看接下来发生了什么。'),
-                      appearance: widget.appearance,
-                      index: _scheduled.length,
-                      total: CampusRoguelikeEngine.actionSlotsPerWeek,
-                      reduced: MediaQuery.disableAnimationsOf(context),
-                      onEnd: _finishAnimation,
-                      onSkip: _finishAnimation,
+              child: run.roguelikeCounters['courseSelectionRequired'] == 1
+                  ? CampusCourseSelectionPanel(
+                      majorId: run.majorId,
+                      sessionIndex: run.sessionIndex,
+                      initialCourseIds: run.enrolledCourseIds,
+                      onComplete: _saveCourses,
                     )
-                  else
-                    Panel(
-                      color: panelLift,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                              context.choose('Weekly plan · slot $actionSlot',
-                                  '本周行动排程 · 第 $actionSlot 格'),
-                              style: campusHeading),
-                          if (run.roguelikeCounters['lastActionPerformance']
-                              case final tier?) ...[
-                            const SizedBox(height: 5),
-                            Text(
-                              switch (tier) {
-                                1 => context.choose(
-                                    'Everything clicks. You move one extra step forward.',
-                                    '手感正好，额外往前推进了一步。',
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+                      children: [
+                        if (_activeTask case final task?)
+                          CampusEventScene(
+                            key: ValueKey('roguelike-scene-${task.id}'),
+                            task: task,
+                            title: task.title.$2,
+                            reward: context.choose(
+                                'Action complete. See what happens next.',
+                                '行动结束。看看接下来发生了什么。'),
+                            appearance: widget.appearance,
+                            index: _scheduled.length,
+                            total: CampusRoguelikeEngine.actionSlotsPerWeek,
+                            reduced: MediaQuery.disableAnimationsOf(context),
+                            onEnd: _finishAnimation,
+                            onSkip: _finishAnimation,
+                          )
+                        else
+                          Panel(
+                            color: panelLift,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                    context.choose(
+                                        'Weekly plan · slot $actionSlot',
+                                        '本周行动排程 · 第 $actionSlot 格'),
+                                    style: campusHeading),
+                                if (run.roguelikeCounters[
+                                        'lastActionPerformance']
+                                    case final tier?) ...[
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    switch (tier) {
+                                      1 => context.choose(
+                                          'Everything clicks. You move one extra step forward.',
+                                          '手感正好，额外往前推进了一步。',
+                                        ),
+                                      -1 => context.choose(
+                                          'You drift for a moment, then catch the rhythm again.',
+                                          '刚才有点走神，好在很快收住了。',
+                                        ),
+                                      _ => context.choose(
+                                          'The action lands steadily inside the plan.',
+                                          '这次发挥稳定，节奏落在计划里。',
+                                        ),
+                                    },
+                                    key: const ValueKey(
+                                        'roguelike-performance-feedback'),
                                   ),
-                                -1 => context.choose(
-                                    'You drift for a moment, then catch the rhythm again.',
-                                    '刚才有点走神，好在很快收住了。',
-                                  ),
-                                _ => context.choose(
-                                    'The action lands steadily inside the plan.',
-                                    '这次发挥稳定，节奏落在计划里。',
-                                  ),
-                              },
-                              key: const ValueKey(
-                                  'roguelike-performance-feedback'),
+                                ],
+                              ],
                             ),
-                          ],
+                          ),
+                        const SizedBox(height: 12),
+                        Row(children: [
+                          for (var slot = 0;
+                              slot < CampusRoguelikeEngine.actionSlotsPerWeek;
+                              slot++)
+                            Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  right: slot ==
+                                          CampusRoguelikeEngine
+                                                  .actionSlotsPerWeek -
+                                              1
+                                      ? 0
+                                      : 7,
+                                ),
+                                child: _ActionSlot(
+                                  slot: slot,
+                                  actionId: slot < _scheduled.length
+                                      ? _scheduled[slot]
+                                      : null,
+                                  enabled: slot == _scheduled.length && !_busy,
+                                ),
+                              ),
+                            ),
+                        ]),
+                        const SizedBox(height: 16),
+                        if (_activeTask == null) ...[
+                          Text(context.choose('This week', '本周精选'),
+                              style: campusHeading),
+                          const SizedBox(height: 8),
+                          for (final option in _weeklyActions(context))
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 9),
+                              child: _WeeklyActionCard(
+                                option: option,
+                                enabled: !_busy,
+                                onTap: option.actionId == 'social'
+                                    ? _chooseSocialAction
+                                    : () => _startAction(option),
+                              ),
+                            ),
                         ],
-                      ),
-                    ),
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    for (var slot = 0;
-                        slot < CampusRoguelikeEngine.actionSlotsPerWeek;
-                        slot++)
-                      Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                            right: slot ==
-                                    CampusRoguelikeEngine.actionSlotsPerWeek - 1
-                                ? 0
-                                : 7,
+                        OutlinedButton.icon(
+                          onPressed: () => showDialog<void>(
+                            context: context,
+                            builder: (_) => CampusSeasonPlanDialog(
+                              onSelected: (plan) => setState(() {
+                                run.currentSeasonPlan = plan;
+                                run.chosenSeasonPlans.add(plan);
+                              }),
+                            ),
                           ),
-                          child: _ActionSlot(
-                            slot: slot,
-                            actionId: slot < _scheduled.length
-                                ? _scheduled[slot]
-                                : null,
-                            enabled: slot == _scheduled.length && !_busy,
-                          ),
+                          icon: const Icon(Icons.change_circle_outlined),
+                          label: Text(run.currentSeasonPlan == null
+                              ? context.choose(
+                                  'Preview next-session focus', '预览换季重心')
+                              : context.choose(
+                                  'Session focus · ${campusSeasonPlanOptionsEn[run.currentSeasonPlan]!.$1}',
+                                  '本期重心 · ${campusSeasonPlanOptions[run.currentSeasonPlan]!.$1}')),
                         ),
-                      ),
-                  ]),
-                  const SizedBox(height: 16),
-                  if (_activeTask == null) ...[
-                    Text(context.choose('This week', '本周精选'),
-                        style: campusHeading),
-                    const SizedBox(height: 8),
-                    for (final option in _weeklyActions(context))
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 9),
-                        child: _WeeklyActionCard(
-                          option: option,
-                          enabled: !_busy,
-                          onTap: option.actionId == 'social'
-                              ? _chooseSocialAction
-                              : () => _startAction(option),
-                        ),
-                      ),
-                  ],
-                  OutlinedButton.icon(
-                    onPressed: () => showDialog<void>(
-                      context: context,
-                      builder: (_) => CampusSeasonPlanDialog(
-                        onSelected: (plan) => setState(() {
-                          run.currentSeasonPlan = plan;
-                          run.chosenSeasonPlans.add(plan);
-                        }),
-                      ),
+                      ],
                     ),
-                    icon: const Icon(Icons.change_circle_outlined),
-                    label: Text(run.currentSeasonPlan == null
-                        ? context.choose('Preview next-session focus', '预览换季重心')
-                        : context.choose(
-                            'Session focus · ${campusSeasonPlanOptionsEn[run.currentSeasonPlan]!.$1}',
-                            '本期重心 · ${campusSeasonPlanOptions[run.currentSeasonPlan]!.$1}')),
-                  ),
-                ],
-              ),
             ),
           ]),
         ),

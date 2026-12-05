@@ -529,11 +529,12 @@ class CampusEngine {
                 'popular_maybe',
               }.contains(traitId) ||
               selectedCourses is! List ||
-              !isValidThreeCourseSelection(
+              !isValidCourseSelection(
                 majorId,
                 selectedCourses.whereType<String>(),
+                sessionIndex: 1,
               )) {
-            throw const FormatException('请选择有效的专业、性格与三门课程');
+            throw const FormatException('请选择有效的专业、性格与课程');
           }
           created
             ..majorId = majorId
@@ -558,6 +559,22 @@ class CampusEngine {
           throw const FormatException('请选择有效行动');
         }
         CampusRoguelikeEngine.performAction(run, taskId);
+      case 'roguelikeCourses':
+        if (demo || run.roguelikeCounters['courseSelectionRequired'] != 1) {
+          throw const FormatException('当前不需要重选课程');
+        }
+        final selectedCourses = args['courseIds'];
+        if (selectedCourses is! List ||
+            !isValidCourseSelection(
+              run.majorId,
+              selectedCourses.whereType<String>(),
+              sessionIndex: run.sessionIndex,
+            )) {
+          throw const FormatException('请在当前学分上限内选课');
+        }
+        run
+          ..enrolledCourseIds = selectedCourses.whereType<String>().toList()
+          ..roguelikeCounters.remove('courseSelectionRequired');
       case 'roguelikePurchase':
         if (!CampusShopEngine.purchase(run, args['itemId'] as String)) {
           throw const FormatException('余额不足或商品不可购买');
@@ -1625,6 +1642,9 @@ class CampusRoguelikeEngine {
       CampusShopEngine.refreshWeeklyOffers(run);
     }
     if (pacing.allowanceGranted > 0) run.money += pacing.allowanceGranted;
+    if (pacing.requiresCourseSelection) {
+      run.roguelikeCounters['courseSelectionRequired'] = 1;
+    }
     if (pacing.campaignComplete) {
       run.roguelikeCounters['campaignComplete'] = 1;
     }

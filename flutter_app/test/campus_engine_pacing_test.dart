@@ -37,26 +37,47 @@ void main() {
       expect(courseTitleZh('GCHINA108'), '从帝国到民族国家');
       expect(courseTitleEn('CS101'), isNot('CS101'));
       expect(courseCredits('CS101'), greaterThan(0));
+      for (final pack in majorPacks.values) {
+        for (final id in {...pack.coreCourseIds, ...pack.electiveCourseIds}) {
+          expect(courseCredits(id), 4, reason: '${pack.id}: $id');
+        }
+      }
+      expect(courseCredits('CCORE101'), 4);
+      expect(courseCredits('EAP101A'), 2);
+      expect(courseCredits('WRIT101'), 2);
+      expect(courseCredits('PE101'), .5);
       expect(
         selectableCourseIdsForMajor('amcs'),
         containsAll(['MATH105', 'DS101', 'MEDIART101', 'CCORE101']),
       );
     });
 
-    test('validates three courses and counts cross-major progress', () {
+    test('validates per-session credit caps and cross-major progress', () {
       const selection = ['MATH105', 'DS101', 'MEDIART101'];
-      expect(isValidThreeCourseSelection('amcs', selection), isTrue);
       expect(
-        isValidThreeCourseSelection('amcs', ['MATH105', 'DS101']),
-        isFalse,
-      );
-      expect(
-        isValidThreeCourseSelection(
+        isValidCourseSelection(
           'amcs',
-          ['MATH105', 'DS101', 'NOT_A_COURSE'],
+          ['MATH105', 'DS101'],
+          sessionIndex: 1,
         ),
+        isTrue,
+      );
+      expect(
+        isValidCourseSelection('amcs', selection, sessionIndex: 1),
         isFalse,
       );
+      expect(
+        isValidCourseSelection(
+          'amcs',
+          ['MATH105', 'DS101', 'WRIT101'],
+          sessionIndex: 2,
+        ),
+        isTrue,
+      );
+      expect(campusRoguelikeCreditLimit(1), 8);
+      expect(campusRoguelikeCreditLimit(2), 10);
+      expect(courseCredits('PE101'), .5);
+      expect(formatCourseCredits(courseCredits('PE101')), '0.5');
       expect(crossMajorCourseCount('amcs', selection), 2);
       expect(fullStackGeneralistProgress('amcs', selection), 2);
       expect(crossMajorEventWeightBonuses('amcs', selection), {
@@ -162,6 +183,20 @@ void main() {
       expect(sixth.weekSettled, isTrue);
       expect(sixth.weekInSession, 2);
       expect(sixth.totalWeekPlayed, 2);
+    });
+
+    test('a new session pauses for course selection with the later cap', () {
+      final run = CampusRun.fresh(31)
+        ..sessionIndex = 1
+        ..weekInSession = 4
+        ..totalWeekPlayed = 4
+        ..enrolledCourseIds = ['MATH105', 'CS101'];
+      run.roguelikeCounters['actionSlot'] = 6;
+      final result = CampusRoguelikeEngine.performAction(run, 'rest');
+      expect(result.requiresCourseSelection, isTrue);
+      expect(run.sessionIndex, 2);
+      expect(run.roguelikeCounters['courseSelectionRequired'], 1);
+      expect(campusRoguelikeCreditLimit(run.sessionIndex), 10);
     });
   });
 

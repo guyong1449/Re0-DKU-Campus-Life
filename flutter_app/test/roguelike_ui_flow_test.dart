@@ -33,7 +33,7 @@ Widget _app(Widget child) => MaterialApp(
 
 void main() {
   testWidgets(
-      'three-step onboarding switches all divisions and selects 3 courses',
+      'three-step onboarding switches all divisions and selects 8 credits',
       (tester) async {
     CampusOnboardingSelection? result;
     await tester.pumpWidget(_app(CampusOnboardingFlow(
@@ -56,7 +56,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('trait-tech_lover')));
     await tester.tap(find.byKey(const ValueKey('onboarding-next-1')));
     await tester.pumpAndSettle();
-    for (final id in majorPack('amcs').coreCourseIds.take(3)) {
+    for (final id in majorPack('amcs').coreCourseIds.take(2)) {
       final finder = find.byKey(ValueKey('course-$id'));
       await tester.ensureVisible(finder);
       await tester.tap(finder);
@@ -65,14 +65,15 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('onboarding-next-2')));
     expect(result?.majorId, 'amcs');
     expect(result?.traitId, 'tech_lover');
-    expect(result?.courseIds, hasLength(3));
+    expect(result?.courseIds, hasLength(2));
+    expect(selectedCourseCredits(result!.courseIds), 8);
   });
 
   testWidgets('double HUD shows six slots and six or seven curated cards',
       (tester) async {
     final run = CampusRun.fresh(7)
       ..majorId = 'media_arts'
-      ..enrolledCourseIds = ['MEDIART101', 'MEDIART102', 'CCORE101'];
+      ..enrolledCourseIds = ['MEDIART101', 'MEDIART102'];
     await tester.pumpWidget(_app(CampusRoguelikeDashboard(
       run: run,
       appearance: const CampusAppearance(),
@@ -115,6 +116,61 @@ void main() {
     expect(find.text('吃饭与邀约'), findsOneWidget);
     expect(find.text('去食堂吃饭'), findsOneWidget);
     expect(find.textContaining('媒体与艺术'), findsOneWidget);
+  });
+
+  testWidgets('later sessions show selected credits against the 10-credit cap',
+      (tester) async {
+    final run = CampusRun.fresh(9)
+      ..majorId = 'amcs'
+      ..sessionIndex = 2
+      ..enrolledCourseIds = ['MATH105', 'CS101'];
+    run.roguelikeCounters['courseSelectionRequired'] = 1;
+    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+      run: run,
+      appearance: const CampusAppearance(),
+      onHome: () {},
+      onAction: (_) async => true,
+    )));
+
+    expect(
+        find.byKey(const ValueKey('session-course-selection')), findsOneWidget);
+    expect(find.text('8 / 10 学分'), findsOneWidget);
+    final writing = find.byKey(const ValueKey('session-course-WRIT101'));
+    await tester.scrollUntilVisible(
+      writing,
+      250,
+      scrollable: find.descendant(
+        of: find.byKey(const ValueKey('session-course-selection')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(writing);
+    await tester.pump();
+    expect(tester.widget<CheckboxListTile>(writing).value, isTrue);
+    final creditTotal =
+        find.byKey(const ValueKey('session-course-credit-total'));
+    await tester.scrollUntilVisible(
+      creditTotal,
+      -250,
+      scrollable: find.descendant(
+        of: find.byKey(const ValueKey('session-course-selection')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(find.text('10 / 10 学分'), findsOneWidget);
+    final confirm = find.byKey(const ValueKey('session-course-confirm'));
+    await tester.scrollUntilVisible(
+      confirm,
+      300,
+      scrollable: find.descendant(
+        of: find.byKey(const ValueKey('session-course-selection')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(run.enrolledCourseIds, containsAll(['MATH105', 'CS101', 'WRIT101']));
+    expect(run.roguelikeCounters['courseSelectionRequired'], isNull);
   });
 
   testWidgets('dialogue overlay renders and accepts the river choice',
