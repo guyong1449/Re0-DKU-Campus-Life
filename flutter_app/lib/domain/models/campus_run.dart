@@ -499,6 +499,15 @@ class CampusRun {
             .length;
   }
 
+  int sceneSeenCount(String source) =>
+      roguelikeCounters['sceneSeen:$source'] ?? 0;
+
+  int markSceneSeen(String source) {
+    final count = sceneSeenCount(source) + 1;
+    roguelikeCounters['sceneSeen:$source'] = count;
+    return count;
+  }
+
   List<String> memories = [];
   List<String> schedule = [];
   String? messageId;

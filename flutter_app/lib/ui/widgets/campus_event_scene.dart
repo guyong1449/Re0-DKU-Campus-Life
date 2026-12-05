@@ -144,6 +144,13 @@ EventAct eventAct(CampusTask task) => switch (task.id) {
 const _resultStart = .70;
 const _eventPlaybackRate = 1.2;
 Duration campusEventDuration(int originalMilliseconds, {int occurrence = 1}) {
+  if (originalMilliseconds >= 1000) {
+    return Duration(milliseconds: switch (occurrence) {
+      <= 1 => 3000,
+      2 => 2500,
+      _ => 1620,
+    });
+  }
   final multiplier = switch (occurrence) {
     >= 6 => 3.0,
     5 => 2.0,
@@ -154,6 +161,34 @@ Duration campusEventDuration(int originalMilliseconds, {int occurrence = 1}) {
       (originalMilliseconds * 1000 / (_eventPlaybackRate * multiplier)).round());
 }
 
+Duration campusEventTotalDuration(int originalMilliseconds,
+    {int occurrence = 1, bool reduced = false}) {
+  if (reduced) return const Duration(milliseconds: 180);
+  if (originalMilliseconds >= 1000) {
+    return Duration(milliseconds: switch (occurrence) {
+      <= 1 => 4000,
+      2 => 3000,
+      _ => 1800,
+    });
+  }
+  return campusEventDuration(originalMilliseconds, occurrence: occurrence);
+}
+
+double campusEventProgress(double elapsed, {required int occurrence}) {
+  final playback =
+      campusEventDuration(4400, occurrence: occurrence).inMicroseconds;
+  final total = campusEventTotalDuration(4400, occurrence: occurrence)
+      .inMicroseconds;
+  final pause = total - playback;
+  final actionEnd = _resultStart * playback / total;
+  final resultStart = (_resultStart * playback + pause) / total;
+  if (elapsed < actionEnd) {
+    return elapsed / actionEnd * _resultStart;
+  }
+  if (elapsed < resultStart) return _resultStart - .000001;
+  return _resultStart +
+      (elapsed - resultStart) / (1 - resultStart) * (1 - _resultStart);
+}
 class CampusEventScene extends StatelessWidget {
   const CampusEventScene(
       {super.key,
@@ -650,10 +685,16 @@ class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSpri
     return switch (act) {
       EventAct.chat || EventAct.talk =>
         beat % 14 < 6 ? _SpriteExpression.talk : _SpriteExpression.smile,
-      EventAct.date || EventAct.music => _SpriteExpression.smirk,
+      EventAct.date || EventAct.music => beat % 20 < 10
+          ? _SpriteExpression.bright
+          : _SpriteExpression.smirk,
       EventAct.cat || EventAct.hunt => _SpriteExpression.surprise,
       EventAct.lab || EventAct.repair || EventAct.homework || EventAct.readRiddle =>
-        _SpriteExpression.stern,
+        switch (beat % 18) {
+          < 5 => _SpriteExpression.tired,
+          < 10 => _SpriteExpression.bright,
+          _ => _SpriteExpression.stern,
+        },
       EventAct.game =>
         beat % 14 < 6 ? _SpriteExpression.squeeze : _SpriteExpression.smile,
       EventAct.laundry => _SpriteExpression.tired,

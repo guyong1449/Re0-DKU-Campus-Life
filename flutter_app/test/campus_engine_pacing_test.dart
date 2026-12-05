@@ -52,7 +52,7 @@ void main() {
       expect(courseCredits('CCORE101'), 4);
       expect(courseCredits('EAP101A'), 2);
       expect(courseCredits('WRIT101'), 2);
-      expect(courseCredits('PE101'), .5);
+      expect(courseCredits('PE101'), 0);
       expect(
         selectableCourseIdsForMajor('amcs'),
         containsAll(['MATH105', 'DS101', 'MEDIART101', 'CCORE101']),
@@ -87,8 +87,8 @@ void main() {
       );
       expect(campusRoguelikeCreditLimit(1), 8);
       expect(campusRoguelikeCreditLimit(2), 10);
-      expect(courseCredits('PE101'), .5);
-      expect(formatCourseCredits(courseCredits('PE101')), '0.5');
+      expect(courseCredits('PE101'), 0);
+      expect(formatCourseCredits(courseCredits('PE101')), '0');
       expect(crossMajorCourseCount('amcs', selection), 2);
       expect(fullStackGeneralistProgress('amcs', selection), 2);
       expect(crossMajorEventWeightBonuses('amcs', selection), {
@@ -351,7 +351,7 @@ void main() {
       expect(fun.weekendRecoveryBonus, 8);
       expect(
         CampusRoguelikeEngine.initialStatsForTrait('have_fun').energy,
-        90,
+        78,
       );
       expect(
         CampusRoguelikeEngine.initialStatsForTrait('popular_maybe').social,
@@ -369,8 +369,19 @@ void main() {
       CampusRoguelikeEngine.initializeNewRun(run);
       expect(
         [run.academic, run.energy, run.tech, run.social, run.money],
-        [60, 75, 30, 30, 300],
+        [60, 64, 30, 30, 300],
       );
+      expect(
+        ['perfect_gpa', 'tech_lover', 'have_fun', 'popular_maybe', 'neutral']
+            .map((trait) =>
+                CampusRoguelikeEngine.initialStatsForTrait(trait).energy),
+        everyElement(inInclusiveRange(60, 78)),
+      );
+
+      final seen = CampusRun.fresh(306);
+      expect(seen.markSceneSeen('lab'), 1);
+      expect(seen.markSceneSeen('lab'), 2);
+      expect(seen.sceneSeenCount('lab'), 2);
     });
 
     test('six season plans apply their exact one-session modifiers', () {

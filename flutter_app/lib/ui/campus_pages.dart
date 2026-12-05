@@ -2458,6 +2458,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   String? _pendingActionId;
   String? _pendingEventId;
   Color? _pendingActionColor;
+  int _activeSceneOccurrence = 1;
   late final List<Color> _spentApColors;
   bool _busy = false;
   bool _weekendPromptScheduled = false;
@@ -2602,7 +2603,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         actionId: 'work',
         title: context.choose('Part-time work', '副业与打工'),
         detail: context.choose('Earn some spending money', '赚点生活费'),
-        preview: context.choose('¥+80 · Energy -10', '¥+80 · 精力 -10'),
+        preview: context.choose('¥+50 · Energy -10', '¥+50 · 精力 -10'),
         icon: Icons.payments_outlined,
         sceneSource: 'fair',
         color: sand,
@@ -2629,7 +2630,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         'social' ||
         'meal' =>
           context.choose('Social +3 · Energy -10', '人际 +3 · 精力 -10'),
-        'work' => context.choose('¥+80 · Energy -10', '¥+80 · 精力 -10'),
+        'work' => context.choose('¥+50 · Energy -10', '¥+50 · 精力 -10'),
         'rest' => context.choose('Energy +18', '精力 +18'),
         _ => context.choose('Energy -10 · Outcome varies', '精力 -10 · 结果随选择变化'),
       };
@@ -2650,6 +2651,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       _pendingActionId = selected.actionId;
       _pendingEventId = selected.eventId;
       _pendingActionColor = selected.color;
+      _activeSceneOccurrence = run.markSceneSeen(selected.sceneSource);
       _activeTask = CampusTask(
         selected.eventId ?? selected.sceneSource,
         (selected.title, selected.title),
@@ -2927,6 +2929,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             reward: context.choose(
                 'Action complete. See what happens next.', '行动结束。看看接下来发生了什么。'),
             appearance: widget.appearance,
+            occurrence: _activeSceneOccurrence,
             index: _actionSlot - 1,
             total: CampusRoguelikeEngine.actionSlotsPerWeek,
             reduced: MediaQuery.disableAnimationsOf(context),

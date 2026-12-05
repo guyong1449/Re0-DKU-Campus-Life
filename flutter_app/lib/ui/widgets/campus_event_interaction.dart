@@ -127,9 +127,16 @@ class _EventPlaybackState extends State<_EventPlayback> {
             : .55;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: pending ? .45 : 1),
-      duration: campusEventDuration((length * portion).round(), occurrence: widget.occurrence),
+      duration: widget.steps.isEmpty
+          ? campusEventTotalDuration(length,
+              occurrence: widget.occurrence, reduced: widget.reduced)
+          : campusEventDuration((length * portion).round(),
+              occurrence: widget.occurrence),
       onEnd: pending ? () => setState(() => arrived = true) : widget.onEnd,
-      builder: (context, value, _) {
+      builder: (context, rawValue, _) {
+        final value = widget.steps.isEmpty && !widget.reduced
+            ? campusEventProgress(rawValue, occurrence: widget.occurrence)
+            : rawValue;
         final controls = current == null
             ? null
             : Align(

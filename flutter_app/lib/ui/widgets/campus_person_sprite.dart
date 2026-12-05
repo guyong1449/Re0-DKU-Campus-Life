@@ -159,6 +159,29 @@ mixin _CampusPersonSprite on _CampusBrushes {
       case _SpriteExpression.blink:
         line(c, -1.8, -32.4, 1.8, -32.4, eye, 1.2);
         line(c, 6.7, -32.4, 10.3, -32.4, eye, 1.2);
+      case _SpriteExpression.bright:
+        outline(
+            c,
+            Path()
+              ..moveTo(-2.0, -32.5)
+              ..quadraticBezierTo(0, -30.6, 2.0, -32.5)
+              ..moveTo(6.5, -32.5)
+              ..quadraticBezierTo(8.5, -30.6, 10.5, -32.5),
+            eye,
+            1.18);
+      case _SpriteExpression.tired:
+        outline(
+            c,
+            Path()
+              ..moveTo(-1.9, -32.8)
+              ..quadraticBezierTo(0, -31.9, 1.9, -32.7)
+              ..moveTo(6.6, -32.7)
+              ..quadraticBezierTo(8.5, -31.8, 10.4, -32.8),
+            eye,
+            1.05);
+      case _SpriteExpression.surprise:
+        dot(c, 0, -33, 1.38, eye);
+        dot(c, 8.5, -33, 1.38, eye);
       default:
         dot(c, 0, -33, 1.38, eye);
         dot(c, 8.5, -33, 1.38, eye);
@@ -212,7 +235,9 @@ mixin _CampusPersonSprite on _CampusBrushes {
               ..quadraticBezierTo(5.5, -29.35, 6.45, -28.55),
             _ink,
             .92);
-      case _SpriteExpression.smile || _SpriteExpression.blink:
+      case _SpriteExpression.smile ||
+            _SpriteExpression.bright ||
+            _SpriteExpression.blink:
         outline(
             c,
             Path()

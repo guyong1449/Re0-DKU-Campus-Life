@@ -404,7 +404,7 @@ void _applyAction(CampusRun run, String action, String focus) {
   }
   if (action != 'rest') {
     run.energy -= CampusRoguelikeEngine.energyCost(
-      baseCost: 8,
+      baseCost: 10,
       traitId: run.traitId,
     );
   }

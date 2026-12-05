@@ -1570,15 +1570,15 @@ class CampusRoguelikeEngine {
   static RoguelikeStats initialStatsForTrait(String traitId) =>
       switch (traitId) {
         'perfect_gpa' => const RoguelikeStats(
-            academic: 70, energy: 75, tech: 20, social: 30, money: 300),
+            academic: 70, energy: 60, tech: 20, social: 30, money: 300),
         'tech_lover' => const RoguelikeStats(
-            academic: 60, energy: 75, tech: 30, social: 30, money: 300),
+            academic: 60, energy: 64, tech: 30, social: 30, money: 300),
         'have_fun' => const RoguelikeStats(
-            academic: 55, energy: 90, tech: 20, social: 30, money: 300),
+            academic: 55, energy: 78, tech: 20, social: 30, money: 300),
         'popular_maybe' => const RoguelikeStats(
-            academic: 60, energy: 80, tech: 20, social: 40, money: 300),
+            academic: 60, energy: 70, tech: 20, social: 40, money: 300),
         _ => const RoguelikeStats(
-            academic: 60, energy: 80, tech: 20, social: 30, money: 300),
+            academic: 60, energy: 66, tech: 20, social: 30, money: 300),
       };
 
   static void initializeNewRun(CampusRun run) {
@@ -1695,7 +1695,7 @@ class CampusRoguelikeEngine {
         break;
       case 'rest':
         actionGain = (pipeline.restRecovery(
-                  baseRecovery: 16,
+                  baseRecovery: 18,
                   traitId: run.traitId,
                   currentSeasonPlan: run.currentSeasonPlan,
                   isWeekend: slot == actionSlotsPerWeek,
@@ -1708,7 +1708,7 @@ class CampusRoguelikeEngine {
     run.roguelikeCounters['lastActionGain'] = actionGain;
     if (actionId != 'rest') {
       run.energy -= pipeline.energyCost(
-        baseCost: 8,
+        baseCost: 10,
         traitId: run.traitId,
         currentSeasonPlan: run.currentSeasonPlan,
       );
