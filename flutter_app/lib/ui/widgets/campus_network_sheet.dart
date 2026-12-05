@@ -20,7 +20,10 @@ class CampusNetworkSheet extends StatelessWidget {
     'crush': ('Crush', '心动对象'),
     'senior': ('Senior student', '耀眼的学长 / 学姐'),
     'rival': ('Class rival', '同届天花板 / 竞争者'),
-    'mentor_club': ('Mentors and club friends', '导师 / 助教与社团熟人'),
+    'mentor_club': (
+      'Professors, mentors, TAs, and club friends',
+      '教授 / 导师 / 助教与社团熟人'
+    ),
   };
 
   @override

@@ -219,7 +219,7 @@ void main() {
     expect(find.text('本作完全由AI协作制作，内含大量AI素材，请勿抱有过高期待。'), findsOneWidget);
     await tap(tester, find.byKey(const ValueKey('campus-ai-notice-confirm')));
     expect(controller.save!.seenAiNotice, isTrue);
-    await tap(tester, find.text('取消'));
+    await tap(tester, find.byType(BackButton));
 
     await tester.pumpWidget(app(
       'zh',
@@ -228,7 +228,7 @@ void main() {
     await tap(tester, find.byKey(const ValueKey('campus-home-primary')));
     expect(find.byKey(const ValueKey('campus-ai-collaboration-notice')),
         findsNothing);
-    expect(find.text('取消'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
   });
 
   for (final language in ['en', 'zh']) {
