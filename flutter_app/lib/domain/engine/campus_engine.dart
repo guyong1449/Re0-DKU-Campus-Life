@@ -562,6 +562,9 @@ class CampusEngine {
         if (demo || run.enrolledCourseIds.isEmpty) {
           throw const FormatException('当前存档不是 24 周校园模式');
         }
+        if (run.courseSelectionOpen) {
+          throw const FormatException('请先选好本期课程');
+        }
         final taskId = args['taskId'];
         if (taskId is! String ||
             !const {'class', 'research', 'club', 'meal', 'work', 'rest'}
@@ -573,7 +576,7 @@ class CampusEngine {
         recordWeeklyBreakthroughs(run);
         if (advance.weekSettled) settleWeeklyRewards(save, run);
       case 'roguelikeCourses':
-        if (demo) {
+        if (demo || !run.courseSelectionOpen) {
           throw const FormatException('当前不需要重选课程');
         }
         final selectedCourses = args['courseIds'];

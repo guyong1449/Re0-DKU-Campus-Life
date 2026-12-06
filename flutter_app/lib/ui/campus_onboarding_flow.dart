@@ -631,6 +631,7 @@ class _CampusCourseSelectionPanelState
   var _filter = 'all';
   late var _showFilters = widget.majorId == 'undecided';
 
+  bool get _editable => widget.run.courseSelectionOpen;
   double get _limit => campusRoguelikeCreditLimit(widget.sessionIndex);
   double get _credits => selectedCourseCredits(_selected);
   bool get _valid => isValidCourseSelection(
@@ -679,11 +680,13 @@ class _CampusCourseSelectionPanelState
         newlyUnlocked: unlocked,
         selectedCourseIds: _selected,
         creditLimit: _limit,
-        onSelectionChanged: (courseIds) => setState(() {
-          _selected
-            ..clear()
-            ..addAll(courseIds);
-        }),
+        onSelectionChanged: _editable
+            ? (courseIds) => setState(() {
+                  _selected
+                    ..clear()
+                    ..addAll(courseIds);
+                })
+            : null,
       ),
     ));
   }
@@ -702,7 +705,9 @@ class _CampusCourseSelectionPanelState
               Text(
                   context.choose(
                     'Session ${widget.sessionIndex} courses',
-                    '第 ${widget.sessionIndex} 段选课',
+                    _editable
+                        ? '第 ${widget.sessionIndex} 段选课'
+                        : '第 ${widget.sessionIndex} 段课表',
                   ),
                   style: campusHeading),
               Text(
@@ -782,58 +787,66 @@ class _CampusCourseSelectionPanelState
               final selected = _selected.contains(id);
               final blockedByLimit =
                   !selected && _credits + courseCredits(id) > _limit;
-              final enabled = !locked && !blockedByLimit;
-              return ListTile(
-                key: ValueKey('session-course-$id'),
-                tileColor: locked ? const Color(0xffece4f5) : null,
-                onTap: enabled
-                    ? () => setState(() =>
-                        selected ? _selected.remove(id) : _selected.add(id))
-                    : locked
-                        ? () => _openCourseTree(focus: id)
-                        : null,
-                title: Text(
-                  context.isChinese ? courseTitleZh(id) : courseTitleEn(id),
-                  style: campusHeading,
+              final enabled = _editable && !locked && !blockedByLimit;
+              return Padding(
+                padding: EdgeInsets.symmetric(vertical: locked ? 3 : 0),
+                child: ListTile(
+                  key: ValueKey('session-course-$id'),
+                  tileColor: locked ? courseLockedFill : null,
+                  shape: locked
+                      ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
+                      : null,
+                  onTap: enabled
+                      ? () => setState(() =>
+                          selected ? _selected.remove(id) : _selected.add(id))
+                      : locked || !_editable
+                          ? () => _openCourseTree(focus: id)
+                          : null,
+                  title: Text(
+                    context.isChinese ? courseTitleZh(id) : courseTitleEn(id),
+                    style: campusHeading,
+                  ),
+                  subtitle: Text([
+                    '${courseCode(id)} · '
+                        '${formatCourseCredits(courseCredits(id))} '
+                        '${context.choose('credits', '学分')}',
+                  ].join('\n')),
+                  trailing: locked
+                      ? const Icon(Icons.lock_outline_rounded,
+                          color: courseLockedInk)
+                      : Row(mainAxisSize: MainAxisSize.min, children: [
+                          IconButton(
+                            onPressed: () => _openCourseTree(focus: id),
+                            tooltip: context.choose('Course details', '课程详情'),
+                            icon:
+                                const Icon(Icons.info_outline_rounded, size: 19),
+                          ),
+                          if (_editable)
+                            Checkbox(
+                              value: selected,
+                              onChanged: enabled
+                                  ? (_) => setState(() => selected
+                                      ? _selected.remove(id)
+                                      : _selected.add(id))
+                                  : null,
+                            ),
+                        ]),
                 ),
-                subtitle: Text([
-                  '${courseCode(id)} · '
-                      '${formatCourseCredits(courseCredits(id))} '
-                      '${context.choose('credits', '学分')}',
-                ].join('\n')),
-                trailing: locked
-                    ? const Icon(Icons.lock_outline_rounded,
-                        color: Color(0xff625076))
-                    : Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconButton(
-                          onPressed: () => _openCourseTree(focus: id),
-                          tooltip: context.choose('Course details', '课程详情'),
-                          icon:
-                              const Icon(Icons.info_outline_rounded, size: 19),
-                        ),
-                        Checkbox(
-                          value: selected,
-                          onChanged: enabled
-                              ? (_) => setState(() => selected
-                                  ? _selected.remove(id)
-                                  : _selected.add(id))
-                              : null,
-                        ),
-                      ]),
               );
             }),
           const SizedBox(height: 10),
-          FilledButton(
-            key: const ValueKey('session-course-confirm'),
-            onPressed: !_valid || _busy
-                ? null
-                : () async {
-                    setState(() => _busy = true);
-                    await widget.onComplete(List.unmodifiable(_selected));
-                    if (mounted) setState(() => _busy = false);
-                  },
-            child: Text(context.choose('Confirm courses', '确认选课')),
-          ),
+          if (_editable)
+            FilledButton(
+              key: const ValueKey('session-course-confirm'),
+              onPressed: !_valid || _busy
+                  ? null
+                  : () async {
+                      setState(() => _busy = true);
+                      await widget.onComplete(List.unmodifiable(_selected));
+                      if (mounted) setState(() => _busy = false);
+                    },
+              child: Text(context.choose('Start session', '开始本期')),
+            ),
         ],
       );
 }

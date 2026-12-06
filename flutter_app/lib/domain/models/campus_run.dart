@@ -180,6 +180,14 @@ class CampusRun {
   }
 
   List<String> enrolledCourseIds = [];
+  bool get courseSelectionOpen =>
+      !demo &&
+      phase != CampusPhase.finale &&
+      weekInSession == 1 &&
+      (roguelikeCounters['actionSlot'] ?? 1) == 1 &&
+      (roguelikeCounters['courseSelectionRequired'] == 1 ||
+          (sessionIndex == 1 && totalWeekPlayed == 1 &&
+              enrolledCourseIds.isEmpty));
   Set<String> completedCourseIds = {};
   int _sessionIndex = 1;
   int get sessionIndex => _sessionIndex;

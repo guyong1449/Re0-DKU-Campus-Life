@@ -32,6 +32,83 @@ Widget _app(Widget child, {Locale locale = const Locale('zh')}) => MaterialApp(
     );
 
 void main() {
+
+  test('only the start of a session accepts course changes', () {
+    final engine = CampusEngine(
+      GameCatalog(
+        File('assets/curriculum.json').readAsStringSync(),
+        File('assets/events.json').readAsStringSync(),
+      ),
+      0,
+    );
+    final run = CampusRun.fresh(31)
+      ..sessionIndex = 2
+      ..totalWeekPlayed = 5
+      ..enrolledCourseIds = ['MATH105', 'CS101'];
+    final save = GameSave()..campus = run;
+    final change = {
+      'action': 'roguelikeCourses',
+      'courseIds': ['MATH105', 'WRIT101'],
+    };
+
+    expect(() => engine.apply(save, change), throwsFormatException);
+    run.roguelikeCounters['courseSelectionRequired'] = 1;
+    run.weekInSession = 2;
+    expect(() => engine.apply(save, change), throwsFormatException);
+    run.weekInSession = 1;
+    run.roguelikeCounters['actionSlot'] = 2;
+    expect(() => engine.apply(save, change), throwsFormatException);
+    expect(run.enrolledCourseIds, ['MATH105', 'CS101']);
+
+    run.roguelikeCounters['actionSlot'] = 1;
+    expect(run.courseSelectionOpen, isTrue);
+    expect(
+      () => engine.apply(save, {'action': 'roguelikeAction', 'taskId': 'rest'}),
+      throwsFormatException,
+    );
+    engine.apply(save, change);
+    expect(run.enrolledCourseIds, ['MATH105', 'WRIT101']);
+    expect(run.courseSelectionOpen, isFalse);
+    expect(() => engine.apply(save, change), throwsFormatException);
+  });
+
+  testWidgets('in-session courses have rounded locks and no editing controls',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final run = CampusRun.fresh(31)
+      ..weekInSession = 3
+      ..totalWeekPlayed = 3
+      ..enrolledCourseIds = ['MATH105', 'CS101'];
+    await tester.pumpWidget(_app(
+      CampusCourseSelectionPanel(
+        run: run,
+        majorId: run.majorId,
+        sessionIndex: run.sessionIndex,
+        initialCourseIds: run.enrolledCourseIds,
+        onComplete: (_) async => fail('read-only course list attempted a save'),
+      ),
+      locale: const Locale('en'),
+    ));
+
+    expect(find.byKey(const ValueKey('session-course-confirm')), findsNothing);
+    expect(find.byType(Checkbox), findsNothing);
+    final locked = find.byKey(const ValueKey('session-course-MATH202'));
+    await tester.ensureVisible(locked);
+    await tester.pumpAndSettle();
+    final tile = tester.widget<ListTile>(locked);
+    expect(tile.tileColor, courseLockedFill);
+    expect(tile.shape, isA<RoundedRectangleBorder>());
+    await tester.tap(locked);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('course-tree-details')), findsOneWidget);
+    expect(find.byKey(const ValueKey('course-tree-toggle-course')), findsNothing);
+    expect(run.enrolledCourseIds, ['MATH105', 'CS101']);
+    expect(tester.takeException(), isNull);
+  });
+
   test('all 15 majors expose a linked core-course route', () {
     final majors =
         majorPacks.values.where((pack) => pack.id != 'undecided').toList();
@@ -269,6 +346,7 @@ void main() {
         ..majorId = 'mol_bio'
         ..sessionIndex = 2
         ..enrolledCourseIds = ['BIOL110', 'CHEM110'];
+      run.roguelikeCounters['courseSelectionRequired'] = 1;
 
       Future<void> showPanel(Key key) => tester.pumpWidget(_app(
             CampusCourseSelectionPanel(
@@ -304,7 +382,7 @@ void main() {
       final lockedCourse = find.byKey(const ValueKey('session-course-BIOL201'));
       await tester.ensureVisible(lockedCourse);
       expect(tester.widget<ListTile>(lockedCourse).tileColor,
-          const Color(0xffece4f5));
+          courseLockedFill);
       expect(find.descendant(of: lockedCourse, matching: find.byType(Checkbox)),
           findsNothing);
       await tester.tap(lockedCourse);

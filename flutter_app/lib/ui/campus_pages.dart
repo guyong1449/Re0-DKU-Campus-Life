@@ -2487,8 +2487,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   }
   late _CampusTab _selectedTab;
 
-  bool get _courseSelectionRequired => run.enrolledCourseIds.isEmpty ||
-      run.roguelikeCounters['courseSelectionRequired'] == 1;
+  bool get _courseSelectionRequired => run.courseSelectionOpen;
 
   CampusRun get run => widget.run;
   int get _actionSlot => run.roguelikeCounters['actionSlot'] ?? 1;
@@ -2928,6 +2927,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       [run.academic, run.tech, run.social, run.energy, run.money];
 
   Future<void> _saveCourses(List<String> courseIds) async {
+    if (!_courseSelectionRequired) return;
     final save = widget.onCourses;
     if (save == null) {
       setState(() {
@@ -3192,6 +3192,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           run.sessionIndex,
           run.majorId,
           run.enrolledCourseIds.join(','),
+          _courseSelectionRequired,
         )),
         run: run,
         majorId: run.majorId,

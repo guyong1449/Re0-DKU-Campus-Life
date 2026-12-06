@@ -16,8 +16,8 @@ const _gold = Color(0xfff7ebc8);
 const _lilacInk = Color(0xff63536e);
 const _selectedFill = Color(0xff3f624d);
 const _selectedInk = Color(0xfffffbf1);
-const _lockedFill = Color(0xffece4f5);
-const _lockedInk = Color(0xff625076);
+const courseLockedFill = Color(0xffe8e3eb);
+const courseLockedInk = Color(0xff645a6b);
 
 typedef _Badge = ({String label, IconData icon, Color color, Color ink});
 
@@ -562,7 +562,7 @@ class _CampusTreeState extends State<CampusTree> {
         : passed
             ? _leaf
             : locked
-                ? _lockedFill
+                ? courseLockedFill
                 : focus
                     ? _gold
                     : related
@@ -571,7 +571,7 @@ class _CampusTreeState extends State<CampusTree> {
     final ink = selected
         ? _selectedInk
         : locked
-            ? _lockedInk
+            ? courseLockedInk
             : badge.ink;
     return Tooltip(
       message: _name(id),
