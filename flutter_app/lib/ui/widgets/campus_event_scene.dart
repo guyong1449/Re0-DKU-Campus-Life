@@ -784,6 +784,12 @@ class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSpri
   final CampusCharacter character;
   final double progress;
   @override
+  double? get eventMicroTime =>
+      progress < _resultStart ? progress / _resultStart : null;
+  @override
+  int get eventMicroVariant =>
+      id.codeUnits.fold<int>(0, (sum, code) => sum + code) % 3;
+  @override
   int get _crowdSeed => _castHash(id) ^ npcStyle.code;
   @override
   bool get showSpriteBags => switch (setting) {

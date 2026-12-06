@@ -1,6 +1,8 @@
 part of 'campus_event_scene.dart';
 
 mixin _CampusPersonSprite on _CampusBrushes {
+  double? get eventMicroTime => null;
+  int get eventMicroVariant => 0;
   // Local coordinates follow the torso through mirroring and scaling.
   Offset _nearTorsoHand(Offset position) => Offset(
         position.dx.clamp(-12.0, 12.0),
@@ -62,6 +64,16 @@ mixin _CampusPersonSprite on _CampusBrushes {
     c.save();
     c.translate(at.dx, at.dy - stride.abs() * 1.7 * scale);
     c.scale(right ? scale : -scale, scale);
+    final micro = eventMicroTime;
+    final canGesture = !seated && crowdStyle == null &&
+        plate == null && food == null && stride.abs() < .20;
+    final pause = !canGesture || micro == null ? -1.0 :
+        (micro - (friend ? .24 : .13) - eventMicroVariant * .025);
+    final tap = pause >= .18 && pause < .31
+        ? math.sin((pause - .18) / .13 * math.pi * 2).abs() * 1.8 : 0.0;
+    final checking = frontHand == null && pause >= .35 && pause < .57;
+    final checkingMotion = checking
+        ? math.sin((pause - .35) / .22 * math.pi) : 0.0;
     final s = stride * 6;
     final (baseLegs, shoes) = wardrobe.clothes.lowerWear;
     final legs = crowdStyle?.trousers ?? baseLegs;
@@ -74,9 +86,9 @@ mixin _CampusPersonSprite on _CampusBrushes {
       }
     } else {
       line(c, -4, -10, -6 - s, -3, legs, 4);
-      line(c, 3, -10, 4 + s, -2, legs, 4);
+      line(c, 3, -10, 4 + s, -2 - tap, legs, 4);
       box(c, -9 - s, -4, 8, 4, 1.7, shoes);
-      box(c, 2 + s, -3, 8, 4, 1.7, shoes);
+      box(c, 2 + s, -3 - tap, 8, 4, 1.7, shoes);
     }
     // Same sprite rig for every person; the feet stay anchored in every pose.
     final senior = style?.faculty ?? false;
@@ -94,7 +106,8 @@ mixin _CampusPersonSprite on _CampusBrushes {
     final restingHand = carryingPlate
         ? Offset(11, -24 + 3 * plate.placement)
         : frontHand ??
-            Offset(joyful ? 9 : 7.8 + stride * .7, joyful ? -24 : handLift);
+            Offset(joyful ? 9 : 7.8 + stride * .7 + checkingMotion * 3,
+                joyful ? -24 : handLift - checkingMotion * 7);
     if (food == null && !carryingPlate) {
       _roundHand(c, restingHand, skin, 2.45);
     }
@@ -106,6 +119,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
     _roundHand(c, backHand, skin, 2);
     c.save();
     c.translate(0, -24);
+    if (checking) c.rotate(.17 * checkingMotion);
     c.scale(senior ? .90 : (style?.isWoman == true ? .97 : 1.0),
         senior ? .96 : 1.0);
     c.translate(0, 24);
