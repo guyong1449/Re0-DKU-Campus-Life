@@ -6,11 +6,11 @@ import '../../domain/engine/campus_shop_engine.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_dialogue.dart';
 import '../../domain/models/campus_item.dart';
-import '../../domain/models/campus_relationship.dart';
 import '../../domain/models/campus_run.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_event_scene.dart';
+import 'campus_event_contact.dart';
 
 class CampusDialogueOverlay extends StatefulWidget {
   const CampusDialogueOverlay({
@@ -79,17 +79,10 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    final speaker = context.choose(
-      widget.scene.speakerNameEn,
-      widget.scene.speakerNameZh,
-    );
-    final style = campusDialogueSpeakerStyle(
-      widget.run,
-      widget.scene.speakerNameEn,
-      widget.scene.speakerNameZh,
-    );
-    final bond =
-        style.faculty || style.ta ? CampusBond.mentor : CampusBond.friendship;
+    final contact = campusEventContact(widget.run, widget.scene);
+    final speaker = campusContactDisplayName(contact.name, context.isChinese);
+    final style = campusPersonStyle(widget.run, contact.styleKey);
+    final bond = contact.bond;
     return AnimatedOpacity(
         duration: const Duration(milliseconds: 180),
         opacity: _visible ? 1 : 0,
@@ -108,7 +101,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
             ),
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

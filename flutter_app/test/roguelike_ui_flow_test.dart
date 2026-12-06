@@ -613,7 +613,8 @@ void main() {
     final event = find.byKey(const ValueKey('campus-event-preview-rest'));
     expect(find.byKey(const ValueKey('campus-action-event-picker')),
         findsOneWidget);
-    expect(find.text('回宿舍补个觉，恢复精力。'), findsOneWidget);
+    expect(find.descendant(of: event, matching: find.text('回宿舍补个觉，恢复精力。')),
+        findsOneWidget);
     await tester.tap(event);
     await tester.pumpAndSettle();
     expect(scene, findsOneWidget);
@@ -632,6 +633,12 @@ void main() {
         findsOneWidget);
     expect(find.descendant(of: receipt, matching: find.text('-8')),
         findsOneWidget);
+    final restored = CampusRun.fromJson(run.toJson());
+    final history = restored.studentHistory.values.expand((rows) => rows);
+    expect(
+        history.where((row) => row.id.startsWith('encounter:')), hasLength(1));
+    expect(history.last.contact.$1, isNot('Student on site'));
+    expect(history.last.action.$1, isNotEmpty);
   });
 
   testWidgets('settled week prompts for the weekend shop', (tester) async {

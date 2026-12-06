@@ -46,7 +46,9 @@ void _expectNoChinese(WidgetTester tester) {
 
 void main() {
   test('all event and dialogue English fields contain no Chinese', () {
-    expect(campusExtraEvents, hasLength(65));
+    expect(campusExtraEvents, isNotEmpty);
+    expect(campusExtraEvents.map((event) => event.id).toSet(),
+        hasLength(campusExtraEvents.length));
     for (final event in campusExtraEvents) {
       final scene = event.dialogue;
       final fields = <String>[

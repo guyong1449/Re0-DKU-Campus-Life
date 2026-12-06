@@ -6,6 +6,7 @@ import '../../domain/engine/campus_catalog.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_event_scene.dart';
+import 'campus_event_contact.dart';
 
 const campusNetworkInteractionLabels = <String, (String, String)>{
   'dormCoop': ('Dorm co-op game', '寝室联机'),
@@ -65,7 +66,15 @@ class CampusNetworkSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final peerIds = <String>{...run.studentHistory.keys, ...campusPeers.keys};
+    final peerIds = <String>{
+      ...run.studentHistory.keys.where((id) => !id.startsWith('professor:')),
+      ...campusPeers.keys,
+    };
+    final professorHistory = {
+      for (final entry in run.studentHistory.entries)
+        if (entry.key.startsWith('professor:') && entry.value.isNotEmpty)
+          entry.key.substring('professor:'.length): entry.value,
+    };
     final instructors =
         <String, ({(String, String) name, Set<String> courses})>{};
     for (final course in <String>{...run.enrolledCourseIds, ...run.courses}) {
@@ -75,6 +84,10 @@ class CampusNetworkSheet extends StatelessWidget {
           .courses
           .add(course);
     }
+    for (final history in professorHistory.values) {
+      final name = history.last.contact;
+      instructors.putIfAbsent(name.$2, () => (name: name, courses: {}));
+    }
     for (final name in run.professorEncounters.values) {
       instructors.putIfAbsent(name.$2, () => (name: name, courses: {}));
     }
@@ -82,7 +95,8 @@ class CampusNetworkSheet extends StatelessWidget {
       final name = run.contact(CampusBond.mentor);
       instructors.putIfAbsent(name.$2, () => (name: name, courses: {}));
     }
-    String local((String, String) name) => context.choose(name.$1, name.$2);
+    String local((String, String) name) =>
+        campusContactDisplayName(name, context.isChinese);
 
     final children = <Widget>[
       if (!embedded) ...[
@@ -104,6 +118,7 @@ class CampusNetworkSheet extends StatelessWidget {
               character: campusPeerCharacter(id),
             ),
             name: local(name),
+            history: run.studentHistory[id] ?? const [],
           ),
       const SizedBox(height: 12),
       Text(context.choose('Professors', '教授'), style: campusHeading),
@@ -120,6 +135,7 @@ class CampusNetworkSheet extends StatelessWidget {
           ),
           name: local(entry.value.name),
           detail: entry.value.courses.join(' · '),
+          history: professorHistory[entry.key] ?? const [],
         ),
     ];
     if (embedded) {
@@ -147,11 +163,13 @@ class _PersonRow extends StatelessWidget {
     required this.avatar,
     required this.name,
     this.detail = '',
+    this.history = const [],
   });
 
   final Widget avatar;
   final String name;
   final String detail;
+  final List<CampusRelationshipEpisode> history;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -168,6 +186,24 @@ class _PersonRow extends StatelessWidget {
                   Text(name, style: campusHeading.copyWith(fontSize: 16)),
                   if (detail.isNotEmpty)
                     Text(detail, style: const TextStyle(color: softInk)),
+                  if (history.isNotEmpty)
+                    ExpansionTile(
+                      key: ValueKey('contact-history-$name'),
+                      tilePadding: EdgeInsets.zero,
+                      title: Text(context.choose('${history.length} encounters',
+                          '${history.length} 条互动记录')),
+                      children: [
+                        for (final record in history.reversed)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(context.choose(
+                                record.title.$1, record.title.$2)),
+                            subtitle: Text(context.choose(
+                                '${record.action.$1}\n${record.success.$1}',
+                                '${record.action.$2}\n${record.success.$2}')),
+                          ),
+                      ],
+                    ),
                 ],
               ),
             ),

@@ -43,7 +43,7 @@ void _expectNoHan(WidgetTester tester) {
 
 void main() {
   testWidgets(
-      '360dp campus keeps compact profile, events and five actions visible',
+      '360dp campus wraps actions and uses the same collection for the quick bag',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -74,17 +74,22 @@ void main() {
       tester
           .getSize(find.byKey(const ValueKey('campus-avatar-status-summary')))
           .height,
-      90,
+      greaterThan(90),
     );
     expect(find.byKey(const ValueKey('campus-event-actions')), findsOneWidget);
     expect(
         find.byKey(const ValueKey('campus-daily-action-grid')), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-money-stat')), findsOneWidget);
     for (final id in ['class', 'research', 'social', 'work', 'rest']) {
-      expect(
-        find.byKey(ValueKey('weekly-action-card-$id')).hitTestable(),
-        findsOneWidget,
-        reason: '$id should be reachable without scrolling at 360dp',
-      );
+      final action = find.byKey(ValueKey('weekly-action-card-$id'));
+      await tester.scrollUntilVisible(action, 180,
+          scrollable: find
+              .descendant(
+                  of: find.byKey(const ValueKey('campus-daily-page')),
+                  matching: find.byType(Scrollable))
+              .first);
+      await tester.pumpAndSettle();
+      expect(action.hitTestable(), findsOneWidget);
     }
     final eventsTop = tester
         .getTopLeft(find.byKey(const ValueKey('campus-event-actions')))
@@ -96,10 +101,10 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('campus-inventory-action')));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('collection-items-page')), findsOneWidget);
     expect(
-        find.byKey(const ValueKey('campus-inventory-drawer')), findsOneWidget);
-    expect(find.byKey(const ValueKey('inventory-slot-0')), findsOneWidget);
-    expect(find.text('消耗品'), findsOneWidget);
+        find.byKey(const ValueKey('achievement-item-slot-0')), findsOneWidget);
+    expect(find.text('背包消耗品'), findsOneWidget);
   });
 
   testWidgets('collection has four stable English sections without Han leakage',

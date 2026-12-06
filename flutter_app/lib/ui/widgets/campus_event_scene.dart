@@ -234,9 +234,11 @@ class CampusEventScene extends StatelessWidget {
           final finished = !pending && (reduced || value >= _resultStart);
           return Material(
               color: const Color(0xfffaf8ef),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: const BorderSide(color: Color(0xffb4cbb5))),
+              shape: showResult
+                  ? RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: const BorderSide(color: Color(0xffb4cbb5)))
+                  : null,
               clipBehavior: Clip.antiAlias,
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Padding(
