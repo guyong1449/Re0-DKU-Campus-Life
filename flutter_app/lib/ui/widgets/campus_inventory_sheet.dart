@@ -7,6 +7,8 @@ import '../language.dart';
 import '../theme.dart';
 import 'campus_item_icon.dart';
 
+const _equippedFill = Color(0xffe0eadf);
+
 class CampusInventorySheet extends StatefulWidget {
   const CampusInventorySheet({super.key, required this.run, this.onChanged});
 
@@ -162,12 +164,8 @@ class CampusOwnedItemGrid extends StatelessWidget {
             style: const TextStyle(color: softInk)),
       );
     }
-    return GridView.count(
+    return ListView(
       key: ValueKey('$keyPrefix-grid'),
-      crossAxisCount: 3,
-      crossAxisSpacing: 8,
-      mainAxisSpacing: 8,
-      childAspectRatio: .83,
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: const EdgeInsets.only(top: 10, bottom: 8),
@@ -224,12 +222,8 @@ class CampusConsumableGrid extends StatelessWidget {
             style: const TextStyle(color: softInk)),
       );
     }
-    return GridView.count(
+    return ListView(
       key: ValueKey('$keyPrefix-grid'),
-      crossAxisCount: 3,
-      crossAxisSpacing: 8,
-      mainAxisSpacing: 8,
-      childAspectRatio: .83,
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: const EdgeInsets.only(top: 10, bottom: 8),
@@ -264,9 +258,9 @@ class _EquippedSlotCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final item = itemId == null ? null : campusItemsById[itemId];
-    final accent = item == null ? cardLine : campusItemAccentColor(item);
+    final accent = item == null ? cardLine : seafoam;
     return Material(
-      color: item == null ? panelInk : campusItemCardColor(item),
+      color: item == null ? panelInk : _equippedFill,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(color: accent, width: item == null ? 1 : 1.3),
@@ -275,7 +269,7 @@ class _EquippedSlotCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
-          height: 112,
+          height: 77 + (MediaQuery.textScalerOf(context).scale(1) - 1) * 44,
           child: item == null
               ? const Center(child: Icon(Icons.add_rounded, color: cardLine))
               : Padding(
@@ -291,21 +285,6 @@ class _EquippedSlotCard extends StatelessWidget {
                       style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
-                          height: 1.1),
-                    ),
-                    const Spacer(),
-                    Text(
-                      campusItemEffectLines(item, context.isChinese)
-                          .first
-                          .replaceAll('weekly AP', 'extra weekly actions')
-                          .replaceAll('每周行动点', '次每周额外行动'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: accent,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
                           height: 1.1),
                     ),
                   ]),
@@ -335,62 +314,52 @@ class _InventoryItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final item = campusItemsById[itemId]!;
-    final accent = campusItemAccentColor(item);
-    return Material(
-      color: equipped
-          ? Color.alphaBlend(
-              accent.withValues(alpha: .09), campusItemCardColor(item))
-          : campusItemCardColor(item),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: accent, width: equipped ? 1.7 : 1.2),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Stack(children: [
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Column(children: [
-              CampusItemIcon.product(itemId, size: 28),
-              const SizedBox(height: 5),
-              Text(
-                '${context.isChinese ? item.nameZh : item.nameEn}'
-                '${count == null ? '' : ' × $count'}',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w800, height: 1.1),
-              ),
-              const Spacer(),
-              Text(
-                actionLabel ??
-                    (equipped
-                        ? context.choose('Equipped', '已佩戴')
-                        : campusItemEffectLines(item, context.isChinese)
-                            .first
-                            .replaceAll('weekly AP', 'extra weekly actions')
-                            .replaceAll('每周行动点', '次每周额外行动')),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 10.5,
-                  fontWeight: equipped ? FontWeight.w800 : FontWeight.w500,
-                  height: 1.1,
+    final name = context.isChinese ? item.nameZh : item.nameEn;
+    final effect = campusItemEffectLines(item, context.isChinese).first
+        .replaceAll('weekly AP', 'extra weekly actions')
+        .replaceAll('每周行动点', '次每周额外行动');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Material(
+        color: equipped ? _equippedFill : panelInk,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: equipped ? seafoam : cardLine),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            child: Row(children: [
+              CampusItemIcon.product(itemId, size: 26),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('$name${count == null ? '' : ' × $count'}',
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                    Text(effect, style: const TextStyle(color: softInk)),
+                  ],
                 ),
               ),
+              if (equipped) ...[
+                const SizedBox(width: 8),
+                Tooltip(
+                  message: context.choose('Equipped', '已佩戴'),
+                  child: const Icon(Icons.check_circle_rounded,
+                      color: seafoam, size: 19),
+                ),
+              ],
+              if (actionLabel case final label?) ...[
+                const SizedBox(width: 8),
+                Text(label, style: const TextStyle(
+                    color: seafoam, fontWeight: FontWeight.w700)),
+              ],
             ]),
           ),
-          if (equipped)
-            Positioned(
-              right: 5,
-              top: 5,
-              child: Icon(Icons.check_circle_rounded, size: 15, color: accent),
-            ),
-        ]),
+        ),
       ),
     );
   }

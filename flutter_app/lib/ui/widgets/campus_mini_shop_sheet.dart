@@ -74,51 +74,48 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (!widget.embedded)
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: cardLine,
-                  borderRadius: BorderRadius.circular(10),
-                ),
+  Widget build(BuildContext context) {
+    final pipeline = ItemModifierPipeline.forRun(widget.run);
+    return SafeArea(
+      bottom: !widget.embedded,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (!widget.embedded)
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: cardLine,
+                borderRadius: BorderRadius.circular(10),
               ),
-            const SizedBox(height: 14),
-            Row(children: [
-              Expanded(
-                child: Text(context.choose('This week in the shop', '小卖部本周上新'),
-                    style: campusHeading),
-              ),
-              Text('¥${widget.run.money}',
-                  style: const TextStyle(
-                      color: moneyAccent, fontWeight: FontWeight.w800)),
-            ]),
-            const SizedBox(height: 10),
-            GridView.count(
-              key: const ValueKey('mini-shop-grid'),
-              crossAxisCount: 3,
-              crossAxisSpacing: 8,
-              childAspectRatio: .58,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              children: [
-                for (final id in _offers)
-                  if (campusItemsById[id] case final item?)
-                    _ShopOfferCard(
+            ),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: Text(context.choose('This week in the shop', '小卖部本周上新'),
+                  style: campusHeading),
+            ),
+            Text('¥${widget.run.money}',
+                style: const TextStyle(
+                    color: moneyAccent, fontWeight: FontWeight.w800)),
+          ]),
+          const SizedBox(height: 10),
+          Column(
+            key: const ValueKey('mini-shop-grid'),
+            children: [
+              for (final id in _offers)
+                if (campusItemsById[id] case final item?)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 7),
+                    child: _ShopOfferCard(
                       itemId: item.id,
                       name: context.isChinese ? item.nameZh : item.nameEn,
-                      price: ItemModifierPipeline.forRun(widget.run)
-                          .purchasePrice(item),
+                      price: pipeline.purchasePrice(item),
                       owned: !item.isConsumable &&
                           widget.run.ownedItemIds.contains(item.id),
                       canAfford: !_buying &&
-                          widget.run.money >=
-                              ItemModifierPipeline.forRun(widget.run)
-                                  .purchasePrice(item),
+                          widget.run.money >= pipeline.purchasePrice(item),
                       expanded: _expandedItemId == item.id,
                       onExpand: () => setState(() {
                         _expandedItemId =
@@ -126,34 +123,36 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
                       }),
                       onBuy: () => _buy(item.id),
                     ),
-              ],
-            ),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 160),
-              child: switch (campusItemsById[_expandedItemId]) {
-                final item? => Container(
-                    key: ValueKey('shop-detail-${item.id}'),
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(top: 8),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                    decoration: BoxDecoration(
-                      color: panelLift,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      context.isChinese
-                          ? item.flavorTextZh
-                          : 'A small edge for the busiest campus days.',
-                      style: const TextStyle(color: softInk, height: 1.3),
-                    ),
                   ),
-                _ => const SizedBox.shrink(),
-              },
-            ),
+            ],
+          ),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 160),
+            child: switch (campusItemsById[_expandedItemId]) {
+              final item? => Container(
+                  key: ValueKey('shop-detail-${item.id}'),
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(top: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: panelLift,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    context.isChinese
+                        ? item.flavorTextZh
+                        : 'A small edge for the busiest campus days.',
+                    style: const TextStyle(color: softInk, height: 1.3),
+                  ),
+                ),
+              _ => const SizedBox.shrink(),
+            },
+          ),
           ]),
         ),
-      );
+    );
+  }
 }
 
 class _ShopOfferCard extends StatelessWidget {
@@ -183,59 +182,54 @@ class _ShopOfferCard extends StatelessWidget {
     return Card(
       key: ValueKey('shop-item-$itemId'),
       color: panelInk,
+      elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: expanded ? softInk : cardLine, width: 1.2),
+        side: BorderSide(color: expanded ? seafoam : cardLine),
       ),
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onExpand,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-          child: Column(children: [
-            CampusItemIcon.product(itemId, size: 30),
-            const SizedBox(height: 6),
-            Text(
-              name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: gameInk,
-                fontWeight: FontWeight.w800,
-                height: 1.12,
-              ),
-            ),
-            const SizedBox(height: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: Row(children: [
+            CampusItemIcon.product(itemId, size: 28),
+            const SizedBox(width: 10),
             Expanded(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: SingleChildScrollView(
-                  child: Wrap(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name,
+                      style: const TextStyle(
+                        color: gameInk,
+                        fontWeight: FontWeight.w800,
+                        height: 1.17,
+                      )),
+                  const SizedBox(height: 4),
+                  Wrap(
                     key: ValueKey('shop-item-bonuses-$itemId'),
-                    alignment: WrapAlignment.center,
-                    spacing: 6,
+                    spacing: 7,
                     runSpacing: 4,
                     children: _shopBonuses(context, item),
                   ),
-                ),
+                ],
               ),
             ),
-            SizedBox(
-              width: double.infinity,
-              height: 34,
+            const SizedBox(width: 8),
+            Tooltip(
+              message: owned ? context.choose('Owned', '已拥有')
+                  : context.choose('Buy $name', '购买$name'),
               child: FilledButton.tonal(
                 key: ValueKey('buy-$itemId'),
                 onPressed: owned || !canAfford ? null : onBuy,
                 style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  textStyle: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w800),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  minimumSize: const Size(58, 36),
                 ),
                 child: Text(owned
                     ? context.choose('Owned', '已拥有')
-                    : context.choose('¥$price Buy', '¥$price 买下')),
+                    : '¥$price'),
               ),
             ),
           ]),

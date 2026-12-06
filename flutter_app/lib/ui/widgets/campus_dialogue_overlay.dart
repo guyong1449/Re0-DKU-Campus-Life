@@ -10,6 +10,7 @@ import '../../domain/models/campus_run.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_event_scene.dart';
+import 'campus_portrait.dart';
 import 'campus_event_contact.dart';
 
 class CampusDialogueOverlay extends StatefulWidget {
@@ -20,6 +21,7 @@ class CampusDialogueOverlay extends StatefulWidget {
     required this.appearance,
     required this.onChoice,
     this.intro,
+    this.contact,
     this.costForChoice,
     this.onUseItem,
   });
@@ -28,6 +30,7 @@ class CampusDialogueOverlay extends StatefulWidget {
   final CampusRun run;
   final CampusAppearance appearance;
   final String? intro;
+  final CampusEventContact? contact;
   final List<String> Function(DialogueChoice)? costForChoice;
   final Future<bool> Function(String)? onUseItem;
   final Future<void> Function(
@@ -42,6 +45,9 @@ class CampusDialogueOverlay extends StatefulWidget {
 class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
   bool _visible = false;
   String? _feedback;
+  DialogueChoice? _selectedChoice;
+  DialogueRiskResolution? _selectedRisk;
+  bool _submitting = false;
   bool _usingItem = false;
 
   Future<void> _useItem(String id) async {
@@ -64,20 +70,32 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
     });
   }
 
-  Future<void> _choose(DialogueChoice choice) async {
+  void _choose(DialogueChoice choice) {
     final risk = resolveDialogueRisk(
       widget.run,
       choice,
       insightBoosted: _revealedRiskChances.containsKey(choice.choiceId),
     );
-    setState(() => _feedback = risk == null
-        ? context.choose(choice.resultTextEn, choice.resultTextZh)
-        : context.choose(risk.feedbackEn, risk.feedbackZh));
-    await Future<void>.delayed(const Duration(milliseconds: 260));
-    if (!mounted) return;
-    setState(() => _visible = false);
-    await Future<void>.delayed(const Duration(milliseconds: 180));
-    if (mounted) await widget.onChoice(choice, risk);
+    setState(() {
+      _selectedChoice = choice;
+      _selectedRisk = risk;
+      _feedback = risk == null
+          ? context.choose(choice.resultTextEn, choice.resultTextZh)
+          : context.choose(risk.feedbackEn, risk.feedbackZh);
+    });
+  }
+
+  Future<void> _continue() async {
+    final choice = _selectedChoice;
+    if (choice == null || _submitting) return;
+    setState(() {
+      _submitting = true;
+      _visible = false;
+    });
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      await Future<void>.delayed(const Duration(milliseconds: 180));
+    }
+    if (mounted) await widget.onChoice(choice, _selectedRisk);
   }
 
   void _revealRisk(DialogueChoice choice) {
@@ -97,7 +115,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    final contact = campusEventContact(widget.run, widget.scene);
+    final contact = widget.contact ?? campusEventContact(widget.run, widget.scene);
     final speaker = campusContactDisplayName(contact.name, context.isChinese);
     final style = campusPersonStyle(widget.run, contact.styleKey);
     final bond = contact.bond;
@@ -184,23 +202,15 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                   ),
                 ]),
                 const SizedBox(height: 10),
-                if (_feedback != null)
-                  AnimatedOpacity(
-                    opacity: _feedback == null ? 0 : 1,
-                    duration: const Duration(milliseconds: 120),
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        _feedback!,
-                        key: const ValueKey('dialogue-feedback'),
-                        style: const TextStyle(
-                          color: sand,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
+                if (_feedback case final feedback?)
+                  _DialogueOutcome(
+                    message: feedback,
+                    outcome: _selectedRisk?.outcome,
+                    appearance: widget.appearance,
+                    onContinue: _submitting ? null : _continue,
                   ),
-                if (widget.onUseItem != null &&
+                if (_feedback == null &&
+                    widget.onUseItem != null &&
                     widget.run.consumables.isNotEmpty)
                   Align(
                     alignment: Alignment.centerLeft,
@@ -225,7 +235,8 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                       ],
                     ),
                   ),
-                for (final choice in widget.scene.choices)
+                if (_feedback == null)
+                  for (final choice in widget.scene.choices)
                   Padding(
                     padding: const EdgeInsets.only(top: 7),
                     child: _DialogueChoiceButton(
@@ -247,6 +258,86 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
             ),
           ),
         ));
+  }
+}
+
+class _DialogueOutcome extends StatelessWidget {
+  const _DialogueOutcome({
+    required this.message,
+    required this.outcome,
+    required this.appearance,
+    required this.onContinue,
+  });
+
+  final String message;
+  final DialogueRiskOutcome? outcome;
+  final CampusAppearance appearance;
+  final VoidCallback? onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final motion = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 280);
+    final expression = switch (outcome) {
+      DialogueRiskOutcome.miss => CampusExpression.sad,
+      DialogueRiskOutcome.nearMiss => CampusExpression.resignedSmile,
+      DialogueRiskOutcome.success => CampusExpression.happySmile,
+      null => CampusExpression.smile,
+    };
+    return TweenAnimationBuilder<double>(
+      key: const ValueKey('dialogue-feedback-card'),
+      duration: motion,
+      curve: Curves.easeOutCubic,
+      tween: Tween(begin: 0, end: 1),
+      builder: (context, progress, child) => Opacity(
+        opacity: progress,
+        child: Transform.translate(
+          offset: Offset(0, (1 - progress) * 6),
+          child: child,
+        ),
+      ),
+      child: Semantics(
+        liveRegion: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Divider(height: 14, color: cardLine),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Text(
+                    message,
+                    key: const ValueKey('dialogue-feedback'),
+                    style: const TextStyle(color: gameInk, height: 1.4),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                ClipRect(
+                  child: CampusPortrait(
+                    key: const ValueKey('dialogue-player-reaction'),
+                    size: 100,
+                    appearance: appearance,
+                    expression: expression,
+                    resultFraming: true,
+                  ),
+                ),
+              ],
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                key: const ValueKey('dialogue-continue'),
+                onPressed: onContinue,
+                icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                label: Text(context.choose('Continue', '继续')),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

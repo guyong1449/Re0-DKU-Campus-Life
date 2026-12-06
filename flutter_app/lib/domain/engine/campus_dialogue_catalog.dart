@@ -382,6 +382,62 @@ const campusDialogueCopies = <String, CampusDialogueCopy>{
 };
 
 DialogueScene? campusRegularDialogueScene(String actionId) {
+  if (actionId == 'peerMeal') {
+    return DialogueScene(
+      sceneId: 'regular:peerMeal',
+      speakerNameZh: '饭搭子',
+      speakerNameEn: 'Classmate',
+      expressionTag: 'social',
+      linesZh: const ['对方买多了一罐饮料，问你要不要带回去。'],
+      linesEn: const ['Your classmate bought an extra energy drink. “Want it?”'],
+      choices: [
+        DialogueChoice(
+          choiceId: 'accept_drink:peerMeal',
+          labelZh: '收下饮料，说声谢谢',
+          labelEn: 'Take the drink and say thanks',
+          grantItemId: 'energy_drink',
+          resultTextZh: '你把饮料放进了包里。',
+          resultTextEn: 'You put the drink in your bag.',
+        ),
+        DialogueChoice(
+          choiceId: 'catch_up:peerMeal',
+          labelZh: '把饮料留给对方，再聊一会儿',
+          labelEn: 'Let them keep it and stay to chat',
+          statDeltas: const {'social': 2},
+          resultTextZh: '你们聊到店里开始收桌。',
+          resultTextEn: 'You talk until the staff start clearing tables.',
+        ),
+      ],
+    );
+  }
+  if (actionId == 'fair') {
+    return DialogueScene(
+      sceneId: 'regular:fair',
+      speakerNameZh: '摊位负责人',
+      speakerNameEn: 'Booth lead',
+      expressionTag: 'social',
+      linesZh: const ['快收摊了，负责人问你能不能再帮忙对一下账。'],
+      linesEn: const ['The booth is closing. The lead asks if you can check the till.'],
+      choices: [
+        DialogueChoice(
+          choiceId: 'check_till:fair',
+          labelZh: '留下来对账',
+          labelEn: 'Stay to check the till',
+          moneyDelta: 15,
+          resultTextZh: '负责人把对账的报酬和工钱一起结给你。',
+          resultTextEn: 'The lead adds the till bonus to your pay.',
+        ),
+        DialogueChoice(
+          choiceId: 'pack_up:fair',
+          labelZh: '帮忙把剩下的东西收好',
+          labelEn: 'Help pack up the booth',
+          statDeltas: const {'social': 2},
+          resultTextZh: '你们把剩下的东西装进箱子，约好下次再搭班。',
+          resultTextEn: 'You box up the remaining stock and agree to share another shift.',
+        ),
+      ],
+    );
+  }
   if (actionId == 'gcc') {
     return DialogueScene(
       sceneId: 'regular:gcc',

@@ -9,6 +9,7 @@ import '../domain/engine/campus_weekly_rewards.dart';
 import '../domain/engine/campus_dialogue_engine.dart';
 import '../domain/engine/campus_expression.dart';
 import '../domain/engine/campus_extra_events.dart';
+import '../domain/engine/campus_item_catalog.dart';
 import '../domain/engine/campus_shop_engine.dart';
 import '../domain/engine/major_catalog.dart';
 import '../domain/engine/campus_requirements.dart';
@@ -2795,6 +2796,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     setState(() => _settlingChoice = true);
     final previousRun = run;
     final before = _actionStats(previousRun);
+    final ownedBefore = previousRun.ownedItemIds.toSet();
+    final stacksBefore = Map<String, int>.of(previousRun.consumables);
+    final earningsBefore = previousRun.totalMoneyEarned;
     final readSettledRun = widget.readSettledRun;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final reduce = MediaQuery.disableAnimationsOf(context);
@@ -2852,6 +2856,13 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       run.memories.add('extraEvent:$eventId');
     }
     final saved = await widget.onAction(actionId);
+    if (!saved) {
+      previousRun
+        ..money = before.last
+        ..totalMoneyEarned = earningsBefore
+        ..ownedItemIds = ownedBefore.toList()
+        ..consumables = stacksBefore;
+    }
     if (!saved && added) {
       history.remove(episode);
       if (history.isEmpty) previousRun.studentHistory.remove(contact.id);
@@ -2868,6 +2879,13 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
               label: stats[i] == CampusStatMark.tech ? tech : null,
             ),
       ];
+      final drops = <(String, int)>[
+        for (final id in settled.ownedItemIds)
+          if (!ownedBefore.contains(id)) (id, 1),
+        for (final entry in settled.consumables.entries)
+          if (entry.value > (stacksBefore[entry.key] ?? 0))
+            (entry.key, entry.value - (stacksBefore[entry.key] ?? 0)),
+      ];
       messenger
         ..removeCurrentSnackBar()
         ..showSnackBar(
@@ -2882,14 +2900,36 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
               alignment: WrapAlignment.start,
               spacing: 12,
               runSpacing: 5,
-              children: deltas.isEmpty
-                  ? [Tooltip(
-                      message: unchanged,
-                      child: const Text('±0',
-                          style: TextStyle(
-                              color: gameInk, fontWeight: FontWeight.w700)),
-                    )]
-                  : deltas,
+              children: [
+                if (deltas.isEmpty && drops.isEmpty)
+                  Tooltip(
+                    message: unchanged,
+                    child: const Text('±0',
+                        style: TextStyle(
+                            color: gameInk, fontWeight: FontWeight.w700)),
+                  ),
+                ...deltas,
+                for (final (id, amount) in drops)
+                  if (campusItemsById[id] case final item?)
+                    Row(
+                      key: ValueKey('campus-event-drop-$id'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CampusItemIcon.product(id, size: 20),
+                        const SizedBox(width: 4),
+                        Text(
+                          context.choose(
+                            '+$amount ${item.nameEn}',
+                            '+$amount ${item.nameZh}',
+                          ),
+                          style: const TextStyle(
+                            color: gameInk,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+              ],
             ),
           ),
           snackBarAnimationStyle: reduce
@@ -3038,6 +3078,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         ),
       );
     }
+    final eventContact =
+        _dialogue == null ? null : campusEventContact(run, _dialogue!);
     final options = _weeklyActions(context);
     final daily = options.where((option) => option.eventId == null).toList();
     final events = options.where((option) => option.eventId != null).toList();
@@ -3091,6 +3133,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           if (_dialogue case final scene?)
             CampusDialogueOverlay(
               scene: scene,
+              contact: eventContact,
               run: run,
               appearance: widget.appearance,
               intro: task.detail.$2,
@@ -3109,6 +3152,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                   title: task.title.$2,
                   reward: '',
                   appearance: widget.appearance,
+                  npc: eventContact == null
+                      ? null
+                      : campusPersonStyle(run, eventContact.styleKey),
                   occurrence: _activeSceneOccurrence,
                   index: _actionSlot - 1,
                   total: 0,
