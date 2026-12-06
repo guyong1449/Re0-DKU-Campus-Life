@@ -233,6 +233,24 @@ CampusRun _buildFullRun() {
 }
 
 void main() {
+  testWidgets('ending gallery inherits the page and uses tinted cards',
+      (tester) async {
+    await tester.pumpWidget(
+      _wrapZh(CampusEndingGallery(run: _buildFullRun())),
+    );
+    final gallery = find.byKey(const ValueKey('ending-gallery'));
+    expect(tester.widget(gallery), isA<Padding>());
+    final cardFills = tester
+        .widgetList<Container>(
+          find.descendant(of: gallery, matching: find.byType(Container)),
+        )
+        .map((card) => card.decoration)
+        .whereType<BoxDecoration>()
+        .map((decoration) => decoration.color);
+    expect(cardFills, contains(const Color(0xffece7d9)));
+    expect(cardFills, isNot(contains(const Color(0xfff6fbfc))));
+  });
+
   testWidgets(
       'interleaves courses and events chronologically with no collapsed sections',
       (tester) async {

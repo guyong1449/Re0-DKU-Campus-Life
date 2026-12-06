@@ -2970,9 +2970,8 @@ class CampusEndingGallery extends StatelessWidget {
       for (final entry in run.ifProgress.entries)
         if (entry.value.stage == 3 && !entry.value.declinedStage3) entry.key,
     };
-    return Container(
+    return Padding(
       key: const ValueKey('ending-gallery'),
-      color: const Color(0xfffbfefd),
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (finished) ...[
@@ -3040,7 +3039,7 @@ class CampusEndingGallery extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 72),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: unlocked ? const Color(0xfffff0cf) : const Color(0xfff6fbfc),
+          color: unlocked ? const Color(0xfffff0cf) : _tint,
           border: Border.all(color: unlocked ? _gold : _rule),
           borderRadius: BorderRadius.circular(10),
         ),
