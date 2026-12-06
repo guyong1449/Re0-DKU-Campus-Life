@@ -61,6 +61,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
   }
 
   final _revealedRiskChances = <String, double>{};
+  final _outcomeAnchor = GlobalKey();
 
   @override
   void initState() {
@@ -82,6 +83,15 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
       _feedback = risk == null
           ? context.choose(choice.resultTextEn, choice.resultTextZh)
           : context.choose(risk.feedbackEn, risk.feedbackZh);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final result = _outcomeAnchor.currentContext;
+      if (mounted && result != null) {
+        Scrollable.ensureVisible(
+          result,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        );
+      }
     });
   }
 
@@ -204,6 +214,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                 const SizedBox(height: 10),
                 if (_feedback case final feedback?)
                   _DialogueOutcome(
+                    key: _outcomeAnchor,
                     message: feedback,
                     outcome: _selectedRisk?.outcome,
                     appearance: widget.appearance,
@@ -263,6 +274,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
 
 class _DialogueOutcome extends StatelessWidget {
   const _DialogueOutcome({
+    super.key,
     required this.message,
     required this.outcome,
     required this.appearance,
