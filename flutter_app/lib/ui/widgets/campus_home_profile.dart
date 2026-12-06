@@ -18,7 +18,7 @@ class CampusHomeProfile extends StatelessWidget {
     required this.appearance,
   });
 
-  final CampusRun? run;
+  final CampusRun run;
   final GameCatalog catalog;
   final String name;
   final CampusAppearance appearance;
@@ -26,19 +26,18 @@ class CampusHomeProfile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = run;
-    final session = state?.sessionIndex ?? 1;
+    final session = state.sessionIndex;
     final year = (session - 1) ~/ 4 + 1;
     final fall = (session - 1) % 4 < 2;
     final yearZh = const ['一', '二', '三', '四'][year - 1];
-    final major = majorPack(state?.majorId ?? 'undecided');
-    final courses = <String>{...?state?.enrolledCourseIds}.toList();
-    final week = state?.totalWeekPlayed ?? 1;
-    final gpa = state == null ? null : campusGpa(catalog, state);
+    final courses = state.enrolledCourseIds.toSet();
+    final week = state.totalWeekPlayed;
+    final gpa = campusGpa(catalog, state);
     final credits = formatCourseCredits(selectedCourseCredits(courses));
 
     return Card(
       key: const ValueKey('campus-home-character-profile'),
-      color: panelLift,
+      color: const Color(0xfff3eee2),
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: LayoutBuilder(builder: (context, constraints) {
@@ -51,7 +50,7 @@ class CampusHomeProfile extends StatelessWidget {
               child: CampusPortrait(
                 size: portraitSize,
                 appearance: appearance,
-                resultFraming: true,
+                expression: CampusExpression.neutral,
               ),
             ),
             Expanded(
@@ -68,7 +67,6 @@ class CampusHomeProfile extends StatelessWidget {
                       'Year $year · ${fall ? 'Fall' : 'Spring'} · S$session',
                       '大$yearZh · ${fall ? '秋季' : '春季'} · S$session',
                     )),
-                    Text(context.choose(major.nameEn, major.nameZh)),
                     const SizedBox(height: 6),
                     Text(context.choose(
                       'Week $week · GPA ${gpa?.toStringAsFixed(2) ?? '—'}',

@@ -10,6 +10,7 @@ import 'package:dku_amcs_os_simulator/ui/game_controller.dart';
 import 'package:dku_amcs_os_simulator/ui/theme.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -127,16 +128,8 @@ void main() {
         find.text(language == 'zh' ? '7 周快局' : '7-Week Sprint'),
         findsOneWidget,
       );
-      final profile =
-          find.byKey(const ValueKey('campus-home-character-profile'));
-      expect(profile, findsOneWidget);
-      expect(
-          find.descendant(
-              of: profile,
-              matching: find.text(
-                language == 'zh' ? '还没有选课' : 'No courses selected yet',
-              )),
-          findsOneWidget);
+      expect(find.byKey(const ValueKey('campus-home-character-profile')),
+          findsNothing);
       expect(tester.takeException(), isNull);
       await startSprint(tester, language);
 
@@ -176,6 +169,54 @@ void main() {
       expect(find.textContaining('W1/7'), findsNothing);
       expect(find.byKey(const ValueKey('session-primary')), findsNothing);
       expect(find.byKey(const ValueKey('session-add-study')), findsNothing);
+      expect(find.text('Preview next-session focus'), findsNothing);
+      expect(find.text('预览换季重心'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      final hud = find.byKey(const ValueKey('roguelike-double-hud'));
+      for (final fill in [
+        academicMist,
+        professionalMist,
+        socialClayMist,
+        energyMist
+      ]) {
+        final chip = find.descendant(
+          of: hud,
+          matching: find.byWidgetPredicate((widget) =>
+              widget is Container &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).color == fill),
+        );
+        expect(chip, findsOneWidget);
+        final contrast = (fill.computeLuminance() + .05) /
+            (gameInk.computeLuminance() + .05);
+        expect(contrast, greaterThanOrEqualTo(4.5));
+      }
+      expect(energyMist, isNot(academicMist));
+
+      final labels = language == 'zh'
+          ? ['校园', '课表', '小卖部', '收藏']
+          : ['Campus', 'Courses', 'Shop', 'Collection'];
+      for (final label in labels) {
+        final bounds = tester.getRect(find.text(label));
+        expect(bounds.left, greaterThanOrEqualTo(0));
+        expect(bounds.right, lessThanOrEqualTo(360));
+        final paragraph =
+            tester.renderObject(find.text(label)) as RenderParagraph;
+        expect(paragraph.didExceedMaxLines, isFalse);
+      }
+      await tap(tester, find.text(labels[1]));
+      final courses = find.byKey(const ValueKey('session-course-selection'));
+      expect(courses, findsOneWidget);
+      if (language == 'en') {
+        final han = RegExp(r'[㐀-鿿]');
+        final texts = find.descendant(of: courses, matching: find.byType(Text));
+        for (final element in texts.evaluate()) {
+          final text = element.widget as Text;
+          expect(text.data ?? text.textSpan?.toPlainText() ?? '',
+              isNot(matches(han)));
+        }
+      }
       expect(tester.takeException(), isNull);
     });
   }

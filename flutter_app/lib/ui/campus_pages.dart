@@ -36,7 +36,6 @@ import 'widgets/campus_dialogue_overlay.dart';
 import 'widgets/campus_inventory_sheet.dart';
 import 'widgets/campus_item_icon.dart';
 import 'widgets/campus_mini_shop_sheet.dart';
-import 'widgets/campus_season_plan_dialog.dart';
 import 'widgets/campus_weekly_rewards_dialog.dart';
 
 String _campusMark(int score) => '${campusGrade(score).letter} · $score/100';
@@ -523,13 +522,15 @@ class _CampusHomeState extends State<CampusHome> {
           label: Text(continuing
               ? context.choose('Continue game', '继续游戏')
               : context.choose('Start game', '开始游戏'))),
-      const SizedBox(height: 14),
-      CampusHomeProfile(
-        run: run,
-        catalog: controller.catalog,
-        name: save.studentName,
-        appearance: save.appearance,
-      ),
+      if (run != null) ...[
+        const SizedBox(height: 14),
+        CampusHomeProfile(
+          run: run,
+          catalog: controller.catalog,
+          name: save.studentName,
+          appearance: save.appearance,
+        ),
+      ],
     ]);
   }
 }
@@ -3092,24 +3093,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           ),
           const SizedBox(height: 10),
         ],
-        if (_activeTask == null)
-          OutlinedButton.icon(
-            onPressed: () => showDialog<void>(
-              context: context,
-              builder: (_) => CampusSeasonPlanDialog(
-                onSelected: (plan) => setState(() {
-                  run.currentSeasonPlan = plan;
-                  run.chosenSeasonPlans.add(plan);
-                }),
-              ),
-            ),
-            icon: const Icon(Icons.change_circle_outlined),
-            label: Text(run.currentSeasonPlan == null
-                ? context.choose('Preview next-session focus', '预览换季重心')
-                : context.choose(
-                    'Session focus · ${campusSeasonPlanOptionsEn[run.currentSeasonPlan]!.$1}',
-                    '本期重心 · ${campusSeasonPlanOptions[run.currentSeasonPlan]!.$1}')),
-          ),
       ],
     );
   }
@@ -3225,9 +3208,14 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                   onPressed: () => _selectTab(_CampusTab.campus.index),
                   icon: const Icon(Icons.arrow_back_rounded),
                 ),
-                Text(
-                  context.choose('Courses and prerequisites', '课表与先修图'),
-                  style: campusHeading,
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: Text(
+                      context.choose('Courses and prerequisites', '课表与先修图'),
+                      style: campusHeading.copyWith(fontSize: 17),
+                    ),
+                  ),
                 ),
               ]),
             ),
@@ -3373,19 +3361,19 @@ class _RoguelikeHud extends StatelessWidget {
         Row(children: [
           Expanded(
               child: _GrowthStat(Icons.school_outlined,
-                  context.choose('Academic', '学业'), run.academic, seafoam)),
+                  context.choose('Academic', '学业'), run.academic, academicMist)),
           const SizedBox(width: 5),
           Expanded(
               child: _GrowthStat(
-                  Icons.auto_awesome_outlined, techLabel, run.tech, sky)),
+                  Icons.auto_awesome_outlined, techLabel, run.tech, professionalMist)),
           const SizedBox(width: 5),
           Expanded(
               child: _GrowthStat(Icons.favorite_border_rounded,
-                  context.choose('Social', '人际'), run.social, alert)),
+                  context.choose('Social', '人际'), run.social, socialClayMist)),
           const SizedBox(width: 5),
           Expanded(
             child: _GrowthStat(Icons.battery_charging_full_rounded,
-                context.choose('Energy', '精力'), run.energy, sand,
+                context.choose('Energy', '精力'), run.energy, energyMist,
                 key: const ValueKey('campus-energy-bar')),
           ),
         ]),
@@ -3413,18 +3401,18 @@ class _ApDot extends StatelessWidget {
 }
 
 class _GrowthStat extends StatelessWidget {
-  const _GrowthStat(this.icon, this.label, this.value, this.color, {super.key});
+  const _GrowthStat(this.icon, this.label, this.value, this.fill, {super.key});
 
   final IconData icon;
   final String label;
   final int value;
-  final Color color;
+  final Color fill;
 
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         decoration: BoxDecoration(
-          color: color,
+          color: fill,
           borderRadius: BorderRadius.circular(11),
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [

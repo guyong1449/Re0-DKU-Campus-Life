@@ -9,7 +9,8 @@ const sky = Color(0xff4b6278);
 const softInk = Color(0xff566154);
 const sand = Color(0xff895b36);
 const alert = Color(0xffa0483d);
-const energyMint = Color(0xff397454);
+const energyAccent = Color(0xff805410);
+const energyMint = energyAccent;
 const gameInk = Color(0xff27372e);
 const cardLine = Color(0xffd3cbb8);
 
@@ -19,7 +20,8 @@ const academicMist = Color(0xffe4efe5);
 const professionalMist = Color(0xffe4eff7);
 const socialClayMist = Color(0xfff6e3de);
 const moneySandMist = Color(0xfff4ead2);
-const energyMintMist = Color(0xffe1f2e8);
+const energyMist = Color(0xfff8e9c3);
+const energyMintMist = energyMist;
 
 const campusHeading = TextStyle(
   fontFamily: 'CampusTitle',
