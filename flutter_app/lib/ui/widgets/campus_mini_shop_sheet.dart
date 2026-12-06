@@ -10,22 +10,49 @@ import 'campus_item_icon.dart';
 import 'campus_stat_value.dart';
 
 class CampusMiniShopSheet extends StatefulWidget {
-  const CampusMiniShopSheet({super.key, required this.run, this.onChanged});
+  const CampusMiniShopSheet({
+    super.key,
+    required this.run,
+    this.onChanged,
+    this.embedded = false,
+    this.onBuy,
+  });
 
   final CampusRun run;
   final VoidCallback? onChanged;
+  final bool embedded;
+  final Future<bool> Function(String)? onBuy;
 
   @override
   State<CampusMiniShopSheet> createState() => _CampusMiniShopSheetState();
 }
 
 class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
-  late final List<String> _offers;
+  late List<String> _offers;
+  bool _buying = false;
   String? _expandedItemId;
 
   @override
   void initState() {
     super.initState();
+    _readOffers();
+  }
+
+  @override
+  void didUpdateWidget(covariant CampusMiniShopSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.run, widget.run) ||
+        !_sameOffers(widget.run.weeklyShopOfferIds)) {
+      _readOffers();
+      if (!_offers.contains(_expandedItemId)) _expandedItemId = null;
+    }
+  }
+
+  bool _sameOffers(List<String> ids) =>
+      ids.length == _offers.length &&
+      ids.indexed.every((entry) => _offers[entry.$1] == entry.$2);
+
+  void _readOffers() {
     _offers = widget.run.weeklyShopOfferIds.isEmpty
         ? CampusShopEngine.refreshWeeklyOffers(widget.run)
             .map((item) => item.id)
@@ -33,19 +60,33 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
         : List.of(widget.run.weeklyShopOfferIds);
   }
 
+  Future<void> _buy(String id) async {
+    if (_buying) return;
+    setState(() => _buying = true);
+    try {
+      final changed = widget.onBuy == null
+          ? CampusShopEngine.purchase(widget.run, id)
+          : await widget.onBuy!(id);
+      if (changed && mounted) widget.onChanged?.call();
+    } finally {
+      if (mounted) setState(() => _buying = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: cardLine,
-                borderRadius: BorderRadius.circular(10),
+            if (!widget.embedded)
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: cardLine,
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
-            ),
             const SizedBox(height: 14),
             Row(children: [
               Expanded(
@@ -74,20 +115,16 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
                           .purchasePrice(item),
                       owned: !item.isConsumable &&
                           widget.run.ownedItemIds.contains(item.id),
-                      canAfford: widget.run.money >=
-                          ItemModifierPipeline.forRun(widget.run)
-                              .purchasePrice(item),
+                      canAfford: !_buying &&
+                          widget.run.money >=
+                              ItemModifierPipeline.forRun(widget.run)
+                                  .purchasePrice(item),
                       expanded: _expandedItemId == item.id,
                       onExpand: () => setState(() {
                         _expandedItemId =
                             _expandedItemId == item.id ? null : item.id;
                       }),
-                      onBuy: () {
-                        if (CampusShopEngine.purchase(widget.run, item.id)) {
-                          setState(() {});
-                          widget.onChanged?.call();
-                        }
-                      },
+                      onBuy: () => _buy(item.id),
                     ),
               ],
             ),

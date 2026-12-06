@@ -60,34 +60,34 @@ class _CampusAchievementItemsPageState
     ];
     final section = sections.contains(_section) ? _section : sections.first;
     final children = <Widget>[
-      SizedBox(
-        width: double.infinity,
-        child: SegmentedButton<_CollectionSection>(
-          key: const ValueKey('collection-section-switcher'),
-          segments: [
-            for (final item in sections)
-              ButtonSegment<_CollectionSection>(
-                value: item,
-                label: Text(
-                  _sectionLabel(context, item),
-                  key: ValueKey('collection-section-${item.name}'),
-                ),
-              ),
-          ],
-          selected: {section},
-          showSelectedIcon: false,
-          style: const ButtonStyle(
-            visualDensity: VisualDensity(horizontal: -3, vertical: -2),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          onSelectionChanged: (selected) =>
-              setState(() => _section = selected.single),
-        ),
+      _CollectionNavigation(
+        sections: sections,
+        active: section,
+        label: (item) => _sectionLabel(context, item),
+        onSelected: (item) {
+          if (_section != item) setState(() => _section = item);
+        },
       ),
-      const SizedBox(height: 12),
-      KeyedSubtree(
-        key: ValueKey('collection-${section.name}-page'),
+      const SizedBox(height: 14),
+      AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 240),
+        layoutBuilder: (current, _) => current ?? const SizedBox.shrink(),
+        transitionBuilder: (child, animation) {
+          final motion =
+              animation.drive(CurveTween(curve: Curves.easeOutCubic));
+          return FadeTransition(
+            opacity: motion,
+            child: SlideTransition(
+              position: Tween(begin: const Offset(0, .025), end: Offset.zero)
+                  .animate(motion),
+              child: child,
+            ),
+          );
+        },
         child: Column(
+          key: ValueKey('collection-${section.name}-page'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: _sectionChildren(context, section),
         ),
@@ -183,3 +183,80 @@ class _CampusAchievementItemsPageState
 }
 
 enum _CollectionSection { items, people, badges, endings }
+
+class _CollectionNavigation extends StatelessWidget {
+  const _CollectionNavigation({
+    required this.sections,
+    required this.active,
+    required this.label,
+    required this.onSelected,
+  });
+
+  final List<_CollectionSection> sections;
+  final _CollectionSection active;
+  final String Function(_CollectionSection) label;
+  final ValueChanged<_CollectionSection> onSelected;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth / sections.length;
+          return DecoratedBox(
+            key: const ValueKey('collection-section-switcher'),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: cardLine)),
+            ),
+            child: Stack(children: [
+              Row(children: [
+                for (final item in sections)
+                  Expanded(
+                    child: Semantics(
+                      selected: item == active,
+                      child: TextButton(
+                        onPressed: () => onSelected(item),
+                        style: TextButton.styleFrom(
+                          foregroundColor: item == active
+                              ? const Color(0xff08717d)
+                              : softInk,
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          minimumSize: const Size(0, 44),
+                          shape: const RoundedRectangleBorder(),
+                        ),
+                        child: Text(
+                          label(item),
+                          key: ValueKey('collection-section-${item.name}'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontWeight: item == active
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ]),
+              AnimatedPositioned(
+                key: const ValueKey('collection-active-underline'),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                left: sections.indexOf(active) * width + width * .14,
+                bottom: 0,
+                width: width * .72,
+                height: 3,
+                child: const IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Color(0xff16b0bf),
+                      borderRadius: BorderRadius.all(Radius.circular(3)),
+                    ),
+                  ),
+                ),
+              ),
+            ]),
+          );
+        },
+      );
+}

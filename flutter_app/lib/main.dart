@@ -181,6 +181,7 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
                   _campusAction('roguelikeCourses', {'courseIds': courseIds}),
               onWeekendShopPromptSeen: () =>
                   _campusAction('ackWeekendShopPrompt'),
+              onShopAction: (action, id) => _campusAction(action, {'itemId': id}),
             )
           : Scaffold(
               backgroundColor: pageInk,

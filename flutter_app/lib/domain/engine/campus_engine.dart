@@ -1637,6 +1637,20 @@ class CampusRoguelikeEngine {
       ..money = stats.money;
   }
 
+  /// Energy charged by the action itself, before dialogue effects or recovery.
+  static int actionEnergyCost(
+    CampusRun run,
+    String actionId, {
+    ItemModifierPipeline? pipeline,
+  }) =>
+      actionId == 'rest'
+          ? 0
+          : (pipeline ?? ItemModifierPipeline.forRun(run)).energyCost(
+              baseCost: 10,
+              traitId: run.traitId,
+              currentSeasonPlan: run.currentSeasonPlan,
+            );
+
   static RoguelikeAdvanceResult performAction(
     CampusRun run,
     String actionId, {
@@ -1762,13 +1776,7 @@ class CampusRoguelikeEngine {
         break;
     }
     run.roguelikeCounters['lastActionGain'] = actionGain;
-    if (actionId != 'rest') {
-      run.energy -= pipeline.energyCost(
-        baseCost: 10,
-        traitId: run.traitId,
-        currentSeasonPlan: run.currentSeasonPlan,
-      );
-    }
+    run.energy -= actionEnergyCost(run, actionId, pipeline: pipeline);
     run.memories.add('roguelike:$actionId');
     final safety = resolveEnergySafety(run.energy);
     if (safety.triggeredSleepIn) {

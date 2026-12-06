@@ -650,16 +650,6 @@ class _CampusCourseSelectionPanelState
           .where((id) => _matchesCourseFilter(id, _filter, widget.majorId))
           .toList();
 
-  void _usePreset() => setState(() {
-        _selected
-          ..clear()
-          ..addAll(presetCourseIdsForMajor(
-            widget.majorId,
-            sessionIndex: widget.sessionIndex,
-            progress: widget.run,
-          ));
-      });
-
   Set<String> get _newlyUnlocked {
     final completedThisSession = widget.run.enrolledCourseIds.toSet();
     return {
@@ -678,17 +668,14 @@ class _CampusCourseSelectionPanelState
         .any(completed.contains);
   }
 
-  void _openCourseTree() {
+  void _openCourseTree({String? focus}) {
     final courses = _courseMapIds(widget.majorId);
     final unlocked = _newlyUnlocked;
-    final firstLocked = courses
-        .where((id) => campusGates(widget.run, id).isNotEmpty)
-        .firstOrNull;
     Navigator.of(context).push<void>(MaterialPageRoute(
       builder: (_) => CampusTree(
         run: widget.run,
         courseIds: courses,
-        startAt: unlocked.firstOrNull ?? firstLocked,
+        startAt: focus,
         newlyUnlocked: unlocked,
         selectedCourseIds: _selected,
         creditLimit: _limit,
@@ -729,15 +716,15 @@ class _CampusCourseSelectionPanelState
             ],
           ),
           const SizedBox(height: 10),
+          if (_selected.isNotEmpty) ...[
+            Text(context.choose('Selected courses', '已选课程'),
+                style: campusHeading.copyWith(fontSize: 14)),
+            const SizedBox(height: 3),
+            Text(_selected.map(courseCode).join(' · '),
+                key: const ValueKey('session-selected-course-list')),
+            const SizedBox(height: 9),
+          ],
           Row(children: [
-            Expanded(
-              child: OutlinedButton(
-                key: const ValueKey('session-use-major-preset'),
-                onPressed: widget.majorId == 'undecided' ? null : _usePreset,
-                child: Text(context.choose('Preset', '用预设')),
-              ),
-            ),
-            const SizedBox(width: 6),
             Expanded(
               child: OutlinedButton(
                 key: const ValueKey('session-course-tree'),
@@ -798,11 +785,13 @@ class _CampusCourseSelectionPanelState
               final enabled = !locked && !blockedByLimit;
               return ListTile(
                 key: ValueKey('session-course-$id'),
-                enabled: enabled,
+                tileColor: locked ? const Color(0xffece4f5) : null,
                 onTap: enabled
                     ? () => setState(() =>
                         selected ? _selected.remove(id) : _selected.add(id))
-                    : null,
+                    : locked
+                        ? () => _openCourseTree(focus: id)
+                        : null,
                 title: Text(
                   context.isChinese ? courseTitleZh(id) : courseTitleEn(id),
                   style: campusHeading,
@@ -811,18 +800,26 @@ class _CampusCourseSelectionPanelState
                   '${courseCode(id)} · '
                       '${formatCourseCredits(courseCredits(id))} '
                       '${context.choose('credits', '学分')}',
-                  if (locked) _courseGateSummary(context, gates),
                 ].join('\n')),
                 trailing: locked
-                    ? const Icon(Icons.lock_outline_rounded)
-                    : Checkbox(
-                        value: selected,
-                        onChanged: enabled
-                            ? (_) => setState(() => selected
-                                ? _selected.remove(id)
-                                : _selected.add(id))
-                            : null,
-                      ),
+                    ? const Icon(Icons.lock_outline_rounded,
+                        color: Color(0xff625076))
+                    : Row(mainAxisSize: MainAxisSize.min, children: [
+                        IconButton(
+                          onPressed: () => _openCourseTree(focus: id),
+                          tooltip: context.choose('Course details', '课程详情'),
+                          icon:
+                              const Icon(Icons.info_outline_rounded, size: 19),
+                        ),
+                        Checkbox(
+                          value: selected,
+                          onChanged: enabled
+                              ? (_) => setState(() => selected
+                                  ? _selected.remove(id)
+                                  : _selected.add(id))
+                              : null,
+                        ),
+                      ]),
               );
             }),
           const SizedBox(height: 10),

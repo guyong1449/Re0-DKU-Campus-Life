@@ -2964,48 +2964,50 @@ class CampusEndingGallery extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = evaluateRoguelikeEnding(run);
+    final finished = run.phase == CampusPhase.finale ||
+        run.roguelikeCounters['campaignComplete'] == 1;
     final unlockedIfIds = {
       for (final entry in run.ifProgress.entries)
         if (entry.value.stage == 3 && !entry.value.declinedStage3) entry.key,
     };
     return Container(
       key: const ValueKey('ending-gallery'),
-      color: _inkSurface,
+      color: const Color(0xfffbfefd),
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (run.totalWeekPlayed >= run.campaignWeeks) ...[
+        if (finished) ...[
           Text(context.choose(current.titleEn, current.titleZh),
-              style: _titleStyle.copyWith(color: _gold, fontSize: 24)),
+              style: _titleStyle.copyWith(color: _amber, fontSize: 24)),
           const SizedBox(height: 7),
           Text(
             context.choose(current.monologueEn, current.monologueZh),
-            style: const TextStyle(color: _paper, height: 1.55),
+            style: const TextStyle(color: _ink, height: 1.55),
           ),
           const SizedBox(height: 7),
           Text(
             '“${context.choose(current.posterQuoteEn, current.posterQuoteZh)}”',
             style: const TextStyle(
-              color: _gold,
+              color: _amber,
               fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 18),
         ],
         Text(context.choose('Regular endings · 7', '常规结局 · 7'),
-            style: _titleStyle.copyWith(color: _paper, fontSize: 20)),
+            style: _titleStyle.copyWith(color: _ink, fontSize: 20)),
         const SizedBox(height: 9),
-        Wrap(spacing: 8, runSpacing: 8, children: [
+        _endingGrid([
           for (final ending in _regular)
             _endingCard(
               context.choose(ending.$2, ending.$3),
-              unlocked: !current.isHiddenIf && current.id == ending.$1,
+              unlocked: finished && !current.isHiddenIf && current.id == ending.$1,
             ),
         ]),
         const SizedBox(height: 18),
         Text(context.choose('Hidden IF · 12', '隐藏 IF · 12'),
-            style: _titleStyle.copyWith(color: _paper, fontSize: 20)),
+            style: _titleStyle.copyWith(color: _ink, fontSize: 20)),
         const SizedBox(height: 9),
-        Wrap(spacing: 8, runSpacing: 8, children: [
+        _endingGrid([
           for (final route in campusIfRoutes)
             _endingCard(
               unlockedIfIds.contains(route.id)
@@ -3021,14 +3023,25 @@ class CampusEndingGallery extends StatelessWidget {
     );
   }
 
+  Widget _endingGrid(List<Widget> cards) => LayoutBuilder(
+        builder: (_, constraints) {
+          final columns = constraints.maxWidth >= 500 ? 3 : 2;
+          final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
+          return Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [for (final card in cards) SizedBox(width: width, child: card)],
+          );
+        },
+      );
+
   Widget _endingCard(String title, {required bool unlocked, String? clue}) =>
       Container(
-        width: 150,
         constraints: const BoxConstraints(minHeight: 72),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: unlocked ? _card : _ink,
-          border: Border.all(color: unlocked ? _gold : _muted),
+          color: unlocked ? const Color(0xfffff0cf) : const Color(0xfff6fbfc),
+          border: Border.all(color: unlocked ? _gold : _rule),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -3040,7 +3053,7 @@ class CampusEndingGallery extends StatelessWidget {
           const SizedBox(height: 5),
           Text(title,
               style: _titleStyle.copyWith(
-                color: unlocked ? _ink : _paper,
+                color: _ink,
                 fontSize: 13,
               )),
           if (clue != null)

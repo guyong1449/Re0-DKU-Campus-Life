@@ -154,17 +154,8 @@ void main() {
       expect(find.byKey(const ValueKey('campus-avatar-status-summary')),
           findsOneWidget);
       expect(find.byType(CampusHalfPortrait), findsOneWidget);
-      expect(
-          find.byKey(const ValueKey('campus-equipped-items')), findsOneWidget);
-      for (var slot = 0; slot < 3; slot++) {
-        expect(find.byKey(ValueKey('campus-equipped-item-slot-$slot')),
-            findsOneWidget);
-      }
-      expect(
-        find.text(
-            language == 'zh' ? '第 1 周 · 周一 · 上午' : 'Week 1 · Monday · Morning'),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('campus-equipped-items')), findsNothing);
+      expect(find.text(language == 'zh' ? '第 1 周' : 'Week 1'), findsOneWidget);
       expect(find.byKey(const ValueKey('weekly-action-slot-0')), findsNothing);
       expect(find.textContaining('W1/7'), findsNothing);
       expect(find.byKey(const ValueKey('session-primary')), findsNothing);
@@ -254,8 +245,8 @@ void main() {
     );
     expect(find.byKey(const ValueKey('campus-avatar-status-summary')),
         findsOneWidget);
-    expect(find.byKey(const ValueKey('campus-equipped-items')), findsOneWidget);
-    expect(find.text('第 1 周 · 周一 · 上午'), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-equipped-items')), findsNothing);
+    expect(find.text('第 1 周'), findsOneWidget);
   });
 
   testWidgets('AI notice is persisted after the first play attempt',

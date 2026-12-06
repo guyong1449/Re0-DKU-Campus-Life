@@ -74,6 +74,9 @@ void main() {
     expect(strip, findsOneWidget);
     expect(find.text('成就解锁：学海常青 · Lv.1'), findsOneWidget);
     expect(find.text('学业突破 · 75'), findsOneWidget);
+    expect(find.text('学业 · 75 分'), findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly-celebration-confetti')),
+        findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.descendant(of: strip, matching: find.byType(DecoratedBox)),
         findsNothing);

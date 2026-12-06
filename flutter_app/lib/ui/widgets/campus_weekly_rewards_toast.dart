@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_weekly_rewards.dart';
+import '../../domain/engine/campus_achievement_engine.dart';
 import '../../domain/models/campus_run.dart';
 import '../language.dart';
 import '../theme.dart';
@@ -13,12 +15,15 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
   Completer<void>? _finished;
   bool _disposed = false;
 
-  Future<void> rewards(BuildContext context, CampusRun run) async {
+  Future<void> rewards(BuildContext context, CampusRun run,
+      {String? met}) async {
     final lines = [
+      if (met != null) _meeting(context, met),
       for (final unlock in pendingWeeklyAchievementUnlocks(run))
         (
           icon: _achievementIcon(unlock.trackId),
           color: _achievementColor(unlock.trackId),
+          detail: _achievementTarget(context, unlock),
           text: context.choose(
             'Unlocked: ${_englishAchievementTitle(unlock.trackId)} · Lv.${unlock.level}',
             '成就解锁：${unlock.titleZh} · Lv.${unlock.level}',
@@ -30,6 +35,7 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
               ? Icons.bolt_rounded
               : Icons.trending_up_rounded,
           color: _statColor(reward.stat),
+          detail: null,
           text: _breakthroughLabel(context, reward),
         ),
     ];
@@ -39,11 +45,22 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
     }
   }
 
+  _NoticeLine _meeting(BuildContext context, String name) => (
+        icon: Icons.person_add_alt_1_rounded,
+        color: sky,
+        text: context.choose('Met $name', '认识了 $name'),
+        detail: null,
+      );
+
+  Future<void> meet(BuildContext context, String name) =>
+      _show('campus-met-classmate', [_meeting(context, name)]);
+
   Future<void> nextWeek(BuildContext context, int week) =>
       _show('campus-next-week-strip', [
         (
           icon: Icons.calendar_month_rounded,
           color: seafoam,
+          detail: null,
           text: context.choose('Week $week begins', '第 $week 周开始'),
         ),
       ]);
@@ -82,7 +99,12 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
   }
 }
 
-typedef _NoticeLine = ({IconData icon, Color color, String text});
+typedef _NoticeLine = ({
+  IconData icon,
+  Color color,
+  String text,
+  String? detail
+});
 
 class _NoticeStrip extends StatefulWidget {
   const _NoticeStrip({
@@ -179,14 +201,25 @@ class _NoticeStripState extends State<_NoticeStrip>
                       ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        line.text,
-                        style: const TextStyle(
-                          color: gameInk,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          height: 1.25,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            line.text,
+                            style: const TextStyle(
+                              color: gameInk,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              height: 1.25,
+                            ),
+                          ),
+                          if (line.detail case final detail?)
+                            Text(detail,
+                                style: const TextStyle(
+                                  color: softInk,
+                                  fontSize: 12,
+                                )),
+                        ],
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -206,7 +239,23 @@ class _NoticeStripState extends State<_NoticeStrip>
       child: FadeTransition(
         key: const ValueKey('campus-notice-fade'),
         opacity: _visibility,
-        child: SlideTransition(position: _slide, child: content),
+        child: SlideTransition(
+          position: _slide,
+          child: Stack(
+            children: [
+              if (widget.label == 'weekly-rewards-strip')
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      key: const ValueKey('weekly-celebration-confetti'),
+                      painter: _WeeklyConfetti(_clock),
+                    ),
+                  ),
+                ),
+              content,
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -269,3 +318,68 @@ String _englishAchievementTitle(String id) => id
     .map((word) =>
         word.isEmpty ? word : '${word[0].toUpperCase()}${word.substring(1)}')
     .join(' ');
+
+String? _achievementTarget(
+    BuildContext context, AchievementUnlockToast unlock) {
+  final tier = campusAchievementTracksById[unlock.trackId]
+      ?.tiers
+      .where((tier) => tier.level == unlock.level)
+      .firstOrNull;
+  if (tier == null) return null;
+  final n = tier.targetValue;
+  return switch (unlock.trackId) {
+    'academic_evergreen' => context.choose('Academic · $n points', '学业 · $n 分'),
+    'campus_popularity' => context.choose('Social · $n points', '人际 · $n 分'),
+    'code_sleepless' => context.choose('Tech · $n points', '专业 · $n 分'),
+    'money_maker' => context.choose('Earned ¥$n', '累计赚到 ¥$n'),
+    'deadline_master' ||
+    'full_stack_generalist' ||
+    'dayuwan_regular' ||
+    'dorm_mushroom' ||
+    'shop_regular' ||
+    'treasure_bag' ||
+    'parallel_self' =>
+      context.choose('Milestone · $n', '达标 · $n'),
+    _ => null,
+  };
+}
+
+class _WeeklyConfetti extends CustomPainter {
+  _WeeklyConfetti(this.clock) : super(repaint: clock);
+
+  final Animation<double> clock;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = (clock.value / .56).clamp(0.0, 1.0);
+    if (t == 1 || size.isEmpty) return;
+    final rng = math.Random(187);
+    final paint = Paint();
+    const palette = [
+      Color(0xffe5a83a),
+      Color(0xffed7e8d),
+      Color(0xff73ae82),
+      Color(0xff6ea9df),
+      Color(0xffa884ca),
+    ];
+    for (var i = 0; i < 28; i++) {
+      final left = i.isEven;
+      final dx = rng.nextDouble() * size.width * .29;
+      final rise = rng.nextDouble() * 22 + 15;
+      final x = left ? 8 + t * dx : size.width - 8 - t * dx;
+      final y = size.height * .40 - math.sin(math.pi * t) * rise + 42 * t * t;
+      final alpha = (1 - t) * .85;
+      paint.color = palette[i % palette.length].withValues(alpha: alpha);
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(i * .77 + t * math.pi * 2);
+      canvas.drawRect(
+          Rect.fromCenter(center: Offset.zero, width: 3, height: 6), paint);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WeeklyConfetti oldDelegate) =>
+      oldDelegate.clock != clock;
+}

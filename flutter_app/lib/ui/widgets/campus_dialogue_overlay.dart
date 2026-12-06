@@ -19,11 +19,17 @@ class CampusDialogueOverlay extends StatefulWidget {
     required this.run,
     required this.appearance,
     required this.onChoice,
+    this.intro,
+    this.costForChoice,
+    this.onUseItem,
   });
 
   final DialogueScene scene;
   final CampusRun run;
   final CampusAppearance appearance;
+  final String? intro;
+  final List<String> Function(DialogueChoice)? costForChoice;
+  final Future<bool> Function(String)? onUseItem;
   final Future<void> Function(
     DialogueChoice choice,
     DialogueRiskResolution? risk,
@@ -36,6 +42,18 @@ class CampusDialogueOverlay extends StatefulWidget {
 class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
   bool _visible = false;
   String? _feedback;
+  bool _usingItem = false;
+
+  Future<void> _useItem(String id) async {
+    if (_usingItem || _feedback != null) return;
+    setState(() => _usingItem = true);
+    try {
+      await widget.onUseItem!(id);
+    } finally {
+      if (mounted) setState(() => _usingItem = false);
+    }
+  }
+
   final _revealedRiskChances = <String, double>{};
 
   @override
@@ -101,6 +119,20 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
             ),
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
+                if (widget.intro case final intro?)
+                  if (intro.isNotEmpty &&
+                      !(context.isChinese
+                              ? widget.scene.linesZh
+                              : widget.scene.linesEn)
+                          .contains(intro))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child:
+                            Text(intro, style: const TextStyle(color: softInk)),
+                      ),
+                    ),
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Expanded(
                     child: Column(
@@ -168,19 +200,47 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                       ),
                     ),
                   ),
+                if (widget.onUseItem != null &&
+                    widget.run.consumables.isNotEmpty)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: 6,
+                      children: [
+                        for (final entry in widget.run.consumables.entries)
+                          if (entry.value > 0)
+                            if (campusItemsById[entry.key] case final item?)
+                              ActionChip(
+                                key: ValueKey('campus-event-use-${item.id}'),
+                                avatar:
+                                    const Icon(Icons.bolt_rounded, size: 15),
+                                label: Text(context.choose(
+                                  'Use ${item.nameEn} · ${entry.value}',
+                                  '用${item.nameZh} · ${entry.value}',
+                                )),
+                                onPressed: _usingItem || _feedback != null
+                                    ? null
+                                    : () => _useItem(item.id),
+                              ),
+                      ],
+                    ),
+                  ),
                 for (final choice in widget.scene.choices)
                   Padding(
                     padding: const EdgeInsets.only(top: 7),
                     child: _DialogueChoiceButton(
                       choice: choice,
+                      costs: widget.costForChoice?.call(choice),
                       revealedChance: _revealedRiskChances[choice.choiceId],
                       insightItem: CampusShopEngine.firstRiskInsightConsumable(
                           widget.run),
-                      onReveal: _feedback == null && choice.isRisky
-                          ? () => _revealRisk(choice)
+                      onReveal:
+                          _feedback == null && !_usingItem && choice.isRisky
+                              ? () => _revealRisk(choice)
+                              : null,
+                      onPressed: _feedback == null && !_usingItem
+                          ? () => _choose(choice)
                           : null,
-                      onPressed:
-                          _feedback == null ? () => _choose(choice) : null,
                     ),
                   ),
               ]),
@@ -193,6 +253,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
 class _DialogueChoiceButton extends StatelessWidget {
   const _DialogueChoiceButton({
     required this.choice,
+    this.costs,
     required this.revealedChance,
     required this.insightItem,
     required this.onReveal,
@@ -200,6 +261,7 @@ class _DialogueChoiceButton extends StatelessWidget {
   });
 
   final DialogueChoice choice;
+  final List<String>? costs;
   final double? revealedChance;
   final CampusItem? insightItem;
   final VoidCallback? onReveal;
@@ -223,6 +285,29 @@ class _DialogueChoiceButton extends StatelessWidget {
         ? panelInk
         : Color.alphaBlend(riskColor.withValues(alpha: .22), panelInk);
     final label = context.choose(choice.labelEn, choice.labelZh);
+    final title = costs == null
+        ? Text(label)
+        : Padding(
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label, textAlign: TextAlign.center),
+                Text(
+                  costs!.isEmpty
+                      ? context.choose('No cost', '无消耗')
+                      : costs!.join(' · '),
+                  key: ValueKey('campus-choice-cost-${choice.choiceId}'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: costs!.isEmpty ? softInk : energyAccent,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Stack(children: [
         SizedBox(
@@ -236,7 +321,7 @@ class _DialogueChoiceButton extends StatelessWidget {
                     side: BorderSide(color: riskColor, width: 1.5),
                   ),
                   onPressed: onPressed,
-                  child: Text(label),
+                  child: title,
                 )
               : OutlinedButton(
                   key: ValueKey(choice.choiceId),
@@ -245,7 +330,7 @@ class _DialogueChoiceButton extends StatelessWidget {
                     side: BorderSide(color: riskColor, width: 1.5),
                   ),
                   onPressed: onPressed,
-                  child: Text(label),
+                  child: title,
                 ),
         ),
         if (choice.requiredItemId case final itemId?)

@@ -9,7 +9,7 @@ import '../domain/engine/campus_weekly_rewards.dart';
 import '../domain/engine/campus_dialogue_engine.dart';
 import '../domain/engine/campus_expression.dart';
 import '../domain/engine/campus_extra_events.dart';
-import '../domain/engine/campus_item_catalog.dart';
+import '../domain/engine/campus_shop_engine.dart';
 import '../domain/engine/major_catalog.dart';
 import '../domain/engine/campus_requirements.dart';
 import '../domain/engine/game_engine.dart';
@@ -36,7 +36,9 @@ import 'widgets/campus_title_mark.dart';
 import 'widgets/campus_event_scene.dart';
 import 'widgets/campus_dialogue_overlay.dart';
 import 'widgets/campus_event_contact.dart';
+import 'widgets/campus_event_display.dart';
 import 'widgets/campus_item_icon.dart';
+import 'widgets/campus_inventory_sheet.dart';
 import 'widgets/campus_mini_shop_sheet.dart';
 import 'widgets/campus_weekly_rewards_toast.dart';
 
@@ -800,6 +802,7 @@ class _CampusPageState extends State<CampusPage> {
         onCourses: (courseIds) =>
             _send('roguelikeCourses', {'courseIds': courseIds}),
         onWeekendShopPromptSeen: () => _send('ackWeekendShopPrompt'),
+        onShopAction: (action, id) => _send(action, {'itemId': id}),
       );
     }
     if (run.phase == CampusPhase.plan || run.phase == CampusPhase.message) {
@@ -2409,17 +2412,13 @@ class _CampusPageState extends State<CampusPage> {
   }
 }
 
-typedef _RoguelikePreviewPart = ({String text, Color color});
-
 typedef _RoguelikeActionOption = ({
   String actionId,
   String title,
   String detail,
-  List<_RoguelikePreviewPart> preview,
   IconData icon,
   String sceneSource,
   Color color,
-  Color fillColor,
   String? eventId,
 });
 
@@ -2433,6 +2432,7 @@ class CampusRoguelikeDashboard extends StatefulWidget {
     this.readSettledRun,
     this.onCourses,
     this.onWeekendShopPromptSeen,
+    this.onShopAction,
   });
 
   final CampusRun run;
@@ -2442,6 +2442,7 @@ class CampusRoguelikeDashboard extends StatefulWidget {
   final CampusRun? Function()? readSettledRun;
   final Future<bool> Function(List<String> courseIds)? onCourses;
   final Future<bool> Function()? onWeekendShopPromptSeen;
+  final Future<bool> Function(String action, String itemId)? onShopAction;
 
   @override
   State<CampusRoguelikeDashboard> createState() =>
@@ -2464,10 +2465,11 @@ class _WeekNoticeSlot extends StatelessWidget {
 }
 
 class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
-  int _itemsOpenRequest = 0;
   final _achievementState = AchievementState();
   CampusTask? _activeTask;
   DialogueScene? _dialogue;
+  bool _sceneHidden = false;
+  bool _settlingChoice = false;
   String? _pendingActionId;
   String? _pendingEventId;
   int _activeSceneOccurrence = 1;
@@ -2475,6 +2477,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   bool _weekendPromptScheduled = false;
   final _weekNotices = CampusWeekNotices();
   int? _weekToWelcome;
+  String? _justMet;
   (int, CampusPhase)? _failedWeekend;
 
   @override
@@ -2520,7 +2523,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   }
 
   Future<void> _showWeekendShopPrompt() async {
-    await _weekNotices.rewards(context, run);
+    await _weekNotices.rewards(context, run, met: _justMet);
+    _justMet = null;
     if (!mounted) return;
     final acknowledge = widget.onWeekendShopPromptSeen;
     var saved = true;
@@ -2547,21 +2551,16 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   List<_RoguelikeActionOption> _weeklyActions(BuildContext context) {
     final courseId = run.enrolledCourseIds.first;
     final extras = campusExtraEventsForWeek(run);
-    final major = majorPack(run.majorId);
-    final techLabel = context.isChinese ? major.techLabelZh : major.techLabelEn;
     return [
       (
         actionId: 'class',
         title: context.isChinese
             ? courseTitleZh(courseId)
             : courseTitleEn(courseId),
-        detail: '${courseCode(courseId)} · '
-            '${context.choose('Attend class and take notes before deciding what to do next.', '去上课、记笔记，再决定怎么回应课堂上发生的事。')}',
-        preview: _actionPreview('class', techLabel),
+        detail: context.choose('Extra homework and practice problems.', '额外作业和练习题。'),
         icon: Icons.menu_book_outlined,
         sceneSource: 'gcc',
         color: seafoam,
-        fillColor: academicMist,
         eventId: null,
       ),
       (
@@ -2569,56 +2568,47 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         title: context.choose('Research and projects', '科研与项目'),
         detail: context.choose(
             'Go to the lab, review your experiment, and decide whether to keep pushing or call it a day.', '去实验室看这轮实验结果，再决定继续做还是先收工。'),
-        preview: _actionPreview('research', techLabel),
         icon: Icons.science_outlined,
         sceneSource: 'lab',
         color: sky,
-        fillColor: professionalMist,
         eventId: null,
       ),
-      for (final extra in extras) _eventOption(extra, techLabel),
+      for (final extra in extras) _eventOption(extra),
       (
         actionId: 'social',
         title: context.choose('Invitations and romance', '人脉邀约与心动'),
         detail: context.choose(
             'Meals, meetups, and relationship events', '食堂、约饭与关系事件'),
-        preview: _actionPreview('social', techLabel),
         icon: Icons.favorite_border_rounded,
         sceneSource: 'peerMeal',
         color: alert,
-        fillColor: socialClayMist,
         eventId: null,
       ),
       (
         actionId: 'work',
         title: context.choose('Part-time work', '副业与打工'),
         detail: context.choose('Help out at a campus booth to earn spending money.', '去校园摊位帮忙，赚一点生活费。'),
-        preview: _actionPreview('work', techLabel),
         icon: Icons.payments_outlined,
         sceneSource: 'fair',
         color: moneyAccent,
-        fillColor: moneyMist,
         eventId: null,
       ),
       (
         actionId: 'rest',
         title: context.choose('Life and rest', '生活与休息'),
         detail: context.choose('Head back to your dorm and take a nap to recover energy.', '回宿舍补个觉，恢复精力。'),
-        preview: _actionPreview('rest', techLabel),
         icon: Icons.bedtime_outlined,
         sceneSource: 'rest',
         color: energyMint,
-        fillColor: energyMintMist,
         eventId: null,
       ),
     ];
   }
 
-  _RoguelikeActionOption _eventOption(CampusExtraEvent extra, String techLabel) => (
+  _RoguelikeActionOption _eventOption(CampusExtraEvent extra) => (
           actionId: extra.actionId,
-          title: context.choose(extra.titleEn, extra.titleZh),
-          detail: context.choose(extra.lineEn, extra.lineZh),
-          preview: _actionPreview(extra.actionId, techLabel),
+          title: context.choose(campusEventTitleEn(extra), extra.titleZh),
+          detail: context.choose(campusEventIntroEn(extra), extra.lineZh),
           icon: switch (extra.pool) {
             CampusEventPool.opportunity => Icons.auto_awesome_outlined,
             CampusEventPool.pressure => Icons.schedule_rounded,
@@ -2626,40 +2616,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           },
           sceneSource: extra.sceneSource,
           color: _actionColor(extra.actionId),
-          fillColor: _actionFillColor(extra.actionId),
           eventId: extra.id,
         );
-
-  List<_RoguelikePreviewPart> _actionPreview(
-          String actionId, String techLabel) =>
-      switch (actionId) {
-        'class' => [
-            (text: context.choose('+3 Academic', '+3 学业'), color: seafoam),
-            (text: context.choose('-10 Energy', '-10 精力'), color: energyMint),
-          ],
-        'research' => [
-            (text: '+3 $techLabel', color: sky),
-            (text: context.choose('-10 Energy', '-10 精力'), color: energyMint),
-          ],
-        'social' || 'meal' => [
-            (text: context.choose('+3 Social', '+3 人际'), color: alert),
-            (text: context.choose('-10 Energy', '-10 精力'), color: energyMint),
-          ],
-        'work' => [
-            (text: '+¥50', color: moneyAccent),
-            (text: context.choose('-10 Energy', '-10 精力'), color: energyMint),
-          ],
-        'rest' => [
-            (text: context.choose('+18 Energy', '+18 精力'), color: energyMint),
-          ],
-        _ => [
-            (text: context.choose('-10 Energy', '-10 精力'), color: energyMint),
-            (
-              text: context.choose('Outcome varies', '结果随选择变化'),
-              color: _actionColor(actionId),
-            ),
-          ],
-      };
 
   Color _actionColor(String actionId) => switch (actionId) {
         'class' => seafoam,
@@ -2670,22 +2628,20 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         _ => seafoam,
       };
 
-  Color _actionFillColor(String actionId) => switch (actionId) {
-        'class' => academicMist,
-        'research' => professionalMist,
-        'social' || 'meal' => socialClayMist,
-        'work' => moneyMist,
-        'rest' => energyMintMist,
-        _ => academicMist,
-      };
-
   void _startAction(_RoguelikeActionOption selected) {
-    if (_busy) return;
+    if (_busy || _weekendPromptScheduled) return;
+    final extra = campusExtraEventsById[selected.eventId];
+    // Resolving a scene can update route progress. Use a copy until confirmed.
+    final previewRun = CampusRun.fromJson(run.toJson());
+    final scene = extra?.dialogueFor(previewRun) ??
+        resolvePostAnimationDialogue(previewRun, selected.sceneSource);
     setState(() {
       _busy = true;
       _pendingActionId = selected.actionId;
       _pendingEventId = selected.eventId;
-      _activeSceneOccurrence = run.markSceneSeen(selected.sceneSource);
+      _activeSceneOccurrence = run.sceneSeenCount(selected.sceneSource) + 1;
+      _dialogue = campusEventDisplayDialogue(scene);
+      _sceneHidden = false;
       _activeTask = CampusTask(
         selected.eventId ?? selected.sceneSource,
         (selected.title, selected.title),
@@ -2705,49 +2661,39 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   Future<void> _chooseDirection(_RoguelikeActionOption direction) async {
     if (_busy || _weekendPromptScheduled) return;
     final social = direction.eventId == null && direction.actionId == 'social';
-    String group(String id) => id == 'meal' ? 'social' : id;
-    final major = majorPack(run.majorId);
-    final tech = context.choose(major.techLabelEn, major.techLabelZh);
-    final projects = direction.eventId == null
+    final projects = direction.actionId == 'research' && direction.eventId == null
         ? campusMajorProjectsForDirection(run, direction.actionId)
         : const <CampusExtraEvent>[];
-    final projectIds = projects.map((project) => project.id).toSet();
     final options = <_RoguelikeActionOption>[
-      for (final project in projects) _eventOption(project, tech),
+      for (final project in projects) _eventOption(project),
       if (!social) direction,
       if (social) ...[
       (
         actionId: 'meal',
         title: context.choose('Grab Canteen Food', '去食堂吃饭'),
         detail: context.choose('Quick meal', '快速吃一顿'),
-        preview: _actionPreview('meal', ''),
         icon: Icons.ramen_dining_outlined,
         sceneSource: 'noodlePickup',
         color: alert,
-        fillColor: socialClayMist,
         eventId: null,
       ),
       (
         actionId: 'meal',
         title: context.choose('Eat Out & Hang Out', '约人吃饭与邀约'),
         detail: context.choose('Friends or your crush', '约同学或心动对象'),
-        preview: _actionPreview('meal', ''),
         icon: Icons.people_outline_rounded,
         sceneSource: run.crushTargets.isNotEmpty && _actionSlot.isEven
             ? 'dateMeet'
             : 'peerMeal',
         color: alert,
-        fillColor: socialClayMist,
         eventId: null,
       ),
       ],
-      if (direction.eventId == null)
-        for (final event in _weeklyActions(context))
-          if (event.eventId != null &&
-              !projectIds.contains(event.eventId) &&
-              group(event.actionId) == group(direction.actionId))
-            event,
     ];
+    if (options.length == 1) {
+      _startAction(options.single);
+      return;
+    }
     final selected = await showModalBottomSheet<_RoguelikeActionOption>(
       context: context,
       showDragHandle: true,
@@ -2766,7 +2712,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
               Text(
                 social
                     ? context.choose('Meals & Hangouts', '吃饭与邀约')
-                    : context.choose('Choose an event', '选择这次做什么'),
+                    : direction.title,
                 style: campusHeading,
               ),
               const SizedBox(height: 8),
@@ -2779,18 +2725,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                         : 'campus-event-preview-${option.eventId ?? option.actionId}'),
                     leading: Icon(option.icon, color: option.color),
                     title: Text(option.title),
-                    subtitle: Text([
-                      option.detail,
-                      if (option.eventId case final id?)
-                        if (campusExtraEventsById[id]?.dialogueFor(run) case final scene?)
-                          if ((context.isChinese ? scene.linesZh : scene.linesEn).firstOrNull case final line?)
-                            if (line != option.detail) line,
-                    ].join('\n\n')),
-                    trailing: IconButton(
-                      tooltip: context.choose('Start this event', '开始这个事件'),
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      onPressed: () => Navigator.pop(sheet, option),
-                    ),
+                    subtitle: Text(_baseActionCostLabel(sheet, option.actionId)),
+                    trailing: Icon(Icons.chevron_right_rounded, color: option.color),
                     onTap: () => Navigator.pop(sheet, option),
                   ),
                 ),
@@ -2802,13 +2738,49 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     if (selected != null && mounted) _startAction(selected);
   }
 
-  void _finishAnimation() {
-    final task = _activeTask;
-    if (task == null) return;
-    final extra = campusExtraEventsById[_pendingEventId];
-    final scene = extra?.dialogueFor(run) ??
-        resolvePostAnimationDialogue(run, task.sceneSource ?? task.id);
-    setState(() => _dialogue = scene);
+  String _baseActionCostLabel(BuildContext context, String id) {
+    final energy = CampusRoguelikeEngine.actionEnergyCost(run, id);
+    return energy == 0
+        ? context.choose('No energy cost', '不消耗精力')
+        : context.choose('−$energy Energy', '−$energy 精力');
+  }
+
+  List<String> _choiceCosts(BuildContext context, DialogueChoice choice) {
+    final energy = CampusRoguelikeEngine.actionEnergyCost(
+            run, _pendingActionId ?? 'rest') +
+        -(choice.statDeltas['energy'] ?? 0).clamp(-1000000, 0);
+    final cost = ItemModifierPipeline.forRun(run);
+    final money = choice.moneyDelta < 0
+        ? cost.socialCost(
+            baseCost: -choice.moneyDelta,
+            traitId: run.traitId,
+            currentSeasonPlan: run.currentSeasonPlan,
+          )
+        : 0;
+    return [
+      if (energy > 0) context.choose('−$energy Energy', '−$energy 精力'),
+      if (money > 0) '−¥$money',
+      if ((choice.statDeltas['academic'] ?? 0) < 0)
+        context.choose('${choice.statDeltas['academic']} Academic',
+            '${choice.statDeltas['academic']} 学业'),
+      if ((choice.statDeltas['tech'] ?? 0) < 0)
+        context.choose('${choice.statDeltas['tech']} Tech',
+            '${choice.statDeltas['tech']} 专业'),
+      if ((choice.statDeltas['social'] ?? 0) < 0)
+        context.choose('${choice.statDeltas['social']} Social',
+            '${choice.statDeltas['social']} 人际'),
+    ];
+  }
+
+  void _cancelEvent() {
+    if (_settlingChoice) return;
+    setState(() {
+      _activeTask = null;
+      _dialogue = null;
+      _pendingActionId = null;
+      _pendingEventId = null;
+      _busy = false;
+    });
   }
 
   Future<void> _applyChoice(
@@ -2817,7 +2789,11 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   ) async {
     final scene = _dialogue;
     final actionId = _pendingActionId;
-    if (scene == null || actionId == null) return;
+    final source = _activeTask?.sceneSource;
+    if (scene == null || actionId == null || source == null || _settlingChoice) {
+      return;
+    }
+    setState(() => _settlingChoice = true);
     final previousRun = run;
     final before = _actionStats(previousRun);
     final readSettledRun = widget.readSettledRun;
@@ -2833,6 +2809,10 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     final tech = context.choose(
         majorPack(run.majorId).techLabelEn, majorPack(run.majorId).techLabelZh);
     final unchanged = context.choose('No stat change', '本次数值无变化');
+    run.markSceneSeen(source);
+    if (_pendingEventId == null) {
+      resolvePostAnimationDialogue(run, source);
+    }
     applyDialogueChoice(run, scene, choice, riskResolution: risk);
     final contact = campusEventContact(run, scene);
     final extra = campusExtraEventsById[_pendingEventId];
@@ -2840,13 +2820,32 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       id: 'encounter:${run.totalWeekPlayed}:$_actionSlot:${scene.sceneId}',
       bond: contact.bond,
       contact: contact.name,
-      title: extra == null ? campusEncounterActionTitle(actionId) : (extra.titleEn, extra.titleZh),
+      title: extra == null ? campusEncounterActionTitle(actionId) : (campusEventTitleEn(extra), extra.titleZh),
       message: (scene.linesEn.join(' '), scene.linesZh.join(' ')),
       action: (choice.labelEn, choice.labelZh),
       success: (risk?.feedbackEn ?? choice.resultTextEn, risk?.feedbackZh ?? choice.resultTextZh),
-      affinity: 0,
+      affinity: switch (choice.choiceId) {
+        'date_ask:dateMeet' => switch (risk?.outcome) {
+            DialogueRiskOutcome.success => 2,
+            DialogueRiskOutcome.miss => -1,
+            _ => 0,
+          },
+        _ when risk?.outcome == DialogueRiskOutcome.miss => 0,
+        _ => choice.contactDelta != 0
+            ? choice.contactDelta
+            : (choice.statDeltas['social'] ?? 0),
+      },
+      romanticOutcome: choice.choiceId != 'date_ask:dateMeet'
+          ? null
+          : switch (risk?.outcome) {
+              DialogueRiskOutcome.success => 'date',
+              DialogueRiskOutcome.miss => 'rejection',
+              _ => null,
+            },
     );
     final history = run.studentHistory.putIfAbsent(contact.id, () => []);
+    final firstMeeting = contact.bond != CampusBond.mentor && history.isEmpty;
+    final contactName = campusContactDisplayName(contact.name, context.isChinese);
     final added = !history.any((entry) => entry.id == episode.id);
     if (added) history.add(episode);
 
@@ -2909,10 +2908,18 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       _pendingActionId = null;
       _pendingEventId = null;
       _busy = false;
+      _settlingChoice = false;
       if (saved && _courseSelectionRequired) _selectedTab = _CampusTab.courses;
     });
     if (saved) {
       updateAchievements(_achievementState, run);
+      if (added && firstMeeting) {
+        if (settled.roguelikeCounters['weekendShopPromptPending'] == 1) {
+          _justMet = contactName;
+        } else {
+          unawaited(_weekNotices.meet(context, contactName));
+        }
+      }
       _scheduleWeekendShopPrompt();
     }
   }
@@ -2956,10 +2963,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
 
   void _openCourses() => _selectTab(_CampusTab.courses.index);
 
-  void _openInventory() {
-    setState(() => _itemsOpenRequest++);
-    _selectTab(_CampusTab.collection.index);
-  }
+  void _openCollection() => _selectTab(_CampusTab.collection.index);
 
   @override
   Widget build(BuildContext context) {
@@ -2981,8 +2985,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                         techLabel:
                             context.isChinese ? major.techLabelZh : major.techLabelEn,
                         timeLabel: _timeLabel(),
-                        onCourses: _openCourses,
-                        onInventory: _openInventory,
+                        onCollection: _openCollection,
                       ),
                     Expanded(child: _campusPage()),
                   ]),
@@ -3039,7 +3042,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     final daily = options.where((option) => option.eventId == null).toList();
     final events = options.where((option) => option.eventId != null).toList();
     return ListView(
-      key: const ValueKey('campus-daily-page'),
+      key: ValueKey(_activeTask == null
+          ? 'campus-daily-page'
+          : 'campus-active-event'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
       children: [
         if (_activeTask == null)
@@ -3064,19 +3069,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                           overflow: TextOverflow.ellipsis,
                           style: campusHeading.copyWith(fontSize: 14),
                         ),
-                        const SizedBox(height: 4),
-                        Row(
-                          key: const ValueKey('campus-equipped-items'),
-                          children: [
-                            for (var slot = 0;
-                                slot < CampusRun.maxEquippedItems;
-                                slot++) ...[
-                              _equippedItemSlot(slot),
-                              if (slot < CampusRun.maxEquippedItems - 1)
-                                const SizedBox(width: 6),
-                            ],
-                          ],
-                        ),
                       ],
                     ),
                   ),
@@ -3087,33 +3079,49 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             ),
           ),
         if (_activeTask == null) const SizedBox(height: 8),
-        if (_activeTask case final task?)
-          _ActionStripe(
-            action: _pendingActionId ?? 'class',
-            child: CampusEventScene(
-              key: ValueKey('roguelike-scene-${task.id}'),
-              task: task,
-              title: task.title.$2,
-              reward: '',
-              appearance: widget.appearance,
-              occurrence: _activeSceneOccurrence,
-              index: _actionSlot - 1,
-              total: 0,
-              reduced: MediaQuery.disableAnimationsOf(context),
-              onEnd: _finishAnimation,
-              onSkip: _finishAnimation,
+        if (_activeTask case final task?) ...[
+          Row(children: [
+            IconButton(
+              tooltip: context.choose('Back to activities', '返回行动列表'),
+              onPressed: _settlingChoice ? null : _cancelEvent,
+              icon: const Icon(Icons.arrow_back_rounded),
             ),
-          ),
-        if (_dialogue case final scene?)
-          CampusDialogueOverlay(
-            scene: scene,
-            run: run,
-            appearance: widget.appearance,
-            onChoice: _applyChoice,
-          ),
+            Expanded(child: Text(task.title.$2, style: campusHeading)),
+          ]),
+          if (_dialogue case final scene?)
+            CampusDialogueOverlay(
+              scene: scene,
+              run: run,
+              appearance: widget.appearance,
+              intro: task.detail.$2,
+              costForChoice: (choice) => _choiceCosts(context, choice),
+              onUseItem: (id) => _shopAction('roguelikeUseItem', id),
+              onChoice: _applyChoice,
+            ),
+          if (!_sceneHidden)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: _ActionStripe(
+                action: _pendingActionId ?? 'class',
+                child: CampusEventScene(
+                  key: ValueKey('roguelike-scene-${task.id}'),
+                  task: task,
+                  title: task.title.$2,
+                  reward: '',
+                  appearance: widget.appearance,
+                  occurrence: _activeSceneOccurrence,
+                  index: _actionSlot - 1,
+                  total: 0,
+                  reduced: MediaQuery.disableAnimationsOf(context),
+                  onEnd: () {},
+                  onSkip: () => setState(() => _sceneHidden = true),
+                ),
+              ),
+            ),
+        ],
         if (_activeTask == null) ...[
           if (events.isNotEmpty) ...[
-            Text(context.choose('Today\'s surprise', '今日突发'),
+            Text(context.choose('This week’s events', '本周事件'),
                 style: campusHeading),
             const SizedBox(height: 6),
             Column(
@@ -3145,61 +3153,10 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         padding: const EdgeInsets.only(bottom: 7),
         child: _WeeklyActionCard(
           option: option,
-          enabled: !_busy,
+          enabled: !_busy && !_weekendPromptScheduled,
           onTap: () => _chooseDirection(option),
         ),
       );
-
-  Widget _equippedItemSlot(int slot) {
-    final itemId =
-        slot < run.equippedItemIds.length ? run.equippedItemIds[slot] : null;
-    final item = itemId == null ? null : campusItemsById[itemId];
-    final name = item == null
-        ? context.choose('Not equipped', '未佩戴')
-        : context.isChinese
-            ? item.nameZh
-            : item.nameEn;
-    return Tooltip(
-      message: name,
-      child: Material(
-        color: item == null ? panelInk : campusItemCardColor(item),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(11),
-          side: BorderSide(
-            color: item == null ? cardLine : campusItemAccentColor(item),
-            width: item == null ? 1 : 1.2,
-          ),
-        ),
-        child: InkWell(
-          key: ValueKey('campus-equipped-item-slot-$slot'),
-          onTap: _openInventory,
-          borderRadius: BorderRadius.circular(11),
-          child: SizedBox(
-            width: 31,
-            height: 31,
-            child: item == null
-                ? const Icon(Icons.add_rounded, color: cardLine, size: 18)
-                : Icon(
-                    _equippedItemIcon(item.id),
-                    color: campusItemAccentColor(item),
-                    size: 19,
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  IconData _equippedItemIcon(String itemId) =>
-      switch (campusItemsById[itemId]?.category) {
-        'ai_efficiency' => Icons.auto_awesome_outlined,
-        'hardware_compute' => Icons.headphones_outlined,
-        'life_endurance' => Icons.battery_charging_full_outlined,
-        'aesthetics_traffic' => Icons.photo_camera_outlined,
-        'social_romance' => Icons.favorite_border_rounded,
-        'home_side_hustle' => Icons.sports_esports_outlined,
-        _ => Icons.inventory_2_outlined,
-      };
 
   Widget _collectionPage() => CampusAchievementItemsPage(
         run: run,
@@ -3207,7 +3164,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         onChanged: () => setState(() {}),
         showNetwork: true,
         showEndings: true,
-        itemsOpenRequest: _itemsOpenRequest,
       );
 
   Widget _coursePage({required bool canClose}) => Column(
@@ -3216,17 +3172,11 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             Material(
               color: panelInk,
               child: Row(children: [
-                IconButton(
-                  key: const ValueKey('campus-course-close'),
-                  tooltip: context.choose('Back to campus', '返回校园'),
-                  onPressed: () => _selectTab(_CampusTab.campus.index),
-                  icon: const Icon(Icons.arrow_back_rounded),
-                ),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.only(right: 12),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
                     child: Text(
-                      context.choose('Courses and prerequisites', '课表与先修图'),
+                      context.choose('Course schedule', '本期课表'),
                       style: campusHeading.copyWith(fontSize: 17),
                     ),
                   ),
@@ -3250,30 +3200,79 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         onComplete: _saveCourses,
       );
 
+  Future<bool> _shopAction(String action, String itemId) async {
+    final dispatch = widget.onShopAction;
+    final changed = dispatch != null
+        ? await dispatch(action, itemId)
+        : switch (action) {
+            'roguelikePurchase' => CampusShopEngine.purchase(run, itemId),
+            'roguelikeEquip' => CampusShopEngine.equip(run, itemId),
+            'roguelikeUnequip' => CampusShopEngine.unequip(run, itemId),
+            'roguelikeUseItem' => CampusShopEngine.useConsumable(run, itemId),
+            _ => false,
+          };
+    if (changed && mounted) setState(() {});
+    return changed;
+  }
+
   Widget _shopPage() => ListView(
         key: const ValueKey('shop-page'),
         children: [
           CampusMiniShopSheet(
             run: run,
-            onChanged: () => setState(() {}),
+            embedded: true,
+            onBuy: (id) => _shopAction('roguelikePurchase', id),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            child: Column(
+              key: const ValueKey('shop-loadout-section'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Divider(height: 22, color: cardLine),
+                Text(context.choose('Equipment', '装备'), style: campusHeading),
+                const SizedBox(height: 10),
+                CampusEquippedSlots(
+                  key: const ValueKey('campus-equipped-items'),
+                  keyPrefix: 'campus-equipped-item-slot',
+                  run: run,
+                  onUnequip: (id) => _shopAction('roguelikeUnequip', id),
+                ),
+                if (run.itemLoadoutLocked)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      context.choose('Equipment is locked until next week',
+                          '本周已开始，下周可更换装备'),
+                      style: const TextStyle(color: softInk),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                Text(context.choose('Owned equipment', '已拥有装备')),
+                CampusOwnedItemGrid(
+                  run: run,
+                  shrinkWrap: true,
+                  keyPrefix: 'shop-owned-equipment',
+                  onEquip: (id) => _shopAction('roguelikeEquip', id),
+                ),
+                const Divider(height: 22, color: cardLine),
+                Text(context.choose('Consumables', '消耗品'), style: campusHeading),
+                CampusConsumableGrid(
+                  run: run,
+                  shrinkWrap: true,
+                  keyPrefix: 'shop-consumable',
+                  onUse: (id) => _shopAction('roguelikeUseItem', id),
+                ),
+              ],
+            ),
           ),
         ],
       );
 
-  String _timeLabel() {
-    final day = _actionSlot <= 3
-        ? context.choose('Monday', '周一')
-        : context.choose('Weekend', '周末');
-    final period = switch ((_actionSlot - 1) % 3) {
-      0 => context.choose('Morning', '上午'),
-      1 => context.choose('Afternoon', '下午'),
-      _ => context.choose('Evening', '晚上'),
-    };
-    return context.choose(
-      'Week ${run.totalWeekPlayed} · $day · $period',
-      '第 ${run.totalWeekPlayed} 周 · $day · $period',
-    );
-  }
+  String _timeLabel() => context.choose(
+        'Week ${run.totalWeekPlayed}',
+        '第 ${run.totalWeekPlayed} 周',
+      );
 }
 
 class _RoguelikeHud extends StatelessWidget {
@@ -3281,15 +3280,13 @@ class _RoguelikeHud extends StatelessWidget {
     required this.run,
     required this.techLabel,
     required this.timeLabel,
-    required this.onCourses,
-    required this.onInventory,
+    required this.onCollection,
   });
 
   final CampusRun run;
   final String techLabel;
   final String timeLabel;
-  final VoidCallback onCourses;
-  final VoidCallback onInventory;
+  final VoidCallback onCollection;
 
   @override
   Widget build(BuildContext context) {
@@ -3307,28 +3304,13 @@ class _RoguelikeHud extends StatelessWidget {
                 style: campusHeading.copyWith(fontSize: 12.5)),
           ),
           const Spacer(),
-          TextButton.icon(
-            key: const ValueKey('campus-top-course-entry'),
-            onPressed: onCourses,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(0, 34),
-              padding: const EdgeInsets.symmetric(horizontal: 7),
-              visualDensity: VisualDensity.compact,
-              foregroundColor: gameInk,
-              backgroundColor: academicMist,
-              side: const BorderSide(color: seafoam),
-              shape: const StadiumBorder(),
-            ),
-            icon: const Icon(Icons.calendar_month_outlined, size: 18),
-            label: Text(context.choose('Timetable', '查看课表')),
-          ),
           IconButton(
-            key: const ValueKey('campus-inventory-action'),
-            tooltip: context.choose('Items', '道具'),
-            onPressed: onInventory,
+            key: const ValueKey('campus-collection-shortcut'),
+            tooltip: context.choose('Collection', '收藏'),
+            onPressed: onCollection,
             visualDensity: VisualDensity.compact,
             constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-            icon: const Icon(Icons.backpack_outlined, size: 20),
+            icon: const Icon(Icons.collections_bookmark_outlined, size: 20),
           ),
         ]),
         const SizedBox(height: 7),
@@ -3423,19 +3405,7 @@ class _WeeklyActionCard extends StatelessWidget {
         child: Row(children: [
           Icon(option.icon, color: option.color, size: 23),
           const SizedBox(width: 9),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(option.title,
-                    style: campusAction),
-                const SizedBox(height: 2),
-                _ActionPreview(parts: option.preview, fontSize: 11.5),
-                Text(option.detail,
-                    style: const TextStyle(color: softInk, fontSize: 11)),
-              ],
-            ),
-          ),
+          Expanded(child: Text(option.title, style: campusAction)),
           Icon(Icons.chevron_right_rounded, color: option.color),
         ]),
       );
@@ -3475,30 +3445,6 @@ class _ActionStripe extends StatelessWidget {
       ),
     ]);
   }
-}
-
-class _ActionPreview extends StatelessWidget {
-  const _ActionPreview({required this.parts, required this.fontSize});
-
-  final List<_RoguelikePreviewPart> parts;
-  final double fontSize;
-
-  @override
-  Widget build(BuildContext context) => RichText(
-        text: TextSpan(
-          style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w800),
-          children: [
-            for (final (index, part) in parts.indexed) ...[
-              if (index > 0)
-                const TextSpan(
-                  text: ' · ',
-                  style: TextStyle(color: softInk),
-                ),
-              TextSpan(text: part.text, style: TextStyle(color: part.color)),
-            ],
-          ],
-        ),
-      );
 }
 
 class CampusStatus extends StatelessWidget {

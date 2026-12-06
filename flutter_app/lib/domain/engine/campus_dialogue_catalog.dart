@@ -382,6 +382,71 @@ const campusDialogueCopies = <String, CampusDialogueCopy>{
 };
 
 DialogueScene? campusRegularDialogueScene(String actionId) {
+  if (actionId == 'gcc') {
+    return DialogueScene(
+      sceneId: 'regular:gcc',
+      speakerNameZh: '同班同学',
+      speakerNameEn: 'Classmate',
+      expressionTag: 'academic',
+      linesZh: const ['作业后面还有两道选做题。'],
+      linesEn: const [
+        'There are two optional problems at the end of the homework.'
+      ],
+      choices: [
+        DialogueChoice(
+          choiceId: 'regular_focus:gcc',
+          labelZh: '加做两道练习题',
+          labelEn: 'Do the extra practice problems',
+          statDeltas: const {'academic': 1},
+          resultTextZh: '两道选做题都做完了。',
+          resultTextEn: 'You finish both extra problems.',
+        ),
+        DialogueChoice(
+          choiceId: 'regular_chat:gcc',
+          labelZh: '和同学对一下作业答案',
+          labelEn: 'Compare homework answers with a classmate',
+          statDeltas: const {'social': 1},
+          resultTextZh: '你们对了一遍答案，找出了算错的地方。',
+          resultTextEn: 'You compare answers and find an arithmetic slip.',
+        ),
+      ],
+    );
+  }
+  if (actionId == 'dateMeet') {
+    return DialogueScene(
+      sceneId: 'regular:dateMeet',
+      speakerNameZh: '你有好感的同学',
+      speakerNameEn: 'Classmate',
+      expressionTag: 'social',
+      linesZh: const ['吃完饭，你们在湖边走了一会儿。'],
+      linesEn: const ['After dinner, you take a walk by the lake.'],
+      choices: [
+        DialogueChoice(
+          choiceId: 'date_catch_up:dateMeet',
+          labelZh: '聊聊这周过得怎么样',
+          labelEn: 'Catch up on the past week',
+          statDeltas: const {'social': 1},
+          resultTextZh: '你们聊到快要关门才回宿舍。',
+          resultTextEn: 'You talk until the gates are about to close.',
+        ),
+        DialogueChoice(
+          choiceId: 'date_ask:dateMeet',
+          labelZh: '约对方下周单独出来',
+          labelEn: 'Ask them out next week',
+          statDeltas: const {'social': 2},
+          riskStat: 'social',
+          riskBaseChance: .52,
+          resultTextZh: '对方答应下周再见，你们约好了时间。',
+          resultTextEn: 'They say yes, and you pick a time for next week.',
+          riskNearTextZh: '对方还没确定时间，说过两天再回复。',
+          riskNearTextEn:
+              'They are not sure about their schedule and ask for a couple of days.',
+          riskMissTextZh: '对方说还是想做朋友。',
+          riskMissTextEn: 'They say they would rather stay friends.',
+        ),
+      ],
+    );
+  }
   final copy = campusDialogueCopies[actionId];
   if (copy == null) return null;
   final (

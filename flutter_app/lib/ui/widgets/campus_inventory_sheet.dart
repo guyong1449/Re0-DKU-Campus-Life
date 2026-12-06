@@ -93,11 +93,13 @@ class CampusEquippedSlots extends StatelessWidget {
     super.key,
     required this.run,
     this.onChanged,
+    this.onUnequip,
     this.keyPrefix = 'inventory-slot',
   });
 
   final CampusRun run;
   final VoidCallback? onChanged;
+  final Future<bool> Function(String)? onUnequip;
   final String keyPrefix;
 
   @override
@@ -113,9 +115,13 @@ class CampusEquippedSlots extends StatelessWidget {
                     ? run.equippedItemIds[slot]
                     : null,
                 onTap: slot < run.equippedItemIds.length
-                    ? () {
+                    ? () async {
                         final id = run.equippedItemIds[slot];
-                        if (CampusShopEngine.unequip(run, id)) {
+                        final changed = onUnequip == null
+                            ? CampusShopEngine.unequip(run, id)
+                            : await onUnequip!(id);
+                        if (!context.mounted) return;
+                        if (changed) {
                           onChanged?.call();
                         } else {
                           _showLoadoutMessage(context, run, slotFull: false);
@@ -133,12 +139,14 @@ class CampusOwnedItemGrid extends StatelessWidget {
     super.key,
     required this.run,
     this.onChanged,
+    this.onEquip,
     this.shrinkWrap = false,
     this.keyPrefix = 'inventory-item',
   });
 
   final CampusRun run;
   final VoidCallback? onChanged;
+  final Future<bool> Function(String)? onEquip;
   final bool shrinkWrap;
   final String keyPrefix;
 
@@ -171,8 +179,12 @@ class CampusOwnedItemGrid extends StatelessWidget {
             equipped: run.equippedItemIds.contains(id),
             onTap: run.equippedItemIds.contains(id)
                 ? null
-                : () {
-                    if (CampusShopEngine.equip(run, id)) {
+                : () async {
+                    final changed = onEquip == null
+                        ? CampusShopEngine.equip(run, id)
+                        : await onEquip!(id);
+                    if (!context.mounted) return;
+                    if (changed) {
                       onChanged?.call();
                     } else {
                       _showLoadoutMessage(context, run, slotFull: true);
@@ -189,12 +201,14 @@ class CampusConsumableGrid extends StatelessWidget {
     super.key,
     required this.run,
     this.onChanged,
+    this.onUse,
     this.shrinkWrap = false,
     this.keyPrefix = 'consumable',
   });
 
   final CampusRun run;
   final VoidCallback? onChanged;
+  final Future<bool> Function(String)? onUse;
   final bool shrinkWrap;
   final String keyPrefix;
 
@@ -226,8 +240,12 @@ class CampusConsumableGrid extends StatelessWidget {
             itemId: entry.key,
             count: entry.value,
             actionLabel: context.choose('Use', '使用'),
-            onTap: () {
-              if (CampusShopEngine.useConsumable(run, entry.key)) {
+            onTap: () async {
+              final changed = onUse == null
+                  ? CampusShopEngine.useConsumable(run, entry.key)
+                  : await onUse!(entry.key);
+              if (!context.mounted) return;
+              if (changed) {
                 onChanged?.call();
               }
             },

@@ -119,6 +119,7 @@ class CampusNetworkSheet extends StatelessWidget {
             ),
             name: local(name),
             history: run.studentHistory[id] ?? const [],
+            classmate: true,
           ),
       const SizedBox(height: 12),
       Text(context.choose('Professors', '教授'), style: campusHeading),
@@ -164,50 +165,73 @@ class _PersonRow extends StatelessWidget {
     required this.name,
     this.detail = '',
     this.history = const [],
+    this.classmate = false,
   });
 
   final Widget avatar;
   final String name;
   final String detail;
   final List<CampusRelationshipEpisode> history;
+  final bool classmate;
 
   @override
-  Widget build(BuildContext context) => Card(
-        color: panelInk,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          child: Row(children: [
-            avatar,
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(name, style: campusHeading.copyWith(fontSize: 16)),
-                  if (detail.isNotEmpty)
-                    Text(detail, style: const TextStyle(color: softInk)),
-                  if (history.isNotEmpty)
-                    ExpansionTile(
-                      key: ValueKey('contact-history-$name'),
-                      tilePadding: EdgeInsets.zero,
-                      title: Text(context.choose('${history.length} encounters',
-                          '${history.length} 条互动记录')),
+  Widget build(BuildContext context) {
+    final title = Text(name, style: campusHeading.copyWith(fontSize: 16));
+    final subtitle = detail.isNotEmpty
+        ? Text(detail, style: const TextStyle(color: softInk))
+        : classmate || history.isNotEmpty
+            ? Text(context.choose(
+                '${history.length} encounters', '${history.length} 条互动记录'))
+            : null;
+    final affinity =
+        history.fold<int>(0, (total, event) => total + event.affinity);
+    final dates = history
+        .where((event) =>
+            event.romanticOutcome == 'date' ||
+            (event.bond == CampusBond.romance &&
+                (event.id.startsWith('peerMeal:') ||
+                    event.id.startsWith('peerInvite:'))))
+        .length;
+    final rejections =
+        history.where((event) => event.romanticOutcome == 'rejection').length;
+    return Card(
+      color: panelInk,
+      child: classmate || history.isNotEmpty
+          ? ExpansionTile(
+              key: ValueKey('contact-history-$name'),
+              leading: avatar,
+              title: title,
+              subtitle: subtitle,
+              childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+              children: [
+                if (classmate)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 6,
                       children: [
-                        for (final record in history.reversed)
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(context.choose(
-                                record.title.$1, record.title.$2)),
-                            subtitle: Text(context.choose(
-                                '${record.action.$1}\n${record.success.$1}',
-                                '${record.action.$2}\n${record.success.$2}')),
-                          ),
+                        Text(context.choose(
+                            'Affinity $affinity', '好感度 $affinity')),
+                        Text(context.choose('Dates $dates', '约会 $dates 次')),
+                        Text(context.choose(
+                            'Rejected $rejections', '被拒 $rejections 次')),
                       ],
                     ),
-                ],
-              ),
-            ),
-          ]),
-        ),
-      );
+                  ),
+                for (final record in history.reversed)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title:
+                        Text(context.choose(record.title.$1, record.title.$2)),
+                    subtitle: Text(context.choose(
+                      '${record.action.$1}\n${record.success.$1}',
+                      '${record.action.$2}\n${record.success.$2}',
+                    )),
+                  ),
+              ],
+            )
+          : ListTile(leading: avatar, title: title, subtitle: subtitle),
+    );
+  }
 }

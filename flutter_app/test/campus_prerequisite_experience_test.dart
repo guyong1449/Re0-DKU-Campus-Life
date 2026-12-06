@@ -196,7 +196,10 @@ void main() {
     expect(selected.color!.computeLuminance(),
         lessThan(unselected.color!.computeLuminance() - .3));
 
-    await tester.tap(find.byKey(const ValueKey('course-node:GCHINA205')));
+    final nextNode = find.byKey(const ValueKey('course-node:GCHINA205'));
+    await Scrollable.ensureVisible(tester.element(nextNode), alignment: .4);
+    await tester.pumpAndSettle();
+    await tester.tap(nextNode);
     await tester.pump();
     expect(find.textContaining('Back to '), findsNothing);
     expect(find.textContaining('回到 '), findsNothing);
@@ -206,7 +209,7 @@ void main() {
 
   for (final locale in const [Locale('zh'), Locale('en')]) {
     testWidgets(
-        'course map keeps focused route and adds or removes one course in ${locale.languageCode}',
+        'course map shows details only after tapping and adds or removes one course in ${locale.languageCode}',
         (tester) async {
       final run = CampusRun.fresh(52)..majorId = 'global_china';
       var selected = <String>[];
@@ -224,13 +227,21 @@ void main() {
 
       expect(find.byKey(const ValueKey('course-tree-compact-view')),
           findsOneWidget);
-      expect(find.byKey(const ValueKey('course-tree-focus-route')),
-          findsOneWidget);
+      expect(find.byKey(const ValueKey('course-tree-details')),
+          findsNothing);
       expect(find.text('100'), findsWidgets);
       expect(find.text(locale.languageCode == 'zh' ? '通识' : 'General'),
           findsOneWidget);
       expect(
           find.byKey(const ValueKey('course-node:GCHINA108')), findsOneWidget);
+
+      final focusNode = find.byKey(const ValueKey('course-node:GCHINA108'));
+      tester.widget<InkWell>(
+        find.descendant(of: focusNode, matching: find.byType(InkWell)),
+      ).onTap!();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('course-tree-details')), findsOneWidget);
+      expect(find.textContaining('workload'), findsNothing);
 
       final toggle = find.byKey(const ValueKey('course-tree-toggle-course'));
       await tester.ensureVisible(toggle);
@@ -278,12 +289,8 @@ void main() {
       await tester.ensureVisible(treeButton);
       await tester.tap(treeButton);
       await tester.pumpAndSettle();
-      expect(
-        find.text(locale.languageCode == 'zh'
-            ? '前置课程：BIOL 110 ＋ CHEM 110'
-            : 'Prerequisites: BIOL 110 + CHEM 110'),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('course-tree-details')), findsNothing);
+      expect(find.byKey(const ValueKey('session-use-major-preset')), findsNothing);
       Navigator.of(tester.element(find.byType(CampusTree))).pop();
       await tester.pumpAndSettle();
 
@@ -296,11 +303,20 @@ void main() {
       await tester.pump();
       final lockedCourse = find.byKey(const ValueKey('session-course-BIOL201'));
       await tester.ensureVisible(lockedCourse);
-      expect(tester.widget<ListTile>(lockedCourse).enabled, isFalse);
+      expect(tester.widget<ListTile>(lockedCourse).tileColor,
+          const Color(0xffece4f5));
+      expect(find.descendant(of: lockedCourse, matching: find.byType(Checkbox)),
+          findsNothing);
+      await tester.tap(lockedCourse);
+      await tester.pumpAndSettle();
       expect(
-        find.textContaining(locale.languageCode == 'zh' ? '需先修' : 'Prereq:'),
+        find.text(locale.languageCode == 'zh'
+            ? '先修：BIOL 110 ＋ CHEM 110'
+            : 'Prerequisites: BIOL 110 + CHEM 110'),
         findsOneWidget,
       );
+      Navigator.of(tester.element(find.byType(CampusTree))).pop();
+      await tester.pumpAndSettle();
 
       run.completedCourseIds.addAll(['BIOL110', 'CHEM110']);
       await showPanel(const ValueKey('unlocked-panel'));
@@ -325,6 +341,11 @@ void main() {
       await tester.tap(unlockedTreeButton);
       await tester.pumpAndSettle();
       expect(find.byType(CourseUnlockMark), findsWidgets);
+      final target = find.byKey(const ValueKey('course-node:BIOL201'));
+      tester.widget<InkWell>(
+        find.descendant(of: target, matching: find.byType(InkWell)),
+      ).onTap!();
+      await tester.pump();
       final treeToggle =
           find.byKey(const ValueKey('course-tree-toggle-course'));
       await tester.ensureVisible(treeToggle);

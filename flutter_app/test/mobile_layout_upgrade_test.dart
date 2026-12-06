@@ -43,7 +43,7 @@ void _expectNoHan(WidgetTester tester) {
 
 void main() {
   testWidgets(
-      '360dp campus wraps actions and uses the same collection for the quick bag',
+      '360dp campus wraps actions and opens Collection from the top shortcut',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -99,7 +99,7 @@ void main() {
         .dy;
     expect(eventsTop, lessThan(actionsTop));
 
-    await tester.tap(find.byKey(const ValueKey('campus-inventory-action')));
+    await tester.tap(find.byKey(const ValueKey('campus-collection-shortcut')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('collection-items-page')), findsOneWidget);
     expect(

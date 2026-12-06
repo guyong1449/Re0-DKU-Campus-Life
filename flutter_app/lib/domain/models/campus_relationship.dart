@@ -77,7 +77,8 @@ class CampusRelationshipEpisode {
       required this.message,
       required this.action,
       required this.success,
-      required this.affinity});
+      required this.affinity,
+      this.romanticOutcome});
 
   final String id;
   final CampusBond bond;
@@ -87,6 +88,7 @@ class CampusRelationshipEpisode {
   final RelationshipCopy action;
   final RelationshipCopy success;
   final int affinity;
+  final String? romanticOutcome;
 
   static CampusRelationshipEpisode? fromJson(Object? value) {
     if (value is! Map) return null;
@@ -112,7 +114,9 @@ class CampusRelationshipEpisode {
     // Named peer records saved before Maya's name was standardized.
     final oldContact = copy('contact');
     final maya = oldContact == ('Maya', '玛雅') &&
-        (id.startsWith('meet:') || id.startsWith('peer') || id.startsWith('relationship:'));
+        (id.startsWith('meet:') ||
+            id.startsWith('peer') ||
+            id.startsWith('relationship:'));
     RelationshipCopy display(RelationshipCopy pair) =>
         maya ? (pair.$1, pair.$2.replaceAll('玛雅', 'Maya')) : pair;
     return CampusRelationshipEpisode(
@@ -123,7 +127,8 @@ class CampusRelationshipEpisode {
         message: display(copy('message')),
         action: display(copy('action')),
         success: display(success),
-        affinity: value['affinity'] as int);
+        affinity: value['affinity'] as int,
+        romanticOutcome: value['romanticOutcome'] as String?);
   }
 
   Map<String, Object> toJson() => {
@@ -135,6 +140,7 @@ class CampusRelationshipEpisode {
         'action': [action.$1, action.$2],
         'success': [success.$1, success.$2],
         'affinity': affinity,
+        if (romanticOutcome != null) 'romanticOutcome': romanticOutcome!,
       };
 }
 

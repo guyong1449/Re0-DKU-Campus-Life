@@ -176,8 +176,8 @@ class _AchievementBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final unlocked = model.unlockedLevel > 0;
     final badgeColor =
-        unlocked ? const Color(0xffffe0a8) : const Color(0xffebe8df);
-    final iconColor = unlocked ? sand : const Color(0xff9c9d94);
+        unlocked ? const Color(0xfffff1d7) : const Color(0xfffcf9f2);
+    final iconColor = unlocked ? sand : const Color(0xff67766c);
     final tier = model.nextTier;
     final progressLabel = model.isHidden
         ? '?'

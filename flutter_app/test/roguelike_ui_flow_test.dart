@@ -185,7 +185,7 @@ void main() {
       expect(find.text(label), findsOneWidget);
     }
     expect(
-        find.byKey(const ValueKey('campus-top-course-entry')), findsOneWidget);
+        find.byKey(const ValueKey('campus-top-course-entry')), findsNothing);
     expect(find.text('课表'), findsOneWidget);
     expect(
       find.descendant(
@@ -198,26 +198,15 @@ void main() {
         findsOneWidget);
     expect(find.byKey(const ValueKey('campus-status-summary')), findsOneWidget);
     expect(find.text('媒体与艺术'), findsNothing);
-    expect(find.byKey(const ValueKey('campus-equipped-items')), findsOneWidget);
-    for (var slot = 0; slot < 3; slot++) {
-      expect(find.byKey(ValueKey('campus-equipped-item-slot-$slot')),
-          findsOneWidget);
-    }
+    expect(find.byKey(const ValueKey('campus-equipped-items')), findsNothing);
     expect(find.byKey(const ValueKey('campus-energy-bar')), findsOneWidget);
     expect(find.byKey(const ValueKey('campus-ap-counter')), findsNothing);
     expect(find.text('5 / 5 AP'), findsNothing);
     expect(find.byKey(const ValueKey('ap-unused')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('campus-equipped-item-slot-0')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('collection-items-page')), findsOneWidget);
-    expect(find.text('已拥有道具'), findsOneWidget);
-    expect(find.text('背包消耗品'), findsOneWidget);
-    expect(find.byKey(const ValueKey('campus-inventory-drawer')), findsNothing);
-    await tester.tap(find.text('校园'));
-    await tester.pumpAndSettle();
-    expect(find.text('第 1 周 · 周一 · 上午'), findsOneWidget);
+    expect(find.text('第 1 周'), findsOneWidget);
+    expect(find.textContaining('上午'), findsNothing);
     expect(find.text('日常行动'), findsOneWidget);
-    expect(find.text('今日突发'), findsOneWidget);
+    expect(find.text('本周事件'), findsOneWidget);
     expect(
         find.byKey(const ValueKey('campus-daily-action-grid')), findsOneWidget);
     expect(find.byKey(const ValueKey('campus-event-actions')), findsOneWidget);
@@ -241,6 +230,11 @@ void main() {
     expect(find.text('背包小物'), findsNothing);
     expect(find.text('校园成就'), findsNothing);
     expect(find.text('人际关系'), findsNothing);
+    final slots = find.byKey(const ValueKey('campus-equipped-items'));
+    await tester.scrollUntilVisible(slots, 180,
+        scrollable: find.descendant(of: find.byKey(const ValueKey('shop-page')),
+            matching: find.byType(Scrollable)).first);
+    expect(slots, findsOneWidget);
     await tester.tap(find.text('收藏'));
     await tester.pumpAndSettle();
     expect(
@@ -271,7 +265,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(
         find.byKey(const ValueKey('session-course-selection')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('campus-course-close')));
+    expect(find.byKey(const ValueKey('campus-course-close')), findsNothing);
+    expect(find.byKey(const ValueKey('session-use-major-preset')), findsNothing);
+    expect(find.byKey(const ValueKey('session-selected-course-list')), findsOneWidget);
+    await tester.tap(find.text('校园'));
     await tester.pumpAndSettle();
     expect(find.text('1 AP'), findsNothing);
     final restCard = find.byKey(const ValueKey('weekly-action-card-rest'));
@@ -290,9 +287,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('吃饭与邀约'), findsOneWidget);
     expect(find.text('去食堂吃饭'), findsOneWidget);
-    expect(find.text('快速吃一顿'), findsOneWidget);
+    expect(find.textContaining('精力'), findsWidgets);
     expect(find.text('约人吃饭与邀约'), findsOneWidget);
-    expect(find.text('约同学或心动对象'), findsOneWidget);
+    expect(find.text('约同学或心动对象'), findsNothing);
     expect(find.text('约同学吃饭'), findsNothing);
     expect(find.text('邀请心动对象'), findsNothing);
     expect(find.byKey(const ValueKey('roguelike-social-noodlePickup')),
@@ -357,9 +354,9 @@ void main() {
 
     expect(find.text('Meals & Hangouts'), findsOneWidget);
     expect(find.text('Grab Canteen Food'), findsOneWidget);
-    expect(find.text('Quick meal'), findsOneWidget);
+    expect(find.textContaining('Energy'), findsWidgets);
     expect(find.text('Eat Out & Hang Out'), findsOneWidget);
-    expect(find.text('Friends or your crush'), findsOneWidget);
+    expect(find.text('Friends or your crush'), findsNothing);
     expect(find.text('Invite a classmate'), findsNothing);
     expect(find.text('Invite your crush'), findsNothing);
   });
@@ -428,6 +425,8 @@ void main() {
           )
           .first,
     );
+    await Scrollable.ensureVisible(tester.element(confirm), alignment: .45);
+    await tester.pumpAndSettle();
     await tester.tap(confirm);
     await tester.pumpAndSettle();
     expect(run.enrolledCourseIds, containsAll(['MATH105', 'CS101', 'WRIT101']));
@@ -609,20 +608,15 @@ void main() {
     await tester.tap(rest);
     await tester.pumpAndSettle();
     final scene = find.byType(CampusEventScene);
-    expect(scene, findsNothing);
-    final event = find.byKey(const ValueKey('campus-event-preview-rest'));
-    expect(find.byKey(const ValueKey('campus-action-event-picker')),
-        findsOneWidget);
-    expect(find.descendant(of: event, matching: find.text('回宿舍补个觉，恢复精力。')),
-        findsOneWidget);
-    await tester.tap(event);
-    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('campus-action-event-picker')), findsNothing);
+    expect(find.text('回宿舍补个觉，恢复精力。'), findsOneWidget);
+    await tester.scrollUntilVisible(scene, 180,
+        scrollable: find.descendant(
+            of: find.byKey(const ValueKey('campus-active-event')),
+            matching: find.byType(Scrollable)).first);
     expect(scene, findsOneWidget);
     expect(tester.widget<CampusEventScene>(scene).reward, isEmpty);
-    expect(find.byKey(const ValueKey('campus-action-stripe-rest')),
-        findsOneWidget);
-    tester.widget<CampusEventScene>(scene).onEnd();
-    await tester.pump();
+    expect(find.byKey(const ValueKey('campus-action-stripe-rest')), findsOneWidget);
     final overlay = find.byType(CampusDialogueOverlay);
     final dialogue = tester.widget<CampusDialogueOverlay>(overlay);
     await dialogue.onChoice(dialogue.scene.choices.first, null);

@@ -16,8 +16,8 @@ const _gold = Color(0xfff7ebc8);
 const _lilacInk = Color(0xff63536e);
 const _selectedFill = Color(0xff3f624d);
 const _selectedInk = Color(0xfffffbf1);
-const _lockedFill = Color(0xffdfe2de);
-const _lockedInk = Color(0xff697169);
+const _lockedFill = Color(0xffece4f5);
+const _lockedInk = Color(0xff625076);
 
 typedef _Badge = ({String label, IconData icon, Color color, Color ink});
 
@@ -52,7 +52,7 @@ class _CampusTreeState extends State<CampusTree> {
   final _bodyScroll = ScrollController();
   late final Set<String> _selectedCourses;
   late String _majorId;
-  late String _focus;
+  String? _focus;
 
   CampusRun get _run => widget.run;
 
@@ -61,10 +61,7 @@ class _CampusTreeState extends State<CampusTree> {
     super.initState();
     final majorIds = _majorIds;
     _majorId = majorIds.contains(_run.majorId) ? _run.majorId : majorIds.first;
-    final core = majorPack(_run.majorId).coreCourseIds;
-    _focus = widget.startAt ??
-        widget.courseIds?.firstOrNull ??
-        (core.isEmpty ? 'MATH105' : core.first);
+    _focus = widget.startAt;
     _selectedCourses = widget.selectedCourseIds.toSet();
   }
 
@@ -97,9 +94,8 @@ class _CampusTreeState extends State<CampusTree> {
   }
 
   void _select(String id) {
-    if (id == _focus) return;
     HapticFeedback.selectionClick();
-    setState(() => _focus = id);
+    setState(() => _focus = id == _focus ? null : id);
     _top();
   }
 
@@ -108,7 +104,7 @@ class _CampusTreeState extends State<CampusTree> {
     HapticFeedback.selectionClick();
     setState(() {
       _majorId = majorId;
-      _focus = majorPack(majorId).coreCourseIds.first;
+      _focus = null;
     });
     _top();
   }
@@ -183,7 +179,8 @@ class _CampusTreeState extends State<CampusTree> {
     };
   }
 
-  Set<String> get _focusAfter => _dependingOn(_focus).toSet();
+  Set<String> get _focusAfter =>
+      _focus == null ? {} : _dependingOn(_focus!).toSet();
 
   Future<void> _openIndex({List<String>? courses}) async {
     var query = '';
@@ -302,34 +299,8 @@ class _CampusTreeState extends State<CampusTree> {
     );
   }
 
-  String _blocker(CourseGate gate) {
-    final names = gate.ids.map(_code).join(context.choose(' or ', ' 或 '));
-    return switch (gate.kind) {
-      GateKind.before => context.choose('Pass $names first', '先通过 $names'),
-      GateKind.together =>
-        context.choose('Pass or take $names alongside', '先修或同修 $names'),
-      GateKind.excluded =>
-        context.choose('Conflicts with credit for $names', '与 $names 学分互斥'),
-      GateKind.year =>
-        context.choose('Opens in Year ${gate.year}', '第 ${gate.year} 学年起可选'),
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
-    final rule = campusRules[_focus] ?? const CampusRule();
-    final before = rule.before.expand((group) => group).toSet().toList();
-    final together = rule.withCourse.expand((group) => group).toSet().toList();
-    final after = CampusRun(_run.seed)
-      ..session = _run.session
-      ..sessionIndex = _run.sessionIndex
-      ..completedCourseIds = {..._run.completedCourseIds, _focus}
-      ..transcript = {..._run.transcript, _focus: 100};
-    final next = _dependingOn(_focus);
-    final downstream = {
-      ...next.where((id) => campusGates(after, id).isEmpty),
-      ...next.where((id) => campusGates(after, id).isNotEmpty),
-    }.toList();
     return Scaffold(
       appBar: AppBar(
         title: Text(context.choose('Course skill tree', '课程技能树'),
@@ -350,14 +321,10 @@ class _CampusTreeState extends State<CampusTree> {
               controller: _bodyScroll,
               padding: const EdgeInsets.fromLTRB(13, 5, 13, 24),
               children: [
-                _focusRoute(before, together, downstream),
-                const SizedBox(height: 12),
-                _details(
-                  rule,
-                  before.isEmpty && together.isEmpty && downstream.isEmpty,
-                  downstream,
-                ),
-                const SizedBox(height: 12),
+                if (_focus case final id?) ...[
+                  _details(id),
+                  const SizedBox(height: 12),
+                ],
                 _compactMap(_mapCourses),
               ],
             ),
@@ -420,104 +387,6 @@ class _CampusTreeState extends State<CampusTree> {
           ),
         ),
       ]),
-    );
-  }
-
-  Widget _focusRoute(
-    List<String> before,
-    List<String> together,
-    List<String> downstream,
-  ) {
-    final prerequisites = {...before, ...together}.toList();
-    Widget node(String id, {required bool current}) {
-      final selected = _selectedCourses.contains(id);
-      final locked = _known(id) && campusGates(_run, id).isNotEmpty;
-      final fill = selected
-          ? _selectedFill
-          : campusPassed(_run, id)
-              ? _leaf
-              : locked
-                  ? _lockedFill
-                  : current
-                      ? _gold
-                      : panelInk;
-      final ink = selected
-          ? _selectedInk
-          : locked
-              ? _lockedInk
-              : gameInk;
-      return Material(
-        color: fill,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(13),
-          side: BorderSide(
-            color: current
-                ? _focusInk
-                : locked
-                    ? _lockedInk
-                    : seafoam,
-            width: current ? 3 : 1,
-          ),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(13),
-          onTap: current ? null : () => _select(id),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(_code(id),
-                  style: TextStyle(color: ink, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 2),
-              Text(
-                current
-                    ? context.choose('Current', '当前课')
-                    : prerequisites.contains(id)
-                        ? context.choose('Prerequisite', '前置课')
-                        : context.choose('Unlocks', '后置解锁课'),
-                style: TextStyle(
-                    fontSize: 11,
-                    color: selected
-                        ? _selectedInk
-                        : locked
-                            ? _lockedInk
-                            : softInk),
-              ),
-            ]),
-          ),
-        ),
-      );
-    }
-
-    final left = prerequisites.isEmpty ? <String>[] : prerequisites;
-    final right = downstream.take(5).toList();
-    return DecoratedBox(
-      key: const ValueKey('course-tree-focus-route'),
-      decoration: BoxDecoration(
-        color: panelLift,
-        border: Border.all(color: cardLine),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.all(12),
-        child: Row(children: [
-          for (final id in left) ...[
-            node(id, current: false),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 6),
-              child: Icon(Icons.arrow_forward_rounded, size: 18),
-            ),
-          ],
-          node(_focus, current: true),
-          for (final id in right) ...[
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 6),
-              child: Icon(Icons.arrow_forward_rounded, size: 18),
-            ),
-            node(id, current: false),
-          ],
-        ]),
-      ),
     );
   }
 
@@ -588,41 +457,32 @@ class _CampusTreeState extends State<CampusTree> {
     );
   }
 
-  Widget _details(CampusRule rule, bool isolated, List<String> downstream) {
+  Widget _details(String id) {
     final selectionEnabled = widget.onSelectionChanged != null;
+    final rule = campusRules[id] ?? const CampusRule();
     final enrolled = selectionEnabled
-        ? _selectedCourses.where((id) => id != _focus)
-        : widget.offer?.plans[_focus] ?? const <String>[];
-    final gates = campusGates(_run, _focus, enrolled);
-    final selected = _selectedCourses.contains(_focus);
-    final nextCredits = selectedCourseCredits(_selectedCourses) +
-        (selected ? 0 : courseCredits(_focus));
-    final overLimit = widget.creditLimit != null &&
+        ? _selectedCourses.where((course) => course != id)
+        : widget.offer?.plans[id] ?? const <String>[];
+    final gates = campusGates(_run, id, enrolled);
+    final selected = _selectedCourses.contains(id);
+    final exceedsCreditLimit = widget.creditLimit != null &&
         !selected &&
-        nextCredits > widget.creditLimit!;
+        selectedCourseCredits(_selectedCourses) + courseCredits(id) >
+            widget.creditLimit!;
     String alternatives(List<List<String>> groups) => groups.map((group) {
           final names = group.map(_code).join(context.choose(' or ', ' 或 '));
           return group.length > 1 && groups.length > 1 ? '($names)' : names;
         }).join(context.choose(' + ', ' ＋ '));
     final requirements = [
-      if (gates.isNotEmpty && !campusPassed(_run, _focus))
-        _blocker(gates.first),
       if (rule.before.isNotEmpty)
         context.choose('Prerequisites: ${alternatives(rule.before)}',
-            '前置课程：${alternatives(rule.before)}'),
+            '先修：${alternatives(rule.before)}'),
       if (rule.withCourse.isNotEmpty)
-        context.choose(
-            'Prerequisite or corequisite: ${alternatives(rule.withCourse)}',
-            '先修或并修：${alternatives(rule.withCourse)}'),
-      if (downstream.isNotEmpty)
-        context.choose('Unlocks: ${downstream.map(_code).join(', ')}',
-            '解锁后置课：${downstream.map(_code).join('、')}'),
-      if (isolated && gates.isEmpty)
-        context.choose('No linked courses', '这门课没有相连的路线'),
-      if (selectionEnabled && overLimit)
-        context.choose('Not enough credits left', '剩余学分不足'),
+        context.choose('Take with or after: ${alternatives(rule.withCourse)}',
+            '先修或同修：${alternatives(rule.withCourse)}'),
     ];
     return DecoratedBox(
+      key: const ValueKey('course-tree-details'),
       decoration: BoxDecoration(
         border: Border.all(color: _trailInk),
         borderRadius: BorderRadius.circular(16),
@@ -631,24 +491,24 @@ class _CampusTreeState extends State<CampusTree> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_name(_focus),
-              style: const TextStyle(fontWeight: FontWeight.w900)),
+          Text(_name(id), style: campusHeading),
           const SizedBox(height: 4),
           Text(
-            '${_code(_focus)} · '
-            '${formatCourseCredits(courseCredits(_focus))} '
+            '${_code(id)} · ${formatCourseCredits(courseCredits(id))} '
             '${context.choose('credits', '学分')}',
             style: const TextStyle(color: softInk, fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 6),
-          Text(
-            context.choose(
-              'A level ${_courseLevel(_focus)} course with workload '
-                  '${courseWorkload(_focus)}/5. Open the links below to follow its course path.',
-              '${_courseLevel(_focus)}00 级课程，课业强度 '
-                  '${courseWorkload(_focus)}/5。可沿下方关系继续查看前置与后置课程。',
+          if (_subjectCopy[id] case final copy?)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(context.choose(copy.$1, copy.$2)),
             ),
-          ),
+          if (requirements.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(context.choose('No prerequisites', '无先修要求'),
+                  style: const TextStyle(color: softInk)),
+            ),
           for (final hint in requirements.toSet())
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -661,12 +521,12 @@ class _CampusTreeState extends State<CampusTree> {
               child: FilledButton.icon(
                 key: const ValueKey('course-tree-toggle-course'),
                 onPressed: selected
-                    ? _toggleFocusCourse
-                    : campusPassed(_run, _focus) ||
+                    ? () => _toggleFocusCourse(id)
+                    : campusPassed(_run, id) ||
                             gates.isNotEmpty ||
-                            overLimit
+                            exceedsCreditLimit
                         ? null
-                        : _toggleFocusCourse,
+                        : () => _toggleFocusCourse(id),
                 icon: Icon(selected
                     ? Icons.remove_circle_outline_rounded
                     : Icons.add_circle_outline_rounded),
@@ -681,10 +541,10 @@ class _CampusTreeState extends State<CampusTree> {
     );
   }
 
-  void _toggleFocusCourse() {
+  void _toggleFocusCourse(String id) {
     HapticFeedback.selectionClick();
     setState(() {
-      if (!_selectedCourses.remove(_focus)) _selectedCourses.add(_focus);
+      if (!_selectedCourses.remove(id)) _selectedCourses.add(id);
     });
     widget.onSelectionChanged!(List.unmodifiable(_selectedCourses));
   }
@@ -793,6 +653,13 @@ class _CampusTreeState extends State<CampusTree> {
 }
 
 const _mist = Color(0xffe4edf4);
+const _subjectCopy = <String, (String, String)>{
+  'MATH105': ('Limits, derivatives, and integrals.', '极限、导数和积分。'),
+  'MATH202': ('Matrices, vector spaces, and eigenvalues.', '矩阵、向量空间和特征值。'),
+  'CS101': ('Write and debug short programs.', '编写和调试小程序。'),
+  'CS201': ('Data structures, algorithms, and running time.', '数据结构、算法和运行时间。'),
+  'CS306': ('Processes, memory, scheduling, and files.', '进程、内存、调度和文件。'),
+};
 const _focusInk = Color(0xff6e6142);
 
 class _MapPaper extends CustomPainter {
