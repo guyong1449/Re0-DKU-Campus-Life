@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_run.dart';
+import '../../domain/models/campus_relationship.dart';
+import '../../domain/engine/campus_catalog.dart';
 import '../language.dart';
 import '../theme.dart';
+import 'campus_event_scene.dart';
 
 const campusNetworkInteractionLabels = <String, (String, String)>{
   'dormCoop': ('Dorm co-op game', '寝室联机'),
@@ -74,18 +77,76 @@ class CampusNetworkSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final peerIds = <String>{...run.studentHistory.keys, ...campusPeers.keys};
+    final instructors =
+        <String, ({(String, String) name, Set<String> courses})>{};
+    for (final course in <String>{...run.enrolledCourseIds, ...run.courses}) {
+      final name = run.instructor(course);
+      instructors
+          .putIfAbsent(name.$2, () => (name: name, courses: {}))
+          .courses
+          .add(course);
+    }
+    for (final name in run.professorEncounters.values) {
+      instructors.putIfAbsent(name.$2, () => (name: name, courses: {}));
+    }
+    if (run.hasResearchMentor) {
+      final name = run.contact(CampusBond.mentor);
+      instructors.putIfAbsent(name.$2, () => (name: name, courses: {}));
+    }
+    String local((String, String) name) => context.choose(name.$1, name.$2);
+
     final children = <Widget>[
       if (!embedded) ...[
-        Text(context.choose('Campus network', '校园人脉网'), style: campusHeading),
+        Text(context.choose('People', '校园人物簿'), style: campusHeading),
         const SizedBox(height: 12),
       ],
-      for (final entry in _labels.entries)
-        _NetworkCard(
-          id: entry.key,
-          label: context.choose(entry.value.$1, entry.value.$2),
-          node: run.socialNetwork[entry.key] ?? CampusNetworkNode(),
-          crushTargets: entry.key == 'crush' ? run.crushTargets : const {},
+      Text(context.choose('Classmates', '同学'), style: campusHeading),
+      const SizedBox(height: 7),
+      for (final id in peerIds)
+        if (run.studentHistory[id]?.firstOrNull?.contact ??
+                campusPeers[id]?.name
+            case final name?)
+          _PersonRow(
+            key: ValueKey('campus-classmate-$id'),
+            avatar: CampusContactAvatar(
+              CampusBond.friendship,
+              size: 46,
+              npc: campusPersonStyle(run, 'peer:$id'),
+              character: campusPeerCharacter(id),
+            ),
+            name: local(name),
+          ),
+      const SizedBox(height: 12),
+      Text(context.choose('Professors', '教授'), style: campusHeading),
+      const SizedBox(height: 7),
+      if (instructors.isEmpty)
+        Text(context.choose('No professors met yet', '还没有认识教授')),
+      for (final entry in instructors.entries)
+        _PersonRow(
+          key: ValueKey('campus-professor-${entry.key}'),
+          avatar: CampusContactAvatar(
+            CampusBond.mentor,
+            size: 46,
+            npc: campusPersonStyle(run, 'professor:${entry.key}'),
+          ),
+          name: local(entry.value.name),
+          detail: entry.value.courses.join(' · '),
         ),
+      const SizedBox(height: 10),
+      ExpansionTile(
+        key: const ValueKey('campus-relationship-progress'),
+        title: Text(context.choose('Relationship progress', '关系进度')),
+        children: [
+          for (final entry in _labels.entries)
+            _NetworkCard(
+              id: entry.key,
+              label: context.choose(entry.value.$1, entry.value.$2),
+              node: run.socialNetwork[entry.key] ?? CampusNetworkNode(),
+              crushTargets: entry.key == 'crush' ? run.crushTargets : const {},
+            ),
+        ],
+      ),
     ];
     if (embedded) {
       return Column(
@@ -104,6 +165,41 @@ class CampusNetworkSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PersonRow extends StatelessWidget {
+  const _PersonRow({
+    super.key,
+    required this.avatar,
+    required this.name,
+    this.detail = '',
+  });
+
+  final Widget avatar;
+  final String name;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        color: panelInk,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          child: Row(children: [
+            avatar,
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: campusHeading.copyWith(fontSize: 16)),
+                  if (detail.isNotEmpty)
+                    Text(detail, style: const TextStyle(color: softInk)),
+                ],
+              ),
+            ),
+          ]),
+        ),
+      );
 }
 
 class _NetworkCard extends StatelessWidget {

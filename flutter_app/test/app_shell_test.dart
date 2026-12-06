@@ -97,7 +97,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<NavigationBar>(navigation).selectedIndex, 0);
 
-    await tester.tap(find.byKey(const ValueKey('campus-home-action')));
+    expect(find.byKey(const ValueKey('campus-home-action')), findsNothing);
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('campus-mode-selector')), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);

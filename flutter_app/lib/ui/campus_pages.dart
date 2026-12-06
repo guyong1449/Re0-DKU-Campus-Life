@@ -2961,7 +2961,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                   timeLabel: _timeLabel(),
                   onCourses: _openCourses,
                   onInventory: _openInventory,
-                  onHome: widget.onHome,
                 ),
               Expanded(child: _campusPage()),
             ]),
@@ -3308,7 +3307,6 @@ class _RoguelikeHud extends StatelessWidget {
     required this.timeLabel,
     required this.onCourses,
     required this.onInventory,
-    required this.onHome,
   });
 
   final CampusRun run;
@@ -3316,7 +3314,6 @@ class _RoguelikeHud extends StatelessWidget {
   final String timeLabel;
   final VoidCallback onCourses;
   final VoidCallback onInventory;
-  final VoidCallback onHome;
 
   @override
   Widget build(BuildContext context) {
@@ -3358,14 +3355,6 @@ class _RoguelikeHud extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             constraints: const BoxConstraints.tightFor(width: 36, height: 36),
             icon: const Icon(Icons.backpack_outlined, size: 20),
-          ),
-          IconButton(
-            key: const ValueKey('campus-home-action'),
-            tooltip: context.choose('Home', '首页'),
-            onPressed: onHome,
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-            icon: const Icon(Icons.home_outlined, size: 20),
           ),
         ]),
         Align(

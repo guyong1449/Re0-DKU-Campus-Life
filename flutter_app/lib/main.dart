@@ -176,6 +176,7 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
               onHome: _showHome,
               onAction: (taskId) =>
                   _campusAction('roguelikeAction', {'taskId': taskId}),
+              readSettledRun: () => _controller.save?.campus,
               onCourses: (courseIds) =>
                   _campusAction('roguelikeCourses', {'courseIds': courseIds}),
               onWeekendShopPromptSeen: () =>

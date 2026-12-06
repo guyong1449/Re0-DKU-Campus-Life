@@ -15,6 +15,7 @@ import 'package:dku_amcs_os_simulator/ui/theme.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_dialogue_overlay.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_mini_shop_sheet.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_network_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -250,16 +251,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('collection-section-people')));
     await tester.pumpAndSettle();
     expect(find.text('人际关系'), findsOneWidget);
-    for (final id in [
-      'roommate',
-      'study_partner',
-      'crush',
-      'senior',
-      'rival',
-      'mentor_club',
-    ]) {
-      expect(find.byKey(ValueKey('network-$id')), findsOneWidget);
-    }
+    expect(find.text('同学'), findsOneWidget);
+    expect(find.text('教授'), findsOneWidget);
+    expect(find.byType(CampusContactAvatar), findsWidgets);
+    expect(find.byType(CampusPortrait), findsNothing);
+    expect(find.byKey(const ValueKey('campus-relationship-progress')),
+        findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('collection-section-badges')));
     await tester.pumpAndSettle();
     expect(find.text('校园成就'), findsOneWidget);
