@@ -2583,6 +2583,33 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         color: sky,
         eventId: null,
       ),
+      (
+        actionId: 'class',
+        title: context.choose('Sit in on an open class', '旁听公开课'),
+        detail: '',
+        icon: Icons.event_note_outlined,
+        sceneSource: 'majorMixer',
+        color: seafoam,
+        eventId: null,
+      ),
+      (
+        actionId: 'life',
+        title: context.choose('Play with your roommate', '和室友打两局'),
+        detail: '',
+        icon: Icons.sports_esports_outlined,
+        sceneSource: 'dormCoop',
+        color: alert,
+        eventId: null,
+      ),
+      (
+        actionId: 'life',
+        title: context.choose('Weekend trip', '周边走走'),
+        detail: '',
+        icon: Icons.directions_bus_outlined,
+        sceneSource: 'travel',
+        color: energyMint,
+        eventId: null,
+      ),
       for (final extra in extras) _eventOption(extra),
       (
         actionId: 'social',
@@ -3467,7 +3494,10 @@ class _WeeklyActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         key: ValueKey(option.eventId == null
-            ? 'weekly-action-card-${option.actionId}'
+            ? (const {'majorMixer', 'dormCoop', 'travel'}
+                    .contains(option.sceneSource)
+                ? 'weekly-action-card-${option.actionId}-${option.sceneSource}'
+                : 'weekly-action-card-${option.actionId}')
             : 'weekly-event-card-${option.eventId}'),
         color: Colors.transparent,
         child: InkWell(

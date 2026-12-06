@@ -10,6 +10,7 @@ import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_item_sources.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/game_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
@@ -19,6 +20,27 @@ import 'package:dku_amcs_os_simulator/workers/storage_isolate.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+      'each advertised daily reward matches its action and refreshes next week',
+      () {
+    final run = CampusRun.fresh(13)..energy = 80;
+    for (final entry in campusDailyItemSources.entries) {
+      final source = entry.value;
+      final scene = campusRegularDialogueScene(entry.key.split(':').last)!;
+      final choice =
+          scene.choices.singleWhere((choice) => choice.choiceId == entry.key);
+      expect(choice.grantItemId, source.itemId);
+      applyDialogueChoice(run, scene, choice);
+      applyDialogueChoice(run, scene, choice);
+      expect(run.consumables[source.itemId], 1);
+      expect(campusCanClaimDailyDrop(run, source.itemId), isFalse);
+    }
+    run.totalWeekPlayed++;
+    final meal = campusRegularDialogueScene('peerMeal')!;
+    applyDialogueChoice(run, meal, meal.choices.first);
+    expect(run.consumables['energy_drink'], 2);
+  });
+
   testWidgets('the two new ending backdrops render with the player sprite',
       (tester) async {
     tester.view.physicalSize = const Size(360, 640);

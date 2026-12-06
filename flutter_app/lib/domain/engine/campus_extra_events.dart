@@ -2526,6 +2526,10 @@ CampusExtraEvent _drawEvent(
         1,
         (100 *
                 (event.majorIds.contains(run.majorId) ? 2.2 : 1) *
+                  (event.majorIds.length > 1 &&
+                          event.majorIds.contains(run.majorId)
+                      ? pipeline.crossMajorEventWeightMultiplier
+                      : 1) *
                 (event.pool == CampusEventPool.opportunity
                     ? pipeline.opportunityWeightMultiplier(
                         _primaryStat(event.actionId),

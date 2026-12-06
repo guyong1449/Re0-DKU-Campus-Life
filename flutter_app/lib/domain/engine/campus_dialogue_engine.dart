@@ -6,6 +6,7 @@ import 'campus_catalog.dart';
 import 'campus_dialogue_catalog.dart';
 import 'campus_if_catalog.dart';
 import 'campus_item_catalog.dart';
+import 'campus_item_sources.dart';
 import 'campus_shop_engine.dart';
 
 enum DialogueRiskOutcome { success, nearMiss, miss }
@@ -244,8 +245,16 @@ void applyDialogueChoice(
       choice.contactDelta + (riskSucceeded ? 2 : 0),
     );
   }
-  if (choice.grantItemId != null && !riskMissed) {
-    CampusShopEngine.grantItem(run, choice.grantItemId!);
+  if (choice.grantItemId case final itemId? when !riskMissed) {
+    final daily = campusDailyItemSources[choice.choiceId];
+    if (daily == null) {
+      CampusShopEngine.grantItem(run, itemId);
+    } else if (daily.itemId == itemId &&
+        campusCanClaimDailyDrop(run, itemId) &&
+        CampusShopEngine.grantItem(run, itemId)) {
+      run.roguelikeCounters[campusDailyDropKey(run, itemId)] =
+          run.totalWeekPlayed;
+    }
   }
 
   if (risk?.outcome == DialogueRiskOutcome.nearMiss) {

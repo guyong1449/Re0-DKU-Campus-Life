@@ -382,6 +382,40 @@ const campusDialogueCopies = <String, CampusDialogueCopy>{
 };
 
 DialogueScene? campusRegularDialogueScene(String actionId) {
+  if (const {'majorMixer', 'lab', 'noodlePickup'}.contains(actionId)) {
+    final row = switch (actionId) {
+      'majorMixer' => ('公开课旁听', 'Open class', '拿一份旁听课表', 'Pick up the audit timetable',
+          'cross_major_timetable', 'audit_timetable', '你把课表折好放进了包里。', 'You fold the timetable and put it in your bag.'),
+      'lab' => ('实验室', 'Lab', '问问能不能离线跑', 'Ask about running it offline',
+          'local_open_model', 'offline_model', '助教指给你一套可以离线运行的配置。', 'The TA shows you a setup that can run offline.'),
+      _ => ('食堂取餐台', 'Canteen counter', '拿走多出的一杯咖啡', 'Take the extra coffee',
+          'iced_americano', 'accept_takeout', '你把冰美式带回去了。', 'You take the iced coffee with you.'),
+    };
+    return DialogueScene(
+      sceneId: 'regular:$actionId',
+      speakerNameZh: row.$1,
+      speakerNameEn: row.$2,
+      expressionTag: 'social',
+      linesZh: [actionId == 'noodlePickup' ? '取餐台说多做了一杯冰美式。' : '你停下来问了两句。'],
+      linesEn: [actionId == 'noodlePickup' ? 'The counter made one extra iced Americano.' : 'You stop to ask a question.'],
+      choices: [
+        DialogueChoice(
+          choiceId: '${row.$6}:$actionId',
+          labelZh: row.$3,
+          labelEn: row.$4,
+          grantItemId: row.$5,
+          resultTextZh: row.$7,
+          resultTextEn: row.$8,
+        ),
+        DialogueChoice(
+          choiceId: 'proceed:$actionId',
+          labelZh: '先忙自己的事',
+          labelEn: 'Get on with what you came to do',
+          statDeltas: {actionId == 'lab' ? 'tech' : 'academic': 2},
+        ),
+      ],
+    );
+  }
   if (actionId == 'dormCoop' || actionId == 'travel') {
     final game = actionId == 'dormCoop';
     return DialogueScene(
@@ -490,6 +524,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         ),
         DialogueChoice(
           choiceId: 'regular_chat:gcc',
+          grantItemId: 'printing_voucher',
           labelZh: '和同学对一下作业答案',
           labelEn: 'Compare homework answers with a classmate',
           statDeltas: const {'social': 1},

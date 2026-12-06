@@ -302,6 +302,9 @@ class ItemModifierPipeline {
   double opportunityWeightMultiplier(String stat) =>
       1 + performanceChanceBonus(stat) * 3;
 
+  double get crossMajorEventWeightMultiplier =>
+      1 + _boundedPercent('crossMajorEventWeightPercent', maximum: 60) / 100;
+
   double get moneyGainMultiplier =>
       1 + _boundedPercent('moneyGainPercent', maximum: 100) / 100;
 

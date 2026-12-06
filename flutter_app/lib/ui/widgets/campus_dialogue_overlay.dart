@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_dialogue_engine.dart';
 import '../../domain/engine/campus_item_catalog.dart';
+import '../../domain/engine/campus_item_sources.dart';
 import '../../domain/engine/campus_shop_engine.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_dialogue.dart';
@@ -378,6 +379,27 @@ class _DialogueChoiceButton extends StatelessWidget {
   final VoidCallback? onReveal;
   final VoidCallback? onPressed;
 
+  Widget _withDailyDrop(BuildContext context, Widget title) {
+    final source = campusDailyItemSources[choice.choiceId];
+    final drop = campusItemsById[source?.itemId];
+    if (drop == null) return title;
+    final available = campusCanClaimDailyDrop(run, drop.id);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        title,
+        Text(
+          available
+              ? context.choose('+1 ${drop.nameEn}', '+1 ${drop.nameZh}')
+              : context.choose('Collected this week', '本周已领'),
+          key: ValueKey('daily-drop-${choice.choiceId}'),
+          style: TextStyle(color: available ? seafoam : softInk),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final river = choice.choiceId.startsWith('if_stage3_enter:');
@@ -432,7 +454,7 @@ class _DialogueChoiceButton extends StatelessWidget {
                     side: BorderSide(color: riskColor, width: 1.5),
                   ),
                   onPressed: onPressed,
-                  child: title,
+                  child: _withDailyDrop(context, title),
                 )
               : OutlinedButton(
                   key: ValueKey(choice.choiceId),
@@ -441,7 +463,7 @@ class _DialogueChoiceButton extends StatelessWidget {
                     side: BorderSide(color: riskColor, width: 1.5),
                   ),
                   onPressed: onPressed,
-                  child: title,
+                  child: _withDailyDrop(context, title),
                 ),
         ),
         if (choice.requiredItemId case final itemId?)

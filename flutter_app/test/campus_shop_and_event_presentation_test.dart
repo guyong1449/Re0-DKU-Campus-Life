@@ -139,6 +139,10 @@ void main() {
     final long = find.byKey(const ValueKey('shop-item-literature_manager'));
     expect(tester.getTopLeft(first).dx, tester.getTopLeft(long).dx);
     expect(tester.getTopLeft(first).dy, lessThan(tester.getTopLeft(long).dy));
+    await tester.tap(find.byKey(const ValueKey('campus-item-sources')));
+    await tester.pumpAndSettle();
+    expect(find.text('Not sold in the shop'), findsOneWidget);
+    expect(find.textContaining('Compare homework'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
