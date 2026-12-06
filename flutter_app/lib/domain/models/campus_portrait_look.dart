@@ -241,12 +241,22 @@ enum CampusPortraitLook {
         CampusPortraitFrame.a: ('Speaking', '轻轻张嘴'),
       };
     }
+    (String, String) labelFor(CampusPortraitFrame frame) {
+      if (frame == idleNeutralFrame) return ('Calm', '平静');
+      if (frame == welcomeSmileFrame) return ('Soft smile', '微笑');
+      if (frame == idleBrightFrame) return ('Big smile', '笑开');
+      if (frame == openSmileFrame) return ('Open smile', '灿烂笑');
+      if (frame == frameForMood(CampusPortraitMood.surprised)) {
+        return ('Surprised', '惊讶');
+      }
+      return ('Expression ${frame.name.toUpperCase()}',
+          '表情 ${frame.name.toUpperCase()}');
+    }
+
     return {
-      for (final frame in idleExpressionFrames) frame: ('Expression', '表情'),
       idleNeutralFrame: ('Calm', '平静'),
       welcomeSmileFrame: ('Soft smile', '微笑'),
-      if (idleExpressionFrames.contains(idleBrightFrame))
-        idleBrightFrame: ('Big smile', '笑开'),
+      for (final frame in idleExpressionFrames) frame: labelFor(frame),
     };
   }
 

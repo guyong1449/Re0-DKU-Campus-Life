@@ -3026,12 +3026,13 @@ class CampusEndingGallery extends StatelessWidget {
             _endingCard(
               context.choose(ending.titleEn, ending.titleZh),
               unlocked: finished && current.id == ending.id,
+              progress: _regularEndingProgress(context, ending.id),
             ),
         ]),
         const SizedBox(height: 18),
         Text(context.choose(
-                'Hidden IF · ${hiddenEndings.length}',
-                '隐藏 IF · ${hiddenEndings.length}'),
+                'Hidden IF · ${unlockedIfIds.length} / ${hiddenEndings.length}',
+                '隐藏 IF · ${unlockedIfIds.length} / ${hiddenEndings.length}'),
             style: _titleStyle.copyWith(color: _ink, fontSize: 20)),
         const SizedBox(height: 9),
         _endingGrid([
@@ -3041,6 +3042,8 @@ class CampusEndingGallery extends StatelessWidget {
                   ? context.choose(ending.titleEn, ending.titleZh)
                   : '??? IF',
               unlocked: unlockedIfIds.contains(_routeIdForEnding(ending.id)),
+              progress:
+                  _ifEndingProgress(context, _routeIdForEnding(ending.id)),
             ),
         ]),
       ]),
@@ -3078,7 +3081,72 @@ class CampusEndingGallery extends StatelessWidget {
         },
       );
 
-  Widget _endingCard(String title, {required bool unlocked, String? clue}) =>
+  ({String label, bool active}) _regularEndingProgress(
+      BuildContext context, String id) {
+    return switch (id) {
+      'meeting_you' => (
+          label: context.choose(
+            'Lv.${run.highestCrushLevel}/3 · Acad ${run.academic}/55',
+            '心动 ${run.highestCrushLevel}/3 · 学业 ${run.academic}/55',
+          ),
+          active: run.highestCrushLevel > 0,
+        ),
+      'this_war_of_mine' => (
+          label: context.choose(
+              'Acad ${run.academic}/90', '学业 ${run.academic}/90'),
+          active: run.academic >= 70,
+        ),
+      'dream_within_dream' => (
+          label: context.choose('Skill ${run.tech}/85', '技能 ${run.tech}/85'),
+          active: run.tech >= 50,
+        ),
+      'trade_time_for_world' => (
+          label: context.choose(
+            'Skill ${run.tech}/70 · Social ${run.social}/60',
+            '技能 ${run.tech}/70 · 人际 ${run.social}/60',
+          ),
+          active: run.tech >= 45 && run.social >= 40,
+        ),
+      'dance_hall' => (
+          label: context.choose(
+            'Social ${run.social}/70 · Life ${run.roguelikeCounters['lifeTravelClubActions'] ?? 0}/8',
+            '人际 ${run.social}/70 · 生活 ${run.roguelikeCounters['lifeTravelClubActions'] ?? 0}/8',
+          ),
+          active: run.social >= 45,
+        ),
+      'campus_tycoon' => (
+          label: context.choose('¥${run.money}/3000', '存款 ¥${run.money}/3000'),
+          active: run.money >= 1200,
+        ),
+      _ => (
+          label: context.choose(
+            'W${run.totalWeekPlayed}/${run.campaignWeeks}',
+            '${run.totalWeekPlayed}/${run.campaignWeeks} 周',
+          ),
+          active: false,
+        ),
+    };
+  }
+
+  ({String label, bool active}) _ifEndingProgress(
+      BuildContext context, String routeId) {
+    final p = run.ifProgress[routeId];
+    final stage = (p?.stage ?? 0).clamp(0, 3);
+    final declined = p?.declinedStage3 == true;
+    return (
+      label: declined
+          ? context.choose('Declined $stage/3', '已婉拒 $stage/3')
+          : '$stage/3',
+      active: stage > 0 && !declined,
+    );
+  }
+
+  Widget _endingCard(
+    String title, {
+    required bool unlocked,
+    String? clue,
+    ({String label, bool active})? progress,
+  }) =>
       Container(
         constraints: const BoxConstraints(minHeight: 72),
         padding: const EdgeInsets.all(10),
@@ -3099,6 +3167,18 @@ class CampusEndingGallery extends StatelessWidget {
                 color: _ink,
                 fontSize: 13,
               )),
+          if (progress != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(
+                progress.label,
+                style: TextStyle(
+                  color: unlocked || progress.active ? _amber : _muted,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           if (clue != null)
             Text(clue, style: const TextStyle(color: _muted, fontSize: 10)),
         ]),

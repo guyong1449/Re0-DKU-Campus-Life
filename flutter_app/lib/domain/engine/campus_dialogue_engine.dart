@@ -127,7 +127,8 @@ DialogueRiskResolution? resolveDialogueRisk(
       : roll < min(.98, chance + .18)
           ? DialogueRiskOutcome.nearMiss
           : DialogueRiskOutcome.miss;
-  String? rescueText;
+  String? rescueTextZh;
+  String? rescueTextEn;
   final supportNodeId = choice.riskSupportNodeId;
   if (outcome == DialogueRiskOutcome.miss &&
       supportNodeId != null &&
@@ -135,14 +136,15 @@ DialogueRiskResolution? resolveDialogueRisk(
       (run.roguelikeCounters['networkRescueUsed:$supportNodeId'] ?? 0) == 0) {
     outcome = DialogueRiskOutcome.nearMiss;
     run.roguelikeCounters['networkRescueUsed:$supportNodeId'] = 1;
-    rescueText = _networkRescueZh[supportNodeId];
+    rescueTextZh = _networkRescueZh[supportNodeId];
+    rescueTextEn = _networkRescueEn[supportNodeId];
   }
   return DialogueRiskResolution(
     outcome: outcome,
     successChance: chance,
     insightBoosted: insightBoosted,
-    feedbackZh: rescueText ?? _riskFeedback(choice, outcome, chinese: true),
-    feedbackEn: _riskFeedback(choice, outcome, chinese: false),
+    feedbackZh: rescueTextZh ?? _riskFeedback(choice, outcome, chinese: true),
+    feedbackEn: rescueTextEn ?? _riskFeedback(choice, outcome, chinese: false),
   );
 }
 
@@ -183,15 +185,6 @@ DialogueScene resolvePostAnimationDialogue(
         'life' => 'baySunset',
         _ => actionId,
       };
-  if (allowApproved && !forceIfOpportunity) {
-    final approved = selectApprovedCampusEvent(run, actionId, sceneSource: sceneSource);
-    if (approved != null) {
-      final authored = approved.dialogueFor(run);
-      if (authored.choices.any((choice) => choiceMeetsStatRequirements(run, choice))) {
-        return authored;
-      }
-    }
-  }
   // A named weekly outing has its own scene and player choice; an unrelated
   // network milestone or IF route must not replace the activity just selected.
   if (actionId == 'life' && campusOutingChoice(source) != null) {
@@ -246,7 +239,7 @@ DialogueScene resolvePostAnimationDialogue(
   final stage1Route = _eligibleStage1Route(run, actionId, matchIds, random);
   if (stage1Route != null) {
     final progress = run.ifProgress[stage1Route.id] ?? IfRouteProgress();
-    final lowEnergyBoost = run.energy <= 25 &&
+    final lowEnergyBoost = run.energy <= 30 &&
             const {'sloth', 'galaxy_railway', 'wrath'}.contains(stage1Route.id)
         ? 0.20
         : 0.0;
@@ -255,7 +248,7 @@ DialogueScene resolvePostAnimationDialogue(
         ItemModifierPipeline.forRun(run).ifAffinityMultiplier(stage1Route.id);
     final chance = min(
       1.0,
-      (0.50 + progress.pityCount * 0.18 + lowEnergyBoost + plannerBoost) *
+      (0.42 + progress.pityCount * 0.15 + lowEnergyBoost + plannerBoost) *
           affinity,
     );
     if (forceIfOpportunity || random.nextDouble() < chance) {
@@ -279,6 +272,18 @@ DialogueScene resolvePostAnimationDialogue(
       pityCount: progress.pityCount + 1,
       declinedStage3: progress.declinedStage3,
     );
+  }
+
+  if (allowApproved && !forceIfOpportunity) {
+    final approved =
+        selectApprovedCampusEvent(run, actionId, sceneSource: sceneSource);
+    if (approved != null) {
+      final authored = approved.dialogueFor(run);
+      if (authored.choices
+          .any((choice) => choiceMeetsStatRequirements(run, choice))) {
+        return authored;
+      }
+    }
   }
 
   return _regularScene(run, source);
@@ -486,10 +491,10 @@ void applyDialogueChoice(
 
   if (risk?.outcome == DialogueRiskOutcome.nearMiss) {
     run
-      ..energy -= 5
-      ..money -= min(20, max(0, run.money));
+      ..energy -= 2
+      ..money -= min(15, max(0, run.money));
   } else if (riskMissed) {
-    run.energy -= 3;
+    run.energy -= 4;
     run.roguelikeCounters['lastRiskMissWeek'] = run.totalWeekPlayed;
   }
 
@@ -801,53 +806,104 @@ DialogueScene _regularScene(CampusRun run, String actionId) {
   );
 }
 
-DialogueScene _milestoneScene(String nodeId, int level) => DialogueScene(
-      sceneId: 'network_milestone:$nodeId:$level',
-      speakerNameZh: _networkName(nodeId),
-      speakerNameEn: _networkNameEn(nodeId),
-      expressionTag: 'bond_level_$level',
-      linesZh: const ['不必多说，你们已经能接上对方的话了。'],
-      linesEn: const ['You can pick up where the other person left off.'],
-      choices: [
-        DialogueChoice(
-          choiceId: 'network_reply:$nodeId:$level',
-          labelZh: '认真回应这份默契',
-          labelEn: 'Answer that trust sincerely',
-          requiredContactId: nodeId,
-          contactDelta: 5,
-          statDeltas: const {'social': 2},
-          resultTextZh: '你们都记住了这次没有敷衍的回应。',
-          resultTextEn: 'Neither of you forgets this honest response.',
-        ),
-        DialogueChoice(
-          choiceId: 'network_keep:$nodeId:$level',
-          labelZh: '把这件小事记在心里',
-          labelEn: 'Keep this small moment in mind',
-          resultTextZh: '不必说得太满，关系也已经向前走了。',
-          resultTextEn:
-              'Nothing needs overstating; the relationship has moved forward.',
-        ),
-      ],
-    );
+DialogueScene _milestoneScene(String nodeId, int level) {
+  final (lineZh, lineEn, replyZh, replyEn, keepZh, keepEn) = switch (nodeId) {
+    'roommate' => (
+        '室友往你桌上放了罐冰可乐：“这几周跟你合拍得很，下回组队别忘了叫我。”',
+        'Your roommate sets a cold soda on your desk: “We make a solid team—count me in next time.”',
+        '碰一罐，顺便约好这周末一起打两局',
+        'Clink cans and set up a weekend game',
+        '道声谢收下，说有空请他吃夜宵',
+        'Say thanks and promise a late-night snack soon',
+      ),
+    'study_partner' => (
+        '学习搭子把整理好的复习提纲发给了你：“以后有硬课咱们还坐一排？”',
+        'Your study partner sends over their review notes: “Same row next tough class?”',
+        '爽快答应，把自己的笔记也同步过去',
+        'Agree and share your own notes back',
+        '回个点赞，说期中前一起去图书馆占座',
+        'Give a thumbs-up and plan a library session',
+      ),
+    'senior' => (
+        '学长/学姐散场后顺路陪你走了一段：“你上手挺快的，有需要随时问我。”',
+        'The senior walks with you for a bit: “You pick things up fast—message me anytime.”',
+        '顺势请教一条选课和科研避坑经验',
+        'Ask for one practical tip on courses and research',
+        '道谢记下，约好有进展了再发消息汇报',
+        'Thank them and promise to share an update later',
+      ),
+    'rival' => (
+        '对方合上电脑冲你点点头：“你这版思路挺扎实，下次接着切磋。”',
+        'They close their laptop with a nod: “Solid approach—let’s compare notes again next time.”',
+        '笑着应下来，顺便交换一下参考资料',
+        'Accept with a smile and swap references',
+        '点点头收好笔记，心里暗暗记下一笔',
+        'Nod back and save your notes for the next round',
+      ),
+    'mentor_club' => (
+        '负责人拍拍你肩膀：“有你在现场踏实多了，后面有活动优先找你。”',
+        'The organizer pats your shoulder: “Having you around makes things run smoothly.”',
+        '答应下来，顺手问问下次活动的安排',
+        'Say yes and ask about the next event schedule',
+        '笑着说应该的，有空一定继续来搭把手',
+        'Smile and say you will gladly help when free',
+      ),
+    _ => (
+        '对方朝你笑了一下：“最近老碰上，感觉熟了不少，下回顺路一起吃饭？”',
+        'They smile at you: “We keep running into each other—want to grab a meal sometime?”',
+        '爽快答应，当场定个大概时间',
+        'Say yes and pick a rough time',
+        '笑着应一声，说忙完这周就约',
+        'Smile and say you will reach out after this week',
+      ),
+  };
+  return DialogueScene(
+    sceneId: 'network_milestone:$nodeId:$level',
+    speakerNameZh: _networkName(nodeId),
+    speakerNameEn: _networkNameEn(nodeId),
+    expressionTag: 'bond_level_$level',
+    linesZh: [lineZh],
+    linesEn: [lineEn],
+    choices: [
+      DialogueChoice(
+        choiceId: 'network_reply:$nodeId:$level',
+        labelZh: replyZh,
+        labelEn: replyEn,
+        requiredContactId: nodeId,
+        contactDelta: 5,
+        statDeltas: const {'social': 2},
+        resultTextZh: '两句话聊完气氛更熟络了，往后有事招呼一声就行。',
+        resultTextEn: 'The conversation feels easy and natural—you know you can count on each other.',
+      ),
+      DialogueChoice(
+        choiceId: 'network_keep:$nodeId:$level',
+        labelZh: keepZh,
+        labelEn: keepEn,
+        resultTextZh: '不用多客套，彼此已经算校园里的熟人了。',
+        resultTextEn: 'No need to overstate it—you have become real campus regulars to each other.',
+      ),
+    ],
+  );
+}
 
 String _networkName(String id) => switch (id) {
-      'roommate' => '室友 / 游戏搭子',
-      'study_partner' => '同专业学习伙伴',
+      'roommate' => '室友 · 小赵',
+      'study_partner' => '学习搭子 · 小吴',
       'crush' => '心动对象',
-      'senior' => '耀眼的学长 / 学姐',
-      'rival' => '同届天花板 / 竞争者',
-      'mentor_club' => '导师 / 助教与社团熟人',
+      'senior' => '学姐 · 小徐',
+      'rival' => '科研搭子 · 小孙',
+      'mentor_club' => '社团熟人 · 小宋',
       _ when id.startsWith('crush_') => '心动对象',
       _ => '校园熟人',
     };
 
 String _networkNameEn(String id) => switch (id) {
-      'roommate' => 'Roommate and gaming buddy',
-      'study_partner' => 'Study partner',
+      'roommate' => 'Roommate · Xiao Zhao',
+      'study_partner' => 'Study buddy · Xiao Wu',
       'crush' => 'Someone special',
-      'senior' => 'Senior student',
-      'rival' => 'Friendly rival',
-      'mentor_club' => 'Mentor or club friend',
+      'senior' => 'Senior · Xiao Xu',
+      'rival' => 'Research buddy · Xiao Sun',
+      'mentor_club' => 'Club friend · Xiao Song',
       _ when id.startsWith('crush_') => 'Someone special',
       _ => 'Campus friend',
     };
@@ -917,10 +973,19 @@ String? _routeIdFromChoice(String choiceId) {
 }
 
 const _networkRescueZh = <String, String>{
-  'roommate': '你话说到一半卡壳，他在桌子底下拿鞋尖轻碰了你一下，顺手把水杯推过来：“先喝口水，刚才那组数在我手机里。”',
-  'study_partner': '他扫了眼你屏幕上的红字，没出声，凑过来眨了下眼，指尖敲在第四行漏掉的括号上，敲完就退回自己座位。',
-  'crush': '手机轻轻震了一下，小窗里躺着整理好的备用讲稿和页码。对方压低声音：“顺手存了一份。”',
-  'senior': '冷场刚冒头，他从后排举手接过话头，顺着你刚才卡住的半句把前提补齐，说完冲你抬了抬下巴。',
-  'rival': '他盯着你那张歪掉的图皱了下眉，一句话没说，把白板笔抽过去改了两个坐标轴刻度，放回笔槽：“重跑一遍，能看了。”',
-  'mentor_club': '台下开始交头接耳时，她走过来拍了拍你肩膀，自然接过话筒插了个昨晚排练的玩笑，趁大家笑那几秒帮你把下一页翻了出来。',
+  'roommate': '眼看要卡壳，小赵在旁边顺手帮你补了一句，气氛一下缓了过来',
+  'study_partner': '小吴很快看出哪里出了岔子，低声提醒了你一句，总算没出错',
+  'crush': '对方正好在旁边顺手帮了你一把，局面很快稳了下来',
+  'senior': '场面刚有点尴尬，小徐顺着你的话自然接了下去，帮你圆了回来',
+  'rival': '小孙扫了一眼直接点出了关键漏洞，省得你接着往下错',
+  'mentor_club': '现场有点乱时，小宋主动过来打了个圆场，流程顺利接上了',
+};
+
+const _networkRescueEn = <String, String>{
+  'roommate': 'Just as things stall, Xiao Zhao jumps in with a quick assist and eases the tension',
+  'study_partner': 'Xiao Wu spots the slip right away and quietly points it out in time',
+  'crush': 'They step in with a timely hand and help steady the moment',
+  'senior': 'As it gets awkward, Xiao Xu picks up your thread smoothly and saves the moment',
+  'rival': 'Xiao Sun glances over and points straight to the flaw before it gets worse',
+  'mentor_club': 'When things get messy, Xiao Song steps in to smooth it over and keep things moving',
 };

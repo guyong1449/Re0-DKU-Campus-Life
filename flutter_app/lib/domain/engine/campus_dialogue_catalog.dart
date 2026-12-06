@@ -110,8 +110,8 @@ const campusDialogueCopies = <String, CampusDialogueCopy>{
   ),
   'algoRelay': (
     category: 'academic',
-    speakerZh: '接力赛队友',
-    speakerEn: 'Relay teammate',
+    speakerZh: '竞赛队友',
+    speakerEn: 'Contest teammate',
     lineZh: '最后一组样例又红了，倒计时只剩一杯冰美式的时间。',
     lineEn:
         'The final sample turns red again, with only one iced Americano’s worth of time left.',
@@ -568,27 +568,27 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
   if (actionId == 'fair') {
     return DialogueScene(
       sceneId: 'regular:fair',
-      speakerNameZh: '服务台值班同事',
-      speakerNameEn: 'Service desk colleague',
+      speakerNameZh: '值班同事',
+      speakerNameEn: 'Student Worker colleague',
       expressionTag: 'social',
-      linesZh: const ['你按排班到图书馆服务台做 Student Worker。借出去的转接头还差一个没还，接班的同学已经在路上。你可以按点交接并登记工时，也可以先和负责人确认加班，再留一会儿等最后一件器材归还。'],
-      linesEn: const ['You arrive for your scheduled Student Worker shift at the library desk. One loaned adapter is still out, and the next worker is on their way. You can hand over the desk on time and log your hours, or get approval to stay a little longer for the last return.'],
+      linesZh: const ['这周 DNAS、图书馆、人文研究中心和 Career Services 都有 Student Worker 行政 / 科研辅助岗空缺，临近下班还有一批材料整理和登记没收尾'],
+      linesEn: const ['Student Worker administrative and research-support shifts are open across DNAS, the Library, Humanities Research Center, and Career Services, with a few wrap-up tasks left before closing'],
       choices: [
         DialogueChoice(
           choiceId: 'check_till:fair',
-          labelZh: '确认加班后等器材归还，补登工时',
-          labelEn: 'Get approval to stay for the last return and log the extra time',
+          labelZh: '多留一会儿把收尾做完，顺手补登工时',
+          labelEn: 'Stay a bit longer to wrap up and log extra hours',
           moneyDelta: 15,
-          resultTextZh: '转接头归还后你勾掉了借用记录，负责人确认额外工时一起计入本次工资。',
-          resultTextEn: 'You check in the adapter, and the supervisor approves the extra time for this shift’s pay.',
+          resultTextZh: '材料全部归档完毕，负责人把这段额外工时一起记进了工资单',
+          resultTextEn: 'Everything is filed away, and the coordinator adds the extra time to your timesheet',
         ),
         DialogueChoice(
           choiceId: 'pack_up:fair',
           labelZh: '按点登记工时，和接班同学交接',
-          labelEn: 'Log your shift and hand over the desk on time',
+          labelEn: 'Log your shift and hand over on time',
           statDeltas: const {'social': 2},
-          resultTextZh: '你登记好工时，把待归还器材的记录交给接班同学。',
-          resultTextEn: 'You log your hours and pass the outstanding loan record to the next worker.',
+          resultTextZh: '你登记好工时，把待办交接给下一班同学，顺便聊了两句',
+          resultTextEn: 'You log your hours, hand over the checklist, and chat briefly with the next worker',
         ),
       ],
     );

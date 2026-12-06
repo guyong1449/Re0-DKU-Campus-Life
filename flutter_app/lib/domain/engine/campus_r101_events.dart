@@ -117,13 +117,13 @@ CampusExtraEvent _r101Event({
         speakerNameZh: switch (id) {
           'campus_livehouse_encore' => '小王',
           'lawson_oden_midnight' => '熟人',
-          'offcampus_shoot_referral' => '小陈',
+          'offcampus_shoot_referral' => '咖啡馆店主',
           _ => '',
         },
         speakerNameEn: switch (id) {
           'campus_livehouse_encore' => 'Xiao Wang',
           'lawson_oden_midnight' => 'Familiar face',
-          'offcampus_shoot_referral' => 'Xiao Chen',
+          'offcampus_shoot_referral' => 'Café owner',
           _ => '',
         },
         expressionTag: 'r101',
@@ -579,7 +579,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'ev_presentation_2am',
-    titleZh: '凌晨两点的 Presentation',
+    titleZh: '熬夜赶 Presentation',
     lineZh: '明天上午 Presentation，队友负责的那几页明显写崩，消息发过去已经离线。',
     actionId: 'class',
     sceneSource: 'studyRoomCoop',
@@ -621,7 +621,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'ev_825_morning',
-    titleZh: '已经 8:25！',
+    titleZh: '早八要迟到了！',
     lineZh: '闹钟不知道什么时候滑掉了，睁眼已经 8:25，早八小测已经开始，下午还有一份作业截止。',
     actionId: 'rest',
     sceneSource: 'dormCurtainMorning',
@@ -1065,7 +1065,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'showcase_topic_clash',
-    titleZh: '和学长学姐一起做展示：撞题了',
+    titleZh: '糟了，展示撞题了',
     titleEn: 'A showcase topic clash with the seniors',
     lineEn: 'You are helping senior students prepare a showcase when another team submits almost the same dataset and angle, and gets the slot right before yours.',
     lineZh:
@@ -1109,7 +1109,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'encrypted_usb',
-    titleZh: '学长/学姐留下的旧 U 盘',
+    titleZh: '学长留下的旧 U 盘',
     lineZh:
         '你一直很佩服的那位学长毕业前把几本参考书转送给你，夹层里滑出一个贴着旧标签的 U 盘。你发消息问他要不要寄回，他回了一句：“里面是我这几年攒的课表笔记、书单和作息表，留着参考吧——不过别真照着我过。”',
     actionId: 'research',
@@ -1158,7 +1158,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'library_rain_walk',
-    titleZh: '十一点清场后的雨夜',
+    titleZh: '闭馆清场后的雨夜',
     lineZh:
         '十一点闭馆铃响完，保安大叔把大厅的灯一排排按暗。你撑伞走出图书馆，发现外头不知什么时候下起了细雨。同层最后离开的那个同学站在屋檐下收耳机，听筒里漏出一小段你失眠时常听的深夜匿名电台片尾曲。',
     actionId: 'life',
@@ -1596,7 +1596,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'lib_security_eleven_pm',
-    titleZh: '十一点的手电筒',
+    titleZh: '闭馆保安的手电筒',
     lineZh: '闭馆铃刚落，保安大叔的手电筒光柱扫过书架尽头：“同学，过十一点啦，收拾东西喽。”你手里那道证明刚好卡在最后两步。',
     actionId: 'class',
     sceneSource: 'libraryCheckNotes',
@@ -1760,9 +1760,9 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'offcampus_shoot_referral',
-    titleZh: ' 小陈 推来的校外商拍急单',
+    titleZh: '接到摄影商拍急单',
     lineZh:
-        '你在校内做活动摄影 Student Worker 攒了口碑， 小陈 发来急单：大渔湾边新开的独立咖啡馆周六开业，原定摄影师发烧，愿出商拍费，48 小时内交精修。',
+        '你在校内做活动摄影攒了口碑，有人发来一单商拍急单：大渔湾边新开的独立咖啡馆周六开业，原定摄影师临时发烧，愿出商拍费，48 小时内交精修。',
     actionId: 'club',
     sceneSource: 'baySunset',
     pool: CampusEventPool.opportunity,

@@ -38,7 +38,7 @@ void main() {
     test('early rest fills energy and grants two well-rested actions', () {
       final run = CampusRun(2, campaignWeeks: 7)
         ..energy = 40
-        ..roguelikeCounters['actionSlot'] = 3;
+        ..roguelikeCounters['actionSlot'] = 2;
 
       final rested = CampusRoguelikeEngine.performAction(run, 'rest');
 
@@ -54,35 +54,46 @@ void main() {
       expect(run.roguelikeCounters['wellRestedActions'], isNull);
     });
 
-    test('zero or insufficient energy forces a 65 percent recovery week end',
+    test('zero or insufficient energy forces 55 percent recovery with floor 30',
         () {
       final exhausted = CampusRun(3, campaignWeeks: 7)
-        ..energy = CampusRoguelikeEngine.lightActionEnergyCost;
+        ..energy = CampusRoguelikeEngine.lightActionEnergyCost
+        ..roguelikeCounters['weekStartEnergy'] = 100;
       final exhaustedResult =
           CampusRoguelikeEngine.performAction(exhausted, 'social');
       expect(exhaustedResult.weekSettled, isTrue);
       expect(exhausted.totalWeekPlayed, 2);
-      expect(exhausted.energy, 65);
+      expect(exhausted.energy, 55);
+      expect(exhausted.roguelikeCounters['weekStartEnergy'], 55);
       expect(exhausted.roguelikeCounters['lastWeekEndReason'], 3);
+
+      // Consecutive exhaustion from 55 hits the 42 floor instead of deadlocking.
+      exhausted.energy = 10;
+      final secondExhaust =
+          CampusRoguelikeEngine.performAction(exhausted, 'class');
+      expect(secondExhaust.weekSettled, isTrue);
+      expect(exhausted.energy, 30);
 
       final insufficient = CampusRun(4, campaignWeeks: 7)
         ..energy = 10
+        ..roguelikeCounters['weekStartEnergy'] = 100
         ..academic = 60;
       final forced = CampusRoguelikeEngine.performAction(insufficient, 'class');
       expect(forced.weekSettled, isTrue);
       expect(insufficient.academic, 60);
-      expect(insufficient.energy, 65);
+      expect(insufficient.energy, 55);
     });
 
     test('legacy AP upgrades now improve energy pacing with the same IDs', () {
       final run = CampusRun(5, campaignWeeks: 7)
         ..ownedItemIds = ['time_block_planner', 'dual_core_schedule']
+        ..roguelikeCounters['actionSlot'] = 3
         ..energy = 10;
 
       expect(CampusRoguelikeEngine.energyMaxForRun(run), 115);
       final rested = CampusRoguelikeEngine.performAction(run, 'rest');
       expect(rested.weekSettled, isTrue);
-      expect(run.energy, 85);
+      expect(run.energy, 63);
       expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 5);
     });
 

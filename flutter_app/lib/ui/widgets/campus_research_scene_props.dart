@@ -42,6 +42,7 @@ extension _ResearchSceneProps on _EventPainter {
       double size = .78,
       double gesture = 0,
       CampusSpriteExpression face = CampusSpriteExpression.calm}) {
+    if (!hasScenePartner) return;
     runner(c, at, false, right, 0, false, character,
         scale: size,
         seated: seated,

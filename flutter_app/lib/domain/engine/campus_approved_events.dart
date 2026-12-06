@@ -1,4 +1,5 @@
 import 'campus_weekly_class.dart';
+import 'campus_task_board.dart';
 import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
 import 'campus_catalog.dart';
@@ -236,7 +237,6 @@ const _socialFestivals = {
   'festival:thanksgivingKitchen',
   'festival:newYearDumpling',
 };
-const _maxPerActionFamily = 1;
 const approvedCoreChoiceApplied = 'approvedCoreChoiceApplied';
 
 String approvedActionFamily(String actionId) => switch (actionId) {
@@ -276,6 +276,28 @@ List<String> approvedFestivalsForWeek(CampusRun run, String family) {
   ].reversed.toList(growable: false);
 }
 
+/// Auto-shown seasonal festival for the current week (presented like weekly class).
+ApprovedCampusEvent? autoFestivalForWeek(CampusRun run) {
+  if (run.demo || run.phase == CampusPhase.finale) return null;
+  if (run.roguelikeCounters['autoFestivalShownWeek'] == run.totalWeekPlayed) {
+    return null;
+  }
+  final legacy = campusSeasonalOutingId(run);
+  if (legacy != null) {
+    final event = approvedCampusEventsById['legacyFestival:$legacy'];
+    if (event != null &&
+        run.sceneSeenCount(event.id) == 0 &&
+        run.sceneSeenCount(legacy) == 0) {
+      return event;
+    }
+  }
+  final season = approvedFestivalsForWeek(run, 'life');
+  if (season.isNotEmpty) {
+    return approvedCampusEventsById[season.first];
+  }
+  return null;
+}
+
 ApprovedCampusEvent? selectApprovedCampusEvent(CampusRun run, String actionId,
     {String? sceneSource}) {
   if (!approvedCoreEntry(actionId, sceneSource) ||
@@ -284,8 +306,6 @@ ApprovedCampusEvent? selectApprovedCampusEvent(CampusRun run, String actionId,
     return null;
   }
   final family = approvedActionFamily(actionId);
-  final used = run.roguelikeCounters['approvedLastWeek:$family'];
-  if (_maxPerActionFamily == 1 && used == run.totalWeekPlayed) return null;
   final pending = run.roguelikeCounters['approvedPending:$family'];
   if (run.roguelikeCounters['approvedPendingWeek:$family'] ==
           run.totalWeekPlayed &&
@@ -307,17 +327,6 @@ ApprovedCampusEvent? selectApprovedCampusEvent(CampusRun run, String actionId,
       break;
     }
   }
-  final season = family == 'life' || family == 'social'
-      ? approvedFestivalsForWeek(run, family)
-      : const <String>[];
-  if ((family == 'life' ? campusSeasonalOutingId(run) : null)
-      case final legacy?) {
-    final event = approvedCampusEventsById['legacyFestival:$legacy']!;
-    if (run.sceneSeenCount(event.id) == 0 && run.sceneSeenCount(legacy) == 0) {
-      return event;
-    }
-  }
-  if (season.isNotEmpty) return approvedCampusEventsById[season.first];
   final candidates = switch (family) {
     'class' => _studyFlow,
     'research' => _researchFlow,
@@ -327,17 +336,14 @@ ApprovedCampusEvent? selectApprovedCampusEvent(CampusRun run, String actionId,
     'social' => _socialFlow,
     _ => const <String>[],
   };
-  final pool = candidates
+  if (candidates.isEmpty) return null;
+  final freshThisWeek = candidates
       .where((id) =>
           run.roguelikeCounters['approvedOpenedWeek:$id'] !=
           run.totalWeekPlayed)
       .toList();
-  if (pool.isEmpty) return null;
-  // Keep normal teaching, meals and research usable, alternating full scenes
-  // with normal actions. A due paper step or festival takes precedence.
+  final pool = freshThisWeek.isNotEmpty ? freshThisWeek : candidates;
   final ordinal = run.roguelikeCounters['approvedCoreStarts:$family'] ?? 0;
-  final slot = run.roguelikeCounters['actionSlot'] ?? 1;
-  if ((ordinal + slot + run.totalWeekPlayed + run.seed) % 2 == 0) return null;
   final offset = (run.seed + run.totalWeekPlayed * 3 + ordinal) % pool.length;
   final rotated = [...pool.skip(offset), ...pool.take(offset)];
   int exposure(String id) {
@@ -382,12 +388,12 @@ void recordApprovedCampusVisit(CampusRun run, ApprovedCampusEvent event,
 /// not bypass the usual action progression, inventory or save transaction.
 void settleApprovedCampusOption(CampusRun run, ApprovedCampusEvent event,
     String actionId, String sceneKey, DialogueChoice choice,
-    {required bool earnedRewards, required int energyCap}) {
+    {required bool earnedRewards,
+    required int energyCap,
+    double sparkMultiplier = 1}) {
   final family = approvedActionFamily(actionId);
   if (!event.sceneKeys.contains(sceneKey) ||
-      !choice.choiceId.startsWith('${event.id}:') ||
-      run.roguelikeCounters['approvedLastWeek:$family'] ==
-          run.totalWeekPlayed) {
+      !choice.choiceId.startsWith('${event.id}:')) {
     throw StateError('Invalid approved campus event settlement');
   }
   final cost = -choice.moneyDelta;
@@ -412,14 +418,24 @@ void settleApprovedCampusOption(CampusRun run, ApprovedCampusEvent event,
     run.energy = (run.energy + energyDelta).clamp(0, energyCap);
   }
   if (cost > 0 || earnedRewards) {
-    run.money += choice.moneyDelta;
-    if (choice.moneyDelta > 0) run.totalMoneyEarned += choice.moneyDelta;
+    final moneyGain = choice.moneyDelta > 0 && earnedRewards
+        ? CampusTaskBoardEngine.boostPositiveReward(
+            run, 'money', choice.moneyDelta, sparkMultiplier)
+        : choice.moneyDelta;
+    run.money += moneyGain;
+    if (moneyGain > 0) run.totalMoneyEarned += moneyGain;
   }
   if (earnedRewards) {
+    final academicGain = CampusTaskBoardEngine.boostPositiveReward(
+        run, 'academic', choice.statDeltas['academic'] ?? 0, sparkMultiplier);
+    final techGain = CampusTaskBoardEngine.boostPositiveReward(
+        run, 'tech', choice.statDeltas['tech'] ?? 0, sparkMultiplier);
+    final socialGain = CampusTaskBoardEngine.boostPositiveReward(
+        run, 'social', choice.statDeltas['social'] ?? 0, sparkMultiplier);
     run
-      ..academic += choice.statDeltas['academic'] ?? 0
-      ..tech += choice.statDeltas['tech'] ?? 0
-      ..social += choice.statDeltas['social'] ?? 0;
+      ..academic += academicGain
+      ..tech += techGain
+      ..social += socialGain;
     for (final entry in choice.counterDeltas.entries) {
       counters.update(entry.key, (n) => n + entry.value,
           ifAbsent: () => entry.value);

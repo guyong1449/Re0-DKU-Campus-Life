@@ -383,18 +383,18 @@ String _achievementCondition(
 ]) {
   if (model.isHidden) {
     return context.choose(
-        'Find a clue to this hidden route first.', '先遇见对应隐藏路线的苗头。');
+        'Unlock by finding this route’s clue', '触发对应隐藏线索后解锁');
   }
   final tier = selectedTier ?? model.nextTier;
   if (tier == null) {
-    return context.choose('All tiers unlocked.', '全部档位已解锁。');
+    return context.choose('All tiers unlocked', '全部档位已解锁');
   }
   final target = tier.targetValue;
   final condition = switch (model.id) {
     'academic_evergreen' =>
       context.choose('Reach $target Academic', '单局学业达到 $target'),
     'deadline_master' =>
-      context.choose('Survive $target extreme deadlines', '累计完成 $target 次极限卡点'),
+      context.choose('Complete $target actions at low energy', '低精力完成 $target 次行动'),
     'code_sleepless' => context.choose('Reach $target Skill', '单局技能达到 $target'),
     'full_stack_generalist' =>
       context.choose('Take $target cross-major courses', '累计修读 $target 门跨专业课程'),
@@ -408,7 +408,7 @@ String _achievementCondition(
     'shop_regular' =>
       context.choose('Buy $target shop items', '累计购买 $target 件小卖部商品'),
     'dorm_mushroom' =>
-      context.choose('Trigger $target dorm days', '累计触发 $target 次宅宿日'),
+      context.choose('Rest after running out of energy $target times', '精疲力尽休整 $target 次'),
     'treasure_bag' =>
       context.choose('Collect $target different items', '累计收集 $target 种不同道具'),
     'parallel_self' =>
@@ -418,12 +418,12 @@ String _achievementCondition(
     'research_progress' =>
       context.choose('Complete $target research actions', '累计完成 $target 次科研行动'),
     'campus_life_regular' => context.choose(
-        'Join $target campus life activities', '累计参加 $target 次校园生活或社团行动'),
+        'Join $target campus life / club activities', '累计参加 $target 次校园生活 / 社团行动'),
     'event_handler' =>
       context.choose('Handle $target random events', '累计处理 $target 次随机事件'),
     'first_equipment' => context.choose('Equip an item once', '首次装备一件道具'),
     'inspiration_combo' => context.choose(
-        'Trigger inspiration or a combo $target times', '累计触发 $target 次灵感或连击'),
+        'Trigger a spark $target times', '累计触发 $target 次火花'),
     'hidden_spark' ||
     'route_walker' =>
       context.choose('Trigger $target hidden routes', '累计触发 $target 条隐藏路线'),

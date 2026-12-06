@@ -158,12 +158,12 @@ class _RoguelikeHud extends StatelessWidget {
                   Text(
                     wellRested > 0
                         ? context.choose(
-                            'Well Rested · $wellRested boosted actions',
-                            '精神饱满 · 剩 $wellRested 次超常发挥加成',
+                            'Well Rested · $wellRested spark-boosted',
+                            '精神饱满 · 剩 $wellRested 次火花加成',
                           )
                         : context.choose(
-                            'Anything else this week? Rest when you’re ready to move on.',
-                            '这周还想做点什么？累了就休息，下周再继续。',
+                            'Free to plan this week',
+                            '自由安排本周',
                           ),
                     key: const ValueKey('campus-well-rested-status'),
                     style: const TextStyle(
@@ -187,11 +187,15 @@ class _RoguelikeHud extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: LayoutBuilder(builder: (context, constraints) {
-            final columns = constraints.maxWidth >= 590 ? 4 : 2;
+            final columns = constraints.maxWidth >= 590 ? 3 : 2;
+            final sparkChance = CampusTaskBoardEngine.inspirationChance(run);
+            final sparkPercent = (sparkChance * 100).round();
+            final sparkMult = CampusTaskBoardEngine.sparkMultiplierLabel(
+                CampusTaskBoardEngine.totalSparkMultiplier(run, sparkChance));
             final stats = <Widget>[
               _GrowthStat(Icons.school_outlined,
                   context.choose('Academic', '学业'), run.academic, academicMist),
-              _GrowthStat(Icons.auto_awesome_outlined,
+              _GrowthStat(Icons.code_rounded,
                   context.choose('Skill', '技能'), run.tech, professionalMist),
               _GrowthStat(Icons.favorite_border_rounded,
                   context.choose('Social', '人际'), run.social, socialClayMist),
@@ -205,6 +209,14 @@ class _RoguelikeHud extends StatelessWidget {
                 energyMist,
                 key: const ValueKey('campus-energy-stat'),
                 suffix: ' / $energyMax',
+              ),
+              _GrowthStat(
+                Icons.auto_awesome_rounded,
+                context.choose('Spark', '火花'),
+                sparkPercent,
+                const Color(0xfff1eaf8),
+                key: const ValueKey('campus-spark-stat'),
+                suffix: '% · ×$sparkMult',
               ),
             ];
             return Column(
@@ -719,16 +731,12 @@ class CampusStatus extends StatelessWidget {
       ],
       const SizedBox(height: 10),
       ExpansionTile(
-        title: Text(context.choose('How scores affect the route', '数值如何影响路线')),
+        title: Text(context.choose('Campus routes & endings', '校园路线与结局')),
         children: [
           ListTile(
               title: Text(context.choose(
-                  'Energy is this week’s action slots (4–8). Rest restores slots for next week. Study and research use Sanity. Rest restores it.',
-                  '每周有 4–8 格行动时间。学习和科研消耗理智。休息能恢复理智和下周行动格。'))),
-          ListTile(
-              title: Text(context.choose(
-                  'Research and accumulated campus activity points are divided by 32, Romance by 8, and Study above 75 by 20. A route needs a lead of at least 0.20 and at least 20% of the runner-up’s score. With a smaller lead and all six stats at zero or above, you get ${CampusEnding.balanced.titleFor(state).$1}.',
-                  '科研和历次校园活动累计的生活分各除以 32，恋爱除以 8，学业超过 75 的部分除以 20。第一名要同时领先 0.20 和第二名得分的 20%，才会触发专线结局。领先不足且六项数值均非负，结局为“${CampusEnding.balanced.titleFor(state).$2}”。'))),
+                  'Each week, balance classes, research, campus life, and rest to keep your energy steady. Focus on what matters most to unlock a dedicated route, or keep a healthy balance for ${CampusEnding.balanced.titleFor(state).$1}.',
+                  '每周在课业、科研、社交与休息间安排好节奏，保持精力在线。专注投入某个方向会走向对应专线，均衡发展则会迎来“${CampusEnding.balanced.titleFor(state).$2}”。'))),
           for (final result
               in CampusEnding.values.where((item) => item != CampusEnding.open))
             ListTile(

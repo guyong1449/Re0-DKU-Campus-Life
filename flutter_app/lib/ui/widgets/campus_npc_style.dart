@@ -202,7 +202,7 @@ int _castHash(String text) {
   return value;
 }
 
-CampusNpcStyle campusPersonStyle(CampusRun? run, String key) {
+CampusNpcStyle campusPersonStyle(CampusRun? run, String key, {CampusPortraitLook? playerLook}) {
   if (key == 'npc:resident') {
     return const CampusNpcStyle(6240, false,
         namedPortrait: CampusPortraitLook.m06, staffRole: 'resident');
@@ -231,11 +231,11 @@ CampusNpcStyle campusPersonStyle(CampusRun? run, String key) {
       staffRole: key.startsWith('npc:') ? key.substring(4) : null,
       featuredPeer: const {'peer:maya', 'peer:yan', 'peer:che'}.contains(key),
       namedPortrait: switch (key) {
-        'peer:maya' => CampusPortraitLook.f20,
-        'peer:he' => CampusPortraitLook.m03,
-        'peer:zhou' => CampusPortraitLook.m01,
-        'peer:yan' => CampusPortraitLook.f01,
-        'peer:che' => CampusPortraitLook.m09,
+        'peer:maya' => _resolveNamedPortrait(key, seed, playerLook: playerLook),
+        'peer:he' => _resolveNamedPortrait(key, seed, playerLook: playerLook),
+        'peer:zhou' => _resolveNamedPortrait(key, seed, playerLook: playerLook),
+        'peer:yan' => _resolveNamedPortrait(key, seed, playerLook: playerLook),
+        'peer:che' => _resolveNamedPortrait(key, seed, playerLook: playerLook),
         'npc:clerk' => CampusPortraitLook.m14,
         'npc:guard' => CampusPortraitLook.m06,
         'npc:familiar' => CampusPortraitLook.f06,

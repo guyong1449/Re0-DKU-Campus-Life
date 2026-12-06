@@ -21,12 +21,6 @@ bool _courtyardWhitelisted(CampusTask task) {
   return false;
 }
 
-/// 动作刻意为空的 id：dating 走 event_scene 特殊约会渲染器，不设站立动作。
-bool _nullActionWhitelisted(CampusTask task) {
-  if (task.id == 'relationship:zhou:dating') return true;
-  return false;
-}
-
 void main() {
   test('no real event silently falls back to the final courtyard default', () {
     final offenders = <String>[];
@@ -46,7 +40,7 @@ void main() {
       final act = eventAct(task);
       final code =
           campusSceneActivityCode(task.id, setting, act, task.sceneSource);
-      if (code == null && !_nullActionWhitelisted(task)) {
+      if (code == null) {
         offenders.add('${task.id} (source: ${task.sceneSource ?? '-'})');
       }
     }
@@ -104,7 +98,7 @@ void main() {
         CampusTask('dateMeet', ('', ''), ('', ''), 'life', 1, 0,
             sceneSource: source);
     for (final (source, setting, action) in const [
-      ('guestLecture', CampusSetting.tieredHall, 'peerReview'),
+      ('guestLecture', CampusSetting.tieredHall, 'listen'),
       ('teachBack', CampusSetting.seminarRoom, 'present'),
       ('fair', CampusSetting.posterHall, 'booth'),
       ('hackTeam', CampusSetting.hackathon, 'prototype'),

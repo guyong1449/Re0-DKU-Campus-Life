@@ -73,8 +73,8 @@ class _CampusHomeState extends State<CampusHome> {
         key: const ValueKey('campus-restart-slot-confirmation'),
         title: Text(context.choose('Restart Slot $index?', '重开档位 $index？')),
         content: Text(context.choose(
-          'A new run will replace this save after setup.',
-          '完成开局设置后，新进度会覆盖这个存档。',
+          'Starting a new run will overwrite this save.',
+          '开新局将覆盖当前存档。',
         )),
         actions: [
           TextButton(
@@ -108,14 +108,14 @@ class _CampusHomeState extends State<CampusHome> {
       builder: (dialog) => AlertDialog(
         key: const ValueKey('campus-ai-collaboration-notice'),
         content: Text(context.choose(
-          'This game was made entirely with AI collaboration and contains many AI assets. Please keep your expectations low.',
-          '本作完全由AI协作制作，内含大量AI素材，请勿抱有过高期待。',
+          'DKU CS-306 Final Project · Created with AI assistance.',
+          'DKU CS-306 课程项目 · 含 AI 辅助制作。',
         )),
         actions: [
           FilledButton(
             key: const ValueKey('campus-ai-notice-confirm'),
             onPressed: () => Navigator.pop(dialog),
-            child: Text(context.choose('Got it, let\'s play', '知道了，开玩')),
+            child: Text(context.choose('Got it', '知道了')),
           ),
         ],
       ),
@@ -210,8 +210,8 @@ class _CampusHomeState extends State<CampusHome> {
             builder: (d) => AlertDialog(
               title: Text(context.choose('Delete Slot $idx?', '删除档位 $idx？')),
               content: Text(context.choose(
-                'Clear this run so you can start fresh. Unlocked achievements stay saved.',
-                '清空此档当前进度以便重新开档，已解锁成就与图鉴会保留。',
+                'Clear this save slot (achievements & collection stay saved).',
+                '清空本档进度（保留成就 / 图鉴）。',
               )),
               actions: [
                 TextButton(

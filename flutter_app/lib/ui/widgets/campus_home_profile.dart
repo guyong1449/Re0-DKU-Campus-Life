@@ -134,14 +134,15 @@ class CampusHomeProfile extends StatelessWidget {
               children: [
                 CampusHalfPortrait(size: portraitSize, appearance: appearance),
                 PositionedDirectional(
-                  start: -22,
-                  bottom: 2,
+                  start: -48,
+                  bottom: 0,
                   child: IgnorePointer(
                     child: CampusMiniWalk(
                       key: const ValueKey('campus-home-profile-sprite'),
                       appearance: appearance,
                       cue: state.seed,
-                      roamWidth: 48,
+                      portraitMode: true,
+                      roamWidth: (portraitSize * .95).clamp(112.0, 155.0),
                     ),
                   ),
                 ),

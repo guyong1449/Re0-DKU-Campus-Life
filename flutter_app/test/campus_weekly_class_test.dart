@@ -118,13 +118,13 @@ void main() {
       CampusSceneActivity.present,
     ];
     const settings = [
-      CampusSetting.computerClass,
-      CampusSetting.seminarRoom,
-      CampusSetting.materialsLab,
-      CampusSetting.computerClass,
-      CampusSetting.seminarRoom,
-      CampusSetting.materialsLab,
-      CampusSetting.posterHall,
+      CampusSetting.tieredHall,
+      CampusSetting.lecture,
+      CampusSetting.teachingLab,
+      CampusSetting.tieredHall,
+      CampusSetting.lecture,
+      CampusSetting.teachingLab,
+      CampusSetting.tieredHall,
     ];
     for (var i = 0; i < courseIds.length; i++) {
       run

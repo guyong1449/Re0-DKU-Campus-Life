@@ -272,11 +272,19 @@ class _NoticeStripState extends State<_NoticeStrip>
                   child: Row(
                     children: [
                       if (still)
-                        Icon(line.icon, color: line.color, size: 20)
+                        _NoticeIconBadge(
+                          icon: line.icon,
+                          color: line.color,
+                          medallion: isAchievementBar,
+                        )
                       else
                         ScaleTransition(
                           scale: _pop,
-                          child: Icon(line.icon, color: line.color, size: 20),
+                          child: _NoticeIconBadge(
+                            icon: line.icon,
+                            color: line.color,
+                            medallion: isAchievementBar,
+                          ),
                         ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -374,15 +382,33 @@ Color _statColor(String stat) => switch (stat) {
       _ => energyAccent,
     };
 
-Color _achievementColor(String id) => switch (id) {
-      'academic_evergreen' => seafoam,
-      'campus_popularity' => alert,
-      'dayuwan_regular' => sky,
-      'campus_life_regular' => seafoam,
-      'full_stack_generalist' || 'code_sleepless' => sky,
-      'money_maker' || 'shop_regular' => moneyAccent,
-      _ => sand,
-    };
+Color _achievementColor(String id) {
+  final domain = campusAchievementTracksById[id]?.domain;
+  return switch (domain) {
+    'academic' => const Color(0xff2f7d57),
+    'tech' => const Color(0xff2f6fa3),
+    'social' => const Color(0xffc0535a),
+    'wealth' => const Color(0xff784fa3),
+    'life' => const Color(0xff2c7f7a),
+    'collection' => const Color(0xffb57418),
+    'endings' => const Color(0xffa85b28),
+    _ => const Color(0xffb57418),
+  };
+}
+
+Color _achievementFill(String id) {
+  final domain = campusAchievementTracksById[id]?.domain;
+  return switch (domain) {
+    'academic' => academicMist,
+    'tech' => professionalMist,
+    'social' => socialClayMist,
+    'wealth' => moneyMist,
+    'life' => const Color(0xffe1f2ef),
+    'collection' => achievementGoldFill,
+    'endings' => const Color(0xffffecd8),
+    _ => achievementGoldFill,
+  };
+}
 
 IconData _achievementIcon(String id) => switch (id) {
       'academic_evergreen' => Icons.school_rounded,
@@ -477,42 +503,292 @@ class _WeeklyConfetti extends CustomPainter {
 
 /// Persistent companion to the transient notice. Both results reuse this row.
 class CampusAchievementReceipt extends StatelessWidget {
-  const CampusAchievementReceipt({super.key, required this.unlocks, this.run});
+  const CampusAchievementReceipt({
+    super.key,
+    required this.unlocks,
+    this.run,
+    this.baseDelayMs = 260,
+  });
+
   final List<AchievementUnlockToast> unlocks;
   final CampusRun? run;
+  final int baseDelayMs;
 
   @override
   Widget build(BuildContext context) {
     if (unlocks.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final unlock in unlocks)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(children: [
-              Icon(_achievementIcon(unlock.trackId),
-                  size: 18, color: _achievementColor(unlock.trackId)),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: Text(
-                      [
-                        '${context.choose(campusAchievementTitleEn(unlock.trackId), unlock.titleZh)} Lv.${unlock.level}',
-                        if (AchievementBonusKind.forTrack(unlock.trackId)
-                            case final kind?)
-                          if (run case final run?)
-                            context.choose(
-                              kind.label(AchievementBonusSnapshot.fromRun(run).points(kind)).$1,
-                              kind.label(AchievementBonusSnapshot.fromRun(run).points(kind)).$2,
-                            )
-                          else
-                            context.choose(kind.label(kind.perTier).$1,
-                                kind.label(kind.perTier).$2),
-                      ].join(' · '),
-                      style: const TextStyle(color: gameInk, fontSize: 12))),
-            ]),
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _StaggeredReceiptItem(
+            delayMs: reduced ? 0 : baseDelayMs,
+            reduced: reduced,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: achievementGoldFill,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: const Color(0xffb57418).withValues(alpha: .42),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.emoji_events_rounded,
+                          size: 12,
+                          color: Color(0xffb57418),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          context.choose('Achievement unlocked', '解锁成就'),
+                          style: const TextStyle(
+                            color: Color(0xff8c5610),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
+          for (final (index, unlock) in unlocks.indexed)
+            _StaggeredReceiptItem(
+              delayMs: reduced ? 0 : baseDelayMs + 90 + index * 140,
+              reduced: reduced,
+              highlight: true,
+              child: _AchievementReceiptCard(unlock: unlock, run: run),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NoticeIconBadge extends StatelessWidget {
+  const _NoticeIconBadge({
+    required this.icon,
+    required this.color,
+    required this.medallion,
+  });
+
+  final IconData icon;
+  final Color color;
+  final bool medallion;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!medallion) return Icon(icon, color: color, size: 20);
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .14),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: color.withValues(alpha: .42), width: 1.1),
+      ),
+      child: Icon(icon, color: color, size: 16),
+    );
+  }
+}
+
+class _AchievementMedallion extends StatelessWidget {
+  const _AchievementMedallion({required this.trackId});
+
+  static const double _size = 26;
+  final String trackId;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = _achievementColor(trackId);
+    final fill = _achievementFill(trackId);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: _size,
+          height: _size,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color.lerp(Colors.white, fill, .65)!,
+                fill,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: accent.withValues(alpha: .45),
+              width: 1.1,
+            ),
+          ),
+          child: Icon(
+            _achievementIcon(trackId),
+            size: _size * .56,
+            color: accent,
+          ),
+        ),
+        Positioned(
+          right: -2,
+          top: -2,
+          child: Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: const Color(0xffe3b34c),
+              shape: BoxShape.circle,
+              border: Border.all(color: panelInk, width: 1.1),
+            ),
+          ),
+        ),
       ],
+    );
+  }
+}
+
+class _AchievementReceiptCard extends StatelessWidget {
+  const _AchievementReceiptCard({required this.unlock, this.run});
+
+  final AchievementUnlockToast unlock;
+  final CampusRun? run;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = _achievementColor(unlock.trackId);
+    final fill = _achievementFill(unlock.trackId);
+    final kind = AchievementBonusKind.forTrack(unlock.trackId);
+    final bonusText = kind == null
+        ? null
+        : run != null
+            ? context.choose(
+                kind
+                    .label(AchievementBonusSnapshot.fromRun(run!).points(kind))
+                    .$1,
+                kind
+                    .label(AchievementBonusSnapshot.fromRun(run!).points(kind))
+                    .$2,
+              )
+            : context.choose(
+                kind.label(kind.perTier).$1,
+                kind.label(kind.perTier).$2,
+              );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Color.lerp(panelInk, fill, .42),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: accent.withValues(alpha: .36),
+          width: 1.0,
+        ),
+      ),
+      child: Row(
+        children: [
+          _AchievementMedallion(trackId: unlock.trackId),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: context.choose(
+                      campusAchievementTitleEn(unlock.trackId),
+                      unlock.titleZh,
+                    ),
+                    style: const TextStyle(
+                      color: gameInk,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  TextSpan(
+                    text: ' Lv.${unlock.level}',
+                    style: TextStyle(
+                      color: accent,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  if (bonusText != null)
+                    TextSpan(
+                      text: ' · $bonusText',
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                ],
+              ),
+              style: const TextStyle(height: 1.2),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Icon(
+            Icons.auto_awesome_rounded,
+            size: 13,
+            color: accent.withValues(alpha: .72),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StaggeredReceiptItem extends StatelessWidget {
+  const _StaggeredReceiptItem({
+    required this.delayMs,
+    required this.reduced,
+    required this.child,
+    this.highlight = false,
+  });
+
+  final int delayMs;
+  final bool reduced;
+  final Widget child;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    if (reduced) return child;
+    const animMs = 360;
+    final totalMs = delayMs + animMs;
+    final start = delayMs / totalMs;
+    return TweenAnimationBuilder<double>(
+      duration: Duration(milliseconds: totalMs),
+      tween: Tween(begin: 0, end: 1),
+      builder: (context, value, child) {
+        final t = ((value - start) / (1 - start)).clamp(0.0, 1.0);
+        final pop = Curves.easeOutBack.transform(t);
+        final fade = Curves.easeOutCubic.transform(t);
+        final scale = highlight ? (.88 + .12 * pop) : (.94 + .06 * pop);
+        return Opacity(
+          opacity: fade,
+          child: Transform.translate(
+            offset: Offset(0, (highlight ? 12 : 8) * (1 - fade)),
+            child: Transform.scale(
+              scale: scale,
+              alignment: Alignment.centerLeft,
+              child: child,
+            ),
+          ),
+        );
+      },
+      child: child,
     );
   }
 }

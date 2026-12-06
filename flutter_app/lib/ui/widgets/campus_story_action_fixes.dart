@@ -2,7 +2,8 @@ part of 'campus_event_scene.dart';
 
 @visibleForTesting
 double campusBadmintonPlayerX(double phase, {bool opponent = false}) {
-  final wave = (1 + math.sin((phase + (opponent ? .41 : .11)) * 4 * math.pi)) / 2;
+  final wave =
+      (1 + math.sin((phase + (opponent ? .41 : .11)) * 4 * math.pi)) / 2;
   // The painter's court is always 300 logical units wide.
   final start = opponent ? 186.0 : 48.0;
   final end = opponent ? 252.0 : 114.0;
@@ -81,9 +82,10 @@ extension _StoryActionFixes on _EventPainter {
       double stride = 0,
       double gesture = 0,
       Offset? frontHand,
-      CampusSpriteExpression expression = CampusSpriteExpression.calm}) {
+      CampusSpriteExpression? expression}) {
     if (!hasScenePartner) return;
     runner(c, at, true, right, stride, false, companion ?? character,
+        castFriend: companion != null,
         scale: scale,
         seated: seated,
         gesture: gesture,
@@ -112,9 +114,10 @@ extension _StoryActionFixes on _EventPainter {
     line(c, 143, 103, 157, 103, const Color(0xffedead8), 1.65);
     line(c, 143, 102, 143, 123, navy, 1.4);
     line(c, 157, 102, 157, 123, navy, 1.4);
-    final left = Offset(moving ? campusBadmintonPlayerX(p) : 79,
-        146 - 3 * swing.abs());
-    final right = Offset(moving ? campusBadmintonPlayerX(p, opponent: true) : 217,
+    final left =
+        Offset(moving ? campusBadmintonPlayerX(p) : 79, 146 - 3 * swing.abs());
+    final right = Offset(
+        moving ? campusBadmintonPlayerX(p, opponent: true) : 217,
         142 - 3 * swing.abs());
     final leftHand = Offset(13 + 3 * swing, -22 - 9 * swing);
     final rightHand = Offset(13 - 3 * swing, -22 + 9 * swing);
@@ -178,15 +181,9 @@ extension _StoryActionFixes on _EventPainter {
     final beat = math.sin(p * 8 * math.pi);
     runner(
         c, Offset(54 + 5 * beat, 148), false, true, beat * .2, false, character,
-        scale: .91,
-        gesture: 3 + beat * 2,
-        expression: beat > .28
-            ? CampusSpriteExpression.talk
-            : CampusSpriteExpression.calm);
+        scale: .91, gesture: 3 + beat * 2);
     _actionNpc(c, Offset(250 - beat * 4, 148),
-        scale: .9,
-        gesture: 4 - beat * 2,
-        expression: CampusSpriteExpression.smile);
+        scale: .9, gesture: 4 - beat * 2);
     // Slip screw and unused stand remain visible below the meter.
     oval(c, 148, 145, 31, 5, const Color(0xff8e7988));
     line(c, 148, 143, 148, 101, plum, 3.3);
@@ -244,19 +241,17 @@ extension _StoryActionFixes on _EventPainter {
     _mahjongChair(c, 78, 115);
     _mahjongChair(c, 220, 115);
     runner(c, const Offset(81, 120), false, true, 0, false, character,
-        seated: true,
-        scale: .71,
-        gesture: 3 + shuffle * 2,
-        expression: CampusSpriteExpression.smile);
+        seated: true, scale: .71, gesture: 3 + shuffle * 2);
     _actionNpc(c, const Offset(218, 120),
         seated: true, scale: .71, gesture: 3 - shuffle * 2);
     // Third member of the trio, a distinct room host rather than a clone.
-    runner(c, const Offset(145, 94), false, true, 0, false, character,
-        actorStyle: const CampusNpcStyle(65, false),
-        seated: true,
-        scale: .69,
-        paintGroundShadow: false,
-        expression: CampusSpriteExpression.grin);
+    if (hasScenePartner) {
+      runner(c, const Offset(145, 94), false, true, 0, false, character,
+          actorStyle: const CampusNpcStyle(65, false),
+          seated: true,
+          scale: .69,
+          paintGroundShadow: false);
+    }
     line(c, 111, 123, 111, 142, wood, 4);
     line(c, 187, 123, 187, 142, wood, 4);
     fill(
@@ -347,10 +342,7 @@ extension _StoryActionFixes on _EventPainter {
             colors: [Color(0x00f3d58c), Color(0xa4ffe3a1)],
           ).createShader(Rect.fromPoints(target, lamp)));
     _actionNpc(c, guard,
-        scale: .9,
-        stride: wave * .4,
-        frontHand: const Offset(18, -23),
-        expression: CampusSpriteExpression.talk);
+        scale: .9, stride: wave * .4, frontHand: const Offset(18, -23));
     c.save();
     c.translate(lamp.dx, lamp.dy);
     c.rotate(math.atan2(target.dy - lamp.dy, target.dx - lamp.dx) - math.pi);
@@ -358,12 +350,7 @@ extension _StoryActionFixes on _EventPainter {
     box(c, -10, -4, 3, 8, 1, const Color(0xfff4d57b));
     c.restore();
     runner(c, const Offset(122, 146), false, true, 0, false, character,
-        seated: true,
-        scale: .83,
-        gesture: 3 + wave * 3,
-        expression: wave > .55
-            ? CampusSpriteExpression.surprise
-            : CampusSpriteExpression.stern);
+        seated: true, scale: .83, gesture: 3 + wave * 3);
     box(c, 137, 126, 48, 6, 1, const Color(0xff9d8175));
     box(c, 140, 119, 25, 8, 1, const Color(0xfff5e8cf));
     line(c, 143, 122, 161, 122, const Color(0xffa38983), .65);
@@ -373,9 +360,7 @@ extension _StoryActionFixes on _EventPainter {
   void _fixedSpecimen(Canvas c, double p) {
     final wave = math.sin(p * 4 * math.pi);
     runner(c, const Offset(72, 146), false, true, 0, false, character,
-        scale: .87,
-        frontHand: Offset(25 + wave * 2, -32),
-        expression: CampusSpriteExpression.squeeze);
+        scale: .87, frontHand: Offset(25 + wave * 2, -32));
     box(c, 93, 109, 75, 38, 3, const Color(0xff72888d));
     box(c, 97, 116, 67, 27, 2, const Color(0xff95a8a6));
     box(c, 108, 121, 29, 16, 2, const Color(0xff627e84));
@@ -853,14 +838,17 @@ extension _StoryActionFixes on _EventPainter {
     c.restore();
     // Ash gray hair and a plain brown top: this resident is neither a classmate
     // nor a generic crowd figure. Hand/facial motion replaces speech bubbles.
-    runner(c, const Offset(198, 145), true, false, 0, false,
-        companion ?? character,
-        scale: .88,
-        frontHand: Offset(12 + speaking * 3, -23 - speaking.abs() * 5),
-        headTilt: -.04 + speaking * .04,
-        expression: listening
-            ? CampusSpriteExpression.talk
-            : CampusSpriteExpression.smile);
+    if (hasScenePartner) {
+      runner(c, const Offset(198, 145), true, false, 0, false,
+          companion ?? character,
+          castFriend: companion != null,
+          scale: .88,
+          frontHand: Offset(12 + speaking * 3, -23 - speaking.abs() * 5),
+          headTilt: -.04 + speaking * .04,
+          expression: listening
+              ? CampusSpriteExpression.talk
+              : CampusSpriteExpression.smile);
+    }
   }
 
   void _specimenTray(Canvas c, double wave) {

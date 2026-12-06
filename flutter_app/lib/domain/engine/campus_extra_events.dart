@@ -615,7 +615,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'bio_culture_crash',
     group: 'major',
-    titleZh: '湿实验养菌翻车',
+    titleZh: '培养皿长出奇怪的东西',
     titleEn: 'Cell culture contamination',
     lineZh: '培养皿里长出了不该有的颜色，整组都沉默了。',
     lineEn:
@@ -706,7 +706,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'signature_topic_collision',
     group: 'major',
-    titleZh: '和学长学姐做 Signature Work：撞题了',
+    titleZh: 'Signature Work 撞题了',
     titleEn: 'Signature Work topic collision',
     lineZh: '你帮学长学姐准备 Signature Work 提案，却发现另一组想问的几乎是同一个问题。',
     lineEn:
@@ -732,7 +732,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'parametric_model_fail',
     group: 'major',
-    titleZh: '参数化建模翻车',
+    titleZh: '参数化模型跑飞了',
     titleEn: 'Parametric model collapse',
     lineZh: '只改了一个滑块，整栋虚拟建筑就折成了一团。',
     lineEn:
@@ -783,7 +783,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'behavior_replication_check',
     group: 'major',
-    titleZh: '行为实验复现核对',
+    titleZh: '复核行为实验',
     titleEn: 'Behavioral study replication check',
     lineZh: '预实验和正式样本的趋势相反，同组同学陪我重新核对流程。',
     lineEn:
@@ -822,7 +822,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'governance_hearing_minutes',
     group: 'major',
-    titleZh: '治理听证会临时加议题',
+    titleZh: '听证会临时加了议题',
     titleEn: 'A late item at the governance hearing',
     lineZh: '听证会临时加了议题，会议记录还停在上一项。',
     lineEn:
@@ -861,7 +861,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'materials_sample_crack',
     group: 'major',
-    titleZh: '材料样品出炉开裂',
+    titleZh: '刚出炉的样品有了细纹',
     titleEn: 'The materials sample cracks',
     lineZh: '升温曲线刚走完，样品边缘却裂出一道细纹。',
     lineEn:
@@ -874,7 +874,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'environment_sensor_drift',
     group: 'major',
-    titleZh: '雨后传感器漂移复测',
+    titleZh: '雨后传感器又飘了',
     titleEn: 'Rechecking sensor drift after rain',
     lineZh: '雨后读数整体偏高，沿原路线复测才找出漂移点。',
     lineEn:
@@ -900,7 +900,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'fieldwork_consent_rewrite',
     group: 'major',
-    titleZh: '田野同意说明重写',
+    titleZh: '重写知情同意书',
     titleEn: 'Rewriting fieldwork consent',
     lineZh: '受访者对一处措辞皱眉，我们当场重写了同意说明。',
     lineEn:
@@ -913,7 +913,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'amcs_solver_divergence',
     group: 'major',
-    titleZh: '数值迭代突然发散',
+    titleZh: '迭代结果越算越偏',
     titleEn: 'Numerical iteration diverges',
     lineZh: '迭代到第三十步数值突然爆开，截止时间还在倒数。',
     lineEn:
@@ -952,7 +952,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'ds_missing_data_audit',
     group: 'major',
-    titleZh: '缺失值审计救回模型',
+    titleZh: '查出缺失值，救回模型',
     titleEn: 'A missing-data audit saves the model',
     lineZh: '补值前先画分布，隐藏的分组差异终于露了出来。',
     lineEn:
@@ -978,7 +978,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'health_question_translation',
     group: 'major',
-    titleZh: '健康问卷翻译复核',
+    titleZh: '复核问卷翻译',
     titleEn: 'Health questionnaire translation check',
     lineZh: '同一道健康问题换种说法后，受访者给出了不同答案。',
     lineEn:
@@ -1019,7 +1019,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'wifi_ddl',
     group: 'daily',
-    titleZh: '校园网断连抢交截止',
+    titleZh: '校园网又断了',
     titleEn: 'Campus Wi-Fi dies at the deadline',
     lineZh: '上传进度卡在百分之九十九，网页却突然显示离线。',
     lineEn:
@@ -3094,9 +3094,11 @@ List<CampusExtraEvent> _weeklyExtraEvents(
   }
 
   final random = rng ?? Random(run.seed * 7919 + currentWeek * 104729);
-  final secondPity = run.randomEventPity['secondEvent'] ?? 0;
-  final secondChance = min(1.0, .24 + secondPity * .16);
-  final eventCount = 1 + (random.nextDouble() < secondChance ? 1 : 0);
+  final extraPity = run.randomEventPity['secondEvent'] ?? 0;
+  final isSprint = run.campaignWeeks <= 7;
+  final fourthChance =
+      min(1.0, (isSprint ? .60 : .45) + extraPity * (isSprint ? .25 : .20));
+  final eventCount = 4 + (random.nextDouble() < fourthChance ? 1 : 0);
   final carriedPending = run.pendingExtraEvents
       .where((pending) =>
           pending.offeredWeek < currentWeek &&
@@ -3107,13 +3109,13 @@ List<CampusExtraEvent> _weeklyExtraEvents(
       .toList();
   carriedPending.sort((a, b) => a.dueWeek.compareTo(b.dueWeek));
   final selected = <CampusExtraEvent>[
-    for (final pending in carriedPending.take(2))
+    for (final pending in carriedPending.take(5))
       if (campusExtraEventsById[pending.eventId] case final event?) event,
   ];
   final carriedCount = selected.length;
   final localRecent = [...run.recentRandomEventIds];
   final pity = Map<String, int>.of(run.randomEventPity);
-  final targetCount = min(2, eventCount + carriedCount);
+  final targetCount = min(5, eventCount + carriedCount);
 
   if (selected.length < targetCount &&
       (currentWeek >= 2 ||
@@ -3157,7 +3159,7 @@ List<CampusExtraEvent> _weeklyExtraEvents(
       ..recentRandomEventIds = localRecent
       ..randomEventPity = pity;
     run.randomEventPity['secondEvent'] =
-        selected.length >= 2 ? 0 : secondPity + 1;
+        selected.length >= 5 ? 0 : extraPity + 1;
     run.roguelikeCounters.update(
       'randomEventsScheduled',
       (value) => value + selected.length - carriedCount,
@@ -3323,7 +3325,7 @@ CampusEventPool _drawPool(
         (pity[CampusEventPool.pressure.name] ?? 0) * 18 +
         (run.money >= 900 ? 90 : 0) +
         (run.energy >= 85 ? 30 : 0),
-    CampusEventPool.turnaround: 34 +
+    CampusEventPool.turnaround: 45 +
         (pity[CampusEventPool.turnaround.name] ?? 0) * 18 +
         (run.energy <= 30 ? 170 : 0) +
         ((run.roguelikeCounters['lastRiskMissWeek'] ?? -2) >=
@@ -3382,9 +3384,18 @@ List<CampusExtraEvent> _cooldownCandidates(
 int campusEventDrawWeight(CampusRun run, CampusExtraEvent event) {
   final pipeline = ItemModifierPipeline.forRun(run);
   final majorMatched = event.matchesMajorAffinity(run);
-  return max(
-    1,
-    (100 *
+  final seenBefore = run.memories.contains('extraEvent:${event.id}');
+  final noveltyMultiplier = event._isRewindRevisit(run)
+      ? 1.0
+      : seenBefore
+          ? 0.45
+          : 1.8;
+  return min(
+    600,
+    max(
+      1,
+      (100 *
+              noveltyMultiplier *
             (majorMatched ? 2.5 : 1) *
             (_hasEventRelevanceBoost(event.id, run) ? 1.8 : 1) *
             (event.majorIds.length > 1
@@ -3399,6 +3410,7 @@ int campusEventDrawWeight(CampusRun run, CampusExtraEvent event) {
                     .opportunityWeightMultiplier(_primaryStat(event.actionId))
                 : 1))
         .round(),
+    ),
   );
 }
 

@@ -577,6 +577,15 @@ String _effectEntry(String key, int value, bool isChinese) {
       ),
     'riskChancePercent' => ('高风险胜率', 'Risky odds', false, true),
     'inspirationPercent' => ('灵感', 'Inspiration', false, true),
+    'sparkMultiplierPoints' => ('火花倍率', 'Spark multiplier', false, true),
+    'lowEnergySparkMultiplierPoints' => (
+        '残血火花倍率',
+        'Low-energy spark',
+        false,
+        true
+      ),
+    'sparkEnergyRecovery' => ('火花回精', 'Spark energy', false, false),
+    'sparkMoneyBonus' => ('火花加钱', 'Spark money', false, false),
     'energyMax' => ('精力上限', 'Energy cap', false, false),
     'weeklyRestBonus' => ('每周休整恢复', 'Weekly rest recovery', false, false),
     'restBonus' => ('休息恢复', 'Rest recovery', false, false),

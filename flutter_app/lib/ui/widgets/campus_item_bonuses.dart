@@ -113,7 +113,8 @@ List<Widget> _itemBonuses(BuildContext context, model.CampusItem item,
               _ => '',
             },
             multiplier: modifier.key == 'sparkMultiplierPoints' ||
-                modifier.key == 'sparkIgnitionMultiplierPoints',
+                modifier.key == 'sparkIgnitionMultiplierPoints' ||
+                modifier.key == 'lowEnergySparkMultiplierPoints',
             detailed: detailed,
             compact: compact,
             label: switch (modifier.key) {
@@ -123,6 +124,12 @@ List<Widget> _itemBonuses(BuildContext context, model.CampusItem item,
                 context.choose('Next action: spark multiplier', '下一次行动：火花倍率'),
               'sparkMultiplierPoints' =>
                 context.choose('Spark multiplier when equipped', '装备后火花倍率'),
+              'lowEnergySparkMultiplierPoints' => context.choose(
+                  'Extra spark multiplier below 40 energy', '精力低于 40 额外火花倍率'),
+              'sparkEnergyRecovery' =>
+                context.choose('Energy recovered on spark', '触发火花回复精力'),
+              'sparkMoneyBonus' =>
+                context.choose('Extra money on spark', '触发火花额外收入'),
               'crossMajorEventWeightPercent' => context.choose(
                   'Draw weight for events shared with other majors',
                   '多专业共通事件的抽取权重'),
@@ -168,10 +175,12 @@ CampusStatMark? _shopStat(String key) => switch (key) {
       'energyMax' ||
       'weeklyRestBonus' ||
       'restBonus' ||
+      'sparkEnergyRecovery' ||
       'energyCostReductionPercent' =>
         CampusStatMark.energy,
       'money' ||
       'moneyGainPercent' ||
+      'sparkMoneyBonus' ||
       'shopDiscountPercent' =>
         CampusStatMark.money,
       'weeklyActionPoints' => CampusStatMark.ap,
@@ -180,6 +189,7 @@ CampusStatMark? _shopStat(String key) => switch (key) {
       'inspirationPercent' ||
       'sparkIgnitionPercent' ||
       'sparkIgnitionMultiplierPoints' ||
+      'lowEnergySparkMultiplierPoints' ||
       'sparkMultiplierPoints' =>
         CampusStatMark.spark,
       _ => null,

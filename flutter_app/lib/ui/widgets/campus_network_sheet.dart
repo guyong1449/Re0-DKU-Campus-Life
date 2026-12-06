@@ -25,7 +25,7 @@ const campusNetworkInteractionLabels = <String, (String, String)>{
   'officeMap': ('Office-hour visit', '一起去办公时间'),
   'courseShowcase': ('Course showcase', '课程展示'),
   'srsPoster': ('Research poster session', '科研海报交流'),
-  'algoRelay': ('Algorithm relay', '算法接力'),
+  'algoRelay': ('Algorithm contest', '算法竞赛'),
   'help': ('Helped each other', '互相帮了个忙'),
   'expo': ('Campus expo', '校园展会'),
   'fair': ('Student Worker shift', 'Student Worker 值班'),
@@ -342,7 +342,7 @@ class _RenameContactDialogState extends State<_RenameContactDialog> {
     final name = relationshipText(_name.text, 24);
     if (name == null) {
       setState(() => _error = context.choose(
-          'Enter a name with 1–24 characters.', '请输入 1–24 个字符的名字。'));
+          'Enter a name with 1–24 characters.', '请输入 1–24 个字符的名字'));
       return;
     }
     setState(() {
@@ -356,7 +356,7 @@ class _RenameContactDialogState extends State<_RenameContactDialog> {
     } else {
       setState(() {
         _saving = false;
-        _error = context.choose('Name could not be saved.', '名字保存失败。');
+        _error = context.choose('Name could not be saved.', '名字保存失败');
       });
     }
   }

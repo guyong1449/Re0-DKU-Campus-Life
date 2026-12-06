@@ -297,7 +297,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     flavorTextZh: '抱着软乎乎的 Duke 小熊放在桌角，灵感和好心情都来得更巧。',
     statModifiers: const {
       'inspirationPercent': 8,
-      'sparkMultiplierPoints': 15,
+      'sparkMultiplierPoints': 40,
       'socialPercent': 5,
     },
   ),
@@ -347,6 +347,47 @@ final campusItems = List<CampusItem>.unmodifiable([
     statModifiers: const {'techPercent': 12},
   ),
   CampusItem(
+    id: 'pomodoro_timer',
+    nameZh: '番茄钟计时器',
+    nameEn: 'Pomodoro Timer',
+    category: 'ai_efficiency',
+    rarity: CampusItemRarity.rare,
+    price: 280,
+    flavorTextZh: '拧动发条卡住二十五分钟，灵感和专注一起进入节奏。',
+    statModifiers: const {
+      'sparkMultiplierPoints': 35,
+      'inspirationPercent': 10,
+    },
+  ),
+  CampusItem(
+    id: 'neck_massager',
+    nameZh: '肩颈按摩仪',
+    nameEn: 'Neck Massager',
+    category: 'life_endurance',
+    rarity: CampusItemRarity.rare,
+    price: 380,
+    flavorTextZh: '熬到后半夜肩颈发紧时披在身上，残血撑住也能顺势缓一口气。',
+    statModifiers: const {
+      'sparkMultiplierPoints': 40,
+      'lowEnergySparkMultiplierPoints': 25,
+      'sparkEnergyRecovery': 4,
+    },
+  ),
+  CampusItem(
+    id: 'gan_fast_charger',
+    nameZh: '快充充电器',
+    nameEn: 'Fast Charger',
+    category: 'hardware_compute',
+    rarity: CampusItemRarity.rare,
+    price: 480,
+    flavorTextZh: '电脑、平板和手机一线满速回血，期末通宵赶活再也不怕电量告急。',
+    statModifiers: const {
+      'sparkMultiplierPoints': 45,
+      'inspirationPercent': 12,
+      'sparkMoneyBonus': 25,
+    },
+  ),
+  CampusItem(
     id: 'iced_americano',
     nameZh: '冰美式',
     nameEn: 'Iced Americano',
@@ -359,13 +400,13 @@ final campusItems = List<CampusItem>.unmodifiable([
   ),
   CampusItem(
     id: 'dayuwan_takoyaki',
-    nameZh: '全家便利店章鱼小丸子',
-    nameEn: 'FamilyMart Takoyaki',
+    nameZh: '章鱼小丸子',
+    nameEn: 'Takoyaki',
     category: 'consumable',
     rarity: CampusItemRarity.common,
     isConsumable: true,
     price: 30,
-    flavorTextZh: '在全家便利店刚加热好的章鱼小丸子，撒上木鱼花趁热分着吃最香。',
+    flavorTextZh: '刚加热好的章鱼小丸子，撒上木鱼花趁热分着吃最香。',
     statModifiers: const {'energy': 12, 'social': 2},
   ),
   CampusItem(
@@ -405,8 +446,8 @@ final campusItems = List<CampusItem>.unmodifiable([
   ),
   CampusItem(
     id: 'lawson_oden',
-    nameZh: '全家便利店深夜关东煮',
-    nameEn: 'Late-Night FamilyMart Oden',
+    nameZh: '深夜关东煮',
+    nameEn: 'Late-Night Oden',
     category: 'consumable',
     rarity: CampusItemRarity.common,
     isConsumable: true,
@@ -426,7 +467,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     statModifiers: const {
       'social': 5,
       'energy': 12,
-      'sparkIgnitionMultiplierPoints': 30,
+      'sparkIgnitionMultiplierPoints': 60,
     },
   ),
   CampusItem(
@@ -559,7 +600,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     isConsumable: true,
     price: 0,
     flavorTextZh: '只戴十五分钟，屏幕上那层模糊的光就慢慢退了下去。',
-    statModifiers: const {'energy': 14, 'sparkIgnitionMultiplierPoints': 15},
+    statModifiers: const {'energy': 14, 'sparkIgnitionMultiplierPoints': 35},
   ),
   CampusItem(
     id: 'club_free_sticker_pack',

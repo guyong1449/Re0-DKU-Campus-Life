@@ -1617,10 +1617,13 @@ class CampusRoguelikeEngine {
   static const curatedCardsPerWeek = 6;
   static const sessionAllowance = 300;
   static const sprintCampaignWeeks = 7;
-  static const earlyRestEnergyThreshold = 30;
+  static const earlyRestEnergyThreshold = 40;
   static const lightActionEnergyCost = 12;
-  static const heavyActionEnergyCost = 16;
-  static const exhaustedRecoveryRatio = .65;
+  static const heavyActionEnergyCost = 18;
+  static const deepRestMaxActions = 1;
+  static const normalRestBaseRecovery = 38;
+  static const exhaustedRecoveryRatio = .55;
+  static const exhaustedRecoveryFloor = 30;
   static const wellRestedActionCount = 2;
   static const lowEnergyHookRouteIds = {
     'sloth',
@@ -1628,16 +1631,7 @@ class CampusRoguelikeEngine {
     'wrath',
   };
 
-  static int weeklyActionPointLimit(CampusRun run) {
-    const configured = baseActionPointsPerWeek;
-    // Saves created before the 5-AP baseline may already be waiting on their
-    // sixth action. Let that one week finish, then use the purchased limit.
-    final storedSlot = run.roguelikeCounters['actionSlot'] ?? 1;
-    return max(configured, storedSlot).clamp(
-      baseActionPointsPerWeek,
-      maxActionPointsPerWeek,
-    );
-  }
+  static int weeklyActionPointLimit(CampusRun run) => baseActionPointsPerWeek;
 
   static int maxWeeksInSession(int sessionIndex) {
     _validateSession(sessionIndex);
@@ -1847,6 +1841,7 @@ class CampusRoguelikeEngine {
 
   static void initializeNewRun(CampusRun run) {
     final stats = initialStatsForTrait(run.traitId);
+    run.roguelikeCounters['weekStartEnergy'] = stats.energy;
     run
       ..academic = stats.academic
       ..energy = stats.energy
@@ -1870,6 +1865,36 @@ class CampusRoguelikeEngine {
   static int recoveryMealPrice(CampusRun run, CampusRecoveryMeal meal) =>
       recoveryMealsUsed(run) < weeklyRecoveryMeals ? meal.price : 0;
 
+  /// Multiplier on class energy cost derived from enrolled courses' workload (1..5).
+  static double classWorkloadEnergyMultiplier(CampusRun run) {
+    if (run.enrolledCourseIds.isEmpty) return 1.0;
+    final total = run.enrolledCourseIds
+        .fold<int>(0, (sum, id) => sum + courseWorkload(id));
+    final avg = total / run.enrolledCourseIds.length;
+    return (1.0 + (avg - 3.5) * 0.10).clamp(0.80, 1.20);
+  }
+
+  /// High academic/tech mastery lowers the energy cost of matching heavy actions.
+  static int masteryEnergyDiscount(CampusRun run, String actionId) =>
+      switch (actionId) {
+        'class' => run.academic >= 90
+            ? 4
+            : run.academic >= 75
+                ? 2
+                : 0,
+        'research' => run.tech >= 90
+            ? 4
+            : run.tech >= 75
+                ? 2
+                : 0,
+        'work' => max(run.academic, run.tech) >= 90
+            ? 3
+            : max(run.academic, run.tech) >= 75
+                ? 2
+                : 0,
+        _ => 0,
+      };
+
   /// Energy charged by the action itself, before dialogue effects or recovery.
   static int actionEnergyCost(
     CampusRun run,
@@ -1878,13 +1903,20 @@ class CampusRoguelikeEngine {
     CampusRecoveryMeal meal = CampusRecoveryMeal.other,
   }) {
     if (actionId == 'rest' ||
-        (actionId == 'meal' && recoveryMealPrice(run, meal) > 0)) {
+        (actionId == 'meal' && meal != CampusRecoveryMeal.other)) {
       return 0;
     }
-    final cost = discountedEnergyCost(run, switch (actionId) {
-      'class' || 'research' || 'work' => heavyActionEnergyCost,
+    final baseCost = switch (actionId) {
+      'class' =>
+        (heavyActionEnergyCost * classWorkloadEnergyMultiplier(run)).round(),
+      'research' || 'work' => heavyActionEnergyCost,
       _ => lightActionEnergyCost,
-    }, pipeline: pipeline);
+    };
+    final cost = max(
+      2,
+      discountedEnergyCost(run, baseCost, pipeline: pipeline) -
+          masteryEnergyDiscount(run, actionId),
+    );
     return actionId == 'research' && WeeklyClassBuff.practice.remaining(run) > 0
         ? max(2, cost - WeeklyClassBuff.labEnergyDiscount)
         : cost;
@@ -1936,7 +1968,9 @@ class CampusRoguelikeEngine {
       run,
       isStudy: actionId == 'class',
     );
-    final equipment = ItemModifierPipeline.forRun(run).sparkMultiplierBonus;
+    final sparkPipeline = ItemModifierPipeline.forRun(run);
+    final equipment = sparkPipeline.sparkMultiplierBonus +
+        sparkPipeline.lowEnergySparkMultiplierBonus(run.energy);
     final achievement = AchievementBonusSnapshot.fromRun(run)
         .fraction(AchievementBonusKind.researchSpark);
     final ignition = (counters['sparkIgnitionMultiplierPoints'] ?? 0) / 100;
@@ -2029,7 +2063,8 @@ class CampusRoguelikeEngine {
           actionId: actionId,
         ));
     final counters = run.roguelikeCounters;
-    final performance = approved
+    final sparkEligible = actionId != 'rest' && actionId != 'meal';
+    final performance = !sparkEligible
         ? const RoguelikePerformanceResult(tier: RoguelikePerformanceTier.normal,
             exceptionalChance: 0, distractedChance: 0)
         : counters['pendingSparkRoll'] == 1
@@ -2221,6 +2256,19 @@ class CampusRoguelikeEngine {
       ..['lastActionGain'] = actionGain
       ..['lastActionEnergyCost'] = actionCost;
     run.energy -= actionCost;
+    if (performance.tier == RoguelikePerformanceTier.exceptional) {
+      final sparkEnergy = pipeline.sparkEnergyRecoveryBonus;
+      if (sparkEnergy > 0) {
+        final cap = energyMaxForRun(run);
+        if (run.energy < cap) run.energy = min(cap, run.energy + sparkEnergy);
+      }
+      final sparkMoney = pipeline.sparkMoneyBonus;
+      if (sparkMoney > 0) {
+        run
+          ..money += sparkMoney
+          ..totalMoneyEarned += sparkMoney;
+      }
+    }
     if (mealPrice > 0) {
       final used = recoveryMealsUsed(run);
       counters
@@ -2273,11 +2321,33 @@ class CampusRoguelikeEngine {
     );
   }
 
+  static int actionsTakenThisWeek(CampusRun run) =>
+      max(0, (run.roguelikeCounters['actionSlot'] ?? 1) - 1);
+
+  static bool isDeepRestEligible(CampusRun run) =>
+      actionsTakenThisWeek(run) <= deepRestMaxActions;
+
+  static int weekStartEnergyForRun(CampusRun run) {
+    final cap = energyMaxForRun(run);
+    final stored = run.roguelikeCounters['weekStartEnergy'] ??
+        run.roguelikeCounters['lastWeekRestoredEnergy'];
+    final baseline =
+        stored ?? max(run.energy, initialStatsForTrait(run.traitId).energy);
+    return baseline.clamp(1, cap);
+  }
+
+  static int exhaustedRecoveryPreview(CampusRun run) {
+    final cap = energyMaxForRun(run);
+    final decayed =
+        (weekStartEnergyForRun(run) * exhaustedRecoveryRatio).round();
+    return min(cap, max(exhaustedRecoveryFloor, decayed));
+  }
+
   static int restEnergyPreview(CampusRun run) {
     final cap = energyMaxForRun(run);
-    if (run.energy >= earlyRestEnergyThreshold) return cap;
+    if (isDeepRestEligible(run)) return cap;
     final base = ItemModifierPipeline.forRun(run).restRecovery(
-      baseRecovery: 60, traitId: run.traitId,
+      baseRecovery: normalRestBaseRecovery, traitId: run.traitId,
       currentSeasonPlan: run.currentSeasonPlan, isWeekend: true);
     return min(cap, run.energy + base +
         CampusShopEngine.ownedPacingUpgradeModifier(run, 'weeklyRestBonus'));
@@ -2293,10 +2363,10 @@ class CampusRoguelikeEngine {
         !run.memories.contains('extraEvent:${pending.eventId}'));
     final endingEnergy = run.energy;
     final energyMax = energyMaxForRun(run);
-    final earlyRest = !exhausted && endingEnergy >= earlyRestEnergyThreshold;
+    final earlyRest = !exhausted && isDeepRestEligible(run);
     if (exhausted) {
       run
-        ..energy = (energyMax * exhaustedRecoveryRatio).round()
+        ..energy = exhaustedRecoveryPreview(run)
         ..roguelikeCounters.remove('wellRestedActions');
       run.roguelikeCounters
         ..update(
@@ -2325,7 +2395,8 @@ class CampusRoguelikeEngine {
               ? 1
               : 2
       ..['lastWeekEndingEnergy'] = endingEnergy
-      ..['lastWeekRestoredEnergy'] = run.energy;
+      ..['lastWeekRestoredEnergy'] = run.energy
+      ..['weekStartEnergy'] = run.energy;
 
     final pacing = advanceAfterAction(
       sessionIndex: run.sessionIndex,
@@ -2608,7 +2679,7 @@ class CampusRoguelikeEngine {
   static Map<String, double> dialogueHookWeightMultipliers(int energy) =>
       Map.unmodifiable({
         for (final routeId in lowEnergyHookRouteIds)
-          routeId: energy <= 25 ? 1.20 : 1.0,
+          routeId: energy <= exhaustedRecoveryFloor ? 1.20 : 1.0,
       });
 
   static double ifRouteTriggerChance({

@@ -125,7 +125,7 @@ const campusIfStoryCopies = <String, CampusIfStoryCopy>{
   'gluttony': (
     nameEn: 'Gluttony IF',
     stage1Zh:
-        '翻完学长/学姐留下的旧 U 盘，你停在其中一页看了很久。自己卡了三天的难题，对方只用了几行就干净利落地收了尾。那晚睡前，你照着里面的作息，把闹钟往前拨了两个钟头。',
+        '翻完学长留下的旧 U 盘，你停在其中一页看了很久。自己卡了三天的难题，对方只用了几行就干净利落地收了尾。那晚睡前，你照着里面的作息，把闹钟往前拨了两个钟头。',
     stage1En:
         'On the senior\'s old drive, a problem that trapped you for three days ends in a few clean lines. That night, you copy their schedule and move your alarm two hours earlier.',
     stage2Zh:

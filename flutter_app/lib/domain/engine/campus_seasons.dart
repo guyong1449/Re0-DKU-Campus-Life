@@ -39,7 +39,7 @@ const campusVisits = <String, CampusTask>{
       sceneSource: "hackTeam"),
   "mathModel": CampusTask(
       "mathModel",
-      ("Join a modeling team", "和队友参加数学建模比赛"),
+      ("Join a modeling team", "救一救我的数学建模"),
       (
         "We put the two results side by side and the difference is huge. My teammate insists we keep that comparison word for word in the report.",
         "我们把两种处理方式的图并排一放，差得也太明显了。队友说这个对比得原样写进报告。"
@@ -72,7 +72,7 @@ const campusVisits = <String, CampusTask>{
       sceneSource: "track"),
   "bayNightRun": CampusTask(
       "bayNightRun",
-      ("A night loop around Dayu Bay", "大渔湾环湖夜跑回城"),
+      ("A night loop around Dayu Bay", "大渔湾环湖夜跑"),
       (
         "After dinner I head out along the lakeside path. The lamps are on over the water, and I keep an easy pace, looping back toward campus once the path opens up.",
         "晚饭后沿湖边步道慢跑。水面上的灯都亮了，我保持慢慢的配速，跑到开阔处再折返回学校。"

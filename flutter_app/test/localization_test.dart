@@ -682,7 +682,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(
         find.byKey(const ValueKey('onboarding-preview:f03')), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 410));
+    await tester.tap(find.byKey(const ValueKey('onboarding-next-0')));
+    await tester.pump(const Duration(milliseconds: 450));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('onboarding-major-step')), findsOneWidget);
     expect(tester.takeException(), isNull);

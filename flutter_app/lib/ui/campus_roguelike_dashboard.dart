@@ -131,6 +131,76 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   CampusTask? _activeTask;
   CampusWeeklyClassSession? _activeWeeklyClass;
   bool _weeklyClassScheduled = false;
+  bool _weeklyFestivalScheduled = false;
+  bool _energyGuideScheduled = false;
+
+  void _showEnergyRulesDialog() {
+    run.roguelikeCounters['energyGuideSeen'] = 1;
+    showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        key: const ValueKey('campus-energy-rules-dialog'),
+        backgroundColor: panelLift,
+        title: Row(
+          children: [
+            const Icon(Icons.bolt_rounded, size: 18, color: energyAccent),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                dialog.choose('Energy & rest tips', '精力与休整小贴士'),
+                style: campusHeading.copyWith(fontSize: 15),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          dialog.choose(
+            'Study, research, and work take more energy, while light activities and meals help pace your week. Higher academic or skill stats also make matching actions cost less energy.\n\n'
+            'Returning to the dorm works in two tiers: rest after at most 1 action to refill to your full cap (${CampusRoguelikeEngine.energyMaxForRun(run)}) with +15% spark on your next 2 actions; rest after 2+ actions for a partial recovery.\n\n'
+            'You can still finish a key event when low on energy, but running out of energy automatically ends the week with a steeper recovery drop (floor ${CampusRoguelikeEngine.exhaustedRecoveryFloor}).\n\n'
+            'You can reopen this anytime from the "?" button at the top right',
+            '上课、科研、打工比较耗精力，轻活动和吃饭可以调剂节奏；学业或专业技能练高后，对应行动也会更省力。\n\n'
+            '主动回宿舍休整分两档：本周只行动 1 次以内就早点歇下，下周直接回满上限（${CampusRoguelikeEngine.energyMaxForRun(run)}），且前 2 次火花 +15%；多做几件事再休整则按剩余精力适度恢复。\n\n'
+            '精力不够时依然可以强行完成关键事件，但精力耗尽会自动结束本周，下周恢复会明显缩水（最低保底 ${CampusRoguelikeEngine.exhaustedRecoveryFloor}）。\n\n'
+            '随时可以在活动区右上角的「？」处重新查看',
+          ),
+          style: const TextStyle(color: softInk, fontSize: 12.5, height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('campus-energy-guide-dismiss'),
+            onPressed: () => Navigator.of(dialog).pop(),
+            child: Text(dialog.choose('Got it', '知道了')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _scheduleEnergyGuideDialog() {
+    if (_energyGuideScheduled) return;
+    final shouldShow = _selectedTab == CampusTab.campus &&
+        !_busy &&
+        !_weekendPromptScheduled &&
+        _activeTask == null &&
+        !_courseSelectionRequired &&
+        !CampusWeeklyClassEngine.needsClass(run) &&
+        autoFestivalForWeek(run) == null &&
+        run.totalWeekPlayed == 1 &&
+        _actionSlot == 1 &&
+        (run.roguelikeCounters['energyGuideSeen'] ?? 0) == 0;
+    if (!shouldShow) return;
+    _energyGuideScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _energyGuideScheduled = false;
+      if (!mounted || (run.roguelikeCounters['energyGuideSeen'] ?? 0) != 0) {
+        return;
+      }
+      _showEnergyRulesDialog();
+    });
+  }
+  bool _energyGuideDismissed = false;
+  bool _energyGuideForcedOpen = false;
 
   bool get _canOpenWeeklyClass =>
       _selectedTab == CampusTab.campus &&
@@ -138,6 +208,48 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       !_weekendPromptScheduled &&
       _activeTask == null &&
       CampusWeeklyClassEngine.needsClass(run);
+
+  bool get _canOpenWeeklyFestival =>
+      _selectedTab == CampusTab.campus &&
+      !_busy &&
+      !_weekendPromptScheduled &&
+      _activeTask == null &&
+      !CampusWeeklyClassEngine.needsClass(run) &&
+      !_courseSelectionRequired &&
+      autoFestivalForWeek(run) != null;
+
+  void _scheduleWeeklyFestival() {
+    if (_weeklyFestivalScheduled || !_canOpenWeeklyFestival) return;
+    _weeklyFestivalScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _weeklyFestivalScheduled = false;
+      if (!mounted || !_canOpenWeeklyFestival) return;
+      final festival = autoFestivalForWeek(run);
+      if (festival == null) return;
+      final sceneKey = festival.sceneKeyFor(run);
+      final dialogue = festival.dialogueFor(run);
+      run.roguelikeCounters['autoFestivalShownWeek'] = run.totalWeekPlayed;
+      recordApprovedCampusVisit(run, festival, 'life', sceneKey);
+      setState(() {
+        _busy = true;
+        _pendingActionId = 'life';
+        _pendingEventId = null;
+        _pendingTaskCardId = null;
+        _pendingForceDialogue = false;
+        _activeSceneOccurrence = run.sceneSeenCount(festival.id).clamp(1, 1 << 30);
+        _dialogue = dialogue;
+        _activeTask = CampusTask(
+          sceneKey,
+          festival.title,
+          festival.body,
+          'life',
+          1,
+          1,
+          sceneSource: sceneKey,
+        );
+      });
+    });
+  }
 
   void _scheduleWeeklyClass() {
     if (_weeklyClassScheduled || !_canOpenWeeklyClass) return;
@@ -278,7 +390,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             ? courseTitleZh(courseId)
             : courseTitleEn(courseId),
         detail: context.choose(
-            'Extra homework and practice problems.', '额外作业和练习题。'),
+            'Practice problems for this week', '刷习题 / 巩固本周内容'),
         icon: Icons.menu_book_outlined,
         sceneSource: 'gcc',
         color: seafoam,
@@ -287,10 +399,10 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       ),
       (
         actionId: 'research',
-        title: context.choose('Research and projects', '科研与项目'),
+        title: context.choose('Research / Projects', '科研 / 项目'),
         detail: context.choose(
-            'Connect to the university cluster and review the experiment queue.',
-            '用 SSH 连学校服务器，看看队列和上一轮实验。'),
+            'Check cluster queue / runs',
+            '连服务器看队列 / 实验进度'),
         icon: Icons.science_outlined,
         sceneSource: 'lab',
         color: sky,
@@ -299,9 +411,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       ),
       (
         actionId: 'social',
-        title: context.choose('Invitations and romance', '人脉邀约与心动'),
+        title: context.choose('Social / Romance', '邀约 / 心动'),
         detail: context.choose(
-            'Meals, meetups, and relationship events', '食堂、约饭与关系事件'),
+            'Meals / chats / bonds', '约饭 / 聊天 / 关系进展'),
         icon: Icons.favorite_border_rounded,
         sceneSource: 'peerMeal',
         color: seafoam,
@@ -312,8 +424,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         actionId: 'club',
         title: context.choose('Clubs and societies', '社团活动'),
         detail: context.choose(
-            'Volunteer at a student club’s recruitment table or browse the event.',
-            '去学生社团的招新摊位做志愿者，或拿张日程随便逛。'),
+            'Drop by / help at a club',
+            '逛社团现场 / 顺手帮忙'),
         icon: Icons.groups_2_outlined,
         sceneSource: 'expo',
         color: seafoam,
@@ -324,8 +436,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         actionId: 'life',
         title: context.choose('Campus life', '出去走走'),
         detail: context.choose(
-            'Leave the timetable behind and head out for a breath of fresh air.',
-            '暂时放下课表，出去走走换换气。'),
+            'Step out for fresh air',
+            '放下课表 / 出门透气'),
         icon: Icons.park_outlined,
         sceneSource: 'baySunset',
         color: const Color(0xff2c7f7a),
@@ -334,10 +446,10 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       ),
       (
         actionId: 'work',
-        title: context.choose('Student Worker shift', 'Student Worker 值班'),
+        title: context.choose('Student Worker', 'Student Worker'),
         detail: context.choose(
-            'Work the library service desk and log your hours for pay.',
-            '到图书馆服务台值班，处理器材借还并登记工时。'),
+            'DNAS / Library / Humanities Research Center / Career Services shifts',
+            'DNAS / 图书馆 / 人文研究中心 / Career Services 行政 / 科研辅助岗'),
         icon: Icons.payments_outlined,
         sceneSource: 'fair',
         color: energyAccent,
@@ -346,14 +458,14 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       ),
       (
         actionId: 'rest',
-        title: context.choose('Return to dorm · End week', '回宿舍休整 · 结束本周'),
-        detail: run.energy >= CampusRoguelikeEngine.earlyRestEnergyThreshold
+        title: context.choose('Return to dorm', '回宿舍休整'),
+        detail: CampusRoguelikeEngine.isDeepRestEligible(run)
             ? context.choose(
-                'Rest early: start next week at full energy with two Well Rested actions.',
-                '现在早休：下周精力回满，并获得 2 次“精神饱满”。')
+                'Ends this week · ${CampusRoguelikeEngine.actionsTakenThisWeek(run)} action taken: full cap (${CampusRoguelikeEngine.energyMaxForRun(run)}) + next 2 spark +15%',
+                '结束本周 · 本周仅行动 ${CampusRoguelikeEngine.actionsTakenThisWeek(run)} 次，下周回满上限（${CampusRoguelikeEngine.energyMaxForRun(run)}）且前 2 次火花 +15%')
             : context.choose(
-                'End the week now and recover a large amount of energy.',
-                '现在结束本周，下周恢复大段精力。'),
+                'Ends this week · ${CampusRoguelikeEngine.actionsTakenThisWeek(run)} actions taken: recover to ${CampusRoguelikeEngine.restEnergyPreview(run)} (≤ ${CampusRoguelikeEngine.deepRestMaxActions} action for full cap)',
+                '结束本周 · 本周已行动 ${CampusRoguelikeEngine.actionsTakenThisWeek(run)} 次，下周恢复至 ${CampusRoguelikeEngine.restEnergyPreview(run)}（本周 ≤ ${CampusRoguelikeEngine.deepRestMaxActions} 次行动可回满上限）'),
         icon: Icons.bedtime_outlined,
         sceneSource: 'rest',
         color: energyMint,
@@ -368,8 +480,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           actionId: 'meal',
           title: context.choose('Breakfast before class', '早八前的早餐'),
           detail: context.choose(
-              'Have breakfast or buy an iced Americano before class.',
-              '早八前坐下吃个早饭，或买杯冰美式带去教室。'),
+              'Breakfast / iced coffee',
+              '吃早饭 / 带冰美式'),
           icon: Icons.coffee_outlined,
           sceneSource: 'campusBreakfast',
           color: seafoam,
@@ -380,8 +492,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           actionId: 'meal',
           title: context.choose('Canteen meal', '食堂简餐'),
           detail: context.choose(
-              'Get a hot meal at the canteen and stop for milk tea if there’s time.',
-              '去食堂吃刚出锅的热餐，饭后有空可以顺路去点杯奶茶。'),
+              'Hot meal / milk tea',
+              '吃热饭 / 顺路买奶茶'),
           icon: Icons.ramen_dining_outlined,
           sceneSource: 'noodlePickup',
           color: seafoam,
@@ -392,8 +504,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           actionId: 'meal',
           title: context.choose('Meal with friends', '约朋友吃饭'),
           detail: context.choose(
-              'Ask a classmate to share a table and catch up.',
-              '叫上熟悉的同学拼桌，顺便聊聊最近发生的事。'),
+              'Share a table with a friend',
+              '找同学拼桌聊天'),
           icon: Icons.people_outline_rounded,
           sceneSource: 'peerMeal',
           color: seafoam,
@@ -405,8 +517,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             actionId: 'meal',
             title: context.choose('Invite your crush', '邀约心动对象'),
             detail: context.choose(
-                'Send the invitation now—no hidden timing rule.',
-                '现在就发出邀请，不必再等某个看不见的时机。'),
+                'Ask them for a walk / drink',
+                '约对方散步 / 喝杯东西'),
             icon: Icons.favorite_outline_rounded,
             sceneSource: 'dateMeet',
             color: seafoam,
@@ -546,7 +658,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           sceneSource: selected.sceneSource,
           forceIfOpportunity: selected.forceDialogue,
           suppressStoryMilestone: !selected.forceDialogue,
-          allowApproved: selected.eventId == null && taskCardId == null &&
+          allowApproved: selected.eventId == null &&
               _mealPrice(selected.actionId, selected.sceneSource) == 0,
         );
     final approved = approvedCampusEventsById[scene.sceneId];
@@ -613,14 +725,14 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   }
 
   static const _recoveryChatter = [
-    ('Meal buddy', '饭搭子', 'Class left me dizzy. Want to get something hot to eat first?',
+    ('Meal buddy', '饭搭子', 'Class left me dizzy—want to get something hot to eat first?',
       '“刚下课头都昏了，走，先去吃口热饭缓一缓？”'),
-    ('Roommate', '室友', 'You can barely keep your eyes open. Grab a bite or head back to the dorm and rest.',
-      '“我看你眼皮都快打架了，先去吃口饭，或者干脆回宿舍歇着吧。”'),
-    ('Seatmate', '同桌', 'Don’t push it. Get a bite at the canteen so you have some energy later.',
-      '“别硬撑了，先去食堂垫一口，待会儿才有力气。”'),
-    ('Lab partner', '实验室搭档', 'Let’s pause. Get something to eat or head back to the dorm early.',
-      '“这轮先停一停，去吃顿饭或者早点回宿舍休整一下。”'),
+    ('Roommate', '室友', 'You can barely keep your eyes open—grab a bite or head back to rest',
+      '“我看你眼皮都快打架了，先去吃口饭，或者干脆回宿舍歇着吧”'),
+    ('Seatmate', '同桌', 'Don’t push it—get a bite at the canteen so you have energy later',
+      '“别硬撑了，先去食堂垫一口，待会儿才有力气”'),
+    ('Lab partner', '实验室搭档', 'Let’s pause—get something to eat or head back to the dorm early',
+      '“这轮先停一停，去吃顿饭或者早点回宿舍休整一下”'),
   ];
 
   Widget _recoveryPanel(_RoguelikeActionOption rest) {
@@ -640,13 +752,20 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             padding: const EdgeInsets.only(bottom: 6),
             child: Text(
               context.choose(
-                  '${quote.$1}: ${quote.$3}', '${quote.$2}：${quote.$4}'),
+                  run.energy < CampusRoguelikeEngine.heavyActionEnergyCost
+                      ? '${quote.$1}: ${quote.$3} · Can still finish an event; draining energy ends the week'
+                      : '${quote.$1}: ${quote.$3}',
+                  run.energy < CampusRoguelikeEngine.heavyActionEnergyCost
+                      ? '${quote.$2}：${quote.$4} · 仍可强行完成事件，精力耗尽自动结束本周'
+                      : '${quote.$2}：${quote.$4}'),
               style: const TextStyle(color: softInk, fontSize: 11.5, height: 1.3),
             ),
           ),
         _actionFold(
           id: 'meal',
-          title: context.choose('Food & rest', '用餐与休整'),
+          title: context.choose('Food / Rest', '用餐 / 休整'),
+          highlighted: true,
+          initiallyExpanded: low,
           icon: Icons.ramen_dining_outlined,
           children: [
             for (final meal in meals)
@@ -670,9 +789,14 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   Widget _recoveryChoice(_RoguelikeActionOption option,
       {required VoidCallback onChoose}) {
     final isRest = option.actionId == 'rest';
-    final price = _mealPrice(option.actionId, option.sceneSource);
     final meal = CampusRecoveryMeal.forSource(option.sceneSource);
-    final energyCost = isRest || price > 0
+    final mealsUsed = CampusRoguelikeEngine.recoveryMealsUsed(run);
+    const mealLimit = CampusRoguelikeEngine.weeklyRecoveryMeals;
+    final mealLimitReached = !isRest &&
+        meal != CampusRecoveryMeal.other &&
+        mealsUsed >= mealLimit;
+    final price = _mealPrice(option.actionId, option.sceneSource);
+    final energyCost = isRest || meal != CampusRecoveryMeal.other
         ? 0
         : CampusRoguelikeEngine.actionEnergyCost(run, option.actionId, meal: meal);
     final restEnergy = isRest ? CampusRoguelikeEngine.restEnergyPreview(run) : 0;
@@ -698,32 +822,57 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         contentPadding: const EdgeInsetsDirectional.fromSTEB(14, 0, 12, 0),
         minLeadingWidth: 22,
         minTileHeight: 54,
-        enabled: !_busy && !_weekendPromptScheduled && run.money >= price,
+        enabled: !_busy &&
+            !_weekendPromptScheduled &&
+            !mealLimitReached &&
+            run.money >= price,
         onTap: onChoose,
-        subtitle: energyLabel == null && price == 0 ? null : Wrap(
-          spacing: 12,
-          runSpacing: 3,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (energyLabel != null)
-              Semantics(
-                label: context.choose('Energy $energyLabel', '精力 $energyLabel'),
-                excludeSemantics: true,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.bolt_rounded, size: 15, color: energyAccent),
-                    Text(energyLabel,
-                        style: const TextStyle(color: energyAccent,
-                            fontWeight: FontWeight.w700)),
-                  ],
-                ),
-              ),
-            if (price > 0)
-              Text('−¥$price', style: const TextStyle(color: moneyAccent,
-                  fontWeight: FontWeight.w700)),
-          ],
-        ),
+        subtitle: mealLimitReached
+            ? Text(
+                context.choose(
+                    'Weekly recovery uses reached ($mealsUsed/$mealLimit)',
+                    '本周恢复次数已用完（$mealsUsed/$mealLimit）'),
+                style: const TextStyle(color: softInk, fontSize: 11.5),
+              )
+            : energyLabel == null && price == 0 && !isRest
+                ? null
+                : Wrap(
+                    spacing: 12,
+                    runSpacing: 3,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (isRest)
+                        Text(
+                          context.choose('Ends this week', '直接结束本周'),
+                          style: const TextStyle(
+                              color: softInk,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600),
+                        ),
+                      if (energyLabel != null)
+                        Semantics(
+                          label: context.choose(
+                              'Energy $energyLabel', '精力 $energyLabel'),
+                          excludeSemantics: true,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.bolt_rounded,
+                                  size: 15, color: energyAccent),
+                              Text(energyLabel,
+                                  style: const TextStyle(
+                                      color: energyAccent,
+                                      fontWeight: FontWeight.w700)),
+                            ],
+                          ),
+                        ),
+                      if (price > 0)
+                        Text('−¥$price',
+                            style: const TextStyle(
+                                color: moneyAccent,
+                                fontWeight: FontWeight.w700)),
+                    ],
+                  ),
       ),
     );
   }
@@ -811,6 +960,11 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     final money = _activeMealPrice() + dialogueChoiceMoneyCost(run, choice);
     return [
       if (energy > 0) context.choose('−$energy Energy', '−$energy 精力'),
+      if (energy > 0 && run.energy < energy)
+        context.choose(
+          'Drains energy · ends week',
+          '精力耗尽自动结束本周',
+        ),
       if (money > 0) '−¥$money',
       if ((choice.statDeltas['academic'] ?? 0) < 0)
         context.choose('${choice.statDeltas['academic']} Academic',
@@ -905,8 +1059,10 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         dispatch == null ? Map<String, int>.of(draft.roguelikeCounters) : null;
     final beforeChoice = _actionStats(draft);
     draft.roguelikeCounters['preDialogueEnergy'] = draft.energy;
-    final performance = approved == null
-        ? CampusRoguelikeEngine.prepareActionPerformance(draft, actionId) : null;
+    final sparkEligible = actionId != 'rest' && actionId != 'meal';
+    final performance = sparkEligible
+        ? CampusRoguelikeEngine.prepareActionPerformance(draft, actionId)
+        : null;
     final sparkMultiplier =
         performance?.tier == RoguelikePerformanceTier.exceptional
             ? performance!.gainMultiplier
@@ -936,7 +1092,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     if (approved != null) {
       settleApprovedCampusOption(draft, approved, actionId, source, choice,
           earnedRewards: risk == null || risk.outcome == DialogueRiskOutcome.success,
-          energyCap: CampusRoguelikeEngine.energyMaxForRun(draft));
+          energyCap: CampusRoguelikeEngine.energyMaxForRun(draft),
+          sparkMultiplier: sparkMultiplier);
       if (risk != null) {
         recordApprovedDialogueRisk(draft, choice, risk,
             researchAction: actionId == 'research');
@@ -1316,6 +1473,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   @override
   Widget build(BuildContext context) {
     _scheduleWeeklyClass();
+    _scheduleWeeklyFestival();
+    _scheduleEnergyGuideDialog();
     if (_activeTask == null &&
         run.phase == CampusPhase.finale &&
         widget.catalog != null) {
@@ -1334,8 +1493,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           children: [
             Column(
               children: [
-                if (_weekendPromptScheduled)
-                  _WeekNoticeSlot(notices: _weekNotices),
                 _RoguelikeHud(
                   run: _settledEventRun ?? run,
                   timeLabel: _timeLabel(),
@@ -1358,13 +1515,12 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                 ),
               ],
             ),
-            if (!_weekendPromptScheduled)
-              Positioned(
-                top: 4,
-                left: 14,
-                right: 14,
-                child: _WeekNoticeSlot(notices: _weekNotices),
-              ),
+            Positioned(
+              top: 6,
+              left: 14,
+              right: 14,
+              child: _WeekNoticeSlot(notices: _weekNotices),
+            ),
           ],
         ),
       ),
@@ -1425,11 +1581,17 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
       children: [
         Row(children: [
-          IconButton(
-            tooltip: context.choose('Back to activities', '返回行动列表'),
-            onPressed: _settlingChoice || _eventSettled || weekly != null ? null : _closeEvent,
-            icon: const Icon(Icons.arrow_back_rounded),
-          ),
+          if (weekly == null)
+            IconButton(
+              tooltip: context.choose('Back to activities', '返回行动列表'),
+              onPressed: _settlingChoice || _eventSettled ? null : _closeEvent,
+              icon: const Icon(Icons.arrow_back_rounded),
+            )
+          else
+            const Padding(
+              padding: EdgeInsetsDirectional.only(end: 8),
+              child: Icon(Icons.school_rounded, color: seafoam, size: 22),
+            ),
           Expanded(
               child: Text(context.choose(task.title.$1, task.title.$2),
                   style: campusHeading.copyWith(color: eventInk))),
@@ -1579,29 +1741,61 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(children: [
-                          Flexible(
-                            child: Text(
-                              run.studentName.trim().isEmpty
-                                  ? 'Alex'
-                                  : run.studentName,
-                              key: const ValueKey('campus-status-summary'),
-                              style: campusHeading.copyWith(fontSize: 14),
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Row(children: [
+                              Flexible(
+                                child: Text(
+                                  run.studentName.trim().isEmpty
+                                      ? 'Alex'
+                                      : run.studentName,
+                                  key: const ValueKey('campus-status-summary'),
+                                  style: campusHeading.copyWith(fontSize: 15),
+                                ),
+                              ),
+                              if (widget.onEditProfile != null)
+                                IconButton(
+                                  key: const ValueKey(
+                                      'campus-status-edit-profile'),
+                                  tooltip:
+                                      context.choose('Edit profile', '编辑人物档案'),
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 4),
+                                  constraints: const BoxConstraints(
+                                      minWidth: 30, minHeight: 32),
+                                  visualDensity: VisualDensity.compact,
+                                  iconSize: 15,
+                                  onPressed:
+                                      _busy ? null : widget.onEditProfile,
+                                  icon: const Icon(Icons.edit_outlined),
+                                ),
+                              const SizedBox(width: 44),
+                            ]),
+                            PositionedDirectional(
+                              end: 0,
+                              top: -10,
+                              child: Semantics(
+                                button: true,
+                                label: context.choose('Wave', '打招呼'),
+                                child: InkWell(
+                                  key: const ValueKey(
+                                      'campus-dashboard-player-stage'),
+                                  onTap: () =>
+                                      setState(() => _activityAmbientCue++),
+                                  child: CampusMiniWalk(
+                                    key: const ValueKey(
+                                        'campus-activity-player'),
+                                    appearance: widget.appearance,
+                                    cue: run.seed + _activityAmbientCue,
+                                    roamWidth: 42,
+                                    active: _selectedTab == CampusTab.campus,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                          if (widget.onEditProfile != null)
-                            IconButton(
-                              key: const ValueKey('campus-status-edit-profile'),
-                              tooltip: context.choose('Edit profile', '编辑人物档案'),
-                              padding: const EdgeInsets.symmetric(horizontal: 6),
-                              constraints: const BoxConstraints(
-                                  minWidth: 32, minHeight: 34),
-                              visualDensity: VisualDensity.compact,
-                              iconSize: 15,
-                              onPressed: _busy ? null : widget.onEditProfile,
-                              icon: const Icon(Icons.edit_outlined),
-                            ),
-                        ]),
+                          ],
+                        ),
                         const SizedBox(height: 2),
                         Text(
                           context.isChinese
@@ -1659,38 +1853,17 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 4),
                 SizedBox(
-                  width: 119,
-                  child: Stack(
-                    clipBehavior: Clip.none,
+                  width: 132,
+                  height: 132,
+                  child: Align(
                     alignment: AlignmentDirectional.bottomEnd,
-                    children: [
-                      CampusHalfPortrait(
-                        key: const ValueKey('campus-status-portrait'),
-                        size: 88,
-                        appearance: widget.appearance,
-                      ),
-                      PositionedDirectional(
-                        start: -6,
-                        bottom: 1,
-                        child: Semantics(
-                          button: true,
-                          label: context.choose('Wave', '打招呼'),
-                          child: InkWell(
-                            key: const ValueKey('campus-dashboard-player-stage'),
-                            onTap: () => setState(() => _activityAmbientCue++),
-                            child: CampusMiniWalk(
-                              key: const ValueKey('campus-activity-player'),
-                              appearance: widget.appearance,
-                              cue: run.seed + _activityAmbientCue,
-                              roamWidth: 43,
-                              active: _selectedTab == CampusTab.campus,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    child: CampusHalfPortrait(
+                      key: const ValueKey('campus-status-portrait'),
+                      size: 130,
+                      appearance: widget.appearance,
+                    ),
                   ),
                 ),
               ],
@@ -1701,9 +1874,128 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           Padding(
             key: const ValueKey('campus-activity-heading'),
             padding: const EdgeInsets.only(bottom: 6),
-            child: Text(context.choose('Activities', '活动'),
-                style: campusHeading.copyWith(fontSize: 16)),
+            child: Row(
+              children: [
+                Text(context.choose('Activities', '活动'),
+                    style: campusHeading.copyWith(fontSize: 16)),
+                const Spacer(),
+                IconButton(
+                  key: const ValueKey('campus-energy-guide-toggle'),
+                  tooltip: context.choose(
+                    'Energy & rest rules',
+                    '精力与休整规则',
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  constraints:
+                      const BoxConstraints(minWidth: 32, minHeight: 32),
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 17,
+                  color: softInk,
+                  onPressed: () => setState(() {
+                    final showing = _energyGuideForcedOpen ||
+                        (run.totalWeekPlayed == 1 &&
+                            _actionSlot == 1 &&
+                            !_energyGuideDismissed &&
+                            (run.roguelikeCounters['energyGuideSeen'] ?? 0) ==
+                                0);
+                    if (showing) {
+                      _energyGuideForcedOpen = false;
+                      _energyGuideDismissed = true;
+                      run.roguelikeCounters['energyGuideSeen'] = 1;
+                    } else {
+                      _energyGuideForcedOpen = true;
+                    }
+                  }),
+                  icon: const Icon(Icons.help_outline_rounded),
+                ),
+              ],
+            ),
           ),
+          if (_energyGuideForcedOpen ||
+              (run.totalWeekPlayed == 1 &&
+                  _actionSlot == 1 &&
+                  !_energyGuideDismissed &&
+                  (run.roguelikeCounters['energyGuideSeen'] ?? 0) == 0))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Panel(
+                key: const ValueKey('campus-energy-rules-guide'),
+                color: panelLift,
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.bolt_rounded,
+                            size: 16, color: energyAccent),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            context.choose(
+                              'Energy & weekly rest guide',
+                              '精力与周休整规则',
+                            ),
+                            style: campusHeading.copyWith(fontSize: 13.5),
+                          ),
+                        ),
+                        TextButton(
+                          key: const ValueKey('campus-energy-guide-dismiss'),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size(44, 28),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: () => setState(() {
+                            _energyGuideForcedOpen = false;
+                            _energyGuideDismissed = true;
+                            run.roguelikeCounters['energyGuideSeen'] = 1;
+                          }),
+                          child: Text(context.choose('Got it', '知道了'),
+                              style: const TextStyle(fontSize: 12)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      context.choose(
+                        '• Action cost: Study, research, and work cost 18–20 energy (heavier courses cost more); light activities cost 12, and meals restore energy.\n'
+                        '• Return to dorm: Rest after ≤ 1 action to refill to full cap (${CampusRoguelikeEngine.energyMaxForRun(run)}) + 15% spark on your next 2 actions; after 2+ actions, you recover part of your energy.\n'
+                        '• Running out of energy: You can still push through a key event when low, but draining energy automatically ends the week and restores 55% of last week\'s starting energy (floor ${CampusRoguelikeEngine.exhaustedRecoveryFloor}).',
+                        '• 行动耗能：上课、科研、打工消耗 18–20 精力（课业负荷越高越耗精力），轻活动 12 精力；用餐可临时回血。\n'
+                        '• 主动回宿舍休整：本周仅行动 ≤ 1 次就休整，下周回满上限（${CampusRoguelikeEngine.energyMaxForRun(run)}）且前 2 次火花概率 +15%；行动 ≥ 2 次休整则按剩余精力适度回复。\n'
+                        '• 精力耗尽：精力归零或不足时仍可强行完成关键事件，但会自动结束本周，下周恢复至上周周初精力的 55%（保底 ${CampusRoguelikeEngine.exhaustedRecoveryFloor}）。',
+                      ),
+                      style: const TextStyle(
+                        color: softInk,
+                        fontSize: 11.5,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (run.roguelikeCounters['lastWeekEndReason'] == 3 &&
+              _actionSlot == 1)
+            Padding(
+              key: const ValueKey('campus-energy-depleted-notice'),
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                context.choose(
+                  'Last week ended automatically when energy ran out. Restored to ${run.energy} (rest after ≤ 1 action this week for full cap + spark).',
+                  '上周精力耗尽已自动结束本周，精力已恢复至 ${run.energy}（本周仅行动 ≤ 1 次后休整即可回满上限并拿火花）。',
+                ),
+                style: const TextStyle(
+                  color: energyAccent,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.35,
+                ),
+              ),
+            ),
+          _recoveryPanel(base.firstWhere((o) => o.actionId == 'rest')),
+          const SizedBox(height: 6),
           CampusTaskBoard(
             run: run,
             onTask: _startTaskCard,
@@ -1738,7 +2030,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                   style: campusHeading.copyWith(fontSize: 16),
                 ),
                 const SizedBox(height: 6),
-                _recoveryPanel(base.firstWhere((o) => o.actionId == 'rest')),
               ],
             ),
           ),
@@ -1901,29 +2192,38 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     required String id,
     required String title,
     String? subtitle,
+    bool highlighted = false,
+    bool initiallyExpanded = false,
     required IconData icon,
     required List<Widget> children,
   }) {
     final accent = _actionColor(id);
     final isMeals = id == 'meal';
-    const radius = BorderRadius.all(Radius.circular(14));
     return Padding(
       padding: const EdgeInsets.only(bottom: 7),
       child: DecoratedBox(
         key: ValueKey('campus-action-surface-$id'),
         decoration: BoxDecoration(
-          color: panelInk,
-          borderRadius: radius,
-          border: Border.all(color: cardLine, width: .8),
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [
+              Color.lerp(panelInk, accent, highlighted ? .13 : .085)!,
+              Color.lerp(panelInk, accent, highlighted ? .04 : .025)!,
+              panelInk.withValues(alpha: 0),
+            ],
+            stops: const [0.0, 0.55, 1.0],
+          ),
         ),
         child: _ActionStripe(
           action: id,
           short: true,
-          width: 7,
-          headerHeight: 37,
+          width: 3.5,
+          headerHeight: 26,
           child: ExpansionTile(
             key: PageStorageKey('campus-action-group-$id'),
             controller: isMeals ? _mealFold : null,
+            initiallyExpanded: initiallyExpanded,
             onExpansionChanged: (expanded) {
               if (!expanded) {
                 if (isMeals) _choosingMealForTask = null;
@@ -1943,8 +2243,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             childrenPadding: isMeals
                 ? EdgeInsets.zero
                 : const EdgeInsetsDirectional.fromSTEB(10, 4, 8, 6),
-            shape: const RoundedRectangleBorder(borderRadius: radius),
-            collapsedShape: const RoundedRectangleBorder(borderRadius: radius),
+            shape: const Border(),
+            collapsedShape: const Border(),
             leading: Icon(icon, color: accent, size: 20),
             title: Text(
               title,
@@ -2098,7 +2398,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                   Text(
                     context.choose(
                       'Weekend settlement complete. Restock before heading back.',
-                      '周末结算完成。补给后可直接回校园。',
+                      '周末结算完成 · 补给休息后重回校园',
                     ),
                     style: campusHeading.copyWith(fontSize: 14),
                   ),

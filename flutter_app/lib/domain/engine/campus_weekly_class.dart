@@ -111,8 +111,8 @@ class CampusWeeklyClassEngine {
       _ => ('Final presentations', '结课展示'),
     };
     final title = (
-      'This week’s class · $code · ${milestone.$1}',
-      '本周上课 · $code · ${milestone.$2}'
+      '$code · ${milestone.$1}',
+      '$code · ${milestone.$2}'
     );
     final venue = switch (prefix) {
       'CS' || 'COMPSCI' || 'DATA' || 'STATS' => WeeklyClassVenue.computer,

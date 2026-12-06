@@ -18,7 +18,7 @@ import '../language.dart';
 import '../theme.dart';
 import 'campus_event_scene.dart'
     show CampusContactAvatar, CampusNpcStyle, CampusSettlementSprite, campusPersonStyle;
-import 'campus_item_icon.dart' show CampusProductIcon;
+import 'campus_item_icon.dart' show CampusProductIcon, campusItemRarityAccent;
 import 'campus_portrait.dart';
 import 'campus_event_contact.dart';
 
@@ -284,7 +284,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                   const SizedBox(height: 6),
                   Text(context.choose(
                     'Success chance +${CampusShopEngine.riskInsightBonusPoints} percentage points',
-                    '成功率 +${CampusShopEngine.riskInsightBonusPoints} 个百分点')),
+                    '成功率 +${CampusShopEngine.riskInsightBonusPoints}%')),
                   const SizedBox(height: 12),
                   for (final choice in choices)
                     OutlinedButton(
@@ -382,7 +382,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
     final contactStyle = widget.castResolved
         ? widget.contactStyle
         : widget.contactStyle ??
-            (contact == null ? null : campusPersonStyle(widget.run, contact.styleKey));
+            (contact == null ? null : campusPersonStyle(widget.run, contact.styleKey, playerLook: widget.appearance.look));
     final supplies = [
       for (final entry in widget.run.consumables.entries)
         if (entry.value > 0 && campusItemsById[entry.key] != null)
@@ -474,7 +474,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
           liveRegion: true,
           child: Text(
             context.choose('Result could not be saved. Choose again to retry.',
-                '结果保存失败。重新选择即可重试。'),
+                '结果保存失败，重新选择即可重试'),
             style: const TextStyle(color: alert),
           ),
         ),
@@ -702,6 +702,9 @@ class _DialogueOutcome extends StatelessWidget {
                   key: const ValueKey('event-achievement-recap'),
                   unlocks: settlement.achievements,
                   run: settlement.rewardsRun,
+                  baseDelayMs: 220 +
+                      (settlement.weeklyClassBuff != null ? 130 : 0) +
+                      settlement.drops.length * 130,
                 ),
               ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 48),
@@ -787,10 +790,62 @@ class _SettlementDetails extends StatelessWidget {
               settlement.spark == null)
             Text(context.choose('No stat change', '本次数值无变化')),
           if (settlement.weeklyClassBuff case final buff?)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(context.choose(buff.$1, buff.$2),
-                  key: const ValueKey('weekly-class-settlement-buff')),
+            _StaggeredSettlementReveal(
+              delayMs: 140,
+              child: Container(
+                key: const ValueKey('weekly-class-settlement-buff'),
+                margin: const EdgeInsets.only(bottom: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: academicMist.withValues(alpha: .85),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: seafoam.withValues(alpha: .38),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: seafoam.withValues(alpha: .16),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.auto_awesome_rounded,
+                              size: 12, color: seafoam),
+                          const SizedBox(width: 3),
+                          Text(
+                            context.choose('Buff', '增益'),
+                            style: const TextStyle(
+                              color: seafoam,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Flexible(
+                      child: Text(
+                        context.choose(buff.$1, buff.$2),
+                        style: const TextStyle(
+                          color: eventInk,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           if (settlement.spark case final spark?)
             Chip(
@@ -824,8 +879,8 @@ class _SettlementDetails extends StatelessWidget {
                         ][i]} ${i == 0 ? '×' : '+'}${_sparkFactor(value)}${i == 0 ? '' : '×'}'),
                   if (settlement.sparkSources
                           .fold(0, (sum, points) => sum + points) >
-                      300)
-                    Text(context.choose('Cap ×3', '上限 ×3')),
+                      200)
+                    Text(context.choose('Cap ×2', '上限 ×2')),
                   for (final entry in settlement.sparkGains.entries)
                     _OutcomeDeltaPill(
                       label:
@@ -838,49 +893,167 @@ class _SettlementDetails extends StatelessWidget {
             ),
           if (settlement.drops.isNotEmpty ||
               (contact != null && settlement.affinityChange != 0))
-            Align(
+            _StaggeredSettlementReveal(
+              delayMs: settlement.weeklyClassBuff != null ? 210 : 140,
+              child: Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(context.choose('This time', '本次收获')),
-                )),
-          Wrap(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    context.choose('Obtained', '本次获得'),
+                    style: const TextStyle(
+                      color: eventInk,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          Column(
             key: settlement.surprise
                 ? const ValueKey('campus-surprise-drop')
                 : null,
-            spacing: 7,
-            runSpacing: 5,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (contact != null && settlement.affinityChange != 0)
-                Chip(
-                  key: const ValueKey('campus-event-affinity'),
-                  backgroundColor: panelInk,
-                  avatar: CampusContactAvatar(contact!.bond,
-                      size: 23, npc: campusPersonStyle(run, contact!.styleKey)),
-                  label: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.favorite_rounded, size: 14, color: alert),
-                    const SizedBox(width: 4),
-                    Text(
-                        '${settlement.affinityChange > 0 ? '+' : ''}${settlement.affinityChange}'),
-                  ]),
+                _StaggeredSettlementReveal(
+                  delayMs: settlement.weeklyClassBuff != null ? 240 : 170,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Chip(
+                        key: const ValueKey('campus-event-affinity'),
+                        backgroundColor: panelInk,
+                        avatar: const Icon(Icons.favorite_rounded,
+                            size: 16, color: alert),
+                        label: Text(
+                          context.choose(
+                            '${campusContactDisplayName(contact!.name, false)} · Affinity ${settlement.affinityChange > 0 ? '+' : ''}${settlement.affinityChange}',
+                            '${campusContactDisplayName(contact!.name, true)} · 好感度 ${settlement.affinityChange > 0 ? '+' : ''}${settlement.affinityChange}',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              for (final (id, amount) in settlement.drops)
+              for (final (index, (id, amount)) in settlement.drops.indexed)
                 if (campusItemsById[id] case final item?)
-                  Tooltip(
-                    key: ValueKey('campus-event-drop-$id'),
-                    message: context.choose(item.nameEn, item.nameZh),
-                    child: Chip(
-                      backgroundColor: panelInk,
-                      avatar: CampusProductIcon(item: item, size: 20),
-                      label: Text(id == settlement.giftItemId && contact != null
-                          ? '×$amount · ${context.choose('From ${campusContactDisplayName(contact!.name, false)}', '${campusContactDisplayName(contact!.name, true)}赠')}'
-                          : '×$amount'),
+                  _StaggeredSettlementReveal(
+                    delayMs: (settlement.weeklyClassBuff != null ? 260 : 180) +
+                        index * 130,
+                    child: Container(
+                      key: ValueKey('campus-event-drop-$id'),
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: panelInk,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(
+                          color: campusItemRarityAccent(item.rarity)
+                              .withValues(alpha: .42),
+                          width: 1.1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          CampusProductIcon(item: item, size: 18),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  context.choose(item.nameEn, item.nameZh),
+                                  style: const TextStyle(
+                                    color: eventInk,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.2,
+                                  ),
+                                ),
+                                if (id == settlement.giftItemId &&
+                                    contact != null)
+                                  Text(
+                                    context.choose(
+                                      'Gift from ${campusContactDisplayName(contact!.name, false)}',
+                                      '${campusContactDisplayName(contact!.name, true)}赠',
+                                    ),
+                                    style: const TextStyle(
+                                      color: softInk,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: campusItemRarityAccent(item.rarity)
+                                  .withValues(alpha: .14),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '+$amount',
+                              style: TextStyle(
+                                color: campusItemRarityAccent(item.rarity),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
             ],
           ),
         ],
       );
+}
+
+class _StaggeredSettlementReveal extends StatelessWidget {
+  const _StaggeredSettlementReveal({
+    required this.delayMs,
+    required this.child,
+  });
+
+  final int delayMs;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    if (reduced) return child;
+    const animMs = 300;
+    final totalMs = delayMs + animMs;
+    final start = delayMs / totalMs;
+    return TweenAnimationBuilder<double>(
+      duration: Duration(milliseconds: totalMs),
+      tween: Tween(begin: 0, end: 1),
+      builder: (context, value, child) {
+        final t = ((value - start) / (1 - start)).clamp(0.0, 1.0);
+        final pop = Curves.easeOutBack.transform(t);
+        final fade = Curves.easeOutCubic.transform(t);
+        return Opacity(
+          opacity: fade,
+          child: Transform.translate(
+            offset: Offset(0, 10 * (1 - fade)),
+            child: Transform.scale(
+              scale: .92 + .08 * pop,
+              alignment: Alignment.centerLeft,
+              child: child,
+            ),
+          ),
+        );
+      },
+      child: child,
+    );
+  }
 }
 
 class _OutcomeStateBar extends StatelessWidget {
@@ -897,9 +1070,9 @@ class _OutcomeStateBar extends StatelessWidget {
       null => seafoam,
     };
     final label = switch (outcome) {
-      DialogueRiskOutcome.success => context.choose('Steady win', '稳稳拿下'),
-      DialogueRiskOutcome.nearMiss => context.choose('Just held on', '差点翻车'),
-      DialogueRiskOutcome.miss => context.choose('Crash and burn', '当场翻车'),
+      DialogueRiskOutcome.success => context.choose('Success', '成功'),
+      DialogueRiskOutcome.nearMiss => context.choose('Close call', '险胜'),
+      DialogueRiskOutcome.miss => context.choose('Missed', '失手'),
       null => context.choose('Completed', '已完成'),
     };
     return Row(

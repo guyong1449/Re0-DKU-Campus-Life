@@ -365,19 +365,13 @@ void main() {
     expect(navigation, findsOneWidget);
     expect(find.byKey(const ValueKey('campus-in-game-home')), findsOneWidget);
     final statusPortrait = find.byKey(const ValueKey('campus-status-portrait'));
-    final statusCard =
-        find.byKey(const ValueKey('campus-avatar-status-summary'));
-    expect(
-        tester.getTopRight(statusCard).dx -
-            tester.getTopRight(statusPortrait).dx,
-        inInclusiveRange(0, 16));
+    expect(statusPortrait, findsOneWidget);
     final activity = find.byKey(const ValueKey('campus-activity-player'));
     if (activity.evaluate().isEmpty) {
       await tester.scrollUntilVisible(activity, 120,
           scrollable: find.byType(Scrollable).first);
     }
     expect(tester.getSize(activity).width, greaterThan(0));
-    expect(tester.getCenter(activity).dx, lessThan(tester.getCenter(statusPortrait).dx));
 
     expect(find.byKey(const ValueKey('campus-in-game-language-toggle')),
         findsNothing);

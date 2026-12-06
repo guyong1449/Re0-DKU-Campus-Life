@@ -374,7 +374,7 @@ final _achievementTracksWithTargets = <AchievementTrack>[
   AchievementTrack(
     id: 'inspiration_combo',
     domain: 'tech',
-    titleZh: '灵感连击',
+    titleZh: '火花迸发',
     tiers: const [
       AchievementTier(level: 1, targetValue: 1),
       AchievementTier(level: 2, targetValue: 3),
@@ -486,7 +486,7 @@ String campusAchievementTitleEn(String id) => switch (id) {
       'campus_life_regular' => 'Campus Life Regular',
       'event_handler' => 'Thinking on Your Feet',
       'first_equipment' => 'First Loadout',
-      'inspiration_combo' => 'Inspiration Combo',
+      'inspiration_combo' => 'Spark Burst',
       'hidden_spark' => 'Hidden Spark',
       'route_walker' => 'Route Walker',
       _ => id

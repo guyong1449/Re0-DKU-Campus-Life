@@ -239,13 +239,13 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
     _smileTimer?.cancel();
     setState(() {
       _appearance = _appearance.withPortrait(look);
-      _smilingLook = look;
+      _smilingLook = null;
     });
     _smileTimer = Timer(const Duration(milliseconds: 500), () {
       if (mounted && _smilingLook == look) {
         setState(() {
           _smilingLook = null;
-          if (_step == 0) _step = 1;
+          // Advance only when Next is tapped.
         });
       }
     });
@@ -283,6 +283,20 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   void _next() {
     if (_submitted || _smilingLook != null) return;
     if (_step < 3) {
+      if (_step == 0) {
+        _smileTimer?.cancel();
+        final look = _appearance.look;
+        setState(() => _smilingLook = look);
+        _smileTimer = Timer(const Duration(milliseconds: 420), () {
+          if (mounted && _smilingLook == look) {
+            setState(() {
+              _smilingLook = null;
+              if (_step == 0) _step = 1;
+            });
+          }
+        });
+        return;
+      }
       setState(() => _step++);
       return;
     }
@@ -377,10 +391,31 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         final preview = CampusPortrait(
           key: ValueKey('onboarding-preview:${_appearance.look.name}'),
           appearance: _appearance,
-          expression: _smilingLook == _appearance.look
-              ? CampusExpression.smile
-              : CampusExpression.neutral,
-          size: compact ? (bounds.maxHeight * .32).clamp(72.0, 150.0) : 160,
+          frame: _smilingLook == _appearance.look
+              ? _appearance.look.welcomeSmileFrame
+              : _appearance.preferredIdleFace,
+          size: compact ? (bounds.maxHeight * .30).clamp(72.0, 146.0) : 160,
+        );
+        final facePicker = Wrap(
+          key: const ValueKey('onboarding-idle-face-picker'),
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            for (final entry in _appearance.look.idleFaceChoices.entries)
+              ChoiceChip(
+                key: ValueKey('onboarding-idle-face:${entry.key.name}'),
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                label: Text(
+                  context.choose(entry.value.$1, entry.value.$2),
+                  style: const TextStyle(fontSize: 11.5),
+                ),
+                selected: _appearance.preferredIdleFace == entry.key,
+                onSelected: (_) => setState(
+                    () => _appearance = _appearance.withIdleFace(entry.key)),
+              ),
+          ],
         );
         final name = TextField(
           key: const ValueKey('onboarding-student-name'),
@@ -398,11 +433,11 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
               child: compact && bounds.maxHeight >= 340
-                  ? Column(children: [preview, name])
+                  ? Column(children: [preview, name, facePicker])
                   : Row(children: [
                       preview,
                       const SizedBox(width: 12),
-                      Expanded(child: name),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [name, facePicker])),
                     ]),
             ),
             Expanded(
@@ -534,7 +569,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
               ),
               subtitle: Text(context.choose(
                 'Shows a light hint before choices that may shape an ending.',
-                '在可能影响结局的选项前给出轻提示。',
+                '在可能影响结局的选项前给出轻提示',
               )),
             ),
           ),

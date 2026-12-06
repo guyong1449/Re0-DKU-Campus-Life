@@ -59,15 +59,15 @@ class _CampusTaskBoardState extends State<CampusTaskBoard> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(context.choose('Sparks & combos', '火花与连击')),
+        title: Text(context.choose('Spark', '火花')),
         content: SingleChildScrollView(
           child: Text(context.choose(
-            'A spark has a $chance% chance to trigger when an action ends. If it triggers, action gains are ×$multiplier and eligible activities guarantee one item drop. It does not spawn a new event.\n\n'
-                'Combo $combo/3: complete a task card without getting distracted or failing the choice to add one stack. Each stack gives the next task card +1 reward and adds 6 percentage points to your spark chance. A failed choice, distraction, or a new week resets it.\n\n'
-                'Spark multiplier: below 25% ×1.5; 25%–39% ×1.8; 40%–54% ×2.2; 55% or more ×2.6. Equipment, achievements and drinks can raise it to ×3.0. Base chance is 12%; each eligible action without a spark adds 8 percentage points until one triggers. Ending the week early with at least 30 energy adds 15 points for the next two actions.',
-            '行动结算时有 $chance% 的概率触发火花。触发后，本次行动收益 ×$multiplier，有掉落的行动还会保底给一件道具。不额外刷事件。\n\n'
-                '连击 $combo/3：完成任务卡且没有走神、选项没有失败，就叠一层。每层让下张任务卡奖励 +1，火花概率 +6 个百分点。走神、选项失败或进入新的一周都会清零。\n\n'
-                '火花倍率：低于 25% 时 ×1.5，达到 25% 时 ×1.8、40% 时 ×2.2、55% 时 ×2.6。叠加装备、成就和饮品后最高 ×3.0。基础概率是 12%；每次符合条件的行动没有触发火花，下次加 8 个百分点，触发后清零。至少还剩 30 精力时提早休整，下周前两次行动各加 15 个百分点。',
+            'Threshold: with Energy ≥ 25, study / research / social / life / work have a $chance% spark chance (meals / rest excluded)\n\n'
+                'Effect: ×$multiplier gains (base ×1.5, cap ×2.0 with gear / achievements) + 1 guaranteed drop on eligible actions\n\n'
+                'Chance: 15% base + 5% per recent task completed (up to +15%) + 15% well rested + 10% per miss until triggered',
+            '门槛：精力 ≥ 25 时，学习 / 科研 / 社交 / 生活 / 打工有 $chance% 概率触发（用餐 / 休整不触发）\n\n'
+                '效果：本次收益 ×$multiplier（基础 ×1.5，叠加道具 / 成就最高 ×2.0），可掉落行动保底给 1 件道具\n\n'
+                '概率：基础 15% + 连续完成任务每次 +5%（最高 +15%）+ 早休 +15% + 未触发每次 +10% 保底',
           )),
         ),
         actions: [
@@ -109,17 +109,11 @@ class _CampusTaskBoardState extends State<CampusTaskBoard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _ActivityMetric(
-                        icon: Icons.local_fire_department_outlined,
-                        label: context.choose('Combo $completionBonus/3',
-                            '连击 $completionBonus/3'),
-                        color: alert,
-                      ),
-                      const SizedBox(height: 4),
-                      _ActivityMetric(
                         key: const ValueKey('campus-inspiration-rate'),
-                        icon: Icons.auto_awesome_outlined,
-                        label: context.choose('Spark chance $inspiration%',
-                            '火花概率 $inspiration%'),
+                        icon: Icons.auto_awesome_rounded,
+                        label: context.choose(
+                            'Spark $inspiration% · ×$multiplier',
+                            '火花 $inspiration% · ×$multiplier'),
                         color: moneyAccent,
                       ),
                     ],

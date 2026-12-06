@@ -70,7 +70,7 @@ const campusProgrammes = <String, CampusTask>{
       sceneSource: 'club'),
   'studentFilm': CampusTask(
       'studentFilm',
-      ("A student film and a director Q&A", "看完短片和导演聊十分钟"),
+      ("A student film and a director Q&A", "短片后的十分钟闲聊"),
       (
         "After the credits the director tells us where the final long take was filmed.",
         "片尾字幕亮起来，导演才说出最后那个长镜头是在哪拍的"
@@ -202,7 +202,7 @@ const campusProgrammes = <String, CampusTask>{
       sceneSource: 'friendPhoto'),
   'audioEdit': CampusTask(
       'audioEdit',
-      ("Edit a campus sound recording", "戴上耳机剪一段校园声音"),
+      ("Edit a campus sound recording", "剪辑校园声音"),
       (
         "I move the cut slightly and the two footsteps finally sound continuous.",
         "推开录音间的门刚好赶上试听。我把剪辑点往后拖了一点，脚步声终于接上了"

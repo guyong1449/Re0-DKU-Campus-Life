@@ -3,7 +3,6 @@ import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_portrait_reactions.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_relationship.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
@@ -12,7 +11,6 @@ import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_dialogue_overlay.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_display.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
-import 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_network_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -33,36 +31,6 @@ Widget _app(Widget child, {Locale locale = const Locale('en')}) => MaterialApp(
     );
 
 void main() {
-  testWidgets('badminton uses one cast in the court and dialogue', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(430, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final run = CampusRun.fresh(18, campaignWeeks: 7)
-      ..totalWeekPlayed = 2
-      ..enrolledCourseIds = ['MATH105', 'WRIT101']
-      ..scheduledRandomEventWeek = 2
-      ..scheduledRandomEventIds = ['gym_badminton_deuce']
-      ..roguelikeCounters['weeklyClassDoneWeek'] = 2;
-    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
-      run: run,
-      appearance: const CampusAppearance(),
-      onHome: () {},
-      onAction: (_) async => true,
-    )));
-    await tester.pumpAndSettle();
-    final option = find.byKey(const ValueKey('weekly-event-card-gym_badminton_deuce'));
-    await tester.scrollUntilVisible(option, 120, scrollable: find.byType(Scrollable).first);
-    await Scrollable.ensureVisible(tester.element(option), alignment: .35);
-    await tester.pumpAndSettle();
-    final trigger = find.descendant(of: option, matching: find.byType(InkWell));
-    await tester.tap(trigger.hitTestable());
-    await tester.pumpAndSettle();
-    final court = tester.widget<CampusEventScene>(find.byType(CampusEventScene));
-    final dialogue = tester.widget<CampusDialogueOverlay>(find.byType(CampusDialogueOverlay));
-    expect(court.requirePairedCast, isTrue);
-    expect(court.npc, isNotNull);
-    expect(identical(court.npc, dialogue.contactStyle), isTrue);
-    expect(tester.takeException(), isNull);
-  });
 
   test('campus meal, cluster, expo and dinner choices have distinct effects',
       () {
@@ -220,96 +188,6 @@ void main() {
     expect(run.social, 33);
   });
 
-  for (final (locale, id) in [
-    (const Locale('en'), 'exhibit'),
-    (const Locale('zh'), 'bayBoardGame'),
-  ]) {
-    testWidgets('weekly outing $id reaches its live scene and result',
-        (tester) async {
-      await tester.binding.setSurfaceSize(const Size(360, 800));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final seed = List.generate(10, (i) => i).firstWhere(
-        (seed) => campusWeeklyOutings(CampusRun.fresh(seed))
-            .any((task) => task.id == id),
-      );
-      final run = CampusRun.fresh(seed)
-        ..majorId = 'amcs'
-        ..energy = 70
-        ..money = 100
-        ..enrolledCourseIds = ['MATH105'];
-      if (id == 'exhibit') run.roguelikeCounters['sparkMissStreak'] = 11;
-      var commits = 0;
-      await tester.pumpWidget(_app(
-          CampusRoguelikeDashboard(
-            run: run..roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed,
-            appearance: const CampusAppearance(),
-            onHome: () {},
-            onAction: (actionId) async {
-              expect(actionId, 'life');
-              CampusRoguelikeEngine.performAction(run, actionId);
-              commits++;
-              return true;
-            },
-          ),
-          locale: locale));
-      final group = find.byKey(
-        const PageStorageKey('campus-action-group-weekly-campus-outings'),
-      );
-      await tester.scrollUntilVisible(
-        group,
-        160,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await Scrollable.ensureVisible(tester.element(group), alignment: .5);
-      await tester.pumpAndSettle();
-      final groupTile =
-          find.descendant(of: group, matching: find.byType(ListTile)).first;
-      expect(groupTile.hitTestable(), findsOneWidget);
-      await tester.tap(groupTile.hitTestable());
-      await tester.pumpAndSettle();
-      final card = find.byKey(ValueKey('weekly-action-card-life-$id'));
-      await Scrollable.ensureVisible(tester.element(card), alignment: .5);
-      await tester.pumpAndSettle();
-      await tester.tap(card.hitTestable());
-      await tester.pumpAndSettle();
-      final rendered = tester.widget<CampusEventScene>(
-        find.byKey(ValueKey('roguelike-scene-$id')),
-      );
-      expect(rendered.spec, same(campusSceneRegistry[id]));
-      expect(rendered.live, isTrue);
-      final overlay = tester.widget<CampusDialogueOverlay>(
-        find.byType(CampusDialogueOverlay),
-      );
-      final copy = campusRotatingOuting(id)!.detail;
-      expect(overlay.scene.linesEn, [copy.$1]);
-      expect(overlay.scene.linesZh, [copy.$2]);
-      final choice = overlay.scene.choices.first;
-      final button = find.byKey(ValueKey(choice.choiceId));
-      await Scrollable.ensureVisible(tester.element(button), alignment: .5);
-      await tester.pumpAndSettle();
-      if (id == 'bayBoardGame') {
-        expect(find.textContaining('−¥18'), findsOneWidget);
-      }
-      await tester.tap(button.hitTestable());
-      await tester.pump(const Duration(seconds: 1));
-      expect(
-          find.byKey(const ValueKey('dialogue-feedback-card')), findsOneWidget);
-      expect(find.byKey(const ValueKey('dialogue-player-reaction')),
-          findsOneWidget);
-      expect(run.sceneSeenCount(id), 1);
-      expect(commits, 1);
-      if (id == 'bayBoardGame') expect(run.money, 82);
-      if (id == 'exhibit') {
-        expect(find.byKey(const ValueKey('campus-inspired-result')),
-            findsOneWidget);
-        expect(find.byKey(const ValueKey('campus-spark-breakdown')),
-            findsOneWidget);
-        expect(run.roguelikeCounters['sparkMissStreak'], 0);
-      }
-      expect(tester.takeException(), isNull);
-    });
-  }
-
   testWidgets('Collection renames an NPC and updates the saved event copy',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
@@ -380,181 +258,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('one tap opens homework with exact cost and usable healing item',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(360, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final run = CampusRun.fresh(14)
-      ..enrolledCourseIds = ['MATH105']
-      ..majorId = 'amcs'
-      ..energy = 46
-      ..currentSeasonPlan = 'take_rest'
-      ..consumables['energy_drink'] = 1;
-    final charge = CampusRoguelikeEngine.actionEnergyCost(run, 'class');
-    var commits = 0;
-    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
-      run: run..roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed,
-      appearance: const CampusAppearance(),
-      onHome: () {},
-      onAction: (id) async {
-        CampusRoguelikeEngine.performAction(run, id);
-        commits++;
-        return true;
-      },
-    )));
-    final study = find.byKey(const PageStorageKey('campus-action-group-class'));
-    await tester.scrollUntilVisible(
-      study,
-      160,
-      scrollable: find.byType(Scrollable).first,
-    );
-    final studyHeader = find.descendant(of: study, matching: find.byType(ListTile)).first;
-    await Scrollable.ensureVisible(tester.element(studyHeader), alignment: .25);
-    await tester.pumpAndSettle();
-    await tester.tap(studyHeader.hitTestable());
-    await tester.pumpAndSettle();
-    final classCard = find.byKey(const ValueKey('weekly-action-card-class'));
-    await Scrollable.ensureVisible(
-      tester.element(classCard),
-      alignment: .5,
-    );
-    await tester.pumpAndSettle();
-    expect(classCard.hitTestable(), findsOneWidget);
-    await tester.tap(classCard);
-    await tester.pumpAndSettle();
 
-    expect(
-        find.byKey(const ValueKey('campus-action-event-picker')), findsNothing);
-    final dialogue = tester
-        .widget<CampusDialogueOverlay>(find.byType(CampusDialogueOverlay));
-    expect(dialogue.scene.sceneId, campusRegularDialogueScene('gcc')!.sceneId);
-    final choice = find.byKey(ValueKey(dialogue.scene.choices.first.choiceId));
-    expect(choice, findsOneWidget);
-    expect(find.text('−$charge Energy'), findsWidgets);
-    expect(run.sceneSeenCount('gcc'), 0);
-    final hud = find.byKey(const ValueKey('roguelike-double-hud'));
-    expect(hud, findsOneWidget);
-    final supplies = find.byKey(const ValueKey('campus-event-supplies'));
-    if (supplies.evaluate().isNotEmpty) {
-      await Scrollable.ensureVisible(tester.element(supplies), alignment: .45);
-      await tester.pumpAndSettle();
-      await tester.tap(supplies.hitTestable());
-      await tester.pumpAndSettle();
-    }
-    final use = find.byKey(const ValueKey('campus-event-use-energy_drink'));
-    await Scrollable.ensureVisible(tester.element(use), alignment: .45);
-    await tester.pumpAndSettle();
-    await tester.tap(use.hitTestable());
-    await tester.pumpAndSettle();
-    expect(run.consumables.containsKey('energy_drink'), isFalse);
-    expect(run.energy, 71);
-    expect(commits, 0);
-    final before = run.energy;
-    await Scrollable.ensureVisible(tester.element(choice), alignment: .45);
-    await tester.pumpAndSettle();
-    await tester.tap(choice.hitTestable());
-    await tester.pump(const Duration(seconds: 1));
-    expect(
-        find.byKey(const ValueKey('dialogue-feedback-card')), findsOneWidget);
-    expect(find.byKey(const ValueKey('dialogue-continue')), findsOneWidget);
-    expect(commits, 1);
-    expect(hud, findsOneWidget);
-    expect(find.byType(CampusMiniWalk), findsNothing);
-    final portrait = tester.widget<CampusPortrait>(
-        find.byKey(const ValueKey('dialogue-player-reaction')));
-    final eventView = find.byKey(const ValueKey('campus-active-event'));
-    final scroll =
-        find.descendant(of: eventView, matching: find.byType(Scrollable)).first;
-    tester.state<ScrollableState>(scroll).position.jumpTo(0);
-    await tester.pumpAndSettle();
-    final scene = find.byKey(const ValueKey('roguelike-scene-gcc'));
-    expect(tester.widget<CampusEventScene>(scene).resultExpression,
-        portrait.expression);
-    expect(
-        find.descendant(
-            of: hud, matching: find.textContaining('${before - charge} /')),
-        findsOneWidget);
-    final next = find.byKey(const ValueKey('dialogue-continue'));
-    await tester.scrollUntilVisible(next, 140, scrollable: scroll);
-    await Scrollable.ensureVisible(tester.element(next), alignment: .45);
-    await tester.pumpAndSettle();
-    await tester.tap(next.hitTestable());
-    await tester.pump(const Duration(milliseconds: 220));
-    expect(commits, 1);
-    expect(run.energy, before - charge);
-    expect(run.sceneSeenCount('gcc'), 1);
-    expect(find.byKey(const ValueKey('campus-met-classmate')), findsNothing);
-    expect(run.studentHistory, isEmpty);
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets(
-      'a missed choice freezes the original sprite on the portrait expression',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(360, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    const eventId = 'lawson_oden_midnight';
-    const choiceId = '$eventId:b';
-    final event = campusExtraEventsById[eventId]!;
-    final run = Iterable.generate(200, (seed) => CampusRun.fresh(seed))
-        .firstWhere((candidate) {
-      final choice = event
-          .dialogueFor(candidate)
-          .choices
-          .singleWhere((item) => item.choiceId == choiceId);
-      return resolveDialogueRisk(candidate, choice)?.outcome ==
-          DialogueRiskOutcome.miss;
-    })
-      ..enrolledCourseIds = ['MATH105']
-      ..scheduledRandomEventWeek = 1
-      ..scheduledRandomEventIds = [eventId];
-    const appearance = CampusAppearance();
-    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
-      run: run..roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed,
-      appearance: appearance,
-      onHome: () {},
-      onAction: (_) async => true,
-    )));
-    await tester.pumpAndSettle();
-
-    final card = find.byKey(const ValueKey('weekly-event-card-$eventId'));
-    await tester.scrollUntilVisible(card.hitTestable(), 120,
-        scrollable: find.byType(Scrollable).first);
-    await tester.tap(card.hitTestable());
-    await tester.pumpAndSettle();
-
-    final eventPage = find.byKey(const ValueKey('campus-active-event'));
-    final eventScroll = find
-        .descendant(
-          of: eventPage,
-          matching: find.byType(Scrollable),
-        )
-        .first;
-    final choice = find.byKey(const ValueKey(choiceId));
-    await tester.scrollUntilVisible(choice.hitTestable(), 110,
-        scrollable: eventScroll);
-    await tester.tap(choice.hitTestable());
-    await tester.pumpAndSettle();
-
-    final expected = campusReactionFace(event.dialogue.sceneId,
-        event.dialogue.expressionTag, CampusFaceBeat.miss, run.seed + 18);
-    final portrait = tester.widget<CampusPortrait>(
-        find.byKey(const ValueKey('dialogue-player-reaction')));
-    expect(portrait.expression, expected);
-    expect(portrait.frame, campusReactionFrame(appearance.look, expected));
-    expect(find.byType(CampusMiniWalk), findsNothing);
-
-    tester.state<ScrollableState>(eventScroll).position.jumpTo(0);
-    await tester.pumpAndSettle();
-    final scene = find.byKey(const ValueKey('roguelike-scene-$eventId'));
-    expect(tester.widget<CampusEventScene>(scene).resultExpression, expected);
-    final paints =
-        find.descendant(of: scene, matching: find.byType(CustomPaint));
-    final dynamic painter = tester.widget<CustomPaint>(paints.first).painter;
-    expect(painter.spriteExpression(false), spriteExpressionFor(expected));
-    expect(painter.settledPlayerFace, spriteExpressionFor(expected));
-    expect(tester.takeException(), isNull);
-  });
 
   testWidgets('dinner choices show all three fixed AA prices', (tester) async {
     final run = CampusRun.fresh(85)

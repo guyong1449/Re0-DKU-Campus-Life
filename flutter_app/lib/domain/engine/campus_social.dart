@@ -159,6 +159,9 @@ const campusPeers = <String, CampusPeer>{
 const campusRecurringContacts = <String, CampusCopy>{
   'roommate': ('Xiao Zhao', '小赵'),
   'study_partner': ('Xiao Wu', '小吴'),
+  'rival': ('Xiao Sun', '小孙'),
+  'senior': ('Xiao Xu', '小徐'),
+  'mentor_club': ('Xiao Song', '小宋'),
 };
 
 CampusCopy campusPeerName(CampusRun run, String id) =>
@@ -592,7 +595,7 @@ const extraClubs = <String, CampusTask>{
       sceneSource: 'studyBuddy'),
   'projectInterview': CampusTask(
       'projectInterview',
-      ("Interview someone for the innovation project", "为学生创新项目做第一次访谈"),
+      ("Interview someone for the innovation project", "创新项目第一次访谈"),
       (
         "We came up with three questions, then asked a classmate to try the design we’d just sketched.",
         "我们仨先凑出三个问题，又请一个同学照刚画的方案试了一遍。"
@@ -644,7 +647,7 @@ const extraClubs = <String, CampusTask>{
       3),
   'greenTrail': CampusTask(
       'greenTrail',
-      ('Try the Sustainability Day trail', '参加可持续发展日的校园寻宝'),
+      ('Try the Sustainability Day trail', '环保日校园寻宝'),
       (
         "Our team got a map and some clues. Next up, we’re hunting for a few corners of campus we’d never normally notice.",
         "我们队拿到一张地图和几条线索，接下来要在校园里找出几个平时根本不会注意的角落。"

@@ -110,10 +110,12 @@ void main() {
         scrollable: find.byType(Scrollable).first);
     await Scrollable.ensureVisible(tester.element(meals), alignment: .3);
     await tester.pumpAndSettle();
-    final header = find.descendant(of: meals, matching: find.byType(ListTile)).first;
-    await tester.tap(header.hitTestable());
-    await tester.pumpAndSettle();
     final social = find.byKey(const ValueKey('weekly-action-card-meal-peerMeal'));
+    if (social.evaluate().isEmpty) {
+      final header = find.descendant(of: meals, matching: find.byType(ListTile)).first;
+      await tester.tap(header.hitTestable());
+      await tester.pumpAndSettle();
+    }
     await Scrollable.ensureVisible(tester.element(social), alignment: .5);
     await tester.pumpAndSettle();
     await tester.tap(social);

@@ -81,7 +81,7 @@ const campusLocalOutings = <String, CampusTask>{
       sceneSource: 'music'),
   'libraryCheckNotes': CampusTask(
       'libraryCheckNotes',
-      ("Check the argument in a quiet carrel", "找个图书馆卡座理清一道题"),
+      ("Check the argument in a quiet carrel", "去图书馆做题"),
       (
         "At the desk by the partition I spread out the two pages and spotted the step I had skipped.",
         "我找了个有隔板的座位，把两张草稿摊开，这才看出哪一步漏了"
@@ -147,7 +147,7 @@ const campusLocalOutings = <String, CampusTask>{
       sceneSource: 'outing:1:friendship:2'),
   'demoProjection': CampusTask(
       'demoProjection',
-      ("Show a prototype on the big screen", "把原型接上教室投影"),
+      ("Show a prototype on the big screen", "和教室投影缠斗"),
       (
         "My teammate tried the controls from the lectern. From the back row I could finally see which buttons were too small.",
         "队友在讲台上操作，我坐到最后一排才发现，原来有两个按钮根本看不清"

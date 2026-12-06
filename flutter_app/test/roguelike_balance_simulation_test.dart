@@ -109,7 +109,8 @@ void main() {
   });
 
   test('24-week simulations cover the slim ordinary event pool', () {
-    expect(metrics.eventSelections, inInclusiveRange(3000 * 24, 3000 * 48));
+    expect(metrics.eventSelections,
+        inInclusiveRange(3000 * 24 * 3, 3000 * 24 * 5));
     final seenOrdinary = metrics.seenExtraEventIds
         .where(campusOrdinaryRandomEventIds.contains)
         .toSet();

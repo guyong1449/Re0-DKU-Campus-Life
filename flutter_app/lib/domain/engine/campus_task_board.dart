@@ -40,10 +40,10 @@ const campusTaskTemplates = <String, CampusTaskTemplate>{
   'weekly_class': CampusTaskTemplate(
     id: 'weekly_class',
     actionId: 'class',
-    titleZh: '跟完一节主课',
+    titleZh: '认真上一节主课',
     titleEn: 'Finish a core class',
-    detailZh: '完成本周课程行动。',
-    detailEn: 'Complete one class action this week.',
+    detailZh: '课程行动 ×1',
+    detailEn: 'Class action ×1',
     rarity: CampusItemRarity.common,
     rewardStat: 'academic',
   ),
@@ -51,59 +51,59 @@ const campusTaskTemplates = <String, CampusTaskTemplate>{
     id: 'weekly_research',
     actionId: 'research',
     titleZh: '推进一轮实验',
-    titleEn: 'Advance one experiment',
-    detailZh: '完成一次科研与项目行动。',
-    detailEn: 'Complete one research or project action.',
+    titleEn: 'Advance an experiment',
+    detailZh: '科研行动 ×1',
+    detailEn: 'Research action ×1',
     rarity: CampusItemRarity.common,
     rewardStat: 'tech',
   ),
   'weekly_social': CampusTaskTemplate(
     id: 'weekly_social',
     actionId: 'social',
-    titleZh: '赴一次人脉邀约',
-    titleEn: 'Accept a social invitation',
-    detailZh: '完成一次人脉邀约行动。',
-    detailEn: 'Complete one invitation action.',
+    titleZh: '找熟人聊一会儿',
+    titleEn: 'Catch up with someone',
+    detailZh: '社交行动 ×1',
+    detailEn: 'Social action ×1',
     rarity: CampusItemRarity.common,
     rewardStat: 'social',
   ),
   'weekly_meal': CampusTaskTemplate(
     id: 'weekly_meal',
     actionId: 'meal',
-    titleZh: '认真吃一顿饭',
+    titleZh: '好好吃顿饭',
     titleEn: 'Make time for a meal',
-    detailZh: '完成一次食堂或约饭行动。',
-    detailEn: 'Complete one canteen or shared-meal action.',
+    detailZh: '用餐行动 ×1',
+    detailEn: 'Meal action ×1',
     rarity: CampusItemRarity.common,
     rewardStat: 'social',
   ),
   'weekly_work': CampusTaskTemplate(
     id: 'weekly_work',
     actionId: 'work',
-    titleZh: '接一段校园兼职',
+    titleZh: '去值一班岗',
     titleEn: 'Take a campus shift',
-    detailZh: '完成一次副业与打工行动。',
-    detailEn: 'Complete one part-time work action.',
+    detailZh: '打工行动 ×1',
+    detailEn: 'Work action ×1',
     rarity: CampusItemRarity.common,
     rewardStat: 'money',
   ),
   'weekly_life': CampusTaskTemplate(
     id: 'weekly_life',
     actionId: 'life',
-    titleZh: '给校园生活留点空白',
-    titleEn: 'Leave room for campus life',
-    detailZh: '完成一次校园生活行动。',
-    detailEn: 'Complete one campus-life action.',
+    titleZh: '出去逛逛放松',
+    titleEn: 'Head out for a break',
+    detailZh: '校园生活 ×1',
+    detailEn: 'Campus life ×1',
     rarity: CampusItemRarity.common,
     rewardStat: 'social',
   ),
   'common_print_run': CampusTaskTemplate(
     id: 'common_print_run',
     actionId: 'class',
-    titleZh: '截止日前交出定稿',
-    titleEn: 'Submit the final draft',
-    detailZh: '通兑 1 件普通消耗品后开启，完成额外获得学业 +4。',
-    detailEn: 'Unlock with any common consumable. Gain +4 Academic.',
+    titleZh: '截止前交定稿',
+    titleEn: 'Submit final draft',
+    detailZh: '普通补给开启 · 学业 +4',
+    detailEn: 'Common supply · Academic +4',
     rarity: CampusItemRarity.common,
     rewardStat: 'academic',
     rewardAmount: 4,
@@ -111,10 +111,10 @@ const campusTaskTemplates = <String, CampusTaskTemplate>{
   'common_meal_intro': CampusTaskTemplate(
     id: 'common_meal_intro',
     actionId: 'meal',
-    titleZh: '把一顿饭变成新认识',
-    titleEn: 'Turn a meal into a new connection',
-    detailZh: '通兑 1 件普通消耗品后开启，完成额外获得人际 +4。',
-    detailEn: 'Unlock with any common consumable. Gain +4 Social.',
+    titleZh: '约饭认识新朋友',
+    titleEn: 'Meal & new friend',
+    detailZh: '普通补给开启 · 人际 +4',
+    detailEn: 'Common supply · Social +4',
     rarity: CampusItemRarity.common,
     rewardStat: 'social',
     rewardAmount: 4,
@@ -122,10 +122,10 @@ const campusTaskTemplates = <String, CampusTaskTemplate>{
   'rare_gpu_night': CampusTaskTemplate(
     id: 'rare_gpu_night',
     actionId: 'research',
-    titleZh: '抢出一晚完整实验窗口',
-    titleEn: 'Secure a full-night experiment window',
-    detailZh: '持有 1 件稀有道具后开启，完成额外获得技能 +8。',
-    detailEn: 'Unlock by holding a rare item. Gain +8 Skill.',
+    titleZh: '趁机跑一轮实验',
+    titleEn: 'Run an idle-node job',
+    detailZh: '稀有道具开启 · 技能 +8',
+    detailEn: 'Rare item · Skill +8',
     rarity: CampusItemRarity.rare,
     rewardStat: 'tech',
     rewardAmount: 8,
@@ -133,10 +133,10 @@ const campusTaskTemplates = <String, CampusTaskTemplate>{
   'rare_audit_session': CampusTaskTemplate(
     id: 'rare_audit_session',
     actionId: 'class',
-    titleZh: '带着教授批注完成跨专业旁听',
-    titleEn: 'Complete a cross-major audit',
-    detailZh: '持有 1 件稀有道具后开启，完成额外获得学业 +8。',
-    detailEn: 'Unlock by holding a rare item. Gain +8 Academic.',
+    titleZh: '旁听跨专业课',
+    titleEn: 'Cross-major audit',
+    detailZh: '稀有道具开启 · 学业 +8',
+    detailEn: 'Rare item · Academic +8',
     rarity: CampusItemRarity.rare,
     rewardStat: 'academic',
     rewardAmount: 8,
@@ -188,9 +188,13 @@ class CampusTaskBoardEngine {
   static const rareDropChance = .18;
   static const surpriseDropChance = .08;
   static const surpriseRareChance = .10;
-  static const baseInspirationChance = .12;
+  static const baseInspirationChance = .15;
   static const wellRestedInspirationBonus = .15;
-  static const comboInspirationBonus = .06;
+  static const comboInspirationBonus = .05;
+  static const sparkMissStreakBonus = .10;
+  static const sparkMinEnergyThreshold = 25;
+  static const baseSparkMultiplier = 1.15;
+  static const maxSparkMultiplier = 3.0;
 
   static const _normalTemplateIds = <String>[
     'weekly_class',
@@ -216,28 +220,27 @@ class CampusTaskBoardEngine {
     CampusRun run, {
     double? equipmentBonus,
     bool isStudy = false,
-  }) =>
-      (baseInspirationChance +
-              ((run.roguelikeCounters['wellRestedActions'] ?? 0) > 0
-                  ? wellRestedInspirationBonus
-                  : 0) +
-              run.flowCombo.clamp(0, 3) * comboInspirationBonus +
-              (equipmentBonus ?? equipmentInspirationBonus(run)) +
-              (isStudy
-                  ? AchievementBonusSnapshot.fromRun(run)
-                      .fraction(AchievementBonusKind.academicSpark)
-                  : 0) +
-              (run.roguelikeCounters['sparkIgnitionPercent'] ?? 0) / 100 +
-              (run.roguelikeCounters['sparkMissStreak'] ?? 0).clamp(0, 11) *
-                  .08)
-          .clamp(0.0, 1.0);
+  }) {
+    final ignition =
+        (run.roguelikeCounters['sparkIgnitionPercent'] ?? 0) / 100;
+    if (run.energy < sparkMinEnergyThreshold && ignition <= 0) return 0.0;
+    return (baseInspirationChance +
+            ((run.roguelikeCounters['wellRestedActions'] ?? 0) > 0
+                ? wellRestedInspirationBonus
+                : 0) +
+            run.flowCombo.clamp(0, 3) * comboInspirationBonus +
+            (equipmentBonus ?? equipmentInspirationBonus(run)) +
+            (isStudy
+                ? AchievementBonusSnapshot.fromRun(run)
+                    .fraction(AchievementBonusKind.academicSpark)
+                : 0) +
+            ignition +
+            (run.roguelikeCounters['sparkMissStreak'] ?? 0).clamp(0, 9) *
+                sparkMissStreakBonus)
+        .clamp(0.0, 1.0);
+  }
 
-  static double sparkRewardMultiplier(double chance) => switch (chance) {
-        >= .55 => 2.6,
-        >= .40 => 2.2,
-        >= .25 => 1.8,
-        _ => 1.5,
-      };
+  static double sparkRewardMultiplier(double chance) => baseSparkMultiplier;
 
   static String sparkRewardLabel(double chance) =>
       sparkMultiplierLabel(sparkRewardMultiplier(chance));
@@ -258,14 +261,16 @@ class CampusTaskBoardEngine {
     return (bestAttribute + pipeline.inspirationChanceBonus).clamp(0, .45);
   }
 
-  static double totalSparkMultiplier(CampusRun run, double chance) =>
-      (sparkRewardMultiplier(chance) +
-              ItemModifierPipeline.forRun(run).sparkMultiplierBonus +
-              AchievementBonusSnapshot.fromRun(run)
-                  .fraction(AchievementBonusKind.researchSpark) +
-              (run.roguelikeCounters['sparkIgnitionMultiplierPoints'] ?? 0) /
-                  100)
-          .clamp(1.5, 3.0);
+  static double totalSparkMultiplier(CampusRun run, double chance) {
+    final pipeline = ItemModifierPipeline.forRun(run);
+    return (sparkRewardMultiplier(chance) +
+            pipeline.sparkMultiplierBonus +
+            pipeline.lowEnergySparkMultiplierBonus(run.energy) +
+            AchievementBonusSnapshot.fromRun(run)
+                .fraction(AchievementBonusKind.researchSpark) +
+            (run.roguelikeCounters['sparkIgnitionMultiplierPoints'] ?? 0) / 100)
+        .clamp(baseSparkMultiplier, maxSparkMultiplier);
+  }
 
   static const sparkStats = {'academic', 'tech', 'social', 'money', 'affinity'};
 

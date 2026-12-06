@@ -170,7 +170,25 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: cardLine),
                 ),
-                child: CampusItemBonuses(item: item, detailed: true),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (context.isChinese && item.flavorTextZh.isNotEmpty) ...[
+                      Text(
+                        item.flavorTextZh,
+                        style: const TextStyle(
+                          color: eventInk,
+                          fontSize: 12.5,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Divider(color: cardLine, height: 1),
+                      const SizedBox(height: 4),
+                    ],
+                    CampusItemBonuses(item: item, detailed: true),
+                  ],
+                ),
               ),
             _ => const SizedBox.shrink(),
           },

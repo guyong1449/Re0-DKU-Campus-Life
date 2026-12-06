@@ -26,28 +26,81 @@ Widget _shell(Widget child, {required bool reduced}) => MaterialApp(
     );
 
 void main() {
-  test('onsite companions are cast from both languages, not from messages', () {
-    final samples = [
-      (const CampusTask('sampleWalk', ('Outdoors', '跟朋友一起散步'), ('', ''), 'life', 1, 0), ('Friend', '朋友')),
-      (const CampusTask('sampleExchange', ('Exchange notes with a classmate', ''), ('', ''), 'life', 1, 0), ('Classmate', '同学')),
-      (const CampusTask('sampleCurator', ('A gallery visit', '跟策展人看新展'), ('', ''), 'life', 1, 0), ('Curator', '策展人')),
-    ];
-    for (final (task, cast) in samples) {
-      expect(campusSceneSpec(task).speaker, cast);
-      expect(campusSceneSpec(task).isSolo, isFalse);
-    }
-    const remote = CampusTask('sampleMessage', ('A message from a friend', '朋友发来私信'),
-      ('', ''), 'life', 1, 0, sceneSource: 'phone');
-    expect(campusSceneSpec(remote).isSolo, isTrue);
-    for (final id in ['galleryTalk', 'exhibit', 'swapNotes', 'dateWalk', 'peerChat', 'track_night_run']) {
+  test('cast comes from explicit scene bindings, not event copy', () {
+    const task = CampusTask(
+      'unregisteredSample',
+      ('Exchange notes with a classmate', '跟朋友一起散步'),
+      ('', ''),
+      'life',
+      1,
+      0,
+    );
+    expect(() => campusSceneSpec(task), throwsStateError);
+    expect(campusSceneSpec(_task('sampleWithSource')),
+        campusSceneRegistry['friendPhoto']);
+    for (final id in [
+      'galleryTalk',
+      'exhibit',
+      'swapNotes',
+      'dateWalk',
+      'peerChat',
+      'track_night_run'
+    ]) {
       expect(campusSceneSpec(_task(id)).isSolo, isFalse, reason: id);
       expect(campusSceneSpec(_task(id)).speaker, isNotNull, reason: id);
     }
   });
 
-  test('sport movement resets outside the lane and never reverses in frame', () {
+  test('every paired registry and dynamic scene has an authored speaker', () {
+    for (final entry in campusSceneRegistry.entries) {
+      if (!entry.value.isSolo) {
+        expect(entry.value.speaker, isNotNull, reason: entry.key);
+      }
+    }
+    for (final task in [
+      const CampusTask('dateMeet', ('', ''), ('', ''), 'social', 1, 0,
+          sceneSource: 'fair'),
+      const CampusTask('classroom:CS101', ('', ''), ('', ''), 'academic', 1, 0,
+          course: 'CS101'),
+      for (var i = 0; i <= 5; i++)
+        CampusTask(
+            'outing:test:$i', const ('', ''), const ('', ''), 'social', 1, 0),
+      const CampusTask(
+          'facultyCustom:test', ('', ''), ('', ''), 'academic', 1, 0),
+    ]) {
+      final spec = campusSceneSpec(task);
+      expect(spec.isSolo, isFalse, reason: task.id);
+      expect(spec.speaker, isNotNull, reason: task.id);
+    }
+    const expected = {
+      'model_un_debate': ('Debate teammate', '辩论队友'),
+      'fieldwork_dialect': ('Resident', '当地居民'),
+      'health_community_survey': ('Interviewee', '受访者'),
+      'used_monitor_meetup': ('Seller', '卖家'),
+      'lawson_professor': ('Professor', '教授'),
+      'social': ('Friend', '朋友'),
+      'club': ('Club member', '社团同学'),
+    };
+    for (final entry in expected.entries) {
+      expect(campusSceneRegistry[entry.key]?.speaker, entry.value,
+          reason: entry.key);
+    }
+  });
+
+  test('an explicitly authored solo scene is never reversed by copy inference',
+      () {
+    const task = CampusTask('sem_grid_drop', ('Work alone', '跟同学一起处理样本'),
+        ('A friend walks over.', '朋友走过来坐下'), 'academic', 1, 0);
+    expect(campusSceneRegistry[task.id]?.isSolo, isTrue);
+    expect(campusSceneSpec(task).isSolo, isTrue);
+    expect(campusSceneSpec(task).speaker, isNull);
+  });
+
+  test('sport movement resets outside the lane and never reverses in frame',
+      () {
     for (final right in [true, false]) {
-      final x = List.generate(100, (i) => campusSportLaneX(i / 100, right: right));
+      final x =
+          List.generate(100, (i) => campusSportLaneX(i / 100, right: right));
       for (var i = 1; i < x.length; i++) {
         expect(right ? x[i] > x[i - 1] : x[i] < x[i - 1], isTrue);
       }
@@ -62,15 +115,76 @@ void main() {
   });
 
   test('class cues vary by beat with spaces between punctuation marks', () {
-    final cues = [for (var i = 0; i < 1800; i++) campusClassroomCue(i / 30, 311)];
+    final cues = [
+      for (var i = 0; i < 1800; i++) campusClassroomCue(i / 30, 311)
+    ];
     expect(cues, contains(null));
-    expect({for (final cue in cues) if (cue != null) cue.mark}, {'…', '?', '!'});
-    expect({for (final cue in cues) if (cue != null) cue.professor}, {true, false});
+    expect({
+      for (final cue in cues)
+        if (cue != null) cue.mark
+    }, {
+      '…',
+      '?',
+      '!'
+    });
+    expect({
+      for (final cue in cues)
+        if (cue != null) cue.professor
+    }, {
+      true,
+      false
+    });
+    final firstWindow = [
+      for (var i = 0; i < 8; i++)
+        campusLiveSceneFace(CampusSceneActivity.listen, i / 8,
+            timelineMilliseconds: i * 1600)
+    ];
+    final secondWindow = [
+      for (var i = 8; i < 16; i++)
+        campusLiveSceneFace(CampusSceneActivity.listen, i / 8,
+            timelineMilliseconds: i * 1600)
+    ];
+    expect(firstWindow.toSet().length, greaterThanOrEqualTo(4));
+    expect(firstWindow, isNot(secondWindow));
+    expect([...firstWindow, ...secondWindow],
+        isNot(contains(CampusSpriteExpression.blink)));
+  });
+
+  test('blink and live locomotion each use one authoritative source', () {
     expect(
-      {for (var i = 0; i < 100; i++)
-        campusLiveSceneFace(CampusSceneActivity.listen, i / 100)}.length,
-      greaterThanOrEqualTo(6),
-    );
+        campusSpriteBlinkState(
+            isBlinking: true, actorBlink: false, fallbackBlink: true),
+        isFalse);
+    expect(
+        campusSpriteBlinkState(
+            isBlinking: false, actorBlink: true, fallbackBlink: false),
+        isTrue);
+    expect(
+        campusSpriteBlinkState(
+            isBlinking: true, actorBlink: null, fallbackBlink: false),
+        isTrue);
+    const actorPoint = Offset(7, -3);
+    expect(
+        campusSpriteAmbientOffset(
+            phase: .25, companion: false, actorPoint: actorPoint),
+        actorPoint,
+        reason: 'actor locomotion replaces the breathing offset');
+    expect(
+        campusSpriteAmbientOffset(
+                phase: .25, companion: false, actorPoint: null)
+            .dy,
+        closeTo(.65, .001));
+    expect(
+        campusSceneUsesAmbientLocomotion(
+            partner: false,
+            hasAmbientActor: true,
+            moving: false,
+            seated: false),
+        isTrue);
+    expect(
+        campusSceneUsesAmbientLocomotion(
+            partner: true, hasAmbientActor: true, moving: false, seated: false),
+        isFalse);
   });
   test('ordinary eligible scenes roll stable cameos across all four coats', () {
     final samples = [
@@ -107,7 +221,7 @@ void main() {
         CampusSetting.campusGate);
     expect(campusSceneSpec(_task('pool_lane_checkin')).isSolo, isFalse);
     expect(campusSceneSpec(_task('roommate_game_queue')).setting,
-        CampusSetting.quietCarrels);
+        CampusSetting.dormGaming);
   });
 
   test('Dayuwan dining uses a bistro and leaves the campus canteen alone', () {
@@ -389,6 +503,121 @@ void main() {
         find.byKey(const ValueKey('campus-scene-cast-pair')), findsOneWidget);
     expect(tester.takeException(), isNull);
     semantics.dispose();
+  });
+
+  testWidgets('scene still resolves an authored speaker but preserves solo',
+      (tester) async {
+    final run = CampusRun.fresh(306);
+    await tester.pumpWidget(_shell(
+        CampusSceneStill(
+            task: _task('model_un_debate'),
+            run: run,
+            appearance: const CampusAppearance()),
+        reduced: true));
+    expect(
+        find.byKey(const ValueKey('campus-scene-still-pair')), findsOneWidget);
+    dynamic painter() =>
+        tester.widget<CustomPaint>(find.byType(CustomPaint).last).painter;
+    expect(painter().npcStyle, isNotNull);
+
+    await tester.pumpWidget(_shell(
+        CampusSceneStill(
+            task: _task('sem_grid_drop'),
+            run: run,
+            appearance: const CampusAppearance()),
+        reduced: true));
+    expect(
+        find.byKey(const ValueKey('campus-scene-still-solo')), findsOneWidget);
+    expect(painter().npcStyle, isNull);
+  });
+
+  testWidgets('custom painters never bypass the scene-partner gate',
+      (tester) async {
+    final style = campusPersonStyle(null, 'peer:zhou');
+    Widget scene(String id, {required bool solo}) => CampusEventScene(
+          task: _task(id),
+          title: 'Event',
+          reward: '',
+          live: true,
+          solo: solo,
+          appearance: const CampusAppearance(),
+          npc: style,
+          index: 0,
+          total: 0,
+          reduced: true,
+          onEnd: () {},
+          onSkip: () {},
+        );
+    dynamic painter() {
+      final drawing = find.descendant(
+          of: find.byType(CampusEventScene),
+          matching: find.byType(CustomPaint));
+      return tester.widget<CustomPaint>(drawing.last).painter;
+    }
+
+    for (final id in [
+      'dorm_mahjong_after_midterm',
+      'fieldwork_dialect',
+      'lawson_professor',
+      'interactive_installation',
+      'fieldTripWanxiang',
+    ]) {
+      await tester.pumpWidget(_shell(scene(id, solo: true), reduced: true));
+      await tester.pump();
+      expect(painter().paintedNonPlayerCount, 0, reason: '$id solo');
+      await tester.pumpWidget(_shell(scene(id, solo: false), reduced: true));
+      await tester.pump();
+      expect(painter().paintedNonPlayerCount, greaterThan(0),
+          reason: '$id paired');
+    }
+  });
+
+  testWidgets(
+      'custom actors receive result-only settlement faces and replay mouths move',
+      (tester) async {
+    final style = campusPersonStyle(null, 'peer:zhou');
+    Widget scene({required bool live, CampusExpression? result}) =>
+        CampusEventScene(
+          task: _task('campus_livehouse_encore'),
+          title: 'Event',
+          reward: '',
+          live: live,
+          appearance: const CampusAppearance(),
+          npc: style,
+          resultExpression: result,
+          index: 0,
+          total: 0,
+          reduced: live,
+          onEnd: () {},
+          onSkip: () {},
+        );
+    dynamic painter() {
+      final drawing = find.descendant(
+          of: find.byType(CampusEventScene),
+          matching: find.byType(CustomPaint));
+      return tester.widget<CustomPaint>(drawing.last).painter;
+    }
+
+    await tester.pumpWidget(_shell(
+        scene(live: true, result: CampusExpression.dismayed),
+        reduced: true));
+    await tester.pump();
+    expect(painter().settledCompanionFace,
+        spriteExpressionFor(CampusExpression.dismayed));
+    expect(painter().spriteExpression(true),
+        spriteExpressionFor(CampusExpression.dismayed));
+    expect(painter().paintedNonPlayerCount, greaterThan(0));
+
+    await tester.pumpWidget(_shell(scene(live: false), reduced: false));
+    final samples = <double>[];
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 110));
+      final current = painter();
+      expect(current.sceneAmbientPhase, isNull);
+      samples.add(current.mouthArticulation(false, CampusSpriteExpression.talk)
+          as double);
+    }
+    expect(samples.any((value) => value > .05), isTrue);
   });
 
   testWidgets('the shared ambient actor ticks and respects reduced motion',

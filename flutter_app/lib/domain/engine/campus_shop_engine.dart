@@ -107,8 +107,13 @@ class CampusShopEngine {
   }
 
   static bool _isActionPointUpgradeAvailable(CampusRun run, String itemId) {
-    if (itemId != 'dual_core_schedule') return true;
-    final unlockWeek = run.campaignWeeks == 7 ? 4 : 12;
+    final unlockWeek = switch (itemId) {
+      'dual_core_schedule' => run.campaignWeeks == 7 ? 4 : 12,
+      'pomodoro_timer' => run.campaignWeeks == 7 ? 5 : 6,
+      'neck_massager' => run.campaignWeeks == 7 ? 99 : 12,
+      'gan_fast_charger' => run.campaignWeeks == 7 ? 99 : 17,
+      _ => 0,
+    };
     return run.totalWeekPlayed >= unlockWeek;
   }
 
@@ -365,7 +370,16 @@ class ItemModifierPipeline {
       _sumModifier('inspirationPercent').clamp(0, 45) / 100;
 
   double get sparkMultiplierBonus =>
-      _sumModifier('sparkMultiplierPoints').clamp(0, 45) / 100;
+      _sumModifier('sparkMultiplierPoints').clamp(0, 120) / 100;
+
+  double lowEnergySparkMultiplierBonus(int energy) => energy <= 30
+      ? _sumModifier('lowEnergySparkMultiplierPoints').clamp(0, 50) / 100
+      : 0;
+
+  int get sparkEnergyRecoveryBonus =>
+      _sumModifier('sparkEnergyRecovery').clamp(0, 10);
+
+  int get sparkMoneyBonus => _sumModifier('sparkMoneyBonus').clamp(0, 60);
 
   int get restRecoveryBonus => _sumModifier('restBonus').clamp(0, 30);
 

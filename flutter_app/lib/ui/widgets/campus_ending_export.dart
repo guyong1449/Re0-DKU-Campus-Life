@@ -74,7 +74,7 @@ class _CampusEndingExportViewState extends State<CampusEndingExportView> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(context.choose(
-                'Could not save the image. Try again.', '图片保存失败，请重试。'))));
+                'Could not save the image. Try again.', '图片保存失败，请重试'))));
       }
     } finally {
       try {

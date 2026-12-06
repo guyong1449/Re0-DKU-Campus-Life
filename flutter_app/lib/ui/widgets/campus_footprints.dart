@@ -114,6 +114,12 @@ class CampusFootprints extends StatelessWidget {
 
   Widget _sceneCard(
       BuildContext context, CampusTask task, String caption, String key) {
+    final spec = campusSceneSpec(task);
+    final authoredSpeaker = spec.speaker;
+    final speaker = !spec.isSolo && authoredSpeaker != null
+        ? campusDialogueSpeakerStyle(
+            run, authoredSpeaker.$1, authoredSpeaker.$2)
+        : null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(
@@ -133,6 +139,9 @@ class CampusFootprints extends StatelessWidget {
                 title: caption,
                 reward: '',
                 appearance: appearance,
+                spec: spec,
+                npc: speaker,
+                requirePairedCast: !spec.isSolo,
                 index: 0,
                 total: 0,
                 live: true,

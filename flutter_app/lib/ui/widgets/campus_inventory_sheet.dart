@@ -419,6 +419,21 @@ class _InventoryItemCardState extends State<_InventoryItemCard>
                 childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                 children: [
                   const Divider(color: cardLine, height: 1),
+                  if (context.isChinese && item.flavorTextZh.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 7, bottom: 4),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          item.flavorTextZh,
+                          style: const TextStyle(
+                            color: eventInk,
+                            fontSize: 12.5,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ),
                   CampusItemBonuses(
                     key: ValueKey('owned-bonuses-$itemId'),
                     item: item,

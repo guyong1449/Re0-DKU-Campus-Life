@@ -76,7 +76,7 @@ CampusEventContact? campusEventContact(CampusRun run, DialogueScene scene) {
     'extra:showcase_topic_clash' =>
       relationship(
         'rival',
-        ('Friendly rival', '同届对手'),
+        ('Research buddy · Xiao Sun', '科研搭子 · 小孙'),
         CampusBond.friendship,
       ),
     'extra:encrypted_usb' ||
@@ -284,9 +284,4 @@ CampusEventContact? _ordinaryEventContact(
   );
 }
 
-bool campusEventContactUsesPortrait(CampusEventContact contact) {
-  final key = contact.styleKey;
-  return key.startsWith('npc:') ||
-      key.startsWith('professor:') ||
-      key.startsWith('ta:');
-}
+bool campusEventContactUsesPortrait(CampusEventContact contact) => false;

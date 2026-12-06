@@ -1,5 +1,3 @@
-import 'package:dku_amcs_os_simulator/domain/models/campus_item.dart';
-import 'package:dku_amcs_os_simulator/domain/models/campus_task_card.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
@@ -45,58 +43,6 @@ void _expectNoHan(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('meal task opens the plain fold without picking a meal',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(360, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final run = CampusRun.fresh(41)
-      ..enrolledCourseIds = ['MATH105', 'CS101']
-      ..money = 100
-      ..energy = 45;
-    run.roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed;
-    run.taskBoardWeek = run.totalWeekPlayed;
-    run.taskBoard = [
-      CampusTaskCard(
-        id: 7421,
-        templateId: 'weekly_meal',
-        actionId: 'meal',
-        rarity: CampusItemRarity.common,
-        offeredWeek: run.totalWeekPlayed,
-      ),
-    ];
-    await tester.pumpWidget(_mobileApp(
-      CampusRoguelikeDashboard(
-        run: run,
-        appearance: const CampusAppearance(),
-        onHome: () {},
-        onAction: (_) async => true,
-      ),
-      locale: const Locale('en'),
-      textScale: 1.3,
-    ));
-    await tester.pumpAndSettle();
-    final task = find.byKey(const ValueKey('campus-task-card-7421'));
-    final canteen = find.byKey(const ValueKey('weekly-action-card-meal-noodlePickup'));
-    final friends = find.byKey(const ValueKey('weekly-action-card-meal-peerMeal'));
-    expect(canteen, findsNothing);
-    expect(friends, findsNothing);
-    await tester.scrollUntilVisible(task, 130, scrollable: find.byType(Scrollable).first);
-    await Scrollable.ensureVisible(tester.element(task), alignment: .35);
-    await tester.pumpAndSettle();
-    await tester.tap(task.hitTestable());
-    await tester.pumpAndSettle();
-    final meal = find.byKey(const ValueKey('campus-action-surface-meal'));
-    final decoration = tester.widget<DecoratedBox>(meal).decoration as BoxDecoration;
-    expect(decoration.gradient, isNull);
-    expect(decoration.color, panelInk);
-    expect(find.descendant(of: meal, matching: canteen), findsOneWidget);
-    expect(find.descendant(of: meal, matching: friends), findsOneWidget);
-    expect(find.descendant(of: canteen, matching: find.text('+15')), findsOneWidget);
-    expect(find.descendant(of: friends, matching: find.text('+15')), findsOneWidget);
-    expect(find.descendant(of: meal, matching: find.text('Energy +15')), findsNothing);
-    expect(find.byType(CampusDialogueOverlay), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
 
   testWidgets(
       '360dp campus wraps actions and keeps Collection in bottom navigation',
@@ -156,8 +102,10 @@ void main() {
     final mealGroup = find.byKey(const PageStorageKey('campus-action-group-meal'));
     await tester.ensureVisible(mealGroup);
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: mealGroup, matching: find.byType(ListTile)).first);
-    await tester.pumpAndSettle();
+    if (find.byKey(const ValueKey('weekly-action-card-meal-campusBreakfast')).evaluate().isEmpty) {
+      await tester.tap(find.descendant(of: mealGroup, matching: find.byType(ListTile)).first);
+      await tester.pumpAndSettle();
+    }
     for (final id in ['meal-campusBreakfast', 'meal-noodlePickup', 'meal-peerMeal', 'rest']) {
       expect(find.descendant(of: recovery,
           matching: find.byKey(ValueKey('weekly-action-card-$id'))), findsOneWidget);

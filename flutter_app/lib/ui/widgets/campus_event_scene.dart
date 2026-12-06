@@ -98,15 +98,18 @@ _SceneMood _sceneMood(String id, String? source, EventAct act) =>
     };
 
 double campusEventSpeedMultiplier(int occurrence) => switch (occurrence) {
-  <= 1 => 1.0,
-  2 => 1.5,
-  _ => 2.0,
-};
+      <= 1 => 1.0,
+      2 => 1.5,
+      _ => 2.0,
+    };
 
 Duration campusEventDuration(int originalMilliseconds, {int occurrence = 1}) =>
-    Duration(microseconds: ((originalMilliseconds >= 1000
-        ? 3000000 : originalMilliseconds * 1000 / _eventPlaybackRate) /
-        campusEventSpeedMultiplier(occurrence)).round());
+    Duration(
+        microseconds: ((originalMilliseconds >= 1000
+                    ? 3000000
+                    : originalMilliseconds * 1000 / _eventPlaybackRate) /
+                campusEventSpeedMultiplier(occurrence))
+            .round());
 
 /// Total playback time, including the final-frame pause before the result.
 Duration campusEventTotalDuration(int originalMilliseconds,
@@ -115,8 +118,8 @@ Duration campusEventTotalDuration(int originalMilliseconds,
   if (originalMilliseconds < 1000) {
     return campusEventDuration(originalMilliseconds, occurrence: occurrence);
   }
-  return Duration(microseconds:
-      (4000000 / campusEventSpeedMultiplier(occurrence)).round());
+  return Duration(
+      microseconds: (4000000 / campusEventSpeedMultiplier(occurrence)).round());
 }
 
 /// Standalone live ambient/settlement viewport used by dialogue & roguelike cards.
@@ -413,12 +416,14 @@ class CampusEventScene extends StatelessWidget {
                                   ? _SceneAmbient(
                                       kind: spec.ambientLoop,
                                       active: active && !reduce,
-                                      speed: campusEventSpeedMultiplier(occurrence),
-                                      builder: (phase, _, seconds) => sceneDrawing(
-                                          _resultStart,
-                                          phase,
-                                          reactionVariant,
-                                          (seconds ?? 0) * 1000),
+                                      speed: campusEventSpeedMultiplier(
+                                          occurrence),
+                                      builder: (phase, _, seconds) =>
+                                          sceneDrawing(
+                                              _resultStart,
+                                              phase,
+                                              reactionVariant,
+                                              (seconds ?? 0) * 1000),
                                     )
                                   : RepaintBoundary(
                                       child: sceneDrawing(sceneProgress, null,
@@ -702,18 +707,29 @@ class CampusSceneStill extends StatelessWidget {
   final CampusAppearance appearance;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-          child: AspectRatio(
-        aspectRatio: 300 / 128,
-        child: _SceneDrawing(
-            task: task,
-            spec: campusSceneSpec(task),
-            npc: null,
-            motion: CampusEntrance.meetAcross,
-            appearance: appearance,
-            companion: null,
-            progress: .62),
-      ));
+  Widget build(BuildContext context) {
+    final spec = campusSceneSpec(task);
+    final authoredSpeaker = spec.speaker;
+    final speaker = !spec.isSolo && authoredSpeaker != null
+        ? campusDialogueSpeakerStyle(
+            run, authoredSpeaker.$1, authoredSpeaker.$2)
+        : null;
+    return ExcludeSemantics(
+        child: AspectRatio(
+      key: ValueKey(speaker == null
+          ? 'campus-scene-still-solo'
+          : 'campus-scene-still-pair'),
+      aspectRatio: 300 / 128,
+      child: _SceneDrawing(
+          task: task,
+          spec: spec,
+          npc: speaker,
+          motion: CampusEntrance.meetAcross,
+          appearance: appearance,
+          companion: null,
+          progress: .62),
+    ));
+  }
 }
 
 class _SceneDrawing extends StatefulWidget {
@@ -1026,6 +1042,20 @@ class _EventPainter extends CustomPainter
     this.resultBeat,
   ]);
   final CampusFaceBeat? resultBeat;
+  int paintedActorCount = 0;
+  int paintedNonPlayerCount = 0;
+
+  @override
+  void recordSpriteActor(
+      {required bool friend,
+      CampusNpcStyle? actorStyle,
+      CampusNpcStyle? crowdStyle}) {
+    paintedActorCount++;
+    if (friend || actorStyle != null || crowdStyle != null) {
+      paintedNonPlayerCount++;
+    }
+  }
+
   final CampusSceneLighting sceneLighting;
   final CampusAmbientCatCoat? catCoat;
   final CampusExpression? resultExpression;
@@ -1039,9 +1069,13 @@ class _EventPainter extends CustomPainter
           ? spriteExpressionFor(resultExpression!)
           : null;
   @override
-  CampusSpriteExpression? get settledCompanionFace =>
-      progress >= _resultStart && resultBeat != null
-          ? campusCompanionResultFace(resultBeat!, reactionVariant) : null;
+  CampusSpriteExpression? get settledCompanionFace => progress < _resultStart
+      ? null
+      : resultBeat != null
+          ? campusCompanionResultFace(resultBeat!, reactionVariant)
+          : resultExpression != null
+              ? spriteExpressionFor(resultExpression!)
+              : null;
   @override
   final CampusPortraitLook playerLook;
   final int? scoreChange;
@@ -1110,9 +1144,19 @@ class _EventPainter extends CustomPainter
 
   @override
   double mouthArticulation(bool companion, CampusSpriteExpression face) {
-    if (sceneAmbientPhase == null || progress >= _resultStart) return 0;
+    if (timelineMilliseconds <= 0 || progress >= _resultStart) return 0;
     final voice = face == CampusSpriteExpression.talk;
-    final phase = timelineMilliseconds / 1000 + (companion ? .55 : 0);
+    final expressive = const {
+      CampusSpriteExpression.smile,
+      CampusSpriteExpression.grin,
+      CampusSpriteExpression.bright,
+      CampusSpriteExpression.squeeze,
+    }.contains(face);
+    if (!voice && !expressive) return 0;
+    final elapsed = sceneAmbientPhase != null
+        ? timelineMilliseconds
+        : timelineMilliseconds * (progress / _resultStart).clamp(0.0, 1.0);
+    final phase = elapsed / 1000 + (companion ? .55 : 0);
     final syllable = (phase * (voice ? 4.2 : 2.2)) % 1;
     final pause = (phase + reactionVariant * .22) % 2.2;
     if (!voice && pause > 1.14) return 0;
@@ -1122,8 +1166,10 @@ class _EventPainter extends CustomPainter
   @override
   bool spriteBlink(bool companion) {
     if (sceneAmbientPhase != null) {
-      final cycle = (timelineMilliseconds + (companion ? 1340 : 720) +
-              reactionVariant * 251) % 3380;
+      final cycle = (timelineMilliseconds +
+              (companion ? 1340 : 720) +
+              reactionVariant * 251) %
+          3380;
       return cycle >= 2350 && cycle < 2490 ||
           reactionVariant == 1 && cycle >= 2670 && cycle < 2760;
     }
@@ -1143,7 +1189,9 @@ class _EventPainter extends CustomPainter
     if (sceneAmbientPhase case final ambient?) {
       if (progress >= _resultStart) return finishFace(companion);
       return campusLiveSceneFace(spec.activity, ambient,
-          variant: reactionVariant, companion: companion);
+          variant: reactionVariant,
+          companion: companion,
+          timelineMilliseconds: timelineMilliseconds);
     }
     if (progress < campusEntranceEnd) return CampusSpriteExpression.calm;
     final beat =
@@ -1291,10 +1339,7 @@ class _EventPainter extends CustomPainter
 
   void _drawSwimmers(Canvas c, double t) {
     // The waterline occludes the body. Only a head, a stroke and a wake are visible.
-    for (final friend in [
-      if (hasScenePartner) true,
-      false
-    ]) {
+    for (final friend in [if (hasScenePartner) true, false]) {
       final right =
           friend ? entrance.walkDirection < 0 : entrance.walkDirection > 0;
       final ambient = sceneAmbientPhase;
@@ -1304,7 +1349,9 @@ class _EventPainter extends CustomPainter
               right: right, left: 10, rightEdge: 290, margin: 32)
           : (right ? 174.0 : 122.0);
       final y = friend ? 99.0 : 119.0;
-      final stroke = moving ? math.sin(timelineMilliseconds * .008 + (friend ? 1.8 : 0)) : 0.0;
+      final stroke = moving
+          ? math.sin(timelineMilliseconds * .008 + (friend ? 1.8 : 0))
+          : 0.0;
       c.save();
       c.clipRect(const Rect.fromLTRB(10, 68, 290, 143));
       c.clipRect(Rect.fromLTWH(x - 20, y - 26, 40, 26));
@@ -1322,6 +1369,8 @@ class _EventPainter extends CustomPainter
 
   @override
   void paint(Canvas c, Size size) {
+    paintedActorCount = 0;
+    paintedNonPlayerCount = 0;
     final t = progress, end = t >= _resultStart;
     final wave = math.sin(t * math.pi * 8);
     // Keep heads, props and the catch in view on narrow and wide layouts.
@@ -1345,7 +1394,7 @@ class _EventPainter extends CustomPainter
         sceneAmbientPhase != null) {
       drawSetting(c, CampusSetting.campusGate, t);
       final p = timelineMilliseconds / 1250;
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < (hasScenePartner ? 3 : 1); i++) {
         runner(c, Offset(52 + i * 42.0 + p * 20, 150.0 + (i % 2) * 5), false,
             true, p * 3, false, character,
             scale: .7,

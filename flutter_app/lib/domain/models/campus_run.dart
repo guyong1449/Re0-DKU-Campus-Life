@@ -497,13 +497,6 @@ class CampusRun {
         }
       }
     } else {
-      // Older saves retained the event ID, but only custom events kept a name snapshot.
-      for (final id in ['profCoffee', 'profLunch']) {
-        if (memories.contains('event:$id') || memories.contains('met:$id')) {
-          professorEncounters['legacy/$id'] =
-              completedCustomInvites[id]?.contact ?? contact(CampusBond.mentor);
-        }
-      }
       for (final event in completedCustomInvites.values) {
         recordProfessor(event);
       }

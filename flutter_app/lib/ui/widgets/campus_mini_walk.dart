@@ -445,26 +445,33 @@ class CampusSettlementSprite extends StatelessWidget {
     super.key,
     required this.appearance,
     required this.expression,
+    this.spriteFace,
+    this.size = const Size(42, 46),
   });
 
   final CampusAppearance appearance;
   final CampusExpression expression;
+  final CampusSpriteExpression? spriteFace;
+  final Size size;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
         child: CustomPaint(
-          size: const Size(42, 46),
-          painter: _CampusSettlementSpritePainter(appearance, expression),
+          size: size,
+          painter:
+              _CampusSettlementSpritePainter(appearance, expression, spriteFace),
         ),
       );
 }
 
 class _CampusSettlementSpritePainter extends CustomPainter
     with _CampusBrushes, _CampusPersonSprite {
-  _CampusSettlementSpritePainter(this.appearance, this.expression);
+  _CampusSettlementSpritePainter(
+      this.appearance, this.expression, this.spriteFace);
 
   final CampusAppearance appearance;
   final CampusExpression expression;
+  final CampusSpriteExpression? spriteFace;
 
   @override
   CampusPortraitLook get playerLook => appearance.look;
@@ -476,16 +483,24 @@ class _CampusSettlementSpritePainter extends CustomPainter
   void paint(Canvas canvas, Size size) {
     canvas.translate(size.width / 2, size.height - 2);
     canvas.scale(size.height / 63);
-    final face = spriteExpressionFor(expression);
-    runner(canvas, Offset.zero, false, true, 0, false, appearance.character,
-        expression: switch (face) {
-          CampusSpriteExpression.stern || CampusSpriteExpression.sad ||
-          CampusSpriteExpression.tired || CampusSpriteExpression.surprise => face,
+    final face = spriteFace ??
+        switch (spriteExpressionFor(expression)) {
+          final f
+              when f == CampusSpriteExpression.stern ||
+                  f == CampusSpriteExpression.sad ||
+                  f == CampusSpriteExpression.tired ||
+                  f == CampusSpriteExpression.surprise =>
+            f,
           _ => CampusSpriteExpression.calm,
-        });
+        };
+    runner(canvas, Offset.zero, false, true, 0,
+        face == CampusSpriteExpression.blink, appearance.character,
+        expression: face);
   }
 
   @override
   bool shouldRepaint(_CampusSettlementSpritePainter old) =>
-      old.appearance != appearance || old.expression != expression;
+      old.appearance != appearance ||
+      old.expression != expression ||
+      old.spriteFace != spriteFace;
 }

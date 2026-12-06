@@ -488,7 +488,7 @@ const campusEventResults = <String, CampusCopy>{
   'cc3': ("Once I argued the other side, I saw that the same example could be told a different way, so I went back and reread the evidence.", "换到另一边去论证，我才发现同一个例子还能那样讲，回头又把证据读了一遍。"),
   'band': ("I had just sat down when the first song started, and my friend spotted me from the stage and waved.", "我刚坐下第一首歌就开始了，朋友在台上看见我，朝我挥了挥手。"),
   'poster': ("I switched the legend to the method names, and the student from the next group could tell the curves apart right away.", "我把图例改成方法名，隔壁组那同学这次一眼就分清了哪条是哪条。"),
-  'volunteer': ("In the first round I was still explaining the rules one by one; by the second, the new players were reminding each other whose turn it was.", "第一局我还得挨个给他们讲规则，到第二局，新来的已经会互相提醒该谁动了。"),
+  'volunteer': ("At first I was still reading off the flyer; half an hour later I could explain every club activity by heart.", "刚开始我还要对照传单介绍，半小时后已经能一口气把社团活动讲得头头是道了。"),
   'swim': ("I got a few laps in while the pool was quiet, and I was hungry soon after I got out.", "我趁泳池人少游了几个来回，上来没一会儿就饿了。"),
   'mentor': ("I ran it the way my advisor suggested and sent back the result along with the question I couldn't figure out.", "我照老师说的跑了一次，把结果连同没想通的问题一起发了回去。"),
   'cat': ("The care team said to just let it keep sleeping, so I dragged a chair over and sat down.", "照护组说让它接着睡就好，我就从旁边拖了把椅子过来坐下。"),
@@ -539,7 +539,7 @@ const _messageSeeds = <(String, CampusCopy, CampusCopy, String)>[
   ),
   (
     'peer',
-    ('EAP peer review moved up', '学术英语写作课的同伴互评提前了'),
+    ('EAP peer review moved up', 'EAP 写作课互评提前了'),
     ("My classmate sent over their draft and asked, \"Do you have time tonight to look at my opening?\"", "同学把草稿发了过来，还问我：“你今晚有空帮我看下开头吗？”"),
     'life'
   ),
@@ -635,7 +635,7 @@ const _messageSeeds = <(String, CampusCopy, CampusCopy, String)>[
   ),
   (
     'cc3',
-    ('CC3 debate side swap', '伦理与公民身份课的换位辩论'),
+    ('CC3 debate side swap', 'CC3 课上的换位辩论'),
     ("The instructor had the two groups swap sides. The piece we used to counter them now needs to be argued from the other angle.", "老师让两组换边，刚才我们拿来反驳的那段内容，现在得换个角度讲。"),
     'research'
   ),
@@ -659,8 +659,8 @@ const _messageSeeds = <(String, CampusCopy, CampusCopy, String)>[
   ),
   (
     'volunteer',
-    ('Expo volunteer ping', '在社团招新会上教新生玩桌游'),
-    ("The club fair needs someone to teach the rules this afternoon, and a friend asked if I can cover the first table.", "社团展下午缺个教规则的人，朋友问我能不能去带第一桌。"),
+    ('Expo volunteer ping', '招新摊上帮新生答疑'),
+    ("The club fair booth needs someone to answer freshmen's questions this afternoon, and a friend asked if I can help out.", "社团招新摊下午人手不够，朋友问我能不能过去帮新生答疑、介绍社团。"),
     'life'
   ),
   (
@@ -689,13 +689,13 @@ const _messageSeeds = <(String, CampusCopy, CampusCopy, String)>[
   ),
   (
     'work',
-    ('My /work directory looks empty', '核对实验室工作目录里的文件'),
+    ('My /work directory looks empty', '完了，我怎么被删库了？'),
     ("Logged into the mock cluster and yesterday's files are gone from /work. Do I check the backup first, or just finish my homework?", "登上模拟集群，/work 里昨天的文件全没了。我先去看看备份，还是先把作业写完？"),
     'research'
   ),
   (
     'music',
-    ('Music Night + starts in 10', 'Music Night + 快开场了'),
+    ('Music Night + starts in 10', 'Music Night 快开场了'),
     ("A friend says she’s holding me a seat near the front, and the show starts in ten minutes.", "朋友说前排帮我留了个座，离演出开场就剩十分钟了"),
     'life'
   ),
@@ -719,7 +719,7 @@ const _messageSeeds = <(String, CampusCopy, CampusCopy, String)>[
   ),
   (
     'innovation',
-    ('Innovation proposal due tonight', '学生创新项目今晚截止申报'),
+    ('Innovation proposal due tonight', '创新项目今晚截稿'),
     ("Topic's settled, abstract's still half a page short. My teammate texts: “Want to finish it tonight and submit?”", "题目定了，摘要还差半页。队友发消息：“今晚一起把它写完交了？”"),
     'research'
   ),
@@ -731,7 +731,7 @@ const _messageSeeds = <(String, CampusCopy, CampusCopy, String)>[
   ),
   (
     'group',
-    ('The 2 a.m. group doc ping', '凌晨两点的小组消息'),
+    ('The 2 a.m. group doc ping', '半夜弹出的小组消息'),
     ("Teammate says “almost done.” I opened the doc and yesterday's heading is bold now.", "队友说“快写完了”，我点开共享文档，发现昨天那行标题今天加粗了"),
     'academic'
   ),
@@ -779,7 +779,7 @@ const _messageSeeds = <(String, CampusCopy, CampusCopy, String)>[
   ),
   (
     'diceThesis',
-    ('The board game club needs one more player', '桌游社临时招募一名玩家'),
+    ('The board game club needs one more player', '桌游社临时三缺一'),
     ("The guy who said he'd run the campaign went off to revise his thesis, and the group chat went quiet. I checked my homework: one page to go", "约好来跑团的哥们说要去改论文了，群里喊半天没人应。我翻了翻自己的作业，还剩最后一页"),
     'life'
   ),
@@ -1370,14 +1370,14 @@ const _fixedRouteTasks = <String, CampusTask>{
       2),
   'referral': CampusTask(
       'referral',
-      ('Ask a senior for an introduction', '请学长介绍实验室的研究方向'),
+      ('Ask a senior for an introduction', '找学长聊聊实验室方向'),
       ("A senior in the club says outsiders can sit in on their lab meetings. He asked if I want to go with him next time, and I'm still thinking about it.", "社团里的学长说他们组会可以旁听，问我要不要下次跟他一块儿去，我还在想"),
       'research',
       1,
       2),
   'pitch': CampusTask(
       'pitch',
-      ('Pitch a student project', '和同学一起写创新项目申请书'),
+      ('Pitch a student project', '和同学一起写项目申请'),
       ("We've squeezed our idea onto one page and plan to take it to a mentor, asking where it makes sense to start.", "我们把想做的事压在一页纸上，准备拿去给老师看看，顺便问问从哪一步开始比较靠谱"),
       'research',
       1,
@@ -1701,7 +1701,7 @@ const plannedLabTask = CampusTask(
     2,
     8,
     from: 3);
-const conTask = CampusTask('social', ('Art exhibition', '美术展'),
+const conTask = CampusTask('artExhibition', ('Art exhibition', '美术展'),
     ("My check-in is in slots 6–7.", "我的检票时间是第 6–7 格。"), 'life', 2, 8,
     from: 5, until: 7, contiguous: true);
 
@@ -1736,7 +1736,7 @@ CampusTask campusWeeklyActivity(CampusRun run) {
   return switch (run.round) {
     2 || 8 || 14 => const CampusTask(
         'commonsMaze',
-        ('Lost in the Commons', '朋友的钥匙掉在花园了'),
+        ('Lost in the Commons', '帮朋友找钥匙'),
         ("My friend can't find her key, so I put my stuff down and we search the bike shed and under the benches together.", "朋友说钥匙不见了，我放下手上的事，跟她把车棚和长椅底下翻了一遍。"),
         'life',
         1,

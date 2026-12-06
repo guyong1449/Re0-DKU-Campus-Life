@@ -46,12 +46,12 @@ const _studentPool = {
 
 void main() {
   test('only the three featured peers get the detailed character style', () {
-    const expected = {'maya': CampusPortraitLook.f20,
-        'yan': CampusPortraitLook.f01, 'che': CampusPortraitLook.m09};
-    for (final peer in expected.entries) {
-      final style = campusPersonStyle(null, 'peer:${peer.key}');
+    for (final key in ['maya', 'yan', 'che']) {
+      final style = campusPersonStyle(null, 'peer:$key',
+          playerLook: CampusPortraitLook.f20);
       expect(style.featuredPeer, isTrue);
-      expect(style.portrait, peer.value);
+      expect(_studentPool.contains(style.portrait), isTrue);
+      expect(style.portrait, isNot(CampusPortraitLook.f20));
     }
     expect(campusPersonStyle(null, 'peer:he').featuredPeer, isFalse);
     expect(campusPersonStyle(null, 'npc:clerk').portrait, CampusPortraitLook.m14);

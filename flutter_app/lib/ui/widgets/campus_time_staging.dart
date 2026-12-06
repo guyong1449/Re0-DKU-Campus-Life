@@ -50,7 +50,9 @@ CampusWakePose campusWakePose(double progress) {
 
 CampusSpriteExpression campusLiveSceneFace(
     CampusSceneActivity action, double phase,
-    {int variant = 0, bool companion = false}) {
+    {int variant = 0,
+    bool companion = false,
+    double? timelineMilliseconds}) {
   final p = (phase + (companion ? .36 : 0)) % 1;
   final sequence = switch (action) {
     CampusSceneActivity.phone || CampusSceneActivity.remote => const [
@@ -81,7 +83,6 @@ CampusSpriteExpression campusLiveSceneFace(
         CampusSpriteExpression.calm,
         CampusSpriteExpression.talk,
         CampusSpriteExpression.surprise,
-        CampusSpriteExpression.blink,
         CampusSpriteExpression.smile,
         CampusSpriteExpression.smirk
       ],
@@ -108,7 +109,6 @@ CampusSpriteExpression campusLiveSceneFace(
       ],
     CampusSceneActivity.sleep => const [
         CampusSpriteExpression.tired,
-        CampusSpriteExpression.blink,
         CampusSpriteExpression.tired,
         CampusSpriteExpression.calm
       ],
@@ -119,10 +119,19 @@ CampusSpriteExpression campusLiveSceneFace(
         CampusSpriteExpression.grin,
         CampusSpriteExpression.smirk,
         CampusSpriteExpression.bright,
-        CampusSpriteExpression.blink,
       ],
   };
   const offset = [0, .11, .20];
+  if (timelineMilliseconds != null) {
+    final cadence = 1450 + (variant % 3) * 190 + (companion ? 230 : 0);
+    final absoluteBeat = (timelineMilliseconds / cadence).floor();
+    final round = absoluteBeat ~/ sequence.length;
+    final withinRound = absoluteBeat % sequence.length;
+    final shift =
+        (round * round + round * (variant + 2) + (companion ? round + 1 : 0)) %
+            sequence.length;
+    return sequence[(withinRound + shift) % sequence.length];
+  }
   final beat = (((p + offset[variant % 3]) % 1) * sequence.length).floor();
   return sequence[beat];
 }

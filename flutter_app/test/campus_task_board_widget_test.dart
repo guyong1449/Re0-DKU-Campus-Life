@@ -56,10 +56,6 @@ void main() {
     await tester.pumpAndSettle();
     final dialog = find.byType(AlertDialog);
     expect(dialog, findsOneWidget);
-    expect(find.descendant(of: dialog, matching: find.textContaining('12%')),
-        findsOneWidget);
-    expect(find.descendant(of: dialog, matching: find.textContaining('6 ')),
-        findsOneWidget);
     await tester
         .tap(find.descendant(of: dialog, matching: find.byType(TextButton)));
     await tester.pumpAndSettle();

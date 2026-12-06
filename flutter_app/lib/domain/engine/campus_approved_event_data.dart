@@ -1531,12 +1531,12 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       ]),
   ApprovedCampusEvent(
       "acad:algoRelay",
-      ("Algorithm Relay", "算法接力赛"),
+      ("Algorithm Contest", "算法竞赛"),
       (
         "The last test case is red again. With twenty-five minutes left, your teammate rubs their forehead and pushes the keyboard over: “Can you check the boundary conditions?”",
         "最后一组样例又报红了，倒计时只剩二十五分钟，队友揉着眉心把键盘推过来：“换你来看一眼边界条件？”"
       ),
-      ("Relay teammate", "接力队友"),
+      ("Contest teammate", "竞赛队友"),
       "algoRelay",
       [
         ApprovedCampusChoice(

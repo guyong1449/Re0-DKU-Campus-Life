@@ -37,6 +37,9 @@ void main() {
         'electric_scooter': 320,
         'duke_hoodie': 160,
         'external_ssd': 280,
+        'pomodoro_timer': 280,
+        'neck_massager': 380,
+        'gan_fast_charger': 480,
         'iced_americano': 25,
         'dayuwan_takoyaki': 30,
         'energy_drink': 35,
@@ -61,10 +64,10 @@ void main() {
         'dorm_snack_stash': 0,
       };
 
-      expect(campusItems, hasLength(51));
-      expect(campusItemsById, hasLength(52));
+      expect(campusItems, hasLength(54));
+      expect(campusItemsById, hasLength(55));
       expect(campusItemsById['printing_voucher']?.price, 0);
-      expect(permanentCampusItems, hasLength(29));
+      expect(permanentCampusItems, hasLength(32));
       expect(consumableCampusItems, hasLength(22));
       expect(purchasableConsumableCampusItems, hasLength(16));
       expect(campusItems.map((item) => item.id).toSet(), expectedPrices.keys);
@@ -295,6 +298,38 @@ void main() {
       expect(capped.shopPriceMultiplier, 0.5);
       expect(capped.energyCost(baseCost: 10, traitId: 'neutral'), 4);
       expect(capped.purchasePrice(extreme), 50);
+    });
+
+    test('late-game spark relics gate by week and stack additive bonuses', () {
+      final standard = CampusRun.fresh(41)..money = 2000;
+      expect(CampusShopEngine.purchase(standard, 'pomodoro_timer'), isFalse);
+      expect(CampusShopEngine.purchase(standard, 'neck_massager'), isFalse);
+      expect(CampusShopEngine.purchase(standard, 'gan_fast_charger'), isFalse);
+
+      standard.totalWeekPlayed = 6;
+      expect(CampusShopEngine.purchase(standard, 'pomodoro_timer'), isTrue);
+      expect(CampusShopEngine.purchase(standard, 'neck_massager'), isFalse);
+
+      standard.totalWeekPlayed = 12;
+      expect(CampusShopEngine.purchase(standard, 'neck_massager'), isTrue);
+      expect(CampusShopEngine.purchase(standard, 'gan_fast_charger'), isFalse);
+
+      standard.totalWeekPlayed = 17;
+      expect(CampusShopEngine.purchase(standard, 'gan_fast_charger'), isTrue);
+
+      final pipeline = ItemModifierPipeline.forRun(standard);
+      expect(pipeline.sparkMultiplierBonus, closeTo(1.20, 0.001));
+      expect(pipeline.lowEnergySparkMultiplierBonus(35), closeTo(0.25, 0.001));
+      expect(pipeline.lowEnergySparkMultiplierBonus(45), 0);
+      expect(pipeline.sparkEnergyRecoveryBonus, 4);
+      expect(pipeline.sparkMoneyBonus, 25);
+
+      final sprint = CampusRun.fresh(42, campaignWeeks: 7)
+        ..money = 2000
+        ..totalWeekPlayed = 5;
+      expect(CampusShopEngine.purchase(sprint, 'pomodoro_timer'), isTrue);
+      expect(CampusShopEngine.purchase(sprint, 'neck_massager'), isFalse);
+      expect(CampusShopEngine.purchase(sprint, 'gan_fast_charger'), isFalse);
     });
   });
 }

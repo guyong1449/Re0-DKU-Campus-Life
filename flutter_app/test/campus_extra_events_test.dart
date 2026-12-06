@@ -535,7 +535,7 @@ void main() {
     for (var week = 1; week <= 24; week++) {
       run.totalWeekPlayed = week;
       final events = campusExtraEventsForWeek(run);
-      expect(events.length, inInclusiveRange(1, 2));
+      expect(events.length, inInclusiveRange(2, 3));
       expect(events.map((event) => event.id).toSet(), hasLength(events.length));
       for (final event in events) {
         if (event.pendingFor(run)?.delayed != true) {
@@ -546,7 +546,7 @@ void main() {
         recent.add(event.id);
         if (recent.length > 6) recent.removeAt(0);
       }
-      if (events.length == 2) {
+      if (events.length >= 3) {
         secondEventDrought = 0;
       } else {
         secondEventDrought++;

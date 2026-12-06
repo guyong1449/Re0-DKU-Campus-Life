@@ -85,11 +85,14 @@ extension _CampusLocationRevamps on _EventPainter {
         _storyWorktop(c, 118, 126, 115, const Color(0xffc1aa90));
         box(c, 139, 79, 72, 45, 2, const Color(0xff677381));
         box(c, 142, 82, 66, 39, 1, const Color(0xffd8e1dc));
-        for (var i = 0; i < 3; i++) {
-          final x = 144 + i * 21.0;
-          box(c, x, 86, 19, 21, 1, const Color(0xffb6c3c6));
-          runner(c, Offset(x + 9.5, 107), false, true, 0, false, character,
-              scale: .28, actorStyle: campusPersonStyle(null, 'npc:replay-$i'));
+        if (hasScenePartner) {
+          for (var i = 0; i < 3; i++) {
+            final x = 144 + i * 21.0;
+            box(c, x, 86, 19, 21, 1, const Color(0xffb6c3c6));
+            runner(c, Offset(x + 9.5, 107), false, true, 0, false, character,
+                scale: .28,
+                actorStyle: campusPersonStyle(null, 'npc:replay-$i'));
+          }
         }
         line(c, 146, 115, 204, 115, const Color(0xff819597), .75);
         dot(c, 146 + p * 58, 115, 1.5, const Color(0xffbb7d70));
@@ -233,18 +236,23 @@ extension _CampusLocationRevamps on _EventPainter {
 
       case 'lawson_professor':
         final clerk = campusPersonStyle(null, 'npc:clerk');
-        runner(c, const Offset(81, 119), false, true, 0, false, character,
-            actorStyle: clerk, scale: .78, paintGroundShadow: false);
+        if (hasScenePartner) {
+          runner(c, const Offset(81, 119), false, true, 0, false, character,
+              actorStyle: clerk, scale: .78, paintGroundShadow: false);
+        }
         box(c, 46, 112, 86, 18, 2, const Color(0xfffcf9ea));
         box(c, 46, 112, 86, 3, 1, const Color(0xff2c9d51));
         box(c, 46, 126, 86, 2.5, 1, const Color(0xff1689bd));
         runner(c, const Offset(144, 153), false, true, 0, false, character,
             expression: spriteExpression(false),
             frontHand: const Offset(11, -22));
-        runner(c, const Offset(217, 150), true, false, 0, false,
-            companion ?? character,
-            gesture: 4 + wave * 2,
-            expression: spriteExpression(true));
+        if (hasScenePartner) {
+          runner(c, const Offset(217, 150), true, false, 0, false,
+              companion ?? character,
+              castFriend: companion != null,
+              gesture: 4 + wave * 2,
+              expression: spriteExpression(true));
+        }
         box(c, 155, 124, 6, 10, 1.6, const Color(0xfff2e5c6));
         return true;
 
@@ -274,7 +282,7 @@ extension _CampusLocationRevamps on _EventPainter {
   }
 
   void _drawInterviewGroup(Canvas c, double p, {required bool interview}) {
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < (hasScenePartner ? 3 : 1); i++) {
       runner(c, Offset(75 + i * 74.0, 148), false, i != 2, 0, false, character,
           actorStyle: i == 0
               ? null
@@ -318,6 +326,8 @@ extension _CampusLocationRevamps on _EventPainter {
         line(c, x - 7, y - 8, x + 7, y - 8, rim, .9);
       }
       for (var i = 0; i < 4; i++) {
+        final player = i == 0 && row == 1;
+        if (!player && !hasScenePartner) continue;
         final side = i.isEven;
         final destination = 43.0 + (i * 2 + row) * 28;
         final start = side ? -14.0 - row * 8 : 317.0 + row * 8;
@@ -326,9 +336,8 @@ extension _CampusLocationRevamps on _EventPainter {
             false, character,
             scale: row == 0 ? .44 : .56,
             seated: u >= .99,
-            actorStyle: i == 0 && row == 1
-                ? null
-                : campusPersonStyle(null, 'npc:audience-$row-$i'),
+            actorStyle:
+                player ? null : campusPersonStyle(null, 'npc:audience-$row-$i'),
             expression: spriteExpression(i > 0));
       }
       for (var i = 0; i < 8; i++) {
@@ -336,11 +345,13 @@ extension _CampusLocationRevamps on _EventPainter {
         box(c, x - 10, y + 5, 21, 3.5, 1.8, rim);
       }
     }
-    runner(c, Offset(150 + math.sin(phase * 6.28) * 2, 114), false, true, 0,
-        false, character,
-        actorStyle: campusPersonStyle(null, 'npc:stage-performer'),
-        scale: .63,
-        gesture: 4 + math.sin(phase * 6.28) * 2);
+    if (hasScenePartner) {
+      runner(c, Offset(150 + math.sin(phase * 6.28) * 2, 114), false, true, 0,
+          false, character,
+          actorStyle: campusPersonStyle(null, 'npc:stage-performer'),
+          scale: .63,
+          gesture: 4 + math.sin(phase * 6.28) * 2);
+    }
   }
 
   void _drawAbWaterCourt(Canvas c) {

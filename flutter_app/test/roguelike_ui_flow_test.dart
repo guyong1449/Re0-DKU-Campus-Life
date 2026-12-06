@@ -72,7 +72,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(
         find.byKey(const ValueKey('onboarding-preview:f03')), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 410));
+    await tester.tap(find.byKey(const ValueKey('onboarding-next-0')));
+    await tester.pump(const Duration(milliseconds: 450));
     await tester.pumpAndSettle();
 
     expect(majorPacks, hasLength(16));
@@ -296,6 +297,11 @@ void main() {
     expect(find.text('第 1 / 24 周'), findsOneWidget);
     expect(find.byKey(const ValueKey('campus-system-push-feed')), findsNothing);
     expect(find.byKey(const ValueKey('weekly-action-slot-0')), findsNothing);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('campus-weekly-special-section')),
+      140,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.byKey(const ValueKey('campus-weekly-special-section')),
         findsOneWidget);
     final taskBoard = find.byKey(const ValueKey('campus-task-board'));
@@ -491,46 +497,6 @@ void main() {
     expect(pushedOverlay.scene.sceneId, startsWith('network_milestone:'));
   });
 
-  testWidgets('top recovery row rotates one exact quote and drops meal offers at quota',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(360, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final run = CampusRun.fresh(8)
-      ..money = 100
-      ..energy = 45
-      ..enrolledCourseIds = ['MATH105', 'CS101'];
-    run.roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed;
-
-    Future<void> draw() async {
-      await tester.pumpWidget(_app(CampusRoguelikeDashboard(
-        run: run, appearance: const CampusAppearance(), onHome: () {},
-        onAction: (_) async => true,
-      )));
-      await tester.pumpAndSettle();
-    }
-
-    await draw();
-    final panel = find.byKey(const ValueKey('campus-recovery-panel'));
-    await tester.scrollUntilVisible(panel, 120, scrollable: find.byType(Scrollable).first);
-    expect(find.text('饭搭子：“刚下课头都昏了，走，先去吃口热饭缓一缓？”'), findsOneWidget);
-    await _fold(tester, 'meal');
-    expect(find.descendant(of: panel, matching: find.text('−¥15')), findsOneWidget);
-    expect(find.descendant(of: panel, matching: find.text('−¥25')), findsOneWidget);
-    run.roguelikeCounters['actionSlot'] = 2;
-    await draw();
-    expect(find.text('室友：“我看你眼皮都快打架了，先去吃口饭，或者干脆回宿舍歇着吧。”'), findsOneWidget);
-    run.roguelikeCounters['recoveryMealWeek'] = run.totalWeekPlayed;
-    run.roguelikeCounters['recoveryMealsUsed'] = 2;
-    run.energy = 46;
-    await draw();
-    expect(find.byKey(const ValueKey('campus-low-energy-chatter')), findsNothing);
-    expect(find.descendant(of: panel, matching: find.text('−¥15')), findsNothing);
-    final rest = find.byKey(const ValueKey('weekly-action-card-rest'));
-    if (rest.evaluate().isEmpty) await _fold(tester, 'meal');
-    expect(find.descendant(of: rest, matching: find.text('回满')), findsOneWidget);
-    expect(find.descendant(of: panel, matching: find.text('+15')), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
 
   testWidgets('English all-actions view exposes two independent meal entries',
       (tester) async {

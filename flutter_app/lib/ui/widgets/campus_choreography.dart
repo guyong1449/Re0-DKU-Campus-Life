@@ -81,6 +81,15 @@ enum CampusSceneActivity {
   final _ActivityFamily _family;
 }
 
+@visibleForTesting
+bool campusSceneUsesAmbientLocomotion(
+    {required bool partner,
+    required bool hasAmbientActor,
+    required bool moving,
+    required bool seated}) {
+  return !partner && hasAmbientActor && !moving && !seated;
+}
+
 // Task gestures use the live action clock, not the old entrance cutscene.
 ({Offset front, Offset? rear, double headTilt, double headShift})?
     campusSceneTaskGesture(CampusSceneActivity action, double phase,
@@ -91,40 +100,57 @@ enum CampusSceneActivity {
     final t = (p - start) / (end - start);
     return math.sin(math.pi * t) * math.sin(math.pi * t);
   }
+
   final work = pulse(.08, .42) + .9 * pulse(.48, .80);
   final reach = pulse(.10, .71);
   switch (action) {
     case CampusSceneActivity.compute ||
-         CampusSceneActivity.debug ||
-         CampusSceneActivity.compare ||
-         CampusSceneActivity.submit ||
-         CampusSceneActivity.model ||
-         CampusSceneActivity.prototype ||
-         CampusSceneActivity.arcadePlay:
+          CampusSceneActivity.debug ||
+          CampusSceneActivity.compare ||
+          CampusSceneActivity.submit ||
+          CampusSceneActivity.model ||
+          CampusSceneActivity.prototype ||
+          CampusSceneActivity.arcadePlay:
       final tap = work * math.sin(10 * math.pi * p);
-      return (front: Offset(10 + work * 14, -17 - tap * 4),
-          rear: Offset(-7 + work * 18, -16 + tap * 3),
-          headTilt: .11 * work, headShift: 2.6 * work);
+      return (
+        front: Offset(10 + work * 14, -17 - tap * 4),
+        rear: Offset(-7 + work * 18, -16 + tap * 3),
+        headTilt: .11 * work,
+        headShift: 2.6 * work
+      );
     case CampusSceneActivity.write ||
-         CampusSceneActivity.peerReview ||
-         CampusSceneActivity.listen ||
-         CampusSceneActivity.revision ||
-         CampusSceneActivity.record:
+          CampusSceneActivity.peerReview ||
+          CampusSceneActivity.listen ||
+          CampusSceneActivity.revision ||
+          CampusSceneActivity.record:
       final strokes = math.sin(8 * math.pi * p) * work;
-      return (front: Offset(10 + work * 13 + strokes * 3, -17 - 4 * work),
-          rear: const Offset(-6, -15),
-          headTilt: .16 * work, headShift: 3 * work);
+      return (
+        front: Offset(10 + work * 13 + strokes * 3, -17 - 4 * work),
+        rear: const Offset(-6, -15),
+        headTilt: .16 * work,
+        headShift: 3 * work
+      );
     case CampusSceneActivity.phone:
-      return (front: Offset(8 + 14 * reach, -16 - 12 * reach),
-          rear: Offset(-6 + 11 * reach, -15 - 5 * work),
-          headTilt: .20 * reach, headShift: 3.8 * reach);
+      return (
+        front: Offset(8 + 14 * reach, -16 - 12 * reach),
+        rear: Offset(-6 + 11 * reach, -15 - 5 * work),
+        headTilt: .20 * reach,
+        headShift: 3.8 * reach
+      );
     case CampusSceneActivity.drink:
-      return (front: Offset(21 - 13 * reach, -19 - 14 * reach),
-          rear: null, headTilt: -.20 * reach, headShift: -2.0 * reach);
+      return (
+        front: Offset(21 - 13 * reach, -19 - 14 * reach),
+        rear: null,
+        headTilt: -.20 * reach,
+        headShift: -2.0 * reach
+      );
     case CampusSceneActivity.gameTable:
-      return (front: Offset(9 + reach * 21, -17 - 8 * reach),
-          rear: Offset(-6 + 6 * work, -15),
-          headTilt: -.13 * reach, headShift: 2.4 * reach);
+      return (
+        front: Offset(9 + reach * 21, -17 - 8 * reach),
+        rear: Offset(-6 + 6 * work, -15),
+        headTilt: -.13 * reach,
+        headShift: 2.4 * reach
+      );
     default:
       return null;
   }
@@ -136,38 +162,57 @@ enum CampusSceneActivity {
   final slot = (seconds / 2.6).floor();
   final t = seconds % 2.6;
   if (t < .32 || t > 2.22) return null;
-  final gesture = _MiniBeat.pick(_castHash(id), slot + (partner ? 6 : 1)).gesture;
+  final gesture =
+      _MiniBeat.pick(_castHash(id), slot + (partner ? 6 : 1)).gesture;
   final a = (t - .32) / 1.90;
   final lift = math.sin(a * math.pi);
   final step = switch (gesture) {
-    _MiniGesture.walk || _MiniGesture.stepBack || _MiniGesture.sideLean =>
+    _MiniGesture.walk ||
+    _MiniGesture.stepBack ||
+    _MiniGesture.sideLean =>
       seated ? 0.0 : 7 * math.sin(a * math.pi * 2) * lift,
     _ => 0.0,
   };
   final stride = switch (gesture) {
-    _MiniGesture.walk || _MiniGesture.stepBack ||
-    _MiniGesture.tap || _MiniGesture.heelRock || _MiniGesture.hop =>
+    _MiniGesture.walk ||
+    _MiniGesture.stepBack ||
+    _MiniGesture.tap ||
+    _MiniGesture.heelRock ||
+    _MiniGesture.hop =>
       seated ? 0.0 : .45 * math.sin(a * math.pi * 6) * lift,
     _ => 0.0,
   };
   final tilt = switch (gesture) {
-    _MiniGesture.bow || _MiniGesture.lookDown || _MiniGesture.think ||
-    _MiniGesture.sleepy || _MiniGesture.nod => .20 * lift,
-    _MiniGesture.glanceUp || _MiniGesture.stretch ||
-    _MiniGesture.reachUp || _MiniGesture.scan => -.19 * lift,
+    _MiniGesture.bow ||
+    _MiniGesture.lookDown ||
+    _MiniGesture.think ||
+    _MiniGesture.sleepy ||
+    _MiniGesture.nod =>
+      .20 * lift,
+    _MiniGesture.glanceUp ||
+    _MiniGesture.stretch ||
+    _MiniGesture.reachUp ||
+    _MiniGesture.scan =>
+      -.19 * lift,
     _MiniGesture.doubleTake => .21 * math.sin(a * 4 * math.pi) * lift,
     _ => .06 * lift,
   };
   final hand = switch (gesture) {
-    _MiniGesture.stretch || _MiniGesture.reachUp ||
-    _MiniGesture.wave || _MiniGesture.waveBoth =>
-      Offset(10+4*math.sin(a*math.pi*3)*lift,-16-11*lift),
-    _MiniGesture.think || _MiniGesture.yawn => Offset(8-3*lift,-16-9*lift),
-    _MiniGesture.clap || _MiniGesture.fistPump ||
-    _MiniGesture.shrug => Offset(8+3*lift,-16-7*lift),
+    _MiniGesture.stretch ||
+    _MiniGesture.reachUp ||
+    _MiniGesture.wave ||
+    _MiniGesture.waveBoth =>
+      Offset(10 + 4 * math.sin(a * math.pi * 3) * lift, -16 - 11 * lift),
+    _MiniGesture.think ||
+    _MiniGesture.yawn =>
+      Offset(8 - 3 * lift, -16 - 9 * lift),
+    _MiniGesture.clap ||
+    _MiniGesture.fistPump ||
+    _MiniGesture.shrug =>
+      Offset(8 + 3 * lift, -16 - 7 * lift),
     _ => null,
   };
-  return (step:step,stride:stride,tilt:tilt,hand:hand);
+  return (step: step, stride: stride, tilt: tilt, hand: hand);
 }
 
 extension _EventChoreography on _EventPainter {
@@ -175,10 +220,10 @@ extension _EventChoreography on _EventPainter {
     final phase = sceneAmbientPhase ?? t;
     // Serve forward; after settlement only the steam continues.
     final service = t >= 1 ? 1.0 : phase;
-    final handoff = Curves.easeInOut
-        .transform(((service - .15) / .42).clamp(0.0, 1.0));
-    final second = Curves.easeInOut
-        .transform(((service - .36) / .48).clamp(0.0, 1.0));
+    final handoff =
+        Curves.easeInOut.transform(((service - .15) / .42).clamp(0.0, 1.0));
+    final second =
+        Curves.easeInOut.transform(((service - .36) / .48).clamp(0.0, 1.0));
     const steel = Color(0xff7b8b84);
     const green = Color(0xff287a52);
     const trim = Color(0xff2c9d51);
@@ -193,10 +238,14 @@ extension _EventChoreography on _EventPainter {
     const clerkX = 91.0;
     final reachOne = math.sin(handoff * math.pi);
     final reachTwo = math.sin(second * math.pi);
-    runner(c, const Offset(clerkX, 127), false, true, 0, false, character,
-        scale: .90, actorStyle: clerk, paintGroundShadow: false,
-        frontHand: Offset(12 + 5 * reachOne + 12 * reachTwo,
-            -12 - 4 * reachOne - 3 * reachTwo));
+    if (hasScenePartner) {
+      runner(c, const Offset(clerkX, 127), false, true, 0, false, character,
+          scale: .90,
+          actorStyle: clerk,
+          paintGroundShadow: false,
+          frontHand: Offset(12 + 5 * reachOne + 12 * reachTwo,
+              -12 - 4 * reachOne - 3 * reachTwo));
+    }
     box(c, clerkX - 6, 109, 12, 8, 1.2, green);
     line(c, clerkX - 3, 109, clerkX + 3, 109, ivory, .85);
     box(c, clerkX, 111, 3, 2, .5, ivory);
@@ -226,8 +275,8 @@ extension _EventChoreography on _EventPainter {
     void cup(
         double startX, double endX, double progress, double beat, double endY) {
       final x = startX + (endX - startX) * progress;
-      final y = 113 + (endY - 113) * progress -
-          5 * math.sin(progress * math.pi);
+      final y =
+          113 + (endY - 113) * progress - 5 * math.sin(progress * math.pi);
       // Straight sides, a paper band and an open rim. No takeout lid or clips.
       box(c, x - 4, y, 8, 10, .8, ivory);
       oval(c, x, y + 10, 8, 2.3, ivory);
@@ -236,10 +285,14 @@ extension _EventChoreography on _EventPainter {
       oval(c, x, y, 6.7, 1.7, broth);
       dot(c, x - .8, y - .3, 1.05, daikon);
       final drift = (phase + beat) % 1;
-      outline(c, Path()
-        ..moveTo(x + 1, y - 3 - drift * 4)
-        ..quadraticBezierTo(x - 2, y - 6 - drift * 4, x + 1, y - 9 - drift * 4),
-        ivory.withValues(alpha: .70 * (1 - drift)), .9);
+      outline(
+          c,
+          Path()
+            ..moveTo(x + 1, y - 3 - drift * 4)
+            ..quadraticBezierTo(
+                x - 2, y - 6 - drift * 4, x + 1, y - 9 - drift * 4),
+          ivory.withValues(alpha: .70 * (1 - drift)),
+          .9);
     }
 
     cup(110, player.dx - 13, handoff, 0, 124);
@@ -260,15 +313,18 @@ extension _EventChoreography on _EventPainter {
       _drawFamilyMartOden(c, t);
       return true;
     }
-    if (action == CampusSceneActivity.viewPhoto && setting == CampusSetting.gallery) {
+    if (action == CampusSceneActivity.viewPhoto &&
+        setting == CampusSetting.gallery) {
       _drawPhotoGalleryVisit(c, t);
       return true;
     }
     final meal = switch (action) {
       CampusSceneActivity.eat when id.startsWith('dining:') => id.substring(7),
       CampusSceneActivity.eat when id == 'dumplingAlibi' => 'dumpling',
-      CampusSceneActivity.eat when setting == CampusSetting.foodCart => 'skewer',
-      CampusSceneActivity.eat when setting == CampusSetting.bayBistro => 'pasta',
+      CampusSceneActivity.eat when setting == CampusSetting.foodCart =>
+        'skewer',
+      CampusSceneActivity.eat when setting == CampusSetting.bayBistro =>
+        'pasta',
       CampusSceneActivity.eat => 'canteen',
       CampusSceneActivity.pizza => 'pizza',
       CampusSceneActivity.chicken => 'chicken',
@@ -281,8 +337,8 @@ extension _EventChoreography on _EventPainter {
       return true;
     }
     final beat = math.sin(t * math.pi * 4);
-    final theatreAudience =
-        action == CampusSceneActivity.audience && setting == CampusSetting.theatre;
+    final theatreAudience = action == CampusSceneActivity.audience &&
+        setting == CampusSetting.theatre;
     final homeGame = action == CampusSceneActivity.arcadePlay &&
         (setting == CampusSetting.dormGaming ||
             setting == CampusSetting.groupGaming);
@@ -320,11 +376,13 @@ extension _EventChoreography on _EventPainter {
           _ => false
         };
     double x = 119, fx = 181;
-    final outdoor = action == CampusSceneActivity.ride || action == CampusSceneActivity.jog;
+    final outdoor =
+        action == CampusSceneActivity.ride || action == CampusSceneActivity.jog;
     final parting = action == CampusSceneActivity.part;
     if (outdoor) {
       // Both tracks stay entirely on pavement; neither rider crosses the other.
-      final direction = action == CampusSceneActivity.ride ? 1 : entrance.walkDirection;
+      final direction =
+          action == CampusSceneActivity.ride ? 1 : entrance.walkDirection;
       x = 105 + direction * (t - .5) * 100;
       fx = 167 + direction * (t - .5) * 100;
     } else if (parting) {
@@ -339,7 +397,8 @@ extension _EventChoreography on _EventPainter {
     } else if (action == CampusSceneActivity.riddle) {
       x = 124;
       fx = 176;
-    } else if (action == CampusSceneActivity.viewPhoto || action == CampusSceneActivity.hangPhoto) {
+    } else if (action == CampusSceneActivity.viewPhoto ||
+        action == CampusSceneActivity.hangPhoto) {
       x = 122;
       fx = 180;
     } else if (theatreAudience) {
@@ -471,8 +530,8 @@ extension _EventChoreography on _EventPainter {
               : action == CampusSceneActivity.piano
                   ? 142.0
                   : 145.0;
-      final forward =
-          action == CampusSceneActivity.ride || jog && entrance.walkDirection > 0;
+      final forward = action == CampusSceneActivity.ride ||
+          jog && entrance.walkDirection > 0;
       final face = outdoor
           ? forward
           : parting
@@ -488,11 +547,20 @@ extension _EventChoreography on _EventPainter {
         _ => 1.5 + beat * 1.5,
       };
       final livePhase = sceneAmbientPhase;
-      final taskPose = livePhase != null && !moving
+      final ambientLocomotion = campusSceneUsesAmbientLocomotion(
+          partner: other,
+          hasAmbientActor: ambientActor != null,
+          moving: moving,
+          seated: seated);
+      final taskPose = livePhase != null && !moving && !ambientLocomotion
           ? campusSceneTaskGesture(action, livePhase, partner: other)
           : null;
-      final sceneMicro = livePhase != null && taskPose == null && !moving &&
-              !outdoor && !parting
+      final sceneMicro = livePhase != null &&
+              taskPose == null &&
+              !moving &&
+              !ambientLocomotion &&
+              !outdoor &&
+              !parting
           ? _homeMoveForScene(id, timelineMilliseconds, seated, other)
           : null;
       c.save();
@@ -516,7 +584,7 @@ extension _EventChoreography on _EventPainter {
               : crouch ||
                   (seated && (waiting || fixed || a >= 1)) ||
                   action == CampusSceneActivity.piano && !atRight,
-          gesture: gesture,
+          gesture: ambientLocomotion ? 0 : gesture,
           frontHand: taskPose?.front ?? sceneMicro?.hand,
           rearHand: taskPose?.rear,
           headTilt: taskPose?.headTilt ?? sceneMicro?.tilt ?? 0,

@@ -116,11 +116,7 @@ class _ProfileEditorState extends State<_ProfileEditor> {
                   for (final entry in _appearance.look.idleFaceChoices.entries)
                     DropdownMenuItem(
                       value: entry.key,
-                      child: Text(entry.value.$1 == 'Expression'
-                          ? context.choose(
-                              'Expression ${entry.key.name.toUpperCase()}',
-                              '表情 ${entry.key.name.toUpperCase()}')
-                          : context.choose(entry.value.$1, entry.value.$2)),
+                      child: Text(context.choose(entry.value.$1, entry.value.$2)),
                     ),
                 ],
                 onChanged: (frame) {

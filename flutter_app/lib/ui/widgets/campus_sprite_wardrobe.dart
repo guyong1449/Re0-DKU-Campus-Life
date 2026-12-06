@@ -1,5 +1,81 @@
 part of 'campus_event_scene.dart';
 
+CampusPortraitLook? _activePlayerLook;
+
+void setCampusActivePlayerLook(CampusPortraitLook? look) {
+  _activePlayerLook = look;
+}
+
+const _studentWomanSelectableLooks = <CampusPortraitLook>[
+  CampusPortraitLook.f01,
+  CampusPortraitLook.f03,
+  CampusPortraitLook.f06,
+  CampusPortraitLook.f07,
+  CampusPortraitLook.f20,
+];
+
+const _studentManSelectableLooks = <CampusPortraitLook>[
+  CampusPortraitLook.m01,
+  CampusPortraitLook.m03,
+  CampusPortraitLook.m05,
+  CampusPortraitLook.m06,
+  CampusPortraitLook.m09,
+];
+
+/// Deterministically picks 3 distinct player-selectable looks for the 3
+/// featured classmates in each run, always excluding the player's own look.
+Map<String, CampusPortraitLook> campusFeaturedPeerPortraits(
+  int seed, {
+  CampusPortraitLook? playerLook,
+}) {
+  final excluded = playerLook ?? _activePlayerLook;
+  final women = [
+    for (final look in _studentWomanSelectableLooks)
+      if (look != excluded) look,
+  ];
+  final men = [
+    for (final look in _studentManSelectableLooks)
+      if (look != excluded) look,
+  ];
+  final wStart = seed.abs() % women.length;
+  final mStart = (seed.abs() ~/ 7) % men.length;
+  return {
+    'peer:maya': women[wStart],
+    'peer:yan': women[(wStart + 1) % women.length],
+    'peer:che': men[mStart],
+  };
+}
+
+CampusPortraitLook? _resolveNamedPortrait(
+  String key,
+  int seed, {
+  CampusPortraitLook? playerLook,
+}) {
+  final featured = campusFeaturedPeerPortraits(seed, playerLook: playerLook);
+  if (featured[key] case final look?) return look;
+  final excluded = <CampusPortraitLook>{
+    if ((playerLook ?? _activePlayerLook) case final p?) p,
+    ...featured.values,
+  };
+  if (key == 'peer:he' || key == 'peer:zhou') {
+    final men = [
+      for (final look in _studentManSelectableLooks)
+        if (!excluded.contains(look)) look,
+    ];
+    final pool = men.isNotEmpty ? men : _studentManSelectableLooks;
+    final base = (seed.abs() ~/ 13) % pool.length;
+    return pool[(base + (key == 'peer:zhou' ? 1 : 0)) % pool.length];
+  }
+  return switch (key) {
+    'npc:clerk' => CampusPortraitLook.m14,
+    'npc:guard' => CampusPortraitLook.m06,
+    'npc:familiar' => CampusPortraitLook.f06,
+    'npc:passerby' => CampusPortraitLook.f03,
+    'npc:seller' => CampusPortraitLook.m05,
+    _ => null,
+  };
+}
+
 enum _SpriteHair {
   sideBob,
   roundBob,
