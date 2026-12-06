@@ -126,11 +126,11 @@ const campusDialogueCopies = <String, CampusDialogueCopy>{
   ),
   'lessonOffline': (
     category: 'academic',
-    speakerZh: '离线课程页面',
-    speakerEn: 'Offline course page',
-    lineZh: '校园网精准断在最关键的一句，屏幕卡成老师半张嘴的表情包。',
+    speakerZh: '教学楼自习区',
+    speakerEn: 'Academic building study area',
+    lineZh: '复习录屏刚放到最关键的一步，校园网突然断了，进度条转了半天圈。',
     lineEn:
-        'Campus Wi-Fi drops on the key sentence, leaving half the lecturer’s face in the cache.',
+        'Campus Wi-Fi drops at the key step of the lecture recording, leaving the progress bar spinning.',
   ),
   'majorMixer': (
     category: 'academic',
@@ -144,29 +144,35 @@ const campusDialogueCopies = <String, CampusDialogueCopy>{
     category: 'research',
     speakerZh: '实验室搭档',
     speakerEn: 'Lab partner',
-    lineZh: '训练进度卡在 99%，主机风扇嗡嗡转得比谁都有信心。',
-    lineEn:
-        'The training log freezes at 99%, while the fans sound more confident than anyone here.',
+    lineZh: '你用 SSH 连上学校的服务器集群，先确认队列里前一轮实验已经结束。搭档刚补齐配置，今晚可以提交一轮消融对照，也可以先用 scp 把现有的日志拉回电脑，把参数和结果整理到实验记录里。',
+    lineEn: 'You SSH into the university cluster and check that the previous jobs have finished. Your lab partner has updated the configuration. You can submit another ablation run tonight, or use scp to pull the existing logs and record the settings and results.',
+  ),
+  'offlineDemo': (
+    category: 'research',
+    speakerZh: '实验室搭档',
+    speakerEn: 'Lab partner',
+    lineZh: '晚饭后你用 SSH 连上实验室服务器，看见队列正好空出一个节点。你可以把消融脚本提交上去再盯一轮，也可以先用 scp 拉回上一轮日志，核对各组的参数和结果，把能复现的部分归档。',
+    lineEn: 'After dinner you SSH into the lab cluster and spot a free node in the queue. You can submit the ablation script and watch the run, or use scp to pull the previous logs, check the settings against each result, and archive the reproducible runs.',
   ),
   'data': (
     category: 'research',
-    speakerZh: '数据文件',
-    speakerEn: 'The dataset',
-    lineZh: '缺失值不是随机的，像有人故意从表格里挖走一块。',
+    speakerZh: '实验室工位',
+    speakerEn: 'Lab desk',
+    lineZh: '打开刚洗好的数据表，发现中间整段缺失值不是随机的，像导出时漏了某个字段。',
     lineEn:
-        'The missing values are not random. It feels as if someone deliberately cut a hole in the table.',
+        'You open the cleaned dataset and notice a whole block of missing values, as if a field was dropped during export.',
   ),
   'baseline': (
     category: 'research',
-    speakerZh: '研究搭档',
-    speakerEn: 'Research partner',
+    speakerZh: '实验室工位',
+    speakerEn: 'Lab desk',
     lineZh: '随便跑了十分钟的基线，居然比你调了两晚的模型还高两分。',
     lineEn:
         'The ten-minute baseline beats the model you tuned for two nights by two points.',
   ),
   'officeMap': (
     category: 'research',
-    speakerZh: '办公室门口',
+    speakerZh: '教授办公室外',
     speakerEn: 'Outside the faculty office',
     lineZh: '你在门牌之间绕了两圈，准备好的问题也跟着重排了一遍。',
     lineEn:
@@ -174,11 +180,11 @@ const campusDialogueCopies = <String, CampusDialogueCopy>{
   ),
   'demoProjection': (
     category: 'research',
-    speakerZh: '大屏上的光标',
-    speakerEn: 'Cursor on the big screen',
-    lineZh: '你没有碰鼠标，光标却自己圈出了最不该被看见的误差。',
+    speakerZh: '演示教室',
+    speakerEn: 'Presentation room',
+    lineZh: '投影刚切到结果页，屏幕角落那处之前没注意到的误差突然格外显眼。',
     lineEn:
-        'You never touch the mouse, yet the cursor circles the one error nobody should have seen.',
+        'As the results slide hits the projector, an overlooked error in the corner suddenly stands out.',
   ),
   'hackSprint': (
     category: 'research',
@@ -190,18 +196,18 @@ const campusDialogueCopies = <String, CampusDialogueCopy>{
   ),
   'cloudHold': (
     category: 'research',
-    speakerZh: '云端队列',
-    speakerEn: 'Cloud queue',
+    speakerZh: '实验室终端',
+    speakerEn: 'Lab terminal',
     lineZh: 'GPU 队列一动不动，扣费账单倒是很准时地跳了一格。',
     lineEn: 'The GPU queue stalls again, but the bill advances right on time.',
   ),
   'posterBlank': (
     category: 'research',
-    speakerZh: '空白海报',
-    speakerEn: 'Blank poster',
-    lineZh: '标题框闪着输入光标，离打印店关门只剩四十分钟。',
+    speakerZh: '自习区桌面',
+    speakerEn: 'Study desk',
+    lineZh: '海报标题框闪着输入光标，离打印店关门只剩四十分钟。',
     lineEn:
-        'The title box keeps blinking with forty minutes left before the print shop closes.',
+        'The poster title box keeps blinking with forty minutes left before the print shop closes.',
   ),
   'dateMeet': (
     category: 'social',
@@ -221,8 +227,8 @@ const campusDialogueCopies = <String, CampusDialogueCopy>{
   ),
   'peerInvite': (
     category: 'social',
-    speakerZh: '新消息',
-    speakerEn: 'New message',
+    speakerZh: '熟人朋友',
+    speakerEn: 'Close classmate',
     lineZh: '“周六有空吗”停在聊天框里，后面跟着一只装作随意的猫。',
     lineEn:
         '“Free Saturday?” sits in the chat, followed by a cat sticker pretending to be casual.',
@@ -236,12 +242,12 @@ const campusDialogueCopies = <String, CampusDialogueCopy>{
         'The ride home is almost here, and both of you deliberately slow down the final topic.',
   ),
   'baySunset': (
-    category: 'social',
-    speakerZh: '大渔湾晚风',
-    speakerEn: 'Dayu Bay evening breeze',
-    lineZh: '晚风把头发吹乱，刚才没说出口的话反而变得更清楚。',
+    category: 'life',
+    speakerZh: '傍晚 · 大渔湾步道',
+    speakerEn: 'Evening · Dayu Bay boardwalk',
+    lineZh: '傍晚溜达到校外的大渔湾水边，晚风吹得很舒服，一只黑猫蹲在木栈道栏杆边抬头看镜头。',
     lineEn:
-        'The wind tangles your hair and somehow makes the unsaid words clearer.',
+        'You stroll out to the Dayu Bay boardwalk at dusk. The breeze feels cool, and a black cat sits by the railing looking right at your camera.',
   ),
   'shareTable': (
     category: 'social',
@@ -277,11 +283,10 @@ const campusDialogueCopies = <String, CampusDialogueCopy>{
   ),
   'expo': (
     category: 'social',
-    speakerZh: '社团摊位',
-    speakerEn: 'Club booth',
-    lineZh: '扫码进群只用一秒，留下来帮忙却让你认识了一整排人。',
-    lineEn:
-        'Joining the group takes one second; staying to help introduces you to an entire row of people.',
+    speakerZh: '社团活动',
+    speakerEn: 'Clubs and societies',
+    lineZh: '学生社团把招新的桌子摆到过道两侧。志愿者都是社团同学，有人在发活动日程，有人在给刚来的同学介绍排练时间。朋友问你愿不愿意帮忙招新。你也可以拿一张日程，挑感兴趣的摊位慢慢逛。',
+    lineEn: 'Student clubs line both sides of the walkway with recruitment tables. Club volunteers hand out schedules and tell newcomers when rehearsals start. A friend asks if you can volunteer at their table. You could also pick up a schedule and browse at your own pace.',
   ),
   'dormCoop': (
     category: 'life',
@@ -301,19 +306,24 @@ const campusDialogueCopies = <String, CampusDialogueCopy>{
   ),
   'noodlePickup': (
     category: 'life',
-    speakerZh: '取餐柜',
-    speakerEn: 'Pickup locker',
-    lineZh: '凌晨的取餐码亮起，走廊尽头传来一段没有署名的电台声。',
-    lineEn:
-        'The late-night pickup code lights up as an unsigned radio program drifts down the corridor.',
+    speakerZh: '食堂简餐',
+    speakerEn: 'Canteen meal',
+    lineZh: '食堂窗口刚端出一盘热菜。你打好饭，在窗边找了个位子，坐下时汤还冒着热气。吃完正好有空，回教学楼的路上会经过校内奶茶店。想喝的话得在柜台排队点单，再等店员叫号。',
+    lineEn: 'The canteen counter has just brought out a tray of hot food. You find a seat by the window with steam still rising from your soup. There is time after lunch to stop at the campus milk tea shop on the way back to class. Orders are taken at the counter, and you wait for your number.',
+  ),
+  'campusBreakfast': (
+    category: 'life',
+    speakerZh: '早八前的早餐',
+    speakerEn: 'Breakfast before class',
+    lineZh: '早八还有二十分钟。食堂刚开始卖热包子，咖啡柜台也开了。你可以坐下吃完早饭再走，或者买杯冰美式带去教学楼，让自己在第一节课前清醒一点。',
+    lineEn: 'Your 8 a.m. class starts in twenty minutes. The canteen has hot buns ready, and the coffee counter is open. You can sit down for breakfast or buy an iced Americano to bring along and wake up before class.',
   ),
   'tieredShorts': (
     category: 'life',
-    speakerZh: '短视频下一条',
-    speakerEn: 'The next short video',
-    lineZh: '本来只想刷五分钟，一抬头窗外天都泛白了。',
-    lineEn:
-        'You meant to watch for five minutes; when you look up, the sky has changed shades of blue.',
+    speakerZh: '阶梯教室',
+    speakerEn: 'Lecture hall',
+    lineZh: '晚饭后你在阶梯教室找了个靠过道的位置。片尾字幕亮起来，朋友压低声音问你有没有看懂最后那个镜头。',
+    lineEn: 'After dinner you find an aisle seat in the lecture hall. As the credits roll, a friend leans over and asks what you made of the last shot.',
   ),
   'rain': (
     category: 'life',
@@ -373,70 +383,117 @@ const campusDialogueCopies = <String, CampusDialogueCopy>{
   ),
   'ac': (
     category: 'life',
-    speakerZh: '宿舍空调',
-    speakerEn: 'Dorm air conditioner',
-    lineZh: '遥控器明明写着 26 度，出风口偏偏吹出了一种极地求生的气势。',
+    speakerZh: '宿舍',
+    speakerEn: 'Dorm room',
+    lineZh: '空调遥控器明明写着 26 度，出风口偏偏吹得整间屋子像进了冷库。',
     lineEn:
-        'The remote says 26°C, while the vent insists on living in another season.',
+        'The AC remote says 26°C, while the vent insists on turning the dorm into a freezer.',
   ),
 };
 
+DialogueScene _authoredActivity(String id, List<DialogueChoice> choices) {
+  final copy = campusDialogueCopies[id]!;
+  return DialogueScene(
+    sceneId: 'regular:$id',
+    speakerNameZh: copy.speakerZh,
+    speakerNameEn: copy.speakerEn,
+    expressionTag: copy.category,
+    linesZh: [copy.lineZh],
+    linesEn: [copy.lineEn],
+    choices: choices,
+  );
+}
+
 DialogueScene? campusRegularDialogueScene(String actionId) {
-  if (actionId == 'offlineDemo') {
-    return DialogueScene(
-      sceneId: 'regular:offlineDemo',
-      speakerNameZh: '实验室同学',
-      speakerNameEn: 'Labmate',
-      expressionTag: 'research',
-      linesZh: const ['断开网络，看看刚配好的小模型能不能跑。'],
-      linesEn: const ['Disconnect the network and see whether the local model still runs.'],
-      choices: [
-        DialogueChoice(
-          choiceId: 'offline_demo:offlineDemo',
-          labelZh: '断网演示',
-          labelEn: 'Run the demo offline',
-          requiredItemId: 'local_open_model',
-          statDeltas: const {'tech': 2},
-          counterDeltas: const {'adventCount': 1},
-          resultTextZh: '拔掉网线后，模型仍然回答了第一个问题。',
-          resultTextEn: 'The model still answers the first question after you unplug the network.',
-        ),
-      ],
-    );
+  if (actionId == 'lab' || actionId == 'offlineDemo') {
+    return _authoredActivity(actionId, [
+      DialogueChoice(
+        choiceId: 'cluster_ablation:$actionId',
+        fixedEffects: true,
+        labelZh: '提交脚本跑消融对照',
+        labelEn: 'Submit the ablation jobs',
+        statDeltas: const {'energy': -2, 'tech': 3},
+        counterDeltas: actionId == 'offlineDemo' ? const {'adventCount': 1} : const {},
+        resultTextZh: '你等到第一组对照跑完，把各组配置和曲线记进了实验笔记。',
+        resultTextEn: 'You wait for the first comparison to finish and record the settings and curves.',
+      ),
+      DialogueChoice(
+        choiceId: 'cluster_archive:$actionId',
+        fixedEffects: true,
+        labelZh: '用 scp 拉回日志并归档',
+        labelEn: 'Pull and archive the logs with scp',
+        statDeltas: const {'energy': -1, 'tech': 2},
+        resultTextZh: '你把上一轮日志整理到实验目录，给结果文件补上了对应的参数。',
+        resultTextEn: 'You organize the previous logs and file the matching settings with the results.',
+      ),
+    ]);
   }
-  if (const {'majorMixer', 'lab', 'noodlePickup'}.contains(actionId)) {
-    final row = switch (actionId) {
-      'majorMixer' => ('公开课旁听', 'Open class', '拿一份旁听课表', 'Pick up the audit timetable',
-          'cross_major_timetable', 'audit_timetable', '你把课表折好放进了包里。', 'You fold the timetable and put it in your bag.'),
-      'lab' => ('实验室', 'Lab', '问问能不能离线跑', 'Ask about running it offline',
-          'local_open_model', 'offline_model', '助教指给你一套可以离线运行的配置。', 'The TA shows you a setup that can run offline.'),
-      _ => ('食堂取餐台', 'Canteen counter', '拿走多出的一杯咖啡', 'Take the extra coffee',
-          'iced_americano', 'accept_takeout', '你把冰美式带回去了。', 'You take the iced coffee with you.'),
-    };
-    return DialogueScene(
-      sceneId: 'regular:$actionId',
-      speakerNameZh: row.$1,
-      speakerNameEn: row.$2,
-      expressionTag: 'social',
-      linesZh: [actionId == 'noodlePickup' ? '取餐台说多做了一杯冰美式。' : '你停下来问了两句。'],
-      linesEn: [actionId == 'noodlePickup' ? 'The counter made one extra iced Americano.' : 'You stop to ask a question.'],
-      choices: [
-        DialogueChoice(
-          choiceId: '${row.$6}:$actionId',
-          labelZh: row.$3,
-          labelEn: row.$4,
-          grantItemId: row.$5,
-          resultTextZh: row.$7,
-          resultTextEn: row.$8,
-        ),
-        DialogueChoice(
-          choiceId: 'proceed:$actionId',
-          labelZh: '先忙自己的事',
-          labelEn: 'Get on with what you came to do',
-          statDeltas: {actionId == 'lab' ? 'tech' : 'academic': 2},
-        ),
-      ],
-    );
+  if (actionId == 'noodlePickup') {
+    return _authoredActivity(actionId, [
+      DialogueChoice(
+        choiceId: 'finish_meal:noodlePickup',
+        fixedEffects: true,
+        labelZh: '趁热把这顿饭安心吃完',
+        labelEn: 'Take your time and finish the meal while it’s hot',
+        resultTextZh: '你吃完热饭又喝了两口汤，起身时感觉缓过来了。',
+        resultTextEn: 'You finish the hot meal and sip your soup. You feel better when you get up.',
+      ),
+      DialogueChoice(
+        choiceId: 'order_milk_tea:noodlePickup',
+        fixedEffects: true,
+        labelZh: '饭后顺路去校内奶茶店点一杯奶茶',
+        labelEn: 'Stop at the campus milk tea shop after lunch',
+        moneyDelta: -16,
+        statDeltas: const {'social': 1},
+        resultTextZh: '你排队点好奶茶，等叫号时正好和同班同学聊了聊下午的安排。',
+        resultTextEn: 'You order a milk tea and catch up with a classmate while you wait for your number.',
+      ),
+    ]);
+  }
+  if (actionId == 'campusBreakfast') {
+    return _authoredActivity(actionId, [
+      DialogueChoice(
+        choiceId: 'eat:campusBreakfast',
+        labelZh: '坐下来吃完热包子',
+        labelEn: 'Sit down and finish the hot buns',
+        statDeltas: const {'energy': 2},
+        resultTextZh: '你吃完早饭，踩着铃声前几分钟进了教室。',
+        resultTextEn: 'You finish breakfast and get to class a few minutes before it starts.',
+      ),
+      DialogueChoice(
+        choiceId: 'buy_coffee:campusBreakfast',
+        fixedEffects: true,
+        labelZh: '早饭买一杯冰美式提神',
+        labelEn: 'Buy an iced Americano with breakfast',
+        moneyDelta: -12,
+        grantItemId: 'iced_americano',
+        resultTextZh: '你在柜台取到冰美式，带着咖啡赶上了早八。',
+        resultTextEn: 'You pick up your iced Americano and make it to your 8 a.m. class.',
+      ),
+    ]);
+  }
+  if (actionId == 'expo') {
+    return _authoredActivity(actionId, [
+      DialogueChoice(
+        choiceId: 'volunteer:expo',
+        fixedEffects: true,
+        labelZh: '义务帮摊位招新',
+        labelEn: 'Volunteer at the recruitment table',
+        statDeltas: const {'energy': -2, 'social': 2},
+        resultTextZh: '你发了一轮日程表，还认识了几个想来参加排练的同学。',
+        resultTextEn: 'You hand out schedules and meet a few students who want to come to rehearsal.',
+      ),
+      DialogueChoice(
+        choiceId: 'browse:expo',
+        fixedEffects: true,
+        labelZh: '拿张活动日程随便逛逛',
+        labelEn: 'Pick up a schedule and wander around',
+        statDeltas: const {'energy': -1, 'social': 1},
+        energyRecovery: 1,
+        resultTextZh: '你边逛边听了一会儿排练，临走前跟隔壁摊位的同学交换了联系方式。',
+        resultTextEn: 'You listen to a bit of rehearsal as you browse and swap contact details with a student at the next table.',
+      ),
+    ]);
   }
   if (actionId == 'dormCoop' || actionId == 'travel') {
     final game = actionId == 'dormCoop';
@@ -446,7 +503,11 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
       speakerNameEn: game ? 'Roommate' : 'Classmate',
       expressionTag: 'social',
       linesZh: [game ? '室友空出了一个组队位。' : '下一班车还有十分钟。'],
-      linesEn: [game ? 'Your roommate has one spot free.' : 'The next bus is ten minutes away.'],
+      linesEn: [
+        game
+            ? 'Your roommate has one spot free.'
+            : 'The next bus is ten minutes away.'
+      ],
       choices: [
         DialogueChoice(
           choiceId: 'join:$actionId',
@@ -454,9 +515,12 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
           labelEn: game ? 'Join your roommate' : 'Buy a ticket and go',
           moneyDelta: game ? 0 : -25,
           statDeltas: const {'social': 2},
-          counterDeltas: game ? const {'gameCount': 1} : const {'wandererCount': 1},
+          counterDeltas:
+              game ? const {'gameCount': 1} : const {'wandererCount': 1},
           resultTextZh: game ? '这一局打完，室友约了下次。' : '你坐到终点，下车在陌生街区走了一圈。',
-          resultTextEn: game ? 'After the match, your roommate asks to play again.' : 'You ride to the last stop and wander through an unfamiliar neighborhood.',
+          resultTextEn: game
+              ? 'After the match, your roommate asks to play again.'
+              : 'You ride to the last stop and wander through an unfamiliar neighborhood.',
         ),
         DialogueChoice(
           choiceId: 'stay:$actionId',
@@ -464,7 +528,9 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
           labelEn: game ? 'Watch one match' : 'Take a walk on campus',
           statDeltas: const {'energy': 2},
           resultTextZh: game ? '你靠在椅子上看完了一局。' : '你沿着湖边慢慢走回宿舍。',
-          resultTextEn: game ? 'You lean back and watch the match.' : 'You follow the lakeside path back to your dorm.',
+          resultTextEn: game
+              ? 'You lean back and watch the match.'
+              : 'You follow the lakeside path back to your dorm.',
         ),
       ],
     );
@@ -476,7 +542,9 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
       speakerNameEn: 'Classmate',
       expressionTag: 'social',
       linesZh: const ['对方买多了一罐饮料，问你要不要带回去。'],
-      linesEn: const ['Your classmate bought an extra energy drink. “Want it?”'],
+      linesEn: const [
+        'Your classmate bought an extra energy drink. “Want it?”'
+      ],
       choices: [
         DialogueChoice(
           choiceId: 'accept_drink:peerMeal',
@@ -500,27 +568,27 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
   if (actionId == 'fair') {
     return DialogueScene(
       sceneId: 'regular:fair',
-      speakerNameZh: '摊位负责人',
-      speakerNameEn: 'Booth lead',
+      speakerNameZh: '服务台值班同事',
+      speakerNameEn: 'Service desk colleague',
       expressionTag: 'social',
-      linesZh: const ['快收摊了，负责人问你能不能再帮忙对一下账。'],
-      linesEn: const ['The booth is closing. The lead asks if you can check the till.'],
+      linesZh: const ['你按排班到图书馆服务台做 Student Worker。借出去的转接头还差一个没还，接班的同学已经在路上。你可以按点交接并登记工时，也可以先和负责人确认加班，再留一会儿等最后一件器材归还。'],
+      linesEn: const ['You arrive for your scheduled Student Worker shift at the library desk. One loaned adapter is still out, and the next worker is on their way. You can hand over the desk on time and log your hours, or get approval to stay a little longer for the last return.'],
       choices: [
         DialogueChoice(
           choiceId: 'check_till:fair',
-          labelZh: '留下来对账',
-          labelEn: 'Stay to check the till',
+          labelZh: '确认加班后等器材归还，补登工时',
+          labelEn: 'Get approval to stay for the last return and log the extra time',
           moneyDelta: 15,
-          resultTextZh: '负责人把对账的报酬和工钱一起结给你。',
-          resultTextEn: 'The lead adds the till bonus to your pay.',
+          resultTextZh: '转接头归还后你勾掉了借用记录，负责人确认额外工时一起计入本次工资。',
+          resultTextEn: 'You check in the adapter, and the supervisor approves the extra time for this shift’s pay.',
         ),
         DialogueChoice(
           choiceId: 'pack_up:fair',
-          labelZh: '帮忙把剩下的东西收好',
-          labelEn: 'Help pack up the booth',
+          labelZh: '按点登记工时，和接班同学交接',
+          labelEn: 'Log your shift and hand over the desk on time',
           statDeltas: const {'social': 2},
-          resultTextZh: '你们把剩下的东西装进箱子，约好下次再搭班。',
-          resultTextEn: 'You box up the remaining stock and agree to share another shift.',
+          resultTextZh: '你登记好工时，把待归还器材的记录交给接班同学。',
+          resultTextEn: 'You log your hours and pass the outstanding loan record to the next worker.',
         ),
       ],
     );
@@ -546,7 +614,6 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         ),
         DialogueChoice(
           choiceId: 'regular_chat:gcc',
-          grantItemId: 'printing_voucher',
           labelZh: '和同学对一下作业答案',
           labelEn: 'Compare homework answers with a classmate',
           statDeltas: const {'social': 1},
@@ -555,6 +622,46 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         ),
       ],
     );
+  }
+  if (actionId == 'baySunset') {
+    return _authoredActivity(actionId, [
+      DialogueChoice(
+        choiceId: 'photo_cat:baySunset',
+        labelZh: '举起相机给黑猫和湖面拍几张',
+        labelEn: 'Take a few photos of the black cat and the water',
+        statDeltas: const {'energy': 5},
+        resultTextZh: '快门按下时黑猫刚好歪了下头，拍出来特别出片，心情也跟着松快了不少。',
+        resultTextEn:
+            'The black cat tilts its head right as the shutter clicks. You walk back feeling much lighter.',
+      ),
+      DialogueChoice(
+        choiceId: 'walk_bay:baySunset',
+        labelZh: '沿着水边木栈道多走一圈吹吹风',
+        labelEn: 'Walk another loop along the boardwalk in the breeze',
+        statDeltas: const {'energy': 7},
+        riskStat: 'energy',
+        riskBaseChance: .68,
+        resultTextZh: '一路吹着湖风彻底放空了脑子，攒了几天的紧绷感散了一大半。',
+        resultTextEn:
+            'The lakeside breeze clears your head and shakes off days of tension.',
+        riskNearTextZh: '走到一半起了点小风，不过站着看会儿水色也挺舒坦。',
+        riskNearTextEn:
+            'The wind picks up halfway, though pausing by the water still feels nice.',
+        riskMissTextZh: '水边风有点凉，走了半圈就先往回撤了。',
+        riskMissTextEn:
+            'The breeze turns chilly, so you head back after half a loop.',
+      ),
+      DialogueChoice(
+        choiceId: 'share_bay_photo:baySunset',
+        labelZh: '把刚拍的晚霞和黑猫发到群里分享',
+        labelEn: 'Share the sunset and black cat photos in the group chat',
+        requiredStats: const {'social': 55},
+        statDeltas: const {'social': 3, 'energy': 3},
+        resultTextZh: '群里瞬间冒出一排“好可爱”，还有同学问周末要不要一起去大渔湾转转。',
+        resultTextEn:
+            'The group chat lights up right away, and a few classmates suggest going together this weekend.',
+      ),
+    ]);
   }
   if (actionId == 'dateMeet') {
     return DialogueScene(
@@ -592,90 +699,54 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
       ],
     );
   }
-  final copy = campusDialogueCopies[actionId];
-  if (copy == null) return null;
-  final (
-    secondZh,
-    secondEn,
-    firstZh,
-    firstEn,
-    secondChoiceZh,
-    secondChoiceEn,
-    firstResultZh,
-    secondResultZh,
-    stat
-  ) = switch (copy.category) {
-    'academic' => (
-        '眼看时间不早，你打算怎么收尾？',
-        'The deadline keeps moving closer, but this moment still deserves a choice.',
-        '趁热把坑记进笔记',
-        'Write down the key idea',
-        '拉旁边的人一起吐槽两句',
-        'Work through it together',
-        '记下来了，下回考到保准不懵。',
-        '俩人一对进度，发现大家都没写完，瞬间安心不少。',
-        'academic',
-      ),
-    'research' => (
-        '屏幕还在闪，这波怎么处理？',
-        'The logs, plots, and your intuition point in different directions. You must choose where to start.',
-        '先跑个最小样例试试水',
-        'Run the smallest reproducible test',
-        '叫搭档过来看一眼',
-        'Check the assumption with a partner',
-        '跑通了！虽然小，但至少没报错。',
-        '旁观者清，搭档一眼就指出了那个低级笔误。',
-        'tech',
-      ),
-    'social' => (
-        '气氛刚好聊到这儿，顺手接一句？',
-        'The crowd keeps moving, but this conversation seems to slow down by half a beat.',
-        '顺着话头接着聊',
-        'Stay with what they are saying',
-        '抛个轻松的梗接住',
-        'Catch it with a gentle joke',
-        '越聊越投机，差点忘了看表。',
-        '对方直接笑出声，场面一下热络起来。',
-        'social',
-      ),
-    _ => (
-        '难得从课表里溜出来一小会儿。',
-        'This small moment outside the timetable suddenly finds a rhythm of its own.',
-        '先不管别的，享受当下',
-        'Follow the mood of the moment',
-        '随手拍一张发给熟人',
-        'Capture it for someone close',
-        '脑子彻底放空十分钟，整个人回血不少。',
-        '对面秒回一个“带我一个”，顺手约上了下回。',
-        'energy',
-      ),
-  };
-  return DialogueScene(
-    sceneId: 'regular:$actionId',
-    speakerNameZh: copy.speakerZh,
-    speakerNameEn: copy.speakerEn,
-    expressionTag: copy.category,
-    linesZh: [copy.lineZh, secondZh],
-    linesEn: [copy.lineEn, secondEn],
-    choices: [
+  if (actionId == 'lessonOffline') {
+    return _authoredActivity(actionId, [
       DialogueChoice(
-        choiceId: 'regular_focus:$actionId',
-        labelZh: firstZh,
-        labelEn: firstEn,
-        statDeltas: {stat: 1},
-        resultTextZh: firstResultZh,
-        resultTextEn:
-            'You turn the moment into something you can carry forward.',
+        choiceId: 'offline_slides:lessonOffline',
+        labelZh: '按本地课件自己顺一遍',
+        labelEn: 'Work through the local slides yourself',
+        statDeltas: {'academic': 1},
+        resultTextZh: '自己推通了一遍，印象比照着听还深。',
+        resultTextEn: 'Working through it yourself makes the material stick.',
       ),
       DialogueChoice(
-        choiceId: 'regular_chat:$actionId',
-        labelZh: secondChoiceZh,
-        labelEn: secondChoiceEn,
-        statDeltas: const {'social': 1},
-        resultTextZh: secondResultZh,
-        resultTextEn:
-            'A sincere reply leaves a little more warmth in the scene.',
+        choiceId: 'offline_notes:lessonOffline',
+        labelZh: '先把卡点记下来，回头问同学',
+        labelEn: 'Note the blocker and ask a classmate later',
+        statDeltas: {'social': 1},
+        resultTextZh: '记清问题再发消息，很快拿到了对得上的笔记。',
+        resultTextEn: 'You send the specific question and get matching notes back.',
       ),
-    ],
-  );
+    ]);
+  }
+  if (actionId == 'rest') {
+    return DialogueScene(
+      sceneId: 'regular:rest',
+      speakerNameZh: '宿舍',
+      speakerNameEn: 'Dorm room',
+      expressionTag: 'life',
+      linesZh: ['把书包放下，这周的日程总算可以收尾了。'],
+      linesEn: ['You set your backpack down. It is finally time to wrap up the week.'],
+      choices: [
+        DialogueChoice(
+          choiceId: 'rest_sleep:rest',
+          fixedEffects: true,
+          labelZh: '洗个热水澡直接早睡',
+          labelEn: 'Take a hot shower and turn in early',
+          resultTextZh: '关灯躺下没几分钟就睡着了，下周精神会好不少。',
+          resultTextEn: 'You fall asleep minutes after lights out and wake up ready for next week.',
+        ),
+        DialogueChoice(
+          choiceId: 'rest_plan:rest',
+          fixedEffects: true,
+          labelZh: '把下周待办顺手列完再睡',
+          labelEn: 'Jot down next week’s checklist before bed',
+          statDeltas: {'academic': 1},
+          resultTextZh: '几条死线写进备忘录，心里踏实了不少。',
+          resultTextEn: 'With the deadlines written down, you head to sleep with a clear mind.',
+        ),
+      ],
+    );
+  }
+  return null;
 }

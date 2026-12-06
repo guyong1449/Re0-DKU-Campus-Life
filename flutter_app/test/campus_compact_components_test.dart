@@ -1,5 +1,4 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_achievement_page.dart';
@@ -28,20 +27,20 @@ Widget _app(Widget child) => MaterialApp(
 void main() {
   test('shop products use distinct item icons and real effect labels', () {
     expect(
-      CampusItem.product('ai_membership'),
-      isNot(CampusItem.product('ai_coding_assistant')),
+      CampusItemArt.product('ai_membership'),
+      isNot(CampusItemArt.product('ai_coding_assistant')),
     );
     expect(
-      CampusItem.product('noise_cancelling_headphones'),
-      isNot(CampusItem.product('niche_fragrance')),
+      CampusItemArt.product('noise_cancelling_headphones'),
+      isNot(CampusItemArt.product('niche_fragrance')),
     );
     expect(
-      CampusItem.productColor('ai_membership'),
-      isNot(CampusItem.productColor('niche_fragrance')),
+      CampusItemArt.productColor('ai_membership'),
+      isNot(CampusItemArt.productColor('niche_fragrance')),
     );
   });
 
-  testWidgets('shop cards fit 360dp with 1.3x text and expand flavor text',
+  testWidgets('shop cards fit 360dp with 1.3x text and expand their effects',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -56,8 +55,6 @@ void main() {
     await tester.pumpWidget(_app(CampusMiniShopSheet(run: run)));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Available this week.'), findsNothing);
-    expect(find.text('本周 1 件消耗品 + 2 件佩戴品'), findsNothing);
     expect(find.byType(CampusItemIcon), findsNWidgets(3));
 
     await tester.tap(
@@ -65,7 +62,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.text(campusItemsById['latex_notion_library']!.flavorTextZh),
+      find.byKey(const ValueKey('shop-detail-latex_notion_library')),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -89,24 +86,38 @@ void main() {
     await tester.pumpWidget(_app(CampusInventorySheet(run: run)));
     await tester.pumpAndSettle();
     expect(find.byType(Switch), findsNothing);
-    expect(find.text('Equip it in an open slot.'), findsNothing);
-
-    final fourth = find.byKey(
-      const ValueKey('inventory-item-noise_cancelling_headphones'),
+    final list = find.descendant(
+      of: find.byKey(const ValueKey('inventory-item-grid')),
+      matching: find.byType(Scrollable),
     );
-    await tester.ensureVisible(fourth);
-    await tester.tap(fourth);
+    final expand = find.byKey(
+      const ValueKey('owned-expand-noise_cancelling_headphones'),
+    );
+    await tester.scrollUntilVisible(expand, 80, scrollable: list);
+    await Scrollable.ensureVisible(tester.element(expand), alignment: .5);
+    await tester.pumpAndSettle();
+    await tester.tap(expand.hitTestable());
+    await tester.pumpAndSettle();
+    final equip = find.byKey(const ValueKey('equip-noise_cancelling_headphones'));
+    await Scrollable.ensureVisible(tester.element(equip), alignment: .5);
+    await tester.pumpAndSettle();
+    await tester.tap(equip.hitTestable());
     await tester.pump();
-    expect(find.text('先点上方槽位卸下一件'), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
     expect(run.equippedItemIds, hasLength(3));
+    expect(run.equippedItemIds, isNot(contains('noise_cancelling_headphones')));
 
-    await tester.tap(find.byKey(const ValueKey('inventory-slot-0')));
+    final firstSlot = find.byKey(const ValueKey('inventory-slot-0'));
+    await tester.ensureVisible(firstSlot);
+    await tester.pump();
+    await tester.tap(firstSlot);
     await tester.pump();
     expect(run.equippedItemIds, hasLength(2));
     expect(run.equippedItemIds, isNot(contains('ai_membership')));
   });
 
-  testWidgets('achievement badges stay three-column and reveal one condition',
+  testWidgets(
+      'achievement cards show attained tiers and reward details at 360dp',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -117,34 +128,31 @@ void main() {
     await tester.pumpWidget(_app(CampusAchievementPage(state: state)));
     await tester.pumpAndSettle();
 
-    final grid = tester.widget<GridView>(
-      find.byKey(const ValueKey('achievement-badge-grid')),
-    );
-    final delegate =
-        grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
-    expect(delegate.crossAxisCount, 3);
-    final prideIcon = tester.widget<Icon>(find
-        .descendant(
-          of: find.byKey(const ValueKey('achievement-if_badge_pride')),
-          matching: find.byType(Icon),
-        )
-        .first);
-    final greedIcon = tester.widget<Icon>(find
-        .descendant(
-          of: find.byKey(const ValueKey('achievement-if_badge_greed')),
-          matching: find.byType(Icon),
-        )
-        .first);
-    expect(prideIcon.icon, isNot(greedIcon.icon));
-
-    await tester.tap(
-      find.byKey(const ValueKey('achievement-deadline_master')),
-    );
-    await tester.pumpAndSettle();
-    expect(find.textContaining('累计完成 5 次极限卡点'), findsOneWidget);
+    final card = find.byKey(const ValueKey('achievement-deadline_master'));
+    final level =
+        find.byKey(const ValueKey('achievement-level-deadline_master'));
+    expect(tester.widget<Text>(level).data, 'Lv.2/3');
     expect(
-      find.byKey(const ValueKey('achievement-detail-deadline_master')),
+        find.descendant(
+            of: card, matching: find.byType(LinearProgressIndicator)),
+        findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('3 / 8')),
+        findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('achievement-tier-total')), findsOneWidget);
+    await tester.ensureVisible(card);
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    final details =
+        find.byKey(const ValueKey('achievement-detail-deadline_master'));
+    expect(
+      find.descendant(of: details, matching: find.byIcon(Icons.check_circle)),
+      findsNWidgets(2),
+    );
+    expect(
+      find.descendant(of: details, matching: find.byIcon(Icons.lock_outline)),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
   });
 }

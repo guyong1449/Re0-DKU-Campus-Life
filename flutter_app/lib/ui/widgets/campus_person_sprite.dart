@@ -1,8 +1,15 @@
 part of 'campus_event_scene.dart';
 
 mixin _CampusPersonSprite on _CampusBrushes {
+  bool get hasScenePartner => true;
+  double mouthArticulation(bool companion, CampusSpriteExpression face) => 0;
+  double? get sceneAmbientPhase => null;
+  CampusActorPose? get ambientActor => null;
+  _ActorReaction? get actorReaction => null;
   double? get eventMicroTime => null;
   int get eventMicroVariant => 0;
+  CampusSpriteExpression? get settledPlayerFace => null;
+  CampusSpriteExpression? get settledCompanionFace => null;
   // Local coordinates follow the torso through mirroring and scaling.
   Offset _nearTorsoHand(Offset position) => Offset(
         position.dx.clamp(-12.0, 12.0),
@@ -21,12 +28,15 @@ mixin _CampusPersonSprite on _CampusBrushes {
       double gesture = 0,
       bool seated = false,
       bool cheerful = false}) {
+    if (!hasScenePartner) return;
     final style = campusPersonStyle(null, 'crowd:$_crowdSeed:$slot');
     runner(c, at, false, right, stride, false, CampusCharacter.brunet,
         scale: scale,
         gesture: gesture,
         seated: seated,
-        expression: cheerful ? _SpriteExpression.smile : _SpriteExpression.calm,
+        expression: cheerful
+            ? CampusSpriteExpression.smile
+            : CampusSpriteExpression.calm,
         crowdStyle: style);
   }
 
@@ -37,46 +47,106 @@ mixin _CampusPersonSprite on _CampusBrushes {
       bool seated = false,
       double scale = 1,
       double gesture = 0,
-      _SpriteExpression? expression,
+      CampusSpriteExpression? expression,
       CampusNpcStyle? crowdStyle,
+      CampusNpcStyle? actorStyle,
       Offset? frontHand,
+      Offset? rearHand,
+      double headTilt = 0,
+      double headShift = 0,
+      bool isBlinking = false,
+      bool paintGroundShadow = true,
+      bool lockPosition = false,
       _MealPlate? plate,
       _HeldFood? food,
       double bite = 0}) {
-    final style = friend ? npcStyle : null;
-    final look = (friend ? style?.portrait : playerLook) ??
+    if (friend && !hasScenePartner) return;
+    if (sceneAmbientPhase case final phase?) {
+      final wave = math.sin((phase + (friend ? .28 : 0)) * 2 * math.pi);
+      at += Offset(0, wave * .65);
+      gesture += .65 + wave * .52;
+    }
+    final actor = !lockPosition && !friend &&
+            !seated &&
+            crowdStyle == null &&
+            actorStyle == null &&
+            plate == null &&
+            food == null &&
+            stride.abs() < .15
+        ? ambientActor
+        : null;
+    if (actor != null) {
+      at += actor.point;
+      stride = actor.stride;
+      if (actor.phase == CampusActorPhase.walk ||
+          actor.phase == CampusActorPhase.turn) {
+        right = actor.right;
+      }
+      if (actor.phase == CampusActorPhase.gesture) {
+        gesture += math.sin(actor.progress * math.pi) * 2;
+      }
+    }
+    final reaction =
+        !lockPosition && !friend && !seated && crowdStyle == null && actorStyle == null
+            ? actorReaction
+            : null;
+    if (reaction != null) {
+      at += Offset(reaction.shift, 0);
+      gesture += reaction.gesture;
+    }
+    final style = actorStyle ?? (friend ? npcStyle : null);
+    final look = style?.portrait ??
+        (friend ? null : playerLook) ??
         CampusAppearance(character: character).look;
+    final plainStyle = style?.featuredPeer == true ? null : style;
     final palette = look.spritePalette;
-    final wardrobe = crowdStyle == null
-        ? look.wardrobe
-        : _SpriteWardrobe(crowdStyle.crowdHair, _SpriteClothes.casualShirt);
-    final bag = seated || plate != null || food != null || !showSpriteBags
+    final wardrobe = crowdStyle != null
+        ? _SpriteWardrobe(crowdStyle.crowdHair, _SpriteClothes.casualShirt)
+        : plainStyle != null
+            ? plainStyle.npcWardrobe
+            : look.wardrobe;
+    final bag = seated ||
+            actorStyle != null ||
+            plate != null ||
+            food != null ||
+            !showSpriteBags
         ? _SpriteBag.none
         : wardrobe.bag;
-    final face = expression ??
-        (joyful ? _SpriteExpression.grin : spriteExpression(friend));
-    final hair = crowdStyle?.hair ?? palette.hair;
-    final skin = crowdStyle?.skin ?? palette.skin;
-    final shirt = crowdStyle?.shirt ?? palette.shirt;
-    final collar = crowdStyle?.collar ?? palette.collar;
-    oval(c, at.dx, at.dy + scale, 37 * scale, 7 * scale,
-        const Color(0x32776248));
+    final settledFace = crowdStyle == null
+        ? (friend ? settledCompanionFace : actorStyle == null ? settledPlayerFace : null)
+        : null;
+    final face = settledFace ?? expression ??
+        (joyful ? CampusSpriteExpression.grin : spriteExpression(friend));
+    final hair = crowdStyle?.hair ?? plainStyle?.hair ?? palette.hair;
+    final skin = crowdStyle?.skin ?? plainStyle?.skin ?? palette.skin;
+    final shirt = crowdStyle?.shirt ?? plainStyle?.shirt ?? palette.shirt;
+    final collar = crowdStyle?.collar ?? plainStyle?.collar ?? palette.collar;
+    if (paintGroundShadow) {
+      oval(c, at.dx, at.dy + scale, 37 * scale, 7 * scale,
+          const Color(0x32776248));
+    }
     c.save();
-    c.translate(at.dx, at.dy - stride.abs() * 1.7 * scale);
+    c.translate(
+        at.dx, at.dy - (reaction?.jump ?? 0) - stride.abs() * 1.7 * scale);
     c.scale(right ? scale : -scale, scale);
     final micro = eventMicroTime;
-    final canGesture = !seated && crowdStyle == null &&
-        plate == null && food == null && stride.abs() < .20;
-    final pause = !canGesture || micro == null ? -1.0 :
-        (micro - (friend ? .24 : .13) - eventMicroVariant * .025);
+    final canGesture = !seated &&
+        crowdStyle == null &&
+        plate == null &&
+        food == null &&
+        stride.abs() < .20;
+    final pause = !canGesture || micro == null
+        ? -1.0
+        : (micro - (friend ? .24 : .13) - eventMicroVariant * .025);
     final tap = pause >= .18 && pause < .31
-        ? math.sin((pause - .18) / .13 * math.pi * 2).abs() * 1.8 : 0.0;
+        ? math.sin((pause - .18) / .13 * math.pi * 2).abs() * 1.8
+        : 0.0;
     final checking = frontHand == null && pause >= .35 && pause < .57;
-    final checkingMotion = checking
-        ? math.sin((pause - .35) / .22 * math.pi) : 0.0;
+    final checkingMotion =
+        checking ? math.sin((pause - .35) / .22 * math.pi) : 0.0;
     final s = stride * 6;
     final (baseLegs, shoes) = wardrobe.clothes.lowerWear;
-    final legs = crowdStyle?.trousers ?? baseLegs;
+    final legs = crowdStyle?.trousers ?? plainStyle?.trousers ?? baseLegs;
     if (seated) {
       for (final side in [-1.0, 1.0]) {
         final knee = 6 + side * 4;
@@ -93,7 +163,21 @@ mixin _CampusPersonSprite on _CampusBrushes {
     // Same sprite rig for every person; the feet stay anchored in every pose.
     final senior = style?.faculty ?? false;
     c.scale(senior ? 1.08 : 1.0, senior ? 1.09 : 1.0);
+    // Front and back hair share the head transform; neither stays at the
+    // neutral pose while the other moves during a nod or a glance.
+    void applyHeadPose() {
+      c.translate(0, -24 + headShift);
+      final tilt = headTilt + (checking ? .17 * checkingMotion : 0);
+      if (tilt != 0) c.rotate(tilt);
+      c.scale(senior ? .90 : (style?.isWoman == true ? .97 : 1.0),
+          senior ? .96 : 1.0);
+      c.translate(0, 24);
+    }
+
+    c.save();
+    applyHeadPose();
     _drawBackHair(c, wardrobe.hair, hair);
+    c.restore();
     _drawSpriteBag(c, bag, wardrobe.bagColor, stride);
     _drawSpriteClothes(c, wardrobe.clothes, shirt, collar,
         seated: seated, neckline: crowdStyle?.neckline ?? 0);
@@ -111,22 +195,24 @@ mixin _CampusPersonSprite on _CampusBrushes {
     if (food == null && !carryingPlate) {
       _roundHand(c, restingHand, skin, 2.45);
     }
-    final backHand = switch (bag) {
-      _SpriteBag.satchel => Offset(-12 + stride * .75, -13.2),
-      _SpriteBag.drawstring => const Offset(-11.2, -15.5),
-      _ => Offset(-7.3, -16 + stride * .9),
-    };
+    final backHand = rearHand ??
+        switch (bag) {
+          _SpriteBag.satchel => Offset(-12 + stride * .75, -13.2),
+          _SpriteBag.drawstring => const Offset(-11.2, -15.5),
+          _ => Offset(-7.3, -16 + stride * .9),
+        };
     _roundHand(c, backHand, skin, 2);
     c.save();
-    c.translate(0, -24);
-    if (checking) c.rotate(.17 * checkingMotion);
-    c.scale(senior ? .90 : (style?.isWoman == true ? .97 : 1.0),
-        senior ? .96 : 1.0);
-    c.translate(0, 24);
+    applyHeadPose();
     oval(c, 1.2, -33, 25, 23, _ink);
     oval(c, 1.4, -33, 23.4, 21.4, skin);
     _drawFringe(c, wardrobe.hair, hair, detailed: crowdStyle == null);
-    _drawSpriteEyes(c, face, crowdStyle?.hair ?? palette.iris);
+    final eyes = crowdStyle == null &&
+            face != CampusSpriteExpression.squeeze &&
+            (isBlinking || actor?.blink == true || spriteBlink(friend))
+        ? CampusSpriteExpression.blink
+        : face;
+    _drawSpriteEyes(c, eyes, crowdStyle?.hair ?? palette.iris);
     if (crowdStyle?.glasses ?? style?.glasses ?? (bond == CampusBond.mentor)) {
       final glasses = Path()
         ..addOval(
@@ -142,7 +228,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
       oval(c, -3, -30.2, 3.7, 1.7, blush);
       oval(c, 10, -30.5, 3.0, 1.5, blush);
     }
-    _drawSpriteMouth(c, face, bite);
+    _drawSpriteMouth(c, face, bite, crowdStyle == null ? mouthArticulation(friend, face) : 0);
     c.restore();
     if (plate != null) {
       final center = Offset.lerp(
@@ -155,10 +241,10 @@ mixin _CampusPersonSprite on _CampusBrushes {
     c.restore();
   }
 
-  void _drawSpriteEyes(Canvas c, _SpriteExpression face, Color iris) {
+  void _drawSpriteEyes(Canvas c, CampusSpriteExpression face, Color iris) {
     final eye = Color.lerp(iris, const Color(0xff211923), .54)!;
     switch (face) {
-      case _SpriteExpression.squeeze:
+      case CampusSpriteExpression.squeeze:
         outline(
             c,
             Path()
@@ -170,10 +256,10 @@ mixin _CampusPersonSprite on _CampusBrushes {
               ..lineTo(10.7, -31.3),
             eye,
             1.15);
-      case _SpriteExpression.blink:
+      case CampusSpriteExpression.blink:
         line(c, -1.8, -32.4, 1.8, -32.4, eye, 1.2);
         line(c, 6.7, -32.4, 10.3, -32.4, eye, 1.2);
-      case _SpriteExpression.bright:
+      case CampusSpriteExpression.bright:
         outline(
             c,
             Path()
@@ -183,7 +269,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
               ..quadraticBezierTo(8.5, -30.6, 10.5, -32.5),
             eye,
             1.18);
-      case _SpriteExpression.tired:
+      case CampusSpriteExpression.tired:
         outline(
             c,
             Path()
@@ -193,22 +279,42 @@ mixin _CampusPersonSprite on _CampusBrushes {
               ..quadraticBezierTo(8.5, -31.8, 10.4, -32.8),
             eye,
             1.05);
-      case _SpriteExpression.surprise:
-        dot(c, 0, -33, 1.38, eye);
-        dot(c, 8.5, -33, 1.38, eye);
+      case CampusSpriteExpression.sad:
+        oval(c, 0, -32.6, 2.1, 2.7, eye);
+        oval(c, 8.5, -32.6, 2.1, 2.7, eye);
+      case CampusSpriteExpression.surprise:
+        dot(c, 0, -33.2, 1.78, eye);
+        dot(c, 8.5, -33.2, 1.78, eye);
+      case CampusSpriteExpression.stern:
+        dot(c, .2, -32.8, 1.15, eye);
+        dot(c, 8.3, -32.8, 1.15, eye);
+      case CampusSpriteExpression.smirk:
+        oval(c, .95, -32.8, 2.5, 1.8, eye);
+        oval(c, 9.45, -32.8, 2.5, 1.8, eye);
       default:
         dot(c, 0, -33, 1.38, eye);
         dot(c, 8.5, -33, 1.38, eye);
     }
   }
 
-  void _drawSpriteMouth(Canvas c, _SpriteExpression face, double bite) {
+  void _drawSpriteMouth(Canvas c, CampusSpriteExpression face, double bite, double motion) {
     if (bite > .8) {
       oval(c, 4.8, -28.8, 2.55, 1.85, _ink);
       return;
     }
+    if (motion > .12 &&
+        (face == CampusSpriteExpression.talk || face == CampusSpriteExpression.grin ||
+            face == CampusSpriteExpression.surprise || face == CampusSpriteExpression.smile ||
+            face == CampusSpriteExpression.tired || face == CampusSpriteExpression.squeeze)) {
+      final round = face == CampusSpriteExpression.surprise ||
+          face == CampusSpriteExpression.squeeze;
+      oval(c, 4.9, -28.6 + motion * .35,
+          round ? 1.8 + motion * 1.65 : 2.6 + motion * 2.0,
+          .85 + motion * 2.35, _ink);
+      return;
+    }
     switch (face) {
-      case _SpriteExpression.grin:
+      case CampusSpriteExpression.grin:
         fill(
             c,
             Path()
@@ -218,11 +324,11 @@ mixin _CampusPersonSprite on _CampusBrushes {
               ..quadraticBezierTo(3.55, -27, 3.05, -29.1)
               ..close(),
             _ink);
-      case _SpriteExpression.talk:
+      case CampusSpriteExpression.talk:
         oval(c, 4.9, -28.5, 2.5, 1.25, _ink);
-      case _SpriteExpression.surprise:
+      case CampusSpriteExpression.surprise:
         dot(c, 4.8, -28.45, .97, _ink);
-      case _SpriteExpression.smirk:
+      case CampusSpriteExpression.smirk:
         outline(
             c,
             Path()
@@ -230,9 +336,12 @@ mixin _CampusPersonSprite on _CampusBrushes {
               ..quadraticBezierTo(5.45, -29, 6.6, -29.75),
             _ink,
             .92);
-      case _SpriteExpression.stern:
+      case CampusSpriteExpression.stern:
         line(c, 3.4, -28.55, 6.1, -28.55, _ink, .92);
-      case _SpriteExpression.tired:
+      case CampusSpriteExpression.sad:
+        outline(c, Path()..moveTo(3.0, -27.8)
+          ..quadraticBezierTo(4.7, -30.6, 6.65, -27.9), _ink, 1.0);
+      case CampusSpriteExpression.tired:
         outline(
             c,
             Path()
@@ -240,7 +349,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
               ..quadraticBezierTo(4.7, -29.8, 6.15, -28.15),
             _ink,
             .92);
-      case _SpriteExpression.squeeze:
+      case CampusSpriteExpression.squeeze:
         outline(
             c,
             Path()
@@ -249,9 +358,9 @@ mixin _CampusPersonSprite on _CampusBrushes {
               ..quadraticBezierTo(5.5, -29.35, 6.45, -28.55),
             _ink,
             .92);
-      case _SpriteExpression.smile ||
-            _SpriteExpression.bright ||
-            _SpriteExpression.blink:
+      case CampusSpriteExpression.smile ||
+            CampusSpriteExpression.bright ||
+            CampusSpriteExpression.blink:
         outline(
             c,
             Path()
@@ -259,7 +368,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
               ..quadraticBezierTo(4.8, -27.25, 6.55, -29.15),
             _ink,
             .95);
-      case _SpriteExpression.calm:
+      case CampusSpriteExpression.calm:
         line(c, 4.1, -28.55, 5.6, -28.55, _ink, .85);
     }
   }

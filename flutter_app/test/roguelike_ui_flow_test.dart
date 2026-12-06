@@ -1,15 +1,19 @@
+import 'dart:io';
+
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart'
-    show campusPeers;
+    show campusPeers, recordCampusNetworkInteraction;
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/major_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
+import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_achievement_page.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_onboarding_flow.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
@@ -37,6 +41,22 @@ Widget _app(Widget child, {Locale locale = const Locale('zh')}) => MaterialApp(
       ),
     );
 
+Future<void> _fold(WidgetTester tester, String id) async {
+  final scroll = find.byType(Scrollable).first;
+  tester.state<ScrollableState>(scroll).position.jumpTo(0);
+  await tester.pump();
+  final group = find.byKey(PageStorageKey('campus-action-group-$id'));
+  await tester.scrollUntilVisible(group, 120, scrollable: scroll);
+  await tester.ensureVisible(group);
+  await tester.pumpAndSettle();
+  final tile =
+      find.descendant(of: group, matching: find.byType(ListTile)).first;
+  if (!ExpansibleController.of(tester.element(tile)).isExpanded) {
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+  }
+}
+
 void main() {
   testWidgets(
       'four-step onboarding switches all divisions and presets 8 credits',
@@ -48,11 +68,11 @@ void main() {
 
     expect(find.byKey(const ValueKey('onboarding-character-step')),
         findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('onboarding-look:f04')));
+    await tester.tap(find.byKey(const ValueKey('onboarding-look:f03')));
     await tester.pump(const Duration(milliseconds: 100));
     expect(
-        find.byKey(const ValueKey('onboarding-preview:f04')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('onboarding-next-0')));
+        find.byKey(const ValueKey('onboarding-preview:f03')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 410));
     await tester.pumpAndSettle();
 
     expect(majorPacks, hasLength(16));
@@ -69,14 +89,18 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('onboarding-next-1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('trait-tech_lover')));
+    final hints = find.byKey(const ValueKey('onboarding-ending-hints'));
+    await tester.ensureVisible(hints);
+    await tester.tap(hints);
     await tester.tap(find.byKey(const ValueKey('onboarding-next-2')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('onboarding-next-3')));
     expect(result?.majorId, 'amcs');
     expect(result?.traitId, 'tech_lover');
     expect(result?.studentName, 'Alex');
-    expect(result?.appearance.look, CampusPortraitLook.f04);
-    expect(result?.courseIds, hasLength(2));
+    expect(result?.appearance.look, CampusPortraitLook.f03);
+    expect(result?.courseIds, hasLength(3));
+    expect(result?.endingHintsEnabled, isFalse);
     expect(selectedCourseCredits(result!.courseIds), 8);
   });
 
@@ -89,8 +113,6 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('onboarding-next-0')));
     await tester.pumpAndSettle();
-    expect(find.text('选定专业方向可直接使用预设课表；若暂不定专业，每期需手动选课。'), findsNothing);
-    expect(find.text('DKU 通常在大二下正式确定专业；你可以先跨学部探索，但每期需要手动选课。'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('major-undecided')));
     await tester.tap(find.byKey(const ValueKey('onboarding-next-1')));
     await tester.pumpAndSettle();
@@ -114,21 +136,30 @@ void main() {
     await tester.tap(
         find.byKey(const ValueKey('onboarding-course-filter-arts_humanities')));
     await tester.pump();
-    for (final id in ['GCHINA108', 'ARHU101']) {
+    for (final id in ['GCHINA108', 'ARHU101', 'EAP101A', 'WRIT101']) {
+      if (id == 'EAP101A') {
+        final general =
+            find.byKey(const ValueKey('onboarding-course-filter-general'));
+        await tester.ensureVisible(general);
+        await tester.tap(general);
+        await tester.pump();
+      }
+      await tester.ensureVisible(search);
       await tester.enterText(search, id);
       await tester.pump();
       final course = find.byKey(ValueKey('course-$id'));
+      await tester.ensureVisible(course);
       await tester.tap(course);
       await tester.pump();
     }
     await tester.tap(find.byKey(const ValueKey('onboarding-next-3')));
     expect(result?.majorId, 'undecided');
-    expect(result?.courseIds, containsAll(['GCHINA108', 'ARHU101']));
+    expect(result?.courseIds, ['ARHU101', 'EAP101A', 'WRIT101']);
     expect(selectedCourseCredits(result!.courseIds), 8);
   });
 
   testWidgets(
-      'English onboarding keeps undecided copy and course search English',
+      'English onboarding shows the major step and course search without Han text',
       (tester) async {
     await tester.pumpWidget(_app(
       CampusOnboardingFlow(onComplete: (_) {}),
@@ -137,23 +168,72 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('onboarding-next-0')));
     await tester.pumpAndSettle();
-    expect(
-      find.text(
-          'Choose a major direction for preset course schedules; staying undecided means selecting courses manually each session.'),
-      findsNothing,
-    );
-    expect(
-      find.text(
-          'DKU students typically declare in sophomore spring. Feel free to explore across divisions, though you will pick courses manually each session.'),
-      findsOneWidget,
-    );
+    final majorStep = find.byKey(const ValueKey('onboarding-major-step'));
+    expect(majorStep, findsOneWidget);
+    final han = RegExp(r'[㐀-鿿]');
+    for (final text in tester.widgetList<Text>(
+        find.descendant(of: majorStep, matching: find.byType(Text)))) {
+      expect(
+          text.data ?? text.textSpan?.toPlainText() ?? '', isNot(matches(han)));
+    }
     await tester.tap(find.byKey(const ValueKey('major-undecided')));
     await tester.tap(find.byKey(const ValueKey('onboarding-next-1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('onboarding-next-2')));
     await tester.pumpAndSettle();
-    expect(
-        find.widgetWithText(TextField, 'Course code or title'), findsOneWidget);
+    final search = find.byKey(const ValueKey('onboarding-course-search'));
+    final hint = tester.widget<TextField>(search).decoration?.hintText;
+    expect(hint, isNotEmpty);
+    expect(hint, isNot(matches(han)));
+  });
+
+  testWidgets('all tabs retain the five stats at 360dp and 1.3x',
+      (tester) async {
+    const viewport = Size(360, 640);
+    tester.view.physicalSize = viewport;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    for (final (locale, labels) in const [
+      (Locale('zh'), ['学业', '技能', '人际', '金钱', '精力']),
+      (Locale('en'), ['Academic', 'Skill', 'Social', 'Money', 'Energy']),
+    ]) {
+      await tester.pumpWidget(MaterialApp(
+        key: ValueKey(locale),
+        theme: appTheme,
+        locale: locale,
+        supportedLocales: const [Locale('zh'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, page) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            disableAnimations: true,
+            textScaler: const TextScaler.linear(1.3),
+          ),
+          child: page!,
+        ),
+        home: CampusRoguelikeDashboard(
+          run: CampusRun.fresh(7)..majorId = 'media_arts',
+          appearance: const CampusAppearance(),
+          onHome: () {},
+          onAction: (_) async => true,
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final hud = find.byKey(const ValueKey('roguelike-double-hud'));
+      final navigation = find.byKey(const ValueKey('campus-play-navigation'));
+      for (final tab in CampusTab.values) {
+        final destination = find.descendant(
+          of: navigation, matching: find.byType(NavigationDestination),
+        ).at(tab.index);
+        await tester.tap(destination);
+        await tester.pumpAndSettle();
+        expect(tester.getBottomLeft(hud).dy, lessThan(tester.getTopLeft(navigation).dy));
+        for (final label in labels) {
+          expect(find.descendant(of: hud, matching: find.text(label)), findsOneWidget);
+        }
+        expect(tester.takeException(), isNull);
+      }
+    }
   });
 
   testWidgets('daily campus page keeps four tabs and separates event cards',
@@ -170,23 +250,28 @@ void main() {
         'noise_cancelling_headphones',
         'magnetic_power_bank',
         'retro_ccd_camera',
-      ];
+      ]
+      ..crushTargets['crush_1'] = CampusNetworkNode(level: 1);
     await tester.pumpWidget(_app(CampusRoguelikeDashboard(
-      run: run,
+      run: run..roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed,
       appearance: const CampusAppearance(),
       onHome: () {},
       onAction: (_) async => true,
     )));
+    await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('roguelike-double-hud')), findsOneWidget);
+    final hud = find.byKey(const ValueKey('roguelike-double-hud'));
+    void expectHud() {
+      expect(hud, findsOneWidget);
+      for (final label in ['学业', '技能', '人际', '金钱', '精力']) {
+        expect(find.descendant(of: hud, matching: find.text(label)), findsOneWidget);
+      }
+    }
+
+    expectHud();
     expect(
         find.byKey(const ValueKey('campus-play-navigation')), findsOneWidget);
-    for (final label in ['校园', '课表', '小卖部', '收藏']) {
-      expect(find.text(label), findsOneWidget);
-    }
-    expect(
-        find.byKey(const ValueKey('campus-top-course-entry')), findsNothing);
-    expect(find.text('课表'), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-top-course-entry')), findsNothing);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('campus-play-navigation')),
@@ -196,21 +281,40 @@ void main() {
     );
     expect(find.byKey(const ValueKey('campus-avatar-status-summary')),
         findsOneWidget);
+    final portrait = find.byKey(const ValueKey('campus-status-portrait'));
+    expect(portrait, findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-dashboard-player-stage')),
+        findsOneWidget);
     expect(find.byKey(const ValueKey('campus-status-summary')), findsOneWidget);
-    expect(find.text('媒体与艺术'), findsNothing);
+    expect(find.text('媒体与艺术'), findsOneWidget);
     expect(find.byKey(const ValueKey('campus-equipped-items')), findsNothing);
-    expect(find.byKey(const ValueKey('campus-energy-bar')), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-energy-stat')), findsOneWidget);
     expect(find.byKey(const ValueKey('campus-ap-counter')), findsNothing);
-    expect(find.text('5 / 5 AP'), findsNothing);
+    expect(find.byKey(const ValueKey('campus-well-rested-status')),
+        findsOneWidget);
     expect(find.byKey(const ValueKey('ap-unused')), findsNothing);
-    expect(find.text('第 1 周'), findsOneWidget);
-    expect(find.textContaining('上午'), findsNothing);
-    expect(find.text('日常行动'), findsOneWidget);
-    expect(find.text('本周事件'), findsOneWidget);
-    expect(
-        find.byKey(const ValueKey('campus-daily-action-grid')), findsOneWidget);
-    expect(find.byKey(const ValueKey('campus-event-actions')), findsOneWidget);
+    expect(find.text('第 1 / 24 周'), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-system-push-feed')), findsNothing);
     expect(find.byKey(const ValueKey('weekly-action-slot-0')), findsNothing);
+    expect(find.byKey(const ValueKey('campus-weekly-special-section')),
+        findsOneWidget);
+    final taskBoard = find.byKey(const ValueKey('campus-task-board'));
+    final specials = find.byKey(const ValueKey('campus-weekly-special-section'));
+    expect(taskBoard, findsOneWidget);
+    expect(find.descendant(of: specials, matching: find.byWidgetPredicate(
+        (widget) => widget.key is ValueKey &&
+            (widget.key as ValueKey).value.toString().startsWith('campus-task-card-'))),
+        findsNothing);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('campus-task-dynamics'))).dy,
+        lessThan(tester.getTopLeft(specials).dy));
+    final dailyHeading =
+        find.byKey(const ValueKey('campus-daily-activities-heading'));
+    await tester.scrollUntilVisible(
+      dailyHeading,
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(dailyHeading, findsOneWidget);
     final extraEvents = campusExtraEventsForWeek(run);
     expect(5 + extraEvents.length, inInclusiveRange(6, 7));
     for (final event in extraEvents) {
@@ -221,81 +325,91 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(eventCard, findsOneWidget);
+      expect(
+        find.byKey(ValueKey('weekly-deadline-${event.id}')),
+        findsOneWidget,
+      );
     }
-    await tester.tap(find.text('小卖部'));
+    await tester
+        .tap(find.byType(NavigationDestination).at(CampusTab.shop.index));
     await tester.pumpAndSettle();
+    expectHud();
     expect(find.byKey(const ValueKey('shop-page')), findsOneWidget);
-    expect(find.text('小卖部本周上新'), findsOneWidget);
-    expect(find.text('正在佩戴（最多 3 件）'), findsNothing);
-    expect(find.text('背包小物'), findsNothing);
-    expect(find.text('校园成就'), findsNothing);
-    expect(find.text('人际关系'), findsNothing);
+    expect(find.byKey(const ValueKey('mini-shop-grid')), findsOneWidget);
+    expect(find.byKey(const ValueKey('achievement-badge-grid')), findsNothing);
+    expect(find.byKey(const ValueKey('collection-people-page')), findsNothing);
     final slots = find.byKey(const ValueKey('campus-equipped-items'));
     await tester.scrollUntilVisible(slots, 180,
-        scrollable: find.descendant(of: find.byKey(const ValueKey('shop-page')),
-            matching: find.byType(Scrollable)).first);
+        scrollable: find
+            .descendant(
+                of: find.byKey(const ValueKey('shop-page')),
+                matching: find.byType(Scrollable))
+            .first);
     expect(slots, findsOneWidget);
-    await tester.tap(find.text('收藏'));
+    await tester
+        .tap(find.byType(NavigationDestination).at(CampusTab.collection.index));
     await tester.pumpAndSettle();
+    expectHud();
     expect(
         find.byKey(const ValueKey('achievement-network-page')), findsOneWidget);
     expect(find.byKey(const ValueKey('collection-section-switcher')),
         findsOneWidget);
-    expect(find.text('正在佩戴 3 槽'), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('collection-section-items')), findsNothing);
+    expect(find.byKey(const ValueKey('collection-section-people')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('collection-section-badges')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('collection-section-endings')),
+        findsOneWidget);
     expect(find.byKey(const ValueKey('collection-course-entry')), findsNothing);
-    expect(find.text('人际关系'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('collection-section-people')));
     await tester.pumpAndSettle();
-    expect(find.text('人际关系'), findsOneWidget);
-    expect(find.text('同学'), findsOneWidget);
-    expect(find.text('教授'), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('embedded-campus-network')), findsOneWidget);
     expect(find.byType(CampusContactAvatar), findsWidgets);
     expect(find.byType(CampusPortrait), findsNothing);
     expect(find.byKey(const ValueKey('campus-relationship-progress')),
         findsNothing);
     await tester.tap(find.byKey(const ValueKey('collection-section-badges')));
     await tester.pumpAndSettle();
-    expect(find.text('校园成就'), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('achievement-badge-grid')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('collection-section-endings')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('ending-gallery')), findsOneWidget);
-    expect(find.text('常规结局 · 7'), findsOneWidget);
-    expect(find.text('隐藏 IF · 12'), findsOneWidget);
-    await tester.tap(find.text('课表'));
+    expect(find.textContaining('常规结局 ·'), findsOneWidget);
+    expect(find.textContaining('隐藏 IF ·'), findsOneWidget);
+    await tester
+        .tap(find.byType(NavigationDestination).at(CampusTab.courses.index));
     await tester.pumpAndSettle();
+    expectHud();
     expect(
         find.byKey(const ValueKey('session-course-selection')), findsOneWidget);
     expect(find.byKey(const ValueKey('campus-course-close')), findsNothing);
-    expect(find.byKey(const ValueKey('session-use-major-preset')), findsNothing);
-    expect(find.byKey(const ValueKey('session-selected-course-list')), findsOneWidget);
-    await tester.tap(find.text('校园'));
-    await tester.pumpAndSettle();
-    expect(find.text('1 AP'), findsNothing);
-    final restCard = find.byKey(const ValueKey('weekly-action-card-rest'));
-    await tester.scrollUntilVisible(
-      restCard,
-      220,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(restCard, findsOneWidget);
-    final socialCard = find.byKey(const ValueKey('weekly-action-card-social'));
-    await tester.ensureVisible(socialCard);
-    await tester.pumpAndSettle();
-    await tester.tap(
-      socialCard,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('吃饭与邀约'), findsOneWidget);
-    expect(find.text('去食堂吃饭'), findsOneWidget);
-    expect(find.textContaining('精力'), findsWidgets);
-    expect(find.text('约人吃饭与邀约'), findsOneWidget);
-    expect(find.text('约同学或心动对象'), findsNothing);
-    expect(find.text('约同学吃饭'), findsNothing);
-    expect(find.text('邀请心动对象'), findsNothing);
-    expect(find.byKey(const ValueKey('roguelike-social-noodlePickup')),
+    expect(
+        find.byKey(const ValueKey('session-use-major-preset')), findsNothing);
+    expect(find.byKey(const ValueKey('session-selected-course-list')),
         findsOneWidget);
-    expect(find.byKey(const ValueKey('roguelike-social-peerMeal')),
+    await tester
+        .tap(find.byType(NavigationDestination).at(CampusTab.campus.index));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('campus-daily-page')), findsOneWidget);
+    await _fold(tester, 'meal');
+    expect(find.byKey(const ValueKey('weekly-action-card-meal-noodlePickup')),
         findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly-action-card-meal-peerMeal')),
+        findsOneWidget);
+    await _fold(tester, 'social');
+    expect(find.byKey(const ValueKey('weekly-action-card-meal-dateMeet')),
+        findsOneWidget);
+    await _fold(tester, 'life');
+    expect(
+        find.byKey(const ValueKey('weekly-action-card-club')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('weekly-action-card-life')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('campus-action-event-picker')), findsNothing);
   });
 
   test('network recent labels never expose raw IDs', () {
@@ -325,7 +439,100 @@ void main() {
     );
   });
 
-  testWidgets('English social sheet has exactly two merged light entries',
+  testWidgets('random event leaves the queued network story in system picks',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final run = CampusRun.fresh(208)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..scheduledRandomEventWeek = 1
+      ..scheduledRandomEventIds = ['ev_dayuwan_new_spot'];
+    recordCampusNetworkInteraction(run, 'dormCoop', points: 25);
+
+    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+      run: run..roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed,
+      appearance: const CampusAppearance(),
+      onHome: () {},
+      onAction: (_) async => true,
+    )));
+    await tester.pumpAndSettle();
+    await _fold(tester, 'social');
+    final event =
+        find.byKey(const ValueKey('weekly-event-card-ev_dayuwan_new_spot'));
+    await Scrollable.ensureVisible(tester.element(event), alignment: .5);
+    await tester.pumpAndSettle();
+    await tester.tap(event);
+    await tester.pumpAndSettle();
+    final eventOverlay = tester
+        .widget<CampusDialogueOverlay>(find.byType(CampusDialogueOverlay));
+    await tester
+        .tap(find.byKey(ValueKey(eventOverlay.scene.choices.first.choiceId)));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const ValueKey('dialogue-continue')));
+    await tester.pumpAndSettle();
+
+    final push = find.byKey(const ValueKey('weekly-system-push-card'));
+    for (final group in ['class', 'research', 'life', 'work', 'rest']) {
+      if (push.evaluate().isNotEmpty) break;
+      await _fold(tester, group);
+    }
+    final campusScroll = find.byType(Scrollable).first;
+    tester.state<ScrollableState>(campusScroll).position.jumpTo(0);
+    await tester.pump();
+    await tester.scrollUntilVisible(push, 130, scrollable: campusScroll);
+    expect(push, findsOneWidget);
+    await Scrollable.ensureVisible(tester.element(push), alignment: .5);
+    await tester.pumpAndSettle();
+    await tester.tap(push);
+    await tester.pumpAndSettle();
+    final pushedOverlay = tester
+        .widget<CampusDialogueOverlay>(find.byType(CampusDialogueOverlay));
+    expect(pushedOverlay.scene.sceneId, startsWith('network_milestone:'));
+  });
+
+  testWidgets('top recovery row rotates one exact quote and drops meal offers at quota',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final run = CampusRun.fresh(8)
+      ..money = 100
+      ..energy = 45
+      ..enrolledCourseIds = ['MATH105', 'CS101'];
+    run.roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed;
+
+    Future<void> draw() async {
+      await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+        run: run, appearance: const CampusAppearance(), onHome: () {},
+        onAction: (_) async => true,
+      )));
+      await tester.pumpAndSettle();
+    }
+
+    await draw();
+    final panel = find.byKey(const ValueKey('campus-recovery-panel'));
+    await tester.scrollUntilVisible(panel, 120, scrollable: find.byType(Scrollable).first);
+    expect(find.text('饭搭子：“刚下课头都昏了，走，先去吃口热饭缓一缓？”'), findsOneWidget);
+    await _fold(tester, 'meal');
+    expect(find.descendant(of: panel, matching: find.text('−¥15')), findsOneWidget);
+    expect(find.descendant(of: panel, matching: find.text('−¥25')), findsOneWidget);
+    run.roguelikeCounters['actionSlot'] = 2;
+    await draw();
+    expect(find.text('室友：“我看你眼皮都快打架了，先去吃口饭，或者干脆回宿舍歇着吧。”'), findsOneWidget);
+    run.roguelikeCounters['recoveryMealWeek'] = run.totalWeekPlayed;
+    run.roguelikeCounters['recoveryMealsUsed'] = 2;
+    run.energy = 46;
+    await draw();
+    expect(find.byKey(const ValueKey('campus-low-energy-chatter')), findsNothing);
+    expect(find.descendant(of: panel, matching: find.text('−¥15')), findsNothing);
+    final rest = find.byKey(const ValueKey('weekly-action-card-rest'));
+    if (rest.evaluate().isEmpty) await _fold(tester, 'meal');
+    expect(find.descendant(of: rest, matching: find.text('回满')), findsOneWidget);
+    expect(find.descendant(of: panel, matching: find.text('+15')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('English all-actions view exposes two independent meal entries',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(430, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -334,31 +541,22 @@ void main() {
       ..enrolledCourseIds = ['MEDIART101', 'MEDIART102'];
     await tester.pumpWidget(_app(
       CampusRoguelikeDashboard(
-        run: run,
+        run: run..roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed,
         appearance: const CampusAppearance(),
         onHome: () {},
         onAction: (_) async => true,
       ),
       locale: const Locale('en'),
     ));
-    final socialCard = find.byKey(const ValueKey('weekly-action-card-social'));
-    await tester.scrollUntilVisible(
-      socialCard,
-      260,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -180));
-    await tester.pumpAndSettle();
-    await tester.tap(socialCard);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Meals & Hangouts'), findsOneWidget);
-    expect(find.text('Grab Canteen Food'), findsOneWidget);
-    expect(find.textContaining('Energy'), findsWidgets);
-    expect(find.text('Eat Out & Hang Out'), findsOneWidget);
-    expect(find.text('Friends or your crush'), findsNothing);
-    expect(find.text('Invite a classmate'), findsNothing);
-    expect(find.text('Invite your crush'), findsNothing);
+    await _fold(tester, 'meal');
+    expect(find.byKey(const ValueKey('weekly-action-card-meal-noodlePickup')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly-action-card-meal-peerMeal')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly-action-card-meal-dateMeet')),
+        findsNothing);
+    expect(
+        find.byKey(const ValueKey('campus-action-event-picker')), findsNothing);
   });
 
   testWidgets('later sessions show selected credits against the 10-credit cap',
@@ -369,7 +567,7 @@ void main() {
       ..enrolledCourseIds = ['MATH105', 'CS101'];
     run.roguelikeCounters['courseSelectionRequired'] = 1;
     await tester.pumpWidget(_app(CampusRoguelikeDashboard(
-      run: run,
+      run: run..roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed,
       appearance: const CampusAppearance(),
       onHome: () {},
       onAction: (_) async => true,
@@ -415,42 +613,26 @@ void main() {
     );
     expect(find.text('10 / 10 学分'), findsOneWidget);
     final confirm = find.byKey(const ValueKey('session-course-confirm'));
-    await tester.scrollUntilVisible(
-      confirm,
-      300,
-      scrollable: find
-          .descendant(
-            of: find.byKey(const ValueKey('session-course-selection')),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    await Scrollable.ensureVisible(tester.element(confirm), alignment: .45);
-    await tester.pumpAndSettle();
-    await tester.tap(confirm);
+    expect(confirm.hitTestable(), findsOneWidget);
+    await tester.tap(confirm.hitTestable());
     await tester.pumpAndSettle();
     expect(run.enrolledCourseIds, containsAll(['MATH105', 'CS101', 'WRIT101']));
     expect(run.roguelikeCounters['courseSelectionRequired'], isNull);
   });
 
-  test('a stale foreign-major event is replaced by the current major pool', () {
+  test('an ineligible foreign-major draw stays hidden without rerolling', () {
     final run = CampusRun.fresh(27)
-      ..majorId = 'amcs'
+      ..majorId = 'humanities'
       ..scheduledRandomEventWeek = 1
-      ..scheduledRandomEventIds = ['behavior_replication_check'];
-    final projects = campusMajorProjectsForDirection(run, 'research');
-    expect(
-        projects.map((event) => event.id), contains('amcs_solver_divergence'));
-    expect(projects.every((event) => event.majorIds.contains('amcs')), isTrue);
-    expect(
-        campusExtraEventsForWeek(run).every((event) =>
-            event.majorIds.isEmpty || event.majorIds.contains('amcs')),
-        isTrue);
-    expect(run.scheduledRandomEventIds,
-        isNot(contains('behavior_replication_check')));
+      ..scheduledRandomEventIds = ['amcs_solver_divergence'];
+    expect(campusMajorProjectsForDirection(run, 'research')
+        .map((event) => event.id), isNot(contains('amcs_solver_divergence')));
+    expect(ensureWeeklyExtraEventsScheduled(run), isEmpty);
+    expect(run.scheduledRandomEventIds, ['amcs_solver_divergence']);
+    expect(peekCampusExtraEventsForWeek(run), isEmpty);
   });
 
-  testWidgets('research direction lists current-major projects before playback',
+  testWidgets('fresh research group shows basics without advanced entries',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(430, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -460,21 +642,102 @@ void main() {
       ..scheduledRandomEventWeek = 1
       ..scheduledRandomEventIds = ['behavior_replication_check'];
     await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+      run: run..roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed,
+      appearance: const CampusAppearance(),
+      onHome: () {},
+      onAction: (_) async => true,
+    )));
+    await tester.pumpAndSettle();
+    await _fold(tester, 'research');
+    expect(
+      find.descendant(
+        of: find.byKey(const PageStorageKey('campus-action-group-research')),
+        matching: find.byKey(const ValueKey('weekly-event-card-behavior_replication_check')),
+      ),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('weekly-action-card-offlineDemo')),
+        findsNothing);
+  });
+
+  testWidgets('humanities project appears under Study without duplicating the weekly draw',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final run = CampusRun.fresh(28)
+      ..majorId = 'humanities'
+      ..enrolledCourseIds = ['WRIT101']
+      ..scheduledRandomEventWeek = 1
+      ..scheduledRandomEventIds = ['archive_manuscript']
+      ..roguelikeCounters['weeklyClassDoneWeek'] = 1;
+    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
       run: run,
       appearance: const CampusAppearance(),
       onHome: () {},
       onAction: (_) async => true,
     )));
-    final card = find.byKey(const ValueKey('weekly-action-card-research'));
-    await tester.scrollUntilVisible(card, 140,
-        scrollable: find.byType(Scrollable).first);
-    await tester.tap(card);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('campus-action-event-picker')),
-        findsOneWidget);
-    expect(find.text('数值迭代突然发散'), findsOneWidget);
-    expect(find.text('行为实验复现核对'), findsNothing);
-    expect(find.byType(CampusEventScene), findsNothing);
+    final project = find.byKey(const ValueKey('weekly-event-card-archive_manuscript'));
+    expect(project, findsNothing);
+    await _fold(tester, 'class');
+    expect(project, findsOneWidget);
+  });
+
+  testWidgets('research projects and offline demo unlock in three stages',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final yearTwo = CampusRun.fresh(28)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..sessionIndex = 5
+      ..totalWeekPlayed = 9
+      ..scheduledRandomEventWeek = 9
+      ..scheduledRandomEventIds = ['amcs_solver_divergence']
+      ..roguelikeCounters['researchActionCount'] = 1;
+    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+      run: yearTwo..roguelikeCounters['weeklyClassDoneWeek'] = yearTwo.totalWeekPlayed,
+      appearance: const CampusAppearance(),
+      onHome: () {},
+      onAction: (_) async => true,
+    )));
+    await tester.pumpAndSettle();
+    await _fold(tester, 'research');
+    expect(
+      find.byKey(const ValueKey('weekly-event-card-amcs_solver_divergence')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('weekly-action-card-offlineDemo')),
+        findsNothing);
+
+    final yearThree = CampusRun.fresh(29)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..sessionIndex = 6
+      ..totalWeekPlayed = 13
+      ..roguelikeCounters['researchActionCount'] = 1
+      ..ownedItemIds = ['local_open_model'];
+    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+      run: yearThree..roguelikeCounters['weeklyClassDoneWeek'] = yearThree.totalWeekPlayed,
+      appearance: const CampusAppearance(),
+      onHome: () {},
+      onAction: (_) async => true,
+    )));
+    await tester.pumpAndSettle();
+    await _fold(tester, 'research');
+    final demo = find.byKey(const ValueKey('weekly-action-card-offlineDemo'));
+    await tester.scrollUntilVisible(demo, 120,
+        scrollable: find.byType(Scrollable).first);
+    expect(demo, findsOneWidget);
+    expect(
+      tester
+          .widget<InkWell>(
+            find.descendant(of: demo, matching: find.byType(InkWell)),
+          )
+          .onTap,
+      isNotNull,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   test('dialogue and roster share the same stable appearance', () {
@@ -500,26 +763,30 @@ void main() {
         scene: route.stage3Scene,
         run: run,
         appearance: const CampusAppearance(),
-        onChoice: (choice, _) async => selected = choice.choiceId,
+        onChoice: (choice, _) async {
+          selected = choice.choiceId;
+          return const CampusDialogueSettlement();
+        },
       ),
     ])));
     await tester.pump();
-    expect(find.text(route.stage3Scene.choices.first.labelZh), findsOneWidget);
-    expect(tester.getCenter(find.byType(CampusContactAvatar)).dx,
-        greaterThan(tester.getCenter(find.byType(CampusDialogueOverlay)).dx));
-    final avatar =
-        tester.widget<CampusContactAvatar>(find.byType(CampusContactAvatar));
-    expect(avatar.facingLeft, isTrue);
-    expect(avatar.expressionTag, route.stage3Scene.expressionTag);
+    // Advent is mediated by a screen, not a second person beside the player.
+    expect(find.byType(CampusContactAvatar), findsNothing);
+    for (final line in route.stage3Scene.linesZh) {
+      expect(find.text(line), findsOneWidget);
+    }
 
     final enterChoice = find.byKey(const ValueKey('if_stage3_enter:advent'));
     await tester.ensureVisible(enterChoice);
+    await tester.pump();
     await tester.tap(enterChoice);
     await tester.pump(const Duration(milliseconds: 500));
     expect(selected, 'if_stage3_enter:advent');
+    expect(
+        find.byKey(const ValueKey('dialogue-feedback-card')), findsOneWidget);
   });
 
-  testWidgets('risky choice hides odds until a consumable reveals them',
+  testWidgets('risky choice shows live base odds and adds 20 points after a supply',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(430, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -527,7 +794,7 @@ void main() {
     final run = CampusRun.fresh(23)
       ..tech = 50
       ..energy = 50
-      ..consumables['printing_voucher'] = 1;
+      ..consumables['pocket_mint_tin'] = 1;
     final risky = DialogueChoice(
       choiceId: 'widget-risk',
       labelZh: '冒险推进',
@@ -537,6 +804,10 @@ void main() {
       riskBaseChance: .50,
       resultTextZh: '成功了。',
       resultTextEn: 'It works.',
+      riskNearTextZh: '差一点。',
+      riskNearTextEn: 'It almost works.',
+      riskMissTextZh: '没成功。',
+      riskMissTextEn: 'It did not work.',
     );
     final scene = DialogueScene(
       sceneId: 'widget-risk-scene',
@@ -553,27 +824,42 @@ void main() {
         scene: scene,
         run: run,
         appearance: const CampusAppearance(),
-        onChoice: (choice, risk) async => selectedRisk = risk,
+        onChoice: (choice, insight) async {
+          selectedRisk =
+              resolveDialogueRisk(run, choice, insightBoosted: insight);
+          return CampusDialogueSettlement(risk: selectedRisk);
+        },
       ),
     ])));
     await tester.pumpAndSettle();
 
-    expect(find.text('有点冒险'), findsNothing);
-    expect(find.text('冒险推进'), findsOneWidget);
-    expect(find.text('用 1 个「临时打印券」看胜率'), findsOneWidget);
-    expect(find.textContaining('成功率'), findsNothing);
-    final reveal = find.byKey(const ValueKey('reveal-risk-widget-risk'));
+    final riskyButton = find.byKey(ValueKey(risky.choiceId));
+    expect(riskyButton, findsOneWidget);
+    final reveal = find.byKey(ValueKey('reveal-risk-${risky.choiceId}'));
+    expect(reveal, findsNothing);
+    final rail = find.byKey(const ValueKey('dialogue-risk-item-rail'));
+    await tester.ensureVisible(rail);
+    await tester.tap(rail);
+    await tester.pumpAndSettle();
+    final odds = find.descendant(
+        of: find.byKey(const ValueKey('dialogue-risk-hint-widget-risk')),
+        matching: find.textContaining(RegExp(r'\b\d+%')));
+    expect(tester.widget<OutlinedButton>(reveal).onPressed, isNotNull);
+    expect(find.textContaining('+${CampusShopEngine.riskInsightBonusPoints}'), findsOneWidget);
+    expect(tester.widget<Text>(odds).data, contains('50%'));
     await tester.ensureVisible(reveal);
     await tester.tap(reveal);
-    await tester.pump();
-    expect(find.textContaining('成功率 58%'), findsOneWidget);
-    expect(find.text('有点冒险'), findsNothing);
-    expect(run.consumables['printing_voucher'], isNull);
+    await tester.pumpAndSettle();
+    expect(reveal, findsNothing);
+    expect(odds, findsOneWidget);
+    expect(tester.widget<Text>(odds).data, contains('70%'));
+    expect(run.consumables['pocket_mint_tin'], isNull);
 
-    final riskyButton = find.byKey(const ValueKey('widget-risk'));
     await tester.ensureVisible(riskyButton);
     await tester.tap(riskyButton);
     await tester.pump(const Duration(milliseconds: 500));
+    expect(
+        find.byKey(const ValueKey('dialogue-feedback-card')), findsOneWidget);
     expect(selectedRisk, isNotNull);
     expect(selectedRisk!.insightBoosted, isTrue);
   });
@@ -592,9 +878,11 @@ void main() {
       ..majorId = 'amcs'
       ..enrolledCourseIds = ['MATH105', 'CS101']
       ..energy = 32
-      ..academic = 47;
+      ..academic = 47
+      ..consumables['lawson_oden'] = 1
+      ..lastSurpriseDropItemId = 'lawson_oden';
     await tester.pumpWidget(_app(CampusRoguelikeDashboard(
-      run: run,
+      run: run..roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed,
       appearance: const CampusAppearance(),
       onHome: () {},
       onAction: (_) async => true,
@@ -602,40 +890,69 @@ void main() {
     )));
     expect(find.byKey(const ValueKey('campus-action-points')), findsNothing);
     expect(find.byKey(const ValueKey('campus-action-delta')), findsNothing);
+    await _fold(tester, 'meal');
     final rest = find.byKey(const ValueKey('weekly-action-card-rest'));
-    await tester.scrollUntilVisible(rest, 160,
-        scrollable: find.byType(Scrollable).first);
-    await tester.tap(rest);
+    await tester.scrollUntilVisible(rest, 120, scrollable: find.byType(Scrollable).first);
+    await Scrollable.ensureVisible(tester.element(rest), alignment: .5);
     await tester.pumpAndSettle();
-    final scene = find.byType(CampusEventScene);
-    expect(find.byKey(const ValueKey('campus-action-event-picker')), findsNothing);
-    expect(find.text('回宿舍补个觉，恢复精力。'), findsOneWidget);
+    await tester.tap(rest.hitTestable());
+    await tester.pumpAndSettle();
+    final scene = find.byType(CampusLiveEventViewport);
+    expect(
+        find.byKey(const ValueKey('campus-action-event-picker')), findsNothing);
     await tester.scrollUntilVisible(scene, 180,
-        scrollable: find.descendant(
-            of: find.byKey(const ValueKey('campus-active-event')),
-            matching: find.byType(Scrollable)).first);
+        scrollable: find
+            .descendant(
+                of: find.byKey(const ValueKey('campus-active-event')),
+                matching: find.byType(Scrollable))
+            .first);
     expect(scene, findsOneWidget);
-    expect(tester.widget<CampusEventScene>(scene).reward, isEmpty);
-    expect(find.byKey(const ValueKey('campus-action-stripe-rest')), findsOneWidget);
-    final overlay = find.byType(CampusDialogueOverlay);
-    final dialogue = tester.widget<CampusDialogueOverlay>(overlay);
-    await dialogue.onChoice(dialogue.scene.choices.first, null);
-    await tester.pump();
+    expect(
+        find.byKey(const ValueKey('campus-action-stripe-rest')), findsNothing);
+    final dialogue = tester
+        .widget<CampusDialogueOverlay>(find.byType(CampusDialogueOverlay));
+    final choice = find.byKey(ValueKey(dialogue.scene.choices.first.choiceId));
+    await tester.ensureVisible(choice);
+    await tester.tap(choice);
+    await tester.pumpAndSettle();
+    final portrait = tester.widget<CampusPortrait>(
+        find.byKey(const ValueKey('dialogue-player-reaction')));
+    expect(find.byType(CampusMiniWalk), findsNothing);
     final receipt = find.byKey(const ValueKey('campus-action-delta'));
     expect(receipt, findsOneWidget);
-    expect(find.descendant(of: receipt, matching: find.text('+7')),
+    final academicPills = find.descendant(
+      of: receipt,
+      matching: find.textContaining(RegExp(r'^\+\d+ 学业$')),
+    );
+    final academicTotal = tester.widgetList<Text>(academicPills).fold<int>(
+          0,
+          (sum, text) => sum + int.parse(text.data!.split(' ').first),
+        );
+    expect(academicTotal, 7);
+    expect(find.descendant(of: receipt, matching: find.text('-8 精力')),
         findsOneWidget);
-    expect(find.descendant(of: receipt, matching: find.text('-8')),
+    expect(find.byKey(const ValueKey('campus-surprise-drop')), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-event-drop-lawson_oden')),
         findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    final eventScroll = find
+        .descendant(
+          of: find.byKey(const ValueKey('campus-active-event')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    tester.state<ScrollableState>(eventScroll).position.jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(tester.widget<CampusLiveEventViewport>(scene).resultExpression,
+        portrait.expression);
     final restored = CampusRun.fromJson(run.toJson());
     final history = restored.studentHistory.values.expand((rows) => rows);
-    expect(
-        history.where((row) => row.id.startsWith('encounter:')), hasLength(1));
-    expect(history.last.contact.$1, isNot('Student on site'));
-    expect(history.last.action.$1, isNotEmpty);
+    // Rest is solo: receipt is saved without fabricating a social encounter.
+    expect(history.where((row) => row.id.startsWith('encounter:')), isEmpty);
   });
 
-  testWidgets('settled week opens the weekend shop automatically', (tester) async {
+  testWidgets('settled week opens the weekend shop automatically',
+      (tester) async {
     final run = CampusRun.fresh(27)
       ..majorId = 'amcs'
       ..enrolledCourseIds = ['MATH105', 'CS101'];
@@ -659,9 +976,78 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(run.roguelikeCounters['weekendShopPromptPending'], isNull);
     expect(find.byKey(const ValueKey('shop-page')), findsOneWidget);
-    expect(find.text('小卖部本周上新'), findsOneWidget);
-    expect(find.text('正在佩戴（最多 3 件）'), findsNothing);
-    expect(find.text('背包小物'), findsNothing);
+    expect(find.byKey(const ValueKey('weekend-shop-transition-banner')),
+        findsOneWidget);
+    final nextWeek = find.byKey(const ValueKey('weekend-enter-next-week'));
+    expect(find.descendant(of: nextWeek, matching: find.textContaining('2')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('mini-shop-grid')), findsOneWidget);
+    await tester.tap(nextWeek);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('weekly_class:notes')), findsOneWidget);
+    final scene = tester
+        .widget<CampusLiveEventViewport>(find.byType(CampusLiveEventViewport));
+    expect(scene.npc, isNotNull);
+    expect(scene.spec!.ambientLoop, CampusAmbientLoop.working);
+    final notes = find.byKey(const ValueKey('weekly_class:notes'));
+    await tester.ensureVisible(notes);
+    await tester.tap(notes);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('weekly-class-settlement-buff')), findsOneWidget);
+    expect(run.roguelikeCounters['weeklyClassDoneWeek'], 2);
+    final next = find.byKey(const ValueKey('dialogue-continue'));
+    await Scrollable.ensureVisible(tester.element(next), alignment: .45);
+    await tester.pumpAndSettle();
+    await tester.tap(next.hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('campus-daily-page')), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-buff-class-notes')), findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly_class:notes')), findsNothing);
+    expect(find.byKey(const ValueKey('weekend-shop-transition-banner')),
+        findsNothing);
+  });
+
+  testWidgets('finale shows the export report and never redirects to Shop',
+      (tester) async {
+    final catalog = GameCatalog(
+      File('assets/curriculum.json').readAsStringSync(),
+      File('assets/events.json').readAsStringSync(),
+    );
+    final run = CampusRun.fresh(88, campaignWeeks: 7)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..totalWeekPlayed = 7
+      ..phase = CampusPhase.finale;
+    run.roguelikeCounters['weekendShopPromptPending'] = 1;
+    var wentHome = false;
+    var startedNewRun = false;
+    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+      run: run..roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed,
+      appearance: const CampusAppearance(),
+      catalog: catalog,
+      onHome: () => wentHome = true,
+      onNewRun: () async => startedNewRun = true,
+      onAction: (_) async => true,
+      onWeekendShopPromptSeen: () async {
+        run.roguelikeCounters.remove('weekendShopPromptPending');
+        return true;
+      },
+    )));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('campus-finale-page')), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-finale-report-scroll')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-play-navigation')), findsNothing);
+    expect(find.byKey(const ValueKey('shop-page')), findsNothing);
+    expect(find.byKey(const ValueKey('campus-finale-home')), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-finale-new-run')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('campus-finale-home')));
+    await tester.tap(find.byKey(const ValueKey('campus-finale-new-run')));
+    await tester.pump();
+    expect(wentHome, isTrue);
+    expect(startedNewRun, isTrue);
   });
 
   testWidgets('mini shop purchase moves an item into the bag', (tester) async {
@@ -672,13 +1058,17 @@ void main() {
     await tester.pumpWidget(_app(Scaffold(
       body: CampusMiniShopSheet(run: run),
     )));
-    expect(find.text('本周 1 件消耗品 + 2 件佩戴品'), findsNothing);
-    expect(find.text('Available this week.'), findsNothing);
     expect(find.text('+10%'), findsOneWidget);
     expect(find.byTooltip('学业 +10%'), findsOneWidget);
     await tester.tap(find.byKey(ValueKey('shop-item-${item.id}')));
     await tester.pumpAndSettle();
-    expect(find.text(item.flavorTextZh), findsOneWidget);
+    final detail = find.byKey(ValueKey('shop-detail-${item.id}'));
+    expect(
+        find.descendant(of: detail, matching: find.text('学业')), findsOneWidget);
+    expect(find.descendant(of: detail, matching: find.text('+10%')),
+        findsOneWidget);
+    await tester.tap(find.byKey(ValueKey('buy-${item.id}')));
+    await tester.pump();
     await tester.tap(find.byKey(ValueKey('buy-${item.id}')));
     await tester.pump();
     expect(run.ownedItemIds, contains(item.id));
@@ -686,7 +1076,7 @@ void main() {
     expect(run.money, 1000 - item.price);
   });
 
-  testWidgets('permanent AP upgrades show their effect and raise the HUD cap',
+  testWidgets('permanent energy upgrades show their effect and raise the cap',
       (tester) async {
     final run = CampusRun.fresh(121)
       ..majorId = 'amcs'
@@ -694,87 +1084,138 @@ void main() {
       ..money = 1000
       ..weeklyShopOfferIds = ['time_block_planner'];
     await tester.pumpWidget(_app(CampusRoguelikeDashboard(
-      run: run,
+      run: run..roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed,
       appearance: const CampusAppearance(),
       onHome: () {},
       onAction: (_) async => true,
     )));
-    expect(find.text('5 / 5 AP'), findsNothing);
-    await tester.tap(find.text('小卖部'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('campus-ap-counter')), findsNothing);
+    await tester
+        .tap(find.byType(NavigationDestination).at(CampusTab.shop.index));
     await tester.pumpAndSettle();
     final bonuses =
         find.byKey(const ValueKey('shop-item-bonuses-time_block_planner'));
-    expect(find.descendant(of: bonuses, matching: find.text('+1')),
+    expect(find.descendant(of: bonuses, matching: find.text('+15')),
         findsOneWidget);
-    expect(find.byTooltip('每周额外行动 +1'), findsOneWidget);
+    expect(find.byTooltip('精力上限 +15'), findsOneWidget);
     final card = tester.widget<Card>(
         find.byKey(const ValueKey('shop-item-time_block_planner')));
     expect(card.color, panelInk);
+    expect(card.elevation, 0);
+    await tester.tap(find.byKey(const ValueKey('buy-time_block_planner')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('buy-time_block_planner')));
     await tester.pumpAndSettle();
     expect(run.ownedItemIds, contains('time_block_planner'));
     expect(run.equippedItemIds, isNot(contains('time_block_planner')));
-    await tester.tap(find.text('校园'));
+    await tester
+        .tap(find.byType(NavigationDestination).at(CampusTab.campus.index));
     await tester.pumpAndSettle();
-    expect(find.text('6 / 6 AP'), findsNothing);
-    expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 6);
+    expect(find.byKey(const ValueKey('campus-ap-counter')), findsNothing);
+    expect(find.textContaining('/ 115'), findsOneWidget);
+    expect(CampusRoguelikeEngine.energyMaxForRun(run), 115);
   });
 
   testWidgets('shop purchase can be equipped and removed without leaving',
       (tester) async {
     final item = purchasablePermanentCampusItems.first;
+    final persistedActions = <String>[];
     final run = CampusRun.fresh(31)
       ..majorId = 'amcs'
       ..enrolledCourseIds = ['MATH105', 'CS101']
       ..money = 1000
       ..weeklyShopOfferIds = [item.id];
     await tester.pumpWidget(_app(CampusRoguelikeDashboard(
-      run: run,
+      run: run..roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed,
       appearance: const CampusAppearance(),
       onHome: () {},
       onAction: (_) async => true,
+      onShopAction: (action, id) async {
+        persistedActions.add('$action:$id');
+        return switch (action) {
+          'roguelikePurchase' => CampusShopEngine.purchase(run, id),
+          'roguelikeEquip' => CampusShopEngine.equip(run, id),
+          'roguelikeUnequip' => CampusShopEngine.unequip(run, id),
+          'roguelikeUseItem' => CampusShopEngine.useConsumable(run, id),
+          _ => false,
+        };
+      },
     )));
-    await tester.tap(find.text('小卖部'));
+    await tester
+        .tap(find.byType(NavigationDestination).at(CampusTab.shop.index));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('buy-${item.id}')));
+    await tester.pump();
     await tester.tap(find.byKey(ValueKey('buy-${item.id}')));
     await tester.pumpAndSettle();
     expect(run.ownedItemIds, contains(item.id));
     expect(run.equippedItemIds, contains(item.id));
 
-    await tester.tap(find.text('收藏'));
-    await tester.pumpAndSettle();
-    final slot = find.byKey(const ValueKey('achievement-item-slot-0'));
+    final slot = find.byKey(const ValueKey('campus-equipped-item-slot-0'));
     await tester.ensureVisible(slot);
     await tester.tap(slot);
     await tester.pump();
     expect(run.equippedItemIds, isNot(contains(item.id)));
 
-    final ownedCard = find.byKey(ValueKey('achievement-item-${item.id}'));
+    final ownedCard = find.byKey(ValueKey('shop-owned-equipment-${item.id}'));
     await tester.ensureVisible(ownedCard);
     await tester.tap(ownedCard);
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(run.equippedItemIds, isNot(contains(item.id)));
+    final equip = find.byKey(ValueKey('equip-${item.id}'));
+    await tester.ensureVisible(equip);
+    await tester.tap(equip);
+    await tester.pumpAndSettle();
     expect(run.equippedItemIds, contains(item.id));
+    await tester
+        .tap(find.byType(NavigationDestination).at(CampusTab.collection.index));
+    await tester.pumpAndSettle();
     expect(
-        find.byKey(const ValueKey('achievement-network-page')), findsOneWidget);
+        find.byKey(const ValueKey('collection-people-page')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('collection-section-items')), findsNothing);
+    expect(
+      persistedActions,
+      containsAll([
+        'roguelikePurchase:${item.id}',
+        'roguelikeUnequip:${item.id}',
+        'roguelikeEquip:${item.id}',
+      ]),
+    );
   });
 
-  testWidgets('achievement wall renders only the immediate next tier',
+  testWidgets('achievement wall previews the next tier and expands all rewards',
       (tester) async {
     final state = AchievementState(
       unlockedLevels: const {'deadline_master': 1},
     );
     await tester.pumpWidget(_app(CampusAchievementPage(state: state)));
-    final card = find.byKey(const ValueKey('achievement-deadline_master'));
+    const id = 'deadline_master';
+    final card = find.byKey(const ValueKey('achievement-$id'));
+    final detail = find.byKey(const ValueKey('achievement-detail-$id'));
+    final tiers = campusAchievementTracksById[id]!.tiers;
+    expect(detail, findsNothing);
+    expect(
+        find.descendant(
+            of: card, matching: find.text('0 / ${tiers[1].targetValue}')),
+        findsOneWidget);
     await tester.ensureVisible(card);
     await tester.tap(card);
     await tester.pumpAndSettle();
+    expect(detail, findsOneWidget);
+    for (final tier in tiers) {
+      final tierLabel = find.descendant(
+          of: detail, matching: find.textContaining('Lv.${tier.level} ·'));
+      expect(tierLabel, findsOneWidget);
+      expect(tester.widget<Text>(tierLabel).data,
+          matches(RegExp(r'\b' '${tier.targetValue}' r'\b')));
+    }
     expect(
-      find.textContaining('累计完成 5 次极限卡点'),
-      findsOneWidget,
-    );
+        find.descendant(of: detail, matching: find.byIcon(Icons.check_circle)),
+        findsOneWidget);
     expect(
-      find.textContaining('累计完成 12 次极限卡点'),
-      findsNothing,
-    );
+        find.descendant(of: detail, matching: find.byIcon(Icons.lock_outline)),
+        findsNWidgets(tiers.length - 1));
   });
 }

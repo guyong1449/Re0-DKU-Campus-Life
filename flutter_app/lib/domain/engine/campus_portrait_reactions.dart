@@ -128,3 +128,9 @@ CampusExpression campusReactionFace(
       sceneId.codeUnits.fold(0, (n, code) => (n * 31 + code) & 0x7fffffff);
   return pool[(salt + seed) % pool.length];
 }
+
+CampusPortraitFrame campusReactionFrame(
+        CampusPortraitLook look, CampusExpression expression) =>
+    look.frameFor(expression);
+
+const campusDialogueFaceDuration = Duration(milliseconds: 580);

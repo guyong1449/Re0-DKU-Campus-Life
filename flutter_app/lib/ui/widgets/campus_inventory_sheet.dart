@@ -6,8 +6,7 @@ import '../../domain/models/campus_run.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_item_icon.dart';
-
-const _equippedFill = Color(0xffe0eadf);
+import 'campus_item_bonuses.dart';
 
 class CampusInventorySheet extends StatefulWidget {
   const CampusInventorySheet({super.key, required this.run, this.onChanged});
@@ -51,15 +50,6 @@ class _CampusInventorySheetState extends State<CampusInventorySheet>
                 run: widget.run,
                 onChanged: _changed,
               ),
-              if (widget.run.itemLoadoutLocked)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                      context.choose(
-                          'Loadout locked for this week', '本周行动已经开始，佩戴槽暂时锁定'),
-                      key: const ValueKey('inventory-locked'),
-                      style: const TextStyle(color: alert)),
-                ),
               TabBar(
                 controller: _tabs,
                 tabs: [
@@ -105,7 +95,8 @@ class CampusEquippedSlots extends StatelessWidget {
   final String keyPrefix;
 
   @override
-  Widget build(BuildContext context) => Row(children: [
+  Widget build(BuildContext context) => IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (var slot = 0; slot < CampusRun.maxEquippedItems; slot++)
           Expanded(
             child: Padding(
@@ -113,6 +104,7 @@ class CampusEquippedSlots extends StatelessWidget {
                   right: slot == CampusRun.maxEquippedItems - 1 ? 0 : 8),
               child: _EquippedSlotCard(
                 key: ValueKey('$keyPrefix-$slot'),
+                slot: slot + 1,
                 itemId: slot < run.equippedItemIds.length
                     ? run.equippedItemIds[slot]
                     : null,
@@ -126,14 +118,14 @@ class CampusEquippedSlots extends StatelessWidget {
                         if (changed) {
                           onChanged?.call();
                         } else {
-                          _showLoadoutMessage(context, run, slotFull: false);
+                          _showLoadoutMessage(context, slotFull: false);
                         }
                       }
                     : null,
               ),
             ),
           ),
-      ]);
+      ]));
 }
 
 class CampusOwnedItemGrid extends StatelessWidget {
@@ -175,6 +167,7 @@ class CampusOwnedItemGrid extends StatelessWidget {
             key: ValueKey('$keyPrefix-$id'),
             itemId: id,
             equipped: run.equippedItemIds.contains(id),
+            expandable: true,
             onTap: run.equippedItemIds.contains(id)
                 ? null
                 : () async {
@@ -185,7 +178,9 @@ class CampusOwnedItemGrid extends StatelessWidget {
                     if (changed) {
                       onChanged?.call();
                     } else {
-                      _showLoadoutMessage(context, run, slotFull: true);
+                      _showLoadoutMessage(context,
+                          slotFull: run.equippedItemIds.length >=
+                              CampusRun.maxEquippedItems);
                     }
                   },
           ),
@@ -249,115 +244,102 @@ class CampusConsumableGrid extends StatelessWidget {
   }
 }
 
-class _EquippedSlotCard extends StatelessWidget {
-  const _EquippedSlotCard({super.key, required this.itemId, this.onTap});
+mixin _InventoryCommit<T extends StatefulWidget> on State<T> {
+  bool _submitting = false;
 
-  final String? itemId;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final item = itemId == null ? null : campusItemsById[itemId];
-    final accent = item == null ? cardLine : seafoam;
-    return Material(
-      color: item == null ? panelInk : _equippedFill,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: accent, width: item == null ? 1 : 1.3),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          height: 77 + (MediaQuery.textScalerOf(context).scale(1) - 1) * 44,
-          child: item == null
-              ? const Center(child: Icon(Icons.add_rounded, color: cardLine))
-              : Padding(
-                  padding: const EdgeInsets.all(7),
-                  child: Column(children: [
-                    CampusItemIcon.product(item.id, size: 27),
-                    const SizedBox(height: 4),
-                    Text(
-                      context.isChinese ? item.nameZh : item.nameEn,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          height: 1.1),
-                    ),
-                  ]),
-                ),
-        ),
-      ),
-    );
+  VoidCallback? guardInventoryAction(Future<void> Function()? action) {
+    if (action == null || _submitting) return null;
+    return () async {
+      if (_submitting) return;
+      setState(() => _submitting = true);
+      try {
+        await action();
+      } finally {
+        if (mounted) setState(() => _submitting = false);
+      }
+    };
   }
 }
 
-class _InventoryItemCard extends StatelessWidget {
-  const _InventoryItemCard({
-    super.key,
-    required this.itemId,
-    this.equipped = false,
-    this.count,
-    this.actionLabel,
-    this.onTap,
-  });
+class _EquippedSlotCard extends StatefulWidget {
+  const _EquippedSlotCard(
+      {super.key, required this.itemId, required this.slot, this.onTap});
 
-  final String itemId;
-  final bool equipped;
-  final int? count;
-  final String? actionLabel;
-  final VoidCallback? onTap;
+  final int slot;
+
+  final String? itemId;
+  final Future<void> Function()? onTap;
 
   @override
+  State<_EquippedSlotCard> createState() => _EquippedSlotCardState();
+}
+
+class _EquippedSlotCardState extends State<_EquippedSlotCard>
+    with _InventoryCommit<_EquippedSlotCard> {
+  @override
   Widget build(BuildContext context) {
-    final item = campusItemsById[itemId]!;
-    final name = context.isChinese ? item.nameZh : item.nameEn;
-    final effect = campusItemEffectLines(item, context.isChinese).first
-        .replaceAll('weekly AP', 'extra weekly actions')
-        .replaceAll('每周行动点', '次每周额外行动');
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
+    final itemId = widget.itemId;
+    final onTap = guardInventoryAction(widget.onTap);
+    final item = itemId == null ? null : campusItemsById[itemId];
+    final name = context.isChinese ? item?.nameZh : item?.nameEn;
+    final slot = widget.slot;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      onTap: onTap,
+      label: name == null
+          ? context.choose('Equipment slot $slot, empty', '装备槽 $slot，空')
+          : context.choose(
+              'Equipment slot $slot: $name. Unequip', '装备槽 $slot：$name。卸下'),
+      button: item != null,
+      enabled: item == null ? null : onTap != null,
       child: Material(
-        color: equipped ? _equippedFill : panelInk,
+        color: panelInk,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: equipped ? seafoam : cardLine),
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: cardLine),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            child: Row(children: [
-              CampusItemIcon.product(itemId, size: 26),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('$name${count == null ? '' : ' × $count'}',
-                        style: const TextStyle(fontWeight: FontWeight.w800)),
-                    Text(effect, style: const TextStyle(color: softInk)),
-                  ],
-                ),
-              ),
-              if (equipped) ...[
-                const SizedBox(width: 8),
-                Tooltip(
-                  message: context.choose('Equipped', '已佩戴'),
-                  child: const Icon(Icons.check_circle_rounded,
-                      color: seafoam, size: 19),
-                ),
-              ],
-              if (actionLabel case final label?) ...[
-                const SizedBox(width: 8),
-                Text(label, style: const TextStyle(
-                    color: seafoam, fontWeight: FontWeight.w700)),
-              ],
-            ]),
+          excludeFromSemantics: true,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 100),
+            child: item == null
+                ? const Center(child: Icon(Icons.add_rounded, color: seafoam))
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Stack(clipBehavior: Clip.none, children: [
+                          CampusProductIcon(
+                              item: item, size: 34, neutralFrame: true),
+                          const PositionedDirectional(
+                            top: -3,
+                            end: -8,
+                            child: Icon(Icons.check_circle_rounded,
+                                size: 15, color: seafoam),
+                          ),
+                        ]),
+                        const SizedBox(height: 4),
+                        ExcludeSemantics(
+                          child: Text(
+                            name!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: eventInk,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              height: 1.1,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        CampusItemBonuses(item: item, compact: true),
+                      ],
+                    ),
+                  ),
           ),
         ),
       ),
@@ -365,16 +347,145 @@ class _InventoryItemCard extends StatelessWidget {
   }
 }
 
+class _InventoryItemCard extends StatefulWidget {
+  const _InventoryItemCard({
+    super.key,
+    required this.itemId,
+    this.equipped = false,
+    this.expandable = false,
+    this.count,
+    this.actionLabel,
+    this.onTap,
+  });
+
+  final String itemId;
+  final bool equipped;
+  final bool expandable;
+  final int? count;
+  final String? actionLabel;
+  final Future<void> Function()? onTap;
+
+  @override
+  State<_InventoryItemCard> createState() => _InventoryItemCardState();
+}
+
+class _InventoryItemCardState extends State<_InventoryItemCard>
+    with _InventoryCommit<_InventoryItemCard> {
+  @override
+  Widget build(BuildContext context) {
+    final itemId = widget.itemId;
+    final expandable = widget.expandable;
+    final equipped = widget.equipped;
+    final count = widget.count;
+    final actionLabel = widget.actionLabel;
+    final onTap = guardInventoryAction(widget.onTap);
+    final item = campusItemsById[itemId]!;
+    final name = context.isChinese ? item.nameZh : item.nameEn;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Material(
+        color: panelInk,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: equipped ? eventSage : cardLine,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: expandable
+            ? ExpansionTile(
+                key: ValueKey('owned-expand-$itemId'),
+                tilePadding: const EdgeInsets.symmetric(horizontal: 10),
+                leading:
+                    CampusProductIcon(item: item, size: 36, neutralFrame: true),
+                shape: const Border(),
+                collapsedShape: const Border(),
+                title: Text(name,
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(children: [
+                    Flexible(child: CampusItemBonuses(item: item)),
+                    if (equipped) ...[
+                      const SizedBox(width: 8),
+                      Tooltip(
+                        message: context.choose('Equipped', '已佩戴'),
+                        child: const Icon(Icons.check_circle_rounded,
+                            color: seafoam, size: 16),
+                      ),
+                    ],
+                  ]),
+                ),
+                childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                children: [
+                  const Divider(color: cardLine, height: 1),
+                  CampusItemBonuses(
+                    key: ValueKey('owned-bonuses-$itemId'),
+                    item: item,
+                    detailed: true,
+                  ),
+                  if (onTap != null)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton.icon(
+                        key: ValueKey('equip-$itemId'),
+                        onPressed: onTap,
+                        icon: const Icon(Icons.add_circle_outline_rounded,
+                            size: 18),
+                        label: Text(context.choose('Equip', '装备')),
+                      ),
+                    ),
+                ],
+              )
+            : InkWell(
+                onTap: onTap,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                  child: Row(children: [
+                    CampusProductIcon(item: item, size: 38, neutralFrame: true),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('$name${count == null ? '' : ' × $count'}',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 3),
+                          CampusItemBonuses(item: item),
+                        ],
+                      ),
+                    ),
+                    if (equipped) ...[
+                      const SizedBox(width: 8),
+                      Tooltip(
+                        message: context.choose('Equipped', '已佩戴'),
+                        child: const Icon(Icons.check_circle_rounded,
+                            color: seafoam, size: 19),
+                      ),
+                    ],
+                    if (actionLabel case final label?) ...[
+                      const SizedBox(width: 8),
+                      Text(label,
+                          style: const TextStyle(
+                              color: seafoam, fontWeight: FontWeight.w700)),
+                    ],
+                  ]),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
 void _showLoadoutMessage(
-  BuildContext context,
-  CampusRun run, {
+  BuildContext context, {
   required bool slotFull,
 }) {
-  final message = run.itemLoadoutLocked
-      ? context.choose('Loadout is locked this week', '本周行动已开始，暂时不能调整')
-      : slotFull
-          ? context.choose('Tap a slot above to remove one first', '先点上方槽位卸下一件')
-          : context.choose('Unable to remove this item', '暂时无法卸下这件道具');
+  final message = slotFull
+      ? context.choose('Tap a slot above to remove one first', '先点上方槽位卸下一件')
+      : context.choose('Unable to change this item', '这件道具暂时无法调整');
   ScaffoldMessenger.maybeOf(context)
     ?..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));

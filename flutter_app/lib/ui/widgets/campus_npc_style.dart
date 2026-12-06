@@ -5,26 +5,59 @@ part of 'campus_event_scene.dart';
 /// The six appearance choices are packed into [code] in the documented radix
 /// order. Keeping the code stable makes an NPC look the same across scenes.
 class CampusNpcStyle {
-  const CampusNpcStyle(this.code, this.faculty, {this.namedPortrait});
+  const CampusNpcStyle(this.code, this.faculty,
+      {
+        this.ta = false,
+        this.namedPortrait,
+        this.staffRole,
+        this.featuredPeer = false,
+      });
 
   final int code;
-  final bool faculty;
-  final CampusPortraitLook? namedPortrait;
 
-  bool get isWoman => code.isOdd;
+  /// Senior professor / research mentor / visiting faculty. Drives the
+  /// mature portrait pool, hair greying and the senior sprite scaling.
+  final bool faculty;
+
+  /// Course TA / young teaching assistant. Sits between [faculty] and the
+  /// student pool: young natural hair, tidy casual clothes, no senior scaling.
+  final bool ta;
+  final CampusPortraitLook? namedPortrait;
+  final String? staffRole;
+  final bool featuredPeer;
+
+  bool get isWoman => namedPortrait?.isWoman ?? code.isOdd;
 
   CampusPortraitLook get portrait {
     if (namedPortrait case final look?) return look;
+    if (ta) {
+      // Reuse the young student looks; the TA pool drops the two most
+      // peer-coded portraits (f20 / m09) and rotates the rest first.
+      const taWomen = [
+        CampusPortraitLook.f06,
+        CampusPortraitLook.f07,
+        CampusPortraitLook.f03,
+        CampusPortraitLook.f01,
+      ];
+      const taMen = [
+        CampusPortraitLook.m05,
+        CampusPortraitLook.m06,
+        CampusPortraitLook.m01,
+        CampusPortraitLook.m03
+      ];
+      final pool = isWoman ? taWomen : taMen;
+      return pool[_look % pool.length];
+    }
     final pool = switch ((faculty, isWoman)) {
-      (true, true) => const [CampusPortraitLook.f04, CampusPortraitLook.f03],
+      (true, true) => const [CampusPortraitLook.f04],
       (true, false) => const [
           CampusPortraitLook.m15,
-          CampusPortraitLook.m14,
+          // m14 reserved for npc:clerk
           CampusPortraitLook.m16
         ],
       (false, true) => const [
           CampusPortraitLook.f03,
-          CampusPortraitLook.f04,
+          CampusPortraitLook.f01,
           CampusPortraitLook.f06,
           CampusPortraitLook.f07,
           CampusPortraitLook.f20
@@ -51,10 +84,20 @@ class CampusNpcStyle {
       0xff965445,
       0xffefc161,
       0xff646675,
-      0xffed9fa7
+      0xffed9fa7,
+      0xff5a4636,
+      0xff6b5873,
+      0xffa07a5a,
+      0xff414856,
     ];
-    final i = (_look ~/ 8) % 8;
+    // TA keeps young natural colours only; the bleached blonde (5), ash (6)
+    // and pink (7) shades stay out of the teaching-assistant pool.
+    const taNatural = [0, 1, 2, 3, 4, 8, 9, 10, 11];
+    if (ta) return Color(colors[taNatural[(_look ~/ 8) % taNatural.length]]);
+    final i = (_look ~/ 8) % colors.length;
     final base = Color(colors[i]);
+    // Only the two bright bleached shades are muted for faculty; the added
+    // natural browns and ash tones stay in the normal palette for everyone.
     return faculty && (i == 5 || i == 7)
         ? Color.lerp(base, const Color(0xff939198), .70)!
         : base;
@@ -68,18 +111,37 @@ class CampusNpcStyle {
         0xffbb825e,
         0xffaa7157
       ][(_look ~/ 64) % 6]);
-  Color get shirt => Color(const [
-        0xff7fa587,
-        0xff9b89b1,
-        0xffdc937f,
-        0xff506e87,
-        0xffe88057,
-        0xff528b78,
-        0xffba744b,
+  Color get shirt {
+    if (ta) {
+      // Tidy, slightly dressed-up casual shirts for the TA pool.
+      const taShirts = [
         0xff7286a2,
+        0xff528b78,
+        0xff9b89b1,
+        0xff6f9488,
+        0xff5f7fa8,
         0xff8b785d,
-        0xffa06e7b
-      ][(_look ~/ 384) % 10]);
+      ];
+      return Color(taShirts[(_look ~/ 384) % taShirts.length]);
+    }
+    return Color(const [
+      0xff7fa587,
+      0xff9b89b1,
+      0xffdc937f,
+      0xff506e87,
+      0xffe88057,
+      0xff528b78,
+      0xffba744b,
+      0xff7286a2,
+      0xff8b785d,
+      0xffa06e7b,
+      0xff6f9488,
+      0xffc98f9a,
+      0xff8a7f6d,
+      0xff5f7fa8,
+    ][(_look ~/ 384) % 14]);
+  }
+
   int get accessory => (_look ~/ 3840) % 4;
   Color get collar => Color(const [
         0xfff7df97,
@@ -87,8 +149,11 @@ class CampusNpcStyle {
         0xff95b9c1,
         0xffe8ada2,
         0xffc7b1d4,
-        0xffa2c8a6
-      ][(_look ~/ 15360) % 6]);
+        0xffa2c8a6,
+        0xffd9c9a8,
+        0xff7fa39b,
+        0xffb98aa0,
+      ][(_look ~/ 15360) % 9]);
   bool get tiedHair => hairShape == 1 || hairShape == 4 || hairShape == 7;
   bool get glasses => accessory == 1;
 
@@ -100,27 +165,33 @@ class CampusNpcStyle {
         0xff79614f,
         0xff5c6950,
         0xff774e63,
-        0xffaaa086
+        0xffaaa086,
       ][_wardrobe % 6]);
-  bool get skirt => (_wardrobe ~/ 6) % 4 == 0;
+  bool get skirt => (_wardrobe ~/ 6) % 5 == 0;
   int get neckline => (_wardrobe ~/ 24) % 3;
-  int get bag => (_wardrobe ~/ 72) % 3; // No bag, backpack, or hand-carried.
-  bool get earrings => (_wardrobe ~/ 216) % 4 == 0;
+  // No bag, backpack, or hand-carried bag.
+  int get bag => (_wardrobe ~/ 72) % 3;
+  bool get earrings => (_wardrobe ~/ 216) % 5 == 0;
   Color get trim => Color(const [
         0xff8c5051,
         0xff355d70,
         0xff8e6a44,
-        0xff4c695a
-      ][(_wardrobe ~/ 864) % 4]);
+        0xff4c695a,
+        0xff6a7f8e,
+        0xff7a5a72,
+      ][(_wardrobe ~/ 864) % 6]);
   @override
   bool operator ==(Object other) =>
       other is CampusNpcStyle &&
       other.code == code &&
       other.faculty == faculty &&
-      other.namedPortrait == namedPortrait;
+      other.ta == ta &&
+      other.namedPortrait == namedPortrait &&
+      other.staffRole == staffRole &&
+      other.featuredPeer == featuredPeer;
 
   @override
-  int get hashCode => Object.hash(code, faculty, namedPortrait);
+  int get hashCode => Object.hash(code, faculty, ta, namedPortrait, staffRole, featuredPeer);
 }
 
 int _castHash(String text) {
@@ -132,7 +203,12 @@ int _castHash(String text) {
 }
 
 CampusNpcStyle campusPersonStyle(CampusRun? run, String key) {
+  if (key == 'npc:resident') {
+    return const CampusNpcStyle(6240, false,
+        namedPortrait: CampusPortraitLook.m06, staffRole: 'resident');
+  }
   final faculty = key.startsWith('professor:');
+  final isTa = key.startsWith('ta:');
   final index = faculty
       ? run?.facultyAppearanceSlot(key.substring(10)) ?? -1
       : key.startsWith('peer:')
@@ -143,17 +219,28 @@ CampusNpcStyle campusPersonStyle(CampusRun? run, String key) {
   final slot = index < 0
       ? 1024 + _castHash(key) % 175000
       : (key.startsWith('contact-') ? 128 : 0) + index;
-  // A permutation of the appearance pool keeps roster entries distinct and alternates gender.
+  // A permutation of the appearance pool keeps roster entries distinct and
+  // alternates gender. Faculty, TA and student slots use separate offsets so
+  // the three roles never collide on the same derived code.
   final seed = run?.seed ?? 306;
+  final roleOffset = faculty ? 271 : (isTa ? 137 : 0);
   return CampusNpcStyle(
-      ((seed % 184320) * 8191 + (slot + (faculty ? 271 : 0)) * 19741) % 184320,
+      ((seed % 184320) * 8191 + (slot + roleOffset) * 19741) % 184320,
       faculty,
+      ta: isTa,
+      staffRole: key.startsWith('npc:') ? key.substring(4) : null,
+      featuredPeer: const {'peer:maya', 'peer:yan', 'peer:che'}.contains(key),
       namedPortrait: switch (key) {
         'peer:maya' => CampusPortraitLook.f20,
         'peer:he' => CampusPortraitLook.m03,
         'peer:zhou' => CampusPortraitLook.m01,
         'peer:yan' => CampusPortraitLook.f01,
         'peer:che' => CampusPortraitLook.m09,
+        'npc:clerk' => CampusPortraitLook.m14,
+        'npc:guard' => CampusPortraitLook.m06,
+        'npc:familiar' => CampusPortraitLook.f06,
+        'npc:passerby' => CampusPortraitLook.f03,
+        'npc:seller' => CampusPortraitLook.m05,
         _ => null,
       });
 }
@@ -179,18 +266,13 @@ CampusNpcStyle campusSceneNpc(CampusRun? run, CampusTask task,
       task.id == 'profLunch' ||
       task.id == 'profCoffee' ||
       task.id.startsWith('facultyCustom:');
+  // Senior faculty: research mentor, visiting professor and custom faculty
+  // invite. Course TAs / office-hours help use the younger TA pool instead.
+  // `srs` is the summer research scene whose poster-hall speaker is the
+  // research mentor, so it stays on the senior faculty pool.
   final professor = visitor ||
       bond == CampusBond.mentor ||
-      {
-        'contact',
-        'mentor',
-        'visit',
-        'guestLecture',
-        'speakerQuestion',
-        'labUpdate',
-        'share',
-        'conference'
-      }.contains(task.id);
+      {'contact', 'mentor', 'visit', 'srs'}.contains(task.id);
   if (professor) {
     String? name;
     if (run != null) {
@@ -206,6 +288,27 @@ CampusNpcStyle campusSceneNpc(CampusRun? run, CampusTask task,
     }
     return campusPersonStyle(run, 'professor:${name ?? task.id}');
   }
+  // TA / young teaching assistant: office-hours help and the makeup-review
+  // TA. No senior scaling, no faculty hair greying; keyed by id so each TA
+  // slot stays stable across scenes.
+  final isTa = {'help', 'makeupReview'}.contains(task.id);
+  if (isTa) return campusPersonStyle(run, 'ta:${task.id}');
   if (bond != null) return campusPersonStyle(run, 'contact-${bond.name}');
   return campusPersonStyle(run, 'extra:${task.id}:${run?.round ?? 0}');
+}
+
+/// Resolve actual cast only; don't invent a student for an unnamed task.
+CampusNpcStyle? campusConfiguredSceneNpc(CampusRun run, CampusTask task, {String? person}) {
+  if (campusSceneSpec(task).isSolo) return null;
+  if (person != null) return campusPersonStyle(run, 'peer:$person');
+  final parts = task.id.split(':');
+  final hasPeer = parts.length >= 3 &&
+      {'peerInvite', 'peerMeal', 'peerStudy'}.contains(parts.first) &&
+      campusPeers.containsKey(parts[2]);
+  final hasCourse = parts.first == 'classroom' && task.course != null;
+  if (hasPeer || hasCourse || task.contactBond != null ||
+      campusActivityPeer(run, task.id) != null) {
+    return campusSceneNpc(run, task);
+  }
+  return null;
 }

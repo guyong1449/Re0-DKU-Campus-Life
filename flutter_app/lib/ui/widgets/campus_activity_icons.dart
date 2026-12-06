@@ -113,6 +113,7 @@ IconData campusActivityIcon(CampusTask task) {
         CampusSetting.gallery => Icons.photo_camera_outlined,
         CampusSetting.pizzeria => Icons.local_pizza_outlined,
         CampusSetting.chicken => Icons.fastfood_outlined,
+        CampusSetting.bayBistro => Icons.restaurant_outlined,
         CampusSetting.market ||
         CampusSetting.foodCart =>
           Icons.storefront_outlined,
@@ -127,7 +128,10 @@ IconData campusActivityIcon(CampusTask task) {
         CampusSetting.cafe => Icons.local_cafe_outlined,
         CampusSetting.laundry => Icons.local_laundry_service_outlined,
         CampusSetting.arcade => Icons.sports_esports_outlined,
-        CampusSetting.dining => Icons.restaurant,
+        CampusSetting.dining || CampusSetting.trayReturn => Icons.restaurant,
+        CampusSetting.convenienceStore => Icons.storefront_outlined,
+        CampusSetting.academicFront => Icons.account_balance_outlined,
+        CampusSetting.corporateOffice => Icons.business_center_outlined,
         CampusSetting.dorm => Icons.weekend_outlined,
         CampusSetting.library => Icons.menu_book_outlined,
         CampusSetting.clubroom => Icons.casino_outlined,
@@ -145,7 +149,11 @@ IconData campusActivityIcon(CampusTask task) {
         CampusSetting.bayRoundRoom => Icons.casino_outlined,
         CampusSetting.bayBikePath => Icons.directions_bike_outlined,
         CampusSetting.projectionStudio => Icons.slideshow_outlined,
-        CampusSetting.teachingLab => Icons.science_outlined,
+        CampusSetting.teachingLab ||
+        CampusSetting.biologyLab ||
+        CampusSetting.physicsLab ||
+        CampusSetting.materialsLab => Icons.science_outlined,
+        CampusSetting.fieldwork => Icons.record_voice_over_outlined,
         CampusSetting.badmintonHall => Icons.sports_tennis_outlined,
         CampusSetting.computerClass || CampusSetting.mediaClass => Icons.desktop_windows_outlined,
         CampusSetting.hybridForum => Icons.video_call_outlined,

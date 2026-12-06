@@ -34,8 +34,7 @@ void main() {
     expect(run.roguelikeCounters['weekendShopPromptPending'], 1);
     expect(
       pendingWeeklyAchievementUnlocks(run).any(
-        (unlock) =>
-            unlock.trackId == 'academic_evergreen' && unlock.level == 1,
+        (unlock) => unlock.trackId == 'academic_evergreen' && unlock.level == 1,
       ),
       isTrue,
     );
@@ -86,6 +85,78 @@ void main() {
     expect(pendingWeeklyBreakthroughs(run), isEmpty);
   });
 
+  test('daily action and shop achievements persist before week settlement', () {
+    final save = GameSave();
+    final run = CampusRun.fresh(57)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..money = 1000
+      ..energy = 100;
+    save.campus = run;
+
+    engine.apply(save, const {
+      'action': 'roguelikeAction',
+      'taskId': 'class',
+    });
+    expect(
+      save.campusAchievementState['unlockedLevels'],
+      containsPair('study_checkin', 1),
+    );
+
+    engine.apply(save, const {
+      'action': 'roguelikePurchase',
+      'itemId': 'ai_membership',
+    });
+    expect(
+      save.campusAchievementState['unlockedLevels'],
+      allOf(
+        containsPair('shop_regular', 1),
+        containsPair('first_equipment', 1),
+        containsPair('treasure_bag', 1),
+      ),
+    );
+  });
+
+  test('new runs with the same seed earn progress once per saved run', () {
+    final save = GameSave();
+    CampusRun start() {
+      engine.apply(save, const {'action': 'start', 'seed': 17});
+      return save.campus!;
+    }
+    final first = start();
+    expect(save.campusAchievementState['unlockedLevels'],
+        containsPair('money_maker', 1));
+    first.totalMoneyEarned = 30;
+    syncAchievementState(save, first, catalog);
+    final second = start();
+    expect(second.achievementRunId, isNot(first.achievementRunId));
+    second.totalMoneyEarned = 40;
+    syncAchievementState(save, second, catalog);
+    final restored = GameSave.fromJson(save.toJson());
+    reconcileSavedAchievements(restored, catalog);
+    expect(restored.campusAchievementState['progressValues'],
+        containsPair('money_maker', 70));
+  });
+
+  test('seventh-week result records the ending once before the next load', () {
+    final run = CampusRun.fresh(21, campaignWeeks: 7)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..totalWeekPlayed = 7
+      ..weekInSession = 7
+      ..academic = 92
+      ..energy = 35;
+    final save = GameSave()..campus = run;
+    engine.apply(save, const {'action': 'roguelikeAction', 'taskId': 'rest'});
+    expect(run.phase, CampusPhase.finale);
+    expect(save.campusAchievementState['unlockedLevels'],
+        allOf(containsPair('parallel_self', 1), containsPair('seven_week_explorer', 1)));
+    final restored = GameSave.fromJson(save.toJson());
+    reconcileSavedAchievements(restored, catalog);
+    expect(restored.campusAchievementState['progressValues'],
+        allOf(containsPair('parallel_self', 1), containsPair('seven_week_explorer', 1)));
+  });
+
   test('an ordinary settled week has no achievement or breakthrough notice',
       () {
     final save = GameSave();
@@ -95,11 +166,12 @@ void main() {
       ..academic = 70
       ..tech = 30
       ..social = 40
-      ..energy = 50;
+      ..energy = 25;
     run.roguelikeCounters['actionSlot'] =
         CampusRoguelikeEngine.actionSlotsPerWeek;
     initializeWeeklyRewardTracking(run);
     save.campus = run;
+    syncAchievementState(save, run);
 
     engine.apply(save, const {
       'action': 'roguelikeAction',

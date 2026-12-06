@@ -1,4 +1,5 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -80,10 +81,20 @@ void main() {
     expect(seen, campusProgrammes.keys.toSet());
   });
 
-  test('each environment has an event and glasses are a minority for faculty',
+  test(
+      'active environments are represented and glasses are a minority for faculty',
       () {
-    final spaces = campusActivityIndex().map((e) => eventSetting(e.$2)).toSet();
-    expect(spaces, CampusSetting.values.toSet());
+    final events = [
+      for (final (_, task) in campusActivityIndex()) task,
+      for (final event in campusExtraEvents)
+        CampusTask(
+            event.id, (event.titleEn, event.titleZh), ('', ''), 'life', 1, 0,
+            sceneSource: event.sceneSource),
+    ];
+    final spaces = events.map(eventSetting).toSet();
+    // Arcade date now uses a cabinet in the dorm. The old standalone hall
+    // remains available as artwork, but is no longer an active event venue.
+    expect(spaces, CampusSetting.values.toSet()..remove(CampusSetting.arcade));
     expect(spaces.length, greaterThanOrEqualTo(50));
     final looks = [
       for (var code = 0; code < 184320; code += 7) CampusNpcStyle(code, true)
@@ -92,5 +103,26 @@ void main() {
     expect(rate, closeTo(.25, .002));
     expect(looks.map((s) => s.bag).toSet(), {0, 1, 2});
     expect(looks.map((s) => s.trousers).toSet().length, 6);
+  });
+
+  test('scene overrides follow the activity instead of its generic source', () {
+    final entries = campusActivityIndex().map((row) => row.$2).toList();
+    final garden = entries.singleWhere(
+        (task) => task.id == 'sortRush' && task.sceneSource == 'commonsMaze');
+    expect(eventSetting(garden), CampusSetting.garden);
+    expect(eventSetting(sortTask), CampusSetting.market);
+    for (final (id, setting) in [
+      ('materials_sem_queue', CampusSetting.materialsLab),
+      ('bio_culture_crash', CampusSetting.biologyLab),
+      ('fieldwork_dialect', CampusSetting.fieldwork),
+      ('library_tea_room', CampusSetting.teaRoom),
+    ]) {
+      final event = campusExtraEventsById[id]!;
+      expect(
+          eventSetting(CampusTask(
+              id, (event.titleEn, event.titleZh), ('', ''), 'life', 1, 0,
+              sceneSource: event.sceneSource)),
+          setting);
+    }
   });
 }

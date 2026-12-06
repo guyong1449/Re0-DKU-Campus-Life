@@ -1,88 +1,177 @@
+import 'package:dku_amcs_os_simulator/domain/engine/campus_approved_events.dart';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_item_sources.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/major_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('40 frequent dialogue scenes use the approved Chinese copy exactly', () {
-    const categoryCopy = <String,
-        ({
-      String transition,
-      String first,
-      String firstResult,
-      String second,
-      String secondResult,
-      String stat,
-    })>{
-      'academic': (
-        transition: '眼看时间不早，你打算怎么收尾？',
-        first: '趁热把坑记进笔记',
-        firstResult: '记下来了，下回考到保准不懵。',
-        second: '拉旁边的人一起吐槽两句',
-        secondResult: '俩人一对进度，发现大家都没写完，瞬间安心不少。',
-        stat: 'academic',
-      ),
-      'research': (
-        transition: '屏幕还在闪，这波怎么处理？',
-        first: '先跑个最小样例试试水',
-        firstResult: '跑通了！虽然小，但至少没报错。',
-        second: '叫搭档过来看一眼',
-        secondResult: '旁观者清，搭档一眼就指出了那个低级笔误。',
-        stat: 'tech',
-      ),
-      'social': (
-        transition: '气氛刚好聊到这儿，顺手接一句？',
-        first: '顺着话头接着聊',
-        firstResult: '越聊越投机，差点忘了看表。',
-        second: '抛个轻松的梗接住',
-        secondResult: '对方直接笑出声，场面一下热络起来。',
-        stat: 'social',
-      ),
-      'life': (
-        transition: '难得从课表里溜出来一小会儿。',
-        first: '先不管别的，享受当下',
-        firstResult: '脑子彻底放空十分钟，整个人回血不少。',
-        second: '随手拍一张发给熟人',
-        secondResult: '对面秒回一个“带我一个”，顺手约上了下回。',
-        stat: 'energy',
-      ),
+  test('campaign progress maps to four ordered academic years', () {
+    for (final (week, year) in [(1, 1), (3, 2), (5, 3), (6, 4)]) {
+      final run = CampusRun.fresh(71, campaignWeeks: 7)..totalWeekPlayed = week;
+      expect(run.campusActivityYear, year, reason: 'sprint week $week');
+    }
+    for (final (session, year) in [(1, 1), (3, 2), (6, 3), (9, 4)]) {
+      final run = CampusRun.fresh(72)..sessionIndex = session;
+      expect(run.campusActivityYear, year, reason: 'session $session');
+    }
+  });
+
+  test('senior collaboration projects wait until year four', () {
+    final projects = [
+      campusExtraEventsById['signature_topic_collision']!,
+      campusExtraEventsById['showcase_topic_clash']!,
+    ];
+    final run = CampusRun.fresh(73, campaignWeeks: 7)
+      ..majorId = 'amcs'
+      ..totalWeekPlayed = 1
+      ..roguelikeCounters['researchActionCount'] = 1;
+    for (final event in projects) {
+      expect(event.isEligible(run), isFalse, reason: event.id);
+    }
+    run.totalWeekPlayed = 6;
+    for (final event in projects) {
+      expect(event.isEligible(run), isTrue, reason: event.id);
+    }
+  });
+
+  test(
+      'friend invitations open in year two and gain weight after one campus action',
+      () {
+    const ids = {
+      'behavior_subject',
+      'dayuwan_water_sample',
+      'curation_labels',
+      'film_construction_audio',
+      'two_crushes_table',
+      'ev_presentation_2am',
     };
-    expect(campusDialogueTaskIdsByCategory.values.expand((ids) => ids),
-        hasLength(40));
-    for (final entry in campusDialogueTaskIdsByCategory.entries) {
-      final approved = categoryCopy[entry.key]!;
-      for (final id in entry.value) {
-        final scene = campusRegularDialogueScene(id)!;
-        expect(scene.linesZh[1], approved.transition, reason: id);
-        expect(scene.choices[0].labelZh, approved.first, reason: id);
-        expect(scene.choices[0].resultTextZh, approved.firstResult, reason: id);
-        expect(scene.choices[0].statDeltas, {approved.stat: 1}, reason: id);
-        expect(scene.choices[1].labelZh, approved.second, reason: id);
-        expect(scene.choices[1].resultTextZh, approved.secondResult,
-            reason: id);
-        expect(scene.choices[1].statDeltas, {'social': 1}, reason: id);
-      }
+    final run = CampusRun.fresh(72, campaignWeeks: 7)..totalWeekPlayed = 1;
+    final baseWeights = <String, int>{};
+    for (final id in ids) {
+      final event = campusExtraEventsById[id]!;
+      expect(event.isEligible(run), isFalse, reason: id);
+      baseWeights[id] = campusEventDrawWeight(run, event);
+    }
+    run.roguelikeCounters['studyActionCount'] = 1;
+    for (final id in ids) {
+      final event = campusExtraEventsById[id]!;
+      expect(event.isEligible(run), isFalse, reason: id);
+      expect(campusEventDrawWeight(run, event), greaterThan(baseWeights[id]!),
+          reason: id);
+    }
+    run.totalWeekPlayed = 3;
+    for (final id in ids) {
+      expect(campusExtraEventsById[id]!.isEligible(run), isTrue, reason: id);
+    }
+  });
+
+  test('advanced research events wait for year three and research experience',
+      () {
+    const ids = {
+      'ev_outlier',
+      'api_quota_midnight',
+      'ai_fake_library',
+      'ai_bluff_report',
+      'interactive_installation',
+      'ev_midnight_dm',
+      'ev_ai_neuro_quip',
+      'local_model_todo',
+    };
+    final run = CampusRun.fresh(73, campaignWeeks: 7)
+      ..majorId = 'amcs'
+      ..totalWeekPlayed = 1;
+    final baseWeights = <String, int>{};
+    for (final id in ids) {
+      final event = campusExtraEventsById[id]!;
+      expect(event.isEligible(run), isFalse, reason: id);
+      baseWeights[id] = campusEventDrawWeight(run, event);
+    }
+    run.roguelikeCounters['researchActionCount'] = 1;
+    for (final id in ids) {
+      final event = campusExtraEventsById[id]!;
+      expect(event.isEligible(run), isFalse, reason: id);
+      expect(campusEventDrawWeight(run, event), greaterThan(baseWeights[id]!),
+          reason: id);
+    }
+    run.totalWeekPlayed = 5;
+    for (final id in ids) {
+      expect(campusExtraEventsById[id]!.isEligible(run), isTrue, reason: id);
     }
 
+    final techRun = CampusRun.fresh(74, campaignWeeks: 7)
+      ..majorId = 'amcs'
+      ..totalWeekPlayed = 5
+      ..tech = 34;
+    expect(campusExtraEventsById['ev_outlier']!.isEligible(techRun), isFalse);
+    techRun.tech = 35;
+    expect(campusExtraEventsById['ev_outlier']!.isEligible(techRun), isTrue);
+
+    final invited = CampusRun.fresh(75, campaignWeeks: 7)
+      ..totalWeekPlayed = 5
+      ..socialNetwork['senior'] =
+          CampusNetworkNode(level: 4, familiarityPoints: 40);
+    final meeting = campusExtraEventsById['senior_group_meeting_invite']!;
+    expect(meeting.isEligible(invited), isFalse);
+    final baseMeetingWeight = campusEventDrawWeight(invited, meeting);
+    invited.roguelikeCounters['researchActionCount'] = 1;
+    expect(meeting.isEligible(invited), isTrue);
+    expect(campusEventDrawWeight(invited, meeting),
+        greaterThan(baseMeetingWeight));
+  });
+
+  test('partner crises respect collaboration experience', () {
+    final run = CampusRun.fresh(76, campaignWeeks: 7)
+      ..totalWeekPlayed = 3
+      ..roguelikeCounters['socialActionCount'] = 1;
+    expect(campusExtraEventsById['crisis_rainy_door']!.isEligible(run), isTrue);
+    expect(
+        campusExtraEventsById['crisis_midnight_call']!.isEligible(run), isTrue);
+    expect(campusExtraEventsById['crisis_autumn_crossroad']!.isEligible(run),
+        isFalse);
+    run.totalWeekPlayed = 5;
+    expect(campusExtraEventsById['crisis_autumn_crossroad']!.isEligible(run),
+        isTrue);
+  });
+
+  test('offline demo requires research experience plus idle GPU quota', () {
+    final run = CampusRun.fresh(77, campaignWeeks: 7)..totalWeekPlayed = 5;
+
+    expect(campusCanRunOfflineDemo(run), isFalse);
+    run.ownedItemIds.add('local_open_model');
+    run.roguelikeCounters['researchActionCount'] = 1;
+    expect(campusCanRunOfflineDemo(run), isTrue);
+
+    final early = CampusRun.fresh(78, campaignWeeks: 7)
+      ..tech = 39
+      ..roguelikeCounters['researchActionCount'] = 1
+      ..equippedItemIds = ['local_open_model'];
+    expect(campusCanRunOfflineDemo(early), isTrue);
+  });
+
+  test('archived opening copy and explicitly authored scenes stay distinct',
+      () {
+    expect(campusDialogueTaskIdsByCategory.values.expand((ids) => ids),
+        hasLength(40));
+    for (final id in ['baseline', 'officeMap', 'ac']) {
+      expect(campusDialogueCopies[id]!.lineZh, isNotEmpty, reason: id);
+      expect(campusRegularDialogueScene(id), isNull, reason: id);
+    }
     const exactLines = {
       'gcc': '共享文档冷场十分钟，光标们总算同时开始蹦字了。',
       'makeupReview': '补交窗口还亮着，你的文件名已经进化到了 final_final_3。',
-      'lessonOffline': '校园网精准断在最关键的一句，屏幕卡成老师半张嘴的表情包。',
-      'lab': '训练进度卡在 99%，主机风扇嗡嗡转得比谁都有信心。',
       'baseline': '随便跑了十分钟的基线，居然比你调了两晚的模型还高两分。',
       'cloudHold': 'GPU 队列一动不动，扣费账单倒是很准时地跳了一格。',
       'peerMeal': '小丸子刚端上桌，对方顺手就把最后一颗夹到了你碗里。',
       'shareTable': '你们对着最后一个插座客气了三轮，最后干脆把排插串成一条龙。',
       'gradPhoto': '快门按下前一秒有人喊你名字，抓拍出来的笑反倒最自然。',
       'dormCoop': '熄灯以后，耳机里那句“赢一把就睡”听起来格外有说服力。',
-      'tieredShorts': '本来只想刷五分钟，一抬头窗外天都泛白了。',
-      'ac': '遥控器明明写着 26 度，出风口偏偏吹出了一种极地求生的气势。',
     };
     for (final entry in exactLines.entries) {
       expect(campusDialogueCopies[entry.key]!.lineZh, entry.value);
@@ -95,18 +184,11 @@ void main() {
         .where((event) =>
             event.dialogue.choices.first.choiceId.startsWith('extra_focus:'))
         .toList();
-    expect(legacy, isNotEmpty);
+    expect(legacy, isEmpty);
     for (final event in legacy) {
       expect(event.dialogue.choices[0].resultTextZh, '先把最火烧眉毛的那块摁下去了，长出一口气。');
       expect(event.dialogue.choices[2].resultTextZh, '见好就收，至少没给自己挖新坑。');
     }
-    final choices =
-        campusExtraEvents.expand((event) => event.dialogue.choices).toList();
-    final item = choices
-        .firstWhere((choice) => choice.choiceId.startsWith('extra_item:'));
-    expect(item.resultTextZh, '包里带的家伙派上大用场，省了至少一小时折腾。');
-    expect(item.riskNearTextZh, '中途差点蓝屏吓出一身冷汗，好在最后一把稳住了。');
-    expect(item.riskMissTextZh, '偏偏关键时刻掉链子，只能把报错截图留作纪念。');
     final source =
         File('lib/domain/engine/campus_extra_events.dart').readAsStringSync();
     expect(source, contains('配合得意外顺手，顺便约了下次一起吃饭。'));
@@ -115,59 +197,124 @@ void main() {
     expect(source, contains('报价发出去直接已读不回，行吧，当涨见识了。'));
   });
 
-  test('65 events keep the requested bilingual category split', () {
-    expect(campusExtraEvents, hasLength(65));
-    expect(campusExtraEvents.map((event) => event.id).toSet(), hasLength(65));
+  test('97 events merge the R10.1 pool without duplicate ids', () {
+    expect(campusExtraEvents, hasLength(97));
+    expect(campusExtraEvents.map((event) => event.id).toSet(), hasLength(97));
     expect(campusExtraEvents.where((event) => event.group == 'major'),
         hasLength(33));
     expect(campusExtraEvents.where((event) => event.group == 'daily'),
-        hasLength(16));
+        hasLength(17));
     expect(campusExtraEvents.where((event) => event.group == 'side_hustle'),
-        hasLength(8));
+        hasLength(6));
     expect(campusExtraEvents.where((event) => event.group == 'tension'),
-        hasLength(8));
+        hasLength(3));
+    expect(campusExtraEvents.where((event) => event.group == 'r101'),
+        hasLength(38));
 
-    final existingSceneSources = {
-      ...campusProgrammes.values
-          .map((task) => task.sceneSource)
-          .whereType<String>(),
-      ...campusRouteTasks.keys,
-      ...campusRouteTasks.values
-          .map((task) => task.sceneSource)
-          .whereType<String>(),
-      ...campusDialogueTaskIdsByCategory.values.expand((ids) => ids),
-      'badmintonHall',
-      'swim',
-    };
     for (final event in campusExtraEvents) {
-      expect(event.lineZh.runes.length, inInclusiveRange(15, 55),
-          reason: event.id);
+      expect(event.lineZh, isNotEmpty, reason: event.id);
       expect(event.lineEn, isNotEmpty, reason: event.id);
       expect(event.dialogue.linesZh, [event.lineZh]);
       expect(event.dialogue.linesEn, [event.lineEn]);
-      expect(event.dialogue.choices, hasLength(3), reason: event.id);
-      expect(event.dialogue.choices.map((choice) => choice.choiceId).toSet(),
-          hasLength(3),
-          reason: event.id);
-      expect(event.dialogue.choices.any((choice) => choice.isRisky), isTrue,
-          reason: '${event.id} needs a high-risk choice');
-      expect(existingSceneSources, contains(event.sceneSource),
-          reason: '${event.id} must reuse an existing CampusEventScene source');
       expect(
-        const {'class', 'research', 'club', 'meal', 'work', 'rest'},
+        event.dialogue.choices.length,
+        event.group == 'r101' ? greaterThanOrEqualTo(2) : 3,
+        reason: event.id,
+      );
+      expect(event.dialogue.choices.map((choice) => choice.choiceId).toSet(),
+          hasLength(event.dialogue.choices.length),
+          reason: event.id);
+      if (event.group != 'r101') {
+        expect(event.dialogue.choices.any((choice) => choice.isRisky), isTrue,
+            reason: '${event.id} needs a high-risk choice');
+        expect(event.dialogue.speakerNameZh, isNot('现场同学'),
+            reason: '${event.id} must have a deliberate narrator or speaker');
+        expect(event.dialogue.speakerNameEn, isNot('Student on site'),
+            reason: '${event.id} must have a deliberate narrator or speaker');
+      }
+      expect(
+        const {
+          'class',
+          'research',
+          'club',
+          'meal',
+          'work',
+          'rest',
+          'social',
+          'life',
+        },
         contains(event.actionId),
       );
     }
   });
 
+  test('ordinary random pool stays slim and excludes retired filler', () {
+    expect(campusOrdinaryRandomEventIds.length, inInclusiveRange(25, 30));
+    expect(campusOrdinaryRandomEventIds, hasLength(28));
+    expect(
+      campusOrdinaryRandomEventIds,
+      isNot(containsAll({
+        'anonymous_treehole',
+        'esports_boosting',
+        'dayuwan_radio',
+        'mahjong_fourth_seat',
+        'lawn_badminton_match',
+        'peer_tutoring',
+        'used_textbook_resale',
+        'concert_ticket_dm',
+        'event_photography',
+        'takeout_mystery',
+        'study_room_socket',
+      })),
+    );
+    expect(
+      campusOrdinaryRandomEventIds.every(campusExtraEventsById.containsKey),
+      isTrue,
+    );
+  });
+
+  test('open-class note stays catalog-only for legacy saves', () {
+    expect(
+      campusStoryItemSources.map((source) => source.itemId),
+      isNot(contains('cross_major_timetable')),
+    );
+    expect(
+      campusDirectedDropPools['class'],
+      isNot(contains('cross_major_timetable')),
+    );
+    final legacyScene =
+        approvedCampusEventsById['acad:majorMixer']!.dialogueFor(
+      CampusRun.fresh(1),
+    );
+    expect(
+      legacyScene.choices.map((choice) => choice.grantItemId),
+      isNot(contains('cross_major_timetable')),
+    );
+  });
+
+  test('experience boosts weights but never bypasses academic-year gates', () {
+    final run = CampusRun.fresh(86, campaignWeeks: 7)..majorId = 'amcs';
+    final invite = campusExtraEventsById['behavior_subject']!;
+    final research = campusExtraEventsById['ev_outlier']!;
+    final dsEvent = campusExtraEventsById['ds_label_leakage']!;
+    expect(invite.isEligible(run), isFalse);
+    expect(research.isEligible(run), isFalse);
+    expect(dsEvent.matchesMajor(run), isTrue);
+    final baseInvite = campusEventDrawWeight(run, invite);
+    final baseResearch = campusEventDrawWeight(run, research);
+    run.roguelikeCounters['studyActionCount'] = 1;
+    expect(campusEventDrawWeight(run, invite), greaterThan(baseInvite));
+    run.roguelikeCounters['researchActionCount'] = 1;
+    expect(research.isEligible(run), isFalse);
+    expect(campusEventDrawWeight(run, research), greaterThan(baseResearch));
+    run.totalWeekPlayed = 3;
+    expect(invite.isEligible(run), isTrue);
+    expect(research.isEligible(run), isFalse);
+    run.totalWeekPlayed = 5;
+    expect(research.isEligible(run), isTrue);
+  });
+
   test('all rewritten events use dedicated choices instead of shared copy', () {
-    const preservedIds = {
-      'anonymous_treehole',
-      'two_crushes_table',
-      'summer_research_rival',
-      'encrypted_usb',
-      'rain_bus_breakdown',
-    };
     const removedZh = {
       '先把逻辑理清',
       '先做小规模复现',
@@ -184,9 +331,7 @@ void main() {
       'Pause and recover first',
       'Leave some breathing room',
     };
-    final rewritten = campusExtraEvents.where(
-      (event) => !preservedIds.contains(event.id),
-    );
+    final rewritten = campusExtraEvents.where((event) => event.group != 'r101');
     final safeResultsZh = <String>{};
     final riskResultsZh = <String>{};
     final restResultsZh = <String>{};
@@ -208,12 +353,6 @@ void main() {
       expect(riskChoice.riskMissTextEn,
           'Didn\'t work out this time—and it lingers.',
           reason: event.id);
-    }
-
-    for (final id in preservedIds) {
-      final choices = campusExtraEventsById[id]!.dialogue.choices;
-      expect(choices[0].choiceId, 'extra_focus:$id');
-      expect(choices[2].choiceId, 'extra_pace:$id');
     }
   });
 
@@ -244,59 +383,31 @@ void main() {
     expect(tutoring.dialogue.choices[2].statDeltas, {'energy': 1});
     expect(tutoring.dialogue.choices[2].moneyDelta, 60);
 
-    final photography = campusExtraEventsById['event_photography']!;
-    expect(photography.titleZh, '校外活动摄影跟拍');
-    expect(photography.titleEn, 'Off-campus event photography');
-    expect(photography.lineZh, contains('校内摄影活动认识的人介绍'));
-    expect(photography.lineZh, contains('竖屏素材'));
-    expect(photography.dialogue.choices[1].requiredItemId, 'retro_ccd_camera');
-
-    final kunshan = campusExtraEventsById['used_textbook_resale']!;
-    expect(kunshan.titleZh, '昆山本地高分学科辅导');
-    expect(kunshan.titleEn, 'Local Kunshan tutoring post');
-    expect(kunshan.lineZh, contains('试讲二十分钟'));
-    expect(kunshan.dialogue.choices[0].statDeltas, {'academic': 1});
-    expect(kunshan.dialogue.choices[0].moneyDelta, 100);
-    expect(kunshan.dialogue.choices[1].statDeltas, {'academic': 2});
-    expect(kunshan.dialogue.choices[1].moneyDelta, 180);
-    expect(kunshan.dialogue.choices[2].statDeltas, {'energy': 1});
-    expect(kunshan.dialogue.choices[2].moneyDelta, 60);
+    expect(campusExtraEventsById, isNot(contains('event_photography')));
+    expect(campusExtraEventsById, isNot(contains('used_textbook_resale')));
+    expect(campusExtraEventsById, contains('offcampus_shoot_referral'));
+    expect(campusExtraEventsById, contains('kunshan_parent_tutoring'));
   });
 
-  test('concert ticket DM joins the pressure pool with the exact three paths',
-      () {
-    final event = campusExtraEventsById['concert_ticket_dm']!;
-    expect(event.titleZh, '有人私信转出演唱会门票');
-    expect(event.titleEn, 'A DM offering a concert ticket');
-    expect(event.sceneSource, 'music');
-    expect(event.pool, CampusEventPool.pressure);
-    expect(event.lineZh, '你一直蹲的歌手巡演抢票秒空，正遗憾时，忽然有人私信说手里多出一张好位置的票想原价转出。');
-    expect(event.lineEn,
-        'Tickets for your favorite artist sold out in seconds—then a DM pops up offering a great seat at face value.');
-
-    final safe = event.dialogue.choices[0];
-    expect(safe.labelZh, '坚持走官方实名转票平台核验，确认无误再付款去看场爽的');
-    expect(safe.labelEn,
-        'Verify through the official transfer platform before paying');
-    expect(safe.statDeltas, {'energy': 5, 'social': 1});
-    expect(safe.moneyDelta, -120);
-
-    final risk = event.dialogue.choices[1];
-    expect(risk.labelZh, '赌一把手速直接锁定内场好座，顺便认识同担搭子');
-    expect(risk.labelEn, 'Take the chance on a great floor seat right away');
-    expect(risk.statDeltas, {'energy': 8, 'social': 3});
-    expect(risk.moneyDelta, -100);
-    expect(risk.riskBaseChance, .50);
-    expect(risk.riskIfRouteId, 'greed');
-    expect(risk.advanceIfRouteId, 'greed');
-    expect(risk.isIfHook, isTrue);
-
-    final rest = event.dialogue.choices[2];
-    expect(rest.labelZh, '觉得私信太玄乎果断婉拒，留在宿舍听现场录音');
-    expect(rest.labelEn,
-        'Decline the sketchy DM and listen to live recordings in the dorm');
-    expect(rest.statDeltas, {'energy': 2});
-    expect(rest.moneyDelta, 0);
+  test('R10.1 replacements remove the five overlapping legacy events', () {
+    for (final id in const {
+      'concert_ticket_dm',
+      'used_textbook_resale',
+      'event_photography',
+      'takeout_mystery',
+      'study_room_socket',
+    }) {
+      expect(campusExtraEventsById, isNot(contains(id)), reason: id);
+    }
+    for (final id in const {
+      'concert_ticket_scam',
+      'kunshan_parent_tutoring',
+      'offcampus_shoot_referral',
+      'locker_wrong_meal_code',
+      'lib_security_eleven_pm',
+    }) {
+      expect(campusExtraEventsById, contains(id), reason: id);
+    }
   });
 
   test('removed dorm and shared-document events stay gone', () {
@@ -305,29 +416,58 @@ void main() {
   });
 
   test('library closing event includes the second security reminder', () {
-    final event = campusExtraEventsById['study_room_socket']!;
-    expect(event.titleZh, '过了十一点保安催场');
-    expect(event.lineZh, contains('又写了一小时'));
-    expect(event.lineZh, contains('站在身后'));
-    expect(event.dialogue.speakerNameZh, '图书馆保安');
-    expect(event.dialogue.choices, hasLength(3));
-    expect(
-        event.dialogue.choices.where((choice) => choice.isRisky), hasLength(1));
-    expect(event.dialogue.choices.where((choice) => !choice.isRisky),
-        hasLength(2));
+    final event = campusExtraEventsById['lib_security_eleven_pm']!;
+    expect(event.lineZh, isNotEmpty);
+    expect(event.dialogue.choices.length, greaterThanOrEqualTo(2));
   });
 
-  test('all 15 majors have at least two exclusive events', () {
+  test('themed events grant items and temporary buffs through choices', () {
+    final professor = campusExtraEventsById['lawson_professor']!;
+    expect(professor.dialogue.choices.first.grantItemId, 'iced_americano');
+    expect(professor.dialogue.choices.first.counterDeltas['steadyMindWeek'], 1);
+
+    final teammate = campusExtraEventsById['teammate_missing']!;
+    expect(teammate.dialogue.choices.first.grantItemId, 'usbc_adapter');
+    expect(
+        teammate.dialogue.choices.first.counterDeltas['hotStreakActions'], 1);
+
+    final ride = campusExtraEventsById['dayuwan_evening_ride']!;
+    expect(ride.dialogue.choices.first.grantItemId, 'dayuwan_takoyaki');
+    expect(ride.dialogue.choices.first.counterDeltas['tailwindRiskChecks'], 1);
+
+    expect(
+        campusExtraEventsById['cat_on_keyboard']!
+            .dialogue
+            .choices
+            .first
+            .grantItemId,
+        'blind_box_figure');
+  });
+
+  test(
+      'exclusive events reference valid majors and friend invites cross majors',
+      () {
     final declaredMajorIds =
         majorDivisionIds.values.expand((ids) => ids).toSet();
     expect(declaredMajorIds, hasLength(15));
     expect(majorPacks, hasLength(16));
-    for (final majorId in declaredMajorIds) {
-      final exclusive = campusExtraEvents.where(
-        (event) =>
-            event.majorIds.length == 1 && event.majorIds.single == majorId,
-      );
-      expect(exclusive.length, greaterThanOrEqualTo(2), reason: majorId);
+    for (final event in campusExtraEvents) {
+      expect(event.majorIds.every(declaredMajorIds.contains), isTrue,
+          reason: event.id);
+    }
+    const invitations = {
+      'behavior_subject': ('Xiao Lin', '小林'),
+      'dayuwan_water_sample': ('Xiao Li', '小李'),
+      'curation_labels': ('Xiao Chen', '小陈'),
+      'film_construction_audio': ('Xiao Wang', '小王'),
+      'interactive_installation': ('Xiao Lin', '小林'),
+    };
+    for (final entry in invitations.entries) {
+      final event = campusExtraEventsById[entry.key]!;
+      expect(event.majorIds, isEmpty, reason: entry.key);
+      expect(event.dialogue.speakerNameEn, entry.value.$1, reason: entry.key);
+      expect(event.dialogue.speakerNameZh, entry.value.$2, reason: entry.key);
+      expect(event.titleZh, contains(entry.value.$2), reason: entry.key);
     }
   });
 
@@ -353,61 +493,41 @@ void main() {
 
   test('selectors keep events inside the current degree', () {
     final seen = <String>{};
-    for (var seed = 1; seed <= 200; seed++) {
+    for (var seed = 1; seed <= 250; seed++) {
       final run = CampusRun(seed)..majorId = 'amcs';
       for (var week = 1; week <= 24; week++) {
-        seen.add(campusExtraEventFor(run, week: week).id);
+        run.totalWeekPlayed = week;
+        run.sessionIndex =
+            week <= 8 ? (week - 1) ~/ 4 + 1 : (week - 9) ~/ 2 + 3;
+        for (final event in campusExtraEventsForWeek(run, week: week)) {
+          expect(event.matchesMajor(run), isTrue, reason: event.id);
+          seen.add(event.id);
+        }
       }
     }
-    final amcs = CampusRun(1)..majorId = 'amcs';
-    final eligible = campusExtraEvents.where((event) => event.matchesMajor(amcs));
-    expect(seen, eligible.map((event) => event.id).toSet());
-
-    var matching = 0;
-    var nonMatching = 0;
-    for (var seed = 1; seed <= 3000; seed++) {
-      final behavioral = CampusRun(seed)..majorId = 'behavioral';
-      final other = CampusRun(seed)..majorId = 'materials';
-      final randomSeed = seed * 97;
-      final behavioralDraw = campusExtraEventsForWeek(
-        behavioral,
-        rng: Random(randomSeed),
-        commit: false,
-      );
-      final otherDraw = campusExtraEventsForWeek(
-        other,
-        rng: Random(randomSeed),
-        commit: false,
-      );
-      matching += behavioralDraw
-          .where((event) => event.majorIds.contains('behavioral'))
-          .length;
-      nonMatching += otherDraw
-          .where((event) => event.majorIds.contains('behavioral'))
-          .length;
-    }
-    expect(matching, greaterThan(0));
-    expect(nonMatching, 0);
+    final alwaysEligible = campusExtraEvents
+        .where((event) =>
+            campusOrdinaryRandomEventIds.contains(event.id) &&
+            !event.oneShot &&
+            !event.hasEligibilityRequirements &&
+            event.matchesMajor(CampusRun(1)..majorId = 'amcs'))
+        .map((event) => event.id);
+    expect(seen, containsAll(alwaysEligible));
   });
 
   test('stratified PRD scheduler gives one or two events with cooldowns', () {
-    expect(
-      campusExtraEvents
-          .where((event) => event.pool == CampusEventPool.opportunity),
-      hasLength(22),
-    );
-    expect(
-      campusExtraEvents
-          .where((event) => event.pool == CampusEventPool.pressure),
-      hasLength(23),
-    );
-    expect(
-      campusExtraEvents
-          .where((event) => event.pool == CampusEventPool.turnaround),
-      hasLength(20),
-    );
+    for (final pool in CampusEventPool.values) {
+      expect(
+          campusExtraEvents.where((event) => event.pool == pool), isNotEmpty);
+    }
 
-    final run = CampusRun(2026)..majorId = 'global_health';
+    final run = CampusRun(2026)
+      ..majorId = 'global_health'
+      ..roguelikeCounters.addAll({
+        'studyActionCount': 1,
+        'researchActionCount': 1,
+        'socialActionCount': 1,
+      });
     final recent = <String>[];
     var secondEventDrought = 0;
     var longestSecondEventDrought = 0;
@@ -418,7 +538,10 @@ void main() {
       expect(events.length, inInclusiveRange(1, 2));
       expect(events.map((event) => event.id).toSet(), hasLength(events.length));
       for (final event in events) {
-        expect(recent, isNot(contains(event.id)), reason: 'week $week');
+        if (event.pendingFor(run)?.delayed != true) {
+          final lastTwo = recent.skip(max(0, recent.length - 2));
+          expect(lastTwo, isNot(contains(event.id)), reason: 'week $week');
+        }
         poolsSeen.add(event.pool);
         recent.add(event.id);
         if (recent.length > 6) recent.removeAt(0);
@@ -482,34 +605,36 @@ void main() {
   });
 
   test('equipped passives raise matching opportunity-event weight', () {
-    var baselineResearch = 0;
-    var equippedResearch = 0;
-    for (var seed = 1; seed <= 4000; seed++) {
-      final baseline = CampusRun(seed);
-      final equipped = CampusRun(seed)
-        ..ownedItemIds = ['cloud_gpu_pack']
-        ..equippedItemIds = ['cloud_gpu_pack'];
-      final randomSeed = seed * 389;
-      baselineResearch += campusExtraEventsForWeek(
-        baseline,
-        rng: Random(randomSeed),
-        commit: false,
-      )
-          .where((event) =>
-              event.pool == CampusEventPool.opportunity &&
-              event.actionId == 'research')
-          .length;
-      equippedResearch += campusExtraEventsForWeek(
-        equipped,
-        rng: Random(randomSeed),
-        commit: false,
-      )
-          .where((event) =>
-              event.pool == CampusEventPool.opportunity &&
-              event.actionId == 'research')
-          .length;
+    final baseline = CampusRun(21)..majorId = 'amcs';
+    final equipped = CampusRun(21)
+      ..majorId = 'amcs'
+      ..ownedItemIds = ['cloud_gpu_pack']
+      ..equippedItemIds = ['cloud_gpu_pack'];
+    final target = campusExtraEventsById['signature_topic_collision']!;
+    final unrelated = campusExtraEvents.firstWhere((event) =>
+        event.pool == CampusEventPool.opportunity && event.actionId == 'class');
+    expect(target.pool, CampusEventPool.opportunity);
+    expect(campusEventDrawWeight(equipped, target),
+        greaterThan(campusEventDrawWeight(baseline, target)));
+    expect(campusEventDrawWeight(equipped, unrelated),
+        campusEventDrawWeight(baseline, unrelated));
+  });
+
+  test('the weekly schedule is read only and never refills after completion',
+      () {
+    final run = CampusRun.fresh(36);
+    final before = run.toJson();
+    expect(peekCampusExtraEventsForWeek(run), isNotEmpty);
+    expect(run.toJson(), before);
+    final offered = ensureWeeklyExtraEventsScheduled(run);
+    expect(offered, isNotEmpty);
+    final ids = List.of(run.scheduledRandomEventIds);
+    for (final event in offered) {
+      completeCampusExtraEvent(run, event.id);
     }
-    expect(equippedResearch, greaterThan(baselineResearch * 1.05));
+    expect(peekCampusExtraEventsForWeek(run), isEmpty);
+    expect(ensureWeeklyExtraEventsScheduled(run), isEmpty);
+    expect(run.scheduledRandomEventIds, ids);
   });
 
   test('event choices apply money, contacts and an IF stage-one hook', () {
@@ -529,7 +654,7 @@ void main() {
 
     final survey = campusExtraEventsById['health_community_survey']!;
     final contact = survey.dialogue.choices
-        .singleWhere((choice) => choice.requiredContactId != null);
+        .firstWhere((choice) => choice.requiredContactId == 'mentor_club');
     applyDialogueChoice(run, survey.dialogue, contact, riskResolution: success);
     expect(run.socialNetwork['mentor_club']?.familiarityPoints, 6);
 

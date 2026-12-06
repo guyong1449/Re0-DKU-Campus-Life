@@ -20,15 +20,7 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
     final lines = [
       if (met != null) _meeting(context, met),
       for (final unlock in pendingWeeklyAchievementUnlocks(run))
-        (
-          icon: _achievementIcon(unlock.trackId),
-          color: _achievementColor(unlock.trackId),
-          detail: _achievementTarget(context, unlock),
-          text: context.choose(
-            'Unlocked: ${_englishAchievementTitle(unlock.trackId)} · Lv.${unlock.level}',
-            '成就解锁：${unlock.titleZh} · Lv.${unlock.level}',
-          ),
-        ),
+        _achievement(context, unlock, run: run),
       for (final reward in pendingWeeklyBreakthroughs(run))
         (
           icon: reward.isHighEnergy
@@ -43,6 +35,62 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
     for (var i = 0; i < lines.length && !_disposed; i += 3) {
       await _show('weekly-rewards-strip', lines.skip(i).take(3).toList());
     }
+  }
+
+  Future<void> achievements(
+    BuildContext context,
+    List<AchievementUnlockToast> unlocks, {
+    String? met,
+    CampusRun? run,
+  }) async {
+    final lines = [
+      if (met != null) _meeting(context, met),
+      for (final unlock in unlocks) _achievement(context, unlock, run: run),
+    ];
+    await _showBatches(context, 'achievement-unlock-strip', lines);
+  }
+
+  Future<void> _showBatches(
+    BuildContext context,
+    String label,
+    List<_NoticeLine> lines,
+  ) async {
+    final size = MediaQuery.sizeOf(context);
+    final fontSize = MediaQuery.textScalerOf(context).scale(14);
+    // Keep overlay strips short even when several achievements unlock.
+    final batch = size.height < 540 || fontSize > 19
+        ? 1
+        : size.width < 400 || fontSize > 16
+            ? 2
+            : 3;
+    for (var i = 0; i < lines.length && !_disposed; i += batch) {
+      await _show(label, lines.skip(i).take(batch).toList());
+    }
+  }
+
+  _NoticeLine _achievement(
+    BuildContext context,
+    AchievementUnlockToast unlock, {
+    CampusRun? run,
+  }) {
+    final kind = AchievementBonusKind.forTrack(unlock.trackId);
+    final total = run == null || kind == null
+        ? 0
+        : AchievementBonusSnapshot.fromRun(run).points(kind);
+    final bonus = kind?.label(total);
+    return (
+      icon: _achievementIcon(unlock.trackId),
+      color: _achievementColor(unlock.trackId),
+      detail: total == 0 || bonus == null
+          ? _achievementTarget(context, unlock)
+          : kind == AchievementBonusKind.startingMoney
+              ? context.choose('${bonus.$1} · next new run', '${bonus.$2} · 新开局生效')
+              : context.choose('${bonus.$1} · active now', '${bonus.$2} · 已生效'),
+      text: context.choose(
+        'Achievement unlocked · ${campusAchievementTitleEn(unlock.trackId)} Lv.${unlock.level}',
+        '解锁成就 · ${unlock.titleZh} Lv.${unlock.level}',
+      ),
+    );
   }
 
   _NoticeLine _meeting(BuildContext context, String name) => (
@@ -155,7 +203,7 @@ class _NoticeStripState extends State<_NoticeStrip>
     ]).animate(_clock);
     _slide = TweenSequence<Offset>([
       TweenSequenceItem(
-        tween: Tween(begin: const Offset(0, .36), end: Offset.zero)
+        tween: Tween(begin: const Offset(0, -.36), end: Offset.zero)
             .chain(CurveTween(curve: Curves.easeOutCubic)),
         weight: 15,
       ),
@@ -177,58 +225,93 @@ class _NoticeStripState extends State<_NoticeStrip>
   @override
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
+    final isAchievementBar = widget.label == 'achievement-unlock-strip' ||
+        widget.label == 'weekly-rewards-strip';
+    final barAccent = widget.lines.isEmpty ? energyAccent : widget.lines.first.color;
     final content = Semantics(
       key: ValueKey(widget.label),
       liveRegion: true,
       container: true,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 10, 18, 7),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final line in widget.lines)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                  children: [
-                    if (still)
-                      Icon(line.icon, color: line.color, size: 20)
-                    else
-                      ScaleTransition(
-                        scale: _pop,
-                        child: Icon(line.icon, color: line.color, size: 20),
-                      ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            line.text,
-                            style: const TextStyle(
-                              color: gameInk,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              height: 1.25,
+      child: Container(
+        decoration: BoxDecoration(
+          color: isAchievementBar ? achievementGoldFill : panelInk,
+          border: Border.all(
+            color: isAchievementBar
+                ? barAccent.withValues(alpha: .55)
+                : cardLine,
+            width: isAchievementBar ? 1.4 : 1,
+          ),
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: isAchievementBar
+              ? const [
+                  BoxShadow(
+                    color: Color(0x2282601f),
+                    offset: Offset(0, 3),
+                    blurRadius: 8,
+                  ),
+                ]
+              : null,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Container(
+          decoration: isAchievementBar
+              ? BoxDecoration(
+                  border: Border(
+                    left: BorderSide(color: barAccent, width: 5),
+                  ),
+                )
+              : null,
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final line in widget.lines)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(
+                    children: [
+                      if (still)
+                        Icon(line.icon, color: line.color, size: 20)
+                      else
+                        ScaleTransition(
+                          scale: _pop,
+                          child: Icon(line.icon, color: line.color, size: 20),
+                        ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              line.text,
+                              style: const TextStyle(
+                                color: gameInk,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                height: 1.25,
+                              ),
                             ),
-                          ),
-                          if (line.detail case final detail?)
-                            Text(detail,
-                                style: const TextStyle(
-                                  color: softInk,
-                                  fontSize: 12,
-                                )),
-                        ],
+                            if (line.detail case final detail?)
+                              Text(detail,
+                                  style: TextStyle(
+                                    color: isAchievementBar ? barAccent : softInk,
+                                    fontSize: 12,
+                                    fontWeight: isAchievementBar
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  )),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Icon(Icons.auto_awesome_rounded,
-                        color: line.color, size: 15),
-                  ],
+                      const SizedBox(width: 5),
+                      Icon(Icons.auto_awesome_rounded,
+                          color: line.color, size: 15),
+                    ],
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -243,7 +326,8 @@ class _NoticeStripState extends State<_NoticeStrip>
           position: _slide,
           child: Stack(
             children: [
-              if (widget.label == 'weekly-rewards-strip')
+              if (widget.label == 'weekly-rewards-strip' ||
+                  widget.label == 'achievement-unlock-strip')
                 Positioned.fill(
                   child: IgnorePointer(
                     child: CustomPaint(
@@ -273,7 +357,7 @@ String _breakthroughLabel(
   }
   final label = switch (breakthrough.stat) {
     'academic' => context.choose('Academic', '学业'),
-    'tech' => context.choose('Tech', '专业'),
+    'tech' => context.choose('Skill', '技能'),
     'social' => context.choose('Social', '人际'),
     _ => breakthrough.stat,
   };
@@ -293,6 +377,8 @@ Color _statColor(String stat) => switch (stat) {
 Color _achievementColor(String id) => switch (id) {
       'academic_evergreen' => seafoam,
       'campus_popularity' => alert,
+      'dayuwan_regular' => sky,
+      'campus_life_regular' => seafoam,
       'full_stack_generalist' || 'code_sleepless' => sky,
       'money_maker' || 'shop_regular' => moneyAccent,
       _ => sand,
@@ -310,14 +396,16 @@ IconData _achievementIcon(String id) => switch (id) {
       'dorm_mushroom' => Icons.night_shelter_rounded,
       'treasure_bag' => Icons.backpack_rounded,
       'parallel_self' => Icons.alt_route_rounded,
+      'study_checkin' => Icons.menu_book_rounded,
+      'research_progress' => Icons.science_rounded,
+      'campus_life_regular' => Icons.park_rounded,
+      'event_handler' => Icons.bolt_rounded,
+      'first_equipment' => Icons.checkroom_rounded,
+      'inspiration_combo' => Icons.auto_awesome_rounded,
+      'hidden_spark' => Icons.visibility_rounded,
+      'route_walker' => Icons.alt_route_rounded,
       _ => Icons.workspace_premium_rounded,
     };
-
-String _englishAchievementTitle(String id) => id
-    .split('_')
-    .map((word) =>
-        word.isEmpty ? word : '${word[0].toUpperCase()}${word.substring(1)}')
-    .join(' ');
 
 String? _achievementTarget(
     BuildContext context, AchievementUnlockToast unlock) {
@@ -330,7 +418,7 @@ String? _achievementTarget(
   return switch (unlock.trackId) {
     'academic_evergreen' => context.choose('Academic · $n points', '学业 · $n 分'),
     'campus_popularity' => context.choose('Social · $n points', '人际 · $n 分'),
-    'code_sleepless' => context.choose('Tech · $n points', '专业 · $n 分'),
+    'code_sleepless' => context.choose('Skill · $n points', '技能 · $n 分'),
     'money_maker' => context.choose('Earned ¥$n', '累计赚到 ¥$n'),
     'deadline_master' ||
     'full_stack_generalist' ||
@@ -339,6 +427,15 @@ String? _achievementTarget(
     'shop_regular' ||
     'treasure_bag' ||
     'parallel_self' =>
+      context.choose('Milestone · $n', '达标 · $n'),
+    'study_checkin' ||
+    'research_progress' ||
+    'campus_life_regular' ||
+    'event_handler' ||
+    'first_equipment' ||
+    'inspiration_combo' ||
+    'hidden_spark' ||
+    'route_walker' =>
       context.choose('Milestone · $n', '达标 · $n'),
     _ => null,
   };
@@ -355,14 +452,8 @@ class _WeeklyConfetti extends CustomPainter {
     if (t == 1 || size.isEmpty) return;
     final rng = math.Random(187);
     final paint = Paint();
-    const palette = [
-      Color(0xffe5a83a),
-      Color(0xffed7e8d),
-      Color(0xff73ae82),
-      Color(0xff6ea9df),
-      Color(0xffa884ca),
-    ];
-    for (var i = 0; i < 28; i++) {
+    const palette = [sand, alert, seafoam, sky, energyAccent];
+    for (var i = 0; i < 18; i++) {
       final left = i.isEven;
       final dx = rng.nextDouble() * size.width * .29;
       final rise = rng.nextDouble() * 22 + 15;
@@ -382,4 +473,46 @@ class _WeeklyConfetti extends CustomPainter {
   @override
   bool shouldRepaint(covariant _WeeklyConfetti oldDelegate) =>
       oldDelegate.clock != clock;
+}
+
+/// Persistent companion to the transient notice. Both results reuse this row.
+class CampusAchievementReceipt extends StatelessWidget {
+  const CampusAchievementReceipt({super.key, required this.unlocks, this.run});
+  final List<AchievementUnlockToast> unlocks;
+  final CampusRun? run;
+
+  @override
+  Widget build(BuildContext context) {
+    if (unlocks.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final unlock in unlocks)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(children: [
+              Icon(_achievementIcon(unlock.trackId),
+                  size: 18, color: _achievementColor(unlock.trackId)),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: Text(
+                      [
+                        '${context.choose(campusAchievementTitleEn(unlock.trackId), unlock.titleZh)} Lv.${unlock.level}',
+                        if (AchievementBonusKind.forTrack(unlock.trackId)
+                            case final kind?)
+                          if (run case final run?)
+                            context.choose(
+                              kind.label(AchievementBonusSnapshot.fromRun(run).points(kind)).$1,
+                              kind.label(AchievementBonusSnapshot.fromRun(run).points(kind)).$2,
+                            )
+                          else
+                            context.choose(kind.label(kind.perTier).$1,
+                                kind.label(kind.perTier).$2),
+                      ].join(' · '),
+                      style: const TextStyle(color: gameInk, fontSize: 12))),
+            ]),
+          ),
+      ],
+    );
+  }
 }

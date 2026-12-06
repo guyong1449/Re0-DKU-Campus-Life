@@ -106,6 +106,27 @@ void main() {
     expect((await StorageWorker.load(path)).run?.phase, GamePhase.event);
   });
 
+  test('retains a readable backup after invalid UTF-8 in the primary', () async {
+    final temp = await Directory.systemTemp.createTemp('cs306-invalid-utf8-');
+    addTearDown(() => temp.delete(recursive: true));
+    final path = '${temp.path}/save.json';
+    final backup = File('$path.bak');
+    final initial = begin();
+    register(initial);
+    final next = await SchedulerWorker.execute(
+        catalog, initial, GameAction.advance, {}, 1796256000000);
+    await StorageWorker.write(path, initial);
+    await StorageWorker.write(path, next);
+    final goodBackup = await backup.readAsString();
+
+    await File(path).writeAsBytes([0xff, 0xfe, 0xfa], flush: true);
+    expect((await StorageWorker.load(path)).run?.phase, GamePhase.planner);
+    await StorageWorker.write(path, next);
+
+    expect((await StorageWorker.load(path)).run?.phase, GamePhase.event);
+    expect(await backup.readAsString(), goodBackup);
+  });
+
   test('choice-group registration and retakes share the available slots', () {
     final save = begin();
     final run = save.run!

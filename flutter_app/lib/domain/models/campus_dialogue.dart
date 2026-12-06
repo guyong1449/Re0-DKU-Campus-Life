@@ -69,8 +69,21 @@ class DialogueChoice {
     String? labelEn,
     String? requiredItemId,
     String? requiredContactId,
+    String? requiredMemoryTag,
+    Map<String, int> requiredStats = const {},
+    String? riskSupportNodeId,
+    Iterable<String> storyTags = const [],
+    Iterable<String> riskSuccessStoryTags = const [],
+    Iterable<String> riskNearStoryTags = const [],
+    Iterable<String> riskMissStoryTags = const [],
+    Map<String, int> counterDeltas = const {},
+    Map<String, int> riskSuccessCounterDeltas = const {},
+    Map<String, int> riskNearCounterDeltas = const {},
+    Map<String, int> riskMissCounterDeltas = const {},
     Map<String, int> statDeltas = const {},
     int moneyDelta = 0,
+    int energyRecovery = 0,
+    bool fixedEffects = false,
     int contactDelta = 0,
     String? grantItemId,
     String? advanceIfRouteId,
@@ -91,8 +104,21 @@ class DialogueChoice {
         labelEn: labelEn ?? labelZh,
         requiredItemId: requiredItemId,
         requiredContactId: requiredContactId,
+        requiredMemoryTag: requiredMemoryTag,
+        requiredStats: Map.unmodifiable(requiredStats),
+        riskSupportNodeId: riskSupportNodeId,
+        storyTags: List.unmodifiable(storyTags),
+        riskSuccessStoryTags: List.unmodifiable(riskSuccessStoryTags),
+        riskNearStoryTags: List.unmodifiable(riskNearStoryTags),
+        riskMissStoryTags: List.unmodifiable(riskMissStoryTags),
+        counterDeltas: Map.unmodifiable(counterDeltas),
+        riskSuccessCounterDeltas: Map.unmodifiable(riskSuccessCounterDeltas),
+        riskNearCounterDeltas: Map.unmodifiable(riskNearCounterDeltas),
+        riskMissCounterDeltas: Map.unmodifiable(riskMissCounterDeltas),
         statDeltas: Map.unmodifiable(statDeltas),
         moneyDelta: moneyDelta,
+        energyRecovery: energyRecovery,
+        fixedEffects: fixedEffects,
         contactDelta: contactDelta,
         grantItemId: grantItemId,
         advanceIfRouteId: advanceIfRouteId,
@@ -114,8 +140,21 @@ class DialogueChoice {
     required this.labelEn,
     required this.requiredItemId,
     required this.requiredContactId,
+    required this.requiredMemoryTag,
+    required this.requiredStats,
+    required this.riskSupportNodeId,
+    required this.storyTags,
+    required this.riskSuccessStoryTags,
+    required this.riskNearStoryTags,
+    required this.riskMissStoryTags,
+    required this.counterDeltas,
+    required this.riskSuccessCounterDeltas,
+    required this.riskNearCounterDeltas,
+    required this.riskMissCounterDeltas,
     required this.statDeltas,
     required this.moneyDelta,
+    required this.energyRecovery,
+    required this.fixedEffects,
     required this.contactDelta,
     required this.grantItemId,
     required this.advanceIfRouteId,
@@ -137,8 +176,22 @@ class DialogueChoice {
         labelEn: json['labelEn'] as String?,
         requiredItemId: json['requiredItemId'] as String?,
         requiredContactId: json['requiredContactId'] as String?,
+        requiredMemoryTag: json['requiredMemoryTag'] as String?,
+        requiredStats: _stringIntMap(json['requiredStats']),
+        riskSupportNodeId: json['riskSupportNodeId'] as String?,
+        storyTags: _stringList(json['storyTags']),
+        riskSuccessStoryTags: _stringList(json['riskSuccessStoryTags']),
+        riskNearStoryTags: _stringList(json['riskNearStoryTags']),
+        riskMissStoryTags: _stringList(json['riskMissStoryTags']),
+        counterDeltas: _stringIntMap(json['counterDeltas']),
+        riskSuccessCounterDeltas:
+            _stringIntMap(json['riskSuccessCounterDeltas']),
+        riskNearCounterDeltas: _stringIntMap(json['riskNearCounterDeltas']),
+        riskMissCounterDeltas: _stringIntMap(json['riskMissCounterDeltas']),
         statDeltas: _stringIntMap(json['statDeltas']),
         moneyDelta: json['moneyDelta'] as int? ?? 0,
+        energyRecovery: json['energyRecovery'] as int? ?? 0,
+        fixedEffects: json['fixedEffects'] == true,
         contactDelta: json['contactDelta'] as int? ?? 0,
         grantItemId: json['grantItemId'] as String?,
         advanceIfRouteId: json['advanceIfRouteId'] as String?,
@@ -159,8 +212,20 @@ class DialogueChoice {
   final String labelEn;
   final String? requiredItemId;
   final String? requiredContactId;
+  final String? requiredMemoryTag;
+  final Map<String, int> requiredStats;
+  final String? riskSupportNodeId;
+  final List<String> storyTags;
+  final List<String> riskSuccessStoryTags;
+  final List<String> riskNearStoryTags;
+  final List<String> riskMissStoryTags;
+  final Map<String, int> counterDeltas;
+  final Map<String, int> riskSuccessCounterDeltas;
+  final Map<String, int> riskNearCounterDeltas;
+  final Map<String, int> riskMissCounterDeltas;
   final Map<String, int> statDeltas;
-  final int moneyDelta;
+  final int moneyDelta, energyRecovery;
+  final bool fixedEffects;
   final int contactDelta;
   final String? grantItemId;
   final String? advanceIfRouteId;
@@ -176,6 +241,7 @@ class DialogueChoice {
   final String resultTextEn;
 
   bool get isRisky => riskStat != null;
+  bool get hasStatRequirements => requiredStats.isNotEmpty;
 
   Map<String, dynamic> toJson() => {
         'choiceId': choiceId,
@@ -183,8 +249,27 @@ class DialogueChoice {
         'labelEn': labelEn,
         'requiredItemId': requiredItemId,
         'requiredContactId': requiredContactId,
+        if (requiredMemoryTag != null) 'requiredMemoryTag': requiredMemoryTag,
+        if (requiredStats.isNotEmpty) 'requiredStats': requiredStats,
+        if (riskSupportNodeId != null) 'riskSupportNodeId': riskSupportNodeId,
+        if (storyTags.isNotEmpty) 'storyTags': storyTags,
+        if (riskSuccessStoryTags.isNotEmpty)
+          'riskSuccessStoryTags': riskSuccessStoryTags,
+        if (riskNearStoryTags.isNotEmpty)
+          'riskNearStoryTags': riskNearStoryTags,
+        if (riskMissStoryTags.isNotEmpty)
+          'riskMissStoryTags': riskMissStoryTags,
+        if (counterDeltas.isNotEmpty) 'counterDeltas': counterDeltas,
+        if (riskSuccessCounterDeltas.isNotEmpty)
+          'riskSuccessCounterDeltas': riskSuccessCounterDeltas,
+        if (riskNearCounterDeltas.isNotEmpty)
+          'riskNearCounterDeltas': riskNearCounterDeltas,
+        if (riskMissCounterDeltas.isNotEmpty)
+          'riskMissCounterDeltas': riskMissCounterDeltas,
         'statDeltas': statDeltas,
         'moneyDelta': moneyDelta,
+        if (energyRecovery != 0) 'energyRecovery': energyRecovery,
+        if (fixedEffects) 'fixedEffects': true,
         'contactDelta': contactDelta,
         'grantItemId': grantItemId,
         'advanceIfRouteId': advanceIfRouteId,

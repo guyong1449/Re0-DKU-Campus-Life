@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:isolate';
 
 import '../domain/models/game.dart';
+import '../domain/models/campus_run.dart';
+import '../domain/engine/campus_extra_events.dart';
 
 class StorageWorker {
   static const schemaVersion = 2;
@@ -15,7 +17,19 @@ class StorageWorker {
         for (final candidate in [file, backup]) {
           if (!candidate.existsSync()) continue;
           try {
-            return _decode(candidate.readAsStringSync());
+            final save = _decode(candidate.readAsStringSync());
+            for (final run in {
+              ...save.campusSlots.values,
+              if (save.campus case final active?) active,
+            }) {
+              if (!run.demo &&
+                  run.enrolledCourseIds.isNotEmpty &&
+                  run.phase != CampusPhase.finale &&
+                  run.roguelikeCounters['campaignComplete'] != 1) {
+                ensureWeeklyExtraEventsScheduled(run);
+              }
+            }
+            return save;
           } on UnsupportedError {
             rethrow;
           } catch (e) {
@@ -39,7 +53,8 @@ class StorageWorker {
             flush: true);
         if (await file.exists()) {
           try {
-            final raw = await file.readAsString();
+            // Decode separately so invalid UTF-8 is treated as corrupt save data.
+            final raw = utf8.decode(await file.readAsBytes());
             _decode(raw);
             final backupTemp = File('$path.bak.tmp');
             await backupTemp.writeAsString(raw, flush: true);

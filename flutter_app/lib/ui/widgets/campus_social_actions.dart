@@ -6,7 +6,269 @@ part of 'campus_event_scene.dart';
 // 动作枚举入口：campus_choreography.dart 的 _Activity 映射；本文件负责对应分支的人物姿势与手部道具。
 // QA 重点：多人间距不压团、递物前后手物闭合、人物与背景层级正确（见方案第 5 节 A1–A7）。
 
+enum CampusWalkingInteraction { soundcheck, trays, rollingToken }
+
 extension _SocialActions on _EventPainter {
+  /// The project fair's display board and the two students discussing it.
+  // ignore: unused_element
+  void _drawProjectRecruitmentBooth(Canvas c, double t) {
+    const board = Color(0xff725d4d);
+    const paper = Color(0xfff5efd9);
+    const ink = Color(0xff465d65);
+    // A standing research poster with a small chart and diagram panels.
+    box(c, 133, 76, 42, 43, 2, board);
+    box(c, 136, 79, 36, 37, 1, paper);
+    box(c, 140, 83, 28, 4, 1, const Color(0xff78968d));
+    line(c, 141, 90, 162, 90, ink, 1);
+    line(c, 141, 93, 157, 93, const Color(0xffb28c65), .8);
+    // Research chart: axes, measured series, and a compact legend.
+    line(c, 141, 109, 141, 97, ink, .8);
+    line(c, 141, 109, 153, 109, ink, .8);
+    line(c, 143, 106, 147, 103, const Color(0xff739c88), 1.2);
+    line(c, 147, 103, 151, 105, const Color(0xffd49a59), 1.2);
+    box(c, 156, 98, 12, 11, 1, const Color(0xffe3e7dc));
+    line(c, 158, 107, 158, 102, const Color(0xff739c88), 1.5);
+    line(c, 161, 107, 161, 100, const Color(0xffd49a59), 1.5);
+    line(c, 164, 107, 164, 104, const Color(0xff8b91a2), 1.5);
+    // Table carries a prototype, handouts, and a labelled project sketch.
+    box(c, 119, 121, 69, 4, 2, const Color(0xff8b684c));
+    line(c, 124, 125, 124, 140, board, 2);
+    line(c, 183, 125, 183, 140, board, 2);
+    box(c, 124, 113, 17, 7, 1, const Color(0xffd4e0d2));
+    box(c, 126, 115, 5, 3, 1, const Color(0xff799c8c));
+    line(c, 134, 116, 139, 116, ink, .8);
+    box(c, 166, 114, 15, 6, 1, paper);
+    line(c, 168, 116, 179, 116, const Color(0xffa38d6f), .7);
+  }
+
+  /// Visitor walks along the gallery wall and pauses at the framed photos.
+  /// Frames remain mounted and are painted by the gallery setting.
+  // ignore: unused_element
+  void _drawPhotoGalleryVisit(Canvas c, double t) {
+    const path = [
+      (0.0, Offset(35, 145)),
+      (.24, Offset(92, 145)),
+      (.40, Offset(112, 145)),
+      (.58, Offset(151, 145)),
+      (.73, Offset(172, 145)),
+      (1.0, Offset(245, 145)),
+    ];
+    final viewing = (t >= .24 && t < .40) || (t >= .58 && t < .73);
+    _drawWalkingActor(c, t, path,
+        right: true,
+        hand: viewing ? const Offset(9, -27) : const Offset(8, -16),
+        satisfied: t >= .73);
+  }
+
+  void _drawWalkingInteraction(Canvas c, CampusWalkingInteraction action, double t) {
+    switch (action) {
+      case CampusWalkingInteraction.soundcheck:
+        _drawStageSoundcheck(c, t);
+      case CampusWalkingInteraction.trays:
+        _drawTrayReturn(c, t);
+      case CampusWalkingInteraction.rollingToken:
+        _drawRollingToken(c, t);
+    }
+  }
+
+  Offset _sceneMark(double time, List<(double, Offset)> marks) {
+    if (time <= marks.first.$1) return marks.first.$2;
+    for (var i = 1; i < marks.length; i++) {
+      final (from, start) = marks[i - 1];
+      final (to, end) = marks[i];
+      if (time < to) {
+        return Offset.lerp(start, end,
+            Curves.easeInOut.transform((time - from) / (to - from)))!;
+      }
+    }
+    return marks.last.$2;
+  }
+
+  Offset _drawWalkingActor(Canvas c, double t, List<(double, Offset)> path,
+      {required bool right,
+      required Offset hand,
+      required bool satisfied,
+      bool crouch = false}) {
+    final foot = _sceneMark(t, path);
+    final movement = (foot - _sceneMark(t - .018, path)).distance;
+    final stride = math.sin(t * math.pi * 24) * (movement / 5).clamp(0.0, 1.0);
+    final lift = crouch ? .85 : 1.0;
+    c.save();
+    c.translate(foot.dx, foot.dy);
+    c.scale(1, lift);
+    c.translate(-foot.dx, -foot.dy);
+    runner(c, foot, false, right, stride, false, character,
+        frontHand: hand,
+        expression: satisfied ? finishFace(false) : spriteExpression(false));
+    c.restore();
+    return foot +
+        Offset(
+            right ? hand.dx : -hand.dx, (hand.dy - stride.abs() * 1.7) * lift);
+  }
+
+  void _drawTrayReturn(Canvas c, double t) {
+    const pickUp = .24;
+    const atBin = .48;
+    const cleared = .57;
+    const onBelt = .79;
+    const path = [
+      (0.0, Offset(46, 150)),
+      (pickUp, Offset(84, 145)),
+      (.29, Offset(84, 145)),
+      (atBin, Offset(150, 145)),
+      (.59, Offset(150, 145)),
+      (onBelt, Offset(194, 147)),
+      (.84, Offset(194, 147)),
+      (1.0, Offset(165, 149)),
+    ];
+    final pickingUp = t >= .18 && t < .29;
+    final tipping = t >= atBin && t < .59;
+    final carrying = t >= pickUp && t < onBelt;
+    final hand = pickingUp || tipping || onBelt - t <= .065 && t < .84
+        ? const Offset(10, -24)
+        : carrying
+            ? const Offset(10, -21)
+            : const Offset(8, -16);
+    const deck = Offset(_DiningArt._returnBeltX, _DiningArt._returnBeltY);
+    if (t < pickUp) {
+      _drawReturnTray(c, const Offset(94, 121), hasScraps: true);
+    }
+    if (t >= onBelt) {
+      final phase = ((t - onBelt) / (1 - onBelt)).clamp(0.0, 1.0);
+      final tray = deck.translate(72 * phase, 0);
+      _drawReturnTray(c, tray, hasScraps: false);
+    }
+    final grip = _drawWalkingActor(c, t, path,
+        right: t < .84, hand: hand, satisfied: t >= onBelt);
+    if (carrying) {
+      final tilt =
+          tipping ? .63 * math.sin((t - atBin) / (.59 - atBin) * math.pi) : 0.0;
+      _drawReturnTray(c, grip, hasScraps: t < cleared, tilt: tilt);
+    }
+    if (t >= .535 && t < cleared) {
+      final drop = (t - .535) / (cleared - .535);
+      dot(c, 163.5, 119 + 5 * drop, 1.35, const Color(0xffdfd0a4));
+      dot(c, 160.5, 117 + 5 * drop, .85, const Color(0xffa5ae77));
+    }
+  }
+
+  void _drawStageSoundcheck(Canvas c, double t) {
+    const gold = Color(0xffefc564);
+    const green = Color(0xff8bbaa0);
+    const metal = Color(0xff9ca4b0);
+    const cable = Color(0xff34313e);
+    const pickUp = .27;
+    const plugIn = .63;
+    const tested = .82;
+    const path = [
+      (0.0, Offset(57, 119)),
+      (pickUp, Offset(92, 117)),
+      (.32, Offset(92, 117)),
+      (plugIn, Offset(145, 118)),
+      (.72, Offset(145, 118)),
+      (tested, Offset(151, 117)),
+      (.9, Offset(151, 117)),
+      (1.0, Offset(165, 117)),
+    ];
+    box(c, 85, 94, 32, 8, 2, const Color(0xff454552));
+    for (final x in [89.0, 112.0]) {
+      line(c, x, 102, x, 117, cable, 1.6);
+    }
+    for (var lamp = 0; lamp < 4; lamp++) {
+      dot(
+          c,
+          89 + lamp * 6.0,
+          97.5,
+          1.5,
+          t >= tested
+              ? green
+              : t >= plugIn
+                  ? gold
+                  : metal);
+    }
+    const mic = Offset(157, 89);
+    line(c, mic.dx, mic.dy, mic.dx, 118, cable, 1.8);
+    line(c, 151, 117, 164, 117, cable, 1.4);
+    line(c, 155, 91, 160, 88, metal, 2.5);
+    if (t >= plugIn) {
+      outline(
+          c,
+          Path()
+            ..moveTo(111, 101)
+            ..quadraticBezierTo(111, 118, 122, 119)
+            ..quadraticBezierTo(143, 124, 157, 115)
+            ..lineTo(mic.dx, mic.dy + 3),
+          cable,
+          1.3);
+    } else if (t < pickUp) {
+      oval(c, 102, 92, 10, 4, cable);
+      oval(c, 102, 92, 6, 2.5, metal);
+    }
+    final holding = t >= pickUp && t < plugIn;
+    final grip = _drawWalkingActor(c, t, path,
+        right: true,
+        hand:
+            holding || t >= .58 ? const Offset(10, -23) : const Offset(8, -16),
+        satisfied: t >= tested);
+    if (holding) {
+      outline(
+          c,
+          Path()..addOval(Rect.fromCenter(center: grip, width: 9, height: 5)),
+          cable,
+          1.3);
+      line(c, grip.dx + 3, grip.dy + 1, grip.dx + 6, grip.dy + 5, metal, 1.1);
+    }
+    if (t >= tested) {
+      glyph(c, Icons.music_note_rounded, 169, 81 - 13 * (t - tested), 13, gold);
+    }
+    const audience = [51.0, 77.0, 103.0, 207.0, 233.0, 259.0];
+    for (final (slot, x) in audience.indexed) {
+      _drawCrowdMember(c, Offset(x, 160), slot + 3,
+          right: x < 150, scale: .25, seated: true, cheerful: t >= tested);
+    }
+  }
+
+  void _drawRollingToken(Canvas c, double t) {
+    const gold = Color(0xffefc564);
+    const core = Color(0xffcb9244);
+    const catchAt = .78;
+    const tokenPath = [
+      (0.0, Offset(98, 145)),
+      (.24, Offset(174, 146)),
+      (.54, Offset(229, 148)),
+      (.67, Offset(224, 149)),
+    ];
+    const actorPath = [
+      (0.0, Offset(65, 147)),
+      (.10, Offset(65, 147)),
+      (.38, Offset(133, 146)),
+      (.66, Offset(214, 150)),
+      (.85, Offset(214, 150)),
+      (1.0, Offset(170, 145)),
+    ];
+    final crouch = t >= .68 && t < .85;
+    final grip = _drawWalkingActor(c, t, actorPath,
+        right: t < .85,
+        hand: crouch ? const Offset(10, -12) : const Offset(9, -25),
+        satisfied: t >= catchAt,
+        crouch: crouch);
+    if (t < catchAt) {
+      final token = _sceneMark(t, tokenPath);
+      final liftToHand = ((t - .7) / (catchAt - .7)).clamp(0.0, 1.0);
+      final bounce = t < .67 ? 3 * math.sin(t * math.pi * 15).abs() : 0.0;
+      final center =
+          Offset.lerp(token.translate(0, -3 - bounce), grip, liftToHand)!;
+      oval(c, token.dx, token.dy, 8, 2, const Color(0x47776248));
+      final width =
+          t < .67 ? 3.7 + 3.1 * math.cos(t * math.pi * 17).abs() : 6.8;
+      oval(c, center.dx, center.dy, width, 6.7, gold);
+      oval(c, center.dx, center.dy, width * .44, 3.2, core);
+    } else {
+      dot(c, grip.dx, grip.dy, 2.8, gold);
+      dot(c, grip.dx, grip.dy, 1.1, core);
+    }
+  }
+
   void _drawSocialAction(
       Canvas c, String action, double t, double x, double fx) {
     const wood = Color(0xff9a684b);
@@ -17,15 +279,23 @@ extension _SocialActions on _EventPainter {
     final mid = (left + right) / 2;
     switch (action) {
       case 'audience':
-        if ({CampusSetting.tieredCinema, CampusSetting.screeningRoom, CampusSetting.avLounge, CampusSetting.mediaClass, CampusSetting.hybridForum}.contains(setting)) {
+        if ({
+          CampusSetting.tieredCinema,
+          CampusSetting.screeningRoom,
+          CampusSetting.avLounge,
+          CampusSetting.mediaClass,
+          CampusSetting.hybridForum
+        }.contains(setting)) {
           // The film or sound display is already part of this room.
           break;
         }
         // Small stage and a compact audience row leave the scene open.
-        box(c, 130, 102, 40, 12, 2, const Color(0xff825c70));
-        _drawCrowdMember(c, const Offset(150, 105), 0,
-            right: true, scale: .34, cheerful: true);
         final inTheatre = setting == CampusSetting.theatre;
+        if (!inTheatre) {
+          box(c, 130, 102, 40, 12, 2, const Color(0xff825c70));
+        }
+        _drawCrowdMember(c, Offset(150, inTheatre ? 117 : 105), 0,
+            right: true, scale: .34, cheerful: true);
         final seats = inTheatre
             ? const [51.0, 77.0, 103.0, 207.0, 233.0, 259.0]
             : const [78.0, 92.0, 106.0, 194.0, 208.0, 222.0];
@@ -80,11 +350,6 @@ extension _SocialActions on _EventPainter {
         line(c, mid - 9, 103, mid - 1, 94, const Color(0xff79a08b), 2);
         line(c, mid - 1, 94, mid + 8, 103, const Color(0xff79a08b), 2);
         dot(c, mid + 5, 92, 2, accent);
-      case 'viewPhoto':
-        box(c, mid - 22, 83, 44, 31, 2, wood);
-        box(c, mid - 18, 87, 36, 23, 1, paper);
-        line(c, mid - 14, 105, mid - 5, 94, const Color(0xff79a08b), 2);
-        dot(c, mid + 8, 94, 3, accent);
       case 'portrait':
         box(c, left + 10, 104, 17, 11, 2, const Color(0xff4c5963));
         dot(c, left + 19, 109, 4, const Color(0xffa9d2d0));
@@ -92,13 +357,23 @@ extension _SocialActions on _EventPainter {
           dot(c, left + 19, 109, 7, const Color(0xffffefb1));
         }
       case 'booth':
+        if (id == 'dateMeet' && setting == CampusSetting.posterHall) {
+          _drawProjectRecruitmentBooth(c, t);
+          break;
+        }
         if (setting == CampusSetting.parcelDesk) {
           // The club carton stays on the packing table as the tape is drawn across its seam.
-          box(c,mid-14,106,28,16,1.4,wood);
-          line(c,mid-14,109,mid+13,109,_ink,.8);
-          box(c,mid-14,107,3+24*t,3,.5,paper);
-          box(c,mid-9,113,7,5,.5,paper);
-          outline(c,Path()..addOval(Rect.fromCircle(center:Offset(mid+18,118),radius:3)),accent,1.6);
+          box(c, mid - 14, 106, 28, 16, 1.4, wood);
+          line(c, mid - 14, 109, mid + 13, 109, _ink, .8);
+          box(c, mid - 14, 107, 3 + 24 * t, 3, .5, paper);
+          box(c, mid - 9, 113, 7, 5, .5, paper);
+          outline(
+              c,
+              Path()
+                ..addOval(
+                    Rect.fromCircle(center: Offset(mid + 18, 118), radius: 3)),
+              accent,
+              1.6);
           break;
         }
         box(c, mid - 15, 108, 24, 13, 1, paper);
@@ -121,17 +396,36 @@ extension _SocialActions on _EventPainter {
         for (var i = 0; i < 3; i++) {
           box(c, mid - 15 + i * 12.0, 107, 8, 11, 1, paper);
         }
-        box(c, mid + 17 + pulse.abs() * 3, 108, 7, 7, 1,
-            const Color(0xfffaf3de));
-        dot(c, mid + 19 + pulse.abs() * 3, 110, 1, _ink);
+        final phase = sceneAmbientPhase;
+        final roll = phase == null ? 0.0 : ((phase - .22) / .36).clamp(0.0, 1.0);
+        final hop = math.sin(roll * math.pi).abs();
+        final dx = mid + 18 + 14 * Curves.easeOut.transform(roll);
+        final dy = 111 - 10 * hop;
+        c.save();
+        c.translate(dx, dy);
+        c.rotate(math.pi * 2 * roll);
+        box(c, -3.5, -3.5, 7, 7, 1, const Color(0xfffaf3de));
+        dot(c, -1.5, -1.5, 1, _ink);
+        dot(c, 1.5, 1.5, 1, _ink);
+        c.restore();
       case 'arcadePlay':
-        if (setting == CampusSetting.dormGaming || setting == CampusSetting.groupGaming) {
+        if (setting == CampusSetting.dormGaming ||
+            setting == CampusSetting.groupGaming) {
           // Two seats share a screen mounted on the table; both controllers stay in reach.
-          box(c,mid-17,96,34,19,1.5,_ink);box(c,mid-15,98,30,15,.7,const Color(0xffa8cbbd));
-          line(c,mid,115,mid,120,wood,2);box(c,mid-6,119,12,2,1,_ink);
-          for(var i=0;i<4;i++){box(c,mid-13+i*7,108-(i%2)*3,6,1.6,.4,wood);}
-          dot(c,mid-9+12*t,105-pulse*1.8,1.5,_campusBlue);dot(c,mid+10-8*t,104-pulse,1.5,accent);
-          for(final pos in [left+9,right-9]){box(c,pos-4,118,8,4,1.8,_ink);dot(c,pos-1.5,119.6,.6,paper);dot(c,pos+1.7,119.6,.6,accent);}
+          box(c, mid - 17, 96, 34, 19, 1.5, _ink);
+          box(c, mid - 15, 98, 30, 15, .7, const Color(0xffa8cbbd));
+          line(c, mid, 115, mid, 120, wood, 2);
+          box(c, mid - 6, 119, 12, 2, 1, _ink);
+          for (var i = 0; i < 4; i++) {
+            box(c, mid - 13 + i * 7, 108 - (i % 2) * 3, 6, 1.6, .4, wood);
+          }
+          dot(c, mid - 9 + 12 * t, 105 - pulse * 1.8, 1.5, _campusBlue);
+          dot(c, mid + 10 - 8 * t, 104 - pulse, 1.5, accent);
+          for (final pos in [left + 9, right - 9]) {
+            box(c, pos - 4, 118, 8, 4, 1.8, _ink);
+            dot(c, pos - 1.5, 119.6, .6, paper);
+            dot(c, pos + 1.7, 119.6, .6, accent);
+          }
           break;
         }
 
@@ -145,8 +439,10 @@ extension _SocialActions on _EventPainter {
         dot(c, right - 11, 119, 2.4, wood);
         line(c, right - 11, 119, right - 11 - pulse, 112, _ink, 2);
       case 'drink':
-        box(c, mid - 5, 107, 11, 16, 2, const Color(0xff8dc1ae));
-        line(c, mid + 1, 107, mid + 4, 100, paper, 1.4);
+        if (sceneAmbientPhase == null) {
+          box(c, mid - 5, 107, 11, 16, 2, const Color(0xff8dc1ae));
+          line(c, mid + 1, 107, mid + 4, 100, paper, 1.4);
+        }
       case 'cart':
         final pass =
             Curves.easeInOut.transform(((t - .35) / .45).clamp(0.0, 1.0));

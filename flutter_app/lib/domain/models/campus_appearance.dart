@@ -188,6 +188,7 @@ class CampusAppearance {
     this.restingFace = CampusExpression.neutral,
     this.portraitLook,
     this.portraitFrame,
+    this.idleFaceFrame,
   });
 
   final CampusCharacter character;
@@ -198,6 +199,7 @@ class CampusAppearance {
   final CampusExpression restingFace;
   final CampusPortraitLook? portraitLook;
   final CampusPortraitFrame? portraitFrame;
+  final CampusPortraitFrame? idleFaceFrame;
 
   CampusPortraitLook get look =>
       portraitLook ??
@@ -208,6 +210,23 @@ class CampusAppearance {
         CampusCharacter.bubblegum => CampusPortraitLook.f20,
         CampusCharacter.black => CampusPortraitLook.f01,
       };
+
+  CampusPortraitFrame get preferredIdleFace =>
+      look.idleFaceChoices.containsKey(idleFaceFrame)
+          ? idleFaceFrame!
+          : look.idleNeutralFrame;
+
+  CampusAppearance withIdleFace(CampusPortraitFrame frame) => CampusAppearance(
+        character: character,
+        hoodie: hoodie,
+        scarf: scarf,
+        hair: hair,
+        outerwear: outerwear,
+        restingFace: restingFace,
+        portraitLook: portraitLook,
+        portraitFrame: portraitFrame,
+        idleFaceFrame: look.idleFaceChoices.containsKey(frame) ? frame : null,
+      );
 
   CampusPortraitFrame frameFor([CampusExpression? expression]) =>
       expression == null
@@ -224,6 +243,7 @@ class CampusAppearance {
         outerwear: outerwear,
         restingFace: restingFace,
         portraitLook: look,
+        idleFaceFrame: look == this.look ? idleFaceFrame : null,
         portraitFrame: frame ?? look.frameFor(CampusExpression.neutral),
       );
 
@@ -242,6 +262,8 @@ class CampusAppearance {
           CampusExpression.neutral,
       portraitLook:
           CampusPortraitLook.values.asNameMap()[value['portraitLook']],
+      idleFaceFrame:
+          CampusPortraitFrame.values.asNameMap()[value['idleFaceFrame']],
       portraitFrame: CampusPortraitLook.values
               .asNameMap()
               .containsKey(value['portraitLook'])
@@ -260,5 +282,6 @@ class CampusAppearance {
           'restingFace': restingFace.name,
         if (portraitLook != null) 'portraitLook': portraitLook!.name,
         if (portraitFrame != null) 'portraitFrame': portraitFrame!.name,
+        if (idleFaceFrame != null) 'idleFaceFrame': idleFaceFrame!.name,
       };
 }

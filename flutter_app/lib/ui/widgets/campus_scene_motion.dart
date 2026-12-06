@@ -43,7 +43,9 @@ CampusFloor campusFloorFor(CampusSetting setting) => switch (setting) {
       CampusSetting.nyuQiantan ||
       CampusSetting.xjtluCentral ||
       CampusSetting.wuhanCherryLane ||
-      CampusSetting.garden =>
+      CampusSetting.fieldwork ||
+      CampusSetting.garden ||
+      CampusSetting.academicFront =>
         CampusFloor.plaza,
       CampusSetting.theatre ||
       CampusSetting.gallery ||
@@ -59,9 +61,13 @@ CampusFloor campusFloorFor(CampusSetting setting) => switch (setting) {
       CampusSetting.quietCarrels ||
       CampusSetting.avLounge ||
       CampusSetting.facultyMapOffice ||
+      CampusSetting.bayBistro ||
       CampusSetting.bayRoundRoom ||
       CampusSetting.projectionStudio ||
       CampusSetting.teachingLab ||
+      CampusSetting.biologyLab ||
+      CampusSetting.physicsLab ||
+      CampusSetting.materialsLab ||
       CampusSetting.badmintonHall ||
       CampusSetting.computerClass ||
       CampusSetting.hybridForum ||
@@ -95,7 +101,10 @@ CampusFloor campusFloorFor(CampusSetting setting) => switch (setting) {
       CampusSetting.lanterns ||
       CampusSetting.haunted ||
       CampusSetting.dining ||
+      CampusSetting.trayReturn ||
+      CampusSetting.convenienceStore ||
       CampusSetting.dorm ||
+      CampusSetting.corporateOffice ||
       CampusSetting.kitchen ||
       CampusSetting.workshop ||
       CampusSetting.pianoRoom ||

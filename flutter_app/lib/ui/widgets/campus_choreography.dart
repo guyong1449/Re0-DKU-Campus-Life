@@ -4,7 +4,12 @@ enum _ActivityFamily { academic, social, daily, special }
 
 enum _HeldFood { lollipop, sandwich, pizza, drumstick, chopsticks, fork }
 
-enum _Activity {
+enum CampusSceneActivity {
+  idle(_ActivityFamily.daily),
+  doorRain(_ActivityFamily.daily),
+  microwave(_ActivityFamily.daily),
+  serveOden(_ActivityFamily.daily),
+  wakeRush(_ActivityFamily.daily),
   write(_ActivityFamily.academic),
   peerReview(_ActivityFamily.academic),
   compute(_ActivityFamily.academic),
@@ -65,298 +70,318 @@ enum _Activity {
   find(_ActivityFamily.daily),
   countdown(_ActivityFamily.daily),
   ride(_ActivityFamily.daily),
+  swim(_ActivityFamily.daily),
+  part(_ActivityFamily.daily),
   piano(_ActivityFamily.special),
   jog(_ActivityFamily.special),
   riddle(_ActivityFamily.special),
   watchScare(_ActivityFamily.special);
 
-  const _Activity(this.family);
-  final _ActivityFamily family;
+  const CampusSceneActivity(this._family);
+  final _ActivityFamily _family;
 }
 
-_Activity? _sceneActivity(
-    String id, CampusSetting setting, EventAct act, String? source) {
-  final edition = campusWorkshopEditions[id] ?? campusWorkshopEditions[source];
-  if (edition != null) return _sceneActivity(edition.sceneSource!, setting, act, null);
-  final local = campusLocalOutings[id] ?? campusLocalOutings[source];
-  if (local != null) return _sceneActivity(local.sceneSource!, setting, act, null);
-  final programme = campusProgrammes[id];
-  if (programme != null) {
-    if (id == 'studentFilm' || id == 'musicListening') return _Activity.audience;
-    if (id == 'readingCircle' || id == 'bookTranslation') return _Activity.peerReview;
-    return _sceneActivity(programme.sceneSource!, setting, act, null);
+// Task gestures use the live action clock, not the old entrance cutscene.
+({Offset front, Offset? rear, double headTilt, double headShift})?
+    campusSceneTaskGesture(CampusSceneActivity action, double phase,
+        {bool partner = false}) {
+  final p = (phase + (partner ? .42 : 0)) % 1;
+  double pulse(double start, double end) {
+    if (p <= start || p >= end) return 0;
+    final t = (p - start) / (end - start);
+    return math.sin(math.pi * t) * math.sin(math.pi * t);
   }
-  if (id.startsWith('dining:')) return _Activity.eat;
-  if (id == 'dateMeet') {
-    return switch (source) {
-      'guestLecture' => _Activity.peerReview,
-      'teachBack' => _Activity.present,
-      'fair' => _Activity.booth,
-      'hackTeam' => _Activity.prototype,
-      'social' => _Activity.gameTable,
-      'cultureBooth' => _Activity.packBooth,
-      'studyBuddy' => _Activity.compare,
-      'majorMixer' => _Activity.present,
-      _ => null
-    };
+  final work = pulse(.08, .42) + .9 * pulse(.48, .80);
+  final reach = pulse(.10, .71);
+  switch (action) {
+    case CampusSceneActivity.compute ||
+         CampusSceneActivity.debug ||
+         CampusSceneActivity.compare ||
+         CampusSceneActivity.submit ||
+         CampusSceneActivity.model ||
+         CampusSceneActivity.prototype ||
+         CampusSceneActivity.arcadePlay:
+      final tap = work * math.sin(10 * math.pi * p);
+      return (front: Offset(10 + work * 14, -17 - tap * 4),
+          rear: Offset(-7 + work * 18, -16 + tap * 3),
+          headTilt: .11 * work, headShift: 2.6 * work);
+    case CampusSceneActivity.write ||
+         CampusSceneActivity.peerReview ||
+         CampusSceneActivity.listen ||
+         CampusSceneActivity.revision ||
+         CampusSceneActivity.record:
+      final strokes = math.sin(8 * math.pi * p) * work;
+      return (front: Offset(10 + work * 13 + strokes * 3, -17 - 4 * work),
+          rear: const Offset(-6, -15),
+          headTilt: .16 * work, headShift: 3 * work);
+    case CampusSceneActivity.phone:
+      return (front: Offset(8 + 14 * reach, -16 - 12 * reach),
+          rear: Offset(-6 + 11 * reach, -15 - 5 * work),
+          headTilt: .20 * reach, headShift: 3.8 * reach);
+    case CampusSceneActivity.drink:
+      return (front: Offset(21 - 13 * reach, -19 - 14 * reach),
+          rear: null, headTilt: -.20 * reach, headShift: -2.0 * reach);
+    case CampusSceneActivity.gameTable:
+      return (front: Offset(9 + reach * 21, -17 - 8 * reach),
+          rear: Offset(-6 + 6 * work, -15),
+          headTilt: -.13 * reach, headShift: 2.4 * reach);
+    default:
+      return null;
   }
-  if (id.startsWith('outing:') ||
-      id.startsWith('peerMeal:') ||
-      id.startsWith('peerInvite:')) {
-    if (id.startsWith('outing:') && id.endsWith(':2')) return _Activity.ride;
-    return switch (setting) {
-      CampusSetting.cafe => _Activity.drink,
-      CampusSetting.pizzeria => _Activity.pizza,
-      CampusSetting.chicken => _Activity.chicken,
-      CampusSetting.foodCart => _Activity.eat,
-      CampusSetting.dining => _Activity.eat,
-      CampusSetting.theatre => _Activity.audience,
-      CampusSetting.gallery => _Activity.viewPhoto,
-      CampusSetting.shanghai || CampusSetting.hangzhou => _Activity.travelPhoto,
-      _ => null,
-    };
-  }
-  if (id.startsWith('peerStudy:')) {
-    return id.endsWith(':research') ? _Activity.compare : _Activity.peerReview;
-  }
-  if (id.startsWith('course:') || id.startsWith('makeup:')) {
-    return _Activity.write;
-  }
-  if (id == 'social') {
-    return setting == CampusSetting.market
-        ? _Activity.booth
-        : _Activity.gameTable;
-  }
-  return switch (id) {
-    'makeupReview' ||
-    'paperDraft' ||
-    'studyBuddy' ||
-    'pitch' =>
-      _Activity.write,
-    'peer' || 'teammate' || 'swapNotes' => _Activity.peerReview,
-    'desk' ||
-    'gpuAuction' ||
-    'data' ||
-    'baseline' ||
-    'lab' ||
-    'demoLab' ||
-    'labUpdate' ||
-    'pilot' ||
-    'topicExperiment' ||
-    'plannedLab' =>
-      _Activity.compute,
-    'archive' || 'compare' => _Activity.compare,
-    'lessonOffline' || 'cloudHold' || 'hackSprint' || 'work' => _Activity.debug,
-    'seminar' ||
-    'clubShowcase' ||
-    'demoRehearsal' ||
-    'courseShowcase' ||
-    'share' ||
-    'conference' ||
-    'teachBack' =>
-      _Activity.present,
-    'visit' ||
-    'guestLecture' ||
-    'majorMixer' ||
-    'readingCircle' =>
-      _Activity.listen,
-    'help' ||
-    'speakerQuestion' ||
-    'contact' ||
-    'mentor' ||
-    'referral' ||
-    'cc3' =>
-      _Activity.ask,
-    'poster' || 'posterBlank' => _Activity.poster,
-    'paperSubmit' || 'innovation' => _Activity.submit,
-    'paperReply' => _Activity.revision,
-    'paperDecision' => _Activity.accept,
-    'mentorJunior' || 'volunteer' => _Activity.mentor,
-    'algoRelay' => _Activity.contest,
-    'mathModel' => _Activity.model,
-    'projectInterview' || 'source' || 'mock' => _Activity.interview,
-    'peerChat' => _Activity.meet,
-    'nyuChallenge' ||
-    'friendProject' ||
-    'hackTeam' ||
-    'gcc' =>
-      _Activity.prototype,
-    'band' || 'clubMusical' || 'music' => _Activity.audience,
-    'theatreNight' => _Activity.backstage,
-    'soundCheck' => _Activity.soundcheck,
-    'micEncore' => _Activity.perform,
-    'hangPrints' => _Activity.hangPhoto,
-    'friendPhoto' || 'exhibit' => _Activity.viewPhoto,
-    'gradPhoto' => _Activity.portrait,
-    'boothShift' || 'cultureBooth' || 'expo' => _Activity.booth,
-    'fair' => _Activity.career,
-    'diceThesis' || 'farewell' || 'clubWelcome' => _Activity.gameTable,
-    'arcadeDate' || 'online' => _Activity.arcadePlay,
-    'dinner' ||
-    'arcadeSnake' ||
-    'canteen' ||
-    'profLunch' ||
-    'dumplingAlibi' ||
-    'shareTable' ||
-    'friendsgiving' =>
-      _Activity.eat,
-    'friendTea' || 'profCoffee' || 'dateInvite' => _Activity.drink,
-    'cultureAfterparty' => _Activity.cart,
-    'thanksKitchen' => _Activity.prep,
-    'newYearTable' => _Activity.dumpling,
-    'dragonBoat' => _Activity.zongzi,
-    'moonCake' => _Activity.mooncake,
-    'pumpkinCarve' => _Activity.pumpkin,
-    'couplets' => _Activity.couplet,
-    'winterBreak' => _Activity.card,
-    'rest' => _Activity.sleep,
-    'ac' => _Activity.remote,
-    'takeout' => _Activity.pickup,
-    'family' || 'group' => _Activity.phone,
-    'washer' => _Activity.wash,
-    'dryer' => _Activity.dry,
-    'washerUnion' => _Activity.payment,
-    'gardenClub' => _Activity.water,
-    'earthDay' => _Activity.record,
-    'parkRun' => _Activity.volunteerRun,
-    'lakePicnic' => _Activity.picnic,
-    'visitorDay' || 'travel' || 'shuttle' => _Activity.tour,
-    'xjtluCup' => _Activity.sportsWatch,
-    'shanghaiDay' || 'hangzhouDay' || 'wuhanVisit' => _Activity.travelPhoto,
-    'cat' || 'campusCatPlay' => _Activity.catMeet,
-    'commonsMaze' ||
-    'sortRush' ||
-    'boardLost' ||
-    'greenTrail' =>
-      _Activity.find,
-    'rain' => _Activity.drink,
-    'countdown' => _Activity.countdown,
-    'mayDay' => _Activity.ride,
-    'club' => _Activity.piano,
-    'fridayRun' || 'trackLaps' => _Activity.jog,
-    'midAutumn' => _Activity.riddle,
-    'halloween' => _Activity.watchScare,
-    _ => switch (act) {
-        EventAct.homework => _Activity.write,
-        EventAct.lab => _Activity.compute,
-        EventAct.talk => _Activity.present,
-        EventAct.meal => _Activity.eat,
-        EventAct.repair => _Activity.debug,
-        EventAct.music => _Activity.perform,
-        EventAct.game => _Activity.gameTable,
-        EventAct.laundry => _Activity.wash,
-        _ => null,
-      }
+}
+
+({double step, double stride, double tilt, Offset? hand})? _homeMoveForScene(
+    String id, double elapsed, bool seated, bool partner) {
+  final seconds = elapsed / 1000 + (partner ? .75 : 0);
+  final slot = (seconds / 2.6).floor();
+  final t = seconds % 2.6;
+  if (t < .32 || t > 2.22) return null;
+  final gesture = _MiniBeat.pick(_castHash(id), slot + (partner ? 6 : 1)).gesture;
+  final a = (t - .32) / 1.90;
+  final lift = math.sin(a * math.pi);
+  final step = switch (gesture) {
+    _MiniGesture.walk || _MiniGesture.stepBack || _MiniGesture.sideLean =>
+      seated ? 0.0 : 7 * math.sin(a * math.pi * 2) * lift,
+    _ => 0.0,
   };
+  final stride = switch (gesture) {
+    _MiniGesture.walk || _MiniGesture.stepBack ||
+    _MiniGesture.tap || _MiniGesture.heelRock || _MiniGesture.hop =>
+      seated ? 0.0 : .45 * math.sin(a * math.pi * 6) * lift,
+    _ => 0.0,
+  };
+  final tilt = switch (gesture) {
+    _MiniGesture.bow || _MiniGesture.lookDown || _MiniGesture.think ||
+    _MiniGesture.sleepy || _MiniGesture.nod => .20 * lift,
+    _MiniGesture.glanceUp || _MiniGesture.stretch ||
+    _MiniGesture.reachUp || _MiniGesture.scan => -.19 * lift,
+    _MiniGesture.doubleTake => .21 * math.sin(a * 4 * math.pi) * lift,
+    _ => .06 * lift,
+  };
+  final hand = switch (gesture) {
+    _MiniGesture.stretch || _MiniGesture.reachUp ||
+    _MiniGesture.wave || _MiniGesture.waveBoth =>
+      Offset(10+4*math.sin(a*math.pi*3)*lift,-16-11*lift),
+    _MiniGesture.think || _MiniGesture.yawn => Offset(8-3*lift,-16-9*lift),
+    _MiniGesture.clap || _MiniGesture.fistPump ||
+    _MiniGesture.shrug => Offset(8+3*lift,-16-7*lift),
+    _ => null,
+  };
+  return (step:step,stride:stride,tilt:tilt,hand:hand);
 }
 
 extension _EventChoreography on _EventPainter {
+  void _drawFamilyMartOden(Canvas c, double t) {
+    final phase = sceneAmbientPhase ?? t;
+    // Serve forward; after settlement only the steam continues.
+    final service = t >= 1 ? 1.0 : phase;
+    final handoff = Curves.easeInOut
+        .transform(((service - .15) / .42).clamp(0.0, 1.0));
+    final second = Curves.easeInOut
+        .transform(((service - .36) / .48).clamp(0.0, 1.0));
+    const steel = Color(0xff7b8b84);
+    const green = Color(0xff287a52);
+    const trim = Color(0xff2c9d51);
+    const counterBlue = Color(0xff1689bd);
+    const ivory = Color(0xfffff8e6);
+    const broth = Color(0xffbb724a);
+    const daikon = Color(0xfff2cf87);
+    final clerk = campusPersonStyle(null, 'npc:clerk');
+
+    // Authored, identifiable shop worker behind a low counter. The two
+    // customers stand in the open foreground rather than behind a locker.
+    const clerkX = 91.0;
+    final reachOne = math.sin(handoff * math.pi);
+    final reachTwo = math.sin(second * math.pi);
+    runner(c, const Offset(clerkX, 127), false, true, 0, false, character,
+        scale: .90, actorStyle: clerk, paintGroundShadow: false,
+        frontHand: Offset(12 + 5 * reachOne + 12 * reachTwo,
+            -12 - 4 * reachOne - 3 * reachTwo));
+    box(c, clerkX - 6, 109, 12, 8, 1.2, green);
+    line(c, clerkX - 3, 109, clerkX + 3, 109, ivory, .85);
+    box(c, clerkX, 111, 3, 2, .5, ivory);
+    box(c, 44, 122, 106, 15, 2, const Color(0xfffafcfb));
+    box(c, 42, 119, 110, 3, 1, trim);
+    box(c, 44, 134, 106, 2, 1, counterBlue);
+    // Uncovered stainless oden pan with separate broth wells and daikon.
+    box(c, 105, 110, 28, 9, 1.5, steel);
+    oval(c, 119, 110, 28, 6, steel);
+    oval(c, 119, 110, 24, 4.5, broth);
+    line(c, 116, 108.2, 116, 112, steel, .85);
+    oval(c, 110, 109.5, 5, 2.5, daikon);
+    oval(c, 124, 109.7, 6, 2.5, daikon);
+    final ladle = 2 * math.sin(phase * math.pi * 2);
+    line(c, 118, 110, 129, 101 + ladle, steel, 1.3);
+    oval(c, 118, 110, 6, 2.5, const Color(0xffa8b7ab));
+
+    const player = Offset(151, 148);
+    const guest = Offset(183, 154);
+    runner(c, player, false, false, 0, false, character,
+        frontHand: Offset(9 + 4 * handoff, -20));
+    if (hasScenePartner) {
+      runner(c, guest, true, false, 0, false, companion ?? character,
+          castFriend: true, frontHand: Offset(9 + 4 * second, -21));
+    }
+
+    void cup(
+        double startX, double endX, double progress, double beat, double endY) {
+      final x = startX + (endX - startX) * progress;
+      final y = 113 + (endY - 113) * progress -
+          5 * math.sin(progress * math.pi);
+      // Straight sides, a paper band and an open rim. No takeout lid or clips.
+      box(c, x - 4, y, 8, 10, .8, ivory);
+      oval(c, x, y + 10, 8, 2.3, ivory);
+      box(c, x - 4, y + 4.5, 8, 2.3, 0, trim);
+      oval(c, x, y, 8.3, 2.9, ivory);
+      oval(c, x, y, 6.7, 1.7, broth);
+      dot(c, x - .8, y - .3, 1.05, daikon);
+      final drift = (phase + beat) % 1;
+      outline(c, Path()
+        ..moveTo(x + 1, y - 3 - drift * 4)
+        ..quadraticBezierTo(x - 2, y - 6 - drift * 4, x + 1, y - 9 - drift * 4),
+        ivory.withValues(alpha: .70 * (1 - drift)), .9);
+    }
+
+    cup(110, player.dx - 13, handoff, 0, 124);
+    if (hasScenePartner) cup(120, guest.dx - 13, second, .45, 129);
+  }
+
   bool _drawEventActivity(Canvas c, double timeline) {
-    final action = _sceneActivity(id, setting, act, source);
-    if (action == null) return false;
+    final action = spec.activity;
+    if (action == CampusSceneActivity.idle) return false;
+    if (action == CampusSceneActivity.doorRain ||
+        action == CampusSceneActivity.microwave ||
+        action == CampusSceneActivity.wakeRush) {
+      _drawContextualSolo(c, action, timeline);
+      return true;
+    }
     final t = (timeline / _resultStart).clamp(0.0, 1.0);
+    if (action == CampusSceneActivity.serveOden) {
+      _drawFamilyMartOden(c, t);
+      return true;
+    }
+    if (action == CampusSceneActivity.viewPhoto && setting == CampusSetting.gallery) {
+      _drawPhotoGalleryVisit(c, t);
+      return true;
+    }
     final meal = switch (action) {
-      _Activity.eat when id.startsWith('dining:') => id.substring(7),
-      _Activity.eat when id == 'dumplingAlibi' => 'dumpling',
-      _Activity.eat when setting == CampusSetting.foodCart => 'skewer',
-      _Activity.eat => 'canteen',
-      _Activity.pizza => 'pizza',
-      _Activity.chicken => 'chicken',
-      _Activity.picnic => 'picnic',
-      _Activity.mooncake => 'mooncake',
+      CampusSceneActivity.eat when id.startsWith('dining:') => id.substring(7),
+      CampusSceneActivity.eat when id == 'dumplingAlibi' => 'dumpling',
+      CampusSceneActivity.eat when setting == CampusSetting.foodCart => 'skewer',
+      CampusSceneActivity.eat when setting == CampusSetting.bayBistro => 'pasta',
+      CampusSceneActivity.eat => 'canteen',
+      CampusSceneActivity.pizza => 'pizza',
+      CampusSceneActivity.chicken => 'chicken',
+      CampusSceneActivity.picnic => 'picnic',
+      CampusSceneActivity.mooncake => 'mooncake',
       _ => null,
     };
     if (meal != null) {
-      _drawTwoPersonMeal(c, meal, t);
+      _drawMeal(c, meal, t, solo: !hasScenePartner);
       return true;
     }
     final beat = math.sin(t * math.pi * 4);
-    final homeGame = action == _Activity.arcadePlay && (setting == CampusSetting.dormGaming || setting == CampusSetting.groupGaming);
-    final workstation = homeGame || {_Activity.compute, _Activity.compare, _Activity.debug, _Activity.model,
-      _Activity.contest, _Activity.submit, _Activity.revision, _Activity.accept, _Activity.mentor}.contains(action);
-    final seated = homeGame || switch (action) {
-      _Activity.write ||
-      _Activity.peerReview ||
-      _Activity.compute ||
-      _Activity.compare ||
-      _Activity.model ||
-      _Activity.contest ||
-      _Activity.debug ||
-      _Activity.submit ||
-      _Activity.revision ||
-      _Activity.accept ||
-      _Activity.mentor ||
-      _Activity.drink ||
-      _Activity.gameTable ||
-      _Activity.audience ||
-      _Activity.ride ||
-      _Activity.phone =>
-        true,
-      _ => false
-    };
+    final theatreAudience =
+        action == CampusSceneActivity.audience && setting == CampusSetting.theatre;
+    final homeGame = action == CampusSceneActivity.arcadePlay &&
+        (setting == CampusSetting.dormGaming ||
+            setting == CampusSetting.groupGaming);
+    final workstation = homeGame ||
+        {
+          CampusSceneActivity.compute,
+          CampusSceneActivity.compare,
+          CampusSceneActivity.debug,
+          CampusSceneActivity.model,
+          CampusSceneActivity.contest,
+          CampusSceneActivity.submit,
+          CampusSceneActivity.revision,
+          CampusSceneActivity.accept,
+          CampusSceneActivity.mentor
+        }.contains(action);
+    final seated = homeGame ||
+        switch (action) {
+          CampusSceneActivity.write ||
+          CampusSceneActivity.peerReview ||
+          CampusSceneActivity.compute ||
+          CampusSceneActivity.compare ||
+          CampusSceneActivity.model ||
+          CampusSceneActivity.contest ||
+          CampusSceneActivity.debug ||
+          CampusSceneActivity.submit ||
+          CampusSceneActivity.revision ||
+          CampusSceneActivity.accept ||
+          CampusSceneActivity.mentor ||
+          CampusSceneActivity.drink ||
+          CampusSceneActivity.gameTable ||
+          CampusSceneActivity.audience ||
+          CampusSceneActivity.ride ||
+          CampusSceneActivity.phone =>
+            true,
+          _ => false
+        };
     double x = 119, fx = 181;
-    final outdoor = action == _Activity.ride || action == _Activity.jog;
+    final outdoor = action == CampusSceneActivity.ride || action == CampusSceneActivity.jog;
+    final parting = action == CampusSceneActivity.part;
     if (outdoor) {
       // Both tracks stay entirely on pavement; neither rider crosses the other.
-      final direction = action == _Activity.ride ? 1 : entrance.walkDirection;
+      final direction = action == CampusSceneActivity.ride ? 1 : entrance.walkDirection;
       x = 105 + direction * (t - .5) * 100;
       fx = 167 + direction * (t - .5) * 100;
-    } else if (action == _Activity.piano) {
+    } else if (parting) {
+      // 告别后两人向两侧走远：先在中央并肩，再各自向外移出，不面对面。
+      final u = Curves.easeOut.transform(((t - .24) / .76).clamp(0.0, 1.0));
+      final gap = u * 58;
+      x = 119 - gap;
+      fx = 181 + gap;
+    } else if (action == CampusSceneActivity.piano) {
       x = 139;
       fx = 238;
-    } else if (action == _Activity.riddle) {
+    } else if (action == CampusSceneActivity.riddle) {
       x = 124;
       fx = 176;
-    } else if (action == _Activity.viewPhoto || action == _Activity.hangPhoto) {
+    } else if (action == CampusSceneActivity.viewPhoto || action == CampusSceneActivity.hangPhoto) {
       x = 122;
       fx = 180;
+    } else if (theatreAudience) {
+      // The two vacant middle seats line up with the central aisle.
+      x = 129;
+      fx = 181;
     }
-    final solo = {
-      _Activity.phone,
-      _Activity.remote,
-      _Activity.pickup,
-      _Activity.wash,
-      _Activity.dry,
-      _Activity.payment,
-      _Activity.submit,
-      _Activity.revision,
-      _Activity.write,
-      _Activity.catMeet
-    }.contains(action);
+    final solo = !hasScenePartner;
     final atTable = homeGame ||
-            action.family == _ActivityFamily.academic ||
-            {
-              _Activity.booth,
-              _Activity.packBooth,
-              _Activity.gameTable,
-              _Activity.drink,
-              _Activity.prep,
-              _Activity.dumpling,
-              _Activity.zongzi,
-              _Activity.pumpkin,
-              _Activity.couplet
-            }.contains(action);
+        action._family == _ActivityFamily.academic ||
+        {
+          CampusSceneActivity.booth,
+          CampusSceneActivity.packBooth,
+          CampusSceneActivity.gameTable,
+          CampusSceneActivity.drink,
+          CampusSceneActivity.prep,
+          CampusSceneActivity.dumpling,
+          CampusSceneActivity.zongzi,
+          CampusSceneActivity.pumpkin,
+          CampusSceneActivity.couplet
+        }.contains(action);
     if (atTable) {
       x = 108;
       fx = 192;
     }
-    if (action == _Activity.pickup) x = 118;
-    if (action == _Activity.cart) {
+    if (action == CampusSceneActivity.pickup) x = 118;
+    if (action == CampusSceneActivity.cart) {
       x = 145;
       fx = 191;
     }
-    if (action == _Activity.water) {
+    if (action == CampusSceneActivity.water) {
       x = 108;
       fx = 210;
     }
-    if (action == _Activity.volunteerRun) {
+    if (action == CampusSceneActivity.volunteerRun) {
       x = 168;
       fx = 246;
     }
-    if (action == _Activity.catMeet) {
+    if (action == CampusSceneActivity.catMeet) {
       x = 180;
     }
-    if (action == _Activity.sleep) {
+    if (action == CampusSceneActivity.sleep) {
       _drawDailyAction(c, action.name, t, x, fx);
       return true;
     }
@@ -382,16 +407,21 @@ extension _EventChoreography on _EventPainter {
       c.translate(offset, 0);
       _drawEventTable(c);
     }
-    if (seated && !outdoor && action != _Activity.piano) {
+    if (seated &&
+        !outdoor &&
+        !parting &&
+        action != CampusSceneActivity.piano &&
+        !theatreAudience) {
       for (final chair in [x, if (!solo) fx]) {
         _drawEventChair(c, chair);
       }
     }
     // Screens, poster stands and the volunteer counter sit behind the actors.
-    if (action.family == _ActivityFamily.academic) {
+    if (action._family == _ActivityFamily.academic) {
       _drawAcademicAction(c, action.name, t);
     }
-    if (action == _Activity.volunteerRun) {
+    if (action == CampusSceneActivity.volunteerRun ||
+        action == CampusSceneActivity.pickup) {
       _drawDailyAction(c, action.name, t, x, fx);
     }
     for (final atRight in [true, false]) {
@@ -400,39 +430,71 @@ extension _EventChoreography on _EventPainter {
       final anchor = atRight ? fx : x;
       final waiting = atRight ? rightWaiting : leftWaiting;
       final fixed = outdoor ||
-          action == _Activity.pickup ||
+          parting ||
+          action == CampusSceneActivity.pickup ||
           workstation ||
-          action == _Activity.catMeet ||
-          action == _Activity.piano ||
-          action == _Activity.riddle;
+          action == CampusSceneActivity.catMeet ||
+          action == CampusSceneActivity.piano ||
+          action == CampusSceneActivity.riddle;
       // Use only the clear near-side floor, keeping every shoe outside table legs.
       final start = waiting || fixed
           ? 0.0
           : (atRight ? 1 : -1) *
               (entrance == CampusEntrance.fromBack ? 10 : 31);
-      final footX = anchor + (1 - a) * start;
-      final moving = start != 0 && t > 0 && t < arrival;
-      final jog = action == _Activity.jog;
+      final theatreWalk = theatreAudience && t < .58;
+      final intoRow =
+          Curves.easeInOut.transform(((t - .18) / .40).clamp(0.0, 1.0));
+      final downAisle = Curves.easeInOut.transform((t / .32).clamp(0.0, 1.0));
+      final aisleX = atRight ? 159.0 : 149.0;
+      final footX = theatreAudience
+          ? aisleX + (anchor - aisleX) * intoRow
+          : anchor + (1 - a) * start;
+      final moving = theatreAudience
+          ? theatreWalk
+          : parting
+              ? t > arrival
+              : start != 0 && t > 0 && t < arrival;
+      final jog = action == CampusSceneActivity.jog;
       final stride = (moving || jog)
-          ? math.sin((jog ? t * 10 : t / arrival * 4) * math.pi) *
+          ? math.sin((jog
+                      ? t * 10
+                      : parting
+                          ? t * 8
+                          : t / arrival * 4) *
+                  math.pi) *
               (atRight ? -1 : 1)
           : 0.0;
-      final y = action == _Activity.ride
-          ? 137.0
-          : action == _Activity.piano
-              ? 142.0
-              : 145.0;
+      final y = theatreAudience
+          ? 161 - 19 * downAisle + 7 * intoRow
+          : action == CampusSceneActivity.ride
+              ? 137.0
+              : action == CampusSceneActivity.piano
+                  ? 142.0
+                  : 145.0;
       final forward =
-          action == _Activity.ride || jog && entrance.walkDirection > 0;
-      final face = outdoor ? forward : !atRight;
+          action == CampusSceneActivity.ride || jog && entrance.walkDirection > 0;
+      final face = outdoor
+          ? forward
+          : parting
+              ? atRight
+              : !atRight;
       final crouch = id == 'campusCatPlay';
-      final candy = action == _Activity.watchScare && t >= .65;
+      final candy = action == CampusSceneActivity.watchScare && t >= .65;
       final gesture = switch (action) {
+        CampusSceneActivity.part when t > .7 => 4.0 + beat * 1.5,
         _ when moving => 0.0,
-        _Activity.piano when !atRight => 6.0 + beat * 1.5,
-        _Activity.present when !other => 3.0 + beat * 2.0,
+        CampusSceneActivity.piano when !atRight => 6.0 + beat * 1.5,
+        CampusSceneActivity.present when !other => 3.0 + beat * 2.0,
         _ => 1.5 + beat * 1.5,
       };
+      final livePhase = sceneAmbientPhase;
+      final taskPose = livePhase != null && !moving
+          ? campusSceneTaskGesture(action, livePhase, partner: other)
+          : null;
+      final sceneMicro = livePhase != null && taskPose == null && !moving &&
+              !outdoor && !parting
+          ? _homeMoveForScene(id, timelineMilliseconds, seated, other)
+          : null;
       c.save();
       if (crouch) {
         c.translate(footX, y);
@@ -441,44 +503,61 @@ extension _EventChoreography on _EventPainter {
       }
       runner(
           c,
-          Offset(footX, y),
+          Offset(footX + (sceneMicro?.step ?? 0), y),
           other,
           face,
-          stride,
-          action == _Activity.accept && t > .70,
+          stride + (sceneMicro?.stride ?? 0),
+          action == CampusSceneActivity.accept && t > .70,
           other ? companion ?? character : character,
           bond: other ? bond : null,
           castFriend: other && companion != null,
-          seated: crouch ||
-              (seated && (waiting || fixed || a >= 1)) ||
-              action == _Activity.piano && !atRight,
+          seated: theatreAudience
+              ? t >= .58
+              : crouch ||
+                  (seated && (waiting || fixed || a >= 1)) ||
+                  action == CampusSceneActivity.piano && !atRight,
           gesture: gesture,
+          frontHand: taskPose?.front ?? sceneMicro?.hand,
+          rearHand: taskPose?.rear,
+          headTilt: taskPose?.headTilt ?? sceneMicro?.tilt ?? 0,
+          headShift: taskPose?.headShift ?? 0,
           food: candy ? _HeldFood.lollipop : null,
           bite: candy ? _biteBetween(t, .67, .98) : 0);
+      if (action == CampusSceneActivity.drink && taskPose != null) {
+        final cx = footX + (face ? 1 : -1) * taskPose.front.dx;
+        final cy = y + taskPose.front.dy - 2;
+        box(c, cx - 3, cy - 5, 6, 9, 1.3, const Color(0xfff2deab));
+        oval(c, cx, cy - 5, 6.3, 2, const Color(0xffa57355));
+        line(c, cx - 2.4, cy, cx + 2.4, cy, const Color(0xff76a59a), 1.35);
+      }
       c.restore();
     }
     // Items in use appear only once their owners can reach them.
     if (!outdoor &&
-        action != _Activity.piano && !homeGame && action != _Activity.pickup &&
-        action != _Activity.catMeet &&
+        !parting &&
+        action != CampusSceneActivity.piano &&
+        !homeGame &&
+        action != CampusSceneActivity.pickup &&
+        action != CampusSceneActivity.catMeet &&
         t < arrival) {
-      if (action == _Activity.drink) {
+      if (action == CampusSceneActivity.drink) {
         box(c, 144, 108, 11, 14, 2, const Color(0xff8dc1ae));
       }
       c.restore();
       return true;
     }
-    switch (action.family) {
+    switch (action._family) {
       case _ActivityFamily.academic:
         break;
       case _ActivityFamily.social:
-        _drawSocialAction(c, action.name, t, x, fx);
+        if (!theatreAudience) _drawSocialAction(c, action.name, t, x, fx);
       case _ActivityFamily.daily:
-        if (action != _Activity.volunteerRun) {
+        if (action != CampusSceneActivity.volunteerRun &&
+            action != CampusSceneActivity.pickup) {
           _drawDailyAction(c, action.name, t, x, fx);
         }
       case _ActivityFamily.special:
-        if (action == _Activity.piano) {
+        if (action == CampusSceneActivity.piano) {
           if (t > .44 && t < .80) {
             final lift = math.sin((t - .44) / .36 * math.pi);
             fill(
@@ -491,9 +570,9 @@ extension _EventChoreography on _EventPainter {
                   ..close(),
                 const Color(0xfffff4dd));
           }
-        } else if (action == _Activity.riddle) {
+        } else if (action == CampusSceneActivity.riddle) {
           line(c, x + 6, 124, x + 13, 115 - beat, _ink, 2);
-        } else if (action == _Activity.watchScare && t < .65) {
+        } else if (action == CampusSceneActivity.watchScare && t < .65) {
           fill(
               c,
               Path()

@@ -120,19 +120,96 @@ extension _CampusCrowdHair on CampusNpcStyle {
     ];
     return (isWoman ? longStyles : shortStyles)[hairShape];
   }
-}
 
-enum _SpriteExpression {
-  calm,
-  smile,
-  grin,
-  smirk,
-  squeeze,
-  surprise,
-  stern,
-  tired,
-  blink,
-  talk,
+  _SpriteWardrobe get npcWardrobe {
+    if (staffRole != null) {
+      return switch (staffRole) {
+        'guard' => _SpriteWardrobe(crowdHair, _SpriteClothes.uniform),
+        'clerk' => _SpriteWardrobe(crowdHair, _SpriteClothes.suspenders),
+        'curator' => _SpriteWardrobe(crowdHair, _SpriteClothes.cardigan),
+        _ => _SpriteWardrobe(
+            crowdHair,
+            const [
+              _SpriteClothes.casualShirt,
+              _SpriteClothes.cardigan,
+              _SpriteClothes.parka,
+            ][code % 3],
+          ),
+      };
+    }
+    if (faculty) {
+      const facultyWomenHair = [
+        _SpriteHair.sideBob,
+        _SpriteHair.roundBob,
+        _SpriteHair.bluntBob,
+        _SpriteHair.waves,
+      ];
+      const facultyMenHair = [
+        _SpriteHair.neat,
+        _SpriteHair.slightPart,
+        _SpriteHair.softPart,
+        _SpriteHair.layers,
+      ];
+      const facultyWomenClothes = [
+        _SpriteClothes.cardigan,
+        _SpriteClothes.blazer,
+        _SpriteClothes.scarf,
+        _SpriteClothes.knit,
+      ];
+      const facultyMenClothes = [
+        _SpriteClothes.blazer,
+        _SpriteClothes.cardigan,
+        _SpriteClothes.loopTie,
+        _SpriteClothes.casualShirt,
+      ];
+      final hairPool = isWoman ? facultyWomenHair : facultyMenHair;
+      final clothesPool = isWoman ? facultyWomenClothes : facultyMenClothes;
+      return _SpriteWardrobe(
+        hairPool[hairShape % hairPool.length],
+        clothesPool[(code ~/ 6) % clothesPool.length],
+        _SpriteBag.satchel,
+        const Color(0xff7b6656),
+      );
+    }
+    if (ta) {
+      const taClothes = [
+        _SpriteClothes.casualShirt,
+        _SpriteClothes.knit,
+        _SpriteClothes.cardigan,
+      ];
+      return _SpriteWardrobe(
+        crowdHair,
+        taClothes[(code ~/ 4) % taClothes.length],
+        _SpriteBag.tote,
+        const Color(0xff6b7c74),
+      );
+    }
+    const plainStudentClothes = [
+      _SpriteClothes.casualShirt,
+      _SpriteClothes.knit,
+      _SpriteClothes.cardigan,
+      _SpriteClothes.hoodie,
+      _SpriteClothes.parka,
+    ];
+    const studentBags = [
+      _SpriteBag.none,
+      _SpriteBag.backpack,
+      _SpriteBag.tote,
+      _SpriteBag.sling,
+    ];
+    const bagColors = [
+      Color(0xff64736b),
+      Color(0xff7a6a5e),
+      Color(0xff5b6e80),
+      Color(0xff8c7a6b),
+    ];
+    return _SpriteWardrobe(
+      crowdHair,
+      plainStudentClothes[(code ~/ 4) % plainStudentClothes.length],
+      studentBags[(code ~/ 12) % studentBags.length],
+      bagColors[(code ~/ 16) % bagColors.length],
+    );
+  }
 }
 
 class _SpriteWardrobe {

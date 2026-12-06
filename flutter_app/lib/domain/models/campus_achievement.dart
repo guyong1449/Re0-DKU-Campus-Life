@@ -67,7 +67,8 @@ class AchievementTier {
   const AchievementTier({
     required this.level,
     required this.targetValue,
-    required this.rewardDescZh,
+    this.rewardDescZh = '',
+    this.rewardDescEn = '',
     this.unlockShopItemId,
   });
 
@@ -75,19 +76,22 @@ class AchievementTier {
       AchievementTier(
         level: json['level'] as int,
         targetValue: json['targetValue'] as int,
-        rewardDescZh: json['rewardDescZh'] as String,
+        rewardDescZh: json['rewardDescZh'] as String? ?? '',
+        rewardDescEn: json['rewardDescEn'] as String? ?? '',
         unlockShopItemId: json['unlockShopItemId'] as String?,
       );
 
   final int level;
   final int targetValue;
   final String rewardDescZh;
+  final String rewardDescEn;
   final String? unlockShopItemId;
 
   Map<String, dynamic> toJson() => {
         'level': level,
         'targetValue': targetValue,
         'rewardDescZh': rewardDescZh,
+        'rewardDescEn': rewardDescEn,
         'unlockShopItemId': unlockShopItemId,
       };
 }

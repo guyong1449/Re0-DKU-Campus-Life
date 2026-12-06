@@ -1,8 +1,12 @@
 import 'dart:math';
 
 import '../models/campus_achievement.dart';
+import '../models/campus_item.dart';
+import '../models/game.dart';
+import 'campus_item_catalog.dart';
 import '../models/campus_run.dart';
 import 'campus_if_catalog.dart';
+import 'campus_requirements.dart';
 
 class AchievementState {
   AchievementState({
@@ -56,6 +60,122 @@ class AchievementState {
       };
 }
 
+enum AchievementBonusKind {
+  academicSpark(
+      2, 10, {'academic_evergreen', 'attendance_streak', 'study_checkin'}),
+  researchSpark(8, 40, {
+    'code_sleepless',
+    'lab_marathon',
+    'inspiration_combo',
+    'research_progress'
+  }),
+  socialRisk(2, 8, {'campus_popularity', 'dayuwan_regular', 'heartbeats'}),
+  shopDiscount(3, 12, {'money_maker', 'shop_regular', 'savvy_shopper'}),
+  energyMax(4, 16, {'energy_manager', 'campus_life_regular'}),
+  rareDrop(2, 10, {'treasure_bag', 'rare_collector', 'parallel_self'}),
+  startingMoney(25, 150, {
+    'deadline_master',
+    'event_handler',
+    'hidden_spark',
+  }),
+  restRecovery(3, 15, {'dorm_mushroom', 'seven_week_explorer'}),
+  workAndTaskBonus(3, 15, {
+    'full_stack_generalist',
+    'first_equipment',
+    'route_walker',
+    'credit_collector',
+    'gpu_hunter',
+    'social_circle',
+    'gear_catalog',
+  });
+
+  const AchievementBonusKind(this.perTier, this.cap, this.trackIds);
+  final int perTier;
+  final int cap;
+  final Set<String> trackIds;
+  String get counterKey => 'achievementBonus:$name';
+
+  static AchievementBonusKind? forTrack(String id) =>
+      values.where((kind) => kind.trackIds.contains(id)).firstOrNull;
+
+  (String, String) label(int points) => switch (this) {
+        academicSpark => ('Study spark +$points%', '学业火花率 +$points%'),
+        researchSpark => (
+            'Spark multiplier +$points%',
+            '火花倍率 +$points%'
+          ),
+        socialRisk => ('Risk success +$points%', '风险胜率 +$points%'),
+        shopDiscount => (
+            'Permanent shop discount +$points%',
+            '小卖部永久折扣 +$points%'
+          ),
+        energyMax => ('Max energy +$points', '精力上限 +$points'),
+        rareDrop => ('Rare drop rate +$points%', '稀有掉落率 +$points%'),
+        startingMoney => ('New-run allowance +¥$points', '新局初始生活费 +¥$points'),
+        restRecovery => ('Rest recovery +$points energy', '休整恢复 +$points 精力'),
+        workAndTaskBonus => (
+            'Work and task rewards +$points%',
+            '副业与任务收益 +$points%'
+          ),
+      };
+}
+
+/// AchievementState owns unlocks. The derived run snapshot travels through
+/// the same save/draft boundary as shop, event and action resolution.
+class AchievementBonusSnapshot {
+  AchievementBonusSnapshot.fromState(AchievementState state)
+      : _points = {
+          for (final kind in AchievementBonusKind.values)
+            kind: (kind.trackIds.fold<int>(
+                      0,
+                      (sum, id) => sum + max(0, state.unlockedLevels[id] ?? 0),
+                    ) *
+                    kind.perTier)
+                .clamp(0, kind.cap),
+        };
+
+  AchievementBonusSnapshot.fromRun(CampusRun run)
+      : _points = {
+          for (final kind in AchievementBonusKind.values)
+            kind: (run.roguelikeCounters[kind.counterKey] ?? 0)
+                .clamp(0, kind.cap),
+        };
+
+  final Map<AchievementBonusKind, int> _points;
+  int points(AchievementBonusKind kind) => _points[kind] ?? 0;
+  double fraction(AchievementBonusKind kind) => points(kind) / 100;
+
+  /// Keep hundredths separately by payout type so small integer rewards
+  /// earn the full percentage without converting a stat's fraction to cash.
+  static int enhancedPayout(CampusRun run, int payout,
+      {required String source}) {
+    final percent = AchievementBonusSnapshot.fromRun(run)
+        .points(AchievementBonusKind.workAndTaskBonus);
+    if (percent == 0 || payout <= 0) return payout;
+    final key = 'achievementPayoutRemainder:$source';
+    final hundredths =
+        payout * percent + (run.roguelikeCounters[key] ?? 0).clamp(0, 99);
+    final remainder = hundredths % 100;
+    if (remainder == 0) {
+      run.roguelikeCounters.remove(key);
+    } else {
+      run.roguelikeCounters[key] = remainder;
+    }
+    return payout + hundredths ~/ 100;
+  }
+
+  void applyTo(CampusRun run) {
+    for (final kind in AchievementBonusKind.values) {
+      final value = points(kind);
+      if (value == 0) {
+        run.roguelikeCounters.remove(kind.counterKey);
+      } else {
+        run.roguelikeCounters[kind.counterKey] = value;
+      }
+    }
+  }
+}
+
 class AchievementUnlockToast {
   const AchievementUnlockToast({
     required this.trackId,
@@ -88,26 +208,26 @@ class AchievementViewModel {
   final bool isHidden;
 }
 
-final campusAchievementTracks = List<AchievementTrack>.unmodifiable([
+final _achievementTracksWithTargets = <AchievementTrack>[
   AchievementTrack(
     id: 'academic_evergreen',
     domain: 'academic',
     titleZh: '学海常青',
     tiers: const [
-      AchievementTier(level: 1, targetValue: 75, rewardDescZh: '获得进阶课表边框'),
-      AchievementTier(level: 2, targetValue: 88, rewardDescZh: '解锁荣誉笔记主题'),
-      AchievementTier(level: 3, targetValue: 96, rewardDescZh: '获得学术名片底纹'),
-      AchievementTier(level: 4, targetValue: 100, rewardDescZh: '解锁满绩纪念徽记'),
+      AchievementTier(level: 1, targetValue: 75),
+      AchievementTier(level: 2, targetValue: 88),
+      AchievementTier(level: 3, targetValue: 96),
+      AchievementTier(level: 4, targetValue: 100),
     ],
   ),
   AchievementTrack(
     id: 'deadline_master',
     domain: 'academic',
-    titleZh: '极限卡点大师',
+    titleZh: '压线交卷',
     tiers: const [
-      AchievementTier(level: 1, targetValue: 2, rewardDescZh: '获得截止线贴纸'),
-      AchievementTier(level: 2, targetValue: 5, rewardDescZh: '解锁补交回执主题'),
-      AchievementTier(level: 3, targetValue: 12, rewardDescZh: '获得压线传说徽记'),
+      AchievementTier(level: 1, targetValue: 1),
+      AchievementTier(level: 2, targetValue: 3),
+      AchievementTier(level: 3, targetValue: 8),
     ],
   ),
   AchievementTrack(
@@ -115,10 +235,10 @@ final campusAchievementTracks = List<AchievementTrack>.unmodifiable([
     domain: 'tech',
     titleZh: '代码不眠夜',
     tiers: const [
-      AchievementTier(level: 1, targetValue: 50, rewardDescZh: '获得终端配色'),
-      AchievementTier(level: 2, targetValue: 75, rewardDescZh: '解锁代码雨名片'),
-      AchievementTier(level: 3, targetValue: 90, rewardDescZh: '获得深夜构建徽记'),
-      AchievementTier(level: 4, targetValue: 100, rewardDescZh: '解锁技术极点主题'),
+      AchievementTier(level: 1, targetValue: 50),
+      AchievementTier(level: 2, targetValue: 75),
+      AchievementTier(level: 3, targetValue: 90),
+      AchievementTier(level: 4, targetValue: 100),
     ],
   ),
   AchievementTrack(
@@ -126,19 +246,19 @@ final campusAchievementTracks = List<AchievementTrack>.unmodifiable([
     domain: 'tech',
     titleZh: '全栈多面手',
     tiers: const [
-      AchievementTier(level: 1, targetValue: 2, rewardDescZh: '获得跨专业标签'),
-      AchievementTier(level: 2, targetValue: 4, rewardDescZh: '解锁混合课表主题'),
-      AchievementTier(level: 3, targetValue: 6, rewardDescZh: '获得全栈徽记'),
+      AchievementTier(level: 1, targetValue: 1),
+      AchievementTier(level: 2, targetValue: 3),
+      AchievementTier(level: 3, targetValue: 6),
     ],
   ),
   AchievementTrack(
     id: 'campus_popularity',
     domain: 'social',
-    titleZh: '校园人气王',
+    titleZh: '呼朋引伴',
     tiers: const [
-      AchievementTier(level: 1, targetValue: 60, rewardDescZh: '获得熟人名片'),
-      AchievementTier(level: 2, targetValue: 80, rewardDescZh: '解锁人脉网主题'),
-      AchievementTier(level: 3, targetValue: 95, rewardDescZh: '获得校园人气徽记'),
+      AchievementTier(level: 1, targetValue: 60),
+      AchievementTier(level: 2, targetValue: 80),
+      AchievementTier(level: 3, targetValue: 95),
     ],
   ),
   AchievementTrack(
@@ -146,20 +266,20 @@ final campusAchievementTracks = List<AchievementTrack>.unmodifiable([
     domain: 'social',
     titleZh: '大渔湾常客',
     tiers: const [
-      AchievementTier(level: 1, targetValue: 3, rewardDescZh: '获得约饭贴纸'),
-      AchievementTier(level: 2, targetValue: 8, rewardDescZh: '解锁夜游相册框'),
-      AchievementTier(level: 3, targetValue: 18, rewardDescZh: '获得湾区常客徽记'),
+      AchievementTier(level: 1, targetValue: 1),
+      AchievementTier(level: 2, targetValue: 5),
+      AchievementTier(level: 3, targetValue: 12),
     ],
   ),
   AchievementTrack(
     id: 'money_maker',
     domain: 'wealth',
-    titleZh: '搞钱小能手',
+    titleZh: '勤工俭学',
     tiers: const [
-      AchievementTier(level: 1, targetValue: 500, rewardDescZh: '获得零钱包主题'),
-      AchievementTier(level: 2, targetValue: 1500, rewardDescZh: '解锁副业名片'),
-      AchievementTier(level: 3, targetValue: 3500, rewardDescZh: '获得校园创客徽记'),
-      AchievementTier(level: 4, targetValue: 8000, rewardDescZh: '解锁财富终阶主题'),
+      AchievementTier(level: 1, targetValue: 1),
+      AchievementTier(level: 2, targetValue: 300),
+      AchievementTier(level: 3, targetValue: 1200),
+      AchievementTier(level: 4, targetValue: 3500),
     ],
   ),
   AchievementTrack(
@@ -167,9 +287,9 @@ final campusAchievementTracks = List<AchievementTrack>.unmodifiable([
     domain: 'wealth',
     titleZh: '小卖部常客',
     tiers: const [
-      AchievementTier(level: 1, targetValue: 5, rewardDescZh: '获得购物袋贴纸'),
-      AchievementTier(level: 2, targetValue: 15, rewardDescZh: '解锁商店货架主题'),
-      AchievementTier(level: 3, targetValue: 35, rewardDescZh: '获得扫货徽记'),
+      AchievementTier(level: 1, targetValue: 1),
+      AchievementTier(level: 2, targetValue: 5),
+      AchievementTier(level: 3, targetValue: 15),
     ],
   ),
   AchievementTrack(
@@ -177,9 +297,9 @@ final campusAchievementTracks = List<AchievementTrack>.unmodifiable([
     domain: 'life',
     titleZh: '宿舍长蘑菇',
     tiers: const [
-      AchievementTier(level: 1, targetValue: 1, rewardDescZh: '获得蘑菇贴纸'),
-      AchievementTier(level: 2, targetValue: 4, rewardDescZh: '解锁宿舍夜灯主题'),
-      AchievementTier(level: 3, targetValue: 10, rewardDescZh: '获得宅宿传说徽记'),
+      AchievementTier(level: 1, targetValue: 1),
+      AchievementTier(level: 2, targetValue: 4),
+      AchievementTier(level: 3, targetValue: 10),
     ],
   ),
   AchievementTrack(
@@ -187,9 +307,9 @@ final campusAchievementTracks = List<AchievementTrack>.unmodifiable([
     domain: 'collection',
     titleZh: '百宝袋',
     tiers: const [
-      AchievementTier(level: 1, targetValue: 6, rewardDescZh: '获得物品册封面'),
-      AchievementTier(level: 2, targetValue: 14, rewardDescZh: '解锁收藏柜主题'),
-      AchievementTier(level: 3, targetValue: 22, rewardDescZh: '获得百宝袋徽记'),
+      AchievementTier(level: 1, targetValue: 1),
+      AchievementTier(level: 2, targetValue: 6),
+      AchievementTier(level: 3, targetValue: 14),
     ],
   ),
   AchievementTrack(
@@ -197,23 +317,185 @@ final campusAchievementTracks = List<AchievementTrack>.unmodifiable([
     domain: 'endings',
     titleZh: '平行世界的我',
     tiers: const [
-      AchievementTier(level: 1, targetValue: 3, rewardDescZh: '获得结局相册封面'),
-      AchievementTier(level: 2, targetValue: 7, rewardDescZh: '解锁平行线主题'),
-      AchievementTier(level: 3, targetValue: 12, rewardDescZh: '获得世界线徽记'),
-      AchievementTier(level: 4, targetValue: 19, rewardDescZh: '解锁全结局纪念章'),
+      AchievementTier(level: 1, targetValue: 1),
+      AchievementTier(level: 2, targetValue: 3),
+      AchievementTier(level: 3, targetValue: 7),
+      AchievementTier(level: 4, targetValue: 12),
     ],
   ),
-  for (final route in campusIfRoutes)
+  AchievementTrack(
+    id: 'study_checkin',
+    domain: 'academic',
+    titleZh: '课堂打卡',
+    tiers: const [
+      AchievementTier(level: 1, targetValue: 1),
+      AchievementTier(level: 2, targetValue: 5),
+      AchievementTier(level: 3, targetValue: 15),
+    ],
+  ),
+  AchievementTrack(
+    id: 'research_progress',
+    domain: 'tech',
+    titleZh: '科研推进',
+    tiers: const [
+      AchievementTier(level: 1, targetValue: 1),
+      AchievementTier(level: 2, targetValue: 5),
+      AchievementTier(level: 3, targetValue: 15),
+    ],
+  ),
+  AchievementTrack(
+    id: 'campus_life_regular',
+    domain: 'life',
+    titleZh: '校园生活家',
+    tiers: const [
+      AchievementTier(level: 1, targetValue: 1),
+      AchievementTier(level: 2, targetValue: 5),
+      AchievementTier(level: 3, targetValue: 15),
+    ],
+  ),
+  AchievementTrack(
+    id: 'event_handler',
+    domain: 'life',
+    titleZh: '临场应对',
+    tiers: const [
+      AchievementTier(level: 1, targetValue: 1),
+      AchievementTier(level: 2, targetValue: 5),
+      AchievementTier(level: 3, targetValue: 15),
+    ],
+  ),
+  AchievementTrack(
+    id: 'first_equipment',
+    domain: 'collection',
+    titleZh: '装备上阵',
+    tiers: const [
+      AchievementTier(level: 1, targetValue: 1),
+    ],
+  ),
+  AchievementTrack(
+    id: 'inspiration_combo',
+    domain: 'tech',
+    titleZh: '灵感连击',
+    tiers: const [
+      AchievementTier(level: 1, targetValue: 1),
+      AchievementTier(level: 2, targetValue: 3),
+      AchievementTier(level: 3, targetValue: 8),
+    ],
+  ),
+  AchievementTrack(
+    id: 'hidden_spark',
+    domain: 'endings',
+    titleZh: '初窥异象',
+    isHiddenUntilTriggered: true,
+    tiers: const [
+      AchievementTier(level: 1, targetValue: 1),
+    ],
+  ),
+  AchievementTrack(
+    id: 'route_walker',
+    domain: 'endings',
+    titleZh: '多线行者',
+    isHiddenUntilTriggered: true,
+    tiers: const [
+      AchievementTier(level: 1, targetValue: 3),
+      AchievementTier(level: 2, targetValue: 6),
+      AchievementTier(level: 3, targetValue: 10),
+    ],
+  ),
+  _fiveTierTrack('attendance_streak', 'academic', '准点出勤', [1, 2, 3, 5, 7]),
+  _fiveTierTrack('credit_collector', 'academic', '广博选课', [2, 4, 8, 12, 20]),
+  _fiveTierTrack('lab_marathon', 'tech', '实验室常客', [1, 3, 6, 10, 16]),
+  _fiveTierTrack('gpu_hunter', 'tech', '夜间算力', [1, 2, 4, 7, 10]),
+  _fiveTierTrack('social_circle', 'social', '校园熟面孔', [1, 3, 5, 8, 12]),
+  _fiveTierTrack('heartbeats', 'social', '心动时刻', [5, 12, 24, 40, 65]),
+  _fiveTierTrack('savvy_shopper', 'wealth', '会过日子', [1, 3, 6, 12, 20]),
+  _fiveTierTrack('energy_manager', 'life', '作息有度', [1, 3, 6, 10, 16]),
+  _fiveTierTrack('rare_collector', 'collection', '稀有图鉴', [1, 3, 5, 8, 12]),
+  _fiveTierTrack('gear_catalog', 'collection', '装备图鉴', [1, 3, 5, 8, 12]),
+  _fiveTierTrack('seven_week_explorer', 'endings', '短学期旅人', [1, 2, 3, 5, 7]),
+];
+
+AchievementTrack _fiveTierTrack(
+  String id,
+  String domain,
+  String title,
+  List<int> targets,
+) =>
     AchievementTrack(
-      id: 'if_badge_${route.id}',
-      domain: 'endings',
-      titleZh: route.displayNameZh,
-      isHiddenUntilTriggered: true,
-      tiers: const [
-        AchievementTier(level: 1, targetValue: 1, rewardDescZh: '获得隐藏 IF 徽章'),
+      id: id,
+      domain: domain,
+      titleZh: title,
+      tiers: [
+        for (final (index, target) in targets.indexed)
+          AchievementTier(
+            level: index + 1,
+            targetValue: target,
+          ),
       ],
-    ),
+    );
+
+final campusAchievementTracks = List<AchievementTrack>.unmodifiable([
+  for (final track in _achievementTracksWithTargets) _withRealRewards(track),
 ]);
+
+AchievementTrack _withRealRewards(AchievementTrack track) {
+  final kind = AchievementBonusKind.forTrack(track.id)!;
+  final (en, zh) = kind.label(kind.perTier);
+  return AchievementTrack(
+    id: track.id,
+    domain: track.domain,
+    titleZh: track.titleZh,
+    isHiddenUntilTriggered: track.isHiddenUntilTriggered,
+    tiers: [
+      for (final tier in track.tiers)
+        AchievementTier(
+          level: tier.level,
+          targetValue: tier.targetValue,
+          rewardDescZh: zh,
+          rewardDescEn: en,
+          unlockShopItemId: tier.unlockShopItemId,
+        ),
+    ],
+  );
+}
+
+String campusAchievementTitleEn(String id) => switch (id) {
+      'academic_evergreen' => 'Academic Evergreen',
+      'code_sleepless' => 'Sleepless Code',
+      'full_stack_generalist' => 'Full-Stack Generalist',
+      'dayuwan_regular' => 'Dayu Bay Regular',
+      'shop_regular' => 'Campus Store Regular',
+      'dorm_mushroom' => 'Dorm Hermit',
+      'treasure_bag' => 'Treasure Bag',
+      'parallel_self' => 'Parallel Selves',
+      'rare_collector' => 'Rare Collector',
+      'gear_catalog' => 'Gear Catalog',
+      'heartbeats' => 'Heartbeats',
+      'attendance_streak' => 'On Time',
+      'credit_collector' => 'Wide-Ranging Coursework',
+      'lab_marathon' => 'Lab Regular',
+      'gpu_hunter' => 'After-Hours Compute',
+      'social_circle' => 'Familiar Face',
+      'energy_manager' => 'A Steady Routine',
+      'money_maker' => 'Work-Study',
+      'deadline_master' => 'Just in Time',
+      'campus_popularity' => 'Bring Friends Along',
+      'savvy_shopper' => 'Smart Spending',
+      'seven_week_explorer' => 'Short-Session Traveler',
+      'study_checkin' => 'Study Check-in',
+      'research_progress' => 'Research Progress',
+      'campus_life_regular' => 'Campus Life Regular',
+      'event_handler' => 'Thinking on Your Feet',
+      'first_equipment' => 'First Loadout',
+      'inspiration_combo' => 'Inspiration Combo',
+      'hidden_spark' => 'Hidden Spark',
+      'route_walker' => 'Route Walker',
+      _ => id
+          .split('_')
+          .map((word) => word.isEmpty
+              ? word
+              : '${word[0].toUpperCase()}${word.substring(1)}')
+          .join(' '),
+    };
 
 final campusAchievementTracksById = Map<String, AchievementTrack>.unmodifiable({
   for (final track in campusAchievementTracks) track.id: track,
@@ -225,7 +507,7 @@ List<AchievementUnlockToast> updateAchievements(
   String? runId,
   String? unlockedEndingId,
 }) {
-  final snapshotId = runId ?? 'seed:${run.seed}';
+  final snapshotId = runId ?? run.achievementRunId ?? 'seed:${run.seed}';
   final snapshot = state.runSnapshots.putIfAbsent(snapshotId, () => {});
 
   _setMax(state, 'academic_evergreen', run.academic);
@@ -265,31 +547,124 @@ List<AchievementUnlockToast> updateAchievements(
     state,
     snapshot,
     'dorm_mushroom',
-    run.roguelikeCounters['dormMushroomCount'] ?? 0,
+    run.roguelikeCounters['dormMushroomProgress'] ?? 0,
+  );
+  _accumulateSnapshot(
+    state,
+    snapshot,
+    'study_checkin',
+    run.roguelikeCounters['studyActionCount'] ?? 0,
+  );
+  _accumulateSnapshot(
+    state,
+    snapshot,
+    'research_progress',
+    run.roguelikeCounters['researchActionCount'] ?? 0,
+  );
+  _accumulateSnapshot(
+    state,
+    snapshot,
+    'campus_life_regular',
+    run.roguelikeCounters['campusLifeActionCount'] ?? 0,
+  );
+  _accumulateSnapshot(
+    state,
+    snapshot,
+    'event_handler',
+    run.roguelikeCounters['randomEventHandledCount'] ?? 0,
+  );
+  _accumulateSnapshot(
+    state,
+    snapshot,
+    'first_equipment',
+    run.roguelikeCounters['equipmentEquipCount'] ?? 0,
+  );
+  _accumulateSnapshot(
+    state,
+    snapshot,
+    'inspiration_combo',
+    run.roguelikeCounters['inspirationOrComboCount'] ?? 0,
   );
 
+  final counters = run.roguelikeCounters;
+  for (final (id, key) in const [
+    ('lab_marathon', 'intensiveResearchWeeks'),
+    ('gpu_hunter', 'completedGpuExperiments'),
+    ('savvy_shopper', 'discountedPurchases'),
+    ('energy_manager', 'wellRestedWeeks'),
+  ]) {
+    _accumulateSnapshot(state, snapshot, id, counters[key] ?? 0);
+  }
+  _setMax(state, 'attendance_streak', counters['attendanceStreak'] ?? 0);
+  _setMax(state, 'credit_collector', run.completedCourseIds.length);
+  _setMax(
+      state,
+      'social_circle',
+      run.socialNetwork.values.where((node) => node.level >= 1).length);
+  final highestCrushPoints = run.crushTargets.values.fold<int>(
+      0, (best, node) => max(best, node.familiarityPoints));
+  _setMax(state, 'heartbeats', max(run.romanceScore, highestCrushPoints));
   state.collectedItemIds
     ..addAll(run.ownedItemIds)
-    ..addAll(run.consumables.keys);
-  state.progressValues['treasure_bag'] = state.collectedItemIds.length;
+    ..addAll(run.consumables.entries
+        .where((entry) => entry.value > 0)
+        .map((entry) => entry.key));
+  if (run.campaignWeeks == 7 &&
+      run.phase == CampusPhase.finale &&
+      unlockedEndingId != null) {
+    state.unlockedEndingIds.add('sprint:$unlockedEndingId');
+  }
+  _setMax(
+      state,
+      'rare_collector',
+      state.collectedItemIds
+          .where((id) => campusItemsById[id]?.rarity == CampusItemRarity.rare)
+          .length);
+  _setMax(
+      state,
+      'gear_catalog',
+      state.collectedItemIds
+          .where((id) => campusItemsById[id]?.isConsumable == false)
+          .length);
+  _setMax(state, 'seven_week_explorer',
+      state.unlockedEndingIds.where((id) => id.startsWith('sprint:')).length);
+  _setMax(state, 'treasure_bag', state.collectedItemIds.length);
   if (unlockedEndingId != null) {
     state.unlockedEndingIds.add(unlockedEndingId);
   }
-  state.progressValues['parallel_self'] = state.unlockedEndingIds.length;
+  _setMax(state, 'parallel_self',
+      state.unlockedEndingIds.where((id) => !id.startsWith('sprint:')).length);
 
   for (final entry in run.ifProgress.entries) {
     if (entry.value.stage >= 1 && campusIfRoutesById.containsKey(entry.key)) {
       state.triggeredIfRouteIds.add(entry.key);
     }
   }
-  for (final routeId in state.triggeredIfRouteIds) {
-    state.progressValues['if_badge_$routeId'] = 1;
-  }
+  state.progressValues['hidden_spark'] = state.triggeredIfRouteIds.length;
+  state.progressValues['route_walker'] = state.triggeredIfRouteIds.length;
 
+  final unlocks =
+      reconcileAchievementLevels(state, walletFunded: run.money > 0);
+  AchievementBonusSnapshot.fromState(state).applyTo(run);
+  return unlocks;
+}
+
+String? campusAchievementEnding(CampusRun run, [GameCatalog? catalog]) {
+  if (run.phase != CampusPhase.finale) return null;
+  if (run.enrolledCourseIds.isEmpty) {
+    return catalog == null ? null : 'legacy:${campusEnding(catalog, run).name}';
+  }
+  final id = evaluateRoguelikeEnding(run).id;
+  return id == 'sprint_unfinished' ? null : id;
+}
+
+List<AchievementUnlockToast> reconcileAchievementLevels(
+  AchievementState state, {
+  bool walletFunded = false,
+}) {
   final toasts = <AchievementUnlockToast>[];
   for (final track in campusAchievementTracks) {
-    if (track.isHiddenUntilTriggered &&
-        !state.triggeredIfRouteIds.contains(_routeIdForBadge(track.id))) {
+    if (track.isHiddenUntilTriggered && !_hiddenTrackTriggered(state)) {
       continue;
     }
     var unlockedLevel = state.unlockedLevels[track.id] ?? 0;
@@ -297,7 +672,9 @@ List<AchievementUnlockToast> updateAchievements(
     while (true) {
       final nextTier = track.getVisibleNextTier(unlockedLevel);
       if (nextTier == null) break;
-      if (progress < nextTier.targetValue) break;
+      final fundedFirstTier =
+          walletFunded && track.id == 'money_maker' && nextTier.level == 1;
+      if (progress < nextTier.targetValue && !fundedFirstTier) break;
       unlockedLevel = nextTier.level;
       state.unlockedLevels[track.id] = unlockedLevel;
       toasts.add(AchievementUnlockToast(
@@ -311,6 +688,23 @@ List<AchievementUnlockToast> updateAchievements(
   return List.unmodifiable(toasts);
 }
 
+List<AchievementUnlockToast> achievementUnlocksBetween(
+  AchievementState previous,
+  AchievementState current,
+) =>
+    [
+      for (final track in campusAchievementTracks)
+        for (final tier in track.tiers)
+          if (tier.level > (previous.unlockedLevels[track.id] ?? 0) &&
+              tier.level <= (current.unlockedLevels[track.id] ?? 0))
+            AchievementUnlockToast(
+              trackId: track.id,
+              titleZh: track.titleZh,
+              level: tier.level,
+              rewardDescZh: tier.rewardDescZh,
+            ),
+    ];
+
 List<AchievementViewModel> buildVisibleAchievements(AchievementState state) =>
     List.unmodifiable([
       for (final track in campusAchievementTracks)
@@ -321,10 +715,15 @@ AchievementViewModel _visibleAchievement(
   AchievementTrack track,
   AchievementState state,
 ) {
-  final routeId = _routeIdForBadge(track.id);
-  final hidden = track.isHiddenUntilTriggered &&
-      !state.triggeredIfRouteIds.contains(routeId);
-  final unlockedLevel = state.unlockedLevels[track.id] ?? 0;
+  final hidden = track.isHiddenUntilTriggered && !_hiddenTrackTriggered(state);
+  final recorded = state.unlockedLevels[track.id] ?? 0;
+  final progress = state.progressValues[track.id] ?? 0;
+  final unlockedLevel = hidden
+      ? 0
+      : track.tiers.fold(
+          recorded,
+          (level, tier) =>
+              progress >= tier.targetValue ? max(level, tier.level) : level);
   return AchievementViewModel(
     id: track.id,
     domain: track.domain,
@@ -358,8 +757,8 @@ void _accumulateSnapshot(
   snapshot[trackId] = max(previousValue, currentValue);
 }
 
-String _routeIdForBadge(String trackId) =>
-    trackId.startsWith('if_badge_') ? trackId.substring(9) : '';
+bool _hiddenTrackTriggered(AchievementState state) =>
+    state.triggeredIfRouteIds.isNotEmpty;
 
 Map<String, int> _stringIntMap(Object? value) => {
       if (value is Map)

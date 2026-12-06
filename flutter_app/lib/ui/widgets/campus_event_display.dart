@@ -4,7 +4,7 @@ import '../../domain/models/campus_dialogue.dart';
 const _dinnerId = 'ev_dayuwan_new_spot';
 const _dinnerTitle = 'A new restaurant in Dayuwan';
 const _dinnerIntro =
-    'Your friends want to try the new place in Dayuwan. The menu is pricier than you expected.';
+    'Friends book a table at a new restaurant in Dayuwan and agree to split dinner. You can stay out for dessert, take a walk, or head back to finish your assignment.';
 
 String campusEventTitleEn(CampusExtraEvent event) =>
     event.id == _dinnerId && event.titleEn == event.id
@@ -23,16 +23,16 @@ DialogueScene campusEventDisplayDialogue(DialogueScene scene) {
   }
   const options = {
     '$_dinnerId:a': (
-      'Order the house specialties and cover the table',
-      'Everyone thanks you. You check your bank balance on the walk home.',
+      'Go for dessert by the lake after dinner',
+      'You pay your share and stay for dessert until closing time.',
     ),
     '$_dinnerId:b': (
       'Order what you like and pay your share',
       'You finish dinner and keep talking outside in the evening breeze.',
     ),
     '$_dinnerId:c': (
-      'Quietly cover one friend’s share',
-      'They thank you on the way out. You stop for oden at Lawson.',
+      'Head back to campus after the main course',
+      'You send your share of the bill and finish your assignment back on campus.',
     ),
   };
   return DialogueScene(

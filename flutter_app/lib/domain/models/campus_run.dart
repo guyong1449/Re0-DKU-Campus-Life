@@ -1,6 +1,7 @@
 import '../engine/scheduler.dart';
 import 'campus_relationship.dart';
 import 'campus_career.dart';
+import 'campus_task_card.dart';
 
 enum CampusPhase {
   enroll,
@@ -62,7 +63,7 @@ class CampusNetworkNode {
         recentInteractions = List.of(recentInteractions.take(6)),
         pendingMilestoneLevels = {
           for (final value in pendingMilestoneLevels)
-            if (const {2, 4, 6}.contains(value)) value,
+            if (const {1, 2, 3, 4}.contains(value)) value,
         }.toList() {
     _level = _levelForPoints(_familiarityPoints).clamp(_level, 6);
   }
@@ -83,7 +84,7 @@ class CampusNetworkNode {
     );
   }
 
-  static const _thresholds = <int>[0, 10, 25, 45, 70, 100, 140];
+  static const _thresholds = <int>[0, 10, 20, 30, 40, 70, 100];
 
   int _level;
   int _familiarityPoints;
@@ -98,7 +99,7 @@ class CampusNetworkNode {
     final previousLevel = _level;
     _familiarityPoints += points;
     _level = _levelForPoints(_familiarityPoints);
-    for (final milestone in const [2, 4, 6]) {
+    for (final milestone in const [1, 2, 3, 4]) {
       if (previousLevel < milestone &&
           _level >= milestone &&
           !pendingMilestoneLevels.contains(milestone)) {
@@ -129,6 +130,51 @@ class CampusNetworkNode {
       if (points >= _thresholds[index]) result = index;
     }
     return result;
+  }
+}
+
+class CampusPendingExtraEvent {
+  CampusPendingExtraEvent({
+    required this.eventId,
+    required this.offeredWeek,
+    required this.dueWeek,
+    this.delayed = false,
+  });
+
+  final String eventId;
+  final int offeredWeek;
+  final int dueWeek;
+  bool delayed;
+
+  int remainingWeeks(int currentWeek) =>
+      (dueWeek - currentWeek + 1).clamp(0, 24);
+
+  Map<String, dynamic> toJson() => {
+        'eventId': eventId,
+        'offeredWeek': offeredWeek,
+        'dueWeek': dueWeek,
+        'delayed': delayed,
+      };
+
+  static CampusPendingExtraEvent? fromJson(Object? value) {
+    if (value is! Map) return null;
+    final eventId = value['eventId'];
+    final offeredWeek = value['offeredWeek'];
+    final dueWeek = value['dueWeek'];
+    if (eventId is! String ||
+        eventId.isEmpty ||
+        offeredWeek is! int ||
+        dueWeek is! int ||
+        offeredWeek < 1 ||
+        dueWeek < offeredWeek) {
+      return null;
+    }
+    return CampusPendingExtraEvent(
+      eventId: eventId,
+      offeredWeek: offeredWeek.clamp(1, 24),
+      dueWeek: dueWeek.clamp(offeredWeek, 24),
+      delayed: value['delayed'] == true,
+    );
   }
 }
 
@@ -180,17 +226,54 @@ class CampusRun {
   }
 
   List<String> enrolledCourseIds = [];
+  bool get canEditCurrentCourses =>
+      !demo &&
+      (phase == CampusPhase.plan ||
+          phase == CampusPhase.enroll ||
+          courseSelectionOpen);
   bool get courseSelectionOpen =>
       !demo &&
       phase != CampusPhase.finale &&
       weekInSession == 1 &&
       (roguelikeCounters['actionSlot'] ?? 1) == 1 &&
       (roguelikeCounters['courseSelectionRequired'] == 1 ||
-          (sessionIndex == 1 && totalWeekPlayed == 1 &&
+          (sessionIndex == 1 &&
+              totalWeekPlayed == 1 &&
               enrolledCourseIds.isEmpty));
   Set<String> completedCourseIds = {};
   int _sessionIndex = 1;
   int get sessionIndex => _sessionIndex;
+
+  /// The long campaign keeps ten saved sessions and five academic terms.
+  static int termForSession(int session) => (session.clamp(1, 10) - 1) ~/ 2;
+
+  static const _campaignTermEnds = [8, 12, 16, 20, 24];
+
+  static int termForCampaignWeek(int week) =>
+      _campaignTermEnds.indexWhere((end) => week.clamp(1, 24) <= end);
+
+  static (int, int) campaignTermWeeks(int term) => (
+        term == 0 ? 1 : _campaignTermEnds[term - 1] + 1,
+        _campaignTermEnds[term]
+      );
+
+  int get campusActivityYear => campaignWeeks == 7
+      ? switch (totalWeekPlayed) {
+          <= 2 => 1,
+          <= 4 => 2,
+          5 => 3,
+          _ => 4,
+        }
+      : switch (sessionIndex) {
+          <= 2 => 1,
+          <= 5 => 2,
+          <= 8 => 3,
+          _ => 4,
+        };
+
+  bool get campusActivityFall =>
+      campaignWeeks == 7 || termForSession(sessionIndex).isEven;
+
   set sessionIndex(int value) => _sessionIndex = value.clamp(1, 10);
 
   int _weekInSession = 1;
@@ -219,6 +302,7 @@ class CampusRun {
   int get money => _money;
   set money(int value) => _money = value < 0 ? 0 : value;
 
+  String? achievementRunId;
   int _totalMoneyEarned = 0;
   int get totalMoneyEarned => _totalMoneyEarned;
   set totalMoneyEarned(int value) {
@@ -228,12 +312,24 @@ class CampusRun {
   String traitId = 'perfect_gpa';
   String? currentSeasonPlan;
   List<String> _equippedItemIds = [];
-  bool itemLoadoutLocked = false;
   List<String> ownedItemIds = [];
   Map<String, int> consumables = {};
   List<String> weeklyShopOfferIds = [];
+  List<CampusTaskCard> taskBoard = [];
+  CampusTaskCard? lockedTaskCard;
+  int taskBoardWeek = 0;
+  int nextTaskCardId = 1;
+  int taskBoardRefreshWeek = 0;
+  int taskBoardRefreshCount = 0;
+  int dailyDropMisses = 0;
+  int flowCombo = 0;
+  int? lastCompletedTaskCardId;
+  String? lastDailyDropItemId;
+  bool lastDailyDropGuaranteed = false;
+  String? lastSurpriseDropItemId;
   int scheduledRandomEventWeek = 0;
   List<String> scheduledRandomEventIds = [];
+  List<CampusPendingExtraEvent> pendingExtraEvents = [];
   List<String> recentRandomEventIds = [];
   Map<String, int> randomEventPity = {};
   Map<String, IfRouteProgress> ifProgress = {};
@@ -243,6 +339,7 @@ class CampusRun {
   Map<String, int> roguelikeCounters = {};
   Set<String> chosenSeasonPlans = {};
   String? enteredIfRouteId;
+  bool endingHintsEnabled = true;
   String studentName = '';
   String gender = 'unspecified';
   String pronouns = 'name';
@@ -250,6 +347,13 @@ class CampusRun {
   String? mentorCourse;
   String? mentorName;
   Map<String, List<CampusRelationshipEpisode>> studentHistory = {};
+  final Map<String, String> contactNames = {};
+
+  RelationshipCopy contactDisplayName(String id, RelationshipCopy fallback) {
+    final custom = contactNames[id];
+    return custom == null ? fallback : (custom, custom);
+  }
+
   final Map<String, RelationshipCopy> professorEncounters = {};
 
   final Map<String, String> _facultyNames = {};
@@ -441,24 +545,21 @@ class CampusRun {
   SchedulingStrategy strategy = SchedulingStrategy.fcfs;
   int _energy = maxEnergy;
   int get energy => _energy;
-  set energy(int value) => _energy = value.clamp(0, 110);
+  set energy(int value) => _energy = value.clamp(0, 146);
 
   List<String> get equippedItemIds => List.unmodifiable(_equippedItemIds);
   set equippedItemIds(Iterable<String> value) {
-    if (itemLoadoutLocked) return;
     _equippedItemIds = value.take(maxEquippedItems).toList();
   }
 
   bool equipItem(String itemId) {
-    if (itemLoadoutLocked) return false;
     if (_equippedItemIds.contains(itemId)) return true;
     if (_equippedItemIds.length >= maxEquippedItems) return false;
     _equippedItemIds.add(itemId);
     return true;
   }
 
-  bool unequipItem(String itemId) =>
-      !itemLoadoutLocked && _equippedItemIds.remove(itemId);
+  bool unequipItem(String itemId) => _equippedItemIds.remove(itemId);
 
   int sanity = 5;
   int study = 65;
@@ -531,6 +632,42 @@ class CampusRun {
               .where((e) => e.bond == CampusBond.romance)
               .fold<int>(0, (n, e) => n + e.affinity))
       .clamp(0, 99);
+
+  int get highestCrushLevel => crushTargets.values.fold<int>(
+        0,
+        (highest, node) => node.level > highest ? node.level : highest,
+      );
+
+  bool get hasRomanticChoice =>
+      memories.contains('mem:romantic_choice') ||
+      studentHistory.values.expand((events) => events).any(
+            (event) => event.id.endsWith(':dating'),
+          );
+
+  bool get stayedFriends =>
+      memories.contains('mem:stayed_friends') ||
+      (!hasRomanticChoice &&
+          studentHistory.values.expand((events) => events).any(
+                (event) => event.id.endsWith(':friends'),
+              ));
+
+  bool get inRomanceRoute =>
+      highestCrushLevel >= 3 && hasRomanticChoice && !stayedFriends;
+
+  int get lv2ContactCount =>
+      socialNetwork.values.where((node) => node.level >= 2).length;
+
+  int get lv3ContactCount =>
+      socialNetwork.values.where((node) => node.level >= 3).length;
+
+  String get storyCompanionName {
+    if (inRomanceRoute) {
+      return relationships.contact(CampusBond.romance).$2;
+    }
+    final friendship = relationships.contact(CampusBond.friendship).$2;
+    if (friendship.trim().isNotEmpty) return friendship;
+    return relationships.contact(CampusBond.club).$2;
+  }
 
   Set<String> get visibleMetrics => dailyLife == null
       ? metrics.keys.toSet()
@@ -633,18 +770,42 @@ class CampusRun {
     ..tech = (json['tech'] as int? ?? 20).clamp(0, 100)
     ..social = (json['social'] as int? ?? 30).clamp(0, 100)
     ..money = json['money'] as int? ?? 300
+    ..achievementRunId = json['achievementRunId'] as String?
     ..totalMoneyEarned = json['totalMoneyEarned'] as int? ?? 0
     ..traitId = json['traitId'] as String? ?? 'perfect_gpa'
     ..currentSeasonPlan = json['currentSeasonPlan'] as String?
     ..equippedItemIds = _restoredStringList(json['equippedItemIds'])
-    ..itemLoadoutLocked = json['itemLoadoutLocked'] == true
     ..ownedItemIds = _restoredStringList(json['ownedItemIds'])
     ..consumables = _restoredStringIntMap(json['consumables'])
     ..weeklyShopOfferIds = _restoredStringList(json['weeklyShopOfferIds'])
+    ..taskBoard = [
+      if (json['taskBoard'] is List)
+        for (final value in json['taskBoard'] as List)
+          CampusTaskCard.fromJson(value),
+    ]
+    ..lockedTaskCard = json['lockedTaskCard'] == null
+        ? null
+        : CampusTaskCard.fromJson(json['lockedTaskCard'])
+    ..taskBoardWeek = json['taskBoardWeek'] as int? ?? 0
+    ..nextTaskCardId = json['nextTaskCardId'] as int? ?? 1
+    ..taskBoardRefreshWeek = json['taskBoardRefreshWeek'] as int? ?? 0
+    ..taskBoardRefreshCount = json['taskBoardRefreshCount'] as int? ?? 0
+    ..dailyDropMisses = json['dailyDropMisses'] as int? ?? 0
+    ..flowCombo = (json['flowCombo'] as int? ?? 0).clamp(0, 3)
+    ..lastCompletedTaskCardId = json['lastCompletedTaskCardId'] as int?
+    ..lastDailyDropItemId = json['lastDailyDropItemId'] as String?
+    ..lastDailyDropGuaranteed = json['lastDailyDropGuaranteed'] == true
+    ..lastSurpriseDropItemId = json['lastSurpriseDropItemId'] as String?
     ..scheduledRandomEventWeek =
         (json['scheduledRandomEventWeek'] as int? ?? 0).clamp(0, 24)
     ..scheduledRandomEventIds =
         _restoredStringList(json['scheduledRandomEventIds'])
+    ..pendingExtraEvents = [
+      if (json['pendingExtraEvents'] is List)
+        for (final value in json['pendingExtraEvents'] as List)
+          if (CampusPendingExtraEvent.fromJson(value) case final pending?)
+            pending,
+    ]
     ..recentRandomEventIds = _restoredStringList(json['recentRandomEventIds'])
     ..randomEventPity = _restoredStringIntMap(json['randomEventPity'])
     ..ifProgress = _restoredIfProgress(json['ifProgress'])
@@ -654,6 +815,7 @@ class CampusRun {
     ..roguelikeCounters = _restoredStringIntMap(json['roguelikeCounters'])
     ..chosenSeasonPlans = _restoredStringList(json['chosenSeasonPlans']).toSet()
     ..enteredIfRouteId = json['enteredIfRouteId'] as String?
+    ..endingHintsEnabled = json['endingHintsEnabled'] as bool? ?? true
     ..studentName = validStudentName(json['studentName']) ?? ''
     ..gender = validGender(json['gender'])
     ..pronouns = validPronouns(json['pronouns'])
@@ -661,6 +823,13 @@ class CampusRun {
     ..mentorCourse = relationshipText(json['mentorCourse'], 32)
     ..mentorName = relationshipText(json['mentorName'], 24)
     ..relationships = CampusRelationships.fromJson(json['relationships'])
+    ..contactNames.addAll({
+      if (json['contactNames'] case final Map names)
+        for (final entry in names.entries)
+          if (entry.key is String)
+            if (relationshipText(entry.value, 24) case final name?)
+              entry.key as String: name,
+    })
     ..studentHistory = {
       for (final entry in (json['studentHistory'] as Map? ?? {}).entries)
         if (entry.value is List)
@@ -818,7 +987,7 @@ class CampusRun {
       return (json['schedule'] as List).length.clamp(minEnergy, maxEnergy);
     }
     if (_hasRoguelikeState(json)) {
-      return (json['energy'] as int? ?? 80).clamp(0, 110);
+      return (json['energy'] as int? ?? 80).clamp(0, 146);
     }
     return (json['energy'] as int).clamp(minEnergy, maxEnergy);
   }
@@ -847,16 +1016,31 @@ class CampusRun {
         'tech': tech,
         'social': social,
         'money': money,
+        if (achievementRunId != null) 'achievementRunId': achievementRunId,
         'totalMoneyEarned': totalMoneyEarned,
         'traitId': traitId,
         'currentSeasonPlan': currentSeasonPlan,
         'equippedItemIds': equippedItemIds,
-        'itemLoadoutLocked': itemLoadoutLocked,
         'ownedItemIds': ownedItemIds,
         'consumables': consumables,
         'weeklyShopOfferIds': weeklyShopOfferIds,
+        'taskBoard': [for (final card in taskBoard) card.toJson()],
+        'lockedTaskCard': lockedTaskCard?.toJson(),
+        'taskBoardWeek': taskBoardWeek,
+        'nextTaskCardId': nextTaskCardId,
+        'taskBoardRefreshWeek': taskBoardRefreshWeek,
+        'taskBoardRefreshCount': taskBoardRefreshCount,
+        'dailyDropMisses': dailyDropMisses,
+        'flowCombo': flowCombo,
+        'lastCompletedTaskCardId': lastCompletedTaskCardId,
+        'lastDailyDropItemId': lastDailyDropItemId,
+        'lastDailyDropGuaranteed': lastDailyDropGuaranteed,
+        'lastSurpriseDropItemId': lastSurpriseDropItemId,
         'scheduledRandomEventWeek': scheduledRandomEventWeek,
         'scheduledRandomEventIds': scheduledRandomEventIds,
+        'pendingExtraEvents': [
+          for (final pending in pendingExtraEvents) pending.toJson(),
+        ],
         'recentRandomEventIds': recentRandomEventIds,
         'randomEventPity': randomEventPity,
         'ifProgress': ifProgress.map(
@@ -872,6 +1056,7 @@ class CampusRun {
         'roguelikeCounters': roguelikeCounters,
         'chosenSeasonPlans': chosenSeasonPlans.toList(),
         'enteredIfRouteId': enteredIfRouteId,
+        'endingHintsEnabled': endingHintsEnabled,
         'studentName': studentName,
         'gender': gender,
         'pronouns': pronouns,
@@ -879,6 +1064,7 @@ class CampusRun {
         'mentorCourse': mentorCourse,
         'mentorName': mentorName,
         'facultyNames': Map<String, String>.of(_facultyNames),
+        if (contactNames.isNotEmpty) 'contactNames': Map.of(contactNames),
         if (studentHistory.isNotEmpty)
           'studentHistory': {
             for (final e in studentHistory.entries)

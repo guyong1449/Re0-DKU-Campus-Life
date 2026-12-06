@@ -25,15 +25,16 @@ String _role(BuildContext context, CampusBond bond) => switch (bond) {
 
 class PeerRelationshipChoice extends StatelessWidget {
   const PeerRelationshipChoice(
-      {super.key, required this.person, required this.onChoice});
+      {super.key, required this.run, required this.person, required this.onChoice});
+  final CampusRun run;
   final String person;
   final ValueChanged<String> onChoice;
   @override
   Widget build(BuildContext context) {
-    final personName = campusPeers[person]!.name;
+    final personName = campusPeerName(run, person);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(context.choose('${personName.$1}: “I like you. How do you feel?”',
-          '${personName.$2}说：“我挺喜欢跟你待在一起的。你想和我交往吗？”')),
+          ' ${personName.$2} 说：“我挺喜欢跟你待在一起的。你想和我交往吗？”')),
       Wrap(spacing: 8, children: [
         TextButton(
             onPressed: () => onChoice('dating'),
@@ -88,7 +89,7 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
         useSafeArea: true,
         builder: (_) => _RelationshipEditor(
             relationships: run.relationships, faculty: faculty));
-    if (settings != null) {
+    if (settings != null && context.mounted) {
       await controller.dispatch(
           GameAction.campus, {'action': 'relationships', 'settings': settings});
     }
@@ -369,6 +370,7 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                           campusCanChooseRelationship(
                               run, personKey.substring(5)))
                         PeerRelationshipChoice(
+                            run: run,
                             person: personKey.substring(5),
                             onChoice: (choice) {
                               Navigator.pop(sheet);

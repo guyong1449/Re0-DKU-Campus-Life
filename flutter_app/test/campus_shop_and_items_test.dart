@@ -5,8 +5,8 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('30-item modern campus catalog', () {
-    test('contains all 24 passives and 6 consumables at specified prices', () {
+  group('51-item modern campus catalog', () {
+    test('contains all 29 passives and 22 consumables at specified prices', () {
       const expectedPrices = {
         'ai_membership': 180,
         'ai_coding_assistant': 200,
@@ -32,18 +32,41 @@ void main() {
         'senior_usb_drive': 0,
         'stream_fan_badge': 60,
         'esports_accelerator': 220,
+        'campus_cat_charm': 0,
+        'campus_skateboard': 150,
+        'electric_scooter': 320,
+        'duke_hoodie': 160,
+        'external_ssd': 280,
         'iced_americano': 25,
         'dayuwan_takoyaki': 30,
         'energy_drink': 35,
         'blind_box_figure': 45,
-        'printing_voucher': 20,
+        'pocket_mint_tin': 20,
         'saturday_rail_ticket': 65,
+        'lawson_oden': 0,
+        'milk_tea_coupon': 25,
+        'free_coffee_stamp': 0,
+        'delivery_coupon': 0,
+        'butter_croissant': 22,
+        'fresh_sandwich': 28,
+        'iced_lemon_tea': 18,
+        'convenience_onigiri': 16,
+        'drip_coffee_bag': 32,
+        'usbc_adapter': 35,
+        'cat_treat_stick': 15,
+        'clear_umbrella': 30,
+        'hand_warmer_pack': 18,
+        'steam_eye_mask': 0,
+        'club_free_sticker_pack': 0,
+        'dorm_snack_stash': 0,
       };
 
-      expect(campusItems, hasLength(30));
-      expect(campusItemsById, hasLength(30));
-      expect(permanentCampusItems, hasLength(24));
-      expect(consumableCampusItems, hasLength(6));
+      expect(campusItems, hasLength(51));
+      expect(campusItemsById, hasLength(52));
+      expect(campusItemsById['printing_voucher']?.price, 0);
+      expect(permanentCampusItems, hasLength(29));
+      expect(consumableCampusItems, hasLength(22));
+      expect(purchasableConsumableCampusItems, hasLength(16));
       expect(campusItems.map((item) => item.id).toSet(), expectedPrices.keys);
       for (final entry in expectedPrices.entries) {
         final item = campusItemsById[entry.key]!;
@@ -53,7 +76,12 @@ void main() {
       }
       expect(
         permanentCampusItems.where((item) => item.price == 0).map((e) => e.id),
-        ['cross_major_timetable', 'local_open_model', 'senior_usb_drive'],
+        [
+          'cross_major_timetable',
+          'local_open_model',
+          'senior_usb_drive',
+          'campus_cat_charm',
+        ],
       );
     });
   });
@@ -140,7 +168,6 @@ void main() {
         ];
       expect(CampusShopEngine.equip(run, 'literature_manager'), isTrue);
       expect(CampusShopEngine.equip(run, 'custom_mechanical_keyboard'), isTrue);
-      CampusShopEngine.lockLoadoutForWeeklyActions(run);
 
       expect(CampusShopEngine.purchase(run, 'ai_membership'), isTrue);
       expect(run.equippedItemIds, [
@@ -148,7 +175,6 @@ void main() {
         'custom_mechanical_keyboard',
         'ai_membership',
       ]);
-      expect(run.itemLoadoutLocked, isTrue);
 
       expect(CampusShopEngine.purchase(run, 'ai_coding_assistant'), isTrue);
       expect(run.ownedItemIds, contains('ai_coding_assistant'));
@@ -168,7 +194,7 @@ void main() {
   });
 
   group('three-slot loadout', () {
-    test('enforces three slots and persists the weekly action lock', () {
+    test('enforces three slots but allows midweek changes', () {
       final run = CampusRun.fresh(31)
         ..ownedItemIds = [
           'ai_membership',
@@ -185,17 +211,12 @@ void main() {
       );
       expect(run.equippedItemIds, hasLength(3));
 
-      CampusShopEngine.lockLoadoutForWeeklyActions(run);
-      expect(CampusShopEngine.unequip(run, 'ai_membership'), isFalse);
-      expect(run.unequipItem('ai_membership'), isFalse);
-      run.equippedItemIds = ['noise_cancelling_headphones'];
-      expect(run.equippedItemIds, hasLength(3));
-
-      final restored = CampusRun.fromJson(run.toJson());
-      expect(restored.itemLoadoutLocked, isTrue);
-      expect(CampusShopEngine.unequip(restored, 'ai_membership'), isFalse);
-
-      CampusShopEngine.unlockLoadoutForNewWeek(restored);
+      final saved = run.toJson()
+        ..['itemLoadoutLocked'] = true
+        ..['totalWeekPlayed'] = 4;
+      final restored = CampusRun.fromJson(saved);
+      expect(restored.totalWeekPlayed, 4);
+      expect(restored.equippedItemIds, hasLength(3));
       expect(CampusShopEngine.unequip(restored, 'ai_membership'), isTrue);
       expect(
         CampusShopEngine.equip(restored, 'noise_cancelling_headphones'),
@@ -204,9 +225,9 @@ void main() {
       expect(restored.equippedItemIds, hasLength(3));
     });
 
-    test('old saves default to an unlocked loadout', () {
-      final json = CampusRun.fresh(32).toJson()..remove('itemLoadoutLocked');
-      expect(CampusRun.fromJson(json).itemLoadoutLocked, isFalse);
+    test('new saves do not write the legacy loadout lock', () {
+      expect(
+          CampusRun.fresh(32).toJson(), isNot(contains('itemLoadoutLocked')));
     });
   });
 
@@ -245,7 +266,11 @@ void main() {
         pipeline.socialCost(baseCost: 100, traitId: 'popular_maybe'),
         64,
       );
-      expect(pipeline.ifAffinityMultiplier('romance'), 1.15);
+      expect(pipeline.ifAffinityMultiplier('romance'), 1.0);
+      final affinity = ItemModifierPipeline([
+        campusItemsById['noise_cancelling_headphones']!,
+      ]);
+      expect(affinity.ifAffinityMultiplier('pride'), 1.15);
       expect(pipeline.purchasePrice(campusItemsById['ai_membership']!), 171);
 
       final extreme = CampusItem(

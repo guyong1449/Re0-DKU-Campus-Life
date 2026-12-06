@@ -11,6 +11,13 @@ require((releaseStore == null) == (releasePassword == null)) {
     "Set both CS306_SIGNING_STORE and CS306_SIGNING_PASSWORD for a release certificate."
 }
 
+if (releaseStore == null && gradle.startParameter.taskNames.any {
+        it.contains("release", ignoreCase = true)
+    }
+) {
+    logger.warn("CS306 release is using the debug certificate, not the course certificate. Set CS306_SIGNING_STORE and CS306_SIGNING_PASSWORD for submission builds.")
+}
+
 android {
     namespace = "edu.dku.cs306.dku_amcs_os_simulator"
     compileSdk = flutter.compileSdkVersion

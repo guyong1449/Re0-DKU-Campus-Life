@@ -352,6 +352,8 @@ class RunState {
 }
 
 class GameSave {
+  static const campusSlotIds = ['slot_1', 'slot_2', 'slot_3'];
+
   String language = 'en';
   CampusAppearance appearance = const CampusAppearance();
   String _studentName = '';
@@ -368,6 +370,8 @@ class GameSave {
   Json campusAchievementState = {};
   RunState? run;
   CampusRun? campus;
+  String activeCampusSlot = 'slot_1';
+  Map<String, CampusRun> campusSlots = {};
   CampusRun? campusDemo;
   CampusSession? campusSession;
 
@@ -377,6 +381,17 @@ class GameSave {
   set studentName(String name) {
     _studentName = name;
     campus?.studentName = name;
+  }
+
+  void syncActiveCampusSlot() {
+    if (!campusSlotIds.contains(activeCampusSlot)) {
+      activeCampusSlot = campusSlotIds.first;
+    }
+    if (campus == null) {
+      campusSlots.remove(activeCampusSlot);
+    } else {
+      campusSlots[activeCampusSlot] = campus!;
+    }
   }
 
   GameSave();
@@ -403,32 +418,56 @@ class GameSave {
         campus = json['campus'] == null
             ? null
             : CampusRun.fromJson(json['campus'] as Json),
+        activeCampusSlot =
+            campusSlotIds.contains(json['activeCampusSlot'])
+                ? json['activeCampusSlot'] as String
+                : campusSlotIds.first,
+        campusSlots = {
+          for (final entry
+              in (json['campusSlots'] as Map? ?? const {}).entries)
+            if (campusSlotIds.contains(entry.key) && entry.value is Map)
+              entry.key as String:
+                  CampusRun.fromJson(Map<String, dynamic>.from(entry.value as Map)),
+        },
         campusDemo = json['campusDemo'] == null
             ? null
             : CampusRun.fromJson(json['campusDemo'] as Json),
         campusSession = json['campusSession'] == null
             ? null
-            : CampusSession.fromJson(json['campusSession'] as Json);
+            : CampusSession.fromJson(json['campusSession'] as Json) {
+    if (campus != null && !campusSlots.containsKey(activeCampusSlot)) {
+      campusSlots[activeCampusSlot] = campus!;
+    }
+    campus ??= campusSlots[activeCampusSlot];
+  }
 
-  Json toJson() => {
-        'language': language,
-        'appearance': appearance.toJson(),
-        if (_studentName.isNotEmpty) 'studentName': _studentName,
-        'nickname': nickname,
-        'enrollment': enrollment,
-        'memory': memory,
-        'graduated': graduated,
-        'hint': hint,
-        'seenAiNotice': seenAiNotice,
-        'seen': seen.toList(),
-        'archive': archive.toList(),
-        'bonuses': bonuses,
-        'endings': endings,
-        if (campusAchievementState.isNotEmpty)
-          'campusAchievementState': campusAchievementState,
-        'run': run?.toJson(),
-        'campus': campus?.toJson(),
-        'campusDemo': campusDemo?.toJson(),
-        if (campusSession != null) 'campusSession': campusSession!.toJson(),
-      };
+  Json toJson() {
+    syncActiveCampusSlot();
+    return {
+      'language': language,
+      'appearance': appearance.toJson(),
+      if (_studentName.isNotEmpty) 'studentName': _studentName,
+      'nickname': nickname,
+      'enrollment': enrollment,
+      'memory': memory,
+      'graduated': graduated,
+      'hint': hint,
+      'seenAiNotice': seenAiNotice,
+      'seen': seen.toList(),
+      'archive': archive.toList(),
+      'bonuses': bonuses,
+      'endings': endings,
+      if (campusAchievementState.isNotEmpty)
+        'campusAchievementState': campusAchievementState,
+      'run': run?.toJson(),
+      'campus': campus?.toJson(),
+      'activeCampusSlot': activeCampusSlot,
+      if (campusSlots.isNotEmpty)
+        'campusSlots': {
+          for (final entry in campusSlots.entries) entry.key: entry.value.toJson(),
+        },
+      'campusDemo': campusDemo?.toJson(),
+      if (campusSession != null) 'campusSession': campusSession!.toJson(),
+    };
+  }
 }

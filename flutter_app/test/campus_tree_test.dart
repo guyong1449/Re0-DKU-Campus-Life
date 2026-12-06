@@ -34,7 +34,6 @@ void main() {
         find.byKey(const ValueKey('course-tree-major-selector')));
     expect(selector.value, run.majorId);
     expect(selector.items, hasLength(15));
-    expect(find.text('跨专业探索'), findsOneWidget);
 
     for (final major in majors) {
       selector.onChanged!(major.id);
@@ -78,8 +77,6 @@ void main() {
             find.descendant(of: nextNode, matching: find.byType(InkWell)))
         .onTap!();
     await tester.pump();
-    expect(find.textContaining('Back to '), findsNothing);
-    expect(find.textContaining('回到 '), findsNothing);
     expect(find.byIcon(Icons.undo_rounded), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -111,7 +108,9 @@ void main() {
     await tester.tap(toggle);
     await tester.pump();
     expect(selected, ['CS101']);
-    expect(find.text('移出本期课表'), findsOneWidget);
+    await tester.tap(toggle);
+    await tester.pump();
+    expect(selected, isEmpty);
     expect(tester.takeException(), isNull);
   });
 }

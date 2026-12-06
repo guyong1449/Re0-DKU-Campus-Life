@@ -1,0 +1,334 @@
+import 'dart:math';
+
+import '../models/campus_dialogue.dart';
+import '../models/campus_run.dart';
+import '../models/campus_relationship.dart';
+import 'campus_engine.dart';
+import 'campus_shop_engine.dart';
+import 'major_catalog.dart';
+
+enum WeeklyClassVenue { computer, seminar, lab, media, poster }
+
+enum WeeklyClassActivity {
+  listen,
+  compute,
+  debug,
+  model,
+  write,
+  prototype,
+  peerReview,
+  ask,
+  submit,
+  present
+}
+
+enum WeeklyClassBuff {
+  notes('classNotesBoostActions', 2),
+  practice('classLabMomentumActions', 1),
+  ask('classFacultyRapportWeek', 1);
+
+  const WeeklyClassBuff(this.key, this.uses);
+  final String key;
+  final int uses;
+  String get choiceId => 'weekly_class:$name';
+
+  static const notesMultiplier = 1.15;
+  static const labEnergyDiscount = 4;
+  static const labRiskBonus = .06;
+  static const facultyRiskBonus = .08;
+
+  int remaining(CampusRun run) => run.roguelikeCounters[key] ?? 0;
+
+  void consume(CampusRun run) {
+    final value = remaining(run);
+    if (value <= 1) {
+      run.roguelikeCounters.remove(key);
+    } else {
+      run.roguelikeCounters[key] = value - 1;
+    }
+  }
+
+  (String, String) label(CampusRun run) => switch (this) {
+        notes => (
+            'Study & research gains +15% (${remaining(run)} left)',
+            '学习、科研收益 +15%（剩 ${remaining(run)} 次）'
+          ),
+        practice => (
+            'Research: Energy −4 · Success chance +6 pp',
+            '科研：精力 −4 · 成功率 +6 个百分点'
+          ),
+        ask => (
+            'Study & research: Success chance +8 pp',
+            '学习、科研成功率 +8 个百分点'
+          ),
+      };
+}
+
+typedef CampusWeeklyClassSession = ({
+  String courseId,
+  (String, String) professor,
+  (String, String) title,
+  WeeklyClassVenue venue,
+  WeeklyClassActivity activity,
+  DialogueScene dialogue,
+});
+
+class CampusWeeklyClassEngine {
+  static const doneKey = 'weeklyClassDoneWeek';
+  static const scenePrefix = 'weekly_class:';
+  static String sceneKey(String courseId) => '$scenePrefix$courseId';
+
+  static bool needsClass(CampusRun run) =>
+      !run.demo &&
+      run.phase != CampusPhase.finale &&
+      run.roguelikeCounters['campaignComplete'] != 1 &&
+      !run.courseSelectionOpen &&
+      run.roguelikeCounters[doneKey] != run.totalWeekPlayed;
+
+  static WeeklyClassBuff? choiceFor(String id) {
+    for (final buff in WeeklyClassBuff.values) {
+      if (buff.choiceId == id) return buff;
+    }
+    return null;
+  }
+
+  static CampusWeeklyClassSession buildSession(CampusRun run) {
+    final courseIds = run.enrolledCourseIds;
+    final course = courseIds.isEmpty
+        ? majorPack(run.majorId).coreCourseIds.first
+        : courseIds[(run.totalWeekPlayed - 1) % courseIds.length];
+    final code = courseCode(course);
+    final prefix = code.toUpperCase().split(' ').first;
+    final week = _displayedWeek(run);
+    final faculty = run.instructor(course);
+    final milestone = switch (week) {
+      1 => ('Course kickoff', '导论与分组'),
+      2 => ('Core concepts', '核心概念'),
+      3 => ('In-class practice', '随堂实操'),
+      4 => ('Midterm quiz', '期中测验'),
+      5 => ('Project check-in', '项目中期'),
+      6 => ('Rehearsal and questions', '预演与答疑'),
+      _ => ('Final presentations', '结课展示'),
+    };
+    final title = (
+      'This week’s class · $code · ${milestone.$1}',
+      '本周上课 · $code · ${milestone.$2}'
+    );
+    final venue = switch (prefix) {
+      'CS' || 'COMPSCI' || 'DATA' || 'STATS' => WeeklyClassVenue.computer,
+      'PHYS' ||
+      'CHEM' ||
+      'BIOL' ||
+      'MATSCI' ||
+      'ENVS' ||
+      'ENVIR' ||
+      'ENVIRON' =>
+        WeeklyClassVenue.lab,
+      'MEDIA' || 'MEDIART' || 'ARTS' || 'DES' => WeeklyClassVenue.media,
+      _ => WeeklyClassVenue.seminar,
+    };
+    final action = switch ((week, venue, prefix)) {
+      (4, _, _) => WeeklyClassActivity.submit,
+      (7, _, _) => WeeklyClassActivity.present,
+      (1 || 2, WeeklyClassVenue.computer, _) => WeeklyClassActivity.compute,
+      (_, WeeklyClassVenue.computer, _) => WeeklyClassActivity.debug,
+      (1 || 2, WeeklyClassVenue.lab, _) => WeeklyClassActivity.compute,
+      (_, WeeklyClassVenue.lab || WeeklyClassVenue.media, _) =>
+        WeeklyClassActivity.prototype,
+      (1, _, _) => WeeklyClassActivity.listen,
+      (2 || 3, _, 'MATH' || 'ECON' || 'FIN') => WeeklyClassActivity.model,
+      (_, _, 'MATH' || 'ECON' || 'FIN') => WeeklyClassActivity.write,
+      (6, _, _) => WeeklyClassActivity.ask,
+      _ => WeeklyClassActivity.peerReview,
+    };
+    final copy = switch (week) {
+      1 => (
+          'We go through the syllabus, check what counts toward the grade, and get into groups.',
+          '大家翻了翻课程大纲，确认评分占比，也敲定了实验和小组分工。'
+        ),
+      2 => (
+          'The professor works through the first big idea on the board, one example at a time.',
+          '教授在白板上从一个例子讲起，把这门课第一个核心方法串了起来。'
+        ),
+      3 => (
+          'The class splits up to try the first case and compare what worked.',
+          '大家分组做第一道案例，做完以后把各自的解法拿出来对一遍。'
+        ),
+      4 => (
+          'The midterm quiz covers the first three weeks. We compare approaches after handing it in.',
+          '期中随堂测验考了前三周的内容。交卷后，大家对了一下各自的思路。'
+        ),
+      5 => (
+          'The professor checks in with each group and points out where the projects are getting stuck.',
+          '项目进入中段，教授挨组看进度，指出了每组最卡的地方。'
+        ),
+      6 => (
+          'We try a short rehearsal and take our last questions to office hours.',
+          '大家先预演一遍，再把实验或论证里还没讲清楚的地方带去答疑。'
+        ),
+      _ => (
+          'It’s the final class: time to present the work or hand in the last assessment.',
+          '这是最后一节课。大家轮流做展示，或交上最后一份测验。'
+        ),
+    };
+    return (
+      courseId: course,
+      professor: faculty,
+      title: title,
+      venue: week == 7 ? WeeklyClassVenue.poster : venue,
+      activity: action,
+      dialogue: DialogueScene(
+        sceneId: 'weekly_class:$course:${run.totalWeekPlayed}',
+        speakerNameEn: faculty.$1,
+        speakerNameZh: faculty.$2,
+        expressionTag: 'focused',
+        linesEn: [
+          '${faculty.$1} is teaching ${courseTitleEn(course)} ($code).',
+          copy.$1
+        ],
+        linesZh: ['${faculty.$2}教授来上${courseTitleZh(course)}（$code）。', copy.$2],
+        choices: [
+          for (final buff in WeeklyClassBuff.values) _choice(run, buff),
+        ],
+      ),
+    );
+  }
+
+  static int _displayedWeek(CampusRun run) {
+    if (run.campaignWeeks == CampusRoguelikeEngine.sprintCampaignWeeks) {
+      return run.weekInSession.clamp(1, 7);
+    }
+    final maxWeeks = CampusRoguelikeEngine.maxWeeksInSession(run.sessionIndex);
+    if (run.weekInSession > maxWeeks) {
+      return run.weekInSession.clamp(1, 7);
+    }
+    return CampusRoguelikeEngine.displayedWeek(
+      run.sessionIndex,
+      run.weekInSession.clamp(1, maxWeeks),
+    );
+  }
+
+  static bool _exam(CampusRun run) {
+    final week = _displayedWeek(run);
+    return week == 4 || week == 6 || week == 7;
+  }
+
+  static int energyCost(CampusRun run, WeeklyClassBuff buff) =>
+      CampusRoguelikeEngine.discountedEnergyCost(
+        run,
+        run.energy < 20
+            ? (buff == WeeklyClassBuff.ask ? 6 : 8)
+            : (buff == WeeklyClassBuff.ask ? 10 : 12),
+      ).clamp(0, run.energy);
+
+  static Map<String, int> _gains(CampusRun run, WeeklyClassBuff buff) =>
+      switch (buff) {
+        WeeklyClassBuff.notes => {'academic': _exam(run) ? 6 : 4},
+        WeeklyClassBuff.practice => {'tech': _exam(run) ? 5 : 4, 'academic': 2},
+        WeeklyClassBuff.ask => {'academic': 2, 'social': 2},
+      };
+
+  static DialogueChoice _choice(CampusRun run, WeeklyClassBuff buff) {
+    final copy = switch (buff) {
+      WeeklyClassBuff.notes => (
+          'Take notes in the front row',
+          '坐前排记笔记',
+          'You leave with a page of notes worth keeping.',
+          '下课时，你记了满满一页笔记。'
+        ),
+      WeeklyClassBuff.practice => (
+          'Follow along with the exercise',
+          '边听边实操',
+          'You’ve worked through the example yourself.',
+          '你跟着把课堂上的例子做了一遍。'
+        ),
+      WeeklyClassBuff.ask => (
+          'Ask the professor a question',
+          '课后问教授一个问题',
+          'The professor stays a minute to talk it through with you.',
+          '教授多留了一会儿，把你的问题讲清楚了。'
+        ),
+    };
+    return DialogueChoice(
+        choiceId: buff.choiceId,
+        labelEn: copy.$1,
+        labelZh: copy.$2,
+        resultTextEn: copy.$3,
+        resultTextZh: copy.$4,
+        statDeltas: _gains(run, buff),
+        contactDelta: buff == WeeklyClassBuff.ask ? 10 : 0,
+        fixedEffects: true);
+  }
+
+  static bool settle(CampusRun run, WeeklyClassBuff buff, {Random? rng}) {
+    if (!needsClass(run)) return false;
+    final session = buildSession(run);
+    final counters = run.roguelikeCounters;
+    final cost = energyCost(run, buff);
+    final gains = _gains(run, buff);
+    run
+      ..energy -= cost
+      ..academic += gains['academic'] ?? 0
+      ..tech += gains['tech'] ?? 0
+      ..social += gains['social'] ?? 0;
+    counters
+      ..[doneKey] = run.totalWeekPlayed
+      ..['classThisWeek'] = 1
+      ..[buff.key] = buff.uses
+      ..['lastActionEnergyCost'] = cost;
+    counters.update('studyActionCount', (n) => n + 1, ifAbsent: () => 1);
+    run.memories.add('roguelike:class');
+    run.markSceneSeen(sceneKey(session.courseId));
+    if (buff == WeeklyClassBuff.ask) {
+      final teacher = 'professor:${session.professor.$2}';
+      final choice = session.dialogue.choices.last;
+      run.socialNetwork
+          .putIfAbsent(teacher, CampusNetworkNode.new)
+          .addInteraction(session.dialogue.sceneId,
+              points: choice.contactDelta);
+      run.studentHistory.putIfAbsent(teacher, () => []).add(
+            CampusRelationshipEpisode(
+              id: session.dialogue.sceneId,
+              bond: CampusBond.mentor,
+              contact: session.professor,
+              title: session.title,
+              message: (
+                session.dialogue.linesEn.join(' '),
+                session.dialogue.linesZh.join(' ')
+              ),
+              action: (choice.labelEn, choice.labelZh),
+              success: (choice.resultTextEn, choice.resultTextZh),
+              affinity: choice.contactDelta,
+            ),
+          );
+    }
+    final random = rng ?? Random(run.seed ^ (run.totalWeekPlayed * 131071));
+    final roll = random.nextDouble();
+    const timetable = 'cross_major_timetable';
+    if (buff == WeeklyClassBuff.notes &&
+        !run.ownedItemIds.contains(timetable) &&
+        roll < .05) {
+      CampusShopEngine.grantItem(run, timetable);
+    } else if (_exam(run) || roll < .60) {
+      final pool = switch (buff) {
+        WeeklyClassBuff.notes => const [
+            'pocket_mint_tin',
+            'butter_croissant',
+            'clear_umbrella'
+          ],
+        WeeklyClassBuff.practice => const [
+            'iced_lemon_tea',
+            'usbc_adapter',
+            'steam_eye_mask'
+          ],
+        WeeklyClassBuff.ask => const [
+            'free_coffee_stamp',
+            'pocket_mint_tin',
+            'lawson_oden'
+          ],
+      };
+      CampusShopEngine.grantItem(run, pool[random.nextInt(pool.length)]);
+    }
+    return true;
+  }
+}

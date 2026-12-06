@@ -195,7 +195,7 @@ class CampusCareerReport extends StatelessWidget {
   final GameCatalog catalog;
   final CampusAppearance appearance;
   final List<CampusCopy> keepsakes;
-  final Map<CampusCopy, CampusItem> keepsakeIcons;
+  final Map<CampusCopy, CampusItemArt> keepsakeIcons;
   final Key? cardEndKey;
 
   @override
@@ -591,10 +591,10 @@ class CampusCareerReport extends StatelessWidget {
     final completedPaperStages = campusPaperStages
         .where((s) => run.memories.contains('work:$s'))
         .toList();
-    final dedupKeepsakes = <String, CampusItem>{};
+    final dedupKeepsakes = <String, CampusItemArt>{};
     for (final keepsake in keepsakes) {
       dedupKeepsakes.putIfAbsent(
-          label(keepsake), () => keepsakeIcons[keepsake] ?? CampusItem.gift);
+          label(keepsake), () => keepsakeIcons[keepsake] ?? CampusItemArt.gift);
     }
 
     final allProfessors = <RelationshipCopy, int>{};
@@ -2039,7 +2039,7 @@ class CampusCareerReport extends StatelessWidget {
   Widget _buildArchiveCard(
     BuildContext context, {
     required List<String> completedPaperStages,
-    required Map<String, CampusItem> keepsakes,
+    required Map<String, CampusItemArt> keepsakes,
   }) {
     final tr = context.choose;
     String label(CampusCopy copy) => tr(copy.$1, copy.$2);
@@ -2711,7 +2711,12 @@ class CampusCareerReport extends StatelessWidget {
     return points / credits;
   }
 
-  int _termOfRound(int round) => (round - 1) ~/ 4;
+  bool get _usesCampaignTerms =>
+      run.campaignWeeks == 24 && run.enrolledCourseIds.isNotEmpty;
+
+  int _termOfRound(int round) => _usesCampaignTerms
+      ? CampusRun.termForCampaignWeek(round)
+      : (round - 1) ~/ 4;
 
   ({int yearNum, String cnYear, String enTerm, String zhTerm}) _termCopy(
       int term) {
@@ -2736,8 +2741,11 @@ class CampusCareerReport extends StatelessWidget {
   }
 
   String _termWeekRange(BuildContext context, int term) {
-    final start = (term * 4 + 1).toString().padLeft(2, '0');
-    final end = (term * 4 + 4).toString().padLeft(2, '0');
+    final weeks = _usesCampaignTerms
+        ? CampusRun.campaignTermWeeks(term)
+        : (term * 4 + 1, term * 4 + 4);
+    final start = weeks.$1.toString().padLeft(2, '0');
+    final end = weeks.$2.toString().padLeft(2, '0');
     return context.choose('Weeks $start–$end', '第 $start–$end 周');
   }
 
@@ -2993,14 +3001,19 @@ class CampusEndingGallery extends StatelessWidget {
             context.choose(current.monologueEn, current.monologueZh),
             style: const TextStyle(color: _ink, height: 1.55),
           ),
-          const SizedBox(height: 7),
-          Text(
-            '“${context.choose(current.posterQuoteEn, current.posterQuoteZh)}”',
-            style: const TextStyle(
-              color: _amber,
-              fontWeight: FontWeight.w800,
+          if (context
+              .choose(current.posterQuoteEn, current.posterQuoteZh)
+              .trim()
+              .isNotEmpty) ...[
+            const SizedBox(height: 7),
+            Text(
+              '“${context.choose(current.posterQuoteEn, current.posterQuoteZh)}”',
+              style: const TextStyle(
+                color: _amber,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
+          ],
           const SizedBox(height: 18),
         ],
         Text(context.choose(

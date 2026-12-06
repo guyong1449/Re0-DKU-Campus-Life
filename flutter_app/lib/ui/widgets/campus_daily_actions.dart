@@ -1,5 +1,67 @@
 part of 'campus_event_scene.dart';
 
+extension _EventSearchScenes on _EventPainter {
+  void _drawGardenSearch(Canvas c, double t) {
+    const leaves = Color(0xff78986a);
+    const shade = Color(0xff5e7b57);
+    const keyColor = Color(0xffc79b5d);
+    final find = Curves.easeInOut.transform((t / .72).clamp(0.0, 1.0));
+    for (final (x, y, width) in [
+      (71.0, 132.0, 66.0),
+      (225.0, 133.0, 71.0),
+    ]) {
+      box(c, x - width / 2, y - 12, width, 15, 6, shade);
+      for (var i = 0; i < 4; i++) {
+        oval(c, x - width / 2 + 11 + i * 15, y - 11, 20, 12, leaves);
+      }
+    }
+    final left = Offset(96 + find * 64, 151 - 7 * math.sin(find * math.pi));
+    final right = Offset(181 + find * 25, 147 - find * 3);
+    final stride = t < .70 ? .7 * math.sin(t * math.pi * 17) : 0.0;
+    runner(c, left, false, true, stride, false, character,
+        expression: t >= .72 ? finishFace(false) : CampusSpriteExpression.calm);
+    runner(c, right, true, t < .72, stride, false, companion ?? character,
+        expression: t >= .72 ? finishFace(true) : CampusSpriteExpression.calm,
+        frontHand: t >= .72 ? const Offset(10, -22) : null);
+    if (t >= .72) {
+      glyph(c, Icons.vpn_key_rounded, right.dx - 12, right.dy - 22,
+          10, keyColor);
+    }
+  }
+
+  void _drawKeyboardCat(Canvas c, double t) {
+    const surface = Color(0xff788d85);
+    const keyboard = Color(0xff596d68);
+    const fur = Color(0xffba8769);
+    const stripe = Color(0xff79574a);
+    box(c, 102, 125, 100, 5, 1, surface);
+    for (final x in [106.0, 196.0]) {
+      line(c, x, 130, x, 147, surface, 1.9);
+    }
+    box(c, 127, 120, 48, 5, 1, keyboard);
+    for (var i = 0; i < 9; i++) {
+      line(c, 131 + i * 4.9, 122, 132 + i * 4.9, 122,
+          const Color(0xffc4d3c9), .65);
+    }
+    final breath = math.sin(t * math.pi * 4) * .55;
+    final cx = 154.0, cy = 113.0 + breath;
+    oval(c, cx, cy, 26, 13, fur);
+    oval(c, cx - 12, cy - 4, 14, 11, fur);
+    for (final x in [cx - 17, cx - 8]) {
+      fill(c, Path()..moveTo(x - 2, cy - 7)..lineTo(x, cy - 14)
+        ..lineTo(x + 3, cy - 7)..close(), fur);
+      line(c, x - 1, cy - 4, x + 1, cy - 4, stripe, .75);
+    }
+    outline(c, Path()..moveTo(cx + 10, cy + 2)
+      ..quadraticBezierTo(cx + 22, cy + 6, cx + 24, cy - 2 - breath),
+      stripe, 2.3);
+    runner(c, const Offset(112, 149), false, true, 0, false, character,
+        expression: t < .4 ? CampusSpriteExpression.surprise : spriteExpression(false));
+    runner(c, const Offset(208, 147), true, false, 0, false,
+        companion ?? character);
+  }
+}
+
 // ── 动作层 · 日常类动作 ──
 // 英文：Daily life actions.
 // 绘制人物：看手机通话、晾洗衣物、取外卖、调空调、操作摇杆、补觉躺卧、看猫、低头找物、倒计时、骑车、散步等日常动作。
@@ -42,8 +104,10 @@ extension _DailyActions on _EventPainter {
         oval(c, 150, 124, 24, 19, skin);
         oval(c, 143, 114, 31, 13, hair);
         line(c, 146, 124, 151, 125, _ink, 1.2);
-        box(c, 126, 128, 90, 17, 7, const Color(0xff83a99a));
-        box(c, 125, 126, 86, 5, 3, const Color(0xffa8c6ad));
+        final breathing = math.sin((sceneAmbientPhase ?? t) * 2 * math.pi) * 2.1;
+        box(c, 126, 128 - breathing, 90, 17 + breathing, 7,
+            const Color(0xff83a99a));
+        box(c, 125, 126 - breathing, 86, 5, 3, const Color(0xffa8c6ad));
         for (var i = 0; i < 3; i++) {
           glyph(c, Icons.nightlight_round, 174 + i * 11.0,
               93 - i * 7.0 - pulse.abs(), 9, const Color(0xffd5a957));
@@ -81,20 +145,34 @@ extension _DailyActions on _EventPainter {
       case 'phone':
         final side = x < 150 ? 1.0 : -1.0;
         final px = x + side * 9;
-        box(c, px, 104, 12, 21, 3, const Color(0xff3c4954));
-        box(c, px + 2, 107, 8, 14, 1, const Color(0xffb9d7d5));
-        // Chat lines on the screen instead of a blank panel.
-        for (var i = 0; i < 2; i++) {
-          box(c, px + 3, 110 + i * 4, 6 - i * 2, 1.4, 1, blue);
+        // 这四条画面只留桌面平放机（背景层绘制）；演员侧直立/手持手机、聊天线、
+        // 来电气球与持机动效线全部不画。autumn 本就无手机道具，一并抑制。
+        final suppressUprightPhone = const {
+          'midnightCallScreen',
+          'crisis_midnight_call',
+          'phoneStorageAlbum',
+          'ev_album_full',
+          'lateNightMicStream',
+          'ev_sleepless_friday',
+          'autumnCrossroad',
+          'crisis_autumn_crossroad',
+        }.contains(source ?? id);
+        if (!suppressUprightPhone) {
+          box(c, px, 104, 12, 21, 3, const Color(0xff3c4954));
+          box(c, px + 2, 107, 8, 14, 1, const Color(0xffb9d7d5));
+          // Chat lines on the screen instead of a blank panel.
+          for (var i = 0; i < 2; i++) {
+            box(c, px + 3, 110 + i * 4, 6 - i * 2, 1.4, 1, blue);
+          }
+          dot(c, px + 6, 122, 1.1, cream);
+          balloon(
+              c, 150, 77, Icons.call_outlined, const Color(0xff5b8fb8));
+          for (var i = 0; i < 3; i++) {
+            final xx = x + side * (25 + i * 5);
+            line(c, xx, 100 - i * 3.0, xx + side * 3, 96 - i * 3.0, blue,
+                1.2);
+          }
         }
-        dot(c, px + 6, 122, 1.1, cream);
-        for (var i = 0; i < 3; i++) {
-          final xx = x + side * (25 + i * 5);
-          line(c, xx, 100 - i * 3.0, xx + side * 3, 96 - i * 3.0, blue,
-              1.2);
-        }
-        balloon(
-            c, 150, 77, Icons.call_outlined, const Color(0xff5b8fb8));
       case 'wash':
         // The machine in the foreground is the background machine the walker
         // reaches: its drum turns, then stops once the cycle is over.
@@ -373,6 +451,27 @@ extension _DailyActions on _EventPainter {
           line(c, cx + 25, cy, cx + 12, cy + 3 * math.sin(spin), orange, 1.8);
           line(c, cx + 3, cy - 1, cx + 11, cy + 1, orange, 1.6);
         }
+      case 'swim':
+        // 泳道水面 + 分道浮标 + 划水涟漪；人物本体由 choreography 的 runner
+        // 绘制，本分支只画水面、道具与附加水纹，配色对齐 pool 场景。
+        box(c, 0, 110, 300, 32, 0, const Color(0xff78b8c5));
+        for (var i = 0; i < 3; i++) {
+          final ly = 116.0 + i * 8.0;
+          line(c, 0, ly, 300, ly, const Color(0xffc4e1db), 1.1);
+          for (var j = 0; j < 18; j++) {
+            box(c, j * 17.0, ly - 1, 6, 2, .8,
+                j.isEven ? const Color(0xff578b9c) : cream);
+          }
+        }
+        for (final ax in [x, fx]) {
+          oval(c, ax, 127, 26, 4, const Color(0xffdcf2ec));
+          oval(c, ax + 6, 123, 14, 3, const Color(0xffbfe6e4));
+          line(c, ax - 12, 129, ax - 20, 130, const Color(0xffdcf2ec), 1.3);
+        }
+      case 'part':
+        // 分别走开：两人脚边向外的步迹浅影；人物本体由 runner 绘制，不重复画人。
+        line(c, x - 10, 138, x - 22, 138, cream.withAlpha(110), 1.4);
+        line(c, fx + 10, 138, fx + 22, 138, cream.withAlpha(110), 1.4);
     }
   }
 }

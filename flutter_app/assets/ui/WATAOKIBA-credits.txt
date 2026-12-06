@@ -3,6 +3,7 @@ https://wataokiba.net/
 https://wataokiba.net/利用規約/
 
 Cropped to head and shoulders for in-game use. Expression art and hair-color variants are from the artist.
+The result/ variants keep the full width and top of the original PNGs at their native pixel dimensions with a single lower crop at mid-chest.
 Assets live in assets/ui/wataokiba/. f/m + source number identifies the artist's character.
 Black/White identifies the two original yukata hair colors. a-h identifies the original expression.
 Source pages by character:

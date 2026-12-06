@@ -32,6 +32,7 @@ class CampusTree extends StatefulWidget {
       this.newlyUnlocked = const {},
       this.selectedCourseIds = const [],
       this.creditLimit,
+      this.selectionSessionIndex,
       this.onSelectionChanged});
 
   final CampusRun run;
@@ -42,6 +43,7 @@ class CampusTree extends StatefulWidget {
   final Set<String> newlyUnlocked;
   final Iterable<String> selectedCourseIds;
   final double? creditLimit;
+  final int? selectionSessionIndex;
   final ValueChanged<List<String>>? onSelectionChanged;
 
   @override
@@ -461,25 +463,21 @@ class _CampusTreeState extends State<CampusTree> {
     final selectionEnabled = widget.onSelectionChanged != null;
     final rule = campusRules[id] ?? const CampusRule();
     final enrolled = selectionEnabled
-        ? _selectedCourses.where((course) => course != id)
+        ? campusCoursesAfterTap(_selectedCourses, id, widget.selectionSessionIndex ?? 0)
+            .where((course) => course != id)
         : widget.offer?.plans[id] ?? const <String>[];
     final gates = campusGates(_run, id, enrolled);
     final selected = _selectedCourses.contains(id);
-    final exceedsCreditLimit = widget.creditLimit != null &&
-        !selected &&
-        selectedCourseCredits(_selectedCourses) + courseCredits(id) >
-            widget.creditLimit!;
+    final cannotAddCourse = !selected && !_fitsCourse(id);
     String alternatives(List<List<String>> groups) => groups.map((group) {
-          final names = group.map(_code).join(context.choose(' or ', ' 或 '));
+          final names = group.map(_code).join(' or ');
           return group.length > 1 && groups.length > 1 ? '($names)' : names;
-        }).join(context.choose(' + ', ' ＋ '));
+        }).join(' + ');
     final requirements = [
       if (rule.before.isNotEmpty)
-        context.choose('Prerequisites: ${alternatives(rule.before)}',
-            '先修：${alternatives(rule.before)}'),
+        'Pre: ${alternatives(rule.before)}',
       if (rule.withCourse.isNotEmpty)
-        context.choose('Take with or after: ${alternatives(rule.withCourse)}',
-            '先修或同修：${alternatives(rule.withCourse)}'),
+        'Pre/Co: ${alternatives(rule.withCourse)}',
     ];
     return DecoratedBox(
       key: const ValueKey('course-tree-details'),
@@ -524,7 +522,7 @@ class _CampusTreeState extends State<CampusTree> {
                     ? () => _toggleFocusCourse(id)
                     : campusPassed(_run, id) ||
                             gates.isNotEmpty ||
-                            exceedsCreditLimit
+                            cannotAddCourse
                         ? null
                         : () => _toggleFocusCourse(id),
                 icon: Icon(selected
@@ -541,10 +539,27 @@ class _CampusTreeState extends State<CampusTree> {
     );
   }
 
+  bool _fitsCourse(String id) {
+    final proposal = campusCoursesAfterTap(
+        _selectedCourses, id, widget.selectionSessionIndex ?? 0);
+    if (widget.selectionSessionIndex case final sessionIndex?) {
+      return fitsCampusCourseLoad(
+        proposal,
+        sessionIndex: sessionIndex,
+        creditLimit: widget.creditLimit,
+      );
+    }
+    return widget.creditLimit == null ||
+        selectedCourseCredits(proposal) <= widget.creditLimit!;
+  }
+
   void _toggleFocusCourse(String id) {
+    if (!_selectedCourses.contains(id) && !_fitsCourse(id)) return;
     HapticFeedback.selectionClick();
     setState(() {
-      if (!_selectedCourses.remove(id)) _selectedCourses.add(id);
+      final next = campusCoursesAfterTap(
+          _selectedCourses, id, widget.selectionSessionIndex ?? 0);
+      _selectedCourses..clear()..addAll(next);
     });
     widget.onSelectionChanged!(List.unmodifiable(_selectedCourses));
   }

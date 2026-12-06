@@ -1,9 +1,12 @@
+enum CampusItemRarity { common, rare }
+
 class CampusItem {
   factory CampusItem({
     required String id,
     required String nameZh,
     required String nameEn,
     required String category,
+    CampusItemRarity rarity = CampusItemRarity.common,
     bool isConsumable = false,
     required int price,
     required String flavorTextZh,
@@ -16,6 +19,7 @@ class CampusItem {
         nameZh: nameZh,
         nameEn: nameEn,
         category: category,
+        rarity: rarity,
         isConsumable: isConsumable,
         price: price,
         flavorTextZh: flavorTextZh,
@@ -29,6 +33,7 @@ class CampusItem {
     required this.nameZh,
     required this.nameEn,
     required this.category,
+    required this.rarity,
     required this.isConsumable,
     required this.price,
     required this.flavorTextZh,
@@ -42,6 +47,7 @@ class CampusItem {
         nameZh: json['nameZh'] as String,
         nameEn: json['nameEn'] as String,
         category: json['category'] as String,
+        rarity: CampusItemRarity.values.byName(json['rarity'] as String),
         isConsumable: json['isConsumable'] == true,
         price: json['price'] as int,
         flavorTextZh: json['flavorTextZh'] as String,
@@ -54,6 +60,7 @@ class CampusItem {
   final String nameZh;
   final String nameEn;
   final String category;
+  final CampusItemRarity rarity;
   final bool isConsumable;
   final int price;
   final String flavorTextZh;
@@ -66,6 +73,7 @@ class CampusItem {
         'nameZh': nameZh,
         'nameEn': nameEn,
         'category': category,
+        'rarity': rarity.name,
         'isConsumable': isConsumable,
         'price': price,
         'flavorTextZh': flavorTextZh,

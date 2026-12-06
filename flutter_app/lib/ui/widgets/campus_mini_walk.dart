@@ -1,38 +1,189 @@
 part of 'campus_event_scene.dart';
 
-/// Small, finite dashboard walk. Appearance changes only with the save.
-class CampusMiniWalk extends StatelessWidget {
-  const CampusMiniWalk(
-      {super.key, required this.appearance, required this.cue});
+/// Small ambient loop tucked beside the portrait, not a separate stage.
+class CampusMiniWalk extends StatefulWidget {
+  const CampusMiniWalk({
+    super.key,
+    required this.appearance,
+    required this.cue,
+    this.active = true,
+    this.portraitMode = false,
+    this.roamWidth,
+  });
 
   final CampusAppearance appearance;
   final int cue;
+  final bool active;
+  final bool portraitMode;
+  final double? roamWidth;
+
+  @visibleForTesting
+  static Offset homeWaypoint(int seed, int index, double width) =>
+      CampusAmbientActorController.homeWaypoint(seed, index, width);
+
+  @visibleForTesting
+  static List<String> motionNames(int seed, int count) =>
+      List.generate(count, (i) => _MiniBeat.pick(seed, i).gesture.name);
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        key: const ValueKey('campus-dashboard-stage-surface'),
-        width: 66,
-        height: 70,
-        child: TweenAnimationBuilder<double>(
-          key: ValueKey(cue),
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 1500),
-          tween: Tween(begin: 0, end: 1),
-          builder: (context, t, _) => CustomPaint(
-            painter: _CampusMiniWalkPainter(appearance, cue, t),
-          ),
-        ),
+  State<CampusMiniWalk> createState() => _CampusMiniWalkState();
+}
+
+class _CampusMiniWalkState extends State<CampusMiniWalk>
+    with SingleTickerProviderStateMixin {
+  late final _clock = _AmbientActorClock(this);
+  late CampusAmbientActorController _actor = _createActor();
+  int? _lastCycle;
+  _MiniGesture _gesture = _MiniGesture.glanceUp;
+
+  _MiniGesture _gestureFor(int cycle) {
+    if (_lastCycle != cycle) {
+      _lastCycle = cycle;
+      _gesture = _MiniBeat.pick(widget.cue, cycle).gesture;
+    }
+    return _gesture;
+  }
+
+  CampusAmbientActorController _createActor() => CampusAmbientActorController(
+        walkSpeed: widget.portraitMode ? 49 : 61,
+        dwellMin: widget.roamWidth == null
+            ? 1.38
+            : widget.portraitMode
+                ? 1.5
+                : 1.2,
+        dwellMax: widget.portraitMode ? 2.8 : 1.85,
+        gestureDuration: widget.roamWidth == null ? 2.68 : 2.05,
       );
+
+  bool get _moving =>
+      widget.active &&
+      TickerMode.of(context) &&
+      !MediaQuery.disableAnimationsOf(context);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _clock.sync(_moving);
+  }
+
+  @override
+  void didUpdateWidget(CampusMiniWalk oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.portraitMode != oldWidget.portraitMode ||
+        (widget.roamWidth == null) != (oldWidget.roamWidth == null)) {
+      _actor = _createActor();
+      _lastCycle = null;
+    } else if (widget.cue != oldWidget.cue) {
+      _lastCycle = null;
+      if (_moving) _actor.triggerGesture(_clock.seconds);
+    }
+    _clock.sync(_moving);
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final width = widget.roamWidth ?? (widget.portraitMode ? 72.0 : 142.0);
+    final height =
+        widget.portraitMode ? (widget.roamWidth == null ? 66.0 : 103.0) : 62.0;
+    final bounds = widget.portraitMode && widget.roamWidth != null
+        ? campusHomeRoamBounds(width)
+        : _linearActorBounds(
+            width,
+            height - 7,
+            widget.roamWidth == null ? (widget.portraitMode ? 14 : 43) : width,
+          );
+    return SizedBox(
+      key: const ValueKey('campus-dashboard-stage-surface'),
+      width: width,
+      height: height,
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _clock,
+          builder: (context, _) {
+            final pose = _moving
+                ? _actor.sample(_clock.seconds, bounds, widget.cue)
+                : null;
+            return CustomPaint(
+              painter: _CampusMiniWalkPainter(
+                widget.appearance,
+                _gestureFor(pose?.cycle ?? 0),
+                pose,
+                CampusAmbientActorController.initialPoint(bounds),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+enum _MiniGesture {
+  glanceUp,
+  nod,
+  wave,
+  think,
+  stretch,
+  tap,
+  walk,
+  lookDown,
+  shrug,
+  bow,
+  hop,
+  waveBoth,
+  sleepy,
+  scan,
+  fistPump,
+  heelRock,
+  sideLean,
+  yawn,
+  clap,
+  hiccup,
+  reachUp,
+  stepBack,
+  doubleTake,
+}
+
+class _MiniBeat {
+  const _MiniBeat(this.gesture);
+  final _MiniGesture gesture;
+
+  factory _MiniBeat.pick(int seed, int cycle) {
+    final count = _MiniGesture.values.length;
+    final batch = (cycle - 1) ~/ count;
+    List<_MiniGesture> shuffled(int group) => _MiniGesture.values.toList()
+      ..shuffle(math.Random(seed ^ ((group + 1) * 10391)));
+    final order = shuffled(batch);
+    final previous =
+        batch > 0 ? shuffled(batch - 1).last : _MiniGesture.glanceUp;
+    if (order.first == previous) {
+      order[0] = order[1];
+      order[1] = previous;
+    }
+    return _MiniBeat(
+        cycle == 0 ? _MiniGesture.glanceUp : order[(cycle - 1) % count]);
+  }
 }
 
 class _CampusMiniWalkPainter extends CustomPainter
-    with _CampusBrushes, _CampusPersonSprite {
-  _CampusMiniWalkPainter(this.appearance, this.cue, this.t);
+    with _CampusBrushes, _CampusPersonSprite, _AmbientActorDrawing {
+  _CampusMiniWalkPainter(
+    this.appearance,
+    this.action,
+    this.pose,
+    this.initialPoint,
+  );
 
   final CampusAppearance appearance;
-  final int cue;
-  final double t;
+  final _MiniGesture action;
+  final CampusActorPose? pose;
+  final Offset initialPoint;
 
   @override
   CampusPortraitLook get playerLook => appearance.look;
@@ -42,36 +193,299 @@ class _CampusMiniWalkPainter extends CustomPainter
 
   @override
   void paint(Canvas canvas, Size size) {
-    final step = Curves.easeOutCubic.transform((t / .65).clamp(0.0, 1.0));
-    final x = 23 + (step * 18);
-    final face = switch ((cue + (t * 2).floor()) % 3) {
-      0 => _SpriteExpression.smile,
-      1 => _SpriteExpression.grin,
-      _ => _SpriteExpression.surprise,
+    final u = pose?.phase == CampusActorPhase.gesture ? pose!.progress : 0.0;
+    final gestureTime = u * 1.26;
+    final lift = Curves.easeInOutSine
+        .transform((math.min(u, 1 - u) / .29).clamp(0.0, 1.0));
+    final peak = lift > .28;
+    final walking = lift > 0 &&
+        (action == _MiniGesture.walk || action == _MiniGesture.stepBack);
+    final outward = u < .5;
+    final travel = (math.min(u, 1 - u) / .42).clamp(0.0, 1.0);
+    final start = pose?.point ?? initialPoint;
+    final delta = pose == null ? Offset.zero : pose!.gestureEnd - start;
+    final range = action == _MiniGesture.stepBack ? 7.0 : 13.0;
+    final offset = walking && delta.distance > 0
+        ? delta * (math.min(range, delta.distance) / delta.distance) * travel
+        : Offset.zero;
+    final point = start + offset;
+    final x = point.dx, floor = point.dy;
+    final blink = pose?.blink ?? false;
+    final face = !peak
+            ? CampusSpriteExpression.calm
+            : switch (action) {
+                _MiniGesture.glanceUp => CampusSpriteExpression.surprise,
+                _MiniGesture.nod => CampusSpriteExpression.smile,
+                _MiniGesture.wave => CampusSpriteExpression.grin,
+                _MiniGesture.think => CampusSpriteExpression.smirk,
+                _MiniGesture.stretch => CampusSpriteExpression.bright,
+                _MiniGesture.tap => CampusSpriteExpression.squeeze,
+                _MiniGesture.walk ||
+                _MiniGesture.bow ||
+                _MiniGesture.reachUp =>
+                  CampusSpriteExpression.smile,
+                _MiniGesture.sleepy ||
+                _MiniGesture.yawn =>
+                  CampusSpriteExpression.tired,
+                _MiniGesture.hop ||
+                _MiniGesture.fistPump ||
+                _MiniGesture.clap ||
+                _MiniGesture.waveBoth =>
+                  CampusSpriteExpression.grin,
+                _MiniGesture.doubleTake ||
+                _MiniGesture.hiccup ||
+                _MiniGesture.stepBack =>
+                  CampusSpriteExpression.surprise,
+                _MiniGesture.shrug ||
+                _MiniGesture.heelRock ||
+                _MiniGesture.sideLean =>
+                  CampusSpriteExpression.smirk,
+                _MiniGesture.lookDown => CampusSpriteExpression.tired,
+                _MiniGesture.scan => CampusSpriteExpression.calm,
+              };
+    if (peak && !walking) _drawAccent(canvas, action, x, floor, u, lift);
+    final nod = math.sin(gestureTime * math.pi * 3).abs() * lift;
+    final headTilt = switch (action) {
+      _MiniGesture.glanceUp => -.30 * lift,
+      _MiniGesture.nod => .32 * nod,
+      _MiniGesture.think => .21 * lift,
+      _MiniGesture.stretch || _MiniGesture.reachUp => -.15 * lift,
+      _MiniGesture.lookDown ||
+      _MiniGesture.sleepy ||
+      _MiniGesture.bow =>
+        .32 * lift,
+      _MiniGesture.scan => .24 * math.sin(gestureTime * math.pi * 2) * lift,
+      _MiniGesture.doubleTake =>
+        .31 * math.sin(gestureTime * math.pi * 4) * lift,
+      _MiniGesture.shrug || _MiniGesture.sideLean => -.19 * lift,
+      _ => 0.0,
     };
-    runner(
+    final headShift = switch (action) {
+      _MiniGesture.glanceUp => -3.6 * lift,
+      _MiniGesture.nod => 2.6 * nod,
+      _MiniGesture.think => 1.4 * lift,
+      _MiniGesture.lookDown || _MiniGesture.bow => 3.2 * lift,
+      _MiniGesture.yawn => -.9 * lift,
+      _MiniGesture.sleepy => 2.7 * lift,
+      _ => 0.0,
+    };
+    final stride = walking && (u < .42 || u > .58)
+        ? math.sin(travel * math.pi * 2) * .56 * lift
+        : action == _MiniGesture.tap || action == _MiniGesture.heelRock
+            ? math.sin(gestureTime *
+                    math.pi *
+                    (action == _MiniGesture.tap ? 6 : 2)) *
+                .48 *
+                lift
+            : 0.0;
+    final jump = switch (action) {
+      _MiniGesture.hop =>
+        6.5 * math.sin((u * 2.8 % 1).clamp(0.0, 1.0) * math.pi) * lift,
+      _MiniGesture.hiccup =>
+        4 * math.pow(math.sin(gestureTime * math.pi * 3).abs(), 5) * lift,
+      _MiniGesture.fistPump => 2.1 * lift,
+      _ => 0.0,
+    };
+    final facing = walking && delta.dx != 0
+        ? outward == (delta.dx > 0)
+        : pose?.right ?? true;
+    drawAmbientActor(
       canvas,
-      Offset(x, size.height - 5),
-      false,
-      true,
-      t < .65 ? math.sin(t * math.pi * 11) * .45 : 0,
-      false,
-      appearance.character,
+      point,
+      appearance,
+      facesRight: facing,
+      stride: stride + (pose?.stride ?? 0),
+      face: face,
+      isBlinking: blink,
       scale: .93,
-      expression: face,
+      jump: jump,
+      headTilt: headTilt,
+      headShift: headShift,
+      gesture: action == _MiniGesture.stretch ? lift * 8 : 0,
+      frontHand: lift <= .01
+          ? null
+          : switch (action) {
+              _MiniGesture.wave => Offset(
+                  8 + 3 * math.sin(gestureTime * math.pi * 5) * lift,
+                  -16 - 10 * lift),
+              _MiniGesture.think => Offset(7 - 3 * lift, -16 - 10 * lift),
+              _MiniGesture.stretch ||
+              _MiniGesture.reachUp =>
+                Offset(8 + 3 * lift, -16 - 10 * lift),
+              _MiniGesture.waveBoth => Offset(
+                  8 + math.sin(gestureTime * 17) * 3 * lift, -16 - 10 * lift),
+              _MiniGesture.shrug => Offset(8 + 4 * lift, -16 - 5 * lift),
+              _MiniGesture.yawn => Offset(7 - 3 * lift, -16 - 10 * lift),
+              _MiniGesture.fistPump => Offset(
+                  9, -16 - 10 * lift * (.6 + .4 * math.sin(gestureTime * 14))),
+              _MiniGesture.clap => Offset(
+                  8 - 5 * math.sin(gestureTime * 16).abs() * lift,
+                  -16 - 4 * lift),
+              _ => null,
+            },
+      rearHand: lift <= .01
+          ? null
+          : switch (action) {
+              _MiniGesture.waveBoth => Offset(
+                  -8 - math.sin(gestureTime * 17) * 3 * lift, -16 - 10 * lift),
+              _MiniGesture.shrug => Offset(-8 - 4 * lift, -16 - 5 * lift),
+              _MiniGesture.clap => Offset(
+                  -8 + 11 * math.sin(gestureTime * 16).abs() * lift,
+                  -16 - 4 * lift),
+              _ => null,
+            },
     );
-    if (t > .25) {
-      final star = Offset(x + 16, 20 - 3 * step);
-      final ink = const Color(0xffa77936).withValues(alpha: .75);
-      line(canvas, star.dx - 3, star.dy, star.dx + 3, star.dy, ink, 1.2);
-      line(canvas, star.dx, star.dy - 3, star.dx, star.dy + 3, ink, 1.2);
-      dot(canvas, star.dx + 5, star.dy - 5, 1.4, ink);
+  }
+
+  void _drawAccent(Canvas c, _MiniGesture gesture, double x, double floor,
+      double t, double strength) {
+    // Effects are paired with the action, rather than a second random roll.
+    final warm = const Color(0xffae7526).withValues(alpha: .94 * strength);
+    final teal = const Color(0xff4e8270).withValues(alpha: .92 * strength);
+    final mauve = const Color(0xff886499).withValues(alpha: .87 * strength);
+    final halo = switch (gesture) {
+      _MiniGesture.wave || _MiniGesture.nod => const Color(0xff9fcbb5),
+      _MiniGesture.think || _MiniGesture.stretch => const Color(0xffcfb4dc),
+      _ => const Color(0xffefc876),
+    };
+    oval(c, x, floor - 24, 33 + strength * 9, 32 + strength * 9,
+        halo.withValues(alpha: strength * .30));
+    switch (gesture) {
+      case _MiniGesture.glanceUp:
+        _drawSceneGlint(c, x + 16, floor - 42 - 4 * t, 3.6, warm);
+        _drawSceneGlint(c, x - 17, floor - 34 - 5 * t, 2.6, warm);
+      case _MiniGesture.nod:
+        final y = floor - 39 + math.sin(t * math.pi * 3) * 2;
+        outline(
+            c,
+            Path()
+              ..moveTo(x + 15, y)
+              ..lineTo(x + 18, y + 4)
+              ..lineTo(x + 24, y - 3),
+            teal,
+            1.8);
+      case _MiniGesture.wave:
+        for (var i = 0; i < 2; i++) {
+          final dx = 16.5 + 4 * i;
+          outline(
+              c,
+              Path()
+                ..moveTo(x + dx, floor - 36 - i)
+                ..quadraticBezierTo(
+                    x + dx + 3, floor - 31, x + dx, floor - 26 + i),
+              teal,
+              1.4);
+        }
+      case _MiniGesture.think:
+        dot(c, x + 15, floor - 33, 1.2, mauve);
+        dot(c, x + 20, floor - 38 - t * 2, 1.8, mauve);
+        dot(c, x + 24, floor - 43 - t * 2, 2.3, mauve);
+      case _MiniGesture.stretch:
+        line(c, x - 18, floor - 29, x - 23, floor - 35, mauve, 1.5);
+        line(c, x + 18, floor - 29, x + 23, floor - 35, mauve, 1.5);
+        _drawSceneGlint(c, x + 11, floor - 46, 2.3, warm);
+      case _MiniGesture.tap:
+        oval(c, x - 12 - t * 6, floor - 2 - t * 4, 5, 2.6, warm);
+        oval(c, x + 13 + t * 7, floor - 1 - t * 4, 4, 2.2, warm);
+        dot(c, x + 20, floor - 5 - t * 6, 1.3, teal);
+      case _MiniGesture.waveBoth ||
+            _MiniGesture.fistPump ||
+            _MiniGesture.clap ||
+            _MiniGesture.hop ||
+            _MiniGesture.reachUp:
+        drawActorSparks(c, x, floor, t);
+      case _MiniGesture.sleepy || _MiniGesture.yawn:
+        for (var i = 0; i < 3; i++) {
+          final sx = x + 15 + i * 3.8, sy = floor - 36 - i * 4.2 - t * 6;
+          line(c, sx, sy, sx + 3, sy, mauve, .9);
+          line(c, sx + 3, sy, sx, sy + 3, mauve, .9);
+          line(c, sx, sy + 3, sx + 3, sy + 3, mauve, .9);
+        }
+      case _MiniGesture.lookDown ||
+            _MiniGesture.bow ||
+            _MiniGesture.heelRock ||
+            _MiniGesture.sideLean:
+        oval(c, x + 14, floor - 7 - t * 4, 3.6, 2, teal);
+        dot(c, x - 15, floor - 3 - t * 5, 1.3, warm);
+      case _MiniGesture.shrug ||
+            _MiniGesture.scan ||
+            _MiniGesture.doubleTake ||
+            _MiniGesture.hiccup:
+        line(c, x + 17, floor - 44, x + 19, floor - 38, mauve, 1.5);
+        dot(c, x + 20, floor - 35, 1.05, mauve);
+        _drawSceneGlint(c, x - 16, floor - 39, 2, warm);
+      case _MiniGesture.walk || _MiniGesture.stepBack:
+        break;
     }
+  }
+
+  static bool _sameVisualPose(CampusActorPose? a, CampusActorPose? b) {
+    if (a == b) return true;
+    if (a == null || b == null) return false;
+    if (a.phase != b.phase || a.right != b.right || a.blink != b.blink) {
+      return false;
+    }
+    if (a.phase == CampusActorPhase.dwell || a.phase == CampusActorPhase.rest) {
+      return a.point == b.point;
+    }
+    return a == b;
   }
 
   @override
   bool shouldRepaint(_CampusMiniWalkPainter oldDelegate) =>
       oldDelegate.appearance != appearance ||
-      oldDelegate.t != t ||
-      oldDelegate.cue != cue;
+      oldDelegate.action != action ||
+      !_sameVisualPose(oldDelegate.pose, pose) ||
+      oldDelegate.initialPoint != initialPoint;
+}
+
+/// The settlement decoration stays anchored rather than joining the card tween.
+class CampusSettlementSprite extends StatelessWidget {
+  const CampusSettlementSprite({
+    super.key,
+    required this.appearance,
+    required this.expression,
+  });
+
+  final CampusAppearance appearance;
+  final CampusExpression expression;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: CustomPaint(
+          size: const Size(42, 46),
+          painter: _CampusSettlementSpritePainter(appearance, expression),
+        ),
+      );
+}
+
+class _CampusSettlementSpritePainter extends CustomPainter
+    with _CampusBrushes, _CampusPersonSprite {
+  _CampusSettlementSpritePainter(this.appearance, this.expression);
+
+  final CampusAppearance appearance;
+  final CampusExpression expression;
+
+  @override
+  CampusPortraitLook get playerLook => appearance.look;
+
+  @override
+  bool get showSpriteBags => false;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.translate(size.width / 2, size.height - 2);
+    canvas.scale(size.height / 63);
+    final face = spriteExpressionFor(expression);
+    runner(canvas, Offset.zero, false, true, 0, false, appearance.character,
+        expression: switch (face) {
+          CampusSpriteExpression.stern || CampusSpriteExpression.sad ||
+          CampusSpriteExpression.tired || CampusSpriteExpression.surprise => face,
+          _ => CampusSpriteExpression.calm,
+        });
+  }
+
+  @override
+  bool shouldRepaint(_CampusSettlementSpritePainter old) =>
+      old.appearance != appearance || old.expression != expression;
 }

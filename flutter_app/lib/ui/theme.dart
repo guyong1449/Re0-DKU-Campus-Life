@@ -15,6 +15,11 @@ const energyAccent = Color(0xff805410);
 const energyMint = energyAccent;
 const gameInk = Color(0xff27372e);
 const cardLine = Color(0xffd3cbb8);
+const eventPaper = Color(0xfff3eee2);
+const eventSage = Color(0xff8aa899);
+const eventClay = Color(0xffc97b63);
+const eventGold = Color(0xffe3c578);
+const eventInk = Color(0xff3e3a35);
 
 // Dimension colors keep gameplay cards readable without falling back to the
 // same cream panel for every choice.
@@ -24,6 +29,28 @@ const socialClayMist = Color(0xfff6e3de);
 const moneySandMist = Color(0xfff4ead2);
 const energyMist = Color(0xfff8e9c3);
 const energyMintMist = energyMist;
+Color campusStatInk(String stat) => switch (stat) {
+  'academic' => seafoam,
+  'tech' => sky,
+  'social' || 'affinity' => alert,
+  'money' => moneyAccent,
+  'energy' => energyAccent,
+  _ => softInk,
+};
+
+Color campusStatFill(String stat) => switch (stat) {
+  'academic' => academicMist,
+  'tech' => professionalMist,
+  'social' || 'affinity' => socialClayMist,
+  'money' => moneyMist,
+  'energy' => energyMist,
+  _ => panelLift,
+};
+
+const achievementGoldInk = Color(0xff82601f);
+const achievementGoldFill = Color(0xfffff1d7);
+const achievementMutedFill = Color(0xfffcf9f2);
+const selectedCourseFill = Color(0xffe3eddf);
 
 const campusHeading = TextStyle(
   fontFamily: 'CampusTitle',

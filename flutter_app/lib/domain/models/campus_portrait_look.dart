@@ -10,12 +10,13 @@ enum CampusPortraitMood {
   tired(4),
   sad(5),
   angry(6),
-  surprised(7);
+  surprised(7),
+  openSmile(null);
 
   const CampusPortraitMood(this.number);
 
   // These numbers are used by scripts and must stay stable.
-  final int number;
+  final int? number;
 
   static CampusPortraitMood? fromNumber(int number) =>
       values.where((mood) => mood.number == number).firstOrNull;
@@ -24,22 +25,24 @@ enum CampusPortraitMood {
       switch (expression) {
         CampusExpression.neutral ||
         CampusExpression.talk ||
-        CampusExpression.focused ||
-        CampusExpression.seriousSmile =>
+        CampusExpression.focused =>
           neutral,
+        CampusExpression.challengingSmile => openSmile,
         CampusExpression.laugh ||
         CampusExpression.happySmile ||
         CampusExpression.happyLaugh ||
         CampusExpression.blushHappyLaugh ||
         CampusExpression.blushHappySmile ||
+        CampusExpression.blushLaugh ||
+        CampusExpression.seriousLaugh ||
         CampusExpression.challengingLaugh ||
         CampusExpression.triumphant =>
           joy,
         CampusExpression.tired ||
-        CampusExpression.resignedSmile ||
-        CampusExpression.resignedLaugh ||
         CampusExpression.sweat ||
         CampusExpression.sweatTalk ||
+        CampusExpression.sweatSmile ||
+        CampusExpression.sweatLaugh ||
         CampusExpression.worriedSweat ||
         CampusExpression.worriedSweatTalk =>
           tired,
@@ -70,7 +73,9 @@ enum CampusPortraitMood {
         CampusExpression.surprisedLaugh ||
         CampusExpression.surprisedSmile ||
         CampusExpression.flustered ||
-        CampusExpression.flusteredTalk =>
+        CampusExpression.flusteredTalk ||
+        CampusExpression.flusteredLaugh ||
+        CampusExpression.flusteredSmile =>
           surprised,
         _ => smile,
       };
@@ -86,41 +91,81 @@ enum CampusPortraitTheme {
   final String english, chinese;
 }
 
+/// PNG letters in neutral, soft smile, open smile, laugh, tired, sad,
+/// angry and surprised order. A look may reuse a frame for related moods.
+class CampusPortraitFrameSet {
+  const CampusPortraitFrameSet(this._letters) : assert(_letters.length == 8);
+
+  final String _letters;
+
+  CampusPortraitFrame frameFor(CampusPortraitMood mood) =>
+      CampusPortraitFrame.values.byName(_letters[switch (mood) {
+        CampusPortraitMood.neutral => 0,
+        CampusPortraitMood.smile => 1,
+        CampusPortraitMood.openSmile => 2,
+        CampusPortraitMood.joy => 3,
+        CampusPortraitMood.tired => 4,
+        CampusPortraitMood.sad => 5,
+        CampusPortraitMood.angry => 6,
+        CampusPortraitMood.surprised => 7,
+      }]);
+}
+
 enum CampusPortraitLook {
-  f03('White dress', '白连衣裙', 'agheccd', (198, 132)),
-  f04('Red scarf', '红围巾', 'afhdddb', (192, 132)),
-  f20('Hoodie dress', '连帽衫女生', 'afgeedc', (177, 150)),
-  m03('Black hoodie', '黑色连帽衫', 'abheccd', (201, 123)),
-  m09('Parka', '工装外套', 'adgeccb', (195, 129)),
-  m14('Suspenders', '背带装', 'dagcccf', (204, 144)),
-  m16('Cardigan', '针织开衫', 'degaadf', (219, 123)),
-  f01('Knit uniform', '针织校服', 'aghfccd', (183, 126),
+  f03('White dress', '白连衣裙', CampusPortraitFrameSet('cabhfecd'), (198, 132)),
+  f04('Red scarf', '红围巾', CampusPortraitFrameSet('eghhfddb'), (192, 132)),
+  f20('Hoodie dress', '连帽衫女生', CampusPortraitFrameSet('cafghcde'), (177, 150)),
+  m03('Black hoodie', '黑色连帽衫', CampusPortraitFrameSet('aghhefcd'), (201, 123)),
+  m09('Parka', '工装外套', CampusPortraitFrameSet('gcddeafh'), (195, 129)),
+  m14('Suspenders', '背带装', CampusPortraitFrameSet('agbbhdcf'), (204, 144)),
+  m16('Cardigan', '针织开衫', CampusPortraitFrameSet('bfgghcde'), (219, 123)),
+  f01('Knit uniform', '针织校服', CampusPortraitFrameSet('eabhfecd'), (183, 126),
       CampusPortraitTheme.school),
-  f06('Sailor uniform', '水手服 · 女性06', 'aghfced', (174, 144),
+  f06('Sailor uniform', '水手服 · 女性06', CampusPortraitFrameSet('cabhfced'),
+      (174, 144), CampusPortraitTheme.school),
+  f07('Sailor uniform', '水手服 · 女性07', CampusPortraitFrameSet('eabhfecd'),
+      (222, 135), CampusPortraitTheme.school),
+  m01('School shirt', '衬衫校服', CampusPortraitFrameSet('eabhfecd'), (207, 132),
       CampusPortraitTheme.school),
-  f07('Sailor uniform', '水手服 · 女性07', 'aghfccd', (222, 135),
-      CampusPortraitTheme.school),
-  m01('School shirt', '衬衫校服', 'aghcccd', (207, 132),
-      CampusPortraitTheme.school),
-  m05('Stand-collar uniform', '立领制服 · 男性05', 'aghaaad', (177, 174),
-      CampusPortraitTheme.school),
-  m06('Stand-collar uniform', '立领制服 · 男性06', 'aghfccd', (180, 141),
-      CampusPortraitTheme.school),
-  f11('Hospital wear', '病号服', 'gahdcef', (198, 147), CampusPortraitTheme.other),
-  m15('Loop tie', '环扣领带', 'aghfeec', (192, 144), CampusPortraitTheme.other),
-  f05('Kimono', '和风女生', 'abhfced', (183, 126), CampusPortraitTheme.japanese),
-  m04('Kimono', '和风男生', 'aghfccd', (174, 135), CampusPortraitTheme.japanese),
-  m07Black('Yukata · dark hair', '浴衣男生 · 黑发', 'cagfeed', (192, 153),
+  m05('Stand-collar uniform', '立领制服 · 男性05', CampusPortraitFrameSet('cghhfaed'),
+      (177, 174), CampusPortraitTheme.school),
+  m06('Stand-collar uniform', '立领制服 · 男性06', CampusPortraitFrameSet('agddeecf'),
+      (180, 141), CampusPortraitTheme.school),
+  f11('Hospital wear', '病号服', CampusPortraitFrameSet('cabhefeg'), (198, 147),
+      CampusPortraitTheme.other),
+  m15('Loop tie', '环扣领带', CampusPortraitFrameSet('fabgdfec'), (192, 144),
+      CampusPortraitTheme.other),
+  f05('Kimono', '和风女生', CampusPortraitFrameSet('eabhfecd'), (183, 126),
       CampusPortraitTheme.japanese),
-  m07White('Yukata · white hair', '浴衣男生 · 白发', 'cagfeed', (180, 156),
+  m04('Kimono', '和风男生', CampusPortraitFrameSet('deahfdcf'), (174, 135),
       CampusPortraitTheme.japanese),
-  f09Black('Yukata · dark hair', '浴衣女生 · 黑发', 'abhfced', (186, 156),
+  m07Black(
+      'Yukata · dark hair',
+      '浴衣男生 · 黑发',
+      CampusPortraitFrameSet('eabbfcdg'),
+      (192, 153),
       CampusPortraitTheme.japanese),
-  f09White('Yukata · white hair', '浴衣女生 · 白发', 'abhfced', (198, 153),
+  m07White(
+      'Yukata · white hair',
+      '浴衣男生 · 白发',
+      CampusPortraitFrameSet('eabbfcdg'),
+      (180, 156),
+      CampusPortraitTheme.japanese),
+  f09Black(
+      'Yukata · dark hair',
+      '浴衣女生 · 黑发',
+      CampusPortraitFrameSet('chabfedg'),
+      (186, 156),
+      CampusPortraitTheme.japanese),
+  f09White(
+      'Yukata · white hair',
+      '浴衣女生 · 白发',
+      CampusPortraitFrameSet('chabfedg'),
+      (198, 153),
       CampusPortraitTheme.japanese);
 
   const CampusPortraitLook(
-      this.english, this.chinese, this._frames, this.faceCenter,
+      this.english, this.chinese, this.frames, this.faceCenter,
       [this.theme = CampusPortraitTheme.casual]);
 
   final String english, chinese;
@@ -131,16 +176,107 @@ enum CampusPortraitLook {
   // Midface coordinates in the source PNG, shared across A–H.
   final (int, int) faceCenter;
 
-  // Original A–H frame letters in CampusPortraitMood number order.
-  final String _frames;
+  final CampusPortraitFrameSet frames;
 
   bool get isWoman => name.startsWith('f');
 
   String asset(CampusPortraitFrame frame) =>
       'assets/ui/wataokiba/$name-${frame.name}.png';
 
+  String resultAsset(CampusPortraitFrame frame) =>
+      'assets/ui/wataokiba/result/$name-${frame.name}.png';
+
   CampusPortraitFrame frameForMood(CampusPortraitMood mood) =>
-      CampusPortraitFrame.values.byName(_frames[mood.number - 1]);
+      frames.frameFor(mood);
+
+  CampusPortraitFrame get softSmileFrame =>
+      frameForMood(CampusPortraitMood.smile);
+
+  CampusPortraitFrame get openSmileFrame =>
+      frameForMood(CampusPortraitMood.openSmile);
+
+  CampusPortraitFrame get openLaughFrame =>
+      frameForMood(CampusPortraitMood.joy);
+
+  CampusPortraitFrame get welcomeSmileFrame => softSmileFrame;
+
+  // Only the daily portrait card uses this timed idle cycle.
+  CampusPortraitFrame? get idleBlinkFrame => switch (this) {
+        f04 || m03 => null,
+        f11 => CampusPortraitFrame.d,
+        m05 => CampusPortraitFrame.f,
+        m09 => CampusPortraitFrame.e,
+        m06 ||
+        m07Black ||
+        m07White ||
+        f09Black ||
+        f09White ||
+        m15 ||
+        m16 =>
+          CampusPortraitFrame.h,
+        _ => CampusPortraitFrame.g,
+      };
+
+  CampusPortraitFrame get idleBrightFrame => switch (this) {
+        m14 => welcomeSmileFrame,
+        _ => openLaughFrame,
+      };
+
+  CampusPortraitFrame get idleNeutralFrame {
+    final neutral = frameForMood(CampusPortraitMood.neutral);
+    return neutral == idleBlinkFrame ||
+            neutral == frameForMood(CampusPortraitMood.angry) ||
+            neutral == frameForMood(CampusPortraitMood.sad)
+        ? welcomeSmileFrame
+        : neutral;
+  }
+
+  Map<CampusPortraitFrame, (String, String)> get idleFaceChoices {
+    if (this == m16) {
+      return const {
+        CampusPortraitFrame.b: ('Calm', '平静'),
+        CampusPortraitFrame.f: ('Soft smile', '微笑'),
+        CampusPortraitFrame.g: ('Big smile', '笑开'),
+        CampusPortraitFrame.e: ('Surprised', '惊讶'),
+        CampusPortraitFrame.a: ('Speaking', '轻轻张嘴'),
+      };
+    }
+    return {
+      for (final frame in idleExpressionFrames) frame: ('Expression', '表情'),
+      idleNeutralFrame: ('Calm', '平静'),
+      welcomeSmileFrame: ('Soft smile', '微笑'),
+      if (idleExpressionFrames.contains(idleBrightFrame))
+        idleBrightFrame: ('Big smile', '笑开'),
+    };
+  }
+
+  List<CampusPortraitFrame> get idleExpressionFrames {
+    if (this == m16) {
+      return const [
+        CampusPortraitFrame.g,
+        CampusPortraitFrame.e,
+        CampusPortraitFrame.a
+      ];
+    }
+    final reservedForStory = {
+      frameForMood(CampusPortraitMood.sad),
+      frameForMood(CampusPortraitMood.angry),
+      frameForMood(CampusPortraitMood.tired),
+    };
+    return <CampusPortraitFrame>{
+      idleBrightFrame,
+      frameForMood(CampusPortraitMood.neutral),
+      frameForMood(CampusPortraitMood.surprised),
+      frameForMood(CampusPortraitMood.joy),
+      frameForMood(CampusPortraitMood.smile),
+      openSmileFrame,
+    }
+        .where((frame) =>
+            frame != welcomeSmileFrame &&
+            frame != idleBlinkFrame &&
+            !reservedForStory.contains(frame))
+        .toList(growable: false);
+  }
 
   String assetForMood(CampusPortraitMood mood) => asset(frameForMood(mood));
 

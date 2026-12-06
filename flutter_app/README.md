@@ -32,7 +32,7 @@ v2.2.3 把人物的落脚范围和地点绑定。去西湖或外滩时沿护栏�
 
 事件选项会显示本周的预计得失。可以点选，也可以按住卡片拖到屏幕底部选中，再点「确认选择」结算。
 
-初次开局在全屏衣柜按肤色浏览原版发色和瞳色搭配，再单独挑选卫衣和围巾。已有存档可以从首页「我的造型」或校园日记右上角的衣柜修改。正式版接入五套 AVD 造型，每套 36 张原版表情，另有原装搭配和全部 11 种可替换卫衣、全部 23 条围巾及不戴选项。「我的造型 → 表情图鉴」列出当前造型的双语标签和实际触发场景。表情取决于事件开场、已经发生的结算或生涯目标达成结果。卡片高亮和勾选表示当前选择。立绘和服饰来自 LinXueLian 的 [AVD Modern Casual Hoodie 720px](https://linxuelian.itch.io/charres-modn-avd-moderncasual)，在画面里叠加并显示上半身，按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供。原文件记录见 [AVD-credits.txt](assets/ui/AVD-credits.txt)。
+初次开局可在全屏衣柜浏览角色立绘与表情搭配，已有存档也可从首页「我的造型」或校园日记右上角的衣柜随时修改。当前版本接入 Wataokiba 系列角色立绘与表情差分，表情随事件开场、结算与生涯结果动态切换，素材来源与授权记录见 [WATAOKIBA-credits.txt](assets/ui/WATAOKIBA-credits.txt)。
 
 第一段固定 8 学分，后续每段固定 10 学分，体育另计。可以直接采用推荐课表，或自选最多四门参加九秒抢位。抢位前可优先排一门，其他课按倒计时手动抢；已获席位可换主课和搭配课。大二开始排 CC2，通过后可提前修 CC3；大三仍未修则自动预留。课程、先修和候补都可在游戏内查看。正式生涯中，课业和科研占用大半周、期中与实验室撞期、逾期和没有休息都会消耗理智，安静的一周可以恢复。新生涯的生活、学业、理智从 60 起步，按百分制显示。选上课后可见本周可用的 4–8 格行动时间。科研和恋爱在相应事件发生后出现。点任一指标，可比较当前状态与这份周计划的预计结果。旧档沿用原来的量表。
 
@@ -54,7 +54,7 @@ dart run tool/simulate.dart --runs 1000
 flutter build apk --release
 ```
 
-如 Flutter 选择了不兼容的 Java 版本，先在 Flutter 配置中选择 JDK 17。APK 默认位于 `build/app/outputs/flutter-apk/app-release.apk`。源码重建默认用本地调试证书。自有签名可通过 `CS306_SIGNING_STORE` 和 `CS306_SIGNING_PASSWORD` 提供一个含 `cs306` 别名的 PKCS12 签名库。发行证书的私钥与密码单独保管。
+Android 构建由 `android/gradle/gradle-daemon-jvm.properties` 固定使用 JDK 17。使用 `flutter config --jdk-dir` 为 Flutter 指定完整的 JDK 17 安装目录。APK 默认位于 `build/app/outputs/flutter-apk/app-release.apk`。源码重建默认用本地调试证书。自有签名可通过 `CS306_SIGNING_STORE` 和 `CS306_SIGNING_PASSWORD` 提供一个含 `cs306` 别名的 PKCS12 签名库。发行证书的私钥与密码单独保管。
 
 | Isolate | 工作 |
 | --- | --- |

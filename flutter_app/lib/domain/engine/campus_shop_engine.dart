@@ -3,13 +3,27 @@ import 'dart:math';
 import '../models/campus_item.dart';
 import '../models/campus_run.dart';
 import 'campus_engine.dart';
+import 'campus_achievement_engine.dart';
 import 'campus_item_catalog.dart';
 
 class CampusShopEngine {
+  static const riskInsightBonus = riskInsightBonusPoints / 100;
+  static const riskInsightBonusPoints = 20;
+  // Kept under the old API name so saves and callers that know these IDs keep
+  // working. They are now permanent energy upgrades, not AP upgrades.
   static const actionPointUpgradeIds = <String>[
     'time_block_planner',
     'dual_core_schedule',
   ];
+
+  static int ownedPacingUpgradeModifier(
+    CampusRun run,
+    String modifier,
+  ) =>
+      actionPointUpgradeIds
+          .where(run.ownedItemIds.contains)
+          .map((id) => campusItemsById[id]?.statModifiers[modifier] ?? 0)
+          .fold(0, (sum, value) => sum + value);
 
   static List<CampusItem> refreshWeeklyOffers(
     CampusRun run, {
@@ -17,7 +31,7 @@ class CampusShopEngine {
   }) {
     final random = Random(seed ?? (run.seed * 31 + run.totalWeekPlayed));
     final consumable = _drawWeighted(
-      consumableCampusItems,
+      purchasableConsumableCampusItems,
       run,
       random,
     );
@@ -66,12 +80,29 @@ class CampusShopEngine {
     final price = ItemModifierPipeline.forRun(run).purchasePrice(item);
     if (run.money < price) return false;
     run.money -= price;
+    if (price < item.price) {
+      run.roguelikeCounters.update(
+        'discountedPurchases',
+        (value) => value + 1,
+        ifAbsent: () => 1,
+      );
+    }
     if (item.isConsumable) {
       run.consumables.update(itemId, (count) => count + 1, ifAbsent: () => 1);
     } else {
       run.ownedItemIds.add(itemId);
       _autoEquipPurchasedItem(run, itemId);
     }
+    run.roguelikeCounters.update(
+      item.isConsumable ? 'consumablesPurchased' : 'equipmentPurchased',
+      (value) => value + 1,
+      ifAbsent: () => 1,
+    );
+    run.roguelikeCounters.update(
+      'shopPurchaseCount',
+      (value) => value + 1,
+      ifAbsent: () => 1,
+    );
     return true;
   }
 
@@ -82,23 +113,15 @@ class CampusShopEngine {
   }
 
   static void _autoEquipPurchasedItem(CampusRun run, String itemId) {
-    if ((campusItemsById[itemId]?.statModifiers['weeklyActionPoints'] ?? 0) >
-        0) {
+    if (actionPointUpgradeIds.contains(itemId)) {
       return;
     }
-    if (run.equippedItemIds.length >= CampusRun.maxEquippedItems) return;
-    final wasLocked = run.itemLoadoutLocked;
-    if (wasLocked) run.itemLoadoutLocked = false;
-    try {
-      run.equipItem(itemId);
-    } finally {
-      run.itemLoadoutLocked = wasLocked;
-    }
+    equip(run, itemId);
   }
 
   static bool grantItem(CampusRun run, String itemId) {
     final item = campusItemsById[itemId];
-    if (item == null) return false;
+    if (item == null || itemId == 'printing_voucher') return false;
     if (item.isConsumable) {
       run.consumables.update(itemId, (count) => count + 1, ifAbsent: () => 1);
     } else if (!run.ownedItemIds.contains(itemId)) {
@@ -111,23 +134,34 @@ class CampusShopEngine {
     final item = campusItemsById[itemId];
     final count = run.consumables[itemId] ?? 0;
     if (item == null || !item.isConsumable || count <= 0) return false;
-    final energyCap = CampusRoguelikeEngine.modifierProfile(
-      traitId: run.traitId,
-      currentSeasonPlan: run.currentSeasonPlan,
-    ).energyMax;
     final bonuses = item.statModifiers;
     final useful = (bonuses['academic'] ?? 0) != 0 && run.academic < 100 ||
         (bonuses['tech'] ?? 0) != 0 && run.tech < 100 ||
         (bonuses['social'] ?? 0) != 0 && run.social < 100 ||
-        (bonuses['energy'] ?? 0) != 0 && run.energy < energyCap ||
-        (bonuses['money'] ?? 0) != 0;
+        (bonuses['energy'] ?? 0) != 0 &&
+            run.energy < CampusRoguelikeEngine.energyMaxForRun(run) ||
+        (bonuses['money'] ?? 0) != 0 ||
+        (bonuses['sparkIgnitionPercent'] ?? 0) >
+            (run.roguelikeCounters['sparkIgnitionPercent'] ?? 0) ||
+        (bonuses['sparkIgnitionMultiplierPoints'] ?? 0) >
+            (run.roguelikeCounters['sparkIgnitionMultiplierPoints'] ?? 0);
     if (!useful) return false;
     if (count == 1) {
       run.consumables.remove(itemId);
     } else {
       run.consumables[itemId] = count - 1;
     }
-    final energyDelta = bonuses['energy'] ?? 0;
+    for (final key in [
+      'sparkIgnitionPercent',
+      'sparkIgnitionMultiplierPoints'
+    ]) {
+      final amount = bonuses[key] ?? 0;
+      if (amount > (run.roguelikeCounters[key] ?? 0)) {
+        run.roguelikeCounters[key] = amount;
+      }
+    }
+    final energyDelta = item.statModifiers['energy'] ?? 0;
+    final energyCap = CampusRoguelikeEngine.energyMaxForRun(run);
     run
       ..academic += item.statModifiers['academic'] ?? 0
       ..energy = energyDelta > 0
@@ -135,7 +169,8 @@ class CampusShopEngine {
           : run.energy + energyDelta
       ..tech += item.statModifiers['tech'] ?? 0
       ..social += item.statModifiers['social'] ?? 0
-      ..money += item.statModifiers['money'] ?? 0;
+      ..money += item.statModifiers['money'] ?? 0
+      ..totalMoneyEarned += max(0, item.statModifiers['money'] ?? 0);
     return true;
   }
 
@@ -153,9 +188,13 @@ class CampusShopEngine {
       run.roguelikeCounters[_insightKey(run, sceneId, choiceId)] == 1;
 
   static bool revealRisk(
-    CampusRun run, String itemId, String sceneId, String choiceId,
+    CampusRun run,
+    String itemId,
+    String sceneId,
+    String choiceId,
   ) {
-    if (sceneId.isEmpty || choiceId.isEmpty ||
+    if (sceneId.isEmpty ||
+        choiceId.isEmpty ||
         hasRiskInsight(run, sceneId, choiceId) ||
         !consumeForRiskInsight(run, itemId)) {
       return false;
@@ -164,8 +203,8 @@ class CampusShopEngine {
     return true;
   }
 
-  static void clearActionRiskInsights(CampusRun run) =>
-      run.roguelikeCounters.removeWhere((key, _) => key.startsWith('riskInsight:'));
+  static void clearActionRiskInsights(CampusRun run) => run.roguelikeCounters
+      .removeWhere((key, _) => key.startsWith('riskInsight:'));
 
   static bool consumeForRiskInsight(CampusRun run, String itemId) {
     final item = campusItemsById[itemId];
@@ -186,28 +225,26 @@ class CampusShopEngine {
 
   static bool equip(CampusRun run, String itemId) {
     final item = campusItemsById[itemId];
-    if (run.itemLoadoutLocked ||
-        item == null ||
+    if (item == null ||
         item.isConsumable ||
-        (item.statModifiers['weeklyActionPoints'] ?? 0) > 0 ||
+        actionPointUpgradeIds.contains(itemId) ||
         !run.ownedItemIds.contains(itemId)) {
       return false;
     }
-    return run.equipItem(itemId);
+    final equipped = run.equipItem(itemId);
+    if (equipped) _recordEquipmentEquip(run);
+    return equipped;
   }
 
-  static bool unequip(CampusRun run, String itemId) {
-    if (run.itemLoadoutLocked) return false;
-    return run.unequipItem(itemId);
+  static void _recordEquipmentEquip(CampusRun run) {
+    run.roguelikeCounters.update(
+      'equipmentEquipCount',
+      (value) => value + 1,
+      ifAbsent: () => 1,
+    );
   }
 
-  static void lockLoadoutForWeeklyActions(CampusRun run) {
-    run.itemLoadoutLocked = true;
-  }
-
-  static void unlockLoadoutForNewWeek(CampusRun run) {
-    run.itemLoadoutLocked = false;
-  }
+  static bool unequip(CampusRun run, String itemId) => run.unequipItem(itemId);
 
   static CampusItem? _drawWeighted(
     List<CampusItem> candidates,
@@ -263,13 +300,19 @@ class ItemModifierPipeline {
   factory ItemModifierPipeline(Iterable<CampusItem> items) =>
       ItemModifierPipeline._(List.unmodifiable(items.take(3)));
 
-  factory ItemModifierPipeline.forRun(CampusRun run) => ItemModifierPipeline([
+  factory ItemModifierPipeline.forRun(CampusRun run) => ItemModifierPipeline._(
+      List.unmodifiable([
         for (final itemId in run.equippedItemIds)
           if (campusItemsById[itemId] case final item?)
             if (!item.isConsumable) item,
-      ]);
+      ].take(3)),
+      achievementBonuses: AchievementBonusSnapshot.fromRun(run));
 
-  const ItemModifierPipeline._(this.items);
+  const ItemModifierPipeline._(this.items, {this.achievementBonuses});
+
+  final AchievementBonusSnapshot? achievementBonuses;
+  double get achievementDiscount =>
+      achievementBonuses?.fraction(AchievementBonusKind.shopDiscount) ?? 0;
 
   final List<CampusItem> items;
 
@@ -315,7 +358,14 @@ class ItemModifierPipeline {
       1 - _boundedPercent('socialCostReductionPercent', maximum: 75) / 100;
 
   double get shopPriceMultiplier =>
-      1 - _boundedPercent('shopDiscountPercent', maximum: 50) / 100;
+      (1 - _boundedPercent('shopDiscountPercent', maximum: 50) / 100) *
+      (1 - achievementDiscount);
+
+  double get inspirationChanceBonus =>
+      _sumModifier('inspirationPercent').clamp(0, 45) / 100;
+
+  double get sparkMultiplierBonus =>
+      _sumModifier('sparkMultiplierPoints').clamp(0, 45) / 100;
 
   int get restRecoveryBonus => _sumModifier('restBonus').clamp(0, 30);
 
@@ -397,7 +447,9 @@ class ItemModifierPipeline {
         traitId: traitId,
         currentSeasonPlan: currentSeasonPlan,
         isWeekend: isWeekend,
-        externalBonus: restRecoveryBonus,
+        externalBonus: restRecoveryBonus +
+            (achievementBonuses?.points(AchievementBonusKind.restRecovery) ??
+                0),
       );
 
   int purchasePrice(CampusItem item) =>

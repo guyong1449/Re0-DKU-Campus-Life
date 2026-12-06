@@ -270,7 +270,6 @@ void main() {
     expect(find.text('这是我的战争'), findsWidgets);
     expect(tester.getTopLeft(find.text('10月1日')).dy,
         lessThan(tester.getTopLeft(find.text('10月31日')).dy));
-    expect(find.text('其他课程成绩留档'), findsNothing);
 
     // Verify chronological vertical ordering across terms, courses and summers.
     final yTerm1 = tester.getTopLeft(find.text('大一上学期')).dy;
@@ -293,7 +292,6 @@ void main() {
     expect(yTerm1Summary, lessThan(yTerm2));
     expect(yTerm2, lessThan(yElectiveFirst));
     expect(yElectiveFirst, lessThan(ySummer1));
-    expect(find.textContaining('方向分流'), findsNothing);
     expect(ySummer1, lessThan(yTerm3));
     expect(yTerm3, lessThan(yTermOnlyBanner));
     expect(yTermOnlyBanner, lessThan(yTerm4));
@@ -395,7 +393,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('女子大学生的日常'), findsWidgets);
-    expect(find.text('其他课程成绩留档'), findsOneWidget);
     expect(find.text('科学、技术与健康的全球挑战'), findsWidgets);
     expect(find.text('B+ · 88 分'), findsOneWidget);
     expect(find.text('大一上学期'), findsNothing);
@@ -483,11 +480,11 @@ void main() {
       findsNothing,
     );
 
-    for (final label in ['导出卡片', '导出长图']) {
+    for (final icon in [Icons.photo_outlined, Icons.image_outlined]) {
       final count = images.length;
       final button = tester.widget<OutlinedButton>(find.ancestor(
-        of: find.text(label),
-        matching: find.byWidgetPredicate((w) => w is OutlinedButton),
+        of: find.byIcon(icon),
+        matching: find.byWidgetPredicate((widget) => widget is OutlinedButton),
       ));
       await tester.runAsync(() async {
         button.onPressed!();

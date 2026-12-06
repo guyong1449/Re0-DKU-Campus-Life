@@ -1,0 +1,307 @@
+import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_item_sources.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_weekly_class.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/major_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
+import 'package:dku_amcs_os_simulator/domain/models/game.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/game_engine.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _FixedRandom implements Random {
+  _FixedRandom(this.roll);
+  final double roll;
+  @override
+  bool nextBool() => false;
+  @override
+  int nextInt(int max) => 0;
+  @override
+  double nextDouble() => roll;
+}
+
+CampusRun _run({int week = 1, int energy = 50, int campaignWeeks = 24}) =>
+    CampusRun.fresh(17, campaignWeeks: campaignWeeks)
+      ..enrolledCourseIds = ['CS101', 'MATH105', 'CHEM110']
+      ..weekInSession = week
+      ..totalWeekPlayed = week
+      ..energy = energy
+      ..academic = 30
+      ..tech = 30
+      ..social = 30;
+
+void main() {
+  test('settled class increments the same course footprint across saves', () {
+    var run = _run()..enrolledCourseIds = ['CS101'];
+    final key = CampusWeeklyClassEngine.sceneKey('CS101');
+    expect(CampusWeeklyClassEngine.settle(run, WeeklyClassBuff.notes), isTrue);
+    run = CampusRun.fromJson(run.toJson());
+    expect(run.sceneSeenCount(key), 1);
+    run.totalWeekPlayed++;
+    expect(CampusWeeklyClassEngine.settle(run, WeeklyClassBuff.notes), isTrue);
+    expect(run.sceneSeenCount(key), 2);
+  });
+
+  test('a tech-risk research action keeps both practice buffs until debit', () {
+    final run = _run(energy: 65)..tech = 50;
+    final choice = DialogueChoice(
+      choiceId: 'tech-check', labelEn: 'Try', labelZh: '试试',
+      resultTextEn: 'Done', resultTextZh: '做完了', riskStat: 'tech');
+    final scene = DialogueScene(sceneId: 'tech-check', speakerNameEn: '',
+        speakerNameZh: '', expressionTag: 'focused', linesEn: ['Try it'],
+        linesZh: ['试试'], choices: [choice]);
+    final normalChance = dialogueRiskSuccessChance(run, choice);
+    final normalCost = CampusRoguelikeEngine.actionEnergyCost(run, 'research');
+    run.roguelikeCounters[WeeklyClassBuff.practice.key] = 1;
+    final risk = resolveDialogueRisk(run, choice, rng: _FixedRandom(.01))!;
+    expect(risk.successChance, closeTo(normalChance + .06, .00001));
+    applyDialogueChoice(run, scene, choice,
+        riskResolution: risk, labMomentumConsumedByAction: true);
+    expect(WeeklyClassBuff.practice.remaining(run), 1);
+    final energy = run.energy;
+    CampusRoguelikeEngine.performAction(run, 'research', rng: _FixedRandom(.9));
+    expect(energy - run.energy, normalCost - 4);
+    expect(WeeklyClassBuff.practice.remaining(run), 0);
+  });
+
+  test('social achievements affect social checks only', () {
+    final run = _run();
+    double chance(String stat) => dialogueRiskSuccessChance(run, DialogueChoice(
+      choiceId: stat, labelEn: 'Try', labelZh: '试试',
+      resultTextEn: 'Done', resultTextZh: '好了', riskStat: stat));
+    const stats = ['social', 'tech', 'academic', 'energy', 'money'];
+    final before = {for (final stat in stats) stat: chance(stat)};
+    AchievementBonusSnapshot.fromState(AchievementState(
+        unlockedLevels: {'campus_popularity': 2})).applyTo(run);
+    for (final stat in stats) {
+      expect(chance(stat), closeTo(before[stat]! + (stat == 'social' ? .04 : 0), .00001));
+    }
+  });
+
+  test('money risk uses the balance rather than skill', () {
+    final run = _run()..money = 500;
+    final choice = DialogueChoice(choiceId: 'money-check', labelEn: 'Try',
+        labelZh: '试试', resultTextEn: 'Done', resultTextZh: '做完了',
+        riskStat: 'money');
+    final initial = dialogueRiskSuccessChance(run, choice);
+    run.tech += 20;
+    expect(dialogueRiskSuccessChance(run, choice), initial);
+    run.money += 100;
+    expect(dialogueRiskSuccessChance(run, choice), closeTo(initial + .05, .00001));
+  });
+
+  test('cycles the enrolled courses and maps all seven weeks', () {
+    final run = CampusRun.fresh(7, campaignWeeks: 7)
+      ..enrolledCourseIds = ['CS101', 'MATH105', 'CHEM110'];
+    const courseIds = [
+      'CS101',
+      'MATH105',
+      'CHEM110',
+      'CS101',
+      'MATH105',
+      'CHEM110',
+      'CS101'
+    ];
+    const activities = [
+      CampusSceneActivity.compute,
+      CampusSceneActivity.model,
+      CampusSceneActivity.prototype,
+      CampusSceneActivity.submit,
+      CampusSceneActivity.write,
+      CampusSceneActivity.prototype,
+      CampusSceneActivity.present,
+    ];
+    const settings = [
+      CampusSetting.computerClass,
+      CampusSetting.seminarRoom,
+      CampusSetting.materialsLab,
+      CampusSetting.computerClass,
+      CampusSetting.seminarRoom,
+      CampusSetting.materialsLab,
+      CampusSetting.posterHall,
+    ];
+    for (var i = 0; i < courseIds.length; i++) {
+      run
+        ..totalWeekPlayed = i + 1
+        ..weekInSession = i + 1;
+      final session = CampusWeeklyClassEngine.buildSession(run);
+      expect(session.courseId, courseIds[i]);
+      expect(session.dialogue.speakerNameZh, run.instructor(courseIds[i]).$2);
+      final spec = campusWeeklyClassSceneSpec(session);
+      expect(spec.activity, activities[i]);
+      expect(spec.setting, settings[i]);
+      expect(spec.isSolo, isFalse);
+      expect(spec.ambientLoop, CampusAmbientLoop.working);
+    }
+    run.enrolledCourseIds.clear();
+    expect(CampusWeeklyClassEngine.buildSession(run).courseId,
+        majorPack(run.majorId).coreCourseIds.first);
+  });
+
+  test('cost respects low energy and discounts without skipping the week', () {
+    final run = _run(energy: 5);
+    expect(CampusWeeklyClassEngine.energyCost(run, WeeklyClassBuff.notes), 5);
+    expect(
+        CampusWeeklyClassEngine.settle(run, WeeklyClassBuff.notes,
+            rng: _FixedRandom(.8)),
+        isTrue);
+    expect(run.energy, 0);
+    expect(run.totalWeekPlayed, 1);
+    expect(run.roguelikeCounters['actionSlot'] ?? 1, 1);
+    expect(run.academic, 34);
+    expect(run.roguelikeCounters['classThisWeek'], 1);
+    expect(WeeklyClassBuff.notes.remaining(run), 2);
+    final restored = CampusRun.fromJson(run.toJson());
+    expect(CampusWeeklyClassEngine.needsClass(restored), isFalse);
+    expect(CampusWeeklyClassEngine.settle(restored, WeeklyClassBuff.notes),
+        isFalse);
+    final healthy = _run();
+    final before =
+        CampusWeeklyClassEngine.energyCost(healthy, WeeklyClassBuff.ask);
+    healthy.roguelikeCounters['steadyMindWeek'] = 1;
+    expect(CampusWeeklyClassEngine.energyCost(healthy, WeeklyClassBuff.ask),
+        before - 2);
+  });
+
+  test('class drops use exact pools and exam weeks always grant one item', () {
+    for (final buff in WeeklyClassBuff.values) {
+      for (final week in [1, 4, 7]) {
+        final run = _run(week: week);
+        final rolls = week == 1 ? .60 : .99;
+        expect(
+            CampusWeeklyClassEngine.settle(run, buff, rng: _FixedRandom(rolls)),
+            isTrue);
+        expect(
+            run.consumables.values.fold(0, (a, b) => a + b), week == 1 ? 0 : 1);
+      }
+      final run = _run();
+      expect(CampusWeeklyClassEngine.settle(run, buff, rng: _FixedRandom(.59)),
+          isTrue);
+      expect(
+          run.consumables.keys.single,
+          switch (buff) {
+            WeeklyClassBuff.notes => 'pocket_mint_tin',
+            WeeklyClassBuff.practice => 'iced_lemon_tea',
+            WeeklyClassBuff.ask => 'free_coffee_stamp',
+          });
+    }
+    final run = _run();
+    CampusWeeklyClassEngine.settle(run, WeeklyClassBuff.notes,
+        rng: _FixedRandom(.04));
+    expect(run.ownedItemIds, contains('cross_major_timetable'));
+    expect(run.consumables, isEmpty);
+  });
+
+  test('notes boost exactly two academic actions, lab lowers cost and risk',
+      () {
+    final plain = _run(campaignWeeks: 7, energy: 100);
+    final notes = CampusRun.fromJson(plain.toJson())
+      ..roguelikeCounters[WeeklyClassBuff.notes.key] = 2;
+    CampusRoguelikeEngine.performAction(plain, 'class', rng: _FixedRandom(.7));
+    CampusRoguelikeEngine.performAction(notes, 'class', rng: _FixedRandom(.7));
+    expect(notes.academic, greaterThan(plain.academic));
+    expect(WeeklyClassBuff.notes.remaining(notes), 1);
+    CampusRoguelikeEngine.performAction(notes, 'research',
+        rng: _FixedRandom(.7));
+    expect(WeeklyClassBuff.notes.remaining(notes), 0);
+
+    final lab = _run();
+    final standardCost =
+        CampusRoguelikeEngine.actionEnergyCost(lab, 'research');
+    final choice = DialogueChoice(
+        choiceId: 'tech-check',
+        labelZh: '试一下',
+        riskStat: 'tech',
+        riskBaseChance: .5,
+        resultTextZh: '完成');
+    final normalChance = dialogueRiskSuccessChance(lab, choice);
+    lab.roguelikeCounters[WeeklyClassBuff.practice.key] = 1;
+    expect(CampusRoguelikeEngine.actionEnergyCost(lab, 'research'),
+        standardCost - 4);
+    expect(dialogueRiskSuccessChance(lab, choice),
+        closeTo(normalChance + .06, .0001));
+    CampusRoguelikeEngine.performAction(lab, 'research', rng: _FixedRandom(.7));
+    expect(WeeklyClassBuff.practice.remaining(lab), 0);
+  });
+
+  test('faculty rapport adds affinity and clears with all buffs at week end',
+      () {
+    final run = _run();
+    final teacher = run.instructor('CS101').$2;
+    final choice = DialogueChoice(
+        choiceId: 'academic-check',
+        labelZh: '答题',
+        riskStat: 'academic',
+        riskBaseChance: .5,
+        resultTextZh: '完成');
+    final plain = CampusRun.fromJson(run.toJson());
+    expect(
+        CampusWeeklyClassEngine.settle(run, WeeklyClassBuff.ask,
+            rng: _FixedRandom(.9)),
+        isTrue);
+    plain
+      ..academic = run.academic
+      ..energy = run.energy;
+    expect(dialogueRiskSuccessChance(run, choice),
+        closeTo(dialogueRiskSuccessChance(plain, choice) + .08, .0001));
+    final affinity = run.socialNetwork['professor:$teacher']!;
+    expect(affinity.familiarityPoints, 10);
+    for (final buff in WeeklyClassBuff.values) {
+      run.roguelikeCounters[buff.key] = buff.uses;
+    }
+    CampusRoguelikeEngine.performAction(run, 'rest');
+    expect(run.totalWeekPlayed, 2);
+    for (final buff in WeeklyClassBuff.values) {
+      expect(run.roguelikeCounters.containsKey(buff.key), isFalse);
+    }
+  });
+
+  test('game engine saves the class atomically and rejects stale submissions',
+      () {
+    final catalog = GameCatalog(
+        File('assets/curriculum.json').readAsStringSync(),
+        File('assets/events.json').readAsStringSync());
+    final engine = GameEngine(catalog, 42);
+    final save = GameSave()..campus = _run(energy: 5);
+    const args = {
+      'action': 'roguelikeWeeklyClass',
+      'taskId': 'weekly_class:practice',
+      'week': 1,
+    };
+    final result = engine.apply(save, GameAction.campus, args);
+    final restored = GameSave.fromJson(result.toJson());
+    expect(restored.campus!.energy, 0);
+    expect(restored.campus!.totalWeekPlayed, 1);
+    expect(
+        restored.campus!.roguelikeCounters[CampusWeeklyClassEngine.doneKey], 1);
+    expect(WeeklyClassBuff.practice.remaining(restored.campus!), 1);
+    expect(() => engine.apply(restored, GameAction.campus, args),
+        throwsFormatException);
+    final newWeek = GameSave()..campus = _run(week: 2);
+    expect(() => engine.apply(newWeek, GameAction.campus, args),
+        throwsFormatException);
+  });
+
+  test('directed class drops never include the paid sandwich', () {
+    expect(campusDirectedDropPools['class'], [
+      'pocket_mint_tin',
+      'butter_croissant',
+      'iced_lemon_tea',
+      'usbc_adapter',
+      'clear_umbrella',
+    ]);
+    expect(campusDirectedDropPools['work'], contains('fresh_sandwich'));
+    expect(campusItemsById['pocket_mint_tin']!.statModifiers, {
+      'academic': 4,
+      'energy': 6,
+      'sparkIgnitionPercent': 15,
+    });
+    expect(campusItemsById['fresh_sandwich']!.statModifiers['energy'], 22);
+  });
+}

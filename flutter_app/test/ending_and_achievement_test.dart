@@ -5,15 +5,16 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('19-ending dual evaluator', () {
-    test('romance has top normal priority and rejects a multi-route triangle',
+  group('18-ending R10.1 evaluator', () {
+    test('romance requires a real romantic choice and rejects friends-only',
         () {
       final run = _finishedRun()
         ..academic = 90
-        ..crushTargets['crush_1'] = CampusNetworkNode(level: 5);
+        ..crushTargets['crush_1'] = CampusNetworkNode(level: 5)
+        ..memories.add('mem:romantic_choice');
       expect(evaluateRoguelikeEnding(run).titleZh, '《和你的相遇》');
 
-      run.roguelikeCounters['multiCrushFlags'] = 3;
+      run.memories.add('mem:stayed_friends');
       expect(evaluateRoguelikeEnding(run).titleZh, '《这是我的战争》');
     });
 
@@ -92,15 +93,24 @@ void main() {
           ..enteredIfRouteId = route.id
           ..ifProgress[route.id] = IfRouteProgress(stage: 3);
         final ending = evaluateRoguelikeEnding(run);
-        expect(ending.id, 'if_${route.id}');
-        expect(ending.titleZh, route.displayNameZh);
+        final expectedId = const {
+          'advent',
+          'galaxy_railway',
+          'esports',
+          'wanderer',
+        }.contains(route.id)
+            ? route.id
+            : 'if_${route.id}';
+        expect(ending.id, expectedId);
+        expect(ending.titleZh, roguelikeEndingCatalog[expectedId]!.titleZh);
         expect(ending.isHiddenIf, isTrue);
       });
     }
   });
 
   group('tiered achievement engine', () {
-    test('catalog contains all seven domains and twelve hidden IF badges', () {
+    test('catalog contains all seven domains and two hidden route milestones',
+        () {
       expect(
         campusAchievementTracks.map((track) => track.domain).toSet(),
         {
@@ -114,9 +124,9 @@ void main() {
         },
       );
       final badges = campusAchievementTracks
-          .where((track) => track.id.startsWith('if_badge_'))
+          .where((track) => track.isHiddenUntilTriggered)
           .toList();
-      expect(badges.length, 12);
+      expect(badges.map((track) => track.id), ['hidden_spark', 'route_walker']);
       expect(badges.every((track) => track.isHiddenUntilTriggered), isTrue);
     });
 
@@ -138,7 +148,7 @@ void main() {
       );
       expect(
         firstToasts.map((toast) => '${toast.trackId}:${toast.level}'),
-        containsAll(['money_maker:1', 'deadline_master:1']),
+        containsAll(['money_maker:1', 'money_maker:2', 'deadline_master:1']),
       );
       expect(state.progressValues['money_maker'], 500);
 
@@ -160,12 +170,12 @@ void main() {
         unlockedEndingId: 'this_war_of_mine',
       );
       expect(state.progressValues['money_maker'], 1500);
-      expect(state.unlockedLevels['money_maker'], 2);
+      expect(state.unlockedLevels['money_maker'], 3);
       expect(
         secondToasts.map((toast) => '${toast.trackId}:${toast.level}'),
-        contains('money_maker:2'),
+        contains('money_maker:3'),
       );
-      expect(state.unlockedLevels['treasure_bag'], 1);
+      expect(state.unlockedLevels['treasure_bag'], 2);
 
       final restored = AchievementState.fromJson(state.toJson());
       expect(restored.progressValues, state.progressValues);
@@ -175,17 +185,24 @@ void main() {
       expect(restored.runSnapshots, state.runSnapshots);
     });
 
-    test('an S1 hint reveals and unlocks only its own hidden badge', () {
+    test('hidden milestones aggregate distinct S1 routes', () {
       final state = AchievementState();
       final run = _finishedRun()
         ..ifProgress['pride'] = IfRouteProgress(stage: 1);
       final toasts = updateAchievements(state, run);
       expect(
         toasts.map((toast) => toast.trackId),
-        contains('if_badge_pride'),
+        contains('hidden_spark'),
       );
-      expect(state.unlockedLevels['if_badge_pride'], 1);
-      expect(state.unlockedLevels['if_badge_greed'], isNull);
+      expect(state.unlockedLevels['hidden_spark'], 1);
+      expect(state.unlockedLevels['route_walker'], isNull);
+
+      run.ifProgress
+        ..['greed'] = IfRouteProgress(stage: 1)
+        ..['sloth'] = IfRouteProgress(stage: 1);
+      final later = updateAchievements(state, run);
+      expect(later.map((toast) => toast.trackId), contains('route_walker'));
+      expect(state.unlockedLevels['route_walker'], 1);
     });
 
     test('visible models expose only the immediate next tier at every level',
@@ -213,17 +230,49 @@ void main() {
 
     test('untriggered hidden badges reveal neither title nor first reward', () {
       final hidden = buildVisibleAchievements(AchievementState())
-          .singleWhere((view) => view.id == 'if_badge_pride');
+          .singleWhere((view) => view.id == 'hidden_spark');
       expect(hidden.titleZh, '???');
       expect(hidden.nextTier, isNull);
       expect(hidden.isHidden, isTrue);
 
       final revealed = buildVisibleAchievements(
         AchievementState(triggeredIfRouteIds: const {'pride'}),
-      ).singleWhere((view) => view.id == 'if_badge_pride');
-      expect(revealed.titleZh, '傲慢 IF');
+      ).singleWhere((view) => view.id == 'hidden_spark');
+      expect(revealed.titleZh, '初窥异象');
       expect(revealed.nextTier?.level, 1);
       expect(revealed.isHidden, isFalse);
+    });
+
+    test('daily campus achievements unlock on the first matching action', () {
+      final state = AchievementState();
+      final run = _finishedRun()
+        ..roguelikeCounters.addAll({
+          'studyActionCount': 1,
+          'researchActionCount': 1,
+          'campusLifeActionCount': 1,
+          'randomEventHandledCount': 1,
+          'equipmentEquipCount': 1,
+          'inspirationOrComboCount': 1,
+          'shopPurchaseCount': 1,
+        })
+        ..ownedItemIds = ['energy_drink'];
+
+      final unlocked = updateAchievements(state, run)
+          .map((toast) => '${toast.trackId}:${toast.level}')
+          .toSet();
+      expect(
+        unlocked,
+        containsAll({
+          'study_checkin:1',
+          'research_progress:1',
+          'campus_life_regular:1',
+          'event_handler:1',
+          'first_equipment:1',
+          'inspiration_combo:1',
+          'shop_regular:1',
+          'treasure_bag:1',
+        }),
+      );
     });
   });
 }

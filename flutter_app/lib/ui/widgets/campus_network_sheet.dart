@@ -11,7 +11,7 @@ import 'campus_event_contact.dart';
 const campusNetworkInteractionLabels = <String, (String, String)>{
   'dormCoop': ('Dorm co-op game', '寝室联机'),
   'studyRoomCoop': ('Study-room co-op', '学习室联机'),
-  'noodlePickup': ('Late-night noodle pickup', '去外卖柜拿晚饭'),
+  'noodlePickup': ('Canteen meal', '食堂简餐'),
   'gcc': ('Group project', '小组讨论'),
   'peer': ('Study together', '一起学习'),
   'libraryCheckNotes': ('Compare library notes', '在图书馆对笔记'),
@@ -28,7 +28,7 @@ const campusNetworkInteractionLabels = <String, (String, String)>{
   'algoRelay': ('Algorithm relay', '算法接力'),
   'help': ('Helped each other', '互相帮了个忙'),
   'expo': ('Campus expo', '校园展会'),
-  'fair': ('Career fair', '招聘会同行'),
+  'fair': ('Student Worker shift', 'Student Worker 值班'),
 };
 
 String campusNetworkInteractionLabel(String id, {required bool isChinese}) {
@@ -59,16 +59,31 @@ class CampusNetworkSheet extends StatelessWidget {
     super.key,
     required this.run,
     this.embedded = false,
+    this.onRename,
   });
 
   final CampusRun run;
   final bool embedded;
+  final Future<bool> Function(String id, String name)? onRename;
+
+  VoidCallback? _edit(BuildContext context, String id, String name) {
+    final save = onRename;
+    if (save == null) return null;
+    return () => showDialog<void>(
+          context: context,
+          builder: (_) => _RenameContactDialog(
+            name: name,
+            onSave: (value) => save(id, value),
+          ),
+        );
+  }
 
   @override
   Widget build(BuildContext context) {
     final peerIds = <String>{
       ...run.studentHistory.keys.where((id) => !id.startsWith('professor:')),
       ...campusPeers.keys,
+      ...campusRecurringContacts.keys,
     };
     final professorHistory = {
       for (final entry in run.studentHistory.entries)
@@ -84,9 +99,9 @@ class CampusNetworkSheet extends StatelessWidget {
           .courses
           .add(course);
     }
-    for (final history in professorHistory.values) {
-      final name = history.last.contact;
-      instructors.putIfAbsent(name.$2, () => (name: name, courses: {}));
+    for (final entry in professorHistory.entries) {
+      final name = entry.value.last.contact;
+      instructors.putIfAbsent(entry.key, () => (name: name, courses: {}));
     }
     for (final name in run.professorEncounters.values) {
       instructors.putIfAbsent(name.$2, () => (name: name, courses: {}));
@@ -106,18 +121,25 @@ class CampusNetworkSheet extends StatelessWidget {
       Text(context.choose('Classmates', '同学'), style: campusHeading),
       const SizedBox(height: 7),
       for (final id in peerIds)
-        if (run.studentHistory[id]?.firstOrNull?.contact ??
-                campusPeers[id]?.name
+        if (campusPeers[id]?.name ??
+                campusRecurringContacts[id] ??
+                run.studentHistory[id]?.firstOrNull?.contact
             case final name?)
           _PersonRow(
             key: ValueKey('campus-classmate-$id'),
+            id: id,
             avatar: CampusContactAvatar(
               CampusBond.friendship,
               size: 46,
-              npc: campusPersonStyle(run, 'peer:$id'),
+              npc: campusPersonStyle(
+                  run,
+                  campusRecurringContacts.containsKey(id)
+                      ? 'contact-$id'
+                      : 'peer:$id'),
               character: campusPeerCharacter(id),
             ),
-            name: local(name),
+            name: local(run.contactDisplayName(id, name)),
+            onEdit: _edit(context, id, local(run.contactDisplayName(id, name))),
             history: run.studentHistory[id] ?? const [],
             classmate: true,
           ),
@@ -129,12 +151,19 @@ class CampusNetworkSheet extends StatelessWidget {
       for (final entry in instructors.entries)
         _PersonRow(
           key: ValueKey('campus-professor-${entry.key}'),
+          id: 'professor:${entry.key}',
           avatar: CampusContactAvatar(
             CampusBond.mentor,
             size: 46,
             npc: campusPersonStyle(run, 'professor:${entry.key}'),
           ),
-          name: local(entry.value.name),
+          name: local(run.contactDisplayName(
+              'professor:${entry.key}', entry.value.name)),
+          onEdit: _edit(
+              context,
+              'professor:${entry.key}',
+              local(run.contactDisplayName(
+                  'professor:${entry.key}', entry.value.name))),
           detail: entry.value.courses.join(' · '),
           history: professorHistory[entry.key] ?? const [],
         ),
@@ -162,6 +191,8 @@ class _PersonRow extends StatelessWidget {
   const _PersonRow({
     super.key,
     required this.avatar,
+    required this.id,
+    this.onEdit,
     required this.name,
     this.detail = '',
     this.history = const [],
@@ -169,6 +200,8 @@ class _PersonRow extends StatelessWidget {
   });
 
   final Widget avatar;
+  final String id;
+  final VoidCallback? onEdit;
   final String name;
   final String detail;
   final List<CampusRelationshipEpisode> history;
@@ -176,7 +209,16 @@ class _PersonRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = Text(name, style: campusHeading.copyWith(fontSize: 16));
+    final title = Row(children: [
+      Expanded(child: Text(name, style: campusHeading.copyWith(fontSize: 16))),
+      if (onEdit != null)
+        IconButton(
+          key: ValueKey('campus-rename-$id'),
+          tooltip: context.choose('Edit name', '编辑名字'),
+          onPressed: onEdit,
+          icon: const Icon(Icons.edit_outlined, size: 17),
+        ),
+    ]);
     final subtitle = detail.isNotEmpty
         ? Text(detail, style: const TextStyle(color: softInk))
         : classmate || history.isNotEmpty
@@ -194,11 +236,12 @@ class _PersonRow extends StatelessWidget {
         .length;
     final rejections =
         history.where((event) => event.romanticOutcome == 'rejection').length;
+    final recent = history.reversed.take(3).toList(growable: false);
     return Card(
       color: panelInk,
       child: classmate || history.isNotEmpty
           ? ExpansionTile(
-              key: ValueKey('contact-history-$name'),
+              key: ValueKey('contact-history-$id'),
               leading: avatar,
               title: title,
               subtitle: subtitle,
@@ -219,19 +262,131 @@ class _PersonRow extends StatelessWidget {
                       ],
                     ),
                   ),
-                for (final record in history.reversed)
+                for (final record in recent)
                   ListTile(
+                    key: ValueKey('contact-episode-${record.id}'),
                     contentPadding: EdgeInsets.zero,
-                    title:
-                        Text(context.choose(record.title.$1, record.title.$2)),
-                    subtitle: Text(context.choose(
-                      '${record.action.$1}\n${record.success.$1}',
-                      '${record.action.$2}\n${record.success.$2}',
-                    )),
+                    dense: true,
+                    title: Text(
+                      _episodeSummary(context, record),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                if (history.length > recent.length)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        context.choose(
+                          '${history.length} encounters total · showing latest ${recent.length}',
+                          '共 ${history.length} 条互动 · 显示最近 ${recent.length} 条',
+                        ),
+                        style: const TextStyle(
+                          color: softInk,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ),
                   ),
               ],
             )
           : ListTile(leading: avatar, title: title, subtitle: subtitle),
     );
   }
+
+  String _episodeSummary(
+    BuildContext context,
+    CampusRelationshipEpisode record,
+  ) {
+    if (context.isChinese) {
+      return '${record.title.$2} · ${record.action.$2}';
+    }
+    final fallback = campusNetworkInteractionLabel(
+      record.id,
+      isChinese: false,
+    );
+    final title = _englishOnly(record.title.$1, fallback);
+    final action = _englishOnly(record.action.$1, fallback);
+    return title == action ? title : '$title · $action';
+  }
+
+  String _englishOnly(String value, String fallback) =>
+      RegExp(r'[\u3400-\u9fff]').hasMatch(value) ? fallback : value;
+}
+
+class _RenameContactDialog extends StatefulWidget {
+  const _RenameContactDialog({required this.name, required this.onSave});
+
+  final String name;
+  final Future<bool> Function(String name) onSave;
+
+  @override
+  State<_RenameContactDialog> createState() => _RenameContactDialogState();
+}
+
+class _RenameContactDialogState extends State<_RenameContactDialog> {
+  late final _name = TextEditingController(text: widget.name);
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final name = relationshipText(_name.text, 24);
+    if (name == null) {
+      setState(() => _error = context.choose(
+          'Enter a name with 1–24 characters.', '请输入 1–24 个字符的名字。'));
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final saved = await widget.onSave(name);
+    if (!mounted) return;
+    if (saved) {
+      Navigator.pop(context);
+    } else {
+      setState(() {
+        _saving = false;
+        _error = context.choose('Name could not be saved.', '名字保存失败。');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(context.choose('Edit name', '编辑名字')),
+        content: TextField(
+          key: const ValueKey('campus-contact-name-field'),
+          controller: _name,
+          enabled: !_saving,
+          maxLength: 24,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _save(),
+          decoration: InputDecoration(
+            labelText: context.choose('Name', '名字'),
+            errorText: _error,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : () => Navigator.pop(context),
+            child: Text(context.choose('Cancel', '取消')),
+          ),
+          FilledButton(
+            key: const ValueKey('campus-contact-name-save'),
+            onPressed: _saving ? null : _save,
+            child: Text(context.choose('Save', '保存')),
+          ),
+        ],
+      );
 }

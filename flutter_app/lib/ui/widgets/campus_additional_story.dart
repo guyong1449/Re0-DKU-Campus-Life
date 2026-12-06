@@ -1,0 +1,340 @@
+part of 'campus_event_scene.dart';
+
+({double x, double stride}) campusBayRidePose(double phase,
+    {bool partner = false}) {
+  final p = (phase + (partner ? 0 : .18)) % 1;
+  return (x: -42 + 384 * p, stride: .65 * math.sin(p * math.pi * 26));
+}
+
+extension _AdditionalCampusStory on _EventPainter {
+  bool drawAdditionalStoryAction(Canvas c, double t) {
+    if (id == 'curation_labels') {
+      _drawFoldedGallery(c);
+      return true;
+    }
+    if (id == 'dayuwan_sunset_bike') {
+      _drawOneWayBayRide(c);
+      return true;
+    }
+    if (id == 'laundry_rain_tumble') {
+      _drawAirDryShirt(c);
+      return true;
+    }
+    if (id == 'roommate_late_lamp') {
+      _drawRoommateTurns(c);
+      return true;
+    }
+    if (id == 'course_reg_freeze') {
+      _drawRegistrationSpinner(c);
+      return true;
+    }
+    if (setting == CampusSetting.deliveryLocker &&
+        spec.activity == CampusSceneActivity.pickup) {
+      _drawPickupCabinetWithInset(c, t);
+      return true;
+    }
+    return false;
+  }
+
+  void _drawFoldedGallery(Canvas c) {
+    const floor = Color(0xffb8aa9a), panel = Color(0xfffbf9f1);
+    const frame = Color(0xff6a746d);
+    final phase = sceneAmbientPhase;
+    box(c, 0, 34, 300, 128, 0, const Color(0xffe7e2d9));
+    box(c, 0, 113, 300, 49, 0, floor);
+    for (final (x, y, w, h, color) in const [
+      (24.0, 49.0, 43.0, 30.0, Color(0xff9fbea9)),
+      (124.0, 47.0, 47.0, 32.0, Color(0xffd1a388)),
+      (228.0, 47.0, 45.0, 28.0, Color(0xff9fb2c8)),
+    ]) {
+      box(c, x, y, w, h, 1, frame);
+      box(c, x + 2, y + 2, w - 4, h - 4, 0, panel);
+      box(c, x + 5, y + 5, w - 10, h - 10, 1, color);
+      oval(c, x + w * .65, y + h * .37, 8, 6, panel);
+    }
+    void fold(double x, double y) {
+      fill(
+          c,
+          Path()
+            ..moveTo(x, y)
+            ..lineTo(x + 18, y - 5)
+            ..lineTo(x + 39, y)
+            ..lineTo(x + 39, y + 48)
+            ..lineTo(x + 18, y + 41)
+            ..lineTo(x, y + 48)
+            ..close(),
+          panel);
+      line(c, x + 18, y - 5, x + 18, y + 41, const Color(0xffc0c4bd), 1.2);
+      box(c, x + 3, y + 9, 11, 17, 1, const Color(0xff839c9a));
+      box(c, x + 22, y + 8, 13, 16, 1, const Color(0xffbeaa92));
+      box(c, x + 5, y + 29, 8, 2, 1, const Color(0xffa9ada4));
+      box(c, x + 24, y + 27, 9, 2, 1, const Color(0xffa9ada4));
+    }
+
+    fold(22, 72);
+    fold(90, 69);
+    fold(194, 73);
+    fold(249, 71);
+    void walk(bool other) {
+      final q = phase == null ? .26 : ((phase + (other ? .41 : 0)) % 1);
+      final angle = q * 2 * math.pi;
+      final x = other ? 217 + 32 * math.sin(angle) : 88 + 31 * math.sin(angle);
+      final looking = math.cos(angle).abs() < .35;
+      final left = math.cos(angle) < 0;
+      runner(
+          c,
+          Offset(x, other ? 145 : 151),
+          other,
+          !left,
+          phase == null || looking ? 0 : .63 * math.sin(angle * 5),
+          false,
+          other ? companion ?? character : character,
+          castFriend: other,
+          expression: looking
+              ? CampusSpriteExpression.smile
+              : CampusSpriteExpression.calm,
+          frontHand: looking ? const Offset(13, -23) : null,
+          headTilt: looking ? -.13 : 0);
+    }
+
+    if (hasScenePartner) walk(true);
+    walk(false);
+  }
+
+  void _drawOneWayBayRide(Canvas c) {
+    final phase = sceneAmbientPhase;
+    if (sceneLighting == CampusSceneLighting.evening) {
+      box(c, 0, 34, 300, 78, 0, const Color(0x40d57b5d));
+      oval(c, 225, 66, 25, 15, const Color(0x96ffc587));
+    }
+    void rider(bool friend) {
+      final pose = phase == null
+          ? (x: friend ? 96.0 : 169.0, stride: 0.0)
+          : campusBayRidePose(phase, partner: friend);
+      final x = pose.x, y = friend ? 141.0 : 145.0;
+      if (x < -40 || x > 341) return;
+      const steel = Color(0xff38545a);
+      final frame = friend ? const Color(0xff77aaa3) : const Color(0xffd5965d);
+      for (final dx in [-16.0, 16.0]) {
+        oval(c, x + dx, y + 3, 21, 21, steel);
+        oval(c, x + dx, y + 3, 18.3, 18.3, const Color(0xffbb927a));
+        final w = (phase ?? 0) * math.pi * 16;
+        for (var s = 0; s < 4; s++) {
+          final a = w + s * math.pi / 4;
+          line(c, x + dx - 8 * math.cos(a), y + 3 - 8 * math.sin(a),
+              x + dx + 8 * math.cos(a), y + 3 + 8 * math.sin(a), steel, .55);
+        }
+      }
+      runner(c, Offset(x - 2, y - 8), friend, true, pose.stride, false,
+          friend ? companion ?? character : character,
+          castFriend: friend,
+          scale: .88,
+          seated: true,
+          frontHand: const Offset(17, -18),
+          paintGroundShadow: false);
+      line(c, x - 16, y + 3, x - 7, y - 12, frame, 2);
+      line(c, x - 7, y - 12, x + 16, y + 3, frame, 2);
+      line(c, x - 16, y + 3, x + 1, y + 3, frame, 2);
+      line(c, x + 1, y + 3, x + 12, y - 15, frame, 2);
+      line(c, x + 16, y + 3, x + 12, y - 15, frame, 2);
+      line(c, x + 12, y - 15, x + 19, y - 17, steel, 1.5);
+    }
+
+    if (hasScenePartner) rider(true);
+    rider(false);
+  }
+
+  void _drawPickupCabinetWithInset(Canvas c, double t) {
+    final elapsed = sceneAmbientPhase == null
+        ? 1.0
+        : (timelineMilliseconds / 2000).clamp(0.0, 1.0);
+    final opening =
+        Curves.easeInOut.transform(((elapsed - .17) / .52).clamp(0.0, 1.0));
+    const ink = Color(0xff33535b);
+    const locker = Color(0xff6d9c9e);
+    const cream = Color(0xfff4e5c7);
+    const lime = Color(0xff87aa80);
+    // Locker in the scene. A matching pale border links the same bay to the inset.
+    box(c, 85, 74, 68, 63, 2, locker);
+    for (var row = 0; row < 3; row++) {
+      for (var col = 0; col < 2; col++) {
+        final x = 89.0 + 31 * col, y = 78.0 + 18 * row;
+        box(c, x, y, 29, 16, 1, cream);
+        box(c, x + 21, y + 7, 4, 1.5, .5, ink);
+      }
+    }
+    box(c, 121, 95, 28, 17, 1, lime);
+    box(c, 123, 97, 24, 13, 1, ink);
+    box(c, 123, 97, 24 * (1 - opening), 13, 1, cream);
+    runner(c, const Offset(66, 146), false, true, 0, false, character,
+        expression: opening > .75
+            ? CampusSpriteExpression.surprise
+            : CampusSpriteExpression.calm,
+        frontHand: Offset(8 + 16 * opening, -17 - 6 * opening));
+    line(c, 151, 103, 174, 99, cream, 1.1);
+    dot(c, 151, 103, 1.6, cream);
+    box(c, 174, 67, 113, 66, 5, cream);
+    box(c, 178, 71, 105, 58, 3, ink);
+    box(c, 187, 79, 85, 42, 2, const Color(0xff768c89));
+    if (opening > .22) {
+      final empty =
+          id == 'locker_wrong_meal_code' || id == 'takeout_locker_empty';
+      if (!empty) {
+        box(c, 212, 91, 33, 26, 3, const Color(0xffdfbaa0));
+        outline(
+            c,
+            Path()
+              ..moveTo(221, 92)
+              ..quadraticBezierTo(228, 81, 236, 92),
+            cream,
+            1.5);
+        box(c, 219, 100, 20, 10, 1, const Color(0xffbb6a52));
+        for (var i = 0; i < 3; i++) {
+          dot(c, 222 + i * 6.0, 104, 1.2, const Color(0xfff6d18d));
+        }
+      }
+    }
+    box(c, 187, 79, 85 * (1 - opening), 42, 2, locker);
+    if (opening < .92) {
+      box(c, 188 + 82 * (1 - opening), 95, 4, 3, 1, ink);
+    }
+  }
+
+  void _drawAirDryShirt(Canvas c) {
+    final moving = sceneAmbientPhase != null;
+    final p = moving ? (timelineMilliseconds / 1700).clamp(0.0, 1.0) : 1.0;
+    final loft = Curves.easeInOut.transform(p);
+    final sway =
+        moving ? 2 * math.sin((sceneAmbientPhase ?? 0) * math.pi * 2) : 0.0;
+    const glass = Color(0xffa5c0be), beam = Color(0xff547372);
+    box(c, 0, 34, 300, 128, 0, const Color(0xffdce6e0));
+    box(c, 16, 44, 269, 61, 2, glass);
+    box(c, 0, 112, 300, 50, 0, const Color(0xffb5aea0));
+    for (final x in [20.0, 105.0, 196.0, 280.0]) {
+      line(c, x, 44, x, 107, beam, 1);
+      line(c, x, 112, x + 7, 147, const Color(0xffa0998c), .8);
+    }
+    line(c, 105, 78, 267, 78, beam, 1.3);
+    line(c, 105, 78, 105, 148, beam, 1.7);
+    line(c, 267, 78, 267, 148, beam, 1.7);
+    box(c, 212, 78, 37, 28, 1.4, const Color(0xff91aca0));
+    dot(c, 219, 79, 1.7, beam);
+    dot(c, 242, 79, 1.7, beam);
+    runner(c, const Offset(135, 147), false, true, 0, false, character,
+        expression: p < .75
+            ? CampusSpriteExpression.stern
+            : CampusSpriteExpression.smile,
+        frontHand: Offset(12 + 12 * loft, -18 - 39 * loft * (1 - loft)),
+        rearHand: Offset(-4 + 15 * loft, -17 - 20 * loft * (1 - loft)));
+    final x = 150 + 29 * loft, y = 116 - 38 * loft;
+    c.save();
+    c.translate(x, y);
+    c.rotate(loft * sway * .015);
+    line(c, 0, 0, 0, 5, beam, .9);
+    outline(
+        c,
+        Path()
+          ..moveTo(-14, 10)
+          ..lineTo(0, 5)
+          ..lineTo(14, 10),
+        beam,
+        1);
+    fill(
+        c,
+        Path()
+          ..moveTo(-10, 8)
+          ..lineTo(-19, 15)
+          ..lineTo(-14, 22)
+          ..lineTo(-9, 19)
+          ..lineTo(-9, 33)
+          ..lineTo(9, 33)
+          ..lineTo(9, 19)
+          ..lineTo(14, 22)
+          ..lineTo(19, 15)
+          ..lineTo(10, 8)
+          ..quadraticBezierTo(0, 15, -10, 8)
+          ..close(),
+        const Color(0xfff1e4cb));
+    c.restore();
+  }
+
+  void _drawRoommateTurns(Canvas c) {
+    const dark = CampusSceneLighting.midnight;
+    _drawDormLoft(c, dark);
+    final phase = sceneAmbientPhase ?? .6;
+    final glance = phase > .43 && phase < .79;
+    final typing = math.sin(phase * math.pi * 14) * 2;
+    if (hasScenePartner) {
+      c.save();
+      c.translate(106, 61);
+      c.rotate(-math.pi / 2);
+      runner(c, Offset.zero, true, true, 0, false, companion ?? character,
+          castFriend: true,
+          scale: .55,
+          paintGroundShadow: false,
+          expression: CampusSpriteExpression.blink);
+      c.restore();
+      box(c, 88, 62, 41, 5, 1.7, const Color(0xff879899));
+      for (var i = 0; i < 2; i++) {
+        final q = (phase + .42 * i) % 1;
+        final shade = const Color(0xffffe1a7)
+            .withValues(alpha: .7 * math.sin(q * math.pi));
+        final x = 63 + i * 9.0, y = 55 - 14 * q;
+        line(c, x, y, x + 5, y, shade, .9);
+        line(c, x + 5, y, x, y + 4, shade, .9);
+        line(c, x, y + 4, x + 5, y + 4, shade, .9);
+      }
+    }
+    _drawEventChair(c, 110);
+    runner(c, const Offset(111, 144), false, !glance, 0, false, character,
+        seated: true,
+        expression:
+            glance ? CampusSpriteExpression.smile : CampusSpriteExpression.calm,
+        headTilt: glance ? -.19 : .11,
+        frontHand: glance ? const Offset(7, -19) : Offset(14, -20 + typing));
+    box(c, 130, 112, 29, 15, 2, const Color(0xff3a4e60));
+    box(c, 133, 114, 23, 10, 1, const Color(0xffb4cbc6));
+    line(c, 135, 118, 154, 118, const Color(0xff739b93), 1);
+    box(c, 129, 127, 32, 2, 1, const Color(0xffdbc9b2));
+  }
+
+  void _drawRegistrationSpinner(Canvas c) {
+    final phase = sceneAmbientPhase ?? 0;
+    const ink = Color(0xff354858);
+    const mint = Color(0xff73a897);
+    final p = math.sin((phase * 2 + .15) * math.pi);
+    final think = phase > .38 && phase < .65;
+    final face = switch (phase) {
+      < .23 => CampusSpriteExpression.stern,
+      < .40 => CampusSpriteExpression.squeeze,
+      < .65 => CampusSpriteExpression.calm,
+      < .86 => CampusSpriteExpression.stern,
+      _ => CampusSpriteExpression.squeeze,
+    };
+    box(c, 106, 126, 104, 4, 1, const Color(0xffa87257));
+    line(c, 111, 130, 111, 150, const Color(0xff795447), 2);
+    line(c, 204, 130, 204, 150, const Color(0xff795447), 2);
+    _drawEventChair(c, 98);
+    box(c, 130, 90, 63, 34, 2, ink);
+    box(c, 133, 93, 57, 28, 1, const Color(0xffe7f0ec));
+    line(c, 139, 97, 183, 97, mint, 1.1);
+    dot(c, 137, 95, 1, const Color(0xffcc927d));
+    for (var i = 0; i < 10; i++) {
+      final angle = (i / 10 + phase * 2) * 2 * math.pi;
+      final alpha = .18 + i * .073;
+      dot(c, 160 + 8 * math.cos(angle), 108 + 8 * math.sin(angle), 1.25,
+          ink.withValues(alpha: alpha));
+    }
+    box(c, 128, 124, 68, 2, 1, ink);
+    runner(c, const Offset(98, 148), false, true, 0, false, character,
+        seated: true,
+        expression: face,
+        frontHand: think ? const Offset(6, -26) : Offset(10 + 8 * p.abs(), -17),
+        headTilt: think ? .24 : .11,
+        headShift: think ? 2 : .4);
+    if (phase > .20 && phase < .42) {
+      line(c, 104, 100, 112, 92, const Color(0xffbe7d65), 1.25);
+      line(c, 112, 102, 118, 98, const Color(0xffbe7d65), 1.25);
+    }
+  }
+}

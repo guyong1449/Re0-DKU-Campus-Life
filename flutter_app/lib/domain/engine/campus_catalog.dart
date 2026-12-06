@@ -959,9 +959,9 @@ const _relationshipStories = <String,
   'dateTogether': (
     CampusBond.romance,
     ('Shall we make it official?', '我们要不要在一起？'),
-    ("Just before we reached the dorm, {name} stopped: “I really like you. How about you?”", "快走到宿舍时，{name}停了下来：“我挺喜欢你的。你呢？”"),
+    ("At the bottom of the steps by the water, {name} stopped: “I really like you. How about you?”", "走到水池边的台阶下，{name}停了下来：“我挺喜欢你的。你呢？”"),
     ('I would like that too', '说我也喜欢你'),
-    ("I told my friend I feel the same. I'd barely walked away from the building when a text came in: “Dinner this weekend, then?”", "我说我也喜欢。到楼下刚分开，手机上就来了句：“那周末一起吃饭？”"),
+    ("I told my friend I feel the same. I'd barely walked away from the lake when a text came in: “Dinner this weekend, then?”", "我说我也喜欢。在湖边刚分开，手机上就来了句：“那周末一起吃饭？”"),
     true
   ),
   'dateWalk': (
@@ -1685,7 +1685,7 @@ const campusDiningTasks = [
   CampusTask('dining:salad',('Salad bowl','沙拉'),("Pick veggies and toppings at the salad bar.", "在沙拉窗口挑蔬菜和配料。"),'life',1,3),
   CampusTask('dining:noodles',('Noodle soup','汤面'),("Grab a bowl of hot soup noodles from the noodle counter.", "去面档端一碗热汤面。"),'life',1,3),
   CampusTask('dining:sandwich',('Sandwich','三明治'),("Pick up a toasted sandwich from the light-meal counter.", "去轻食档拿一份烤三明治。"),'life',1,3),
-  CampusTask('dining:steak',('Steak','西餐牛排'),("Order steak with seasonal veggies at the Western counter.", "去西餐窗口点一份牛排配时蔬。"),'life',1,3),
+  CampusTask('dining:steak',('Lamb chops','西餐羊排'),("Order lamb chops with seasonal veggies at the Western counter.", "去西餐窗口点一份羊排配时蔬。"),'life',1,3),
   CampusTask('dining:pasta',('Pasta','意面'),("Order a plate of pasta with tomato sauce from the pasta counter.", "去意面档点一盘番茄意面。"),'life',1,3),
 ];
 const restTask = CampusTask(
@@ -1744,7 +1744,7 @@ CampusTask campusWeeklyActivity(CampusRun run) {
     5 || 10 || 19 => const CampusTask(
         'arcadeSnake',
         ('Help at the tray return', '在食堂帮忙收餐盘'),
-        ("After lunch I scrape the leftovers into the bin and stack up the used trays.", "吃完午饭，我把剩菜倒进桶里，顺手把用过的餐盘摞成一叠。"),
+        ("After lunch I scrape the leftovers into the food waste bin and put the empty tray on the blue return belt.", "吃完午饭，我把剩菜倒进厨余桶，再把空餐盘放上蓝色回收履带。"),
         'life',
         1,
         5),
@@ -1880,17 +1880,9 @@ const campusMiniGames = {
 
   'sortRush': CampusMiniGame('sortRush', ('Find the lost items', '花园迷宫寻物')),
 
-  'micEncore':
-
-      CampusMiniGame('micEncore', ('Backstage snake', '后台街机：贪吃蛇'), snake: true),
-
   'commonsMaze':
 
       CampusMiniGame('commonsMaze', ('Find the garden keys', '在花园里找钥匙')),
-
-  'arcadeSnake':
-
-      CampusMiniGame('arcadeSnake', ('Arcade snake', '街机贪吃蛇'), snake: true),
 
 };
 
@@ -1902,15 +1894,7 @@ CampusMiniGame? campusMiniGameFor(CampusRun run) {
 
     if (points <= 0) continue;
 
-    final game = switch (id) {
-
-      'arcadeDate' => 'arcadeSnake',
-
-      _ => id,
-
-    };
-
-    if (campusMiniGames.containsKey(game)) return campusMiniGames[game];
+    if (campusMiniGames[id] case final game?) return game;
 
   }
 
@@ -1956,6 +1940,7 @@ Iterable<(CampusCopy, CampusTask)> campusActivityIndex() sync* {
   for (final (i, (activity, _, _)) in _outingScenes.indexed) {
     yield (relationships, entry('outing:1:friendship:$i', activity));
   }
+  yield (relationships, entry('peerMeal', ('Dinner at Dayu Bay', '大渔湾西餐厅'), metric: 'social'));
   for (final (place, info)
       in _dinnerPlaces.entries.map((e) => (e.key, e.value))) {
     yield (
@@ -2013,7 +1998,10 @@ Iterable<(CampusCopy, CampusTask)> campusActivityIndex() sync* {
     yield (plans, entry(id, title));
   }
   for (final g in campusMiniGames.values) {
-    yield (('Minigames','小游戏'),entry(g.id,g.title));
+    yield (
+      ('Minigames', '小游戏'),
+      entry(g.id, g.title, source: g.id == 'sortRush' ? 'commonsMaze' : null)
+    );
   }
   yield (('Registration','选课'),entry('registration:seats',('Registration queue','抢课排队')));
   for (final t in campusDiningTasks) {

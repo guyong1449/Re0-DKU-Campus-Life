@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'domain/engine/game_engine.dart';
+import 'domain/models/campus_run.dart';
+import 'ui/campus_onboarding_flow.dart';
 import 'ui/campus_pages.dart';
 import 'ui/game_controller.dart';
 import 'ui/language.dart';
 import 'ui/theme.dart';
+import 'ui/widgets/campus_profile_editor.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -108,15 +111,110 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
     setState(() => _playing = false);
   }
 
-  void _showGame() {
+  CampusTab? _requestedTab;
+
+  bool _editCoursesOnOpen = false;
+
+  void _showGame({CampusTab? tab, bool editCourses = false}) {
     if (_controller.save?.campus == null) return;
     _controller.playVisible = true;
-    setState(() => _playing = true);
+    setState(() {
+      _requestedTab = tab;
+      _editCoursesOnOpen = editCourses;
+      _playing = true;
+    });
+  }
+
+  Future<void> _editActiveProfile() async {
+    final save = _controller.save;
+    final run = save?.campus;
+    if (save == null || run == null || _controller.busy) return;
+    final result = await showCampusProfileEditor(
+      context,
+      name: save.studentName,
+      appearance: save.appearance,
+    );
+    if (!mounted || result == null) return;
+    final currentName = CampusRun.validStudentName(save.studentName) ?? 'Alex';
+    if (result.name != currentName || result.appearance != save.appearance) {
+      await _campusAction('editCampusProfile', {
+        'studentName': result.name,
+        'appearance': result.appearance.toJson(),
+      });
+    }
   }
 
   Future<void> _toggleLanguage() async {
     final language = widget.language == 'en' ? 'zh' : 'en';
     await _controller.dispatch(GameAction.language, {'language': language});
+  }
+
+  bool _startingRoguelike = false;
+
+  Future<void> _startNewRoguelike() async {
+    if (_startingRoguelike || _controller.busy) return;
+    _startingRoguelike = true;
+    try {
+      await _startNewRoguelikeFlow();
+    } finally {
+      _startingRoguelike = false;
+    }
+  }
+
+  Future<void> _startNewRoguelikeFlow() async {
+    final save = _controller.save;
+    final previousRun = save?.campus;
+    if (save == null || previousRun == null) return;
+    final targetWeeks = await showDialog<int>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        key: const ValueKey('campus-new-run-mode-dialog'),
+        title: Text(context.choose('Start a new run', '开启新局')),
+        content: Text(context.choose(
+          'Choose the length for your new run in this save slot. 7-week sprint is a quick trial and may not reach a formal ending.',
+          '选择本档位的新局模式。7 周为快速试玩，不一定能打出正式结局；24 周为完整体验。',
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: Text(context.choose('Cancel', '取消')),
+          ),
+          OutlinedButton(
+            key: const ValueKey('campus-new-run-7w'),
+            onPressed: () => Navigator.pop(dialog, 7),
+            child: Text(context.choose('7-Week Trial', '7 周试玩')),
+          ),
+          FilledButton(
+            key: const ValueKey('campus-new-run-24w'),
+            onPressed: () => Navigator.pop(dialog, 24),
+            child: Text(context.choose('24-Week Full', '24 周完整')),
+          ),
+        ],
+      ),
+    );
+    if (targetWeeks == null || !mounted) return;
+    final selection = await Navigator.of(context)
+        .push<CampusOnboardingSelection>(MaterialPageRoute(
+      builder: (_) => CampusOnboardingFlow(
+        initialStudentName: save.studentName,
+        initialAppearance: save.appearance,
+        onComplete: (value) => Navigator.pop(context, value),
+      ),
+    ));
+    if (selection == null || !mounted) return;
+    final saved = await _campusAction('start', {
+      'goal': 'open',
+      'campaignWeeks': targetWeeks,
+      'majorId': selection.majorId,
+      'traitId': selection.traitId,
+      'courseIds': selection.courseIds,
+      'studentName': selection.studentName,
+      'gender': 'unspecified',
+      'pronouns': 'name',
+      'appearance': selection.appearance.toJson(),
+      'endingHintsEnabled': selection.endingHintsEnabled,
+    });
+    if (saved && mounted) _showGame();
   }
 
   Future<bool> _campusAction(
@@ -171,25 +269,62 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
       },
       child: playing
           ? CampusRoguelikeDashboard(
+              key: ValueKey(run.achievementRunId ?? (save.activeCampusSlot, run.seed)),
               run: run,
+              initialTab: _requestedTab,
+              editCoursesOnOpen: _editCoursesOnOpen,
+              onEditProfile: _editActiveProfile,
               appearance: save.appearance,
+              achievementStateJson: save.campusAchievementState,
+              catalog: _controller.catalog,
               onHome: _showHome,
+              onNewRun: _startNewRoguelike,
               onAction: (taskId) =>
                   _campusAction('roguelikeAction', {'taskId': taskId}),
               onSettleAction: _controller.dispatchCampusSettlement,
+              onDiscoverScene: (id, source, event, key, week) =>
+                  _campusAction('roguelikeDiscoverScene', {'actionId': id,
+                    'source': source, 'eventId': event, 'sceneKey': key, 'week': week}),
+              onRenameContact: (id, name) => _campusAction(
+                  'renameCampusContact', {'contactId': id, 'name': name}),
               onRiskInsight: (item, scene, choice) =>
                   _campusAction('roguelikeRiskInsight', {
-                    'itemId': item, 'sceneId': scene, 'choiceId': choice,
-                  }),
+                'itemId': item,
+                'sceneId': scene,
+                'choiceId': choice,
+              }),
               readSettledRun: () => _controller.save?.campus,
-              onCourses: (courseIds) =>
-                  _campusAction('roguelikeCourses', {'courseIds': courseIds}),
+              readAchievementState: () => _controller.save?.campusAchievementState,
+              onCourses: (courseIds) => _campusAction(
+                  'roguelikeEditCourses', {'courseIds': courseIds}),
               onWeekendShopPromptSeen: () =>
                   _campusAction('ackWeekendShopPrompt'),
-              onShopAction: (action, id) => _campusAction(action, {'itemId': id}),
+              onShopAction: (action, id) =>
+                  _campusAction(action, {'itemId': id}),
             )
           : Scaffold(
               backgroundColor: pageInk,
+              bottomNavigationBar:
+                  run?.phase == CampusPhase.finale
+                      ? null
+                      : CampusBottomNavigation(
+                          onSelect: _controller.busy
+                              ? null
+                              : (tab) {
+                                  if (run != null) {
+                                    _showGame(tab: tab);
+                                  } else {
+                                    ScaffoldMessenger.of(context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(SnackBar(
+                                        content: Text(context.choose(
+                                          'Select a save or start a new run.',
+                                          '请先选择存档或开始新游戏。',
+                                        )),
+                                      ));
+                                  }
+                                },
+                        ),
               body: SafeArea(
                 child: Stack(children: [
                   Positioned.fill(
@@ -197,6 +332,11 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
                     child: CampusHome(
                       controller: _controller,
                       onPlay: (_) => _showGame(),
+                      onEditProfile: _editActiveProfile,
+                      onEditCourses: () => _showGame(
+                        tab: CampusTab.courses,
+                        editCourses: true,
+                      ),
                     ),
                   ),
                   Positioned(

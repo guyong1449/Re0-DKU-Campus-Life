@@ -6,6 +6,7 @@ const _weekStartPrefix = 'weeklyRewardStart:';
 const _breakthroughSeenPrefix = 'statBreakthroughSeen:';
 const _breakthroughPendingPrefix = 'weeklyBreakthroughPending:';
 const _achievementPendingPrefix = 'weeklyAchievementPending:';
+const _achievementCurrentPrefix = 'weeklyAchievementEarned:';
 const _highEnergyTriggeredKey = 'weeklyHighEnergyTriggered';
 
 const _breakthroughThresholds = [60, 75, 90];
@@ -51,21 +52,63 @@ void recordWeeklyBreakthroughs(CampusRun run) {
   }
 }
 
-void settleWeeklyRewards(GameSave save, CampusRun run) {
+void settleWeeklyRewards(GameSave save, CampusRun run, [GameCatalog? catalog]) {
   recordWeeklyBreakthroughs(run);
   final counters = run.roguelikeCounters;
   if (counters.remove(_highEnergyTriggeredKey) == 1) {
     counters['${_breakthroughPendingPrefix}energy:75'] = 1;
   }
 
-  final state = AchievementState.fromJson(save.campusAchievementState);
-  final unlocks = updateAchievements(state, run);
-  save.campusAchievementState = state.toJson();
-  for (final unlock in unlocks) {
-    counters['$_achievementPendingPrefix${unlock.trackId}:${unlock.level}'] = 1;
+  recordWeeklyAchievementUnlocks(run, syncAchievementState(save, run, catalog));
+  for (final key in counters.keys
+      .where((key) => key.startsWith(_achievementCurrentPrefix))
+      .toList()) {
+    final achievement = key.substring(_achievementCurrentPrefix.length);
+    counters
+      ..remove(key)
+      ..['$_achievementPendingPrefix$achievement'] = 1;
   }
 
   initializeWeeklyRewardTracking(run);
+}
+
+void recordWeeklyAchievementUnlocks(
+    CampusRun run, List<AchievementUnlockToast> unlocks) {
+  for (final unlock in unlocks) {
+    run.roguelikeCounters[
+        '$_achievementCurrentPrefix${unlock.trackId}:${unlock.level}'] = 1;
+  }
+}
+
+List<AchievementUnlockToast> syncAchievementState(
+  GameSave save,
+  CampusRun run, [
+  GameCatalog? catalog,
+]) {
+  final state = AchievementState.fromJson(save.campusAchievementState);
+  final unlocks = updateAchievements(state, run,
+      unlockedEndingId: campusAchievementEnding(run, catalog));
+  save.campusAchievementState = state.toJson();
+  return unlocks;
+}
+
+void reconcileSavedAchievements(GameSave save, GameCatalog catalog) {
+  final runs = {
+    ...save.campusSlots.values,
+    if (save.campus case final run?) run
+  };
+  if (runs.isEmpty && save.campusAchievementState.isEmpty) return;
+  for (final run in runs) {
+    if (!run.demo) syncAchievementState(save, run, catalog);
+  }
+  final state = AchievementState.fromJson(save.campusAchievementState);
+  if (reconcileAchievementLevels(state).isNotEmpty) {
+    save.campusAchievementState = state.toJson();
+  }
+  final bonus = AchievementBonusSnapshot.fromState(state);
+  for (final run in runs) {
+    if (!run.demo) bonus.applyTo(run);
+  }
 }
 
 List<AchievementUnlockToast> pendingWeeklyAchievementUnlocks(CampusRun run) {

@@ -7,6 +7,114 @@ part of 'campus_event_scene.dart';
 // 分工：只画地标与环境；人物动作由动作层绘制。
 
 extension _CampusLandmarks on _EventPainter {
+  /// Rural roadside interview used by the dialect fieldwork event.
+  /// Call from the event painter after [drawSetting] and before the generic
+  /// event choreography, then return so the indoor interview props are skipped.
+  void _fieldworkDialect(Canvas c, double t) {
+    const sky = Color(0xffc9e2e4), farField = Color(0xffa9bd79);
+    box(c, 0, 34, 300, 128, 0, sky);
+    dot(c, 258, 48, 9, const Color(0xffffe6ad));
+
+    // Distant low hills, village rooftops and tree lines establish an open
+    // rural horizon rather than another room or campus courtyard.
+    fill(
+        c,
+        Path()
+          ..moveTo(0, 83)
+          ..quadraticBezierTo(42, 57, 91, 78)
+          ..quadraticBezierTo(145, 51, 199, 76)
+          ..quadraticBezierTo(251, 56, 300, 75)
+          ..lineTo(300, 104)
+          ..lineTo(0, 104)
+          ..close(),
+        const Color(0xff91ad83));
+    for (final (x, y, w) in [
+      (27.0, 76.0, 23.0),
+      (75.0, 72.0, 29.0),
+      (229.0, 75.0, 24.0),
+      (274.0, 72.0, 19.0)
+    ]) {
+      fill(
+          c,
+          Path()
+            ..moveTo(x - 3, y)
+            ..lineTo(x + w / 2, y - 10)
+            ..lineTo(x + w + 3, y)
+            ..close(),
+          const Color(0xffa77b5b));
+      box(c, x, y, w, 13, 0, const Color(0xffe5d6b5));
+      for (var i = 0; i < 3; i++) {
+        box(c, x + 4 + i * 7, y + 4, 3, 4, 0, const Color(0xff8eaaa1));
+      }
+    }
+    box(c, 0, 88, 300, 74, 0, farField);
+    // Field plots recede toward the village; raised crop ridges remain visible
+    // on both sides of the narrow dirt path.
+    for (var i = 0; i < 9; i++) {
+      final x = i * 39.0 - 8;
+      line(c, x, 91, x - 18, 137, const Color(0xff8fa867), 2.2);
+      line(c, x + 10, 91, x - 5, 137, const Color(0xffbed08a), 1.1);
+    }
+    fill(
+        c,
+        Path()
+          ..moveTo(117, 87)
+          ..lineTo(183, 87)
+          ..lineTo(242, 162)
+          ..lineTo(58, 162)
+          ..close(),
+        const Color(0xffc4a477));
+    fill(
+        c,
+        Path()
+          ..moveTo(121, 88)
+          ..lineTo(179, 88)
+          ..lineTo(219, 162)
+          ..lineTo(81, 162)
+          ..close(),
+        const Color(0xffd4b88d));
+    line(c, 118, 92, 63, 162, const Color(0xff8f805e), 2.4);
+    line(c, 182, 92, 237, 162, const Color(0xff8f805e), 2.4);
+    for (var i = 0; i < 7; i++) {
+      final y = 99 + i * 9.0;
+      final d = (y - 88) * .72;
+      line(c, 150 - d, y, 150 + d, y, const Color(0x667c7057), .8);
+    }
+
+    final phase = (t / _resultStart).clamp(0.0, 1.0);
+    // Walk the path together, then pause at the field edge for the interview.
+    final walk =
+        (1 - Curves.easeInOut.transform(((phase - .04) / .43).clamp(0.0, 1.0)));
+    final strideWave = phase < .46 ? math.sin(t * 22) : 0.0;
+    final interviewerX = 112 + 20 * walk;
+    final residentX = 190 + 16 * walk;
+    final interviewing = phase >= .46;
+    runner(c, Offset(interviewerX, 145), false, interviewing ? true : false,
+        interviewing ? 0 : strideWave * .55, false, character,
+        gesture: interviewing ? 5 + math.sin(t * 10) * 1.2 : 0);
+    runner(c, Offset(residentX, 145), true, interviewing ? false : true,
+        interviewing ? 0 : -strideWave * .45, false, companion ?? character,
+        bond: bond,
+        castFriend: companion != null,
+        gesture: interviewing ? 2 + math.sin(t * 8) : 0);
+
+    if (interviewing) {
+      // A small pocket notebook and pen stay with the student throughout.
+      box(c, interviewerX - 8, 119, 9, 12, 1.2, const Color(0xff765a43));
+      box(c, interviewerX - 7, 120, 7, 10, .5, const Color(0xfffff1d3));
+      for (var i = 0; i < 3; i++) {
+        line(c, interviewerX - 6, 123 + i * 2.5, interviewerX - 2,
+            123 + i * 2.5, const Color(0xff8a8a77), .55);
+      }
+      line(c, interviewerX + 1, 121, interviewerX + 5, 114,
+          const Color(0xff45515a), 1.3);
+      if (phase < .82) {
+        balloon(c, residentX, 105, Icons.record_voice_over_rounded,
+            const Color(0xff8a7355));
+      }
+    }
+  }
+
   void _qiantanCourtyard(Canvas c) {
     const sky = Color(0xffcddfe5),
         stone = Color(0xffe5e1d8),

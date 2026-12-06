@@ -36,6 +36,13 @@ bool _matchesCourseFilter(String courseId, String filterId, String majorId) {
   };
 }
 
+ButtonStyle? _courseToolbarStyle(BuildContext context) =>
+    MediaQuery.sizeOf(context).width <= 390
+        ? OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+          )
+        : null;
+
 String _courseFilterLabel(BuildContext context, String filterId) =>
     switch (filterId) {
       'major' => context.choose('Major', '专业'),
@@ -64,20 +71,27 @@ List<String> _courseMapIds(String majorId) {
   }.toList();
 }
 
-String _courseGateSummary(BuildContext context, List<CourseGate> gates) =>
-    gates.map((gate) {
-      final courses =
-          gate.ids.map(courseCode).join(context.choose(' or ', ' 或 '));
-      return switch (gate.kind) {
-        GateKind.before => context.choose('Prereq: $courses', '需先修 $courses'),
-        GateKind.together =>
-          context.choose('Prereq/coreq: $courses', '需先修或并修 $courses'),
-        GateKind.excluded =>
-          context.choose('Credit conflict: $courses', '学分互斥 $courses'),
-        GateKind.year =>
-          context.choose('Year ${gate.year}+', '第 ${gate.year} 学年开放'),
-      };
-    }).join(context.choose(' · ', ' · '));
+String _courseGateSummary(BuildContext context, List<CourseGate> gates) {
+  String coursesFor(GateKind kind) {
+    final matching = gates.where((gate) => gate.kind == kind).toList();
+    return matching.map((gate) {
+      final codes = gate.ids.map(courseCode).join(' or ');
+      return matching.length > 1 && gate.ids.length > 1 ? '($codes)' : codes;
+    }).join(' + ');
+  }
+
+  final before = coursesFor(GateKind.before);
+  final together = coursesFor(GateKind.together);
+  final excluded = coursesFor(GateKind.excluded);
+  return [
+    if (before.isNotEmpty) 'Pre: $before',
+    if (together.isNotEmpty) 'Pre/Co: $together',
+    if (excluded.isNotEmpty)
+      context.choose('Credit conflict: $excluded', '学分互斥 $excluded'),
+    for (final gate in gates.where((gate) => gate.kind == GateKind.year))
+      context.choose('Year ${gate.year}+', '第 ${gate.year} 学年开放'),
+  ].join(' · ');
+}
 
 class CampusOnboardingSelection {
   const CampusOnboardingSelection({
@@ -86,6 +100,7 @@ class CampusOnboardingSelection {
     required this.majorId,
     required this.traitId,
     required this.courseIds,
+    required this.endingHintsEnabled,
   });
 
   final String studentName;
@@ -93,6 +108,7 @@ class CampusOnboardingSelection {
   final String majorId;
   final String traitId;
   final List<String> courseIds;
+  final bool endingHintsEnabled;
 }
 
 class CampusOnboardingFlow extends StatefulWidget {
@@ -124,7 +140,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
     ),
     'tech_lover': (
       ('Tech enthusiast', '技术党'),
-      ('Major tech actions +20%', '专业技术行动 +20%')
+      ('Major skill actions +20%', '专业技能行动 +20%')
     ),
     'have_fun': (
       ('Enjoy campus life', '耍起耍起'),
@@ -140,12 +156,20 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   var _division = 'natural_applied';
   var _majorId = 'amcs';
   var _traitId = 'perfect_gpa';
+  var _endingHintsEnabled = true;
   final _courses = <String>{};
   final _courseProgress = CampusRun.fresh(0);
   var _courseQuery = '';
   var _courseFilter = 'all';
   var _showCourseFilters = false;
-  late CampusAppearance _appearance = widget.initialAppearance;
+  static final _playerLooks = CampusPortraitLook.values
+      .where((look) => !campusReservedPortraitLooks.contains(look))
+      .toList(growable: false);
+  late CampusAppearance _appearance =
+      campusReservedPortraitLooks.contains(widget.initialAppearance.look)
+          ? widget.initialAppearance.withPortrait(widget.initialAppearance.look.isWoman
+              ? CampusPortraitLook.f01 : CampusPortraitLook.m03)
+          : widget.initialAppearance;
   late final TextEditingController _nameController = TextEditingController(
     text: widget.initialStudentName.trim().isEmpty
         ? 'Alex'
@@ -184,7 +208,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   List<CourseGate> _courseGates(String id) => campusGates(
         _courseProgress,
         id,
-        _courses.where((other) => other != id),
+        campusCoursesAfterTap(_courses, id, 1).where((other) => other != id),
       );
 
   List<String> get _visibleCourses {
@@ -211,6 +235,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
       });
 
   void _selectLook(CampusPortraitLook look) {
+    FocusScope.of(context).unfocus();
     _smileTimer?.cancel();
     setState(() {
       _appearance = _appearance.withPortrait(look);
@@ -218,7 +243,10 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
     });
     _smileTimer = Timer(const Duration(milliseconds: 500), () {
       if (mounted && _smilingLook == look) {
-        setState(() => _smilingLook = null);
+        setState(() {
+          _smilingLook = null;
+          if (_step == 0) _step = 1;
+        });
       }
     });
   }
@@ -240,6 +268,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         courseIds: _courseMapIds(_majorId),
         selectedCourseIds: _courses,
         creditLimit: _creditLimit,
+        selectionSessionIndex: 1,
         onSelectionChanged: (courseIds) => setState(() {
           _courses
             ..clear()
@@ -249,24 +278,36 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
     ));
   }
 
+  bool _submitted = false;
+
   void _next() {
+    if (_submitted || _smilingLook != null) return;
     if (_step < 3) {
       setState(() => _step++);
       return;
     }
     if (_validCourses) {
+      _submitted = true;
       widget.onComplete(CampusOnboardingSelection(
         studentName: CampusRun.validStudentName(_nameController.text) ?? 'Alex',
         appearance: _appearance,
         majorId: _majorId,
         traitId: _traitId,
         courseIds: List.unmodifiable(_courses),
+        endingHintsEnabled: _endingHintsEnabled,
       ));
     }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PopScope(
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _step > 0) {
+          setState(() => _step--);
+        }
+      },
+      child: Scaffold(
         backgroundColor: pageInk,
         appBar: AppBar(
           title: Text(
@@ -320,7 +361,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                 width: double.infinity,
                 child: FilledButton(
                   key: ValueKey('onboarding-next-$_step'),
-                  onPressed: _step == 3 && !_validCourses ? null : _next,
+                  onPressed: _smilingLook != null || (_step == 3 && !_validCourses) ? null : _next,
                   child: Text(_step == 3
                       ? context.choose('Start', '开始游戏')
                       : context.choose('Next', '下一步')),
@@ -329,84 +370,84 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
             ),
           ]),
         ),
-      );
+      ));
 
-  Widget _characterStep() => Column(
-        key: const ValueKey('onboarding-character-step'),
-        children: [
-          Expanded(
-            flex: 4,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Row(children: [
-                Expanded(
-                  child: CampusPortrait(
-                    key:
-                        ValueKey('onboarding-preview:${_appearance.look.name}'),
-                    appearance: _appearance,
-                    expression: _smilingLook == _appearance.look
-                        ? CampusExpression.smile
-                        : CampusExpression.neutral,
-                    size: 240,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    key: const ValueKey('onboarding-student-name'),
-                    controller: _nameController,
-                    textInputAction: TextInputAction.done,
-                    maxLength: 24,
-                    decoration: InputDecoration(
-                      labelText: context.choose('Name', '姓名'),
-                      hintText: context.choose('Alex (default)', 'Alex（默认）'),
-                    ),
-                  ),
-                ),
-              ]),
-            ),
+  Widget _characterStep() => LayoutBuilder(builder: (context, bounds) {
+        final compact = bounds.maxWidth < 520;
+        final preview = CampusPortrait(
+          key: ValueKey('onboarding-preview:${_appearance.look.name}'),
+          appearance: _appearance,
+          expression: _smilingLook == _appearance.look
+              ? CampusExpression.smile
+              : CampusExpression.neutral,
+          size: compact ? (bounds.maxHeight * .32).clamp(72.0, 150.0) : 160,
+        );
+        final name = TextField(
+          key: const ValueKey('onboarding-student-name'),
+          controller: _nameController,
+          textInputAction: TextInputAction.done,
+          maxLength: 24,
+          decoration: InputDecoration(
+            labelText: context.choose('Name', '姓名'),
+            hintText: context.choose('Alex (default)', 'Alex（默认）'),
           ),
-          Expanded(
-            flex: 5,
-            child: GridView.builder(
-              key: const ValueKey('onboarding-character-grid'),
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 108,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-              ),
-              itemCount: CampusPortraitLook.values.length,
-              itemBuilder: (context, index) {
-                final look = CampusPortraitLook.values[index];
-                final selected = look == _appearance.look;
-                return Material(
-                  color: panelLift,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    side: BorderSide(
-                      color: selected ? seafoam : cardLine,
-                      width: selected ? 2.5 : 1,
-                    ),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    key: ValueKey('onboarding-look:${look.name}'),
-                    onTap: () => _selectLook(look),
-                    child: LayoutBuilder(
-                      builder: (context, bounds) => CampusPortrait(
-                        appearance: CampusAppearance(portraitLook: look),
-                        expression: CampusExpression.neutral,
-                        size: bounds.maxHeight,
+        );
+        return Column(
+          key: const ValueKey('onboarding-character-step'),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: compact && bounds.maxHeight >= 340
+                  ? Column(children: [preview, name])
+                  : Row(children: [
+                      preview,
+                      const SizedBox(width: 12),
+                      Expanded(child: name),
+                    ]),
+            ),
+            Expanded(
+              child: GridView.builder(
+                key: const ValueKey('onboarding-character-grid'),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 108,
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                ),
+                itemCount: _playerLooks.length,
+                itemBuilder: (context, index) {
+                  final look = _playerLooks[index];
+                  final selected = look == _appearance.look;
+                  return Material(
+                    color: panelLift,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      side: BorderSide(
+                        color: selected ? seafoam : cardLine,
+                        width: selected ? 2.5 : 1,
                       ),
                     ),
-                  ),
-                );
-              },
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      key: ValueKey('onboarding-look:${look.name}'),
+                      onTap: () => _selectLook(look),
+                      child: LayoutBuilder(
+                        builder: (context, bounds) => CampusPortrait(
+                          appearance: CampusAppearance(portraitLook: look),
+                          expression: _smilingLook == look
+                              ? CampusExpression.smile
+                              : CampusExpression.neutral,
+                          size: bounds.maxHeight,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
-        ],
-      );
+          ],
+        );
+      });
 
   Widget _majorStep() => ListView(
         key: const ValueKey('onboarding-major-step'),
@@ -480,6 +521,23 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                     Text(context.choose(entry.value.$2.$1, entry.value.$2.$2)),
               ),
             ),
+          const SizedBox(height: 8),
+          Card(
+            color: panelInk,
+            child: SwitchListTile(
+              key: const ValueKey('onboarding-ending-hints'),
+              value: _endingHintsEnabled,
+              onChanged: (value) => setState(() => _endingHintsEnabled = value),
+              title: Text(
+                context.choose('Hints for key choices', '关键选项提示'),
+                style: campusHeading,
+              ),
+              subtitle: Text(context.choose(
+                'Shows a light hint before choices that may shape an ending.',
+                '在可能影响结局的选项前给出轻提示。',
+              )),
+            ),
+          ),
         ],
       );
 
@@ -504,6 +562,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
             Expanded(
               child: OutlinedButton(
                 key: const ValueKey('use-major-preset'),
+
+                style: _courseToolbarStyle(context),
                 onPressed: _majorId == 'undecided' ? null : _usePreset,
                 child: Text(context.choose('Preset', '用预设')),
               ),
@@ -512,6 +572,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
             Expanded(
               child: OutlinedButton(
                 key: const ValueKey('onboarding-course-tree'),
+
+                style: _courseToolbarStyle(context),
                 onPressed: _openCourseTree,
                 child: Text(context.choose('Prereqs', '先修图')),
               ),
@@ -520,6 +582,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
             Expanded(
               child: OutlinedButton(
                 key: const ValueKey('onboarding-course-filter-toggle'),
+
+                style: _courseToolbarStyle(context),
                 onPressed: () =>
                     setState(() => _showCourseFilters = !_showCourseFilters),
                 child: Text(context.choose('Search', '搜课筛选')),
@@ -566,16 +630,15 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
               final gates = _courseGates(id);
               final locked = !_courses.contains(id) && gates.isNotEmpty;
               final selected = _courses.contains(id);
+              final next = campusCoursesAfterTap(_courses, id, 1);
               final blockedByLimit = !selected &&
-                  _selectedCredits + courseCredits(id) > _creditLimit;
+                  !fitsCampusCourseLoad(next, sessionIndex: 1);
               final enabled = !locked && !blockedByLimit;
+              void select() => setState(() => _courses..clear()..addAll(next));
               return ListTile(
                 key: ValueKey('course-$id'),
                 enabled: enabled,
-                onTap: enabled
-                    ? () => setState(
-                        () => selected ? _courses.remove(id) : _courses.add(id))
-                    : null,
+                onTap: enabled ? select : null,
                 title: Text(
                   context.isChinese ? courseTitleZh(id) : courseTitleEn(id),
                   style: campusHeading,
@@ -590,11 +653,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                     ? const Icon(Icons.lock_outline_rounded)
                     : Checkbox(
                         value: selected,
-                        onChanged: enabled
-                            ? (_) => setState(() => selected
-                                ? _courses.remove(id)
-                                : _courses.add(id))
-                            : null,
+                        onChanged: enabled ? (_) => select() : null,
                       ),
               );
             }),
@@ -610,9 +669,11 @@ class CampusCourseSelectionPanel extends StatefulWidget {
     required this.sessionIndex,
     required this.initialCourseIds,
     required this.onComplete,
+    this.allowEdits = false,
   });
 
   final CampusRun run;
+  final bool allowEdits;
   final String majorId;
   final int sessionIndex;
   final List<String> initialCourseIds;
@@ -631,7 +692,7 @@ class _CampusCourseSelectionPanelState
   var _filter = 'all';
   late var _showFilters = widget.majorId == 'undecided';
 
-  bool get _editable => widget.run.courseSelectionOpen;
+  bool get _editable => widget.run.courseSelectionOpen || widget.allowEdits;
   double get _limit => campusRoguelikeCreditLimit(widget.sessionIndex);
   double get _credits => selectedCourseCredits(_selected);
   bool get _valid => isValidCourseSelection(
@@ -643,7 +704,8 @@ class _CampusCourseSelectionPanelState
   List<CourseGate> _courseGates(String id) => campusGates(
         widget.run,
         id,
-        _selected.where((other) => other != id),
+        campusCoursesAfterTap(_selected, id, widget.sessionIndex)
+            .where((other) => other != id),
       );
   List<String> get _visibleCourses =>
       selectableCourseIdsForMajor(widget.majorId)
@@ -680,6 +742,7 @@ class _CampusCourseSelectionPanelState
         newlyUnlocked: unlocked,
         selectedCourseIds: _selected,
         creditLimit: _limit,
+        selectionSessionIndex: widget.sessionIndex,
         onSelectionChanged: _editable
             ? (courseIds) => setState(() {
                   _selected
@@ -692,160 +755,197 @@ class _CampusCourseSelectionPanelState
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) => Column(
         key: const ValueKey('session-course-selection'),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 4,
-            children: [
-              Text(
-                  context.choose(
-                    'Session ${widget.sessionIndex} courses',
-                    _editable
-                        ? '第 ${widget.sessionIndex} 段选课'
-                        : '第 ${widget.sessionIndex} 段课表',
-                  ),
-                  style: campusHeading),
-              Text(
-                '${formatCourseCredits(_credits)} / '
-                '${formatCourseCredits(_limit)} '
-                '${context.choose('credits', '学分')}',
-                key: const ValueKey('session-course-credit-total'),
-                style: const TextStyle(
-                    color: seafoam, fontWeight: FontWeight.w800),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (_selected.isNotEmpty) ...[
-            Text(context.choose('Selected courses', '已选课程'),
-                style: campusHeading.copyWith(fontSize: 14)),
-            const SizedBox(height: 3),
-            Text(_selected.map(courseCode).join(' · '),
-                key: const ValueKey('session-selected-course-list')),
-            const SizedBox(height: 9),
-          ],
-          Row(children: [
-            Expanded(
-              child: OutlinedButton(
-                key: const ValueKey('session-course-tree'),
-                onPressed: _openCourseTree,
-                child: Text(context.choose('Prereqs', '先修图')),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: OutlinedButton(
-                key: const ValueKey('session-course-filter-toggle'),
-                onPressed: () => setState(() => _showFilters = !_showFilters),
-                child: Text(context.choose('Search', '搜课筛选')),
-              ),
-            ),
-          ]),
-          if (_showFilters || widget.majorId == 'undecided') ...[
-            const SizedBox(height: 10),
-            TextField(
-              key: const ValueKey('session-course-search'),
-              onChanged: (value) => setState(() => _query = value),
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: context.choose('Course code or title', '搜课程代码或中英文名'),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 7,
-              runSpacing: 7,
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
-                for (final filterId in _courseFilterIds)
-                  if (filterId != 'major' || widget.majorId != 'undecided')
-                    ChoiceChip(
-                      key: ValueKey('session-course-filter-$filterId'),
-                      showCheckmark: false,
-                      label: CampusChipLabel(
-                        _courseFilterLabel(context, filterId),
-                        selected: _filter == filterId,
-                      ),
-                      selected: _filter == filterId,
-                      onSelected: (_) => setState(() => _filter = filterId),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                        context.choose(
+                          'Session ${widget.sessionIndex} courses',
+                          _editable
+                              ? '第 ${widget.sessionIndex} 段选课'
+                              : '第 ${widget.sessionIndex} 段课表',
+                        ),
+                        style: campusHeading),
+                    Text(
+                      '${formatCourseCredits(_credits)} / '
+                      '${formatCourseCredits(_limit)} '
+                      '${context.choose('credits', '学分')}',
+                      key: const ValueKey('session-course-credit-total'),
+                      style: const TextStyle(
+                          color: seafoam, fontWeight: FontWeight.w800),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (_selected.isNotEmpty) ...[
+                  Text(context.choose('Selected courses', '已选课程'),
+                      style: campusHeading.copyWith(fontSize: 14)),
+                  const SizedBox(height: 3),
+                  Text(_selected.map(courseCode).join(' · '),
+                      key: const ValueKey('session-selected-course-list')),
+                  const SizedBox(height: 9),
+                ],
+                Row(children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const ValueKey('session-course-tree'),
+
+                      style: _courseToolbarStyle(context),
+                      onPressed: _openCourseTree,
+                      child: Text(context.choose('Prereqs', '先修图')),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const ValueKey('session-course-filter-toggle'),
+
+                      style: _courseToolbarStyle(context),
+                      onPressed: () =>
+                          setState(() => _showFilters = !_showFilters),
+                      child: Text(context.choose('Search', '搜课筛选')),
+                    ),
+                  ),
+                ]),
+                if (_showFilters || widget.majorId == 'undecided') ...[
+                  const SizedBox(height: 10),
+                  TextField(
+                    key: const ValueKey('session-course-search'),
+                    onChanged: (value) => setState(() => _query = value),
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search),
+                      hintText:
+                          context.choose('Course code or title', '搜课程代码或中英文名'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 7,
+                    runSpacing: 7,
+                    children: [
+                      for (final filterId in _courseFilterIds)
+                        if (filterId != 'major' ||
+                            widget.majorId != 'undecided')
+                          ChoiceChip(
+                            key: ValueKey('session-course-filter-$filterId'),
+                            showCheckmark: false,
+                            label: CampusChipLabel(
+                              _courseFilterLabel(context, filterId),
+                              selected: _filter == filterId,
+                            ),
+                            selected: _filter == filterId,
+                            onSelected: (_) =>
+                                setState(() => _filter = filterId),
+                          ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 10),
+                if (_visibleCourses.isEmpty)
+                  Text(context.choose('No matching courses', '没有找到课程')),
+                for (final id in _visibleCourses)
+                  Builder(builder: (context) {
+                    final gates = _courseGates(id);
+                    final locked = !_selected.contains(id) && gates.isNotEmpty;
+                    final selected = _selected.contains(id);
+                    final next =
+                        campusCoursesAfterTap(_selected, id, widget.sessionIndex);
+                    final blockedByLimit = !selected &&
+                        !fitsCampusCourseLoad(
+                          next,
+                          sessionIndex: widget.sessionIndex,
+                        );
+                    final enabled = _editable && !locked && !blockedByLimit;
+                    void select() => setState(() => _selected..clear()..addAll(next));
+                    return Padding(
+                      padding: EdgeInsets.symmetric(vertical: locked || selected ? 3 : 0),
+                      child: ListTile(
+                        key: ValueKey('session-course-$id'),
+                        tileColor: locked
+                            ? courseLockedFill
+                            : selected ? selectedCourseFill : null,
+                        shape: locked || selected
+                            ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
+                            : null,
+                        onTap: enabled
+                            ? select
+                            : locked || !_editable
+                                ? () => _openCourseTree(focus: id)
+                                : null,
+                        title: Text(
+                          context.isChinese
+                              ? courseTitleZh(id)
+                              : courseTitleEn(id),
+                          style: campusHeading,
+                        ),
+                        subtitle: Text([
+                          '${courseCode(id)} · '
+                              '${formatCourseCredits(courseCredits(id))} '
+                              '${context.choose('credits', '学分')}',
+                          if (locked) _courseGateSummary(context, gates),
+                        ].join('\n')),
+                        trailing: locked
+                            ? const Icon(Icons.lock_outline_rounded,
+                                color: courseLockedInk)
+                            : Row(mainAxisSize: MainAxisSize.min, children: [
+                                IconButton(
+                                  onPressed: () => _openCourseTree(focus: id),
+                                  tooltip:
+                                      context.choose('Course details', '课程详情'),
+                                  icon: const Icon(Icons.info_outline_rounded,
+                                      size: 19),
+                                ),
+                                if (_editable)
+                                  Checkbox(
+                                    value: selected,
+                                    onChanged: enabled ? (_) => select() : null,
+                                  ),
+                              ]),
+                      ),
+                    );
+                  }),
               ],
             ),
-          ],
-          const SizedBox(height: 10),
-          if (_visibleCourses.isEmpty)
-            Text(context.choose('No matching courses', '没有找到课程')),
-          for (final id in _visibleCourses)
-            Builder(builder: (context) {
-              final gates = _courseGates(id);
-              final locked = !_selected.contains(id) && gates.isNotEmpty;
-              final selected = _selected.contains(id);
-              final blockedByLimit =
-                  !selected && _credits + courseCredits(id) > _limit;
-              final enabled = _editable && !locked && !blockedByLimit;
-              return Padding(
-                padding: EdgeInsets.symmetric(vertical: locked ? 3 : 0),
-                child: ListTile(
-                  key: ValueKey('session-course-$id'),
-                  tileColor: locked ? courseLockedFill : null,
-                  shape: locked
-                      ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
-                      : null,
-                  onTap: enabled
-                      ? () => setState(() =>
-                          selected ? _selected.remove(id) : _selected.add(id))
-                      : locked || !_editable
-                          ? () => _openCourseTree(focus: id)
-                          : null,
-                  title: Text(
-                    context.isChinese ? courseTitleZh(id) : courseTitleEn(id),
-                    style: campusHeading,
-                  ),
-                  subtitle: Text([
-                    '${courseCode(id)} · '
-                        '${formatCourseCredits(courseCredits(id))} '
-                        '${context.choose('credits', '学分')}',
-                  ].join('\n')),
-                  trailing: locked
-                      ? const Icon(Icons.lock_outline_rounded,
-                          color: courseLockedInk)
-                      : Row(mainAxisSize: MainAxisSize.min, children: [
-                          IconButton(
-                            onPressed: () => _openCourseTree(focus: id),
-                            tooltip: context.choose('Course details', '课程详情'),
-                            icon:
-                                const Icon(Icons.info_outline_rounded, size: 19),
-                          ),
-                          if (_editable)
-                            Checkbox(
-                              value: selected,
-                              onChanged: enabled
-                                  ? (_) => setState(() => selected
-                                      ? _selected.remove(id)
-                                      : _selected.add(id))
-                                  : null,
-                            ),
-                        ]),
-                ),
-              );
-            }),
-          const SizedBox(height: 10),
+          ),
           if (_editable)
-            FilledButton(
-              key: const ValueKey('session-course-confirm'),
-              onPressed: !_valid || _busy
-                  ? null
-                  : () async {
-                      setState(() => _busy = true);
-                      await widget.onComplete(List.unmodifiable(_selected));
-                      if (mounted) setState(() => _busy = false);
-                    },
-              child: Text(context.choose('Start session', '开始本期')),
+            SafeArea(
+              top: false,
+              child: Material(
+                color: panelInk,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      key: const ValueKey('session-course-confirm'),
+                      onPressed: !_valid || _busy
+                          ? null
+                          : () async {
+                              setState(() => _busy = true);
+                              try {
+                                await widget.onComplete(List.unmodifiable(_selected));
+                              } finally {
+                                if (mounted) setState(() => _busy = false);
+                              }
+                            },
+                      child: Text(widget.allowEdits && !widget.run.courseSelectionOpen
+                          ? context.choose('Save courses', '保存课程')
+                          : context.choose('Start session', '开始本期')),
+                    ),
+                  ),
+                ),
+              ),
             ),
         ],
       );

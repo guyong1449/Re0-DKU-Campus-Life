@@ -13,16 +13,57 @@ class CampusPortrait extends StatelessWidget {
     required this.size,
     required this.appearance,
     this.expression,
+    this.frame,
+    this.resultFraming = false,
+    this.resultHeight,
   });
 
   final double size;
   final CampusAppearance appearance;
   final CampusExpression? expression;
+  final CampusPortraitFrame? frame;
+  final bool resultFraming;
+  final double? resultHeight;
 
   @override
   Widget build(BuildContext context) {
     final look = appearance.look;
-    final frame = appearance.frameFor(expression);
+    final frame = this.frame ?? appearance.frameFor(expression);
+    if (resultFraming) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final height = math.min(resultHeight ?? size, constraints.maxHeight);
+          final paintWidth = size * 1.60;
+          return SizedBox(
+            width: size,
+            height: height,
+            child: OverflowBox(
+              alignment: Alignment.bottomCenter,
+              minWidth: paintWidth,
+              maxWidth: paintWidth,
+              minHeight: height,
+              maxHeight: height,
+              child: Image.asset(
+                look.resultAsset(frame),
+                key: ValueKey('wata-result:${look.name}:${frame.name}'),
+                fit: BoxFit.contain,
+                alignment: Alignment.bottomCenter,
+                filterQuality: FilterQuality.high,
+                gaplessPlayback: true,
+                excludeFromSemantics: true,
+                errorBuilder: (_, __, ___) => Center(
+                  child: CampusPortrait(
+                    size: size,
+                    appearance: appearance,
+                    frame: frame,
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    }
     final (faceX, faceY) = look.faceCenter;
     final (targetFaceX, targetFaceY) = switch (look) {
       CampusPortraitLook.f03 => (.44, .54),
@@ -70,6 +111,13 @@ Future<CampusAppearance?> chooseCampusAppearance(
       ),
     );
 
+const campusReservedPortraitLooks = {
+    CampusPortraitLook.f04,
+    CampusPortraitLook.m14,
+    CampusPortraitLook.m15,
+    CampusPortraitLook.m16,
+};
+
 class _CampusWardrobe extends StatefulWidget {
   const _CampusWardrobe({required this.initial, required this.starting});
 
@@ -81,10 +129,17 @@ class _CampusWardrobe extends StatefulWidget {
 }
 
 class _CampusWardrobeState extends State<_CampusWardrobe> {
-  late CampusAppearance _appearance = widget.initial;
+  late CampusAppearance _appearance = widget.starting &&
+          campusReservedPortraitLooks.contains(widget.initial.look)
+      ? widget.initial.withPortrait(widget.initial.look.isWoman
+          ? CampusPortraitLook.f01
+          : CampusPortraitLook.m03)
+      : widget.initial;
   late final _looks = [
     for (final isWoman in [_appearance.look.isWoman, !_appearance.look.isWoman])
-      ...CampusPortraitLook.values.where((look) => look.isWoman == isWoman),
+      ...CampusPortraitLook.values.where((look) =>
+          look.isWoman == isWoman &&
+          (!campusReservedPortraitLooks.contains(look) || (!widget.starting && look == widget.initial.look))),
   ];
   bool _confirmed = false;
   CampusPortraitLook? _smilingLook;

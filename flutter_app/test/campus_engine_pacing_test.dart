@@ -72,7 +72,7 @@ void main() {
           ['MATH105', 'DS101'],
           sessionIndex: 1,
         ),
-        isTrue,
+        isFalse,
       );
       expect(
         isValidCourseSelection('amcs', selection, sessionIndex: 1),
@@ -86,6 +86,22 @@ void main() {
         ),
         isTrue,
       );
+      expect(
+        isValidCourseSelection(
+          'amcs',
+          ['MATH105', 'EAP101A', 'WRIT101', 'PE101'],
+          sessionIndex: 1,
+        ),
+        isTrue,
+      );
+      for (final majorId in majorPacks.keys.where((id) => id != 'undecided')) {
+        final preset = presetCourseIdsForMajor(majorId, sessionIndex: 1);
+        expect(isValidCourseSelection(majorId, preset, sessionIndex: 1),
+            isTrue, reason: majorId);
+        expect(selectedCourseCredits(preset), 8, reason: majorId);
+        expect(preset.where((id) => courseCredits(id) == 4), hasLength(1),
+            reason: majorId);
+      }
       expect(campusRoguelikeCreditLimit(1), 8);
       expect(campusRoguelikeCreditLimit(2), 10);
       expect(courseCredits('PE101'), 0);
@@ -245,20 +261,32 @@ void main() {
       expect(allowance, CampusRoguelikeEngine.sessionAllowance);
     });
 
-    test('two permanent upgrades raise weekly AP from five to seven', () {
+    test('legacy AP upgrades now improve energy pacing', () {
       final run = CampusRun.fresh(93)..money = 1000;
       expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 5);
 
       expect(CampusShopEngine.purchase(run, 'dual_core_schedule'), isFalse);
       expect(CampusShopEngine.purchase(run, 'time_block_planner'), isTrue);
-      expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 6);
+      expect(CampusRoguelikeEngine.energyMaxForRun(run), 115);
+      expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 5);
       expect(CampusShopEngine.purchase(run, 'dual_core_schedule'), isFalse);
       run.totalWeekPlayed = 12;
       expect(CampusShopEngine.purchase(run, 'dual_core_schedule'), isTrue);
-      expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 7);
+      expect(
+        CampusShopEngine.ownedPacingUpgradeModifier(run, 'weeklyRestBonus'),
+        15,
+      );
+      expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 5);
       expect(CampusShopEngine.purchase(run, 'time_block_planner'), isFalse);
       final restored = CampusRun.fromJson(run.toJson());
-      expect(CampusRoguelikeEngine.weeklyActionPointLimit(restored), 7);
+      expect(CampusRoguelikeEngine.energyMaxForRun(restored), 115);
+      expect(
+        CampusShopEngine.ownedPacingUpgradeModifier(
+          restored,
+          'weeklyRestBonus',
+        ),
+        15,
+      );
     });
 
     test('a legacy sixth-slot save finishes safely before adopting five AP',
@@ -300,8 +328,8 @@ void main() {
       for (final settledEnergy in [0, -1, -40]) {
         final result = CampusRoguelikeEngine.resolveEnergySafety(settledEnergy);
         expect(result.triggeredSleepIn, isTrue);
-        expect(result.energy, 35);
-        expect(result.skipNextActionSlots, 1);
+        expect(result.energy, 65);
+        expect(result.skipNextActionSlots, 0);
         expect(result.dormMushroomProgress, 1);
       }
       final safe = CampusRoguelikeEngine.resolveEnergySafety(12);
@@ -315,27 +343,27 @@ void main() {
           currentValue: 70,
           energyBeforeAction: 80,
         ),
-        closeTo(.33, .0001),
+        closeTo(.63, .0001),
       );
       expect(
         CampusRoguelikeEngine.regularGrowthChance(
           currentValue: 85,
           energyBeforeAction: 80,
         ),
-        closeTo(.05, .0001),
+        closeTo(.30, .0001),
       );
       expect(
         CampusRoguelikeEngine.regularGrowthChance(
           currentValue: 99,
           energyBeforeAction: 20,
         ),
-        closeTo(.02, .0001),
+        closeTo(.12, .0001),
       );
     });
 
     test('low energy raises only the three IF hook weights', () {
       expect(CampusRoguelikeEngine.dialogueHookWeightMultipliers(25), {
-        'lazy': 1.20,
+        'sloth': 1.20,
         'galaxy_railway': 1.20,
         'wrath': 1.20,
       });

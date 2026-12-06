@@ -72,6 +72,89 @@ void main() {
     expect(() => engine.apply(save, change), throwsFormatException);
   });
 
+  test('new runs reject two four-credit courses without altering old saves', () {
+    final engine = CampusEngine(
+      GameCatalog(
+        File('assets/curriculum.json').readAsStringSync(),
+        File('assets/events.json').readAsStringSync(),
+      ),
+      0,
+    );
+    final args = <String, dynamic>{
+      'action': 'start',
+      'seed': 31,
+      'majorId': 'amcs',
+      'traitId': 'tech_lover',
+    };
+    for (final weeks in [7, 24]) {
+      final save = GameSave();
+      expect(
+        () => engine.apply(save, {
+          ...args,
+          'campaignWeeks': weeks,
+          'courseIds': ['MATH105', 'CS101'],
+        }),
+        throwsFormatException,
+      );
+      expect(save.campus, isNull);
+      engine.apply(save, {
+        ...args,
+        'campaignWeeks': weeks,
+        'courseIds': ['MATH105', 'EAP101A', 'WRIT101'],
+      });
+      expect(save.campus!.enrolledCourseIds,
+          ['MATH105', 'EAP101A', 'WRIT101']);
+    }
+    final legacy = CampusRun.fresh(31)
+      ..enrolledCourseIds = ['MATH105', 'CS101'];
+    expect(CampusRun.fromJson(legacy.toJson()).enrolledCourseIds,
+        ['MATH105', 'CS101']);
+  });
+
+  testWidgets('Session 1 prerequisite map directly switches the four-credit course',
+      (tester) async {
+    List<String>? selected;
+    await tester.pumpWidget(_app(CampusTree(
+      run: CampusRun.fresh(61)..majorId = 'global_china',
+      courseIds: const ['GCHINA108', 'ARHU101'],
+      startAt: 'ARHU101',
+      selectedCourseIds: const ['GCHINA108'],
+      selectionSessionIndex: 1,
+      onSelectionChanged: (courses) => selected = courses,
+    )));
+    await tester.pumpAndSettle();
+    final button = find.byKey(const ValueKey('course-tree-toggle-course'));
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(selected, ['ARHU101']);
+  });
+
+  testWidgets('Session 1 course row swaps the four-credit slot and keeps the rest',
+      (tester) async {
+    final run = CampusRun.fresh(30)..majorId = 'amcs';
+    await tester.pumpWidget(_app(CampusCourseSelectionPanel(
+      run: run,
+      majorId: run.majorId,
+      sessionIndex: 1,
+      initialCourseIds: const ['MATH105', 'WRIT101'],
+      allowEdits: true,
+      onComplete: (_) async {},
+    )));
+    final candidate = find.byKey(const ValueKey('session-course-CS101'));
+    await tester.scrollUntilVisible(candidate, 100,
+        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(candidate);
+    await tester.tap(candidate);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('session-selected-course-list')), -100,
+        scrollable: find.byType(Scrollable).first);
+    final selected = tester.widget<Text>(
+        find.byKey(const ValueKey('session-selected-course-list'))).data;
+    expect(selected, contains('COMPSCI 101'));
+    expect(selected, contains('WRIT'));
+    expect(selected, isNot(contains('MATH 105')));
+  });
+
   testWidgets('in-session courses have rounded locks and no editing controls',
       (tester) async {
     tester.view.physicalSize = const Size(360, 640);
@@ -81,7 +164,7 @@ void main() {
     final run = CampusRun.fresh(31)
       ..weekInSession = 3
       ..totalWeekPlayed = 3
-      ..enrolledCourseIds = ['MATH105', 'CS101'];
+      ..enrolledCourseIds = ['MATH105', 'WRIT101'];
     await tester.pumpWidget(_app(
       CampusCourseSelectionPanel(
         run: run,
@@ -95,6 +178,10 @@ void main() {
 
     expect(find.byKey(const ValueKey('session-course-confirm')), findsNothing);
     expect(find.byType(Checkbox), findsNothing);
+    final selected = find.byKey(const ValueKey('session-course-MATH105'));
+    final available = find.byKey(const ValueKey('session-course-CS101'));
+    expect(tester.widget<ListTile>(selected).tileColor, const Color(0xffe3eddf));
+    expect(tester.widget<ListTile>(available).tileColor, isNull);
     final locked = find.byKey(const ValueKey('session-course-MATH202'));
     await tester.ensureVisible(locked);
     await tester.pumpAndSettle();
@@ -105,7 +192,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('course-tree-details')), findsOneWidget);
     expect(find.byKey(const ValueKey('course-tree-toggle-course')), findsNothing);
-    expect(run.enrolledCourseIds, ['MATH105', 'CS101']);
+    expect(run.enrolledCourseIds, ['MATH105', 'WRIT101']);
     expect(tester.takeException(), isNull);
   });
 
@@ -160,7 +247,7 @@ void main() {
     );
   });
 
-  test('single-course selection supports two and three course combinations',
+  test('first and later sessions enforce distinct course loads',
       () {
     final run = CampusRun.fresh(44)..majorId = 'undecided';
     const twoCourses = ['GCHINA108', 'ARHU101'];
@@ -174,7 +261,7 @@ void main() {
         sessionIndex: 1,
         progress: run,
       ),
-      isTrue,
+      isFalse,
     );
     expect(selectedCourseCredits(threeCourses), 10);
     expect(
@@ -216,12 +303,6 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text(locale.languageCode == 'zh'
-            ? '本作完全由AI协作制作，内含大量AI素材，请勿抱有过高期待。'
-            : 'Built entirely in collaboration with AI and filled with AI-generated assets—please keep your expectations low.'),
-        findsNothing,
-      );
       expect(find.byKey(const ValueKey('campus-ai-collaboration-notice')),
           findsNothing);
       expect(tester.takeException(), isNull);
@@ -240,7 +321,6 @@ void main() {
         find.byKey(const ValueKey('course-tree-major-selector')));
     expect(selector.value, run.majorId);
     expect(selector.items, hasLength(15));
-    expect(find.text('跨专业探索'), findsOneWidget);
     for (final major in majors) {
       selector.onChanged!(major.id);
       await tester.pump();
@@ -278,8 +358,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(nextNode);
     await tester.pump();
-    expect(find.textContaining('Back to '), findsNothing);
-    expect(find.textContaining('回到 '), findsNothing);
     expect(find.byIcon(Icons.undo_rounded), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -318,19 +396,12 @@ void main() {
       ).onTap!();
       await tester.pump();
       expect(find.byKey(const ValueKey('course-tree-details')), findsOneWidget);
-      expect(find.textContaining('workload'), findsNothing);
 
       final toggle = find.byKey(const ValueKey('course-tree-toggle-course'));
       await tester.ensureVisible(toggle);
       await tester.tap(toggle);
       await tester.pump();
       expect(selected, ['GCHINA108']);
-      expect(
-        find.text(locale.languageCode == 'zh'
-            ? '移出本期课表'
-            : 'Remove from this session'),
-        findsOneWidget,
-      );
       await tester.tap(toggle);
       await tester.pump();
       expect(selected, isEmpty);
@@ -385,12 +456,21 @@ void main() {
           courseLockedFill);
       expect(find.descendant(of: lockedCourse, matching: find.byType(Checkbox)),
           findsNothing);
+      expect(
+        find.descendant(
+          of: lockedCourse,
+          matching: find.textContaining('BIOL 110 + CHEM 110'),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(lockedCourse);
       await tester.pumpAndSettle();
+      final details = find.byKey(const ValueKey('course-tree-details'));
       expect(
-        find.text(locale.languageCode == 'zh'
-            ? '先修：BIOL 110 ＋ CHEM 110'
-            : 'Prerequisites: BIOL 110 + CHEM 110'),
+        find.descendant(
+          of: details,
+          matching: find.textContaining('BIOL 110 + CHEM 110'),
+        ),
         findsOneWidget,
       );
       Navigator.of(tester.element(find.byType(CampusTree))).pop();
@@ -429,12 +509,6 @@ void main() {
       await tester.ensureVisible(treeToggle);
       await tester.tap(treeToggle);
       await tester.pump();
-      expect(
-        find.text(locale.languageCode == 'zh'
-            ? '移出本期课表'
-            : 'Remove from this session'),
-        findsOneWidget,
-      );
       Navigator.of(tester.element(find.byType(CampusTree))).pop();
       await tester.pumpAndSettle();
       final selectedSearch =

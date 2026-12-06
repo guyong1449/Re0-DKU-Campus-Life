@@ -2,10 +2,230 @@ import 'dart:math';
 
 import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
+import 'campus_catalog.dart';
 import 'campus_item_catalog.dart';
 import 'campus_shop_engine.dart';
+import 'major_catalog.dart';
+
+part 'campus_r101_events.dart';
 
 enum CampusEventPool { opportunity, pressure, turnaround }
+
+const _yearTwoEventIds = <String>{
+  'behavior_subject',
+  'dayuwan_water_sample',
+  'curation_labels',
+  'film_construction_audio',
+  'two_crushes_table',
+  'ev_presentation_2am',
+  'ev_thursday_clash',
+  'ev_silent_group_chat',
+  'campus_livehouse_encore',
+  'dayuwan_sunset_bike',
+  'shanghai_weekend_last_train',
+  'crisis_rainy_door',
+  'crisis_midnight_call',
+};
+
+const _yearThreeEventIds = <String>{
+  'ev_outlier',
+  'api_quota_midnight',
+  'ai_fake_library',
+  'ai_bluff_report',
+  'senior_group_meeting_invite',
+  'interactive_installation',
+  'ev_midnight_dm',
+  'ev_ai_neuro_quip',
+  'local_model_todo',
+  'crisis_autumn_crossroad',
+  'sem_grid_drop',
+};
+
+const _yearFourEventIds = <String>{
+  'signature_topic_collision',
+  'showcase_topic_clash',
+  'encrypted_usb',
+  'canteen_microwave_rewind',
+};
+
+const _campusExperienceEventIds = <String>{
+  'behavior_subject',
+  'dayuwan_water_sample',
+  'curation_labels',
+  'film_construction_audio',
+  'two_crushes_table',
+  'ev_presentation_2am',
+  'ev_thursday_clash',
+  'ev_silent_group_chat',
+  'campus_livehouse_encore',
+  'dayuwan_sunset_bike',
+  'shanghai_weekend_last_train',
+};
+
+const _collaborationExperienceEventIds = <String>{
+  'crisis_rainy_door',
+  'crisis_midnight_call',
+  'crisis_autumn_crossroad',
+};
+
+const _advancedResearchEventIds = <String>{
+  'materials_sem_queue',
+  'econometrics_sign_flip',
+  'fieldwork_consent_rewrite',
+  'design_user_misclick',
+  'health_question_translation',
+  'summer_research_rival',
+  'ev_outlier',
+  'api_quota_midnight',
+  'ai_fake_library',
+  'ai_bluff_report',
+  'senior_group_meeting_invite',
+  'interactive_installation',
+  'ev_midnight_dm',
+  'ev_ai_neuro_quip',
+  'local_model_todo',
+  'sem_grid_drop',
+  'encrypted_usb',
+};
+
+bool _hasCampusActionExperience(CampusRun run) =>
+    (run.roguelikeCounters['studyActionCount'] ?? 0) > 0 ||
+    (run.roguelikeCounters['researchActionCount'] ?? 0) > 0 ||
+    (run.roguelikeCounters['socialActionCount'] ?? 0) > 0 ||
+    (run.roguelikeCounters['campusLifeActionCount'] ?? 0) > 0 ||
+    run.memories.any(const {
+      'roguelike:class',
+      'roguelike:research',
+      'roguelike:club',
+      'roguelike:social',
+      'roguelike:life',
+      'roguelike:meal',
+      'roguelike:work',
+    }.contains);
+
+bool _hasCollaborationExperience(CampusRun run) =>
+    (run.roguelikeCounters['socialActionCount'] ?? 0) > 0 ||
+    (run.roguelikeCounters['campusLifeActionCount'] ?? 0) > 0 ||
+    run.lv2ContactCount > 0 ||
+    run.memories.any((memory) {
+      const prefix = 'extraEvent:';
+      return memory.startsWith(prefix) &&
+          _campusExperienceEventIds.contains(memory.substring(prefix.length));
+    });
+
+bool _hasResearchExperience(CampusRun run) =>
+    (run.roguelikeCounters['researchActionCount'] ?? 0) > 0 ||
+    (run.roguelikeCounters['researchPosterCoreEvents'] ?? 0) > 0 ||
+    run.memories.contains('roguelike:research') ||
+    run.memories.any(const {
+      'poster',
+      'replicatedSample',
+      'keepsake:posterBlank',
+      'keepsake:seminar',
+      'keepsake:hackSprint',
+    }.contains) ||
+    run.tech >= 35;
+
+const _seniorCollaborativeProjects = {
+  'signature_topic_collision',
+  'showcase_topic_clash',
+};
+
+const campusComputingMajors = <String>{'amcs', 'ds', 'comp_design'};
+const campusScienceLabMajors = <String>{'mol_bio', 'materials', 'env_sci'};
+const _strictScienceLabEventIds = <String>{
+  'bio_culture_crash',
+  'bio_faint_band',
+  'materials_sem_queue',
+  'materials_sample_crack',
+};
+
+bool _hasComputingProfile(CampusRun run) =>
+    campusComputingMajors.contains(run.majorId) ||
+    run.enrolledCourseIds.any(_isComputingCourse) ||
+    run.completedCourseIds.any(_isComputingCourse);
+
+bool _isComputingCourse(String courseId) {
+  final upper = courseId.toUpperCase();
+  return upper.startsWith('CS') ||
+      upper.startsWith('COMPSCI') ||
+      upper.startsWith('DATA') ||
+      upper.startsWith('DS') ||
+      upper.startsWith('MATH') ||
+      upper.startsWith('STAT') ||
+      upper.startsWith('INFOSCI');
+}
+
+bool _hasEventPrerequisite(String id) =>
+    _collaborationExperienceEventIds.contains(id) ||
+    _advancedResearchEventIds.contains(id);
+
+bool _matchesEventPrerequisite(String id, CampusRun run) {
+  if (_collaborationExperienceEventIds.contains(id)) {
+    return _hasCollaborationExperience(run);
+  }
+  if (_advancedResearchEventIds.contains(id)) {
+    return _hasResearchExperience(run);
+  }
+  return true;
+}
+
+bool _hasEventRelevanceBoost(String id, CampusRun run) {
+  if (_seniorCollaborativeProjects.contains(id)) {
+    return _hasResearchExperience(run) || _hasCollaborationExperience(run);
+  }
+  if (_collaborationExperienceEventIds.contains(id)) {
+    return _hasCollaborationExperience(run);
+  }
+  if (_advancedResearchEventIds.contains(id)) {
+    return _hasResearchExperience(run);
+  }
+  if (_campusExperienceEventIds.contains(id)) {
+    return _hasCampusActionExperience(run);
+  }
+  return false;
+}
+
+/// The small, repeatable campus pool. The complete catalog remains available
+/// for saved pending events, route anchors, relationship invitations and IFs.
+const campusOrdinaryRandomEventIds = <String>{
+  'ev_825_morning',
+  'course_reg_freeze',
+  'wifi_ddl',
+  'lib_security_eleven_pm',
+  'library_tea_room',
+  'cat_on_keyboard',
+  'roommate_late_lamp',
+  'laundry_rain_tumble',
+  'locker_wrong_meal_code',
+  'lawson_oden_midnight',
+  'roommate_game_queue',
+  'gym_badminton_deuce',
+  'dayuwan_evening_ride',
+  'ev_album_full',
+  'behavior_subject',
+  'dayuwan_water_sample',
+  'curation_labels',
+  'film_construction_audio',
+  'two_crushes_table',
+  'ev_presentation_2am',
+  'ev_silent_group_chat',
+  'campus_livehouse_encore',
+  'ev_outlier',
+  'api_quota_midnight',
+  'ai_fake_library',
+  'interactive_installation',
+  'signature_topic_collision',
+  'showcase_topic_clash',
+};
+
+enum CampusDelayStrategy {
+  none,
+  waitForThreshold,
+  coolingInterest,
+  rollingDeadline,
+  coreCrisis,
+}
 
 class CampusExtraEvent {
   CampusExtraEvent({
@@ -19,8 +239,14 @@ class CampusExtraEvent {
     required this.sceneSource,
     required this.pool,
     this.majorIds = const [],
+    this.anchorRouteIds = const {},
+    this.oneShot = false,
+    bool Function(CampusRun run)? eligibility,
+    this.deadlineWeeks = 1,
+    this.delayStrategy = CampusDelayStrategy.none,
     required this.dialogue,
-  });
+  })  : _specificEligibility = eligibility,
+        assert(deadlineWeeks == 1 || deadlineWeeks == 2);
 
   final String id;
   final String group;
@@ -32,26 +258,265 @@ class CampusExtraEvent {
   final String sceneSource;
   final CampusEventPool pool;
   final List<String> majorIds;
+  final Set<String> anchorRouteIds;
+  final bool oneShot;
+  final bool Function(CampusRun run)? _specificEligibility;
+  final int deadlineWeeks;
+  final CampusDelayStrategy delayStrategy;
   final DialogueScene dialogue;
 
-  bool matchesMajor(CampusRun run) =>
-      majorIds.isEmpty || majorIds.contains(run.majorId);
+  bool matchesMajor(CampusRun run) {
+    if (majorIds.isEmpty || majorIds.contains(run.majorId)) return true;
+    if (majorIds.any(campusComputingMajors.contains)) {
+      return _hasComputingProfile(run);
+    }
+    if (_strictScienceLabEventIds.contains(id)) {
+      return campusScienceLabMajors.contains(run.majorId);
+    }
+    return true;
+  }
 
-  DialogueScene dialogueFor(CampusRun run) => DialogueScene(
-        sceneId: dialogue.sceneId,
-        speakerNameZh: dialogue.speakerNameZh,
-        speakerNameEn: dialogue.speakerNameEn,
-        expressionTag: dialogue.expressionTag,
-        linesZh: dialogue.linesZh,
-        linesEn: dialogue.linesEn,
-        choices: [
-          for (final choice in dialogue.choices)
-            if (choice.requiredItemId == null ||
-                run.ownedItemIds.contains(choice.requiredItemId) ||
-                run.equippedItemIds.contains(choice.requiredItemId))
-              choice,
-        ],
-      );
+  bool matchesMajorAffinity(CampusRun run) {
+    if (majorIds.isEmpty) return false;
+    if (majorIds.contains(run.majorId)) return true;
+    if (majorIds.any(campusComputingMajors.contains) &&
+        _hasComputingProfile(run)) {
+      return true;
+    }
+    if (_strictScienceLabEventIds.contains(id) &&
+        campusScienceLabMajors.contains(run.majorId)) {
+      return true;
+    }
+    return false;
+  }
+
+  bool matchesAcademicYear(CampusRun run) {
+    final firstYear = _yearFourEventIds.contains(id)
+        ? 4
+        : _yearThreeEventIds.contains(id)
+            ? 3
+            : _yearTwoEventIds.contains(id)
+                ? 2
+                : 1;
+    return run.campusActivityYear >= firstYear;
+  }
+
+  bool matchesPrerequisiteChain(CampusRun run) =>
+      _matchesEventPrerequisite(id, run);
+
+  bool eligibility(CampusRun run) =>
+      matchesPrerequisiteChain(run) &&
+      (_specificEligibility?.call(run) ?? true);
+
+  bool get hasEligibilityRequirements =>
+      _hasEventPrerequisite(id) || _specificEligibility != null;
+
+  bool isEligible(CampusRun run) =>
+      matchesMajor(run) &&
+      matchesAcademicYear(run) &&
+      eligibility(run) &&
+      (!oneShot ||
+          !run.memories.contains('expiredExtraEvent:$id') ||
+          _isRewindRevisit(run)) &&
+      (!oneShot ||
+          !run.memories.contains('extraEvent:$id') ||
+          _isRewindRevisit(run));
+
+  bool _isRewindRevisit(CampusRun run) {
+    if (!run.memories.contains('mem:microwave_rewind')) return false;
+    final state = _rewindCrisisStates[id];
+    return state != null &&
+        run.memories.contains(state.regret) &&
+        !run.memories.contains(state.rewound);
+  }
+
+  CampusPendingExtraEvent? pendingFor(CampusRun run) {
+    for (final pending in run.pendingExtraEvents) {
+      if (pending.eventId == id) return pending;
+    }
+    return null;
+  }
+
+  String deadlineLabelZh(CampusRun run) {
+    final pending = pendingFor(run);
+    if (pending?.delayed == true) {
+      return switch (delayStrategy) {
+        CampusDelayStrategy.coolingInterest => '已拖延 · 省精力',
+        CampusDelayStrategy.rollingDeadline => '已拖延 · 赶工',
+        CampusDelayStrategy.waitForThreshold => '已拖延 · 再争取',
+        _ => '已拖延 · 本周完成',
+      };
+    }
+    final remaining =
+        pending?.remainingWeeks(run.totalWeekPlayed) ?? deadlineWeeks;
+    return remaining >= 2 ? '剩 2 周' : '本周完成';
+  }
+
+  String deadlineLabelEn(CampusRun run) {
+    final pending = pendingFor(run);
+    if (pending?.delayed == true) {
+      return switch (delayStrategy) {
+        CampusDelayStrategy.coolingInterest => 'Delayed · Lower effort',
+        CampusDelayStrategy.rollingDeadline => 'Delayed · Crunch time',
+        CampusDelayStrategy.waitForThreshold => 'Delayed · Try again',
+        _ => 'Delayed · Do this week',
+      };
+    }
+    final remaining =
+        pending?.remainingWeeks(run.totalWeekPlayed) ?? deadlineWeeks;
+    return remaining >= 2 ? '2 weeks left' : 'Do this week';
+  }
+
+  CampusCopy titleFor(CampusRun run) {
+    final title = (
+      _resolveNames(run, titleEn),
+      _resolveNames(run, titleZh, chinese: true)
+    );
+    final ids = majorIds.isNotEmpty
+        ? majorIds
+        : switch (id) {
+            'behavior_subject' => const ['behavioral'],
+            'curation_labels' || 'film_construction_audio' => const [
+                'media_arts'
+              ],
+            'dayuwan_water_sample' => const ['env_sci'],
+            'interactive_installation' => const ['comp_design'],
+            _ => const <String>[],
+          };
+    if (ids.isEmpty) return title;
+    String label(bool chinese) => ids.map((id) {
+          if (id == 'amcs') return 'AMCS';
+          final major = majorPack(id);
+          return chinese ? major.nameZh : major.nameEn;
+        }).join(chinese ? '／' : ' / ');
+    final zhTitle = title.$2.startsWith(' ') ? title.$2 : title.$2.trimLeft();
+    return ('[${label(false)}] ${title.$1}', '【${label(true)}】$zhTitle');
+  }
+
+  CampusCopy introFor(CampusRun run) =>
+      (_resolveNames(run, lineEn), _resolveNames(run, lineZh, chinese: true));
+
+  static String _resolveNames(CampusRun run, String text,
+      {bool chinese = false}) {
+    final names = {
+      for (final peer in campusPeers.entries) peer.key: peer.value.name,
+      ...campusRecurringContacts,
+    };
+    final byDefault = {
+      for (final entry in names.entries)
+        (chinese ? entry.value.$2 : entry.value.$1): entry.key,
+    };
+    final pattern = byDefault.keys.map(RegExp.escape).join('|');
+    final matches = chinese ? ' *($pattern) *' : r'\b(' + pattern + r')\b';
+    return text.replaceAllMapped(RegExp(matches), (match) {
+      final name = match.group(1)!;
+      final custom = run.contactNames[byDefault[name]] ?? name;
+      return chinese ? ' $custom ' : custom;
+    });
+  }
+
+  DialogueScene dialogueFor(CampusRun run) {
+    String resolve(String value) => _resolveNames(run, value, chinese: true)
+        .replaceAll('{对象名}', ' ${run.storyCompanionName} ')
+        .replaceAll(
+          '{周四赴约结果}',
+          run.inRomanceRoute
+              ? '冲出教学楼已经晚了半小时，对方拎着两杯热饮站在路灯下朝你挥手。'
+              : '对方蹲在台阶上递来一瓶水说店还没关门。',
+        );
+    String resolveEn(String value) => _resolveNames(run, value)
+        .replaceAll('{对象名}', 'your companion')
+        .replaceAll(
+          '{周四赴约结果}',
+          run.inRomanceRoute
+              ? 'You arrive half an hour late. They are still under the streetlight with two warm drinks.'
+              : 'They wait on the steps with a bottle of water and say the restaurant is still open.',
+        );
+    final delayed = pendingFor(run)?.delayed == true;
+    DialogueChoice resolveChoice(DialogueChoice choice) {
+      final json = choice.toJson();
+      if (id == 'ev_thursday_clash' &&
+          choice.choiceId == 'ev_thursday_clash:b') {
+        json['storyTags'] = [
+          run.inRomanceRoute ? 'mem:rescheduled_date' : 'mem:friend_dinner',
+        ];
+      }
+      for (final key in const [
+        'labelZh',
+        'resultTextZh',
+        'riskNearTextZh',
+        'riskMissTextZh',
+      ]) {
+        final value = json[key];
+        if (value is String) json[key] = resolve(value);
+      }
+      for (final key in const [
+        'labelEn',
+        'resultTextEn',
+        'riskNearTextEn',
+        'riskMissTextEn',
+      ]) {
+        final value = json[key];
+        if (value is String) json[key] = resolveEn(value);
+      }
+      if (delayed) _applyDelayedChoice(json, delayStrategy);
+      return DialogueChoice.fromJson(json);
+    }
+
+    return DialogueScene(
+      sceneId: dialogue.sceneId,
+      speakerNameZh: resolve(dialogue.speakerNameZh).trim(),
+      speakerNameEn: resolveEn(dialogue.speakerNameEn),
+      expressionTag: dialogue.expressionTag,
+      linesZh: dialogue.linesZh.map(resolve),
+      linesEn: dialogue.linesEn.map(resolveEn),
+      choices: [
+        for (final choice in dialogue.choices)
+          if (choice.requiredItemId == null ||
+              run.ownedItemIds.contains(choice.requiredItemId) ||
+              run.equippedItemIds.contains(choice.requiredItemId))
+            if (choice.requiredMemoryTag == null ||
+                run.memories.contains(choice.requiredMemoryTag))
+              resolveChoice(choice),
+      ],
+    );
+  }
+}
+
+void _applyDelayedChoice(
+  Map<String, dynamic> json,
+  CampusDelayStrategy strategy,
+) {
+  final rawStats = json['statDeltas'];
+  final stats = <String, int>{
+    if (rawStats is Map)
+      for (final entry in rawStats.entries)
+        if (entry.key is String && entry.value is int)
+          entry.key as String: entry.value as int,
+  };
+  switch (strategy) {
+    case CampusDelayStrategy.coolingInterest:
+      for (final entry in stats.entries.toList()) {
+        if (entry.key == 'energy' && entry.value < 0) {
+          stats[entry.key] = min(0, entry.value + 4);
+        } else if (entry.key != 'energy' && entry.value > 0) {
+          stats[entry.key] = max(0, entry.value - 1);
+        }
+      }
+      final money = json['moneyDelta'] as int? ?? 0;
+      if (money > 0) json['moneyDelta'] = (money * .7).round();
+      final contact = json['contactDelta'] as int? ?? 0;
+      if (contact > 0) json['contactDelta'] = max(0, contact - 1);
+      break;
+    case CampusDelayStrategy.rollingDeadline:
+      stats['energy'] = (stats['energy'] ?? 0) - 6;
+      break;
+    case CampusDelayStrategy.none ||
+          CampusDelayStrategy.waitForThreshold ||
+          CampusDelayStrategy.coreCrisis:
+      break;
+  }
+  json['statDeltas'] = stats;
 }
 
 typedef _ExtraEventSpec = ({
@@ -68,18 +533,70 @@ typedef _ExtraEventSpec = ({
 });
 
 const _extraEventSpecs = <_ExtraEventSpec>[
+  (
+    id: "piano_room_open_slot",
+    group: "daily",
+    titleZh: "琴房多出十分钟",
+    titleEn: "Ten spare minutes in the piano room",
+    lineZh: "预约的人还没来，谱架上夹着一张只写了四小节的纸。",
+    lineEn:
+        "The next booking hasn’t arrived, and a scrap of music sits on the stand.",
+    actionId: "life",
+    sceneSource: "piano_room_open_slot",
+    majorIds: [],
+    link: 'none',
+  ),
+  (
+    id: "print_corner_reverse",
+    group: "daily",
+    titleZh: "双面打印倒过来了",
+    titleEn: "The handout prints upside down",
+    lineZh: "打印机吐出第一张，背面和正面上下颠倒，后面还有二十页在排队。",
+    lineEn:
+        "Page one comes out upside down on the back, with twenty more sheets queued.",
+    actionId: "class",
+    sceneSource: "print_corner_reverse",
+    majorIds: [],
+    link: 'none',
+  ),
+  (
+    id: "canteen_last_dumplings",
+    group: "daily",
+    titleZh: "最后一笼饺子",
+    titleEn: "The last basket of dumplings",
+    lineZh: "食堂快收摊了，蒸笼只剩一份，队尾还有个人刚跑进来。",
+    lineEn:
+        "The canteen is closing. One basket remains, and someone just made it to the queue.",
+    actionId: "meal",
+    sceneSource: "canteen_last_dumplings",
+    majorIds: [],
+    link: 'none',
+  ),
+  (
+    id: "bike_bell_repair_shift",
+    group: "daily",
+    titleZh: "修车摊上的哑铃铛",
+    titleEn: "The bicycle bell won’t ring",
+    lineZh: "值班时收到一辆每次摇铃都只响一下的车，车主说响的那一下还是上周的。",
+    lineEn:
+        "A bike arrives with a bell that barely rings. The owner jokes its last ring was last week.",
+    actionId: "work",
+    sceneSource: "bike_bell_repair_shift",
+    majorIds: [],
+    link: 'none',
+  ),
   // Major-specific campus events: 33.
   (
     id: 'behavior_subject',
     group: 'major',
-    titleZh: '行为实验被试招募',
-    titleEn: 'Behavioral study recruitment',
-    lineZh: '屏幕里的反应时快得让助教又校准了一遍。',
+    titleZh: '小林拉你复测反应时',
+    titleEn: 'Xiao Lin asks you to recheck a reaction-time trial',
+    lineZh: '小林测出的反应时快得离谱，拉你一起重做校准。',
     lineEn:
-        'The reaction time looks so fast that the TA calibrates the screen again.',
+        'Xiao Lin gets an implausibly fast reaction time and asks you to help recalibrate the setup.',
     actionId: 'research',
     sceneSource: 'data',
-    majorIds: ['behavioral'],
+    majorIds: [],
     link: 'contact:study_partner'
   ),
   (
@@ -124,40 +641,40 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'dayuwan_water_sample',
     group: 'major',
-    titleZh: '大渔湾环境采样',
-    titleEn: 'Dayu Bay water sampling',
-    lineZh: '风把记录表吹得哗哗响，水样标签差点贴反。',
+    titleZh: '小李拉你去大渔湾补采',
+    titleEn: 'Xiao Li asks you to help sample Dayu Bay',
+    lineZh: '小李拉你一起核对大渔湾水样，风一吹，两瓶标签差点贴反。',
     lineEn:
-        'Wind rattles the field sheet and nearly flips the labels on two water samples.',
+        'Xiao Li asks you to check the Dayu Bay samples together, and a gust nearly swaps two labels.',
     actionId: 'research',
     sceneSource: 'projectInterview',
-    majorIds: ['env_sci'],
+    majorIds: [],
     link: 'item:bike_monthly_pass'
   ),
   (
     id: 'curation_labels',
     group: 'major',
-    titleZh: '策展熬夜贴标签',
-    titleEn: 'Late-night exhibition labels',
-    lineZh: '最后一张作品标签总是贴歪，展厅灯却已经关了一半。',
+    titleZh: '小陈拉你熬夜贴展签',
+    titleEn: 'Xiao Chen asks you to help mount exhibition labels',
+    lineZh: '小陈拉你来搭把手，最后一张作品标签总贴不正，展厅灯已经关了一半。',
     lineEn:
-        'The last wall label keeps tilting while half the gallery lights shut down.',
+        'Xiao Chen asks you to lend a hand with the last crooked wall label as half the gallery lights go out.',
     actionId: 'club',
     sceneSource: 'exhibit',
-    majorIds: ['media_arts'],
-    link: 'item:printing_voucher'
+    majorIds: [],
+    link: 'item:club_free_sticker_pack'
   ),
   (
     id: 'film_construction_audio',
     group: 'major',
-    titleZh: '短片收音录进施工声',
-    titleEn: 'Construction noise in the short film',
-    lineZh: '演员这遍情绪最对，背后却正好响起了电钻。',
+    titleZh: '小王拉你救短片收音',
+    titleEn: 'Xiao Wang asks you to rescue the short-film audio',
+    lineZh: '小王拉你来听刚拍完的一遍，演员情绪正好，背景却混进了电钻声。',
     lineEn:
-        'The actor finally nails the scene just as a drill starts behind the set.',
+        'Xiao Wang asks you to check the latest take: the performance lands, but a drill cuts through the audio.',
     actionId: 'research',
     sceneSource: 'music',
-    majorIds: ['media_arts'],
+    majorIds: [],
     link: 'item:noise_cancelling_headphones'
   ),
   (
@@ -189,11 +706,11 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'signature_topic_collision',
     group: 'major',
-    titleZh: '跨学科项目选题撞车',
+    titleZh: '和学长学姐做 Signature Work：撞题了',
     titleEn: 'Signature Work topic collision',
-    lineZh: '两组在提案会上亮出了几乎一样的问题意识。',
+    lineZh: '你帮学长学姐准备 Signature Work 提案，却发现另一组想问的几乎是同一个问题。',
     lineEn:
-        'Two teams reveal almost the same research question at the proposal session.',
+        'While helping senior students prepare their Signature Work proposal, you discover another team is asking almost the same question.',
     actionId: 'research',
     sceneSource: 'poster',
     majorIds: ['amcs', 'ds', 'comp_design', 'global_health'],
@@ -202,14 +719,14 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'interactive_installation',
     group: 'major',
-    titleZh: '交互装置现场调试',
-    titleEn: 'Interactive installation debugging',
-    lineZh: '传感器只对某个角落有反应，观众却已经开始排队。',
+    titleZh: '小林拉你调交互装置',
+    titleEn: 'Xiao Lin asks you to help debug an installation',
+    lineZh: '小林拉你来搭把手，装置只在一个角落响应，观众已经开始排队。',
     lineEn:
-        'The sensor responds in one corner only while visitors begin to queue.',
+        'Xiao Lin asks you to help as the installation responds in only one corner and visitors begin to queue.',
     actionId: 'research',
     sceneSource: 'demoRehearsal',
-    majorIds: ['media_arts'],
+    majorIds: [],
     link: 'item:handheld_gimbal'
   ),
   (
@@ -515,15 +1032,15 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'api_quota_midnight',
     group: 'daily',
-    titleZh: '深夜 API 额度耗尽',
-    titleEn: 'The API quota runs out at midnight',
-    lineZh: '调试刚跑到关键一步，控制台却弹出本月额度已用尽。',
+    titleZh: '深夜集群队列排满了',
+    titleEn: 'The cluster queue fills up at midnight',
+    lineZh: '你用 SSH 连上实验室服务器，发现共享队列已经排满。明早要交对照结果，现有日志能说明一部分问题。你得决定今晚还要不要等空闲节点。',
     lineEn:
-        'Debugging reaches the critical step when the console reports that this month\'s API quota is gone.',
+        'You SSH into the lab cluster and find the shared queue full. The comparison is due tomorrow morning. Your existing logs explain part of the result, and you have to decide whether to wait for a free node tonight.',
     actionId: 'research',
-    sceneSource: 'data',
+    sceneSource: 'lab',
     majorIds: [],
-    link: 'item:local_open_model'
+    link: 'if:advent'
   ),
   (
     id: 'roommate_game_queue',
@@ -645,8 +1162,8 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'lawson_professor',
     group: 'daily',
-    titleZh: '深夜罗森遇到教授',
-    titleEn: 'Late-night Lawson encounter',
+    titleZh: '深夜全家便利店遇到教授',
+    titleEn: 'Late-night FamilyMart encounter',
     lineZh: '我端着关东煮转身，正好和拿咖啡的教授对上眼。',
     lineEn: 'I turn with a cup of oden and meet the professor holding coffee.',
     actionId: 'meal',
@@ -878,8 +1395,8 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'dayuwan_radio',
     group: 'tension',
-    titleZh: '凌晨三点大渔湾电台连麦',
-    titleEn: '3 a.m. Dayu Bay radio call',
+    titleZh: '半夜大渔湾电台连麦',
+    titleEn: 'Midnight call by Dayu Bay',
     lineZh: '匿名听众突然念出我白天才说过的一句话。',
     lineEn: 'An anonymous caller repeats a sentence I said earlier that day.',
     actionId: 'club',
@@ -903,8 +1420,8 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'local_model_todo',
     group: 'tension',
-    titleZh: '本地小模型改了待办清单',
-    titleEn: 'Local model rewrites the to-do list',
+    titleZh: '待办清单多了一项',
+    titleEn: 'An unfamiliar item on the to-do list',
     lineZh: '早上打开待办，里面多了一项我完全没写过的任务。',
     lineEn: 'My morning list contains a task I never wrote.',
     actionId: 'research',
@@ -965,6 +1482,87 @@ class _EventChoicePack {
 }
 
 const _eventChoicePacks = <String, _EventChoicePack>{
+  'piano_room_open_slot': _EventChoicePack(
+    safeZh: "先把四小节慢慢弹一遍",
+    safeEn: "Play the four bars slowly",
+    safeStats: {'social': 2},
+    safeResultZh: "弹到最后才发现，这四小节刚好可以接回开头。",
+    safeResultEn: "The last bar leads perfectly back to the first.",
+    riskZh: "临时给它编一个结尾",
+    riskEn: "Improvise an ending",
+    riskStats: {'social': 4},
+    riskResultZh: "琴房门口有人听完了，还帮你哼出了下一句。",
+    riskResultEn: "Someone stops at the door and hums the next phrase.",
+    riskNearZh: "中间弹错一拍，最后还是落在了和弦上。",
+    riskNearEn: "You miss a beat but land on the chord.",
+    restZh: "坐一会儿，把琴房留给下一位",
+    restEn: "Sit for a moment and leave the room free",
+    restStats: {'energy': 1},
+    restResultZh: "走廊静下来的那一刻，脚步也没那么急了。",
+    restResultEn: "When the hallway quiets, there’s no rush to move on.",
+  ),
+  'print_corner_reverse': _EventChoicePack(
+    safeZh: "暂停队列，只试印一页",
+    safeEn: "Pause the queue and print one test page",
+    safeStats: {'academic': 2},
+    safeResultZh: "第二张终于对上了，省下十九张纸。",
+    safeResultEn: "The second sheet lines up. Nineteen pages are spared.",
+    riskZh: "现场救回整叠讲义",
+    riskEn: "Rescue the whole handout",
+    riskStats: {'academic': 4},
+    riskResultZh: "把倒页折成侧签后，大家反而翻得更快。",
+    riskResultEn:
+        "Folded corners become page tabs, and everyone finds sections faster.",
+    riskNearZh: "只有一半能救，你把其余页补成了电子版。",
+    riskNearEn: "Only half is salvageable, so the rest goes out digitally.",
+    restZh: "发电子版，不赶这趟打印",
+    restEn: "Share the PDF and skip the print run",
+    restStats: {'energy': 1},
+    restResultZh: "文件发走，空出来的时间刚好够喝口水。",
+    restResultEn:
+        "The file goes out, and you finally have time for a glass of water.",
+  ),
+  'canteen_last_dumplings': _EventChoicePack(
+    safeZh: "让师傅分成两小份",
+    safeEn: "Ask for two half-portions",
+    safeStats: {'social': 2},
+    safeResultZh: "两个人都吃上了，师傅还给每份添了一勺醋。",
+    safeResultEn: "You both get some, with a spoonful of vinegar thrown in.",
+    riskZh: "问问后厨能不能再凑一笼",
+    riskEn: "Ask if the kitchen can make one more basket",
+    riskStats: {'social': 4},
+    riskResultZh: "师傅从旁边端出刚出锅的迷你包子，队尾也笑了。",
+    riskResultEn:
+        "The cook brings out some fresh mini buns, to everyone’s delight.",
+    riskNearZh: "没等到新一笼，但找到了还开着的汤面窗口。",
+    riskNearEn: "No extra basket, but the noodle counter is still open.",
+    restZh: "不排了，去喝碗热汤",
+    restEn: "Leave the queue and get hot soup",
+    restStats: {'energy': 1},
+    restResultZh: "热汤下肚，收摊的铃声听着也顺耳了。",
+    restResultEn: "The closing bell sounds kinder over a bowl of hot soup.",
+  ),
+  'bike_bell_repair_shift': _EventChoicePack(
+    safeZh: "拆开擦干弹簧再装回去",
+    safeEn: "Dry the spring and put it back",
+    safeStats: {'tech': 2},
+    safeResultZh: "重新拧紧后，铃声清亮得把隔壁摊位的人都叫了过来。",
+    safeResultEn:
+        "Once tightened, the bell rings clearly enough to turn heads.",
+    riskZh: "试着用备用零件修好两辆",
+    riskEn: "Try repairing two bikes with the spare parts",
+    riskStats: {'tech': 4},
+    riskResultZh: "两辆都响了，一辆清脆，一辆像门铃。",
+    riskResultEn:
+        "Both work. One rings sharply; the other sounds like a doorbell.",
+    riskNearZh: "修好了一辆，另一辆留了张写得清楚的维修单。",
+    riskNearEn: "One is fixed. The other gets a clear repair note.",
+    restZh: "把车登记下来，交给下一班",
+    restEn: "Log the bike for the next shift",
+    restStats: {'energy': 1},
+    restResultZh: "你留了故障说明，接班的人不用从头摸索。",
+    restResultEn: "Your note saves the next volunteer from starting over.",
+  ),
   'behavior_subject': _EventChoicePack(
     safeZh: '按正式流程重做一轮校准',
     safeEn: 'Repeat calibration by the formal protocol',
@@ -1759,29 +2357,27 @@ const _eventChoicePacks = <String, _EventChoicePack>{
         'You leave evidence of the outage instead of simply disappearing.',
   ),
   'api_quota_midnight': _EventChoicePack(
-    safeZh: '缓存现有结果并缩小测试样本',
-    safeEn: 'Cache the results and shrink the test sample',
+    safeZh: '拉回日志，核对先前的对照',
+    safeEn: 'Pull the logs and check the earlier comparison',
     safeStats: {'tech': 2},
-    safeMoney: -120,
-    safeResultZh: '最关键路径在本地样本上跑通，调试没有完全停摆。',
+    safeResultZh: '你用 scp 拉回上一轮日志，确认了哪组参数需要重跑。',
     safeResultEn:
-        'The critical path works on a local sample and debugging continues.',
-    riskZh: '切到本地开源模型补完验证',
-    riskEn: 'Switch to the local open model to finish validation',
+        'You pull the previous logs with scp and identify the setting that needs a rerun.',
+    riskZh: '改好脚本，等空闲节点跑一轮对照',
+    riskEn: 'Revise the script and wait for a free node',
     riskStats: {'tech': 4, 'energy': -2},
-    riskResultZh: '接口被替换成功，离线验证覆盖了全部关键分支。',
+    riskResultZh: '节点空出来后脚本顺利跑完，组会前补齐了对照结果。',
     riskResultEn:
-        'The replacement works and offline validation covers every critical branch.',
-    riskNearZh: '主流程验证完成，两个边缘案例因模型差异暂时跳过。',
+        'The script finishes when a node frees up, and the comparison is ready for the meeting.',
+    riskNearZh: '只跑完了主对照，你把剩下的两组留到明天。',
     riskNearEn:
-        'The main flow passes, with two edge cases skipped because of model differences.',
-    restZh: '记录断点等额度刷新',
-    restEn: 'Record the breakpoint and wait for quota reset',
+        'Only the main comparison finishes, so you leave the other two runs for tomorrow.',
+    restZh: '记下作业编号和参数，明早查看',
+    restEn: 'Record the job ID and settings and check in the morning',
     restStats: {'energy': 2},
-    restMoney: -60,
-    restResultZh: '你保存了可续接状态，今晚不再对着报错空耗。',
+    restResultZh: '你把作业编号和对应的配置写进实验笔记，合上电脑回寝室。',
     restResultEn:
-        'You save a resumable state instead of staring at the quota error.',
+        'You file the job ID with its configuration and close the laptop for the night.',
   ),
   'roommate_game_queue': _EventChoicePack(
     safeZh: '先说好只打一局就下线',
@@ -2309,9 +2905,8 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     restZh: '关掉连麦保存录音明早再听',
     restEn: 'End the call and save the recording for morning',
     restStats: {'energy': 2},
-    restResultZh: '你没有在凌晨继续追陌生人，录音证据仍完整留下。',
-    restResultEn:
-        'You stop chasing a stranger at 3 a.m. while preserving the recording.',
+    restResultZh: '你没有继续追问陌生人，把录音完整留了下来。',
+    restResultEn: 'You stop pressing the caller and keep the full recording.',
   ),
   'teammate_missing': _EventChoicePack(
     safeZh: '先接管主讲并整理现有材料',
@@ -2340,13 +2935,12 @@ const _eventChoicePacks = <String, _EventChoicePack>{
   ),
   'local_model_todo': _EventChoicePack(
     safeZh: '对照日志查出待办的生成时间',
-    safeEn: 'Trace the task through the local model logs',
+    safeEn: 'Check the edit history of the list',
     safeStats: {'tech': 2, 'academic': 1},
-    safeResultZh: '待办来自一次旧提示词残留，不是凭空出现。',
-    safeResultEn:
-        'The task traces to an old prompt residue rather than appearing from nowhere.',
-    riskZh: '隔离环境复现模型自主改写过程',
-    riskEn: 'Reproduce the autonomous rewrite in a sandbox',
+    safeResultZh: '编辑记录显示，是以前设过的一条自动规则加进去的。',
+    safeResultEn: 'The edit history points to an old automation rule.',
+    riskZh: '复制一份清单，看看改动是怎么出现的',
+    riskEn: 'Test a copy of the list to see what changed it',
     riskStats: {'tech': 4, 'energy': -1},
     riskResultZh: '复现抓到了触发条件，也留下更深一层的异常线索。',
     riskResultEn:
@@ -2363,56 +2957,178 @@ const _eventChoicePacks = <String, _EventChoicePack>{
   ),
 };
 
-final campusExtraEvents = List<CampusExtraEvent>.unmodifiable(
-  _extraEventSpecs.map(_buildEvent),
-);
+final campusExtraEvents = List<CampusExtraEvent>.unmodifiable([
+  for (final spec in _extraEventSpecs)
+    if (!_r101ReplacedEventIds.contains(spec.id)) _buildEvent(spec),
+  ...campusR101Events,
+]);
 
 final campusExtraEventsById = Map<String, CampusExtraEvent>.unmodifiable({
   for (final event in campusExtraEvents) event.id: event,
 });
 
-CampusExtraEvent campusExtraEventFor(CampusRun run, {int? week}) =>
-    campusExtraEventsForWeek(run, week: week).first;
+CampusExtraEvent? campusExtraEventFor(CampusRun run, {int? week}) =>
+    campusExtraEventsForWeek(run, week: week).firstOrNull;
 
+/// Visible degree-related projects for an action direction. Unscheduled
+/// story anchors stay in the narrative rather than appearing in this menu.
 List<CampusExtraEvent> campusMajorProjectsForDirection(
     CampusRun run, String actionId) {
   String direction(String id) => id == 'meal' ? 'social' : id;
   return [
     for (final event in campusExtraEvents)
-      if (event.majorIds.isNotEmpty &&
+      if (event.matchesMajorAffinity(run) &&
+          event.anchorRouteIds.isEmpty &&
           direction(event.actionId) == direction(actionId) &&
-          event.matchesMajor(run))
+          event.isEligible(run))
         event,
   ];
 }
 
-List<CampusExtraEvent> campusExtraEventsForWeek(
+void completeCampusExtraEvent(CampusRun run, String eventId,
+    {bool successful = true}) {
+  final event = campusExtraEventsById[eventId];
+  final pending = event?.pendingFor(run);
+  if (successful &&
+      pending?.dueWeek == run.totalWeekPlayed &&
+      (event?.pool == CampusEventPool.pressure ||
+          event?.delayStrategy == CampusDelayStrategy.coreCrisis) &&
+      (pending?.delayed == true || run.energy <= 25) &&
+      !run.memories
+          .contains('completedWeeklyEvent:${run.totalWeekPlayed}:$eventId')) {
+    run.roguelikeCounters.update('extremeDeadlineCount', (value) => value + 1,
+        ifAbsent: () => 1);
+  }
+  run.memories
+    ..add('extraEvent:$eventId')
+    ..add('completedWeeklyEvent:${run.totalWeekPlayed}:$eventId');
+  run.memories.remove('expiredExtraEvent:$eventId');
+  run.pendingExtraEvents.removeWhere((pending) => pending.eventId == eventId);
+}
+
+void reconcileCampusExtraEventDeadlines(
+  CampusRun run, {
+  int? week,
+}) {
+  final currentWeek = week ?? run.totalWeekPlayed;
+  final retained = <CampusPendingExtraEvent>[];
+  for (final pending in run.pendingExtraEvents) {
+    final event = campusExtraEventsById[pending.eventId];
+    if (event == null ||
+        (run.memories.contains('extraEvent:${pending.eventId}') &&
+            !event._isRewindRevisit(run))) {
+      continue;
+    }
+    if (currentWeek > pending.dueWeek) {
+      run.memories.add('expiredExtraEvent:${pending.eventId}');
+      final crisis = _rewindCrisisStates[pending.eventId];
+      if (event.delayStrategy == CampusDelayStrategy.coreCrisis &&
+          crisis != null &&
+          !run.memories.contains(crisis.regret)) {
+        run.memories.add(crisis.regret);
+      }
+      continue;
+    }
+    if (currentWeek > pending.offeredWeek) pending.delayed = true;
+    retained.add(pending);
+  }
+  run.pendingExtraEvents = retained;
+}
+
+void _ensurePendingExtraEvent(
+  CampusRun run,
+  CampusExtraEvent event,
+  int currentWeek,
+) {
+  if (run.pendingExtraEvents.any((pending) => pending.eventId == event.id) ||
+      (run.memories.contains('extraEvent:${event.id}') &&
+          !event._isRewindRevisit(run))) {
+    return;
+  }
+  run.pendingExtraEvents.add(
+    CampusPendingExtraEvent(
+      eventId: event.id,
+      offeredWeek: currentWeek,
+      dueWeek: min(run.campaignWeeks, currentWeek + event.deadlineWeeks - 1),
+    ),
+  );
+}
+
+List<CampusExtraEvent> peekCampusExtraEventsForWeek(CampusRun run,
+        {int? week, Random? rng}) =>
+    _weeklyExtraEvents(run, week: week, rng: rng, commit: false);
+
+List<CampusExtraEvent> ensureWeeklyExtraEventsScheduled(CampusRun run,
+        {int? week, Random? rng}) =>
+    _weeklyExtraEvents(run, week: week, rng: rng, commit: true);
+
+List<CampusExtraEvent> campusExtraEventsForWeek(CampusRun run,
+        {int? week, Random? rng, bool commit = true}) =>
+    commit
+        ? ensureWeeklyExtraEventsScheduled(run, week: week, rng: rng)
+        : peekCampusExtraEventsForWeek(run, week: week, rng: rng);
+
+List<CampusExtraEvent> _weeklyExtraEvents(
   CampusRun run, {
   int? week,
   Random? rng,
-  bool commit = true,
+  required bool commit,
 }) {
   final currentWeek = week ?? run.totalWeekPlayed;
-  if (commit &&
-      run.scheduledRandomEventWeek == currentWeek &&
-      run.scheduledRandomEventIds.isNotEmpty) {
+  if (commit) reconcileCampusExtraEventDeadlines(run, week: currentWeek);
+  if (run.scheduledRandomEventWeek == currentWeek) {
     final restored = [
       for (final id in run.scheduledRandomEventIds)
         if (campusExtraEventsById[id] case final event?)
-          if (event.matchesMajor(run)) event,
+          if ((event.isEligible(run) ||
+                  _isCrossMajorPoolEligible(run, event)) &&
+              !run.memories.contains('completedWeeklyEvent:$currentWeek:$id'))
+            event,
     ];
-    if (restored.isNotEmpty) return List.unmodifiable(restored);
+    if (commit) {
+      for (final event in restored) {
+        _ensurePendingExtraEvent(run, event, currentWeek);
+      }
+    }
+    return List.unmodifiable(restored);
   }
 
   final random = rng ?? Random(run.seed * 7919 + currentWeek * 104729);
   final secondPity = run.randomEventPity['secondEvent'] ?? 0;
   final secondChance = min(1.0, .24 + secondPity * .16);
   final eventCount = 1 + (random.nextDouble() < secondChance ? 1 : 0);
-  final selected = <CampusExtraEvent>[];
+  final carriedPending = run.pendingExtraEvents
+      .where((pending) =>
+          pending.offeredWeek < currentWeek &&
+          pending.dueWeek >= currentWeek &&
+          (!run.memories.contains('extraEvent:${pending.eventId}') ||
+              campusExtraEventsById[pending.eventId]?._isRewindRevisit(run) ==
+                  true))
+      .toList();
+  carriedPending.sort((a, b) => a.dueWeek.compareTo(b.dueWeek));
+  final selected = <CampusExtraEvent>[
+    for (final pending in carriedPending.take(2))
+      if (campusExtraEventsById[pending.eventId] case final event?) event,
+  ];
+  final carriedCount = selected.length;
   final localRecent = [...run.recentRandomEventIds];
   final pity = Map<String, int>.of(run.randomEventPity);
+  final targetCount = min(2, eventCount + carriedCount);
 
-  for (var draw = 0; draw < eventCount; draw++) {
+  if (selected.length < targetCount &&
+      (currentWeek >= 2 ||
+          (run.roguelikeCounters['rewindRevisitsPending'] ?? 0) > 0)) {
+    final anchor = _drawRouteAnchor(run, currentWeek, random,
+        commit: commit, excluded: selected.map((event) => event.id).toSet());
+    if (anchor != null) {
+      selected.add(anchor);
+      localRecent
+        ..remove(anchor.id)
+        ..add(anchor.id);
+    }
+  }
+
+  for (var draw = selected.length; draw < targetCount; draw++) {
     final pool = _drawPool(run, pity, random);
     final candidates = _cooldownCandidates(run, pool, localRecent, selected);
     if (candidates.isEmpty) break;
@@ -2425,26 +3141,166 @@ List<CampusExtraEvent> campusExtraEventsForWeek(
       localRecent.removeAt(0);
     }
     for (final candidatePool in CampusEventPool.values) {
-      pity[candidatePool.name] = candidatePool == pool
+      pity[candidatePool.name] = candidatePool == event.pool
           ? 0
           : min(6, (pity[candidatePool.name] ?? 0) + 1);
     }
   }
 
   if (commit) {
+    for (final event in selected) {
+      _ensurePendingExtraEvent(run, event, currentWeek);
+    }
     run
       ..scheduledRandomEventWeek = currentWeek
       ..scheduledRandomEventIds = [for (final event in selected) event.id]
       ..recentRandomEventIds = localRecent
       ..randomEventPity = pity;
-    run.randomEventPity['secondEvent'] = eventCount == 2 ? 0 : secondPity + 1;
+    run.randomEventPity['secondEvent'] =
+        selected.length >= 2 ? 0 : secondPity + 1;
     run.roguelikeCounters.update(
       'randomEventsScheduled',
-      (value) => value + eventCount,
-      ifAbsent: () => eventCount,
+      (value) => value + selected.length - carriedCount,
+      ifAbsent: () => selected.length - carriedCount,
     );
   }
   return List.unmodifiable(selected);
+}
+
+CampusExtraEvent? _drawRouteAnchor(
+  CampusRun run,
+  int week,
+  Random random, {
+  required bool commit,
+  required Set<String> excluded,
+}) {
+  final rewindRevisits = campusExtraEvents
+      .where((event) =>
+          !excluded.contains(event.id) &&
+          event._isRewindRevisit(run) &&
+          event.isEligible(run))
+      .toList();
+  if (rewindRevisits.isNotEmpty) {
+    return rewindRevisits[random.nextInt(rewindRevisits.length)];
+  }
+
+  final rewind = campusExtraEventsById['canteen_microwave_rewind'];
+  if (rewind != null &&
+      !excluded.contains(rewind.id) &&
+      rewind.isEligible(run)) {
+    return rewind;
+  }
+
+  final referralNode = campusNetworkReferralNodeForWeek(run, week);
+  if (referralNode != null) {
+    final referralEventId = switch (referralNode) {
+      'senior' => 'senior_group_meeting_invite',
+      'mentor_club' => 'campus_livehouse_encore',
+      'roommate' => 'esports_scrim_invite',
+      'study_partner' => 'course_reg_freeze',
+      'crush' => 'dayuwan_sunset_bike',
+      'rival' => 'showcase_topic_clash',
+      _ => null,
+    };
+    final referral = campusExtraEventsById[referralEventId];
+    if (referral != null &&
+        !excluded.contains(referral.id) &&
+        referral.isEligible(run)) {
+      if (commit) run.memories.add('mem:network_referral:$referralNode');
+      return referral;
+    }
+  }
+
+  final activeRoutes = _activeAnchorRoutes(run);
+  final recentIds = run.recentRandomEventIds.toSet();
+  final anchors = campusExtraEvents
+      .where((event) =>
+          event.anchorRouteIds.isNotEmpty &&
+          !excluded.contains(event.id) &&
+          event.isEligible(run) &&
+          !recentIds.contains(event.id) &&
+          (!run.memories.contains('extraEvent:${event.id}') ||
+              event._isRewindRevisit(run)))
+      .toList();
+  if (anchors.isEmpty) return null;
+
+  final leading = _leadingRegularAnchor(run);
+  if (week == 6 && !_routeHasMemory(run, leading)) {
+    final forced =
+        anchors.where((event) => event.anchorRouteIds.contains(leading));
+    if (forced.isNotEmpty) return forced.first;
+  }
+
+  final weights = [
+    for (final event in anchors)
+      event.anchorRouteIds.any(activeRoutes.contains) ? 3 : 1,
+  ];
+  var roll = random.nextInt(weights.fold(0, (sum, value) => sum + value));
+  for (var index = 0; index < anchors.length; index++) {
+    roll -= weights[index];
+    if (roll < 0) return anchors[index];
+  }
+  return anchors.last;
+}
+
+Set<String> _activeAnchorRoutes(CampusRun run) => {
+      _leadingRegularAnchor(run),
+      if ((run.roguelikeCounters['prideCount'] ?? 0) >= 1) 'pride',
+      if ((run.roguelikeCounters['greedCount'] ?? 0) >= 1) 'greed',
+      if ((run.roguelikeCounters['gameCount'] ?? 0) >= 1 ||
+          (run.roguelikeCounters['streamCount'] ?? 0) >= 1 ||
+          (run.roguelikeCounters['sleepCount'] ?? 0) >= 1)
+        'sloth',
+      if ((run.roguelikeCounters['vaingloryACount'] ?? 0) >= 1 ||
+          (run.roguelikeCounters['vaingloryBCount'] ?? 0) >= 1)
+        'vainglory',
+      if ((run.roguelikeCounters['gluttonyCount'] ?? 0) >= 1 ||
+          (run.roguelikeCounters['imitationCount'] ?? 0) >= 1)
+        'gluttony',
+      if ((run.roguelikeCounters['wrathCount'] ?? 0) >= 1) 'wrath',
+      if ((run.roguelikeCounters['envyCount'] ?? 0) >= 1) 'envy',
+      if ((run.roguelikeCounters['adventCount'] ?? 0) >= 1) 'advent',
+      if ((run.roguelikeCounters['wandererCount'] ?? 0) >= 1) 'wanderer',
+      if ((run.roguelikeCounters['esportsCount'] ?? 0) >= 1) 'esports',
+      if ((run.roguelikeCounters['galaxyCount'] ?? 0) >= 1) 'galaxy_railway',
+    };
+
+String _leadingRegularAnchor(CampusRun run) {
+  final scores = <String, int>{
+    'this_war_of_mine': run.academic,
+    'dream_within_dream': run.tech,
+    'dance_hall': run.social,
+    'trade_time_for_world': (run.tech + run.social) ~/ 2,
+    'meeting_you': run.highestCrushLevel * 20,
+  };
+  return scores.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
+}
+
+bool _routeHasMemory(CampusRun run, String routeId) {
+  const routeMemories = <String, Set<String>>{
+    'this_war_of_mine': {
+      'mem:perfected_draft',
+      'mem:gpa_anxiety_push',
+      'mem:shared_study',
+    },
+    'dream_within_dream': {'mem:kept_outlier', 'mem:shared_research'},
+    'dance_hall': {
+      'mem:livehouse_pack',
+      'mem:held_everyone_together',
+      'mem:shared_social',
+    },
+    'trade_time_for_world': {
+      'mem:prototype_user',
+      'mem:shared_research',
+      'mem:shared_work',
+    },
+    'meeting_you': {
+      'mem:rescheduled_date',
+      'mem:friend_dinner',
+      'mem:shared_social',
+    },
+  };
+  return routeMemories[routeId]?.any(run.memories.contains) ?? false;
 }
 
 CampusEventPool _drawPool(
@@ -2484,6 +3340,16 @@ CampusEventPool _drawPool(
   return CampusEventPool.opportunity;
 }
 
+bool _isCrossMajorPoolEligible(CampusRun run, CampusExtraEvent event) =>
+    event.majorIds.length > 1 &&
+    event.eligibility(run) &&
+    (!event.oneShot ||
+        !run.memories.contains('expiredExtraEvent:${event.id}') ||
+        event._isRewindRevisit(run)) &&
+    (!event.oneShot ||
+        !run.memories.contains('extraEvent:${event.id}') ||
+        event._isRewindRevisit(run));
+
 List<CampusExtraEvent> _cooldownCandidates(
   CampusRun run,
   CampusEventPool pool,
@@ -2491,27 +3357,49 @@ List<CampusExtraEvent> _cooldownCandidates(
   List<CampusExtraEvent> selected,
 ) {
   final selectedIds = selected.map((event) => event.id).toSet();
-  var candidates = campusExtraEvents
+  final eligible = campusExtraEvents
       .where((event) =>
-          event.matchesMajor(run) && event.pool == pool &&
-          !recent.contains(event.id) &&
+          event.anchorRouteIds.isEmpty &&
+          event.id != 'canteen_microwave_rewind' &&
+          (event.isEligible(run) || _isCrossMajorPoolEligible(run, event)) &&
           !selectedIds.contains(event.id))
       .toList();
-  if (candidates.isEmpty) {
-    final lastTwo = recent.skip(max(0, recent.length - 2)).toSet();
-    candidates = campusExtraEvents
-        .where((event) =>
-            event.matchesMajor(run) && event.pool == pool &&
-            !lastTwo.contains(event.id) &&
-            !selectedIds.contains(event.id))
-        .toList();
+  final recentIds = recent.toSet();
+  final lastTwo = recent.skip(max(0, recent.length - 2)).toSet();
+  for (final tier in [
+    eligible
+        .where((event) => event.pool == pool && !recentIds.contains(event.id)),
+    eligible.where((event) => !recentIds.contains(event.id)),
+    eligible
+        .where((event) => event.pool == pool && !lastTwo.contains(event.id)),
+    eligible.where((event) => !lastTwo.contains(event.id)),
+  ]) {
+    if (tier.isNotEmpty) return tier.toList();
   }
-  if (candidates.isEmpty) {
-    candidates = campusExtraEvents
-        .where((event) => event.matchesMajor(run) && !selectedIds.contains(event.id))
-        .toList();
-  }
-  return candidates;
+  return eligible;
+}
+
+int campusEventDrawWeight(CampusRun run, CampusExtraEvent event) {
+  final pipeline = ItemModifierPipeline.forRun(run);
+  final majorMatched = event.matchesMajorAffinity(run);
+  return max(
+    1,
+    (100 *
+            (majorMatched ? 2.5 : 1) *
+            (_hasEventRelevanceBoost(event.id, run) ? 1.8 : 1) *
+            (event.majorIds.length > 1
+                ? pipeline.crossMajorEventWeightMultiplier
+                : 1) *
+            (event.anchorRouteIds.any(_activeAnchorRoutes(run).contains)
+                ? 3
+                : 1) *
+            (event._isRewindRevisit(run) ? 8 : 1) *
+            (event.pool == CampusEventPool.opportunity
+                ? pipeline
+                    .opportunityWeightMultiplier(_primaryStat(event.actionId))
+                : 1))
+        .round(),
+  );
 }
 
 CampusExtraEvent _drawEvent(
@@ -2519,24 +3407,8 @@ CampusExtraEvent _drawEvent(
   List<CampusExtraEvent> candidates,
   Random random,
 ) {
-  final pipeline = ItemModifierPipeline.forRun(run);
   final weights = [
-    for (final event in candidates)
-      max(
-        1,
-        (100 *
-                (event.majorIds.contains(run.majorId) ? 2.2 : 1) *
-                  (event.majorIds.length > 1 &&
-                          event.majorIds.contains(run.majorId)
-                      ? pipeline.crossMajorEventWeightMultiplier
-                      : 1) *
-                (event.pool == CampusEventPool.opportunity
-                    ? pipeline.opportunityWeightMultiplier(
-                        _primaryStat(event.actionId),
-                      )
-                    : 1))
-            .round(),
-      ),
+    for (final event in candidates) campusEventDrawWeight(run, event),
   ];
   var roll = random.nextInt(weights.fold(0, (sum, value) => sum + value));
   for (var index = 0; index < candidates.length; index++) {
@@ -2546,8 +3418,26 @@ CampusExtraEvent _drawEvent(
   return candidates.last;
 }
 
+typedef _RewindCrisisState = ({String regret, String rewound});
+
+const _rewindCrisisStates = <String, _RewindCrisisState>{
+  'crisis_rainy_door': (
+    regret: 'regret:broken_partner',
+    rewound: 'mem:rewound_rainy_door',
+  ),
+  'crisis_midnight_call': (
+    regret: 'regret:missed_call',
+    rewound: 'mem:rewound_midnight_call',
+  ),
+  'crisis_autumn_crossroad': (
+    regret: 'regret:drifted_apart',
+    rewound: 'mem:rewound_crossroad',
+  ),
+};
+
 CampusExtraEvent _buildEvent(_ExtraEventSpec spec) {
   final pool = _eventPool(spec);
+  final speaker = _extraEventSpeaker(spec);
   final choices = spec.id == 'study_room_socket'
       ? _libraryClosingChoices()
       : _legacyEventIds.contains(spec.id)
@@ -2566,10 +3456,8 @@ CampusExtraEvent _buildEvent(_ExtraEventSpec spec) {
     majorIds: List.unmodifiable(spec.majorIds),
     dialogue: DialogueScene(
       sceneId: 'extra:${spec.id}',
-      speakerNameZh: spec.id == 'study_room_socket' ? '图书馆保安' : '现场同学',
-      speakerNameEn: spec.id == 'study_room_socket'
-          ? 'Library security'
-          : 'Student on site',
+      speakerNameZh: speaker.$2,
+      speakerNameEn: speaker.$1,
       expressionTag: 'extra_${spec.group}',
       linesZh: [spec.lineZh],
       linesEn: [spec.lineEn],
@@ -2577,6 +3465,44 @@ CampusExtraEvent _buildEvent(_ExtraEventSpec spec) {
     ),
   );
 }
+
+CampusCopy _extraEventSpeaker(_ExtraEventSpec spec) => switch (spec.id) {
+      'behavior_subject' || 'interactive_installation' => ('Xiao Lin', '小林'),
+      'dayuwan_water_sample' => ('Xiao Li', '小李'),
+      'curation_labels' => ('Xiao Chen', '小陈'),
+      'film_construction_audio' => ('Xiao Wang', '小王'),
+      'lawson_professor' => ('Professor', '教授'),
+      'roommate_game_queue' => ('Roommate', '室友'),
+      'teammate_missing' => ('Project partner', '项目搭档'),
+      'library_tea_room' => ('Study partner', '学习搭档'),
+      'peer_tutoring' => ('Classmate', '同学'),
+      'mahjong_fourth_seat' => ('Mahjong players', '牌友'),
+      'lawn_badminton_match' => ('Badminton partner', '羽毛球搭档'),
+      'track_night_run' => ('Running partner', '夜跑搭档'),
+      'pool_lane_checkin' => ('Lane partner', '同泳道同学'),
+      'dayuwan_evening_ride' => ('Ride partner', '骑行搭档'),
+      'used_monitor_meetup' => ('Seller', '卖家'),
+      'event_photography' || 'club_trailer_edit' || 'food_vlog_ad' => (
+          'Event organizer',
+          '活动负责人'
+        ),
+      _ => (spec.titleEn, spec.titleZh),
+    };
+
+String? _extraEventGrantItem(String eventId) => switch (eventId) {
+      'lawson_professor' => 'iced_americano',
+      'teammate_missing' => 'usbc_adapter',
+      'dayuwan_evening_ride' => 'dayuwan_takoyaki',
+      'cat_on_keyboard' => 'blind_box_figure',
+      _ => null,
+    };
+
+Map<String, int> _extraEventBuffs(String eventId) => switch (eventId) {
+      'teammate_missing' => const {'hotStreakActions': 1},
+      'lawson_professor' => const {'steadyMindWeek': 1},
+      'dayuwan_evening_ride' => const {'tailwindRiskChecks': 1},
+      _ => const {},
+    };
 
 const _legacyEventIds = {
   'anonymous_treehole',
@@ -2619,11 +3545,28 @@ List<DialogueChoice> _legacyChoices(
   ];
 }
 
+List<String> _sharedEventTags(String actionId) => switch (actionId) {
+      'class' => const ['mem:shared_study'],
+      'research' => const ['mem:shared_research'],
+      'work' => const ['mem:shared_work'],
+      _ => const ['mem:shared_social'],
+    };
+
+String _sharedContactForAction(String actionId) => switch (actionId) {
+      'class' => 'study_partner',
+      'research' => 'rival',
+      'work' => 'senior',
+      'club' || 'life' => 'mentor_club',
+      _ => 'roommate',
+    };
+
 List<DialogueChoice> _bespokeChoices(_ExtraEventSpec spec) {
   final pack = _eventChoicePacks[spec.id];
   if (pack == null) {
     throw StateError('Missing bespoke choices for extra event ${spec.id}');
   }
+  final sharedTags = _sharedEventTags(spec.actionId);
+  final sharedContact = _sharedContactForAction(spec.actionId);
   return [
     DialogueChoice(
       choiceId: 'extra_safe:${spec.id}',
@@ -2631,6 +3574,11 @@ List<DialogueChoice> _bespokeChoices(_ExtraEventSpec spec) {
       labelEn: pack.safeEn,
       statDeltas: pack.safeStats,
       moneyDelta: pack.safeMoney,
+      requiredContactId: sharedContact,
+      contactDelta: 4,
+      grantItemId: _extraEventGrantItem(spec.id),
+      storyTags: sharedTags,
+      counterDeltas: _extraEventBuffs(spec.id),
       resultTextZh: pack.safeResultZh,
       resultTextEn: pack.safeResultEn,
     ),
@@ -2670,7 +3618,7 @@ DialogueChoice _bespokeRiskChoice(
     riskBaseChance: pack.riskChance,
     riskIfRouteId: switch (linkType) {
       'if' => linkId,
-      'contact' => 'lust',
+      'contact' => 'envy',
       'money' => 'greed',
       _ => null,
     },
@@ -2804,7 +3752,7 @@ DialogueChoice _legacyLinkedChoice(_ExtraEventSpec spec) {
         statDeltas: const {'social': 1},
         riskStat: 'social',
         riskBaseChance: .56,
-        riskIfRouteId: 'lust',
+        riskIfRouteId: 'envy',
         resultTextZh: '配合得意外顺手，顺便约了下次一起吃饭。',
         resultTextEn:
             'Working together sincerely makes the relationship closer.',

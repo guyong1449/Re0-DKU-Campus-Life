@@ -3,12 +3,30 @@ import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('repeat multiplier is capped and the one-way pose never reverses', () {
+    expect([
+      for (final n in [0, 1, 2, 3, 99]) campusEventSpeedMultiplier(n)
+    ], [
+      1.0,
+      1.0,
+      1.5,
+      2.0,
+      2.0
+    ]);
+    expect(campusLiveScenePose(CampusScenePlayback.forward, .75),
+        greaterThan(campusLiveScenePose(CampusScenePlayback.forward, .5)));
+    expect(campusLiveScenePose(CampusScenePlayback.pingPong, .75),
+        lessThan(campusLiveScenePose(CampusScenePlayback.pingPong, .5)));
+    expect(campusLiveResetOpacity(.0), 0);
+    expect(campusLiveResetOpacity(.5), 1);
+  });
+
   test('scene pacing shortens after each source is seen', () {
     expect(campusEventTotalDuration(4400), const Duration(seconds: 4));
     expect(campusEventTotalDuration(4400, occurrence: 2),
-        const Duration(seconds: 3));
+        const Duration(microseconds: 2666667));
     expect(campusEventTotalDuration(4400, occurrence: 3),
-        const Duration(milliseconds: 1800));
+        const Duration(seconds: 2));
     expect(campusEventTotalDuration(4400) - campusEventDuration(4400),
         const Duration(seconds: 1));
     expect(campusEventTotalDuration(4400, reduced: true),

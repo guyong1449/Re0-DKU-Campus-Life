@@ -114,6 +114,27 @@ extension _CampusLearningSpaces on _EventPainter {
       oval(c, x + 2, y - 10, 6, 4, mint);
     }
 
+    // Soft contact shadow under grounded furniture where the feet meet the floor.
+    void contact(double x, double y, double w) =>
+        oval(c, x + w / 2, y, w, 2.6, const Color(0x2b756659));
+
+    // Modular lounge sofa: body back, seat cushion, armrests and short feet.
+    void sofa(double x, double topY, double w, Color body, Color cushion) {
+      rect(x, topY, w, 17, body, 3);
+      rect(x + 3, topY + 9, w - 6, 8, cushion, 3);
+      rect(x - 2, topY + 7, 7, 10, body, 2);
+      rect(x + w - 5, topY + 7, 7, 10, body, 2);
+      rect(x + 5, topY + 17, 3, 3, edge);
+      rect(x + w - 8, topY + 17, 3, 3, edge);
+    }
+
+    // Round side table with pedestal and floor foot (white lounge tables).
+    void roundTable(double x, double y, double w, Color top) {
+      oval(c, x + w / 2, y, w, 5, top);
+      rect(x + w / 2 - 1, y, 2, 9, metal);
+      oval(c, x + w / 2, y + 9, w * .5, 3, metal);
+    }
+
     void indoor([Color floor = carpet]) {
       rect(0, 34, 300, 78, plaster);
       rect(0, 108, 300, 54, floor);
@@ -290,16 +311,32 @@ extension _CampusLearningSpaces on _EventPainter {
         rect(45, 46, 15, 5, slate, 1);
         dot(c, 59, 48.5, 1.5, linen);
       case CampusSetting.quietCarrels:
-        indoor();
-        glazing(4, 42, 292, 36, 9);
-        for (var i = 0; i < 5; i++) {
-          final x = 8 + i * 57.0;
-          desk(x, 96, 53);
-          rect(x, 76, 2.5, 25, timber);
-          rect(x + 2, 80, 49, 11, linen);
-          line(c, x + 43, 94, x + 43, 87, metal, 1);
-          rect(x + 34, 86, 10, 1.6, metal);
-          chair(x + 15, 96);
+        indoor(const Color(0xffaebfc2));
+        // 两侧书架夹出自习过道（对照 04-01 书架间自习桌），柜脚贴地并补接触阴影。
+        contact(4, 107, 34);
+        bookcase(4, 46, 34, 61);
+        contact(262, 107, 34);
+        bookcase(262, 46, 34, 61);
+        // 后侧墙面告示板。
+        panel(120, 48, 60, 26, timber, linen);
+        rect(126, 54, 30, 2, metal);
+        rect(126, 60, 38, 2, metal);
+        rect(126, 66, 24, 2, metal);
+        // 一排单人隔间：高隔板、桌面台灯/笔记本/水杯，座椅落地。
+        for (var i = 0; i < 4; i++) {
+          final x = 52 + i * 47.0;
+          contact(x, 107, 43);
+          desk(x, 95, 43);
+          // 隔间侧隔板，从桌面升至椅背高度。
+          rect(x - 1.5, 74, 2.5, 24, timber);
+          rect(x + 41, 74, 2.5, 24, timber);
+          // 桌面台灯、笔记本与水杯。
+          line(c, x + 8, 95, x + 8, 85, metal, 1);
+          rect(x + 4, 82, 8, 3, slate, 1);
+          rect(x + 20, 89, 12, 5, slate);
+          rect(x + 22, 85, 8, 4, glass);
+          dot(c, x + 36, 92, 2.2, ochre);
+          chair(x + 14, 96);
         }
       case CampusSetting.avLounge:
         indoor(slate);
@@ -417,15 +454,21 @@ extension _CampusLearningSpaces on _EventPainter {
         dot(c, 74, 47, 1.7, linen);
       case CampusSetting.facultyOffice:
         indoor();
-        bookcase(13, 45, 64, 60);
+        contact(10, 107, 38);
+        bookcase(10, 45, 38, 62);
         glazing(106, 42, 71, 46, 3);
         panel(202, 47, 21, 15, timber, linen);
         panel(230, 47, 18, 15, timber, linen);
-        desk(186, 90, 83);
-        chair(223, 78);
-        plant(263, 84);
+        // 窗边等候区小沙发与边几（对照 08-09，办公桌仍为视觉主角）。
+        contact(56, 107, 44);
+        sofa(56, 88, 44, mint, linen);
+        roundTable(96, 100, 18, linen);
+        contact(186, 107, 83);
+        desk(186, 94, 83);
+        chair(223, 82);
+        plant(263, 88);
         for (var i = 0; i < 3; i++) {
-          rect(190, 88 - i * 2.0, 21 - i * 2, 2, [mint, linen, rose][i]);
+          rect(190, 93 - i * 2.0, 21 - i * 2, 2, [mint, linen, rose][i]);
         }
       case CampusSetting.cubicles:
         indoor(const Color(0xffaebfc2));
@@ -474,15 +517,33 @@ extension _CampusLearningSpaces on _EventPainter {
         for (var i = 0; i < 6; i++) {
           rect(114 + i * 4, 95 - i * 4, 90 - i * 8, 4, timber);
         }
+        // 一层沙发组团：左侧深蓝双人沙发 + 绿椅 + 白圆桌；右侧蓝绿黄模块化
+        // 座席（对照 08-07 蓝绿沙发、08-09 蓝黄绿模块化沙发+白色小圆桌）。
+        // 组团贴背景两侧布置，留出中央前景站位。
+        contact(10, 107, 66);
+        sofa(10, 86, 66, const Color(0xff2f4f86), forest);
+        chair(86, 96, forest);
+        roundTable(60, 100, 22, linen);
+        contact(216, 107, 44);
+        sofa(216, 87, 44, mint, forest);
+        rect(262, 92, 22, 14, ochre, 3);
+        rect(264, 104, 3, 3, edge);
+        roundTable(196, 100, 20, linen);
       case CampusSetting.readingWindows:
         indoor();
         // Floor-to-ceiling glazing along the back, split by white square
-        // columns (02 落地窗阅览区彩色吊灯 / 03 阅览区黄椅长桌).
+        // columns (04-02 落地窗阅览区彩色吊灯 / 04-03 阅览区黄椅长桌).
         glazing(0, 34, 300, 62, 10);
         for (final col in [28.0, 86.0, 144.0, 202.0, 260.0]) {
           rect(col, 34, 4, 74, plaster);
         }
-        // Triangular pendants alternate navy, mint, yellow and blue.
+        // White guardrail along the window at table height (04-03).
+        line(c, 0, 88, 300, 88, plaster, 1.6);
+        for (final rx in [20.0, 70.0, 120.0, 170.0, 220.0, 270.0]) {
+          rect(rx, 80, 1.4, 8, plaster);
+        }
+        // Triangular pendants alternate navy, mint, yellow and blue, staggered
+        // in depth like the reference row.
         final pendantTones = [
           const Color(0xff3d5a8c),
           mint,
@@ -490,23 +551,31 @@ extension _CampusLearningSpaces on _EventPainter {
           const Color(0xff5b8fb8),
           forest
         ];
+        final drops = [46.0, 53.0, 46.0, 53.0, 48.0];
         for (var i = 0; i < 5; i++) {
-          pendant(34 + i * 58.0, 48, pendantTones[i]);
+          pendant(34 + i * 58.0, drops[i], pendantTones[i]);
         }
         // Two long light-wood tables with yellow chairs by the window.
         for (final dx in [18.0, 156.0]) {
-          desk(dx, 92, 126, linen);
+          contact(dx, 107, 126);
+          desk(dx, 94, 126, linen);
           chair(dx + 12, 96, ochre);
-          chair(dx + 76, 96, ochre);
-          // A couple of stacked books rest on the far end of each table.
-          rect(dx + 100, 88, 16, 3, mint);
-          rect(dx + 104, 85, 12, 3, rose);
+          chair(dx + 62, 96, ochre);
+          chair(dx + 96, 96, ochre);
+          // Stacked books and a small desk lamp rest on each table.
+          rect(dx + 100, 91, 16, 3, mint);
+          rect(dx + 104, 88, 12, 3, rose);
+          line(c, dx + 40, 94, dx + 40, 84, metal, 1);
+          rect(dx + 36, 81, 8, 3, slate, 1);
         }
-        // 右侧靠墙低书架（对照 04-03 阅览区右侧白架）。
-        bookcase(262, 60, 30, 46);
-        // 地毯拼色方块。
+        // 右侧靠墙低书架（对照 04-03 阅览区右侧白架），柜脚贴地并补接触阴影。
+        contact(262, 107, 30);
+        bookcase(262, 60, 30, 47);
+        // 绿灰几何地毯拼色方块（对照 04-03）。
         rect(20, 116, 40, 10, mint);
+        rect(80, 116, 40, 10, carpet);
         rect(160, 116, 40, 10, ochre);
+        rect(220, 116, 40, 10, carpet);
       case CampusSetting.teamStudy:
         indoor();
         // Linear ceiling lights over the shared long table.
@@ -520,15 +589,16 @@ extension _CampusLearningSpaces on _EventPainter {
           rect(180 + i * 21.0, 48, 1.6, 34, plaster);
         }
         // Shared rectangular long table with chairs on both approaches.
-        desk(48, 90, 204, timber);
+        contact(48, 107, 204);
+        desk(48, 94, 204, timber);
         for (final cx in [72.0, 122.0, 172.0, 222.0]) {
-          chair(cx, 94, mint);
+          chair(cx, 96, mint);
         }
-        // 桌面笔记本与水杯（对照 02-08 研讨长桌）。
-        rect(132, 84, 26, 6, slate);
-        rect(135, 79, 20, 5, const Color(0xffb6d6dd));
-        dot(c, 96, 88, 2.4, const Color(0xff7fb6c9));
-        dot(c, 204, 88, 2.4, const Color(0xff7fb6c9));
+        // 桌面笔记本与水杯（对照 02-08 研讨长桌），道具落在桌面。
+        rect(132, 88, 26, 6, slate);
+        rect(135, 83, 20, 5, const Color(0xffb6d6dd));
+        dot(c, 96, 91, 2.4, const Color(0xff7fb6c9));
+        dot(c, 204, 91, 2.4, const Color(0xff7fb6c9));
       case CampusSetting.digitalHub:
         indoor(const Color(0xffaebfc2));
         glazing(15, 35, 270, 40, 8);
@@ -663,8 +733,7 @@ extension _CampusLearningSpaces on _EventPainter {
         line(c, 182, 111, 262, 145, const Color(0xffb7ab92), 1.2);
         for (var i = 0; i < 3; i++) {
           final jy = 118 + i * 9.0;
-          line(c, 78 + i * 8, jy, 222 - i * 8, jy,
-              const Color(0xffbdb199), .7);
+          line(c, 78 + i * 8, jy, 222 - i * 8, jy, const Color(0xffbdb199), .7);
         }
       case CampusSetting.roofGarden:
         outdoors();
@@ -692,22 +761,76 @@ extension _CampusLearningSpaces on _EventPainter {
           rect(x + 21, 92, 3, 14, edge);
         }
       case CampusSetting.innovationStudio:
-        indoor();
-        panel(14, 43, 100, 45, edge, timber);
-        for (var j = 0; j < 4; j++) {
-          for (var i = 0; i < 12; i++) {
-            dot(c, 21 + i * 7, 49 + j * 9, .75, edge);
-          }
+        // 大创协作研讨室（对照 08-10/11/12 创新协作空间）：灰蓝地毯、白转椅、
+        // 蓝色沙发/扶手椅，黄与绿座椅点缀；保留长桌、白板与投影幕，不画成阶梯教室。
+        const studioBlue = Color(0xff3f6e9e);
+        indoor(const Color(0xffb7c3cf));
+        // 木格栅吊顶 + 垂吊线性灯（对照 10 木格栅吊顶线性灯）。
+        rect(0, 34, 300, 12, timber);
+        for (var i = 0; i < 20; i++) {
+          rect(i * 15.0, 34, 1.6, 12, edge);
         }
-        for (final x in [32.0, 58.0, 82.0]) {
-          line(c, x, 54, x, 70, metal, 2);
-          rect(x - 3, 51, 9, 4, slate, 1);
+        for (final lx in [48.0, 150.0, 252.0]) {
+          line(c, lx, 34, lx, 52, metal, 1);
+          rect(lx - 2, 52, 4, 14, linen);
         }
-        desk(149, 94, 129);
-        panel(173, 58, 47, 35, slate, glass);
-        line(c, 180, 66, 213, 66, metal, 1);
-        rect(195, 67, 4, 8, slate);
-        rect(187, 84, 19, 5, ochre);
+        // 后墙通高落地玻璃幕墙 + 竖梃（对照 10 落地玻璃墙）。
+        glazing(24, 48, 252, 46, 8);
+        // 左侧研讨白板。
+        board(16, 52, 54, 30);
+        // 中央协作长桌：桌面 + 两侧白色脚轮转椅，桌下接触阴影。
+        contact(96, 107, 108);
+        desk(96, 94, 108, slate);
+        for (var i = 0; i < 3; i++) {
+          chair(110 + i * 30.0, 95, linen);
+          chair(110 + i * 30.0, 111, linen);
+        }
+        // 桌边文件与笔记本。
+        rect(118, 91, 16, 3, mint);
+        rect(146, 90, 14, 3, rose);
+        // 右侧蓝色沙发组团 + 绿色六角软墩 + 黄色座椅点缀（对照 11/12）。
+        contact(214, 107, 74);
+        sofa(214, 88, 44, studioBlue, linen);
+        chair(262, 95, ochre);
+        oval(c, 226, 100, 18, 10, forest);
+        // 后墙投影幕布。
+        panel(188, 50, 60, 26, slate, glass);
+        line(c, 195, 58, 241, 58, metal, 1);
+        rect(198, 59, 4, 10, mint);
+        rect(214, 61, 4, 8, ochre);
+        rect(230, 57, 4, 12, rose);
+      case CampusSetting.corporateOffice:
+        // 通用公司开放办公室（对照 08-13 玻璃隔断工位）：玻璃隔断黑框、白色工位、
+        // 白色人体工学转椅、绿色工位隔板、黄色点缀休闲方墩与墙面数据看板。
+        indoor(const Color(0xffd9dcd6));
+        // 后墙通高玻璃隔断 + 深色金属竖梃，远处办公轮廓。
+        glazing(18, 40, 264, 50, 6);
+        for (final px in [18.0, 62.0, 106.0, 150.0, 194.0, 238.0, 282.0]) {
+          rect(px - 1, 40, 2, 50, edge);
+        }
+        // 左侧白色工位组：长桌 + 三台显示器 + 白色转椅。
+        contact(12, 107, 110);
+        desk(12, 94, 110, linen);
+        rect(12, 88, 110, 3, mint);
+        for (var i = 0; i < 3; i++) {
+          final wx = 20 + i * 34.0;
+          rect(wx, 80, 26, 13, slate);
+          rect(wx + 3, 83, 20, 8, glass);
+          rect(wx + 10, 93, 3, 3, metal);
+          chair(wx + 7, 95, linen);
+        }
+        // 右侧墙面数据看板屏。
+        panel(206, 47, 70, 30, slate, glass);
+        line(c, 214, 55, 268, 55, metal, 1);
+        rect(220, 56, 4, 10, mint);
+        rect(236, 58, 4, 8, ochre);
+        rect(252, 54, 4, 12, rose);
+        // 黄色点缀休闲方墩 + 小边几 + 角落绿植。
+        contact(214, 107, 64);
+        rect(214, 94, 26, 13, ochre);
+        rect(216, 96, 22, 3, linen);
+        roundTable(250, 100, 22, linen);
+        plant(278, 88);
       case CampusSetting.backstage:
         indoor(edge);
         rect(0, 34, 300, 70, const Color(0xff615263));
@@ -759,43 +882,170 @@ extension _CampusLearningSpaces on _EventPainter {
           rect(29 + i * 7, 84, 3, 6, glass, 1);
         }
       case CampusSetting.campusGate:
+        // 南门帆塔外景：中央收分白色帆塔 + 三旗杆蓝旗 + 前景校名砖墙，
+
+        const gateBlue = Color(0xff3f7fb0);
         outdoors();
-        glazing(155, 53, 145, 42, 6);
-        rect(10, 47, 104, 6, metal);
-        for (final x in [17.0, 53.0, 92.0]) {
-          rect(x, 53, 3, 47, plaster);
+        // 背景压低留白的现代玻璃/石材教学楼体（左右两侧）。
+        rect(8, 60, 66, 32, plaster);
+        rect(12, 64, 58, 24, glass);
+        for (final wx in [20.0, 32.0, 44.0, 56.0, 66.0]) {
+          line(c, wx, 64, wx, 88, metal, .8);
         }
-        panel(39, 73, 41, 24, edge, linen);
-        rect(45, 79, 25, 2, metal);
-        rect(45, 84, 18, 1.5, metal);
-        tree(126, 100, .8);
+        rect(226, 60, 66, 32, plaster);
+        rect(230, 64, 58, 24, glass);
+        for (final wx in [238.0, 250.0, 262.0, 274.0]) {
+          line(c, wx, 64, wx, 88, metal, .8);
+        }
+        tree(20, 104, .7);
+        tree(284, 104, .7);
+        // 塔脚低石台 + 接触阴影。
+        rect(126, 106, 48, 5, timber);
+        contact(126, 112, 48);
+        // 中央白色锥形帆塔：向上收分，竖向肋条自塔脚扇形展开。
+        fill(
+            c,
+            Path()
+              ..moveTo(132, 106)
+              ..lineTo(143, 40)
+              ..lineTo(157, 40)
+              ..lineTo(168, 106)
+              ..close(),
+            plaster);
+        line(c, 150, 40, 150, 106, metal, 1.2);
+        for (var i = 0; i < 5; i++) {
+          final bx = 134.0 + i * 8.0;
+          line(c, bx, 106, 150, 46, metal.withAlpha(90), 1);
+        }
+        // 塔底小玻璃拱门入口。
+        fill(
+            c,
+            Path()
+              ..moveTo(142, 106)
+              ..quadraticBezierTo(150, 94, 158, 106)
+              ..close(),
+            glass);
+        // 塔前三根旗杆：蓝色 DKU 旗面 + 简化三角标，杆脚落地。
+        for (final fx in [116.0, 137.0, 158.0]) {
+          line(c, fx, 62, fx, 108, metal, 1.4);
+          rect(fx + 1, 64, 18, 11, gateBlue, 1);
+          fill(
+              c,
+              Path()
+                ..moveTo(fx + 3, 66)
+                ..lineTo(fx + 10, 69.5)
+                ..lineTo(fx + 3, 73)
+                ..close(),
+              linen);
+        }
+        if (id.startsWith('fieldTrip') ||
+            id == 'rain_bus_breakdown' ||
+            id == 'shuttle') {
+          // 右侧停靠候车大巴：车身抬高落在绿地上，侧窗排座 + 腰线 + 两只
+          // 加大加深车轮接地；车身与背景楼体/草坪拉开明度差，中央站位留空。
+          oval(c, 241, 121, 92, 3, edge);
+          box(c, 196, 93, 90, 23, 3, linen);
+          line(c, 196, 93, 286, 93, metal, 1.4);
+          rect(201, 97, 80, 10, glass);
+          rect(201, 97, 80, 2, plaster);
+          for (final bx in [213.0, 225.0, 237.0, 249.0, 261.0, 273.0]) {
+            line(c, bx, 97, bx, 107, metal, .8);
+          }
+          rect(196, 112, 90, 5, mint);
+          line(c, 286, 95, 286, 116, metal, 1.4);
+          oval(c, 216, 119, 17, 8, slate);
+          dot(c, 216, 119, 3, linen);
+          oval(c, 268, 119, 17, 8, slate);
+          dot(c, 268, 119, 3, linen);
+        }
+        // 前景校名砖墙：压在大巴下半截之前，杂色砖贴面横墙 + 三角 logo
+        // 色块 + 简化校名色带（不写长串真实英文校名）。
+        rect(8, 125, 284, 13, edge);
+        for (var row = 0; row < 2; row++) {
+          final by = 126.0 + row * 6;
+          for (var i = 0; i < 10; i++) {
+            rect(11 + i * 28, by, 25, 4,
+                [timber, plaster, ochre, rose][(i + row) % 4]);
+          }
+        }
+        rect(18, 127, 17, 9, slate);
+        fill(
+            c,
+            Path()
+              ..moveTo(21, 135)
+              ..lineTo(26.5, 129)
+              ..lineTo(32, 135)
+              ..close(),
+            linen);
+        rect(43, 129, 235, 3, linen);
       case CampusSetting.readingSteps:
         indoor(linen);
         glazing(7, 34, 286, 47, 8);
-        for (var i = 0; i < 5; i++) {
-          final x = 12.0 + i * 13, y = 96.0 - i * 7;
-          rect(x, y, 193 - i * 23, 7, timber);
-          rect(x, y, 193 - i * 23, 1.3, linen);
+        // 上层墙面 DKU LIBRARY 标识牌（对照 04-04）。
+        panel(118, 38, 64, 10, plaster, linen);
+        rect(126, 41.5, 48, 2, metal);
+        // 宽幅木色大台阶，由后向前逐级加宽降低（对照 04-04 大台阶）。
+        final treads = [
+          [50.0, 76.0, 200.0],
+          [38.0, 83.0, 224.0],
+          [26.0, 90.0, 248.0],
+          [14.0, 97.0, 272.0],
+          [7.0, 104.0, 286.0],
+        ];
+        for (final t in treads) {
+          rect(t[0], t[1], t[2], 7, timber);
+          rect(t[0], t[1], t[2], 1.4, linen);
         }
-        for (final x in [40.0, 102.0, 140.0]) {
-          rect(x, 87, 15, 4, rose, 2);
-        }
-        bookcase(226, 66, 59, 36);
+        // 两侧玻璃扶手栏杆，沿台阶坡度上升。
+        line(c, 12, 106, 42, 78, metal, 1.4);
+        line(c, 288, 106, 258, 78, metal, 1.4);
+        fill(
+            c,
+            Path()
+              ..moveTo(12, 106)
+              ..lineTo(42, 78)
+              ..lineTo(42, 86)
+              ..lineTo(12, 112)
+              ..close(),
+            glass);
+        fill(
+            c,
+            Path()
+              ..moveTo(288, 106)
+              ..lineTo(258, 78)
+              ..lineTo(258, 86)
+              ..lineTo(288, 112)
+              ..close(),
+            glass);
+        // 座席靠垫落在台阶面上。
+        rect(40, 78, 15, 5, rose, 2);
+        rect(102, 85, 15, 5, mint, 2);
+        rect(150, 92, 15, 5, ochre, 2);
+        // 侧边低书架。
+        bookcase(6, 56, 20, 34);
+        bookcase(274, 56, 20, 34);
       case CampusSetting.teaRoom:
-        indoor();
-        glazing(12, 42, 278, 47, 6);
-        for (final x in [34.0, 83.0, 132.0, 181.0, 230.0]) {
-          pendant(x, 47 + (x % 3) * 2, linen);
+        indoor(const Color(0xffece2ce));
+        glazing(69, 40, 162, 54, 5);
+        for (final x in [76.0, 109.0, 142.0, 175.0, 208.0]) {
+          rect(x, 40, 2, 54, const Color(0xff9a7961));
         }
-        desk(35, 92, 78, edge);
-        desk(178, 92, 78, edge);
-        for (final x in [42.0, 88.0, 184.0, 232.0]) {
-          chair(x, 96, timber);
+        for (final dx in [8.0, 233.0]) {
+          rect(dx, 43, 58, 75, const Color(0xff89634b), 2);
+          rect(dx + 4, 47, 50, 66, const Color(0xffbb9878));
+          for (var row = 0; row < 4; row++) {
+            final y = 61.0 + row * 15;
+            rect(dx + 2, y, 54, 2, const Color(0xff805c48));
+            oval(c, dx + 17, y - 4, 10, 7, row.isEven ? mint : linen);
+            rect(dx + 33, y - 7, 11, 6, edge, 1.2);
+          }
         }
-        for (final x in [65.0, 210.0]) {
-          oval(c, x, 89, 9, 6, metal);
-          rect(x + 7, 88, 3, 4, linen);
+        for (final x in [91.0, 211.0]) {
+          pendant(x, 44, const Color(0xfff1d498));
         }
+        desk(90, 92, 114, const Color(0xff886249));
+        chair(125, 98, timber);
+        chair(170, 98, timber);
       default:
         throw StateError('Unsupported campus room: $room');
     }

@@ -3,6 +3,8 @@ import '../models/game.dart';
 import 'campus_catalog.dart';
 import 'campus_if_catalog.dart';
 
+part 'campus_r101_endings.dart';
+
 class CampusRule {
   const CampusRule(
       {this.before = const [],
@@ -527,6 +529,18 @@ bool campusHasResearchStory(CampusRun run) {
   return evidence && shared;
 }
 
+bool campusHasResearchActionExperience(CampusRun run) =>
+    (run.roguelikeCounters['researchActionCount'] ?? 0) > 0 ||
+    run.memories.contains('roguelike:research') ||
+    run.tech >= 35;
+
+bool campusHasIdleGpuQuota(CampusRun run) =>
+    run.ownedItemIds.contains('local_open_model') ||
+    run.equippedItemIds.contains('local_open_model');
+
+bool campusCanRunOfflineDemo(CampusRun run) =>
+    campusHasResearchActionExperience(run) && campusHasIdleGpuQuota(run);
+
 bool campusHasLifeFollowUp(CampusRun run) =>
     run.memories.any(const {
       'lifeFollowUp',
@@ -625,7 +639,7 @@ class RoguelikeEnding {
   int get hashCode => Object.hash(id, titleZh, isHiddenIf);
 }
 
-const roguelikeEndingCatalog = <String, RoguelikeEnding>{
+const legacyRoguelikeEndingCatalog = <String, RoguelikeEnding>{
   'meeting_you': RoguelikeEnding(
     id: 'meeting_you',
     titleZh: '《和你的相遇》',
@@ -852,22 +866,7 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
 };
 
 RoguelikeEnding _endingFromCatalog(String id, [CampusRun? run]) {
-  final ending = roguelikeEndingCatalog[id]!;
-  if (id != 'college_daily_life' || run == null) return ending;
-  final titleZh = switch (run.gender) {
-    'man' => '《男子大学生的日常》',
-    'woman' => '《女子大学生的日常》',
-    _ => ending.titleZh,
-  };
-  return RoguelikeEnding(
-    id: ending.id,
-    titleZh: titleZh,
-    titleEn: ending.titleEn,
-    monologueZh: ending.monologueZh,
-    monologueEn: ending.monologueEn,
-    posterQuoteZh: ending.posterQuoteZh,
-    posterQuoteEn: ending.posterQuoteEn,
-  );
+  return r101EndingFor(id, run);
 }
 
 RoguelikeEnding evaluateRoguelikeEnding(CampusRun run) {
@@ -877,36 +876,61 @@ RoguelikeEnding evaluateRoguelikeEnding(CampusRun run) {
   if (enteredRoute != null &&
       enteredProgress?.stage == 3 &&
       enteredProgress?.declinedStage3 != true) {
-    return _endingFromCatalog('if_${enteredRoute.id}');
+    final endingId = const {'advent', 'galaxy_railway', 'esports', 'wanderer'}
+            .contains(enteredRoute.id)
+        ? enteredRoute.id
+        : 'if_${enteredRoute.id}';
+    return _endingFromCatalog(endingId, run);
   }
 
-  final hasCommittedCrush =
-      run.crushTargets.values.any((target) => target.level >= 5);
-  if (hasCommittedCrush &&
-      (run.roguelikeCounters['multiCrushFlags'] ?? 0) < 3 &&
-      run.academic >= 55) {
-    return _endingFromCatalog('meeting_you');
+  final candidates = <(String, int)>[
+    if (run.inRomanceRoute && run.academic >= 55)
+      (
+        'meeting_you',
+        (run.highestCrushLevel - 3) * 10 +
+            _endingMemoryScore(run, 'meeting_you')
+      ),
+    if (run.academic >= 90)
+      (
+        'this_war_of_mine',
+        run.academic - 90 + _endingMemoryScore(run, 'this_war_of_mine')
+      ),
+    if (run.tech >= 85 && _hasResearchCoreEvent(run))
+      (
+        'dream_within_dream',
+        run.tech - 85 + _endingMemoryScore(run, 'dream_within_dream')
+      ),
+    if (run.tech >= 70 && run.social >= 60 && _hasCareerOrShowcaseEvent(run))
+      (
+        'trade_time_for_world',
+        ((run.tech - 70) + (run.social - 60)) ~/ 2 +
+            _endingMemoryScore(run, 'trade_time_for_world')
+      ),
+    if (run.social >= 70 &&
+        (run.roguelikeCounters['lifeTravelClubActions'] ?? 0) >= 8 &&
+        run.academic >= 55)
+      ('dance_hall', run.social - 70 + _endingMemoryScore(run, 'dance_hall')),
+    if (run.money >= 3000 && run.totalMoneyEarned >= 4000 && run.academic >= 55)
+      (
+        'campus_tycoon',
+        ((run.money - 3000) ~/ 120) + _endingMemoryScore(run, 'campus_tycoon')
+      ),
+  ]..sort((a, b) => b.$2.compareTo(a.$2));
+  if (candidates.isNotEmpty) {
+    return _endingFromCatalog(candidates.first.$1, run);
   }
-  if (run.academic >= 90) {
-    return _endingFromCatalog('this_war_of_mine');
+  if (run.campaignWeeks <= 7) {
+    return sprintUnfinishedEnding;
   }
-  if (run.tech >= 85 && _hasResearchCoreEvent(run)) {
-    return _endingFromCatalog('dream_within_dream');
-  }
-  if (run.tech >= 70 && run.social >= 60 && _hasCareerOrShowcaseEvent(run)) {
-    return _endingFromCatalog('trade_time_for_world');
-  }
-  if (run.social >= 70 &&
-      (run.roguelikeCounters['lifeTravelClubActions'] ?? 0) >= 8 &&
-      run.academic >= 55) {
-    return _endingFromCatalog('dance_hall');
-  }
-  final strugglingAcademic = run.academic >= 40 && run.academic <= 58;
+  final strugglingAcademic = run.academic <= 58;
   final survivedEmergencies =
       (run.roguelikeCounters['emergencyRecoveryCount'] ?? 0) >= 3 &&
           run.totalWeekPlayed >= run.campaignWeeks;
   if (strugglingAcademic || survivedEmergencies) {
-    return _endingFromCatalog('unresolvable');
+    return _endingFromCatalog('unresolvable', run);
+  }
+  if (run.money <= 80 && run.totalMoneyEarned >= 800) {
+    return _endingFromCatalog('broke_survivor', run);
   }
   return _endingFromCatalog('college_daily_life', run);
 }

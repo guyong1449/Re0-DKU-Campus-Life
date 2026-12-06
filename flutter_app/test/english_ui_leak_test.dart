@@ -1,5 +1,6 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
@@ -97,19 +98,24 @@ void main() {
       ..majorId = 'amcs'
       ..enrolledCourseIds = ['CS101', 'MATH101'];
     await tester.pumpWidget(_englishApp(CampusRoguelikeDashboard(
-      run: run,
+      run: run..roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed,
       appearance: const CampusAppearance(),
       onHome: () {},
       onAction: (_) async => true,
     )));
     await tester.pumpAndSettle();
     _expectNoChinese(tester);
-    final social = find.byKey(const ValueKey('weekly-action-card-social'));
-    await tester.scrollUntilVisible(
-      social,
-      180,
-      scrollable: find.byType(Scrollable).first,
-    );
+    final meals = find.byKey(const PageStorageKey('campus-action-group-meal'));
+    await tester.scrollUntilVisible(meals, 120,
+        scrollable: find.byType(Scrollable).first);
+    await Scrollable.ensureVisible(tester.element(meals), alignment: .3);
+    await tester.pumpAndSettle();
+    final header = find.descendant(of: meals, matching: find.byType(ListTile)).first;
+    await tester.tap(header.hitTestable());
+    await tester.pumpAndSettle();
+    final social = find.byKey(const ValueKey('weekly-action-card-meal-peerMeal'));
+    await Scrollable.ensureVisible(tester.element(social), alignment: .5);
+    await tester.pumpAndSettle();
     await tester.tap(social);
     await tester.pumpAndSettle();
     _expectNoChinese(tester);
@@ -119,7 +125,7 @@ void main() {
       (tester) async {
     final run = CampusRun.fresh(73)
       ..tech = 50
-      ..consumables['printing_voucher'] = 1;
+      ..consumables['pocket_mint_tin'] = 1;
     final choice = DialogueChoice(
       choiceId: 'english-risk',
       labelZh: '冒险尝试',
@@ -144,15 +150,29 @@ void main() {
         scene: scene,
         run: run,
         appearance: const CampusAppearance(),
-        onChoice: (_, __) async {},
+        onChoice: (_, __) async => const CampusDialogueSettlement(),
       ),
     ])));
     await tester.pumpAndSettle();
     _expectNoChinese(tester);
-    await tester.tap(find.byKey(const ValueKey('reveal-risk-english-risk')));
-    await tester.pump();
+    final reveal = find.byKey(ValueKey('reveal-risk-${choice.choiceId}'));
+    expect(reveal, findsNothing);
+    final rail = find.byKey(const ValueKey('dialogue-risk-item-rail'));
+    await tester.ensureVisible(rail);
+    await tester.tap(rail);
+    await tester.pumpAndSettle();
+    await tester.tap(reveal);
+    await tester.pumpAndSettle();
     _expectNoChinese(tester);
-    expect(find.textContaining('% success'), findsOneWidget);
+    expect(reveal, findsNothing);
+    final chance = dialogueRiskSuccessChance(run, choice, insightBoosted: true);
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey('dialogue-risk-hint-${choice.choiceId}')),
+        matching: find.textContaining('${(chance * 100).round()}%'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('English shop, bag, network and achievements contain no Chinese',
@@ -165,6 +185,17 @@ void main() {
     run.socialNetwork['roommate'] = CampusNetworkNode()
       ..addInteraction('played_board_game');
 
+    await tester
+        .pumpWidget(_englishApp(Scaffold(body: CampusMiniShopSheet(run: run))));
+    await tester.tap(find.byKey(ValueKey('shop-item-${item.id}')));
+    await tester.pumpAndSettle();
+    final detail = find.byKey(ValueKey('shop-detail-${item.id}'));
+    expect(find.descendant(of: detail, matching: find.text('Academic')),
+        findsOneWidget);
+    expect(find.descendant(of: detail, matching: find.text('+10%')),
+        findsOneWidget);
+    _expectNoChinese(tester);
+
     for (final page in <Widget>[
       Scaffold(body: CampusMiniShopSheet(run: run)),
       Scaffold(body: CampusInventorySheet(run: run)),
@@ -175,5 +206,21 @@ void main() {
       await tester.pumpAndSettle();
       _expectNoChinese(tester);
     }
+    for (final id in ['hidden_spark', 'route_walker']) {
+      final card = find.byKey(ValueKey('achievement-$id'));
+      expect(
+        find.descendant(of: card, matching: find.byIcon(Icons.lock_outline)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: card, matching: find.text('???')),
+        findsOneWidget,
+      );
+      final button =
+          find.descendant(of: card, matching: find.byType(InkWell));
+      expect(tester.widget<InkWell>(button).onTap, isNull);
+      expect(find.byKey(ValueKey('achievement-level-$id')), findsNothing);
+    }
+    expect(tester.takeException(), isNull);
   });
 }

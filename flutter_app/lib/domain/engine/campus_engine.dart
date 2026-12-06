@@ -1,3 +1,4 @@
+import 'campus_approved_events.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -8,14 +9,38 @@ import '../models/campus_career.dart';
 import '../models/course.dart';
 import '../models/game.dart';
 import 'campus_catalog.dart';
+import 'campus_extra_events.dart';
 import 'amcs_courses.dart';
 import 'campus_requirements.dart';
 import 'campus_shop_engine.dart';
+import 'campus_weekly_class.dart';
+import 'campus_achievement_engine.dart';
+import 'campus_task_board.dart';
 import 'campus_weekly_rewards.dart';
 import 'major_catalog.dart';
 import 'scheduler.dart';
 
 class CampusEngine {
+  static CampusRun _requireRun(GameSave save, bool demo) =>
+      (demo ? save.campusDemo : save.campus) ??
+      (throw const FormatException('没有可用的校园存档'));
+
+  static String _requireStringArg(Map<String, dynamic> args, String name) {
+    final value = args[name];
+    if (value is! String || value.trim().isEmpty) {
+      throw FormatException('无效的参数：$name');
+    }
+    return value;
+  }
+
+  static void _requirePlayableRun(CampusRun run) {
+    if (run.demo ||
+        run.phase == CampusPhase.finale ||
+        run.roguelikeCounters['campaignComplete'] == 1) {
+      throw const FormatException('当前校园存档不能继续行动');
+    }
+  }
+
   CampusEngine(this.catalog, this.now);
   final GameCatalog catalog;
   final int now;
@@ -490,7 +515,40 @@ class CampusEngine {
   GameSave apply(GameSave save, Json args) {
     final demo = args['demo'] == true;
     final action = args['action'];
+    if (action == 'selectSlot') {
+      final slotId = args['slotId'];
+      if (slotId is! String || !GameSave.campusSlotIds.contains(slotId)) {
+        throw const FormatException('请选择有效的存档槽位');
+      }
+      save.syncActiveCampusSlot();
+      save.activeCampusSlot = slotId;
+      save.campus = save.campusSlots[slotId];
+      if (save.campus case final selected?) {
+        syncAchievementState(save, selected, catalog);
+      }
+      return save;
+    }
+    if (action == 'deleteSlot') {
+      final slotId = (args['slotId'] as String?) ?? save.activeCampusSlot;
+      if (!GameSave.campusSlotIds.contains(slotId)) {
+        throw const FormatException('请选择有效的存档槽位');
+      }
+      save.syncActiveCampusSlot();
+      save.campusSlots.remove(slotId);
+      if (save.activeCampusSlot == slotId) {
+        save.campus = null;
+      }
+      return save;
+    }
     if (action == 'start') {
+      final requestedSlot = args['slotId'];
+      if (!demo && requestedSlot is String) {
+        if (!GameSave.campusSlotIds.contains(requestedSlot)) {
+          throw const FormatException('请选择有效的存档槽位');
+        }
+        save.syncActiveCampusSlot();
+        save.activeCampusSlot = requestedSlot;
+      }
       final seed = args['seed'] as int? ?? now;
       final campaignWeeks = args['campaignWeeks'] as int? ?? 24;
       if (!demo && campaignWeeks != 7 && campaignWeeks != 24) {
@@ -512,7 +570,8 @@ class CampusEngine {
         }
         created
           ..gender = CampusRun.validGender(args['gender'])
-          ..pronouns = CampusRun.validPronouns(args['pronouns']);
+          ..pronouns = CampusRun.validPronouns(args['pronouns'])
+          ..endingHintsEnabled = args['endingHintsEnabled'] as bool? ?? true;
         final goal = args['goal'];
         if (const {'open', 'balanced', 'gpa', 'life', 'research', 'romance'}
             .contains(goal)) {
@@ -552,14 +611,50 @@ class CampusEngine {
           CampusRoguelikeEngine.initializeNewRun(created);
         }
         initializeWeeklyRewardTracking(created);
+        final snapshots = save.campusAchievementState['runSnapshots'] as Map?;
+        final prefix = 'campus:${save.activeCampusSlot}:$seed:$now';
+        var ordinal = 0;
+        while (snapshots?.containsKey('$prefix:$ordinal') == true) {
+          ordinal++;
+        }
+        created.achievementRunId = '$prefix:$ordinal';
+        syncAchievementState(save, created, catalog);
+        created.money += AchievementBonusSnapshot.fromRun(created)
+            .points(AchievementBonusKind.startingMoney);
         save.campus = created;
+        save.syncActiveCampusSlot();
       }
       return save;
     }
-    final run = (demo ? save.campusDemo : save.campus)!;
+    final run = _requireRun(save, demo);
     switch (action) {
+      case 'roguelikeDiscoverScene':
+        _requirePlayableRun(run);
+        final actionId = args['actionId'];
+        final source = args['source'];
+        final eventId = args['eventId'];
+        final key = args['sceneKey'];
+        final event = actionId is String && source is String
+            ? selectApprovedCampusEvent(run, actionId, sceneSource: source) : null;
+        if (event == null || event.id != eventId || key != event.sceneKeyFor(run) ||
+            args['week'] != run.totalWeekPlayed || run.courseSelectionOpen) {
+          throw const FormatException('场景已刷新，请重新选择');
+        }
+        recordApprovedCampusVisit(run, event, actionId as String, key as String);
+      case 'roguelikeWeeklyClass':
+        _requirePlayableRun(run);
+        final id = args['taskId'];
+        final buff = id is String ? CampusWeeklyClassEngine.choiceFor(id) : null;
+        if (buff == null || args['week'] != run.totalWeekPlayed ||
+            !CampusWeeklyClassEngine.needsClass(run)) {
+          throw const FormatException('该周课程已完成或不可用');
+        }
+        prepareWeeklyRewardTracking(run);
+        CampusWeeklyClassEngine.settle(run, buff);
+        recordWeeklyBreakthroughs(run);
       case 'roguelikeAction':
-        if (demo || run.enrolledCourseIds.isEmpty) {
+        _requirePlayableRun(run);
+        if (run.enrolledCourseIds.isEmpty) {
           throw const FormatException('当前存档不是 24 周校园模式');
         }
         if (run.courseSelectionOpen) {
@@ -567,17 +662,70 @@ class CampusEngine {
         }
         final taskId = args['taskId'];
         if (taskId is! String ||
-            !const {'class', 'research', 'club', 'meal', 'work', 'rest'}
-                .contains(taskId)) {
+            !const {
+              'class',
+              'research',
+              'club',
+              'social',
+              'life',
+              'meal',
+              'work',
+              'rest'
+            }.contains(taskId)) {
           throw const FormatException('请选择有效行动');
         }
+        ensureWeeklyExtraEventsScheduled(run);
         prepareWeeklyRewardTracking(run);
-        final advance = CampusRoguelikeEngine.performAction(run, taskId);
+        final taskCardId = run.roguelikeCounters.remove('pendingTaskCardId');
+        final actionFlipped =
+            run.roguelikeCounters.remove('pendingActionFlipped') == 1;
+        final advance = CampusRoguelikeEngine.performAction(
+          run,
+          taskId,
+          taskCardId: taskCardId,
+          actionFlipped: actionFlipped,
+        );
         CampusShopEngine.clearActionRiskInsights(run);
         recordWeeklyBreakthroughs(run);
-        if (advance.weekSettled) settleWeeklyRewards(save, run);
+        if (advance.weekSettled) {
+          settleWeeklyRewards(save, run, catalog);
+          save.syncActiveCampusSlot();
+          return save;
+        }
+      case 'editCampusProfile':
+        if (demo) throw const FormatException('请在正式生涯修改人物档案');
+        run.studentName = _studentName(args['studentName']);
+        if (args.containsKey('appearance')) {
+          save.appearance = CampusAppearance.fromJson(args['appearance']);
+        }
+      case 'renameCampusContact':
+        final id = args['contactId'];
+        final name = relationshipText(args['name'], 24);
+        if (id is! String ||
+            name == null ||
+            !(campusPeers.containsKey(id) ||
+                campusRecurringContacts.containsKey(id) ||
+                run.studentHistory.containsKey(id) ||
+                {
+                  for (final course in {
+                    ...run.enrolledCourseIds,
+                    ...run.courses
+                  })
+                    'professor:${run.instructor(course).$2}',
+                  for (final name in run.professorEncounters.values)
+                    'professor:${name.$2}',
+                  'professor:${run.contact(CampusBond.mentor).$2}',
+                }.contains(id))) {
+          throw const FormatException('请输入 1–24 个字符的人物名字');
+        }
+        run.contactNames[id] = name;
       case 'roguelikeCourses':
-        if (demo || !run.courseSelectionOpen) {
+      case 'roguelikeEditCourses':
+        final optionalEdit = action == 'roguelikeEditCourses';
+        if (demo ||
+            !(optionalEdit
+                ? run.canEditCurrentCourses
+                : run.courseSelectionOpen)) {
           throw const FormatException('当前不需要重选课程');
         }
         final selectedCourses = args['courseIds'];
@@ -597,30 +745,52 @@ class CampusEngine {
         run.roguelikeCounters.remove('weekendShopPromptPending');
         acknowledgeWeeklyRewards(run);
       case 'roguelikePurchase':
-        if (!CampusShopEngine.purchase(run, args['itemId'] as String)) {
+        _requirePlayableRun(run);
+        if (!CampusShopEngine.purchase(
+            run, _requireStringArg(args, 'itemId'))) {
           throw const FormatException('余额不足或商品不可购买');
         }
       case 'roguelikeEquip':
-        if (!CampusShopEngine.equip(run, args['itemId'] as String)) {
+        _requirePlayableRun(run);
+        if (!CampusShopEngine.equip(run, _requireStringArg(args, 'itemId'))) {
           throw const FormatException('当前无法佩戴这件物品');
         }
       case 'roguelikeUnequip':
-        if (!CampusShopEngine.unequip(run, args['itemId'] as String)) {
+        _requirePlayableRun(run);
+        if (!CampusShopEngine.unequip(run, _requireStringArg(args, 'itemId'))) {
           throw const FormatException('当前无法卸下这件物品');
         }
       case 'roguelikeRiskInsight':
+        _requirePlayableRun(run);
         final itemId = args['itemId'];
         final sceneId = args['sceneId'];
         final choiceId = args['choiceId'];
-        if (itemId is! String || sceneId is! String || choiceId is! String ||
+        if (itemId is! String ||
+            sceneId is! String ||
+            choiceId is! String ||
             !CampusShopEngine.revealRisk(run, itemId, sceneId, choiceId)) {
           throw const FormatException('无法为这个选项使用道具');
         }
       case 'roguelikeUseItem':
-        if (!CampusShopEngine.useConsumable(run, args['itemId'] as String)) {
+        _requirePlayableRun(run);
+        if (!CampusShopEngine.useConsumable(
+            run, _requireStringArg(args, 'itemId'))) {
           throw const FormatException('当前无法使用这件物品');
         }
+      case 'roguelikeTaskBoardRefresh':
+        _requirePlayableRun(run);
+        if (!CampusTaskBoardEngine.refreshBoard(run)) {
+          throw const FormatException('余额不足，暂时不能换一批');
+        }
+      case 'roguelikeTaskUnlock':
+        _requirePlayableRun(run);
+        final itemId = args['itemId'];
+        if (itemId is! String ||
+            !CampusTaskBoardEngine.unlockLockedTask(run, itemId)) {
+          throw const FormatException('背包里没有符合品质的解锁道具');
+        }
       case 'roguelikeSeasonPlan':
+        _requirePlayableRun(run);
         final plan = args['planId'];
         if (plan is! String ||
             !const {
@@ -641,7 +811,9 @@ class CampusEngine {
         if (demo || checkpoint == null) {
           throw const FormatException('还没有可回到的检查点');
         }
-        save.campus = CampusRun.fromJson(checkpoint);
+        save.campus = CampusRun.fromJson(checkpoint)
+          ..contactNames.addAll(run.contactNames);
+        syncAchievementState(save, save.campus!, catalog);
       case 'researchSetup':
         if (demo ||
             (run.phase != CampusPhase.plan &&
@@ -677,7 +849,7 @@ class CampusEngine {
         final records =
             run.studentHistory.putIfAbsent(meeting.person, () => []);
         if (records.any((e) => e.id == meeting.id)) return save;
-        final name = campusPeers[meeting.person]!.name;
+        final name = campusPeerName(run, meeting.person);
         final first = records.isEmpty;
         records.add(CampusRelationshipEpisode(
             id: meeting.id,
@@ -1049,6 +1221,15 @@ class CampusEngine {
       default:
         throw const FormatException('未知的校园操作');
     }
+    if (!demo) {
+      final unlocks = syncAchievementState(save, run, catalog);
+      if (action == 'roguelikeAction' || action == 'roguelikeWeeklyClass' ||
+          action == 'roguelikePurchase' || action == 'roguelikeUseItem' ||
+          action == 'roguelikeEquip') {
+        recordWeeklyAchievementUnlocks(run, unlocks);
+      }
+      save.syncActiveCampusSlot();
+    }
     return save;
   }
 
@@ -1385,16 +1566,19 @@ class RoguelikePerformanceResult {
     required this.tier,
     required this.exceptionalChance,
     required this.distractedChance,
+    this.sparkMultiplier,
   });
 
   final RoguelikePerformanceTier tier;
   final double exceptionalChance;
   final double distractedChance;
+  final double? sparkMultiplier;
 
   double get gainMultiplier => switch (tier) {
         RoguelikePerformanceTier.distracted => .60,
         RoguelikePerformanceTier.normal => 1.0,
-        RoguelikePerformanceTier.exceptional => 1.55,
+        RoguelikePerformanceTier.exceptional => sparkMultiplier ??
+            CampusTaskBoardEngine.sparkRewardMultiplier(exceptionalChance),
       };
 
   int get storageCode => switch (tier) {
@@ -1404,8 +1588,27 @@ class RoguelikePerformanceResult {
       };
 }
 
+enum CampusRecoveryMeal {
+  other(0),
+  canteen(15),
+  friends(25);
+
+  const CampusRecoveryMeal(this.price);
+  final int price;
+
+  static CampusRecoveryMeal forSource(String? source) => switch (source) {
+    'noodlePickup' => canteen,
+    'peerMeal' => friends,
+    _ => other,
+  };
+
+  static const pendingKey = 'pendingRecoveryMeal';
+}
+
 class CampusRoguelikeEngine {
   static const sessionCount = 10;
+  // Legacy pacing constants remain public for source compatibility. The live
+  // roguelike loop is energy-driven and no longer ends a week at this limit.
   static const baseActionPointsPerWeek = 5;
   static const maxActionPointsPerWeek = 7;
   // Kept as a source-compatible name for callers that only need the new-run
@@ -1414,18 +1617,19 @@ class CampusRoguelikeEngine {
   static const curatedCardsPerWeek = 6;
   static const sessionAllowance = 300;
   static const sprintCampaignWeeks = 7;
+  static const earlyRestEnergyThreshold = 30;
+  static const lightActionEnergyCost = 12;
+  static const heavyActionEnergyCost = 16;
+  static const exhaustedRecoveryRatio = .65;
+  static const wellRestedActionCount = 2;
   static const lowEnergyHookRouteIds = {
-    'lazy',
+    'sloth',
     'galaxy_railway',
     'wrath',
   };
 
   static int weeklyActionPointLimit(CampusRun run) {
-    final purchased = CampusShopEngine.actionPointUpgradeIds
-        .where(run.ownedItemIds.contains)
-        .length;
-    final configured =
-        (baseActionPointsPerWeek + purchased).clamp(0, maxActionPointsPerWeek);
+    const configured = baseActionPointsPerWeek;
     // Saves created before the 5-AP baseline may already be waiting on their
     // sixth action. Let that one week finish, then use the purchased limit.
     final storedSlot = run.roguelikeCounters['actionSlot'] ?? 1;
@@ -1534,7 +1738,9 @@ class CampusRoguelikeEngine {
     return RoguelikeAdvanceResult(
       sessionIndex:
           sessionEnded && !campaignComplete ? sessionIndex + 1 : sessionIndex,
-      weekInSession: sessionEnded ? 1 : weekInSession + 1,
+      weekInSession: campaignComplete
+          ? weekInSession
+          : (sessionEnded ? 1 : weekInSession + 1),
       totalWeekPlayed: campaignComplete ? totalWeekPlayed : totalWeekPlayed + 1,
       nextActionSlot: campaignComplete ? actionPointLimit : 1,
       weekSettled: true,
@@ -1646,28 +1852,130 @@ class CampusRoguelikeEngine {
       ..energy = stats.energy
       ..tech = stats.tech
       ..social = stats.social
-      ..money = stats.money;
+      ..money = run.campaignWeeks == sprintCampaignWeeks
+          ? stats.money + 120
+          : stats.money;
+    CampusTaskBoardEngine.ensureBoard(run);
+    ensureWeeklyExtraEventsScheduled(run);
   }
+
+  static const mealRecoveryEnergy = 15;
+  static const mealRecoveryHintThreshold = 45;
+  static const weeklyRecoveryMeals = 2;
+
+  static int recoveryMealsUsed(CampusRun run) =>
+      run.roguelikeCounters['recoveryMealWeek'] == run.totalWeekPlayed
+          ? run.roguelikeCounters['recoveryMealsUsed'] ?? 0 : 0;
+
+  static int recoveryMealPrice(CampusRun run, CampusRecoveryMeal meal) =>
+      recoveryMealsUsed(run) < weeklyRecoveryMeals ? meal.price : 0;
 
   /// Energy charged by the action itself, before dialogue effects or recovery.
   static int actionEnergyCost(
     CampusRun run,
     String actionId, {
     ItemModifierPipeline? pipeline,
-  }) =>
-      actionId == 'rest'
+    CampusRecoveryMeal meal = CampusRecoveryMeal.other,
+  }) {
+    if (actionId == 'rest' ||
+        (actionId == 'meal' && recoveryMealPrice(run, meal) > 0)) {
+      return 0;
+    }
+    final cost = discountedEnergyCost(run, switch (actionId) {
+      'class' || 'research' || 'work' => heavyActionEnergyCost,
+      _ => lightActionEnergyCost,
+    }, pipeline: pipeline);
+    return actionId == 'research' && WeeklyClassBuff.practice.remaining(run) > 0
+        ? max(2, cost - WeeklyClassBuff.labEnergyDiscount)
+        : cost;
+  }
+
+  static int discountedEnergyCost(CampusRun run, int baseCost, {
+    ItemModifierPipeline? pipeline,
+  }) {
+    final base = (pipeline ?? ItemModifierPipeline.forRun(run)).energyCost(
+      baseCost: baseCost,
+      traitId: run.traitId,
+      currentSeasonPlan: run.currentSeasonPlan,
+    );
+    final steadyMind = (run.roguelikeCounters['steadyMindWeek'] ?? 0) > 0;
+    return max(0, base - (steadyMind ? 2 : 0));
+  }
+
+  static int energyMaxForRun(CampusRun run) {
+    final profile = modifierProfile(
+      traitId: run.traitId,
+      currentSeasonPlan: run.currentSeasonPlan,
+    );
+    return (profile.energyMax +
+                CampusShopEngine.ownedPacingUpgradeModifier(run, 'energyMax'))
+            .clamp(1, 130) +
+        AchievementBonusSnapshot.fromRun(run)
+            .points(AchievementBonusKind.energyMax);
+  }
+
+  /// A dialogue and its associated action share exactly one spark roll.
+  /// The pending record stays on the draft until the action is saved.
+  static RoguelikePerformanceResult prepareActionPerformance(
+    CampusRun run,
+    String actionId, {
+    Random? rng,
+  }) {
+    final counters = run.roguelikeCounters;
+    counters.removeWhere((key, _) =>
+        key.startsWith('sparkBase:') || key.startsWith('sparkGain:'));
+    final slot = counters['actionSlot'] ?? 1;
+    final actionRandom = rng ??
+        Random(stableActionSeed(
+          runSeed: run.seed,
+          totalWeekPlayed: run.totalWeekPlayed,
+          actionSlot: slot,
+          actionId: actionId,
+        ));
+    final chance = CampusTaskBoardEngine.inspirationChance(
+      run,
+      isStudy: actionId == 'class',
+    );
+    final equipment = ItemModifierPipeline.forRun(run).sparkMultiplierBonus;
+    final achievement = AchievementBonusSnapshot.fromRun(run)
+        .fraction(AchievementBonusKind.researchSpark);
+    final ignition = (counters['sparkIgnitionMultiplierPoints'] ?? 0) / 100;
+    final base = CampusTaskBoardEngine.sparkRewardMultiplier(chance);
+    final multiplier = CampusTaskBoardEngine.totalSparkMultiplier(run, chance);
+    counters
+      ..remove('sparkIgnitionPercent')
+      ..remove('sparkIgnitionMultiplierPoints');
+    final performance = rollActionPerformance(
+      energyBeforeAction: run.energy,
+      inspirationChance: chance,
+      sparkMultiplier: multiplier,
+      rng: actionRandom,
+    );
+    counters
+      ..['pendingSparkRoll'] = 1
+      ..['lastActionPerformance'] = performance.storageCode
+      ..['lastInspirationPercent'] = (chance * 100).round()
+      ..['lastInspirationBps'] = (chance * 10000).round()
+      ..['sparkMissStreak'] = performance.storageCode == 1
           ? 0
-          : (pipeline ?? ItemModifierPipeline.forRun(run)).energyCost(
-              baseCost: 10,
-              traitId: run.traitId,
-              currentSeasonPlan: run.currentSeasonPlan,
-            );
+          : ((counters['sparkMissStreak'] ?? 0) + 1).clamp(0, 11)
+      ..['lastSparkMultiplier'] = (multiplier * 100).round()
+      ..['lastSparkBase'] = (base * 100).round()
+      ..['lastSparkEquipment'] = (equipment * 100).round()
+      ..['lastSparkAchievement'] = (achievement * 100).round()
+      ..['lastSparkIgnition'] = (ignition * 100).round();
+    return performance;
+  }
 
   static RoguelikeAdvanceResult performAction(
     CampusRun run,
     String actionId, {
     Random? rng,
+    int? taskCardId,
+    bool actionFlipped = false,
+    CampusRecoveryMeal meal = CampusRecoveryMeal.other,
   }) {
+    CampusEngine._requirePlayableRun(run);
     if (!const {
       'class',
       'research',
@@ -1677,20 +1985,42 @@ class CampusRoguelikeEngine {
       'meal',
       'work',
       'rest'
-    }
-        .contains(actionId)) {
+    }.contains(actionId)) {
       throw ArgumentError.value(actionId, 'actionId', '未知校园行动');
     }
+    final taskCard = taskCardId == null
+        ? null
+        : CampusTaskBoardEngine.cardForAction(run, taskCardId, actionId);
+    if (taskCardId != null && taskCard == null) {
+      throw const FormatException('这张任务卡已经失效，请重新选择');
+    }
+    run.lastSurpriseDropItemId = null;
+    run.roguelikeCounters
+      ..['lastActionGain'] = 0
+      ..['lastActionEnergyCost'] = 0;
     final pipeline = ItemModifierPipeline.forRun(run);
-    final slot = run.roguelikeCounters['actionSlot'] ?? 1;
-    final actionPointLimit = weeklyActionPointLimit(run);
-    final performanceStat = switch (actionId) {
-      'class' => 'academic',
-      'research' => 'tech',
-      'club' || 'social' || 'life' || 'meal' => 'social',
-      'work' => 'money',
-      _ => 'energy',
-    };
+    final approved = run.roguelikeCounters.remove(approvedCoreChoiceApplied) == 1;
+    final pendingMeal = run.roguelikeCounters.remove(CampusRecoveryMeal.pendingKey);
+    if (pendingMeal != null && pendingMeal >= 0 && pendingMeal < CampusRecoveryMeal.values.length) {
+      meal = CampusRecoveryMeal.values[pendingMeal];
+    }
+    final mealPrice = actionId == 'meal' && !approved ? recoveryMealPrice(run, meal) : 0;
+    if (mealPrice > run.money) throw const FormatException('生活费不够这顿饭');
+    final actionCost = approved ? 0 : actionEnergyCost(run, actionId, pipeline: pipeline, meal: meal);
+    final preDialogueEnergy = run.roguelikeCounters.remove('preDialogueEnergy');
+    if (actionId != 'rest' && (preDialogueEnergy ?? run.energy) < actionCost) {
+      run.roguelikeCounters.remove('pendingSparkRoll');
+      return _settleEnergyDrivenWeek(run, exhausted: true);
+    }
+    if (actionId == 'rest') {
+      run.memories.add('roguelike:rest');
+      return _settleEnergyDrivenWeek(run, exhausted: false);
+    }
+    final energyBeforeAction = preDialogueEnergy ?? run.energy;
+    var slot = run.roguelikeCounters['actionSlot'] ?? 1;
+    final wellRested = (run.roguelikeCounters['wellRestedActions'] ?? 0) > 0;
+    final hotStreak = (run.roguelikeCounters['hotStreakActions'] ?? 0) > 0 &&
+        (actionId == 'class' || actionId == 'research');
     final actionRandom = rng ??
         Random(stableActionSeed(
           runSeed: run.seed,
@@ -1698,12 +2028,33 @@ class CampusRoguelikeEngine {
           actionSlot: slot,
           actionId: actionId,
         ));
-    final performance = rollActionPerformance(
-      energyBeforeAction: run.energy,
-      equipmentChanceBonus: pipeline.performanceChanceBonus(performanceStat),
-      rng: actionRandom,
-    );
-    run.roguelikeCounters['lastActionPerformance'] = performance.storageCode;
+    final counters = run.roguelikeCounters;
+    final performance = approved
+        ? const RoguelikePerformanceResult(tier: RoguelikePerformanceTier.normal,
+            exceptionalChance: 0, distractedChance: 0)
+        : counters['pendingSparkRoll'] == 1
+        ? RoguelikePerformanceResult(
+            tier: switch (counters['lastActionPerformance']) {
+              1 => RoguelikePerformanceTier.exceptional,
+              -1 => RoguelikePerformanceTier.distracted,
+              _ => RoguelikePerformanceTier.normal,
+            },
+            exceptionalChance: (counters['lastInspirationBps'] ?? 0) / 10000,
+            distractedChance: 0,
+            sparkMultiplier: (counters['lastSparkMultiplier'] ?? 150) / 100,
+          )
+        : prepareActionPerformance(run, actionId, rng: actionRandom);
+    counters.remove('pendingSparkRoll');
+    final spark = performance.tier == RoguelikePerformanceTier.exceptional
+        ? performance.gainMultiplier
+        : 1.0;
+    final academicAction = actionId == 'class' || actionId == 'research';
+    final notesBoosted = academicAction && WeeklyClassBuff.notes.remaining(run) > 0;
+    final baselinePerformance =
+        performance.tier == RoguelikePerformanceTier.distracted ? .60 : 1.0;
+    int applySpark(String stat, int base) =>
+        CampusTaskBoardEngine.boostPositiveReward(run, stat, base, spark,
+            eligibleAtZero: true);
     run.roguelikeCounters.update(
       'performance${performance.tier.name}',
       (value) => value + 1,
@@ -1711,101 +2062,278 @@ class CampusRoguelikeEngine {
     );
 
     var actionGain = 0;
-    final sprintGain = run.campaignWeeks == sprintCampaignWeeks ? 2 : 1;
-    CampusShopEngine.lockLoadoutForWeeklyActions(run);
+    final studyGain = run.campaignWeeks == sprintCampaignWeeks ? 6 : 3;
+    final socialGain = run.campaignWeeks == sprintCampaignWeeks ? 7 : 4;
     switch (actionId) {
       case 'class':
+        if (!approved) {
         actionGain = pipeline.positiveStatGain(
           stat: 'academic',
-          baseGain: 2 * sprintGain,
+          baseGain: studyGain,
           currentValue: run.academic,
-          energyBeforeAction: run.energy,
+          energyBeforeAction: energyBeforeAction,
           traitId: run.traitId,
           currentSeasonPlan: run.currentSeasonPlan,
-          performanceMultiplier: performance.gainMultiplier,
+          performanceMultiplier: baselinePerformance * (hotStreak ? 1.25 : 1) * (notesBoosted ? WeeklyClassBuff.notesMultiplier : 1),
           rng: actionRandom,
         );
+        actionGain = applySpark('academic', actionGain);
         run.academic += actionGain;
+        }
+        run.roguelikeCounters.update(
+          'studyActionCount',
+          (value) => value + 1,
+          ifAbsent: () => 1,
+        );
+        run.roguelikeCounters['classThisWeek'] = 1;
         break;
       case 'research':
+        if (!approved) {
         actionGain = pipeline.positiveStatGain(
           stat: 'tech',
-          baseGain: 2 * sprintGain,
+          baseGain: studyGain,
           currentValue: run.tech,
-          energyBeforeAction: run.energy,
+          energyBeforeAction: energyBeforeAction,
           traitId: run.traitId,
           currentSeasonPlan: run.currentSeasonPlan,
-          performanceMultiplier: performance.gainMultiplier,
+          performanceMultiplier: baselinePerformance * (hotStreak ? 1.25 : 1) * (notesBoosted ? WeeklyClassBuff.notesMultiplier : 1),
           rng: actionRandom,
         );
+        actionGain = applySpark('tech', actionGain);
         run.tech += actionGain;
+        }
         run.roguelikeCounters.update(
           'researchPosterCoreEvents',
           (value) => value + 1,
           ifAbsent: () => 1,
         );
+        run.roguelikeCounters.update(
+          'researchActionCount',
+          (value) => value + 1,
+          ifAbsent: () => 1,
+        );
+        run.roguelikeCounters.update(
+          'researchActionsThisWeek',
+          (value) => value + 1,
+          ifAbsent: () => 1,
+        );
         break;
       case 'club' || 'social' || 'life' || 'meal':
+        final simpleCanteenMeal = mealPrice > 0 && meal == CampusRecoveryMeal.canteen;
+        if (!approved && !simpleCanteenMeal) {
         actionGain = pipeline.positiveStatGain(
           stat: 'social',
-          baseGain: 2 * sprintGain,
+          baseGain: socialGain,
           currentValue: run.social,
-          energyBeforeAction: run.energy,
+          energyBeforeAction: energyBeforeAction,
           traitId: run.traitId,
           currentSeasonPlan: run.currentSeasonPlan,
-          performanceMultiplier: performance.gainMultiplier,
+          performanceMultiplier: baselinePerformance,
           rng: actionRandom,
         );
+        actionGain = applySpark('social', actionGain);
         run.social += actionGain;
+        }
+        if (!simpleCanteenMeal) {
+        run.roguelikeCounters.update(
+          'socialActionCount',
+          (value) => value + 1,
+          ifAbsent: () => 1,
+        );
         run.roguelikeCounters.update(
           'lifeTravelClubActions',
           (value) => value + 1,
           ifAbsent: () => 1,
         );
+        run.roguelikeCounters.update(
+          'campusLifeActionCount',
+          (value) => value + 1,
+          ifAbsent: () => 1,
+        );
+        }
+        if (actionId == 'meal') {
+          run.roguelikeCounters.update(
+            'mealOutingCount',
+            (value) => value + 1,
+            ifAbsent: () => 1,
+          );
+        }
         break;
       case 'work':
         actionGain = (pipeline.moneyGain(
-                  baseGain: 25 * sprintGain,
+                  baseGain: 45 * (run.campaignWeeks == sprintCampaignWeeks ? 2 : 1),
                   traitId: run.traitId,
                   currentSeasonPlan: run.currentSeasonPlan,
                 ) *
-                performance.gainMultiplier)
+                baselinePerformance)
             .round();
+        actionGain = applySpark('money', actionGain);
+        actionGain = AchievementBonusSnapshot.enhancedPayout(run, actionGain,
+            source: 'work:money');
         run
           ..money += actionGain
           ..totalMoneyEarned += actionGain;
         break;
       case 'rest':
-        actionGain = (pipeline.restRecovery(
-                  baseRecovery: 18,
-                  traitId: run.traitId,
-                  currentSeasonPlan: run.currentSeasonPlan,
-                  isWeekend: slot == actionPointLimit,
-                ) *
-                performance.gainMultiplier)
-            .round();
-        run.energy += actionGain;
+        // Handled before the performance roll because resting ends the week.
         break;
     }
-    run.roguelikeCounters['lastActionGain'] = actionGain;
-    run.energy -= actionEnergyCost(run, actionId, pipeline: pipeline);
-    run.memories.add('roguelike:$actionId');
-    final safety = resolveEnergySafety(run.energy);
-    if (safety.triggeredSleepIn) {
-      run.energy = safety.energy;
+    var comboAdvanced = false;
+    if (taskCard != null) {
+      final completion = CampusTaskBoardEngine.completeTask(
+        run,
+        taskCard,
+        sparkMultiplier: spark,
+        flipped: actionFlipped ||
+            performance.tier == RoguelikePerformanceTier.distracted,
+      );
+      run.roguelikeCounters
+        ..['lastTaskComboBefore'] = completion.comboBefore
+        ..['lastTaskComboAfter'] = completion.comboAfter
+        ..['lastTaskRewardAmount'] = completion.rewardAmount;
+      comboAdvanced = completion.comboAfter > completion.comboBefore;
+    } else if (actionFlipped ||
+        performance.tier == RoguelikePerformanceTier.distracted) {
+      run.flowCombo = 0;
+    }
+    if (performance.tier == RoguelikePerformanceTier.exceptional ||
+        comboAdvanced) {
       run.roguelikeCounters.update(
-        'emergencyRecoveryCount',
+        'inspirationOrComboCount',
         (value) => value + 1,
         ifAbsent: () => 1,
       );
     }
+    if (!approved) {
+    final drop = CampusTaskBoardEngine.rollDirectedDrop(
+      run,
+      actionId,
+      inspired: performance.tier == RoguelikePerformanceTier.exceptional,
+    );
+    final surprise = CampusTaskBoardEngine.rollSurpriseDrop(run, actionId);
+    run.roguelikeCounters['lastDailyDrop'] = drop.dropped ? 1 : 0;
+    run.roguelikeCounters['lastSurpriseDrop'] = surprise.dropped ? 1 : 0;
+    } else {
+      counters['lastDailyDrop'] = 0;
+      counters['lastSurpriseDrop'] = 0;
+    }
+    run.roguelikeCounters
+      ..['lastActionGain'] = actionGain
+      ..['lastActionEnergyCost'] = actionCost;
+    run.energy -= actionCost;
+    if (mealPrice > 0) {
+      final used = recoveryMealsUsed(run);
+      counters
+        ..['recoveryMealWeek'] = run.totalWeekPlayed
+        ..['recoveryMealsUsed'] = used + 1;
+      run.money -= mealPrice;
+      final cap = energyMaxForRun(run);
+      if (run.energy < cap) run.energy = min(cap, run.energy + mealRecoveryEnergy);
+    }
+    if (notesBoosted) WeeklyClassBuff.notes.consume(run);
+    if (actionId == 'research') WeeklyClassBuff.practice.consume(run);
+    if (wellRested) {
+      final remaining =
+          max(0, (run.roguelikeCounters['wellRestedActions'] ?? 0) - 1);
+      if (remaining == 0) {
+        run.roguelikeCounters.remove('wellRestedActions');
+      } else {
+        run.roguelikeCounters['wellRestedActions'] = remaining;
+      }
+    }
+    if (hotStreak) {
+      final remaining =
+          max(0, (run.roguelikeCounters['hotStreakActions'] ?? 0) - 1);
+      if (remaining == 0) {
+        run.roguelikeCounters.remove('hotStreakActions');
+      } else {
+        run.roguelikeCounters['hotStreakActions'] = remaining;
+      }
+    }
+    run.memories.add('roguelike:$actionId');
+    if (actionId != 'class' && actionId != 'research') {
+      run.roguelikeCounters['weekHadNonAcademic'] = 1;
+    }
+    if (run.energy <= 0) {
+      return _settleEnergyDrivenWeek(run, exhausted: true);
+    }
+    run.roguelikeCounters['actionSlot'] = slot + 1;
+    return RoguelikeAdvanceResult(
+      sessionIndex: run.sessionIndex,
+      weekInSession: run.weekInSession,
+      totalWeekPlayed: run.totalWeekPlayed,
+      nextActionSlot: slot + 1,
+      weekSettled: false,
+      refreshShop: false,
+      checkAchievements: false,
+      requiresSeasonPlan: false,
+      requiresCourseSelection: false,
+      allowanceGranted: 0,
+      campaignComplete: false,
+    );
+  }
+
+  static int restEnergyPreview(CampusRun run) {
+    final cap = energyMaxForRun(run);
+    if (run.energy >= earlyRestEnergyThreshold) return cap;
+    final base = ItemModifierPipeline.forRun(run).restRecovery(
+      baseRecovery: 60, traitId: run.traitId,
+      currentSeasonPlan: run.currentSeasonPlan, isWeekend: true);
+    return min(cap, run.energy + base +
+        CampusShopEngine.ownedPacingUpgradeModifier(run, 'weeklyRestBonus'));
+  }
+
+  static RoguelikeAdvanceResult _settleEnergyDrivenWeek(
+    CampusRun run, {
+    required bool exhausted,
+  }) {
+    final settledWeek = run.totalWeekPlayed;
+    final missedDeadline = run.pendingExtraEvents.any((pending) =>
+        pending.dueWeek <= settledWeek &&
+        !run.memories.contains('extraEvent:${pending.eventId}'));
+    final endingEnergy = run.energy;
+    final energyMax = energyMaxForRun(run);
+    final earlyRest = !exhausted && endingEnergy >= earlyRestEnergyThreshold;
+    if (exhausted) {
+      run
+        ..energy = (energyMax * exhaustedRecoveryRatio).round()
+        ..roguelikeCounters.remove('wellRestedActions');
+      run.roguelikeCounters
+        ..update(
+          'dormMushroomProgress',
+          (value) => value + 1,
+          ifAbsent: () => 1,
+        )
+        ..update(
+          'emergencyRecoveryCount',
+          (value) => value + 1,
+          ifAbsent: () => 1,
+        );
+    } else if (earlyRest) {
+      run
+        ..energy = energyMax
+        ..roguelikeCounters['wellRestedActions'] = wellRestedActionCount;
+    } else {
+      run
+        ..energy = restEnergyPreview(run)
+        ..roguelikeCounters.remove('wellRestedActions');
+    }
+    run.roguelikeCounters
+      ..['lastWeekEndReason'] = exhausted
+          ? 3
+          : earlyRest
+              ? 1
+              : 2
+      ..['lastWeekEndingEnergy'] = endingEnergy
+      ..['lastWeekRestoredEnergy'] = run.energy;
+
     final pacing = advanceAfterAction(
       sessionIndex: run.sessionIndex,
       weekInSession: run.weekInSession,
       totalWeekPlayed: run.totalWeekPlayed,
-      actionSlot: slot,
+      actionSlot: baseActionPointsPerWeek,
       campaignWeeks: run.campaignWeeks,
-      actionPointLimit: actionPointLimit,
+      actionPointLimit: baseActionPointsPerWeek,
     );
     run
       ..sessionIndex = pacing.sessionIndex
@@ -1813,9 +2341,43 @@ class CampusRoguelikeEngine {
       ..totalWeekPlayed = pacing.totalWeekPlayed;
     run.roguelikeCounters['actionSlot'] = pacing.nextActionSlot;
     if (pacing.weekSettled) {
-      CampusShopEngine.unlockLoadoutForNewWeek(run);
+      final counters = run.roguelikeCounters;
+      counters['attendanceStreak'] =
+          counters.remove('classThisWeek') == 1 && !missedDeadline
+              ? (counters['attendanceStreak'] ?? 0) + 1
+              : 0;
+      if ((counters.remove('researchActionsThisWeek') ?? 0) >= 3) {
+        counters.update('intensiveResearchWeeks', (value) => value + 1,
+            ifAbsent: () => 1);
+      }
+      if (earlyRest) {
+        counters.update('wellRestedWeeks', (value) => value + 1,
+            ifAbsent: () => 1);
+      }
+      run.roguelikeCounters.remove('steadyMindWeek');
+      for (final buff in WeeklyClassBuff.values) {
+        run.roguelikeCounters.remove(buff.key);
+      }
       CampusShopEngine.refreshWeeklyOffers(run);
       run.roguelikeCounters['weekendShopPromptPending'] = 1;
+      if (run.roguelikeCounters.remove('weekHadNonAcademic') == null) {
+        run.roguelikeCounters.update(
+          'academicOnlyWeeks',
+          (value) => value + 1,
+          ifAbsent: () => 1,
+        );
+      } else {
+        run.roguelikeCounters['academicOnlyWeeks'] = 0;
+      }
+      if (pacing.campaignComplete) {
+        run
+          ..flowCombo = 0
+          ..taskBoard = []
+          ..lockedTaskCard = null;
+      } else {
+        CampusTaskBoardEngine.resetForNewWeek(run);
+        ensureWeeklyExtraEventsScheduled(run);
+      }
     }
     if (pacing.allowanceGranted > 0) run.money += pacing.allowanceGranted;
     if (pacing.requiresCourseSelection) {
@@ -1909,7 +2471,9 @@ class CampusRoguelikeEngine {
     );
     final growthRandom = rng ??
         Random(currentValue * 1009 + energyBeforeAction * 97 + stat.length);
-    if (growthRandom.nextDouble() >= chance) return 0;
+    if (growthRandom.nextDouble() >= chance) {
+      return performanceMultiplier > 1.0 ? 1 : 0;
+    }
     final adjusted =
         baseGain * statMultiplier * externalMultiplier * performanceMultiplier;
     return max(1, adjusted.round());
@@ -1923,40 +2487,44 @@ class CampusRoguelikeEngine {
     double externalBonus = 0,
   }) {
     if (!isRegularSmallAction || currentValue < 70) return 1;
-    var chance = currentValue < 85 ? .30 : .02;
-    if (energyBeforeAction >= 75) chance += .03;
-    if (energyBeforeAction <= 25) chance -= .07;
-    if (currentValue < 85 && currentSeasonPlan != null) chance += .02;
+    var chance = currentValue < 85 ? .55 : .22;
+    if (energyBeforeAction >= 75) chance += .08;
+    if (energyBeforeAction <= 25) chance -= .10;
+    if (currentValue < 85 && currentSeasonPlan != null) chance += .05;
     chance += externalBonus;
-    return chance.clamp(.02, .92);
+    return chance.clamp(.08, .92);
   }
 
   static RoguelikePerformanceResult rollActionPerformance({
     required int energyBeforeAction,
     double equipmentChanceBonus = 0,
+    double? inspirationChance,
+    double? sparkMultiplier,
     Random? rng,
   }) {
-    var exceptionalChance = .18 + equipmentChanceBonus;
+    var exceptionalChance = inspirationChance ??
+        CampusTaskBoardEngine.baseInspirationChance + equipmentChanceBonus;
     var distractedChance = .15;
     if (energyBeforeAction >= 75) {
-      exceptionalChance += .12;
       distractedChance -= .06;
     } else if (energyBeforeAction <= 25) {
-      exceptionalChance -= .07;
       distractedChance += .20;
     }
-    exceptionalChance = exceptionalChance.clamp(.08, .45);
-    distractedChance = distractedChance.clamp(.06, .42);
+    exceptionalChance = exceptionalChance.clamp(0.0, 1.0);
+    // Keep the shown spark rate attainable even when fatigue is high.
+    distractedChance =
+        min(distractedChance.clamp(.06, .42), 1 - exceptionalChance);
     final roll = (rng ?? Random()).nextDouble();
     final tier = roll < distractedChance
         ? RoguelikePerformanceTier.distracted
-        : roll < distractedChance + exceptionalChance
+        : roll < distractedChance + exceptionalChance || exceptionalChance == 1
             ? RoguelikePerformanceTier.exceptional
             : RoguelikePerformanceTier.normal;
     return RoguelikePerformanceResult(
       tier: tier,
       exceptionalChance: exceptionalChance,
       distractedChance: distractedChance,
+      sparkMultiplier: sparkMultiplier,
     );
   }
 
@@ -2058,15 +2626,15 @@ class CampusRoguelikeEngine {
   static EnergySafetyResult resolveEnergySafety(int settledEnergy) {
     if (settledEnergy > 0) {
       return EnergySafetyResult(
-        energy: settledEnergy.clamp(0, 110),
+        energy: settledEnergy.clamp(0, 146),
         skipNextActionSlots: 0,
         dormMushroomProgress: 0,
         triggeredSleepIn: false,
       );
     }
     return const EnergySafetyResult(
-      energy: 35,
-      skipNextActionSlots: 1,
+      energy: 65,
+      skipNextActionSlots: 0,
       dormMushroomProgress: 1,
       triggeredSleepIn: true,
     );

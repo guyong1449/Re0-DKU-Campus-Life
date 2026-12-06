@@ -1,3 +1,5 @@
+import '../domain/models/campus_appearance.dart';
+import 'widgets/campus_footprints.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_achievement_engine.dart';
@@ -15,10 +17,13 @@ class CampusAchievementItemsPage extends StatefulWidget {
     required this.run,
     required this.achievementState,
     this.onChanged,
+    this.onShopAction,
+    this.onRenameContact,
     this.showItems = true,
     this.showNetwork = false,
     this.showAchievements = true,
     this.showEndings = false,
+    this.footprintsAppearance,
     this.embedded = false,
     this.itemsOpenRequest = 0,
   });
@@ -26,10 +31,13 @@ class CampusAchievementItemsPage extends StatefulWidget {
   final CampusRun run;
   final AchievementState achievementState;
   final VoidCallback? onChanged;
+  final Future<bool> Function(String action, String itemId)? onShopAction;
+  final Future<bool> Function(String id, String name)? onRenameContact;
   final bool showItems;
   final bool showNetwork;
   final bool showAchievements;
   final bool showEndings;
+  final CampusAppearance? footprintsAppearance;
   final bool embedded;
   final int itemsOpenRequest;
 
@@ -57,6 +65,7 @@ class _CampusAchievementItemsPageState
       if (widget.showNetwork) _CollectionSection.people,
       if (widget.showAchievements) _CollectionSection.badges,
       if (widget.showEndings) _CollectionSection.endings,
+      if (widget.footprintsAppearance != null) _CollectionSection.footprints,
     ];
     final section = sections.contains(_section) ? _section : sections.first;
     final children = <Widget>[
@@ -118,6 +127,7 @@ class _CampusAchievementItemsPageState
         _CollectionSection.people => context.choose('People', '人际'),
         _CollectionSection.badges => context.choose('Badges', '成就'),
         _CollectionSection.endings => context.choose('Endings', '结局'),
+        _CollectionSection.footprints => context.choose('Footprints', '校园足迹'),
       };
 
   List<Widget> _sectionChildren(
@@ -126,38 +136,48 @@ class _CampusAchievementItemsPageState
   ) =>
       switch (section) {
         _CollectionSection.items => [
-            Text(
-              context.choose('Wearing now · 3 slots', '正在佩戴 3 槽'),
-              style: campusHeading,
-            ),
+            Text(context.choose('Equipment', '装备'), style: campusHeading),
             const SizedBox(height: 9),
             CampusEquippedSlots(
               run: widget.run,
               keyPrefix: 'achievement-item-slot',
               onChanged: _changed,
+              onUnequip: widget.onShopAction == null
+                  ? null
+                  : (id) => widget.onShopAction!('roguelikeUnequip', id),
             ),
             const SizedBox(height: 14),
-            Text(context.choose('Owned wearable items', '已拥有道具'),
+            Text(context.choose('Owned equipment', '已拥有装备'),
                 style: campusHeading),
             CampusOwnedItemGrid(
               run: widget.run,
               keyPrefix: 'achievement-item',
               shrinkWrap: true,
               onChanged: _changed,
+              onEquip: widget.onShopAction == null
+                  ? null
+                  : (id) => widget.onShopAction!('roguelikeEquip', id),
             ),
             const SizedBox(height: 16),
-            Text(context.choose('Consumables', '背包消耗品'), style: campusHeading),
+            Text(context.choose('Consumables', '消耗品'), style: campusHeading),
             CampusConsumableGrid(
               run: widget.run,
               keyPrefix: 'achievement-consumable',
               shrinkWrap: true,
               onChanged: _changed,
+              onUse: widget.onShopAction == null
+                  ? null
+                  : (id) => widget.onShopAction!('roguelikeUseItem', id),
             ),
           ],
         _CollectionSection.people => [
             Text(context.choose('Relationships', '人际关系'), style: campusHeading),
             const SizedBox(height: 8),
-            CampusNetworkSheet(run: widget.run, embedded: true),
+            CampusNetworkSheet(
+              run: widget.run,
+              embedded: true,
+              onRename: widget.onRenameContact,
+            ),
           ],
         _CollectionSection.badges => [
             Text(context.choose('Campus achievements', '校园成就'),
@@ -168,6 +188,8 @@ class _CampusAchievementItemsPageState
               state: widget.achievementState,
             ),
           ],
+        _CollectionSection.footprints => [CampusFootprints(run: widget.run,
+            appearance: widget.footprintsAppearance!)],
         _CollectionSection.endings => [
             Text(context.choose('Ending collection', '结局收集图鉴'),
                 style: campusHeading),
@@ -182,7 +204,7 @@ class _CampusAchievementItemsPageState
   }
 }
 
-enum _CollectionSection { items, people, badges, endings }
+enum _CollectionSection { items, people, badges, endings, footprints }
 
 class _CollectionNavigation extends StatelessWidget {
   const _CollectionNavigation({
@@ -215,9 +237,7 @@ class _CollectionNavigation extends StatelessWidget {
                       child: TextButton(
                         onPressed: () => onSelected(item),
                         style: TextButton.styleFrom(
-                          foregroundColor: item == active
-                              ? const Color(0xff08717d)
-                              : softInk,
+                          foregroundColor: item == active ? seafoam : softInk,
                           padding: const EdgeInsets.symmetric(horizontal: 2),
                           minimumSize: const Size(0, 44),
                           shape: const RoundedRectangleBorder(),
@@ -249,7 +269,7 @@ class _CollectionNavigation extends StatelessWidget {
                 child: const IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: Color(0xff16b0bf),
+                      color: seafoam,
                       borderRadius: BorderRadius.all(Radius.circular(3)),
                     ),
                   ),

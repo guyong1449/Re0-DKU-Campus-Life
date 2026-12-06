@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../domain/engine/game_engine.dart';
+import '../domain/engine/campus_weekly_rewards.dart';
 import '../domain/models/campus_run.dart';
 import '../domain/models/game.dart';
 import '../workers/clock_irq_isolate.dart';
@@ -49,6 +51,13 @@ class GameController extends ChangeNotifier {
       final timer = Stopwatch()..start();
       final loaded = await StorageWorker.load(_savePath);
       if (_disposed) return;
+      final previousAchievements = jsonEncode(loaded.campusAchievementState);
+      reconcileSavedAchievements(loaded, catalog);
+      if (jsonEncode(loaded.campusAchievementState) != previousAchievements) {
+        await StorageWorker.write(_savePath, loaded);
+        storageCalls++;
+      }
+      if (_disposed) return;
       save = loaded;
       storageMs = timer.elapsedMicroseconds / 1000;
       storageCalls++;
@@ -71,12 +80,21 @@ class GameController extends ChangeNotifier {
   Future<bool> dispatch(GameAction action, [Json args = const {}]) =>
       _dispatch(action, args);
 
-  Future<bool> dispatchCampusSettlement(String taskId, CampusRun draft) =>
-      _dispatch(GameAction.campus, {
-        'action': 'roguelikeAction',
+  Future<bool> dispatchCampusSettlement(String taskId, CampusRun draft) {
+    if (taskId.startsWith('weekly_class:')) {
+      return dispatch(GameAction.campus, {
+        'action': 'roguelikeWeeklyClass',
+        'week': draft.totalWeekPlayed,
         'taskId': taskId,
         'demo': draft.demo,
-      }, draft);
+      });
+    }
+    return _dispatch(GameAction.campus, {
+      'action': 'roguelikeAction',
+      'taskId': taskId,
+      'demo': draft.demo,
+    }, draft);
+  }
 
   Future<bool> _dispatch(GameAction action, Json args, [CampusRun? draft]) async {
     final committed = save;

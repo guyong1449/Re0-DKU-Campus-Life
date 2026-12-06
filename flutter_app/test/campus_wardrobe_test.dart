@@ -38,8 +38,24 @@ void main() {
       for (final frame in CampusPortraitFrame.values) {
         final path = look.asset(frame);
         expect(File(path).existsSync(), isTrue, reason: path);
+        final result = look.resultAsset(frame);
+        expect(File(result).existsSync(), isTrue, reason: result);
       }
     }
+  });
+
+  test('every portrait greets with its audited smile frame', () {
+    for (final look in CampusPortraitLook.values) {
+      expect(look.welcomeSmileFrame,
+          isNot(look.frameForMood(CampusPortraitMood.neutral)),
+          reason: look.name);
+      expect(look.frameFor(CampusExpression.smile), look.welcomeSmileFrame);
+      expect(look.frameFor(CampusExpression.resignedSmile),
+          look.welcomeSmileFrame);
+    }
+    expect(CampusPortraitLook.f03.welcomeSmileFrame, CampusPortraitFrame.a);
+    expect(
+        CampusPortraitLook.f09White.welcomeSmileFrame, CampusPortraitFrame.h);
   });
 
   test('shared expression numbers resolve to each look’s closest frame', () {
@@ -67,7 +83,7 @@ void main() {
     expect(
         CampusPortraitLook.f04.frameForMood(surprise), CampusPortraitFrame.b);
     expect(CampusPortraitLook.m07Black.frameForMood(surprise),
-        CampusPortraitFrame.d);
+        CampusPortraitFrame.g);
   });
 
   test(
@@ -128,20 +144,22 @@ void main() {
         );
       })),
     ));
-    await tester.tap(find.text('Open wardrobe'));
+    await tester.tap(find.byType(TextButton));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('wardrobe-look:m03')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save my look'));
+    final wardrobe = find.byKey(const ValueKey('wardrobe-page'));
+    final save = find.descendant(of: wardrobe, matching: find.byType(FilledButton));
+    await tester.tap(save);
     await tester.pump();
     expect(saved, isNull);
     final greeting = find.descendant(
       of: find.byKey(const ValueKey('wardrobe-greeting')),
-      matching: find.byKey(const ValueKey('wata-face:m03:b')),
+      matching: find.byKey(const ValueKey('wata-face:m03:g')),
     );
     expect(
       (tester.widget<Image>(greeting).image as AssetImage).assetName,
-      'assets/ui/wataokiba/m03-b.png',
+      'assets/ui/wataokiba/m03-g.png',
     );
     await tester.pump(const Duration(milliseconds: 520));
     await tester.pumpAndSettle();

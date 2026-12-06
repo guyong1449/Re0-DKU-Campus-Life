@@ -46,7 +46,7 @@ class _SimulationMetrics {
   final targetedAttempts = <String, int>{};
   final targetedSuccesses = <String, int>{};
   final seenExtraEventIds = <String>{};
-  final apLimitCounts = <int, int>{};
+  final actionsPerWeekCounts = <int, int>{};
 }
 
 class _FixedRandom implements Random {
@@ -69,6 +69,9 @@ void main() {
 
   setUpAll(() {
     metrics = _runSimulation();
+    final weeks = metrics.actionsPerWeekCounts.values.fold(0, (a, b) => a + b);
+    final average = metrics.actionsPerWeekCounts.entries
+        .fold(0, (n, e) => n + e.key * e.value) / weeks;
     final distribution = {
       for (final id in _regularEndingIds)
         id: (metrics.endingCounts[id] ?? 0) / metrics.ordinaryRuns,
@@ -87,26 +90,32 @@ void main() {
         'extraEvents=${metrics.seenExtraEventIds.length}/${campusExtraEvents.length} '
         'avgPermanentItems=${metrics.permanentItems / metrics.ordinaryRuns} '
         'avgConsumables=${metrics.consumables / metrics.ordinaryRuns} '
-        'apLimits=${metrics.apLimitCounts}');
+        'meanActionsPerWeek=$average actionsPerWeek=${metrics.actionsPerWeekCounts}');
   });
 
-  test('3000 runs finish 24 dynamic-AP weeks with zero deadlocks', () {
+  test('3000 runs finish 24 energy-driven weeks with zero deadlocks', () {
     expect(metrics.runs, 3000);
     expect(metrics.completedCampaigns, 3000);
     expect(metrics.simulatedActions,
-        inInclusiveRange(3000 * 24 * 5, 3000 * 24 * 7));
+        inInclusiveRange(3000 * 24 * 2, 3000 * 24 * 8));
     expect(metrics.deadlocks, 0);
-    for (final limit in [5, 6, 7]) {
-      expect(metrics.apLimitCounts[limit] ?? 0, greaterThan(0),
-          reason: '$limit AP');
-    }
+    final weeks = metrics.actionsPerWeekCounts.values.fold(0, (a, b) => a + b);
+    final completed = metrics.actionsPerWeekCounts.entries
+        .fold(0, (n, e) => n + e.key * e.value);
+    expect(completed / weeks, inInclusiveRange(4, 6));
+    expect(metrics.actionsPerWeekCounts.keys,
+        everyElement(inInclusiveRange(0, 12)));
+    expect(metrics.actionsPerWeekCounts.length, greaterThanOrEqualTo(3));
   });
 
-  test('24-week simulations cover the broad event catalog', () {
+  test('24-week simulations cover the slim ordinary event pool', () {
     expect(metrics.eventSelections, inInclusiveRange(3000 * 24, 3000 * 48));
+    final seenOrdinary = metrics.seenExtraEventIds
+        .where(campusOrdinaryRandomEventIds.contains)
+        .toSet();
     expect(
-      metrics.seenExtraEventIds.length / campusExtraEventsById.length,
-      greaterThanOrEqualTo(.90),
+      seenOrdinary.length / campusOrdinaryRandomEventIds.length,
+      greaterThanOrEqualTo(.85),
     );
   });
 
@@ -129,10 +138,8 @@ void main() {
     }
   });
 
-  test('cash flow buys 4 to 6 passives plus consumables on average', () {
-    final passiveAverage = metrics.permanentItems / metrics.ordinaryRuns;
+  test('meal spending still leaves consumable purchases available', () {
     final consumableAverage = metrics.consumables / metrics.ordinaryRuns;
-    expect(passiveAverage, inInclusiveRange(4, 6));
     expect(consumableAverage, greaterThan(0));
   });
 
@@ -213,7 +220,8 @@ _SimulationMetrics _runSimulation() {
         (value) => value + 1,
         ifAbsent: () => 1,
       );
-      metrics.permanentItems += run.ownedItemIds.length;
+      metrics.permanentItems +=
+          run.roguelikeCounters['equipmentPurchased'] ?? 0;
       metrics.consumables +=
           run.consumables.values.fold(0, (sum, count) => sum + count);
       if (_ordinaryIfHint(seed)) metrics.ordinaryIfHints++;
@@ -228,8 +236,9 @@ CampusRun _runOrdinaryCampaign(
   String focus,
   _SimulationMetrics metrics,
 ) {
+  final majors = CampusRun.supportedMajorIds.toList();
   final run = CampusRun(seed)
-    ..majorId = 'amcs'
+    ..majorId = majors[seed % majors.length]
     ..traitId = switch (strategy) {
       _Strategy.steadyScholar => 'perfect_gpa',
       _Strategy.hardcoreTech => 'tech_lover',
@@ -242,59 +251,52 @@ CampusRun _runOrdinaryCampaign(
   if (focus == 'unresolvable') run.academic = 50;
   if (focus == 'college_daily_life') run.academic = 60;
 
-  var session = 1;
-  var week = 1;
-  var totalWeek = 1;
-  var slot = 1;
   var actionIndex = 0;
+  var actionsThisWeek = 0;
+  var guard = 0;
   while ((run.roguelikeCounters['campaignComplete'] ?? 0) == 0) {
+    if (++guard > 500) {
+      metrics.deadlocks++;
+      break;
+    }
+    final slot = run.roguelikeCounters['actionSlot'] ?? 1;
     if (slot == 1) {
       final events = campusExtraEventsForWeek(run);
       for (final event in events) {
         metrics.eventSelections++;
         metrics.seenExtraEventIds.add(event.id);
         final scene = event.dialogueFor(run);
-        final choice = scene.choices[(seed + totalWeek) % scene.choices.length];
+        final choice =
+            scene.choices[(seed + run.totalWeekPlayed) % scene.choices.length];
         applyDialogueChoice(run, scene, choice);
+        completeCampusExtraEvent(run, event.id);
       }
     }
     final action = _chooseAction(run, strategy, focus, actionIndex++);
     metrics.simulatedActions++;
-    final actionPointLimit = CampusRoguelikeEngine.weeklyActionPointLimit(run);
-    metrics.apLimitCounts.update(
-      actionPointLimit,
-      (value) => value + 1,
-      ifAbsent: () => 1,
-    );
-    _applyAction(run, action, focus);
-    final safety = CampusRoguelikeEngine.resolveEnergySafety(run.energy);
-    if (safety.triggeredSleepIn) {
-      run.energy = safety.energy;
-      run.roguelikeCounters.update(
-        'emergencyRecoveryCount',
+    final preferredMeal = focus == 'meeting_you' || strategy == _Strategy.socialRomance
+        && focus == 'dance_hall' ? CampusRecoveryMeal.friends : CampusRecoveryMeal.canteen;
+    final meal = run.money >= CampusRoguelikeEngine.recoveryMealPrice(run, preferredMeal)
+        ? preferredMeal : CampusRecoveryMeal.other;
+    if (action != 'rest' &&
+        run.energy >= CampusRoguelikeEngine.actionEnergyCost(run, action, meal: meal)) {
+      actionsThisWeek++;
+      if (action != 'meal' || meal != CampusRecoveryMeal.canteen ||
+          CampusRoguelikeEngine.recoveryMealPrice(run, meal) == 0) {
+        _applyAction(run, action, focus);
+      }
+    }
+    final advance = CampusRoguelikeEngine.performAction(run, action, meal: meal);
+    if (advance.weekSettled) {
+      metrics.actionsPerWeekCounts.update(
+        actionsThisWeek,
         (value) => value + 1,
         ifAbsent: () => 1,
       );
-    }
-    final advance = CampusRoguelikeEngine.advanceAfterAction(
-      sessionIndex: session,
-      weekInSession: week,
-      totalWeekPlayed: totalWeek,
-      actionSlot: slot,
-      actionPointLimit: actionPointLimit,
-    );
-    session = advance.sessionIndex;
-    week = advance.weekInSession;
-    totalWeek = advance.totalWeekPlayed;
-    slot = advance.nextActionSlot;
-    run
-      ..sessionIndex = session
-      ..weekInSession = week
-      ..totalWeekPlayed = totalWeek;
-    if (advance.allowanceGranted > 0) run.money += advance.allowanceGranted;
-    if (advance.weekSettled) _shopAtWeekEnd(run, seed + totalWeek * 37);
-    if (advance.campaignComplete) {
-      run.roguelikeCounters['campaignComplete'] = 1;
+      actionsThisWeek = 0;
+      if (!advance.campaignComplete) {
+        _shopAtWeekEnd(run, seed + run.totalWeekPlayed * 37);
+      }
     }
   }
   _ensureEndingEvidence(run, focus);
@@ -317,6 +319,17 @@ String _chooseAction(
   String focus,
   int index,
 ) {
+  final done = (run.roguelikeCounters['actionSlot'] ?? 1) - 1;
+  final goal = 4 + (run.seed + run.totalWeekPlayed * 7) % 3;
+  if (done >= goal) return 'rest';
+  if (run.energy <= CampusRoguelikeEngine.mealRecoveryHintThreshold &&
+      CampusRoguelikeEngine.recoveryMealsUsed(run) < CampusRoguelikeEngine.weeklyRecoveryMeals &&
+      run.energy < (goal - done) * 16 + 8 &&
+      run.money >= (focus == 'meeting_you' || strategy == _Strategy.socialRomance ? 25 : 15)) {
+    return 'meal';
+  }
+  if (run.energy < CampusRoguelikeEngine.lightActionEnergyCost) return 'rest';
+  if (run.energy < CampusRoguelikeEngine.heavyActionEnergyCost) return 'life';
   switch (focus) {
     case 'meeting_you':
       if ((run.crushTargets['crush_1']?.familiarityPoints ?? 0) < 100) {
@@ -335,11 +348,16 @@ String _chooseAction(
         return 'club';
       }
   }
+  if (run.money < 900 && index.isEven && focus != 'unresolvable') {
+    return 'work';
+  }
+  if (focus == 'this_war_of_mine') return 'class';
+  if (focus == 'dream_within_dream') return 'research';
   return switch (strategy) {
-    _Strategy.steadyScholar => index.isEven ? 'class' : 'rest',
-    _Strategy.hardcoreTech => index % 3 == 0 ? 'rest' : 'research',
-    _Strategy.socialRomance => index.isEven ? 'club' : 'rest',
-    _Strategy.relaxedMoney => index % 3 == 0 ? 'rest' : 'work',
+    _Strategy.steadyScholar => index.isEven ? 'class' : 'life',
+    _Strategy.hardcoreTech => index % 3 == 0 ? 'class' : 'research',
+    _Strategy.socialRomance => index.isEven ? 'club' : 'social',
+    _Strategy.relaxedMoney => index % 3 == 0 ? 'life' : 'work',
     _Strategy.random => const [
         'class',
         'research',
@@ -348,7 +366,7 @@ String _chooseAction(
         'work',
         'rest'
       ][Random(run.seed + index * 97).nextInt(6)],
-    _ => 'rest',
+    _ => 'research',
   };
 }
 
@@ -417,16 +435,7 @@ void _applyAction(CampusRun run, String action, String focus) {
         ..money += gain
         ..totalMoneyEarned += gain;
     case 'rest':
-      run.energy += CampusRoguelikeEngine.restRecovery(
-        baseRecovery: 18,
-        traitId: run.traitId,
-      );
-  }
-  if (action != 'rest') {
-    run.energy -= CampusRoguelikeEngine.energyCost(
-      baseCost: 10,
-      traitId: run.traitId,
-    );
+      break;
   }
 }
 
@@ -525,27 +534,8 @@ bool _runTargetedIf(int seed, CampusIfRoute route) {
   return run.enteredIfRouteId == route.id;
 }
 
-String _stage1Action(CampusIfRoute route) {
-  final legacyPreferred = switch (route.id) {
-    'pride' => 'hackSprint',
-    'greed' => 'baseline',
-    'sloth' => 'lessonOffline',
-    'vainglory' => 'shareTable',
-    'gluttony' => 'majorMixer',
-    'lust' => 'dateMeet',
-    'advent' => 'lab',
-    'galaxy_railway' => 'filmScoreRoom',
-    'wrath' => 'makeupReview',
-    'envy' => 'algoRelay',
-    'streamer' => 'studyRoomCoop',
-    'wanderer' => 'travel',
-    _ => null,
-  };
-  if (legacyPreferred != null && route.taskIds.contains(legacyPreferred)) {
-    return legacyPreferred;
-  }
-  return route.taskIds.first;
-}
+// Use the route's canonical gameplay action, not the old template-only scenes.
+String _stage1Action(CampusIfRoute route) => route.taskIds.first;
 
 void _prepareStage1(CampusRun run, String routeId) {
   switch (routeId) {

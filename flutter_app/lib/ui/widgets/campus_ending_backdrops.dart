@@ -19,7 +19,7 @@ extension _EndingBackdrops on _EventPainter {
       line(c, 233, 105, 233, 147, const Color(0xff485957), 2);
       dot(c, 233, 105, 4, const Color(0xfff0d7a3));
       runner(c, const Offset(205, 147), false, true, 0, false, character,
-          expression: _SpriteExpression.smile);
+          expression: CampusSpriteExpression.smile);
       for (final x in [218.0, 223.0]) {
         box(c, x, 126, 4, 9, 1, const Color(0xffd4dbac));
         box(c, x + 1, 124, 2, 3, 1, const Color(0xff708d79));
@@ -42,10 +42,10 @@ extension _EndingBackdrops on _EventPainter {
       oval(c, 99, 108, 24, 5, const Color(0xfff0e4c7));
       oval(c, 99, 104, 16, 5, const Color(0xffc6996f));
       runner(c, const Offset(165, 148), false, false, 0, false, character,
-          expression: _SpriteExpression.smile);
+          expression: CampusSpriteExpression.smile);
       runner(c, const Offset(229, 143), true, false, 0, false,
           companion ?? character,
-          expression: _SpriteExpression.talk);
+          expression: CampusSpriteExpression.talk);
       return true;
     }
     return false;

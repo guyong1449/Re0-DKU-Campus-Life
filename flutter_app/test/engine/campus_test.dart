@@ -1455,11 +1455,6 @@ void main() {
       expect(faces, hasLength(36));
       expect(faces.map((face) => face.asset).toSet(), hasLength(36));
       for (final face in faces) {
-        expect(
-            File('assets/ui/avd/${character.assetPrefix}${face.asset}.png')
-                .existsSync(),
-            isTrue,
-            reason: face.name);
         expect(campusExpressionContexts(face, character: character), isNotEmpty,
             reason: face.name);
       }
@@ -1500,19 +1495,15 @@ void main() {
     });
   }
 
-  test('the wardrobe exposes every original hoodie overlay and scarf', () {
-    final hoodies =
-        CampusHoodie.values.where((item) => item != CampusHoodie.cocoa);
-    final scarves =
-        CampusScarf.values.where((item) => item != CampusScarf.none);
-    expect(hoodies, hasLength(11));
-    expect(scarves, hasLength(23));
-    for (final layer in [
-      ...hoodies.map((item) => item.layer),
-      ...scarves.map((item) => item.layer)
-    ]) {
-      expect(File('assets/ui/avd/$layer.png').existsSync(), isTrue,
-          reason: layer);
+  test('all 21 wataokiba portraits and result frames exist on disk', () {
+    expect(CampusPortraitLook.values, hasLength(21));
+    for (final look in CampusPortraitLook.values) {
+      for (final frame in CampusPortraitFrame.values) {
+        expect(File(look.asset(frame)).existsSync(), isTrue,
+            reason: look.asset(frame));
+        expect(File(look.resultAsset(frame)).existsSync(), isTrue,
+            reason: look.resultAsset(frame));
+      }
     }
   });
 

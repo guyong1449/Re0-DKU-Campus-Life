@@ -39,11 +39,22 @@ void main() {
                               width: double.infinity,
                               child: ColoredBox(color: Color(0xff127855))),
                         ]))))));
-    for (final label in ['Export card', 'Export full image']) {
+    for (final icon in [Icons.photo_outlined, Icons.image_outlined]) {
       final count = images.length;
-      final button = tester.widget<OutlinedButton>(find.ancestor(
-          of: find.text(label),
-          matching: find.byWidgetPredicate((w) => w is OutlinedButton)));
+      final finder = find.ancestor(
+        of: find.byIcon(icon),
+        matching: find.byWidgetPredicate((widget) => widget is OutlinedButton),
+      );
+      final deadline = DateTime.now().add(const Duration(seconds: 10));
+      while (tester.widget<OutlinedButton>(finder).onPressed == null &&
+          DateTime.now().isBefore(deadline)) {
+        await tester.runAsync(() => Future<void>.delayed(
+              const Duration(milliseconds: 20),
+            ));
+        await tester.pump();
+      }
+      final button = tester.widget<OutlinedButton>(finder);
+      expect(button.onPressed, isNotNull);
       await tester.runAsync(() async {
         button.onPressed!();
         await tester.pump();

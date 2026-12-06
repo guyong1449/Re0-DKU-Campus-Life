@@ -45,7 +45,7 @@ const _eventFaces = {
   'clubWelcome':
       _EventFaces(opening: _Face.flustered, completed: _Face.blushSmile),
   'clubShowcase':
-      _EventFaces(opening: _Face.challengingSmile, completed: _Face.happyLaugh),
+      _EventFaces(opening: _Face.flusteredTalk, completed: _Face.happyLaugh),
   'dateInvite':
       _EventFaces(opening: _Face.blush, completed: _Face.blushHappySmile),
   'dateWalk':
@@ -54,11 +54,14 @@ const _eventFaces = {
   'peer': _EventFaces(opening: _Face.talk),
   'expo': _EventFaces(opening: _Face.talk, completed: _Face.blushSmile),
   'shuttle': _EventFaces(
-      opening: _Face.sweat, completed: _Face.happySmile, missed: _Face.sad),
+      opening: _Face.sweat,
+      completed: _Face.happySmile,
+      declined: _Face.sadSmile,
+      missed: _Face.sad),
   'fair': _EventFaces(opening: _Face.blushTalk),
   'data': _EventFaces(opening: _Face.surprised),
   'baseline': _EventFaces(completed: _Face.sweatSmile),
-  'lab': _EventFaces(opening: _Face.surprisedTalk),
+  'lab': _EventFaces(opening: _Face.talk),
   'travel': _EventFaces(completed: _Face.happyLaugh),
   'mock':
       _EventFaces(opening: _Face.flustered, completed: _Face.flusteredSmile),
@@ -76,14 +79,23 @@ const _eventFaces = {
   'group': _EventFaces(opening: _Face.angryTalk),
   'lessonOffline':
       _EventFaces(opening: _Face.flusteredTalk, completed: _Face.resignedSmile),
-  'cloudHold': _EventFaces(opening: _Face.sweatTalk, completed: _Face.smile),
+  'cloudHold': _EventFaces(
+      opening: _Face.sweatTalk,
+      completed: _Face.smile,
+      missed: _Face.worriedSweatTalk),
   'cultureAfterparty':
       _EventFaces(opening: _Face.surprisedSmile, completed: _Face.happySmile),
-  'hackSprint':
-      _EventFaces(opening: _Face.sweat, completed: _Face.challengingSmile),
-  'makeupReview':
-      _EventFaces(opening: _Face.talk, completed: _Face.resignedSmile),
-  'boardLost': _EventFaces(missed: _Face.sadTalk),
+  'hackSprint': _EventFaces(
+      opening: _Face.sweat,
+      completed: _Face.challengingSmile,
+      declined: _Face.resignedSmile,
+      missed: _Face.worriedSweat),
+  'makeupReview': _EventFaces(
+      opening: _Face.talk,
+      completed: _Face.resignedSmile,
+      missed: _Face.sadTalk),
+  'boardLost':
+      _EventFaces(opening: _Face.worriedSweat, missed: _Face.sadTalk),
   'washer': _EventFaces(opening: _Face.angryTalk),
   'dryer': _EventFaces(opening: _Face.sweat),
   'dinner':
@@ -100,6 +112,19 @@ const _eventFaces = {
       opening: _Face.surprisedLaugh,
       completed: _Face.laugh,
       declined: _Face.resignedLaugh),
+  'help': _EventFaces(opening: _Face.worriedSweatTalk),
+  'takeout': _EventFaces(
+      opening: _Face.surprisedTalk, completed: _Face.resignedSmile),
+  'paperDecision': _EventFaces(
+      opening: _Face.happySmile, completed: _Face.happyLaugh),
+  'halloween': _EventFaces(
+      opening: _Face.scared, completed: _Face.scaredLaugh),
+  'dateTogether': _EventFaces(
+      opening: _Face.blush, completed: _Face.blushHappySmile),
+  'relationship:zhou:dating': _EventFaces(
+      opening: _Face.blushTalk, completed: _Face.blushHappyLaugh),
+  'courseShowcase': _EventFaces(completed: _Face.happySmile),
+  'nyuChallenge': _EventFaces(opening: _Face.sweatTalk),
 };
 
 const _surprise = {
@@ -260,6 +285,7 @@ CampusExpression _supportedFace(CampusCharacter cast, CampusExpression face) {
     _Face.sweatSmile => _Face.flusteredSmile,
     _Face.scaredLaugh => _Face.sweatLaugh,
     _Face.scaredSmile => _Face.sweatSmile,
+    _Face.sadSmile => _Face.resignedSmile,
     _Face.challengingSmile => _Face.seriousSmile,
     _Face.challengingLaugh => _Face.seriousLaugh,
     _ => _Face.neutral,
@@ -300,8 +326,8 @@ CampusExpression campusReceiptExpression(CampusRun run,
     {CampusCharacter character = _Cast.brunet}) {
   final id = run.messageId;
   if (id != null) {
-    if (run.ledger.any((row) => row.$1 == id && row.$3 > 0)) {
-      final row = run.ledger.firstWhere((r) => r.$1 == id && r.$3 > 0);
+    final row = run.ledger.where((r) => r.$1 == id && r.$3 > 0).firstOrNull;
+    if (row != null) {
       return campusActionExpression(id, row.$2, character: character);
     }
     if (run.reply == 'skip') {

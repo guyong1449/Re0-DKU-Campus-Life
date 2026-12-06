@@ -1,19 +1,27 @@
 import 'campus_portrait.dart';
 import 'campus_item_icon.dart';
 import '../../domain/models/campus_run.dart';
-import '../../domain/engine/campus_expression.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../domain/engine/campus_weekly_class.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../domain/engine/campus_catalog.dart';
+import '../../domain/engine/campus_portrait_reactions.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../language.dart';
 import '../../domain/models/campus_relationship.dart';
+
+import 'campus_sprite_expression.dart';
+
+export 'campus_sprite_expression.dart';
 
 part 'campus_npc_style.dart';
 part 'campus_person_sprite.dart';
 part 'campus_sprite_wardrobe.dart';
 part 'campus_event_sets.dart';
+part 'campus_scene_registry.dart';
+part 'campus_scene_live.dart';
 part 'campus_learning_spaces.dart';
 part 'campus_teaching_rooms.dart';
 part 'campus_event_interaction.dart';
@@ -28,6 +36,17 @@ part 'campus_jogging_path.dart';
 part 'campus_choreography.dart';
 part 'campus_ending_backdrops.dart';
 part 'campus_mini_walk.dart';
+part 'campus_ambient_actor.dart';
+part 'campus_time_staging.dart';
+part 'campus_additional_story.dart';
+part 'campus_lake_scene_fix.dart';
+part 'campus_story_specific_props.dart';
+part 'campus_phone_story_props.dart';
+part 'campus_story_action_fixes.dart';
+part 'campus_online_meeting_scene.dart';
+part 'campus_location_revamps.dart';
+part 'campus_ambient_cat.dart';
+part 'campus_research_scene_props.dart';
 
 enum EventAct {
   homework,
@@ -46,151 +65,178 @@ enum EventAct {
   readRiddle
 }
 
-EventAct eventAct(CampusTask task) => switch (task.id) {
-      final id when id.startsWith('dining:') => EventAct.meal,
-      final id when id.startsWith('peerMeal:') => EventAct.meal,
-      final id when id.startsWith('peerInvite:') => switch (task.sceneSource) {
-          'theatre' => EventAct.music,
-          'stalls' => EventAct.meal,
-          _ => EventAct.walk
-        },
-      final id when id.startsWith('peerStudy:') =>
-        id.endsWith(':research') ? EventAct.lab : EventAct.talk,
-      final id when id.startsWith('outing:') => switch (id.split(':').last) {
-          '0' || '1' || '3' => EventAct.meal,
-          '4' => EventAct.music,
-          '5' => EventAct.talk,
-          _ => EventAct.walk
-        },
-      'algoRelay' || 'mathModel' => EventAct.homework,
-      'nyuChallenge' => EventAct.lab,
-      'moonCake' || 'thanksKitchen' => EventAct.meal,
-      'pumpkinCarve' || 'couplets' => EventAct.repair,
-      'courseShowcase' => EventAct.talk,
-      'countdown' || 'gradPhoto' => EventAct.chat,
-      'midAutumn' => EventAct.readRiddle,
-      'halloween' || 'greenTrail' => EventAct.hunt,
-      'newYearTable' || 'friendsgiving' || 'dragonBoat' => EventAct.meal,
-      'theatreNight' => EventAct.music,
-      'speakerQuestion' ||
-      'hangPrints' ||
-      'projectInterview' ||
-      'majorMixer' ||
-      'readingCircle' ||
-      'friendPhoto' =>
-        EventAct.talk,
-      'source' ||
-      'dateMeet' ||
-      'swapNotes' ||
-      'boothShift' ||
-      'peerChat' ||
-      'winterBreak' =>
-        EventAct.chat,
-      'dateInvite' ||
-      'dateWalk' ||
-      'dateTogether' ||
-      'arcadeDate' =>
-        EventAct.date,
-      'contact' ||
-      'referral' ||
-      'profCoffee' ||
-      'profLunch' ||
-      'friendTea' ||
-      'mentor' ||
-      'clubWelcome' ||
-      'family' =>
-        EventAct.chat,
-      'pitch' ||
-      'visit' ||
-      'share' ||
-      'poster' ||
-      'posterBlank' ||
-      'guestLecture' ||
-      'seminar' ||
-      'clubShowcase' ||
-      'teachBack' ||
-      'innovation' =>
-        EventAct.talk,
-      'soundCheck' ||
-      'club' ||
-      'clubMusical' ||
-      'micEncore' ||
-      'music' ||
-      'band' =>
-        EventAct.music,
-      'social' || 'online' || 'diceThesis' => EventAct.game,
-      'arcadeSnake' ||
-      'shareTable' ||
-      'lakePicnic' ||
-      'dumplingAlibi' ||
-      'dinner' ||
-      'canteen' ||
-      'takeout' =>
-        EventAct.meal,
-      'demoRehearsal' ||
-      'hackTeam' ||
-      'cloudHold' ||
-      'lessonOffline' ||
-      'help' ||
-      'gcc' ||
-      'ac' =>
-        EventAct.repair,
-      'washer' || 'washerUnion' || 'dryer' => EventAct.laundry,
-      'commonsMaze' || 'sortRush' || 'boardLost' => EventAct.hunt,
-      'cat' => EventAct.cat,
-      _ when task.metric == 'academic' => EventAct.homework,
-      _ when task.metric == 'research' => EventAct.lab,
-      _ => EventAct.walk,
-    };
+EventAct eventAct(CampusTask task) => campusSceneSpec(task).act;
 
 const _resultStart = .70;
+const _sceneHeight = 128.0;
+const _resultSceneHeight = 194.0;
 const _eventPlaybackRate = 1.2;
-Duration campusEventDuration(int originalMilliseconds, {int occurrence = 1}) {
-  if (originalMilliseconds >= 1000) {
-    return Duration(milliseconds: switch (occurrence) {
-      <= 1 => 3000,
-      2 => 2500,
-      _ => 1620,
-    });
-  }
-  final multiplier = switch (occurrence) {
-    >= 6 => 3.0,
-    5 => 2.0,
-    >= 3 => 1.5,
-    _ => 1.0,
-  };
-  return Duration(microseconds:
-      (originalMilliseconds * 1000 / (_eventPlaybackRate * multiplier)).round());
-}
 
+enum _SceneMood { gentle, cheerful, playful }
+
+_SceneMood _sceneMood(String id, String? source, EventAct act) =>
+    switch ((id, source, act)) {
+      ('arcadeSnake' || 'hackSprint' || 'dumplingAlibi', _, _) ||
+      (_, 'arcadeSnake', _) ||
+      (_, _, EventAct.game || EventAct.hunt || EventAct.readRiddle) =>
+        _SceneMood.playful,
+      (
+        'clubShowcase' ||
+            'countdown' ||
+            'gradPhoto' ||
+            'lakePicnic' ||
+            'newYearTable' ||
+            'friendsgiving' ||
+            'farewell' ||
+            'travel',
+        _,
+        _
+      ) ||
+      (_, _, EventAct.date || EventAct.music || EventAct.cat) =>
+        _SceneMood.cheerful,
+      _ => _SceneMood.gentle,
+    };
+
+double campusEventSpeedMultiplier(int occurrence) => switch (occurrence) {
+  <= 1 => 1.0,
+  2 => 1.5,
+  _ => 2.0,
+};
+
+Duration campusEventDuration(int originalMilliseconds, {int occurrence = 1}) =>
+    Duration(microseconds: ((originalMilliseconds >= 1000
+        ? 3000000 : originalMilliseconds * 1000 / _eventPlaybackRate) /
+        campusEventSpeedMultiplier(occurrence)).round());
+
+/// Total playback time, including the final-frame pause before the result.
 Duration campusEventTotalDuration(int originalMilliseconds,
     {int occurrence = 1, bool reduced = false}) {
   if (reduced) return const Duration(milliseconds: 180);
-  if (originalMilliseconds >= 1000) {
-    return Duration(milliseconds: switch (occurrence) {
-      <= 1 => 4000,
-      2 => 3000,
-      _ => 1800,
-    });
+  if (originalMilliseconds < 1000) {
+    return campusEventDuration(originalMilliseconds, occurrence: occurrence);
   }
-  return campusEventDuration(originalMilliseconds, occurrence: occurrence);
+  return Duration(microseconds:
+      (4000000 / campusEventSpeedMultiplier(occurrence)).round());
 }
 
-double campusEventProgress(double elapsed, {required int occurrence}) {
-  final playback =
-      campusEventDuration(4400, occurrence: occurrence).inMicroseconds;
-  final total = campusEventTotalDuration(4400, occurrence: occurrence)
-      .inMicroseconds;
-  final pause = total - playback;
-  final actionEnd = _resultStart * playback / total;
-  final resultStart = (_resultStart * playback + pause) / total;
-  if (elapsed < actionEnd) {
-    return elapsed / actionEnd * _resultStart;
+/// Standalone live ambient/settlement viewport used by dialogue & roguelike cards.
+class CampusLiveEventViewport extends StatelessWidget {
+  const CampusLiveEventViewport({
+    super.key,
+    required this.task,
+    required this.appearance,
+    this.scoreChange,
+    this.companion,
+    this.motion,
+    this.npc,
+    this.resultExpression,
+    this.resultBeat,
+    this.spec,
+    this.active = true,
+    this.solo = false,
+    this.requirePairedCast = false,
+    this.occurrence = 1,
+    this.reduced = false,
+  });
+
+  final CampusTask task;
+  final int? scoreChange;
+  final CampusAppearance appearance;
+  final CampusCharacter? companion;
+  final CampusEntrance? motion;
+  final int occurrence;
+  final CampusNpcStyle? npc;
+  final bool reduced, active, solo;
+  final bool requirePairedCast;
+  final CampusExpression? resultExpression;
+  final CampusFaceBeat? resultBeat;
+  final CampusSceneSpec? spec;
+
+  bool get settled => resultExpression != null || resultBeat != null;
+
+  @override
+  Widget build(BuildContext context) {
+    final spec = this.spec ?? campusSceneSpec(task);
+    final paired = !solo && !spec.isSolo;
+    if (paired && requirePairedCast && npc == null && companion == null) {
+      throw StateError('Missing resolved cast for campus scene ${task.id}');
+    }
+    final hasPartner = paired && (npc != null || companion != null);
+    final moving = !reduced && !MediaQuery.disableAnimationsOf(context);
+    final flavor = (_castHash(task.id) + occurrence) % 3;
+    final speed = campusEventSpeedMultiplier(occurrence);
+    return Semantics(
+      image: true,
+      label: context.choose(task.title.$1, task.title.$2),
+      child: SizedBox(
+        key: ValueKey(
+            hasPartner ? 'campus-scene-cast-pair' : 'campus-scene-cast-solo'),
+        height: _sceneHeight,
+        width: double.infinity,
+        child: _SceneAmbient(
+          kind: spec.ambientLoop,
+          active: active && moving,
+          speed: speed,
+          actorSeed: !settled &&
+                  spec.act == EventAct.chat &&
+                  spec.ambientLoop == CampusAmbientLoop.breathing
+              ? _castHash(task.id) + occurrence
+              : null,
+          builder: (phase, actor, seconds) {
+            final progress = settled ||
+                    (phase == null &&
+                        spec.activity == CampusSceneActivity.wakeRush)
+                ? _resultStart
+                : campusLiveScenePose(spec.playback, phase);
+            Widget draw([_ActorReaction? reaction]) => _SceneDrawing(
+                  spec: spec,
+                  motion: motion,
+                  task: task,
+                  appearance: appearance,
+                  npc: hasPartner ? npc : null,
+                  catCoat:
+                      campusAmbientCatCoat(task.id, spec.setting, occurrence),
+                  companion: hasPartner ? companion : null,
+                  progress: progress,
+                  ambientPhase: phase,
+                  reactionVariant: flavor,
+                  timelineMilliseconds: (seconds ?? 0) * 1000,
+                  scoreChange: scoreChange,
+                  resultExpression: resultExpression,
+                  resultBeat: resultBeat,
+                  ambientActor: actor,
+                  actorReaction: reaction,
+                );
+            if (settled) {
+              final beat = resultBeat;
+              if (!moving || !active || beat == null) return draw();
+              return TweenAnimationBuilder<double>(
+                key: const ValueKey('scene-result-actor-motion'),
+                duration: Duration(milliseconds: (760 / speed).round()),
+                tween: Tween(begin: 0, end: 1),
+                builder: (_, p, __) => draw(_actorReactionFor(beat, p)),
+              );
+            }
+            final frame = phase != null &&
+                    spec.playback == CampusScenePlayback.forward
+                ? Opacity(opacity: campusLiveResetOpacity(phase), child: draw())
+                : draw();
+            if (!moving) return frame;
+            return TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              child: frame,
+              builder: (_, opacity, child) =>
+                  Opacity(opacity: opacity, child: child),
+            );
+          },
+        ),
+      ),
+    );
   }
-  if (elapsed < resultStart) return _resultStart - .000001;
-  return _resultStart +
-      (elapsed - resultStart) / (1 - resultStart) * (1 - _resultStart);
 }
+
 class CampusEventScene extends StatelessWidget {
   const CampusEventScene(
       {super.key,
@@ -202,7 +248,13 @@ class CampusEventScene extends StatelessWidget {
       this.companion,
       this.motion,
       this.npc,
-      this.interactive = false,
+      this.live = false,
+      this.resultExpression,
+      this.resultBeat,
+      this.spec,
+      this.active = true,
+      this.solo = false,
+      this.requirePairedCast = false,
       this.occurrence = 1,
       required this.index,
       required this.total,
@@ -218,22 +270,103 @@ class CampusEventScene extends StatelessWidget {
   final int index, total;
   final int occurrence;
   final CampusNpcStyle? npc;
-  final bool reduced, interactive;
+  final bool reduced, live, active, solo;
+  final bool requirePairedCast;
+  final CampusExpression? resultExpression;
+  final CampusFaceBeat? resultBeat;
+  bool get settled => resultExpression != null || resultBeat != null;
+  final CampusSceneSpec? spec;
   final VoidCallback onEnd, onSkip;
 
   @override
   Widget build(BuildContext context) {
+    if (live) {
+      return CampusLiveEventViewport(
+        task: task,
+        appearance: appearance,
+        scoreChange: scoreChange,
+        companion: companion,
+        motion: motion,
+        npc: npc,
+        resultExpression: resultExpression,
+        resultBeat: resultBeat,
+        spec: this.spec,
+        active: active,
+        solo: solo,
+        requirePairedCast: requirePairedCast,
+        occurrence: occurrence,
+        reduced: reduced,
+      );
+    }
+    final spec = this.spec ?? campusSceneSpec(task);
+    final paired = !solo && !spec.isSolo;
+    if (paired && requirePairedCast && npc == null && companion == null) {
+      throw StateError('Missing resolved cast for campus scene ${task.id}');
+    }
+    final hasPartner = paired && (npc != null || companion != null);
+    Widget sceneDrawing(
+      double progress, [
+      double? phase,
+      int variant = 0,
+      double ms = 0,
+      CampusActorPose? actor,
+      _ActorReaction? reaction,
+    ]) =>
+        _SceneDrawing(
+          spec: spec,
+          motion: motion,
+          task: task,
+          appearance: appearance,
+          npc: hasPartner ? npc : null,
+          catCoat: campusAmbientCatCoat(task.id, spec.setting, occurrence),
+          companion: hasPartner ? companion : null,
+          progress: progress,
+          ambientPhase: phase,
+          reactionVariant: variant,
+          timelineMilliseconds: ms,
+          scoreChange: scoreChange,
+          resultExpression: resultExpression,
+          resultBeat: resultBeat,
+          ambientActor: actor,
+          actorReaction: reaction,
+        );
+    final walking = spec.interaction;
+    final reduce = reduced || MediaQuery.disableAnimationsOf(context);
+    final milliseconds = walking == null ? 4400 : 7600;
+    final baseUs = campusEventDuration(milliseconds, occurrence: occurrence)
+        .inMicroseconds;
+    final totalUs = campusEventTotalDuration(milliseconds,
+            occurrence: occurrence, reduced: reduce)
+        .inMicroseconds;
+    final pauseUs = totalUs - baseUs;
+    final actionEndUs = baseUs * _resultStart;
+    final resultStartUs = actionEndUs + pauseUs;
+    // Choose once per performance so a held frame keeps its expression.
+    final reactionVariant =
+        (_castHash('${task.id}:$index:${appearance.look.name}') + occurrence) %
+            3;
     final showResult = reward.trim().isNotEmpty || scoreChange != null;
     return _EventPlayback(
         key: ValueKey((task.id, index)),
         occurrence: occurrence,
-        steps: interactive
-            ? campusInteractionSteps[task.id] ?? const []
-            : const [],
-        reduced: reduced,
+        reduced: reduce,
+        milliseconds: milliseconds,
         onEnd: onEnd,
-        builder: (value, pending, clue, controls) {
-          final finished = !pending && (reduced || value >= _resultStart);
+        builder: (value) {
+          final elapsedUs = value * totalUs;
+          final finished = reduce || elapsedUs >= resultStartUs;
+          final sceneProgress =
+              reduce ? _resultStart : math.min(elapsedUs, actionEndUs) / baseUs;
+          final resultProgress =
+              reduce ? value : (elapsedUs - pauseUs) / baseUs;
+          final reveal = !showResult
+              ? 0.0
+              : reduce
+                  ? 1.0
+                  : ((resultProgress - _resultStart) / .13).clamp(0.0, 1.0);
+          final sceneHeight = _sceneHeight +
+              (_resultSceneHeight - _sceneHeight) *
+                  Curves.easeOutCubic.transform(reveal);
           return Material(
               color: const Color(0xfffaf8ef),
               shape: showResult
@@ -254,7 +387,7 @@ class CampusEventScene extends StatelessWidget {
                         const SizedBox(width: 8),
                       ],
                       Expanded(
-                          child: Text(clue ?? title,
+                          child: Text(title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -263,11 +396,11 @@ class CampusEventScene extends StatelessWidget {
                                   color: Color(0xff25443d)))),
                       IconButton(
                           tooltip: context.choose('Skip animations', '跳过本次动画'),
-                          onPressed: pending ? null : onSkip,
+                          onPressed: onSkip,
                           icon: const Icon(Icons.fast_forward_rounded)),
                     ])),
                 SizedBox(
-                    height: 128,
+                    height: sceneHeight,
                     width: double.infinity,
                     child: Stack(fit: StackFit.expand, children: [
                       ExcludeSemantics(
@@ -276,35 +409,42 @@ class CampusEventScene extends StatelessWidget {
                               image: true,
                               label:
                                   context.choose(task.title.$1, task.title.$2),
-                              child: RepaintBoundary(
-                                  child: _SceneDrawing(
-                                      key: ValueKey((task.id, index)),
-                                      npc: npc ?? campusSceneNpc(null, task),
-                                      task: task,
-                                      motion: motion,
-                                      appearance: appearance,
-                                      scoreChange: scoreChange,
-                                      companion:
-                                          companion ?? _namedCompanion(task),
-                                      progress: reduced
-                                          ? _resultStart
-                                          : math.min(value, _resultStart))))),
+                              child: finished
+                                  ? _SceneAmbient(
+                                      kind: spec.ambientLoop,
+                                      active: active && !reduce,
+                                      speed: campusEventSpeedMultiplier(occurrence),
+                                      builder: (phase, _, seconds) => sceneDrawing(
+                                          _resultStart,
+                                          phase,
+                                          reactionVariant,
+                                          (seconds ?? 0) * 1000),
+                                    )
+                                  : RepaintBoundary(
+                                      child: sceneDrawing(sceneProgress, null,
+                                          reactionVariant, baseUs / 1000)))),
                       if (finished && showResult)
                         _SceneResult(
                             key: const ValueKey('event-completion'),
                             task: task,
                             appearance: appearance,
+                            reactionVariant: reactionVariant,
                             reward: reward,
                             scoreChange: scoreChange,
-                            progress: value,
-                            reduced: reduced)
+                            progress: resultProgress,
+                            reduced: reduce)
                     ])),
-                if (task.id.startsWith('classroom:') || campusWorkshopEditions.containsKey(task.id) || campusLocalOutings.containsKey(task.id))
-                  Padding(padding: const EdgeInsets.fromLTRB(12, 7, 12, 9),
-                      child: Text(context.choose(task.detail.$1, task.detail.$2),
-                          style: const TextStyle(fontSize: 13, height: 1.35,
+                if (task.id.startsWith('classroom:') ||
+                    campusWorkshopEditions.containsKey(task.id) ||
+                    campusLocalOutings.containsKey(task.id))
+                  Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 7, 12, 9),
+                      child: Text(
+                          context.choose(task.detail.$1, task.detail.$2),
+                          style: const TextStyle(
+                              fontSize: 13,
+                              height: 1.35,
                               color: Color(0xff374d55)))),
-                if (controls != null) controls,
               ]));
         });
   }
@@ -315,12 +455,14 @@ class _SceneResult extends StatelessWidget {
       {super.key,
       required this.task,
       required this.appearance,
+      required this.reactionVariant,
       required this.reward,
       required this.scoreChange,
       required this.progress,
       required this.reduced});
   final CampusTask task;
   final CampusAppearance appearance;
+  final int reactionVariant;
   final String reward;
   final int? scoreChange;
   final double progress;
@@ -329,29 +471,32 @@ class _SceneResult extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final location = eventSetting(task);
-    final item = CampusItem.food(task.id) ??
-        (location == CampusSetting.chicken ? CampusItem.chicken : null);
-    final storyFace = campusActionExpression(task.id, task.metric,
-        character: appearance.character);
-    final face = scoreChange == null
-        ? storyFace
-        : campusDeltaExpression({task.metric: scoreChange!},
-            fallback: scoreChange == 0 ? appearance.restingFace : storyFace);
+    final item = CampusItemArt.food(task.id) ??
+        (location == CampusSetting.chicken ? CampusItemArt.chicken : null);
+    final act = eventAct(task);
+    final mood = _sceneMood(task.id, task.sceneSource, act);
+    final resultFace = _sceneResultFace(mood, reactionVariant, scoreChange);
     if (location == CampusSetting.catLane && scoreChange == null) {
+      final sceneReveal = ((progress - _resultStart) / .13).clamp(0.0, 1.0);
+      final slide = reduced
+          ? 0.0
+          : -90 * (1 - Curves.easeOutCubic.transform(sceneReveal));
       return Align(
-          alignment: Alignment.topLeft,
-          child: Padding(
-              padding: const EdgeInsets.all(4),
-              child: DecoratedBox(
-                  decoration: BoxDecoration(
-                      color: const Color(0xfffaf3df),
-                      borderRadius: BorderRadius.circular(7)),
-                  child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 3),
-                      child: Text(reward,
-                          style: const TextStyle(
-                              fontSize: 12, color: Color(0xff385849)))))));
+          alignment: Alignment.topCenter,
+          child: Transform.translate(
+              offset: Offset(slide, 0),
+              child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: DecoratedBox(
+                      decoration: BoxDecoration(
+                          color: const Color(0xfffaf3df),
+                          borderRadius: BorderRadius.circular(7)),
+                      child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 3),
+                          child: Text(reward,
+                              style: const TextStyle(
+                                  fontSize: 12, color: Color(0xff385849))))))));
     }
     final (icon, accent) = switch (location) {
       CampusSetting.pianoRoom => (Icons.piano_rounded, const Color(0xff916245)),
@@ -371,10 +516,11 @@ class _SceneResult extends StatelessWidget {
           Icons.local_pizza_outlined,
           const Color(0xffa4573c)
         ),
-      CampusSetting.chicken || CampusSetting.dining => (
-          Icons.restaurant_rounded,
-          const Color(0xff985d40)
-        ),
+      CampusSetting.chicken ||
+      CampusSetting.bayBistro ||
+      CampusSetting.dining ||
+      CampusSetting.trayReturn =>
+        (Icons.restaurant_rounded, const Color(0xff985d40)),
       CampusSetting.foodCart || CampusSetting.market => (
           Icons.storefront_outlined,
           const Color(0xffa16d39)
@@ -396,11 +542,19 @@ class _SceneResult extends StatelessWidget {
           Icons.laptop_mac_rounded,
           const Color(0xff42736d)
         ),
-      CampusSetting.tieredHall || CampusSetting.seminarRoom || CampusSetting.hybridForum ||
-      CampusSetting.lecture => (Icons.slideshow_outlined, _campusBlue),
-      CampusSetting.computerClass || CampusSetting.cubicles || CampusSetting.digitalHub =>
+      CampusSetting.tieredHall ||
+      CampusSetting.seminarRoom ||
+      CampusSetting.hybridForum ||
+      CampusSetting.lecture =>
+        (Icons.slideshow_outlined, _campusBlue),
+      CampusSetting.computerClass ||
+      CampusSetting.cubicles ||
+      CampusSetting.digitalHub =>
         (Icons.desktop_windows_outlined, _campusBlue),
-      CampusSetting.mediaClass || CampusSetting.screeningRoom => (Icons.movie_outlined,_campusGreen),
+      CampusSetting.mediaClass || CampusSetting.screeningRoom => (
+          Icons.movie_outlined,
+          _campusGreen
+        ),
       CampusSetting.library => (
           Icons.menu_book_rounded,
           const Color(0xff686385)
@@ -422,83 +576,107 @@ class _SceneResult extends StatelessWidget {
     };
     final reveal =
         reduced ? 1.0 : ((progress - _resultStart) / .13).clamp(0.0, 1.0);
-    final ease = Curves.easeInOut.transform(reveal);
+    final ease = Curves.easeOutCubic.transform(reveal);
+    final slide = reduced ? 0.0 : 92 * (1 - ease);
     final paper = Color.lerp(const Color(0xfffffbef), accent, .045)!;
     return Opacity(
-        opacity: ease,
+        opacity: reduced ? 1 : (reveal * 2).clamp(0.0, 1.0),
         child: Stack(fit: StackFit.expand, children: [
           ColoredBox(color: paper.withAlpha(116)),
-          Positioned(
-              left: 12,
-              right: 111,
-              top: 10,
-              bottom: 10,
-              child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Transform.translate(
-                      offset: Offset(0, 4 * (1 - ease)),
-                      child: DecoratedBox(
-                          decoration: BoxDecoration(
-                              color: paper,
-                              border: Border(
-                                  left: BorderSide(color: accent, width: 3)),
-                              boxShadow: const [
-                                BoxShadow(
-                                    color: Color(0x33776248),
-                                    blurRadius: 4,
-                                    offset: Offset(1, 2))
-                              ]),
-                          child: Padding(
-                              padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
-                              child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (item != null)
-                                      CampusItemIcon(item, size: 18, color: accent)
-                                    else
-                                      ExcludeSemantics(
-                                          child: Icon(icon,
-                                              size: 18, color: accent)),
-                                    const SizedBox(width: 7),
-                                    Flexible(
-                                        child: Semantics(
-                                            liveRegion: true,
-                                            child: Text(reward,
-                                                style: const TextStyle(
-                                                    fontSize: 15,
-                                                    height: 1.22,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: Color(0xff304b40)))))
-                                  ])))))),
-          Positioned(
-              right: 0,
-              bottom: 0,
-              child: Transform.translate(
-                  offset: Offset(4 * (1 - ease), 0),
-                  child: CampusPortrait(
-                      size: 103,
-                      appearance: appearance,
-                      expression: scoreChange == 0 ? null : face))),
-          Positioned(
-              right: 88,
-              bottom: 80,
-              width: 48,
-              height: 36,
-              child: ExcludeSemantics(
-                  child: _CompletionFlourish(
-                      setting: location,
-                      act: eventAct(task),
-                      accent: accent,
-                      progress: ((progress - _resultStart) / (1 - _resultStart))
-                          .clamp(0.0, 1.0),
-                      reduced: reduced))),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: LayoutBuilder(builder: (context, limits) {
+                // Keep room for reward text on narrow result cards.
+                final portraitSize = math.min(200.0, limits.maxWidth * .46);
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Transform.translate(
+                          offset: Offset(-slide, 0),
+                          child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                  color: paper,
+                                  border: Border(
+                                      left:
+                                          BorderSide(color: accent, width: 3)),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                        color: Color(0x33776248),
+                                        blurRadius: 4,
+                                        offset: Offset(1, 2))
+                                  ]),
+                              child: Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(10, 9, 10, 9),
+                                  child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (item != null)
+                                          CampusItemIcon(item,
+                                              size: 18, color: accent)
+                                        else
+                                          ExcludeSemantics(
+                                              child: Icon(icon,
+                                                  size: 18, color: accent)),
+                                        const SizedBox(width: 7),
+                                        Flexible(
+                                            child: Semantics(
+                                                liveRegion: true,
+                                                child: Text(reward,
+                                                    style: const TextStyle(
+                                                        fontSize: 15,
+                                                        height: 1.22,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: Color(
+                                                            0xff304b40)))))
+                                      ])))),
+                    ),
+                    const SizedBox(width: 9),
+                    Transform.translate(
+                      offset: Offset(slide, 0),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          SizedBox(
+                            height: _resultSceneHeight,
+                            width: portraitSize,
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              child: CampusPortrait(
+                                  size: portraitSize,
+                                  appearance: appearance,
+                                  resultFraming: true,
+                                  frame: appearance.frameFor(resultFace),
+                                  expression: resultFace),
+                            ),
+                          ),
+                          Positioned(
+                              left: -15,
+                              top: -8,
+                              width: 40,
+                              height: 34,
+                              child: ExcludeSemantics(
+                                  child: _CompletionFlourish(
+                                      setting: location,
+                                      act: act,
+                                      accent: accent,
+                                      progress: ((progress - _resultStart) /
+                                              (1 - _resultStart))
+                                          .clamp(0.0, 1.0),
+                                      reduced: reduced))),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              }),
+            ),
+          ),
         ]));
   }
-}
-
-CampusCharacter? _namedCompanion(CampusTask task) {
-  if (!isCampusPeerPlan(task.id)) return null;
-  return campusPeerCharacter(task.id.split(':')[2]);
 }
 
 CampusCharacter? campusPeerCharacter(String who) {
@@ -514,36 +692,62 @@ CampusCharacter? campusPeerCharacter(String who) {
 
 /// A still frame from the same artwork used during the event.
 class CampusSceneStill extends StatelessWidget {
-  const CampusSceneStill({super.key, required this.task, required this.run,
-    required this.appearance});
+  const CampusSceneStill(
+      {super.key,
+      required this.task,
+      required this.run,
+      required this.appearance});
   final CampusTask task;
   final CampusRun run;
   final CampusAppearance appearance;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(child: AspectRatio(
-    aspectRatio: 300 / 128,
-    child: _SceneDrawing(task: task, npc: campusSceneNpc(run, task),
-      motion: CampusEntrance.meetAcross, appearance: appearance,
-      companion: _namedCompanion(task), progress: .62),
-  ));
+  Widget build(BuildContext context) => ExcludeSemantics(
+          child: AspectRatio(
+        aspectRatio: 300 / 128,
+        child: _SceneDrawing(
+            task: task,
+            spec: campusSceneSpec(task),
+            npc: null,
+            motion: CampusEntrance.meetAcross,
+            appearance: appearance,
+            companion: null,
+            progress: .62),
+      ));
 }
 
 class _SceneDrawing extends StatefulWidget {
   const _SceneDrawing(
-      {super.key,
-      required this.motion,
+      {required this.motion,
       required this.npc,
+      required this.spec,
       required this.task,
       required this.appearance,
+      this.catCoat,
+      this.timelineMilliseconds = 0,
+      this.reactionVariant = 0,
       this.companion,
       this.scoreChange,
+      this.resultExpression,
+      this.resultBeat,
+      this.ambientPhase,
+      this.ambientActor,
+      this.actorReaction,
       required this.progress});
   final CampusTask task;
+  final CampusAmbientCatCoat? catCoat;
   final CampusAppearance appearance;
-  final CampusNpcStyle npc;
+  final double timelineMilliseconds;
+  final int reactionVariant;
+  final CampusSceneSpec spec;
+  final double? ambientPhase;
+  final CampusActorPose? ambientActor;
+  final _ActorReaction? actorReaction;
+  final CampusNpcStyle? npc;
   final CampusCharacter? companion;
   final int? scoreChange;
+  final CampusExpression? resultExpression;
+  final CampusFaceBeat? resultBeat;
   final CampusEntrance? motion;
   final double progress;
 
@@ -560,10 +764,12 @@ class _SceneDrawingState extends State<_SceneDrawing> {
         : widget.task.contactBond;
     return CustomPaint(
       painter: _EventPainter(
-        eventAct(widget.task),
-        eventSetting(widget.task),
+        widget.spec,
         widget.task.id,
-        widget.task.sceneSource,
+        campusSceneRegistry.containsKey(widget.task.id) &&
+                widget.task.id != 'dateMeet'
+            ? null
+            : widget.task.sceneSource,
         widget.motion ?? entrance,
         widget.appearance.character,
         widget.companion,
@@ -572,6 +778,15 @@ class _SceneDrawingState extends State<_SceneDrawing> {
         bond,
         widget.appearance.look,
         widget.scoreChange,
+        widget.reactionVariant,
+        widget.timelineMilliseconds,
+        widget.ambientPhase,
+        widget.resultExpression,
+        widget.ambientActor,
+        widget.actorReaction,
+        campusSceneLighting(widget.task),
+        widget.catCoat,
+        widget.resultBeat,
       ),
     );
   }
@@ -584,16 +799,22 @@ CampusNpcStyle campusDialogueSpeakerStyle(
       normalize(name.$1) == normalize(nameEn) ||
       normalize(name.$2) == normalize(nameZh);
   for (final entry in campusPeers.entries) {
-    if (matches(entry.value.name)) {
+    if (matches(entry.value.name) || matches(campusPeerName(run, entry.key))) {
       return campusPersonStyle(run, 'peer:${entry.key}');
     }
   }
   for (final course in <String>{...run.enrolledCourseIds, ...run.courses}) {
     final name = run.instructor(course);
-    if (matches(name)) return campusPersonStyle(run, 'professor:${name.$2}');
+    final key = 'professor:${name.$2}';
+    if (matches(name) || matches(run.contactDisplayName(key, name))) {
+      return campusPersonStyle(run, key);
+    }
   }
   for (final name in run.professorEncounters.values) {
-    if (matches(name)) return campusPersonStyle(run, 'professor:${name.$2}');
+    final key = 'professor:${name.$2}';
+    if (matches(name) || matches(run.contactDisplayName(key, name))) {
+      return campusPersonStyle(run, key);
+    }
   }
   final speaker = normalize(nameEn);
   if (RegExp(r'^(prof(?:essor)?\b|research mentor\b|instructor\b)')
@@ -603,22 +824,39 @@ CampusNpcStyle campusDialogueSpeakerStyle(
   if (RegExp(r'^(ta\b|teaching assistant\b)').hasMatch(speaker)) {
     return campusPersonStyle(run, 'ta:$speaker');
   }
-  return campusPersonStyle(run,
-      'speaker:${speaker.isNotEmpty ? speaker : normalize(nameZh)}');
+  return campusPersonStyle(
+      run, 'speaker:${speaker.isNotEmpty ? speaker : normalize(nameZh)}');
 }
 
-_SpriteExpression _conversationFace(String tag) {
+CampusExpression _sceneResultFace(
+    _SceneMood mood, int variant, int? scoreChange) {
+  if ((scoreChange ?? 0) < 0) return CampusExpression.resignedSmile;
+  return switch (mood) {
+    _SceneMood.playful => variant == 1
+        ? CampusExpression.challengingLaugh
+        : CampusExpression.challengingSmile,
+    _SceneMood.cheerful =>
+      variant == 0 ? CampusExpression.happyLaugh : CampusExpression.triumphant,
+    _SceneMood.gentle =>
+      variant == 0 ? CampusExpression.smile : CampusExpression.challengingSmile,
+  };
+}
+
+CampusSpriteExpression _conversationFace(String tag) {
   final key = tag.toLowerCase();
-  if (key.contains('risk') || key.contains('pressure')) {
-    return _SpriteExpression.stern;
-  }
-  if (key.contains('surprise')) return _SpriteExpression.surprise;
-  if (key.contains('tired') || key.contains('rest')) return _SpriteExpression.tired;
-  if (key.contains('cheer') || key.contains('bond') || key.contains('social') ||
-      key.contains('warm') || key.contains('romance')) {
-    return _SpriteExpression.smile;
-  }
-  return _SpriteExpression.calm;
+  final expression = switch (key) {
+    _ when key.contains('risk') || key.contains('pressure') =>
+      CampusExpression.angry,
+    _ when key.contains('surprise') => CampusExpression.surprised,
+    _ when key.contains('tired') || key.contains('rest') =>
+      CampusExpression.tired,
+    _
+        when const ['cheer', 'bond', 'social', 'warm', 'romance']
+            .any(key.contains) =>
+      CampusExpression.smile,
+    _ => CampusExpression.neutral,
+  };
+  return spriteExpressionFor(expression);
 }
 
 class CampusContactAvatar extends StatelessWidget {
@@ -654,9 +892,6 @@ class CampusContactAvatar extends StatelessWidget {
               character: character ?? CampusCharacter.blond)));
 }
 
-/// Paints a still contact sprite with the shared scene rig, decoupled from the
-/// event painter's playback state. Style, character, bond and face are passed
-/// in explicitly; the scene-derived mixin getters are fixed to static values.
 class _ContactSpritePainter extends CustomPainter
     with _CampusBrushes, _CampusPersonSprite {
   _ContactSpritePainter(
@@ -664,14 +899,14 @@ class _ContactSpritePainter extends CustomPainter
       required this.style,
       required this.facingLeft,
       required this.character,
-      _SpriteExpression? expression})
-      : expression = expression ?? _SpriteExpression.smile;
+      CampusSpriteExpression? expression})
+      : expression = expression ?? CampusSpriteExpression.smile;
 
   final CampusBond bond;
   final CampusNpcStyle? style;
   final bool facingLeft;
   final CampusCharacter character;
-  final _SpriteExpression expression;
+  final CampusSpriteExpression expression;
 
   // Static preview: fixed overrides for the scene painter's state getters.
   @override
@@ -683,7 +918,7 @@ class _ContactSpritePainter extends CustomPainter
   @override
   bool spriteBlink(bool companion) => false;
   @override
-  _SpriteExpression spriteExpression(bool companion) => expression;
+  CampusSpriteExpression spriteExpression(bool companion) => expression;
 
   // Conservative local rig bounds: feet anchor at the origin, y grows upward.
   static const _localHalfWidth = 20.0;
@@ -717,7 +952,9 @@ mixin _CampusBrushes {
   CampusPortraitLook? get playerLook => null;
   int get _crowdSeed => 306;
   bool get showSpriteBags => true;
-  _SpriteExpression spriteExpression(bool companion) => _SpriteExpression.calm;
+  bool spriteBlink(bool companion) => false;
+  CampusSpriteExpression spriteExpression(bool companion) =>
+      CampusSpriteExpression.calm;
   final _ink = const Color(0xff354840);
   final _paint = Paint()..isAntiAlias = true;
   void fill(Canvas c, Path path, Color color) => c.drawPath(
@@ -762,23 +999,67 @@ mixin _CampusBrushes {
             ..lineTo(a, b),
           color,
           width);
-
 }
 
-class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSprite {
-  _EventPainter(this.act, this.setting, this.id, this.source, this.entrance,
-      this.character, this.companion, this.progress, this.npcStyle, this.bond,
-      this.playerLook, this.scoreChange);
+class _EventPainter extends CustomPainter
+    with _CampusBrushes, _CampusPersonSprite {
+  _EventPainter(
+    this.spec,
+    this.id,
+    this.source,
+    this.entrance,
+    this.character,
+    this.companion,
+    this.progress,
+    this.npcStyle,
+    this.bond,
+    this.playerLook,
+    this.scoreChange,
+    this.reactionVariant,
+    this.timelineMilliseconds,
+    this.sceneAmbientPhase,
+    this.resultExpression,
+    this.ambientActor,
+    this.actorReaction, [
+    this.sceneLighting = CampusSceneLighting.daylight,
+    this.catCoat,
+    this.resultBeat,
+  ]);
+  final CampusFaceBeat? resultBeat;
+  final CampusSceneLighting sceneLighting;
+  final CampusAmbientCatCoat? catCoat;
+  final CampusExpression? resultExpression;
+  @override
+  final CampusActorPose? ambientActor;
+  @override
+  final _ActorReaction? actorReaction;
+  @override
+  CampusSpriteExpression? get settledPlayerFace =>
+      progress >= _resultStart && resultExpression != null
+          ? spriteExpressionFor(resultExpression!)
+          : null;
+  @override
+  CampusSpriteExpression? get settledCompanionFace =>
+      progress >= _resultStart && resultBeat != null
+          ? campusCompanionResultFace(resultBeat!, reactionVariant) : null;
   @override
   final CampusPortraitLook playerLook;
   final int? scoreChange;
+  final int reactionVariant;
+  final double timelineMilliseconds;
   @override
-  final CampusNpcStyle npcStyle;
+  final CampusNpcStyle? npcStyle;
+  @override
+  final double? sceneAmbientPhase;
+  @override
+  bool get hasScenePartner =>
+      !spec.isSolo && (npcStyle != null || companion != null);
   final CampusBond? bond;
   final CampusCharacter? companion;
-  final EventAct act;
+  final CampusSceneSpec spec;
+  EventAct get act => spec.act;
   final CampusEntrance entrance;
-  final CampusSetting setting;
+  CampusSetting get setting => spec.setting;
   final String id;
   final String? source;
   final CampusCharacter character;
@@ -790,50 +1071,127 @@ class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSpri
   int get eventMicroVariant =>
       id.codeUnits.fold<int>(0, (sum, code) => sum + code) % 3;
   @override
-  int get _crowdSeed => _castHash(id) ^ npcStyle.code;
+  int get _crowdSeed => _castHash(id) ^ (npcStyle?.code ?? 0);
   @override
   bool get showSpriteBags => switch (setting) {
-        CampusSetting.pool || CampusSetting.track || CampusSetting.badmintonHall ||
-        CampusSetting.sportsLawn || CampusSetting.bayBikePath => false,
+        CampusSetting.pool ||
+        CampusSetting.track ||
+        CampusSetting.badmintonHall ||
+        CampusSetting.sportsLawn ||
+        CampusSetting.bayBikePath =>
+          false,
         _ => switch (act) {
-            EventAct.meal || EventAct.music || EventAct.laundry || EventAct.repair =>
+            EventAct.meal ||
+            EventAct.music ||
+            EventAct.laundry ||
+            EventAct.repair =>
               progress < campusEntranceEnd,
             _ => true,
           },
       };
 
-  @override
-  _SpriteExpression spriteExpression(bool companion) {
-    if (!companion && progress >= _resultStart && scoreChange != null) {
-      return switch (scoreChange!) {
-        < -3 => _SpriteExpression.squeeze,
-        < 0 => _SpriteExpression.tired,
-        > 3 => _SpriteExpression.grin,
-        _ => _SpriteExpression.smile,
-      };
+  CampusSpriteExpression finishFace(bool companion) {
+    if (companion && settledCompanionFace != null) return settledCompanionFace!;
+    final mood = _sceneMood(id, source, act);
+    if (!companion) {
+      return spriteExpressionFor(
+          _sceneResultFace(mood, reactionVariant, scoreChange));
     }
-    final beat = (progress * 100).round() + (companion ? 7 : 0);
-    if (beat % 33 == 12) return _SpriteExpression.blink;
-    if (progress < campusEntranceEnd) return _SpriteExpression.calm;
-    return switch (act) {
-      EventAct.chat || EventAct.talk =>
-        beat % 14 < 6 ? _SpriteExpression.talk : _SpriteExpression.smile,
-      EventAct.date || EventAct.music => beat % 20 < 10
-          ? _SpriteExpression.bright
-          : _SpriteExpression.smirk,
-      EventAct.cat || EventAct.hunt => _SpriteExpression.surprise,
-      EventAct.lab || EventAct.repair || EventAct.homework || EventAct.readRiddle =>
-        switch (beat % 18) {
-          < 5 => _SpriteExpression.tired,
-          < 10 => _SpriteExpression.bright,
-          _ => _SpriteExpression.stern,
+    final variant = (reactionVariant + 1) % 3;
+    return switch (mood) {
+      _SceneMood.playful || _SceneMood.cheerful => switch (variant) {
+          0 => CampusSpriteExpression.squeeze,
+          1 => CampusSpriteExpression.grin,
+          _ => CampusSpriteExpression.smile,
         },
-      EventAct.game =>
-        beat % 14 < 6 ? _SpriteExpression.squeeze : _SpriteExpression.smile,
-      EventAct.laundry => _SpriteExpression.tired,
-      _ => _SpriteExpression.calm,
+      _SceneMood.gentle => CampusSpriteExpression.smile,
     };
   }
+
+  @override
+  double mouthArticulation(bool companion, CampusSpriteExpression face) {
+    if (sceneAmbientPhase == null || progress >= _resultStart) return 0;
+    final voice = face == CampusSpriteExpression.talk;
+    final phase = timelineMilliseconds / 1000 + (companion ? .55 : 0);
+    final syllable = (phase * (voice ? 4.2 : 2.2)) % 1;
+    final pause = (phase + reactionVariant * .22) % 2.2;
+    if (!voice && pause > 1.14) return 0;
+    return math.sin(math.pi * syllable) * (voice ? .98 : .58);
+  }
+
+  @override
+  bool spriteBlink(bool companion) {
+    if (sceneAmbientPhase != null) {
+      final cycle = (timelineMilliseconds + (companion ? 1340 : 720) +
+              reactionVariant * 251) % 3380;
+      return cycle >= 2350 && cycle < 2490 ||
+          reactionVariant == 1 && cycle >= 2670 && cycle < 2760;
+    }
+    if (timelineMilliseconds == 0 || progress >= _resultStart) return false;
+    final offset = reactionVariant * .026 + (companion ? .065 : 0);
+    final sinceBlink = (progress - .27 - offset) * timelineMilliseconds;
+    if (sinceBlink >= 0 && sinceBlink < 105) return true;
+    final sinceSecond = (progress - .54 - offset / 2) * timelineMilliseconds;
+    return timelineMilliseconds >= 3000 && sinceSecond >= 0 && sinceSecond < 90;
+  }
+
+  @override
+  CampusSpriteExpression spriteExpression(bool companion) {
+    if (!companion) {
+      if (settledPlayerFace case final face?) return face;
+    }
+    if (sceneAmbientPhase case final ambient?) {
+      if (progress >= _resultStart) return finishFace(companion);
+      return campusLiveSceneFace(spec.activity, ambient,
+          variant: reactionVariant, companion: companion);
+    }
+    if (progress < campusEntranceEnd) return CampusSpriteExpression.calm;
+    final beat =
+        (progress - campusEntranceEnd) / (_resultStart - campusEntranceEnd);
+    if (beat >= .78) return finishFace(companion);
+    final accentAt = companion ? .56 : .29;
+    if (beat >= accentAt && beat < accentAt + .13) {
+      final mood = _sceneMood(id, source, act);
+      return switch ((reactionVariant + (companion ? 1 : 0)) % 3) {
+        0 => CampusSpriteExpression.surprise,
+        1 => mood == _SceneMood.gentle
+            ? CampusSpriteExpression.smile
+            : CampusSpriteExpression.grin,
+        _ => mood == _SceneMood.playful
+            ? CampusSpriteExpression.smirk
+            : CampusSpriteExpression.bright,
+      };
+    }
+    return switch (act) {
+      EventAct.chat || EventAct.talk => companion == (beat >= .45)
+          ? CampusSpriteExpression.talk
+          : CampusSpriteExpression.smile,
+      EventAct.date ||
+      EventAct.music ||
+      EventAct.meal =>
+        CampusSpriteExpression.smile,
+      EventAct.cat || EventAct.hunt => beat < .30
+          ? CampusSpriteExpression.surprise
+          : CampusSpriteExpression.smile,
+      EventAct.game => companion || beat < .40
+          ? CampusSpriteExpression.smile
+          : CampusSpriteExpression.smirk,
+      EventAct.lab ||
+      EventAct.repair ||
+      EventAct.homework ||
+      EventAct.readRiddle ||
+      EventAct.laundry =>
+        beat < .28
+            ? CampusSpriteExpression.calm
+            : beat < .48 && (reactionVariant + (companion ? 1 : 0)).isEven
+                ? CampusSpriteExpression.tired
+                : beat < .65
+                    ? CampusSpriteExpression.bright
+                    : CampusSpriteExpression.smile,
+      EventAct.walk => CampusSpriteExpression.smile,
+    };
+  }
+
   void courtyard(Canvas c) {
     box(c, 0, 0, 300, 210, 0, const Color(0xffc9e9e7));
     dot(c, 249, 28, 15, const Color(0xffffefb6));
@@ -933,18 +1291,27 @@ class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSpri
 
   void _drawSwimmers(Canvas c, double t) {
     // The waterline occludes the body. Only a head, a stroke and a wake are visible.
-    for (final friend in [true, false]) {
+    for (final friend in [
+      if (hasScenePartner) true,
+      false
+    ]) {
       final right =
           friend ? entrance.walkDirection < 0 : entrance.walkDirection > 0;
-      final u = Curves.easeInOut.transform((t / _resultStart).clamp(0.0, 1.0));
-      final x = right ? 58 + 151 * u : 242 - 151 * u;
+      final ambient = sceneAmbientPhase;
+      final moving = ambient != null && t < _resultStart;
+      final x = moving
+          ? campusSportLaneX(ambient + (friend ? .31 : 0),
+              right: right, left: 10, rightEdge: 290, margin: 32)
+          : (right ? 174.0 : 122.0);
       final y = friend ? 99.0 : 119.0;
-      final stroke = math.sin(t * 26 + (friend ? 1.8 : 0));
+      final stroke = moving ? math.sin(timelineMilliseconds * .008 + (friend ? 1.8 : 0)) : 0.0;
       c.save();
+      c.clipRect(const Rect.fromLTRB(10, 68, 290, 143));
       c.clipRect(Rect.fromLTWH(x - 20, y - 26, 40, 26));
-      runner(c, Offset(x, y + 25 + stroke), friend, right, 0, false,
-          friend ? companion ?? character : character,
-          bond: bond, castFriend: friend && companion != null,
+      runner(c, Offset(x, y + 25 + stroke), friend && hasScenePartner, right, 0,
+          false, friend ? companion ?? character : character,
+          bond: bond,
+          castFriend: friend && companion != null,
           frontHand: Offset(8 + stroke, -26.5 - stroke - stroke.abs()));
       c.restore();
       final sign = right ? 1.0 : -1.0;
@@ -972,22 +1339,145 @@ class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSpri
     }
     // Scenery may bleed past its horizon, but never into the letterbox.
     c.clipRect(const Rect.fromLTWH(0, 34, 300, 128));
-    drawSetting(c, setting, t);
+    if (id.startsWith('fieldTrip') &&
+        timelineMilliseconds > 0 &&
+        timelineMilliseconds < 1250 &&
+        sceneAmbientPhase != null) {
+      drawSetting(c, CampusSetting.campusGate, t);
+      final p = timelineMilliseconds / 1250;
+      for (var i = 0; i < 3; i++) {
+        runner(c, Offset(52 + i * 42.0 + p * 20, 150.0 + (i % 2) * 5), false,
+            true, p * 3, false, character,
+            scale: .7,
+            actorStyle:
+                i == 0 ? null : campusPersonStyle(null, 'npc:trip-group-$i'));
+      }
+      c.restore();
+      return;
+    }
+    if (const {'dateTogether', 'dateWalk', 'earthDay'}.contains(id)) {
+      _drawAbWaterCourt(c);
+    } else {
+      drawSetting(c, setting, t);
+    }
+    _drawTimedEnvironment(c);
+    if (setting == CampusSetting.gallery &&
+        spec.activity == CampusSceneActivity.viewPhoto) {
+      _drawFoldingGalleryVisit(c);
+      _drawAmbientCat(c);
+      c.restore();
+      return;
+    }
+    if (_drawLocationRevamp(c, t) ||
+        drawResearchSceneProps(c, t) ||
+        drawSpecificStoryScene(c, t) ||
+        drawSpecificPhoneScene(c, t) ||
+        drawStoryActionFix(c, t) ||
+        drawOnlineMeetingScene(c, t) ||
+        drawTutoringArrivalScene(c, t) ||
+        drawLakeSceneFix(c, t) ||
+        drawAdditionalStoryAction(c, t)) {
+      _drawAmbientCat(c);
+      c.restore();
+      return;
+    }
+    if (spec.activity == CampusSceneActivity.jog) {
+      _drawOneWayTrackRun(c);
+      _drawAmbientCat(c);
+      c.restore();
+      return;
+    }
+    if (spec.activity == CampusSceneActivity.ride) {
+      _drawOneWayBayRide(c);
+      _drawAmbientCat(c);
+      c.restore();
+      return;
+    }
+    _drawAmbientDetail(c);
+    void finishScene() {
+      _drawActivityAccent(c);
+      _drawAmbientCat(c);
+      c.restore();
+    }
+
+    final phase = (t / _resultStart).clamp(0.0, 1.0);
+    if (id == 'relationship:zhou:dating') {
+      _drawCafeRelationshipDate(c, phase);
+      finishScene();
+      return;
+    }
+    if (id == 'dateMeet' && source == 'teachBack' ||
+        id == 'amcs_counterexample') {
+      c.save();
+      c.translate(0, -16);
+      _drawRollingWhiteboardScene(c, phase);
+      c.restore();
+      runner(c, const Offset(79, 150), false, true, 0, false, character);
+      runner(c, const Offset(222, 150), true, false, 0, false,
+          companion ?? character,
+          gesture: 2 + wave * 2);
+      finishScene();
+      return;
+    }
+    if (setting == CampusSetting.biologyLab ||
+        setting == CampusSetting.physicsLab ||
+        setting == CampusSetting.materialsLab) {
+      runner(c, const Offset(88, 148), false, true, 0, false, character);
+      runner(c, const Offset(220, 127), true, false, 0, false,
+          companion ?? character,
+          gesture: 3 + phase * 2);
+      switch (setting) {
+        case CampusSetting.biologyLab:
+          _biologyLabAction(c, phase);
+        case CampusSetting.physicsLab:
+          _physicsLabAction(c, phase);
+        case CampusSetting.materialsLab:
+          _materialsSemAction(c, phase);
+        default:
+          break;
+      }
+      finishScene();
+      return;
+    }
+    if (spec.activity == CampusSceneActivity.catMeet &&
+        setting == CampusSetting.computerClass) {
+      _drawKeyboardCat(c, phase);
+      finishScene();
+      return;
+    }
+    if (setting == CampusSetting.garden &&
+        (id == 'sortRush' || id == 'commonsMaze')) {
+      _drawGardenSearch(c, phase);
+      finishScene();
+      return;
+    }
     if (setting == CampusSetting.pool && act == EventAct.walk) {
       _drawSwimmers(c, t);
-      c.restore();
+      finishScene();
       return;
     }
     if (setting == CampusSetting.badmintonHall && id.startsWith('classroom:')) {
       final beat = (math.sin(t * 12) + 1) / 2;
-      for(final other in [false,true]){
-        final x=other?205.0:95.0, side=other?-1.0:1.0;
-        runner(c,Offset(x,141),other,!other,0,false,character,gesture:beat*3);
-        line(c,x+side*8,123-beat*3,x+side*16,116-beat*3,_ink,1.3);
-        outline(c,Path()..addOval(Rect.fromCenter(center:Offset(x+side*18,113-beat*3),width:8,height:12)),_campusBlue,1.2);
+      for (final other in [false, if (hasScenePartner) true]) {
+        final x = other ? 205.0 : 95.0, side = other ? -1.0 : 1.0;
+        runner(c, Offset(x, 141), other, !other, 0, false, character,
+            gesture: beat * 3);
+        line(c, x + side * 8, 123 - beat * 3, x + side * 16, 116 - beat * 3,
+            _ink, 1.3);
+        outline(
+            c,
+            Path()
+              ..addOval(Rect.fromCenter(
+                  center: Offset(x + side * 18, 113 - beat * 3),
+                  width: 8,
+                  height: 12)),
+            _campusBlue,
+            1.2);
       }
-      dot(c,111+beat*78,108-19*math.sin(beat*math.pi),1.6,const Color(0xfffff4db));
-      c.restore();return;
+      dot(c, 111 + beat * 78, 108 - 19 * math.sin(beat * math.pi), 1.6,
+          const Color(0xfffff4db));
+      finishScene();
+      return;
     }
     if (id.startsWith('classroom:')) {
       final phase = (t / _resultStart).clamp(0.0, 1.0);
@@ -1002,28 +1492,51 @@ class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSpri
           gesture: point);
       if (setting == CampusSetting.teachingLab) {
         // The demonstration equipment sits on the instructor's bench.
-        box(c,167,114,41,3,1,const Color(0xff5d756f));
-        for(final x in [170.0,202.0]){line(c,x,117,x,132,_ink,1.8);}
-        if(id.endsWith('BIOL110')){
-          line(c,181,112,187,98,_ink,2.7);line(c,184,97,192,101,_ink,3.2);
-          box(c,178,112,15,2,1,_ink);box(c,180,106,10,2,.5,_ink);
+        box(c, 167, 114, 41, 3, 1, const Color(0xff5d756f));
+        for (final x in [170.0, 202.0]) {
+          line(c, x, 117, x, 132, _ink, 1.8);
+        }
+        if (id.endsWith('BIOL110')) {
+          line(c, 181, 112, 187, 98, _ink, 2.7);
+          line(c, 184, 97, 192, 101, _ink, 3.2);
+          box(c, 178, 112, 15, 2, 1, _ink);
+          box(c, 180, 106, 10, 2, .5, _ink);
         } else {
-          fill(c,Path()..moveTo(182,101)..lineTo(187,101)..lineTo(187,105)..lineTo(192,113)..lineTo(177,113)..lineTo(182,105)..close(),const Color(0xffc1d9db));
-          box(c,180,110,9,2,1,Color.lerp(const Color(0xffc3d9da),const Color(0xffdf99ab),t)!);
+          fill(
+              c,
+              Path()
+                ..moveTo(182, 101)
+                ..lineTo(187, 101)
+                ..lineTo(187, 105)
+                ..lineTo(192, 113)
+                ..lineTo(177, 113)
+                ..lineTo(182, 105)
+                ..close(),
+              const Color(0xffc1d9db));
+          box(c, 180, 110, 9, 2, 1,
+              Color.lerp(const Color(0xffc3d9da), const Color(0xffdf99ab), t)!);
         }
       }
       // A short slide clicker stays in the lecturer's hand.
-      if(setting != CampusSetting.teachingLab) {box(c,208.5,110-point,4,2,1,const Color(0xff3f515e));}
+      if (setting != CampusSetting.teachingLab) {
+        box(c, 208.5, 110 - point, 4, 2, 1, const Color(0xff3f515e));
+      }
       box(c, 98, 124, 38, 4, 1, const Color(0xffb58a66));
       for (final x in [101.0, 131.0]) {
         line(c, x, 128, x, 149, const Color(0xff856751), 2);
       }
       box(c, 104, 122, 17, 2, 0, const Color(0xfff8eed1));
-      c.restore();
+      finishScene();
+      return;
+    }
+    final chase = spec.interaction;
+    if (chase != null) {
+      _drawWalkingInteraction(c, chase, (t / _resultStart).clamp(0.0, 1.0));
+      finishScene();
       return;
     }
     if (_drawEventActivity(c, t)) {
-      c.restore();
+      finishScene();
       return;
     }
     // Unscripted walks and conversations use the scenery's walkable floor.
@@ -1041,7 +1554,7 @@ class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSpri
           seated: false);
     }
 
-    for (final other in [true, false]) {
+    for (final other in [if (hasScenePartner) true, false]) {
       final foot = footAt(t, other);
       final delta = foot - footAt(math.max(0.0, t - .012), other);
       final stride = end ? 0.0 : wave * (delta.distance / 1.4).clamp(0.0, 1.0);
@@ -1059,17 +1572,25 @@ class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSpri
         glyph(c, Icons.favorite_rounded, 148, 91 - wave, 13,
             const Color(0xffd77181));
       }
-      if (act == EventAct.chat) {
+      if (act == EventAct.chat &&
+          hasScenePartner &&
+          sceneAmbientPhase == null) {
         balloon(c, footAt(t, t > .47).dx, 76, Icons.more_horiz_rounded,
             const Color(0xff637e89));
       }
     }
-    c.restore();
+    finishScene();
   }
 
   @override
   bool shouldRepaint(_EventPainter old) =>
       progress != old.progress ||
+      spec != old.spec ||
+      sceneAmbientPhase != old.sceneAmbientPhase ||
+      sceneLighting != old.sceneLighting ||
+      catCoat != old.catCoat ||
+      ambientActor != old.ambientActor ||
+      actorReaction != old.actorReaction ||
       entrance != old.entrance ||
       npcStyle != old.npcStyle ||
       source != old.source ||
@@ -1079,6 +1600,10 @@ class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSpri
       character != old.character ||
       companion != old.companion ||
       playerLook != old.playerLook ||
+      reactionVariant != old.reactionVariant ||
+      timelineMilliseconds != old.timelineMilliseconds ||
       scoreChange != old.scoreChange ||
+      resultExpression != old.resultExpression ||
+      resultBeat != old.resultBeat ||
       id != old.id;
 }

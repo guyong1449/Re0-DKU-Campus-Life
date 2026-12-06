@@ -33,7 +33,7 @@ Widget _app(
         child: child!,
       ),
       home: CampusRoguelikeDashboard(
-        run: run,
+        run: run..roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed,
         appearance: const CampusAppearance(),
         onHome: () {},
         onAction: (_) async => true,
@@ -49,10 +49,14 @@ CampusRun _pending({bool academic = false, bool tech = false}) {
     ..tech = 74
     ..energy = 60
     ..totalWeekPlayed = 2;
+  final save = GameSave()
+    ..campusAchievementState = {
+      'unlockedLevels': {'money_maker': 1, 'code_sleepless': 1},
+    };
   initializeWeeklyRewardTracking(run);
   if (academic) run.academic = 75;
   if (tech) run.tech = 75;
-  settleWeeklyRewards(GameSave(), run);
+  settleWeeklyRewards(save, run);
   run.roguelikeCounters['weekendShopPromptPending'] = 1;
   return run;
 }
@@ -60,8 +64,15 @@ CampusRun _pending({bool academic = false, bool tech = false}) {
 int _tab(WidgetTester tester) =>
     tester.widget<NavigationBar>(find.byKey(_nav)).selectedIndex;
 
+Finder _destination(CampusTab tab) => find
+    .descendant(
+      of: find.byKey(_nav),
+      matching: find.byType(NavigationDestination),
+    )
+    .at(tab.index);
+
 void main() {
-  testWidgets('transparent compact reward strips auto-open Shop',
+  testWidgets('accented compact reward strips auto-open Shop',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 780));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -72,13 +83,27 @@ void main() {
 
     final strip = find.byKey(_strip);
     expect(strip, findsOneWidget);
-    expect(find.text('成就解锁：学海常青 · Lv.1'), findsOneWidget);
-    expect(find.text('学业突破 · 75'), findsOneWidget);
-    expect(find.text('学业 · 75 分'), findsOneWidget);
+    expect(
+      find.descendant(of: strip, matching: find.byIcon(Icons.school_rounded)),
+      findsOneWidget,
+    );
+    expect(
+        find.descendant(
+            of: strip, matching: find.byIcon(Icons.trending_up_rounded)),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: strip, matching: find.textContaining(RegExp(r'\b75\b'))),
+        findsOneWidget);
+    expect(
+        find.descendant(of: strip, matching: find.textContaining('学业火花率 +2%')),
+        findsOneWidget);
     expect(find.byKey(const ValueKey('weekly-celebration-confetti')),
         findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.descendant(of: strip, matching: find.byType(DecoratedBox)),
+        findsWidgets);
+    expect(find.descendant(of: strip, matching: find.textContaining('累计')),
         findsNothing);
     expect(
       tester.widget<FadeTransition>(find.byKey(_fade)).opacity.value,
@@ -87,7 +112,9 @@ void main() {
     expect(_tab(tester), 0);
     expect(tester.takeException(), isNull);
 
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
     expect(find.byKey(_strip), findsNothing);
     expect(_tab(tester), 2);
     expect(find.byKey(_shop), findsOneWidget);
@@ -97,26 +124,37 @@ void main() {
 
   testWidgets('no rewards auto-open Shop and first Campus return animates week',
       (tester) async {
-    await tester.pumpWidget(_app(_pending(), chinese: false));
-    await tester.pumpAndSettle();
+    final run = _pending();
+    await tester.pumpWidget(_app(run, chinese: false));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
     expect(find.byKey(_strip), findsNothing);
     expect(_tab(tester), 2);
     expect(find.byKey(_welcome), findsNothing);
 
-    await tester.tap(find.text('Campus'));
+    await tester.tap(_destination(CampusTab.campus));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(_tab(tester), 0);
     expect(find.byKey(_welcome), findsOneWidget);
-    expect(find.text('Week 2 begins'), findsOneWidget);
+    final weekNumber = RegExp('\\b${run.totalWeekPlayed}\\b');
+    expect(
+      find.descendant(
+        of: find.byKey(_welcome),
+        matching: find.textContaining(weekNumber),
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(_fade), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
 
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
     expect(find.byKey(_welcome), findsNothing);
-    await tester.tap(find.text('Shop'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Campus'));
+    await tester.tap(_destination(CampusTab.shop));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.tap(_destination(CampusTab.campus));
     await tester.pump();
     expect(find.byKey(_welcome), findsNothing);
   });
@@ -130,7 +168,14 @@ void main() {
     await tester.pump();
     final strip = find.byKey(_strip);
     expect(strip, findsOneWidget);
-    expect(find.text('Tech breakthrough · 75'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: strip, matching: find.byIcon(Icons.trending_up_rounded)),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: strip, matching: find.textContaining(RegExp(r'\b75\b'))),
+        findsWidgets);
     expect(find.byKey(_fade), findsNothing);
     for (final node
         in find.descendant(of: strip, matching: find.byType(Text)).evaluate()) {
@@ -139,7 +184,9 @@ void main() {
       expect(text.maxLines, isNull);
     }
     expect(tester.takeException(), isNull);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
     expect(_tab(tester), 2);
   });
 
@@ -151,7 +198,8 @@ void main() {
       attempted++;
       return false;
     }));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 4));
     expect(attempted, 1);
     expect(_tab(tester), 0);
     expect(run.roguelikeCounters['weekendShopPromptPending'], 1);

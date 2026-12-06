@@ -62,8 +62,8 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     id: 'undecided',
     nameZh: '暂未定专业（探索中）',
     nameEn: 'Undecided (Exploring)',
-    techLabelZh: '探索',
-    techLabelEn: 'Explore',
+    techLabelZh: '技能',
+    techLabelEn: 'Skill',
     starterHintZh: 'DKU 通常在大二下正式确定专业；你可以先跨学部探索，但每期需要手动选课。',
     starterHintEn:
         'DKU students typically declare in sophomore spring. Feel free to explore across divisions, though you will pick courses manually each session.',
@@ -72,8 +72,8 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     id: 'amcs',
     nameZh: '应用数学与计算科学',
     nameEn: 'Applied Mathematics and Computational Sciences',
-    techLabelZh: '技术',
-    techLabelEn: 'Tech',
+    techLabelZh: '技能',
+    techLabelEn: 'Skill',
     coreCourseIds: const [
       'MATH105',
       'CS101',
@@ -101,8 +101,8 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     id: 'ds',
     nameZh: '数据科学',
     nameEn: 'Data Science',
-    techLabelZh: '建模',
-    techLabelEn: 'Modeling',
+    techLabelZh: '技能',
+    techLabelEn: 'Skill',
     coreCourseIds: const [
       'DS101',
       'STAT102',
@@ -122,8 +122,8 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     id: 'comp_design',
     nameZh: '计算与设计',
     nameEn: 'Computation and Design',
-    techLabelZh: '设计',
-    techLabelEn: 'Design',
+    techLabelZh: '技能',
+    techLabelEn: 'Skill',
     coreCourseIds: const [
       'CS101',
       'INFOSCI102',
@@ -143,8 +143,8 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     id: 'mol_bio',
     nameZh: '分子生物科学',
     nameEn: 'Molecular Bioscience',
-    techLabelZh: '实验',
-    techLabelEn: 'Wet Lab',
+    techLabelZh: '技能',
+    techLabelEn: 'Skill',
     coreCourseIds: const [
       'MATH105',
       'BIOL110',
@@ -164,8 +164,8 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     id: 'materials',
     nameZh: '材料科学',
     nameEn: 'Materials Science',
-    techLabelZh: '材料',
-    techLabelEn: 'Materials',
+    techLabelZh: '技能',
+    techLabelEn: 'Skill',
     coreCourseIds: const [
       'MATH105',
       'CHEM110',
@@ -188,8 +188,8 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     id: 'env_sci',
     nameZh: '环境科学',
     nameEn: 'Environmental Science',
-    techLabelZh: '环境',
-    techLabelEn: 'Field',
+    techLabelZh: '技能',
+    techLabelEn: 'Skill',
     coreCourseIds: const [
       'MATH105',
       'BIOL110',
@@ -209,8 +209,8 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     id: 'global_health',
     nameZh: '全球健康',
     nameEn: 'Global Health',
-    techLabelZh: '公卫',
-    techLabelEn: 'Health',
+    techLabelZh: '技能',
+    techLabelEn: 'Skill',
     coreCourseIds: const [
       'GLHLTH101',
       'BIOL110',
@@ -238,8 +238,8 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     id: 'behavioral',
     nameZh: '行为科学',
     nameEn: 'Behavioral Science',
-    techLabelZh: '行为',
-    techLabelEn: 'Behavior',
+    techLabelZh: '技能',
+    techLabelEn: 'Skill',
     coreCourseIds: const [
       'SOSC101',
       'STATS101',
@@ -258,8 +258,8 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     id: 'econ_pe',
     nameZh: '量化政治经济学',
     nameEn: 'Quantitative Political Economy',
-    techLabelZh: '研判',
-    techLabelEn: 'Policy',
+    techLabelZh: '技能',
+    techLabelEn: 'Skill',
     coreCourseIds: const [
       'ECON101',
       'ECON201',
@@ -279,8 +279,8 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     id: 'ppe',
     nameZh: '哲学、政治与经济学',
     nameEn: 'Philosophy, Politics, and Economics',
-    techLabelZh: '论证',
-    techLabelEn: 'Argument',
+    techLabelZh: '技能',
+    techLabelEn: 'Skill',
     coreCourseIds: const [
       'SOSC101',
       'SOSC102',
@@ -300,8 +300,8 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     id: 'inst_gov',
     nameZh: '制度与治理',
     nameEn: 'Institutions and Governance',
-    techLabelZh: '治理',
-    techLabelEn: 'Governance',
+    techLabelZh: '技能',
+    techLabelEn: 'Skill',
     coreCourseIds: const [
       'SOSC101',
       'SOSC102',
@@ -324,8 +324,8 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     id: 'cultures_soc',
     nameZh: '文化与社会',
     nameEn: 'Cultures and Societies',
-    techLabelZh: '田野',
-    techLabelEn: 'Fieldwork',
+    techLabelZh: '技能',
+    techLabelEn: 'Skill',
     coreCourseIds: const [
       'SOSC101',
       'SOSC102',
@@ -344,8 +344,8 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     id: 'media_arts',
     nameZh: '媒体与艺术',
     nameEn: 'Media and Arts',
-    techLabelZh: '创作',
-    techLabelEn: 'Studio',
+    techLabelZh: '技能',
+    techLabelEn: 'Skill',
     coreCourseIds: const [
       'MEDIART101',
       'MEDIART102',
@@ -364,8 +364,8 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     id: 'humanities',
     nameZh: '人文科学',
     nameEn: 'Humanities',
-    techLabelZh: '阐释',
-    techLabelEn: 'Text',
+    techLabelZh: '技能',
+    techLabelEn: 'Skill',
     coreCourseIds: const [
       'ARHU101',
       'ARHU102',
@@ -384,8 +384,8 @@ final majorPacks = Map<String, MajorPack>.unmodifiable({
     id: 'global_china',
     nameZh: '全球中国学',
     nameEn: 'Global China Studies',
-    techLabelZh: '史察',
-    techLabelEn: 'China',
+    techLabelZh: '技能',
+    techLabelEn: 'Skill',
     coreCourseIds: const [
       'SOSC101',
       'ARHU101',
@@ -1552,7 +1552,12 @@ List<String> presetCourseIdsForMajor(
       continue;
     }
     final next = credits + courseCredits(courseId);
-    if (next > limit) continue;
+    if (!fitsCampusCourseLoad(
+      [...selected, courseId],
+      sessionIndex: sessionIndex,
+    )) {
+      continue;
+    }
     selected.add(courseId);
     credits = next;
     if (credits == limit) break;
@@ -1582,6 +1587,30 @@ double selectedCourseCredits(Iterable<String> selectedIds) => selectedIds
 double campusRoguelikeCreditLimit(int sessionIndex) =>
     sessionIndex <= 1 ? 8 : 10;
 
+// Session one allows a single four-credit course. Choosing another swaps
+// only that slot, keeping any two-credit courses already picked.
+Set<String> campusCoursesAfterTap(Set<String> selected, String id, int session) {
+  if (selected.contains(id)) return {...selected}..remove(id);
+  return {
+    for (final old in selected)
+      if (!(session == 1 && courseCredits(id) == 4 && courseCredits(old) == 4))
+        old,
+    id,
+  };
+}
+
+bool fitsCampusCourseLoad(
+  Iterable<String> ids, {
+  required int sessionIndex,
+  double? creditLimit,
+}) {
+  final courses = ids.toSet();
+  return selectedCourseCredits(courses) <=
+          (creditLimit ?? campusRoguelikeCreditLimit(sessionIndex)) &&
+      (sessionIndex > 1 ||
+          courses.where((id) => courseCredits(id) == 4).length <= 1);
+}
+
 bool isValidCourseSelection(
   String majorId,
   Iterable<String> selectedIds, {
@@ -1601,7 +1630,7 @@ bool isValidCourseSelection(
             selected.where((other) => other != courseId),
           ).isEmpty) &&
       credits > 0 &&
-      credits <= campusRoguelikeCreditLimit(sessionIndex);
+      fitsCampusCourseLoad(selected, sessionIndex: sessionIndex);
 }
 
 int crossMajorCourseCount(String majorId, Iterable<String> selectedIds) {

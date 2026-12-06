@@ -7,6 +7,39 @@ part of 'campus_event_scene.dart';
 // QA 重点：手不过长、笔/书/电脑贴桌面、人物不与背景展板融为一体（见方案第 5 节 A1–A7）。
 
 extension _AcademicActions on _EventPainter {
+  /// Draws the freestanding rolling whiteboard used by the teach-back scene.
+  /// Call before the two actors so they remain in front of the room backdrop.
+  void _drawRollingWhiteboardScene(Canvas c, double t) {
+    const frame = Color(0xff596d69);
+    const tray = Color(0xff8b795d);
+    const chalk = Color(0xff557d70);
+
+    // A narrow aluminum frame around a clean, readable white writing surface.
+    box(c, 91, 62, 118, 76, 2, frame);
+    box(c, 95, 66, 110, 68, 1, const Color(0xfffafbf5));
+    line(c, 102, 82, 157, 82, const Color(0xff77a392), 1.3);
+    line(c, 102, 91, 181, 91, const Color(0xff77a392), 1.3);
+    line(c, 102, 100, 168, 100, const Color(0xff77a392), 1.3);
+    // Simple lesson diagram with a small marker pointer.
+    oval(c, 177, 79, 18, 18, const Color(0xffdcebe2));
+    line(c, 177, 79, 190, 93, chalk, 1.3);
+    line(c, 101, 139, 199, 139, tray, 3);
+    box(c, 135, 142, 4, 15, 1, frame);
+    box(c, 161, 142, 4, 15, 1, frame);
+
+    // Separate splayed legs terminate in two clearly visible caster wheels.
+    line(c, 137, 156, 123, 170, frame, 2.6);
+    line(c, 163, 156, 177, 170, frame, 2.6);
+    for (final x in [120.0, 180.0]) {
+      oval(c, x - 5, 167, 10, 10, frame);
+      oval(c, x - 2.4, 169.6, 4.8, 4.8, const Color(0xffd3d8d3));
+      line(c, x, 172, x, 174, const Color(0xff78827d), 1);
+    }
+    // The marker sits on the tray and gives the scene a small animated cue.
+    line(c, 183 + math.sin(t * math.pi * 4) * 1.5, 137, 192, 137,
+        const Color(0xffb66f58), 2);
+  }
+
   void _drawAcademicAction(Canvas c, String action, double t) {
     const paper = Color(0xfffff5d8);
     const ink = Color(0xff354840);
@@ -42,15 +75,24 @@ extension _AcademicActions on _EventPainter {
         line(c, pen - 5, 117 + pulse * .3, pen, 120, ink, 1.3);
       case 'peerReview':
         sheet(132, 118, 32, 9);
-        final shift = math.sin(t * math.pi * 2) * 12;
-        sheet(106 + shift, 116, 20, 8);
+        // Keep the second book resting on the tabletop; the characters' hand
+        // gestures provide the motion for this discussion scene.
+        sheet(106, 116, 20, 8);
         ruledLines(136, 120, 3, 2.0, 21);
       case 'compute':
-        screen(127, 106, 45, 22);
-        box(c, 122, 128, 54, 2, 1, ink);
-        for (var i = 0; i < 3; i++) {
-          line(c, 131 + i * 4.0, 114 + (step % 2), 133 + i * 4.0,
-              114 + (step % 2), teal, 1);
+        // adventGlowingScreen 的 IDE/Terminal 由背景层自绘，抑制共享通用显示器避免叠第二台。
+        final suppressSharedMonitor = const {
+          'adventGlowingScreen',
+          'ev_ai_neuro_quip',
+          'ai_bluff_report',
+        }.contains(source ?? id);
+        if (!suppressSharedMonitor) {
+          screen(127, 106, 45, 22);
+          box(c, 122, 128, 54, 2, 1, ink);
+          for (var i = 0; i < 3; i++) {
+            line(c, 131 + i * 4.0, 114 + (step % 2), 133 + i * 4.0,
+                114 + (step % 2), teal, 1);
+          }
         }
       case 'compare':
         screen(116, 104, 69, 28);
