@@ -30,10 +30,10 @@ import 'widgets/campus_ending_export.dart';
 import 'widgets/campus_mini_game.dart';
 import 'widgets/campus_relationship_panel.dart';
 import 'widgets/campus_scene_card.dart';
+import 'widgets/campus_stat_value.dart';
 import 'widgets/campus_title_mark.dart';
 import 'widgets/campus_event_scene.dart';
 import 'widgets/campus_dialogue_overlay.dart';
-import 'widgets/campus_inventory_sheet.dart';
 import 'widgets/campus_item_icon.dart';
 import 'widgets/campus_mini_shop_sheet.dart';
 import 'widgets/campus_weekly_rewards_dialog.dart';
@@ -2473,7 +2473,7 @@ class CampusRoguelikeDashboard extends StatefulWidget {
 enum _CampusTab { campus, courses, shop, collection }
 
 class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  int _itemsOpenRequest = 0;
   final _achievementState = AchievementState();
   CampusTask? _activeTask;
   DialogueScene? _dialogue;
@@ -2827,14 +2827,15 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     final readSettledRun = widget.readSettledRun;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final labels = [
-      context.choose('Academic', '学业'),
-      context.choose(majorPack(run.majorId).techLabelEn,
-          majorPack(run.majorId).techLabelZh),
-      context.choose('Social', '人际'),
-      context.choose('Energy', '精力'),
-      context.choose('Money', '金钱'),
+    const stats = [
+      CampusStatMark.academic,
+      CampusStatMark.tech,
+      CampusStatMark.social,
+      CampusStatMark.energy,
+      CampusStatMark.money,
     ];
+    final tech = context.choose(
+        majorPack(run.majorId).techLabelEn, majorPack(run.majorId).techLabelZh);
     final unchanged = context.choose('No stat change', '本次数值无变化');
     applyDialogueChoice(run, scene, choice, riskResolution: risk);
     if (_pendingEventId case final eventId?) {
@@ -2846,9 +2847,13 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     if (saved && messenger != null && messenger.mounted) {
       final after = _actionStats(settled);
       final deltas = [
-        for (var i = 0; i < labels.length; i++)
+        for (var i = 0; i < stats.length; i++)
           if (after[i] != before[i])
-            '${labels[i]} ${i == 4 ? '¥' : ''}${_signed(after[i] - before[i])}',
+            CampusStatValue(
+              stat: stats[i],
+              value: after[i] - before[i],
+              label: stats[i] == CampusStatMark.tech ? tech : null,
+            ),
       ];
       messenger
         ..removeCurrentSnackBar()
@@ -2856,22 +2861,22 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           SnackBar(
             key: const ValueKey('campus-action-delta'),
             behavior: SnackBarBehavior.floating,
-            backgroundColor: const Color(0xfff3eee2),
-            elevation: 2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: cardLine),
-            ),
+            hitTestBehavior: HitTestBehavior.deferToChild,
+            backgroundColor: Colors.transparent,
+            elevation: 0,
             duration: const Duration(milliseconds: 1800),
             content: Wrap(
-              spacing: 8,
+              alignment: WrapAlignment.center,
+              spacing: 12,
               runSpacing: 5,
-              children: [
-                for (final text in deltas.isEmpty ? [unchanged] : deltas)
-                  Text(text,
-                      style: const TextStyle(
-                          color: gameInk, fontWeight: FontWeight.w600)),
-              ],
+              children: deltas.isEmpty
+                  ? [Tooltip(
+                      message: unchanged,
+                      child: const Text('±0',
+                          style: TextStyle(
+                              color: gameInk, fontWeight: FontWeight.w700)),
+                    )]
+                  : deltas,
             ),
           ),
           snackBarAnimationStyle: reduce
@@ -2933,22 +2938,16 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
 
   void _openCourses() => _selectTab(_CampusTab.courses.index);
 
-  void _openInventory() => _scaffoldKey.currentState?.openEndDrawer();
+  void _openInventory() => setState(() {
+        _itemsOpenRequest++;
+        _selectedTab = _CampusTab.collection;
+      });
 
   @override
   Widget build(BuildContext context) {
     final major = majorPack(run.majorId);
     return Scaffold(
-      key: _scaffoldKey,
       backgroundColor: pageInk,
-      endDrawer: Drawer(
-        key: const ValueKey('campus-inventory-drawer'),
-        backgroundColor: pageInk,
-        child: CampusInventorySheet(
-          run: run,
-          onChanged: () => setState(() {}),
-        ),
-      ),
       body: SafeArea(
         child: IndexedStack(
           index: _selectedTab.index,
@@ -3227,34 +3226,13 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         _ => Icons.inventory_2_outlined,
       };
 
-  Widget _collectionPage() => Column(
-        key: const ValueKey('collection-page-with-course-entry'),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-            child: SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                key: const ValueKey('collection-course-entry'),
-                onPressed: _busy ? null : _openCourses,
-                icon: const Icon(Icons.calendar_month_outlined),
-                label: Text(context.choose(
-                  'My courses and prerequisites',
-                  '我的课表与先修图',
-                )),
-              ),
-            ),
-          ),
-          Expanded(
-            child: CampusAchievementItemsPage(
-              run: run,
-              achievementState: _achievementState,
-              onChanged: () => setState(() {}),
-              showNetwork: true,
-              showEndings: true,
-            ),
-          ),
-        ],
+  Widget _collectionPage() => CampusAchievementItemsPage(
+        run: run,
+        achievementState: _achievementState,
+        onChanged: () => setState(() {}),
+        showNetwork: true,
+        showEndings: true,
+        itemsOpenRequest: _itemsOpenRequest,
       );
 
   Widget _coursePage({required bool canClose}) => Column(
@@ -3375,7 +3353,7 @@ class _RoguelikeHud extends StatelessWidget {
           ),
           IconButton(
             key: const ValueKey('campus-inventory-action'),
-            tooltip: context.choose('Quick bag', '快捷背包'),
+            tooltip: context.choose('Items', '道具'),
             onPressed: onInventory,
             visualDensity: VisualDensity.compact,
             constraints: const BoxConstraints.tightFor(width: 36, height: 36),

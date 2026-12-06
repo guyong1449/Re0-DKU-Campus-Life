@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/campus_item_catalog.dart';
 import '../../domain/engine/campus_shop_engine.dart';
 import '../../domain/models/campus_run.dart';
+import '../../domain/models/campus_item.dart' as model;
 import '../language.dart';
 import '../theme.dart';
 import 'campus_item_icon.dart';
+import 'campus_stat_value.dart';
 
 class CampusMiniShopSheet extends StatefulWidget {
   const CampusMiniShopSheet({super.key, required this.run, this.onChanged});
@@ -68,7 +70,6 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
                     _ShopOfferCard(
                       itemId: item.id,
                       name: context.isChinese ? item.nameZh : item.nameEn,
-                      effect: campusItemEffectLabel(item, context.isChinese),
                       price: ItemModifierPipeline.forRun(widget.run)
                           .purchasePrice(item),
                       owned: !item.isConsumable &&
@@ -122,7 +123,6 @@ class _ShopOfferCard extends StatelessWidget {
   const _ShopOfferCard({
     required this.itemId,
     required this.name,
-    required this.effect,
     required this.price,
     required this.owned,
     required this.canAfford,
@@ -133,7 +133,6 @@ class _ShopOfferCard extends StatelessWidget {
 
   final String itemId;
   final String name;
-  final String effect;
   final int price;
   final bool owned;
   final bool canAfford;
@@ -144,71 +143,113 @@ class _ShopOfferCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final item = campusItemsById[itemId]!;
-    final accent = campusItemAccentColor(item);
     return Card(
       key: ValueKey('shop-item-$itemId'),
-      color: expanded
-          ? Color.alphaBlend(accent.withValues(alpha: .08),
-              campusItemCardColor(item))
-          : campusItemCardColor(item),
+      color: panelInk,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: accent, width: expanded ? 1.7 : 1.2),
+        side: BorderSide(color: expanded ? softInk : cardLine, width: 1.2),
       ),
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-          onTap: onExpand,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-            child: Column(children: [
-              CampusItemIcon.product(itemId, size: 30),
-              const SizedBox(height: 6),
-              Text(
-                name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: gameInk,
-                  fontWeight: FontWeight.w800,
-                  height: 1.12,
-                ),
+        onTap: onExpand,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
+          child: Column(children: [
+            CampusItemIcon.product(itemId, size: 30),
+            const SizedBox(height: 6),
+            Text(
+              name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: gameInk,
+                fontWeight: FontWeight.w800,
+                height: 1.12,
               ),
-              const SizedBox(height: 5),
-              Expanded(
-                child: Text(
-                  effect,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: accent,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    height: 1.18,
+            ),
+            const SizedBox(height: 5),
+            Expanded(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: SingleChildScrollView(
+                  child: Wrap(
+                    key: ValueKey('shop-item-bonuses-$itemId'),
+                    alignment: WrapAlignment.center,
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: _shopBonuses(context, item),
                   ),
                 ),
               ),
-              SizedBox(
-                width: double.infinity,
-                height: 34,
-                child: FilledButton.tonal(
-                  key: ValueKey('buy-$itemId'),
-                  onPressed: owned || !canAfford ? null : onBuy,
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    textStyle: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w800),
-                  ),
-                  child: Text(owned
-                      ? context.choose('Owned', '已拥有')
-                      : context.choose('¥$price Buy', '¥$price 买下')),
+            ),
+            SizedBox(
+              width: double.infinity,
+              height: 34,
+              child: FilledButton.tonal(
+                key: ValueKey('buy-$itemId'),
+                onPressed: owned || !canAfford ? null : onBuy,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  textStyle: const TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w800),
                 ),
+                child: Text(owned
+                    ? context.choose('Owned', '已拥有')
+                    : context.choose('¥$price Buy', '¥$price 买下')),
               ),
-            ]),
-          ),
+            ),
+          ]),
         ),
+      ),
     );
   }
 }
+
+List<Widget> _shopBonuses(BuildContext context, model.CampusItem item) => [
+      for (final modifier in item.statModifiers.entries)
+        if (_shopStat(modifier.key) case final stat?)
+          CampusStatValue(
+            stat: stat,
+            value: modifier.key.contains('Reduction') ||
+                    modifier.key == 'shopDiscountPercent'
+                ? -modifier.value.abs()
+                : modifier.value,
+            suffix: modifier.key.endsWith('Percent') ? '%' : '',
+            label: switch (modifier.key) {
+              'energyCostReductionPercent' =>
+                context.choose('Energy cost', '精力消耗'),
+              'socialCostReductionPercent' =>
+                context.choose('Social cost', '社交消耗'),
+              'shopDiscountPercent' => context.choose('Shop price', '购买价格'),
+              'restBonus' => context.choose('Rest recovery', '休息恢复'),
+              _ => null,
+            },
+          ),
+      if (item.isConsumable)
+        const CampusStatValue(
+            stat: CampusStatMark.chance, value: 8, suffix: '%'),
+    ];
+
+CampusStatMark? _shopStat(String key) => switch (key) {
+      'academic' || 'academicPercent' => CampusStatMark.academic,
+      'tech' || 'techPercent' => CampusStatMark.tech,
+      'social' ||
+      'socialPercent' ||
+      'socialCostReductionPercent' =>
+        CampusStatMark.social,
+      'energy' ||
+      'restBonus' ||
+      'energyCostReductionPercent' =>
+        CampusStatMark.energy,
+      'money' ||
+      'moneyGainPercent' ||
+      'shopDiscountPercent' =>
+        CampusStatMark.money,
+      'weeklyActionPoints' => CampusStatMark.ap,
+      'crossMajorEventWeightPercent' => CampusStatMark.crossMajor,
+      'riskChancePercent' => CampusStatMark.chance,
+      _ => null,
+    };

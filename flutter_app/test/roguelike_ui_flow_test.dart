@@ -206,10 +206,11 @@ void main() {
     expect(find.byKey(const ValueKey('ap-unused')), findsNWidgets(5));
     await tester.tap(find.byKey(const ValueKey('campus-equipped-item-slot-0')));
     await tester.pumpAndSettle();
-    expect(
-        find.byKey(const ValueKey('campus-inventory-drawer')), findsOneWidget);
-    expect(find.text('背包与佩戴'), findsOneWidget);
-    await tester.tapAt(const Offset(8, 100));
+    expect(find.byKey(const ValueKey('collection-items-page')), findsOneWidget);
+    expect(find.text('已拥有道具'), findsOneWidget);
+    expect(find.text('背包消耗品'), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-inventory-drawer')), findsNothing);
+    await tester.tap(find.text('校园'));
     await tester.pumpAndSettle();
     expect(find.text('第 1 周 · 周一 · 上午'), findsOneWidget);
     expect(find.text('日常行动'), findsOneWidget);
@@ -244,8 +245,7 @@ void main() {
     expect(find.byKey(const ValueKey('collection-section-switcher')),
         findsOneWidget);
     expect(find.text('正在佩戴 3 槽'), findsOneWidget);
-    expect(
-        find.byKey(const ValueKey('collection-course-entry')), findsOneWidget);
+    expect(find.byKey(const ValueKey('collection-course-entry')), findsNothing);
     expect(find.text('人际关系'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('collection-section-people')));
     await tester.pumpAndSettle();
@@ -557,9 +557,9 @@ void main() {
     await tester.pump();
     final receipt = find.byKey(const ValueKey('campus-action-delta'));
     expect(receipt, findsOneWidget);
-    expect(find.descendant(of: receipt, matching: find.textContaining('学业 +7')),
+    expect(find.descendant(of: receipt, matching: find.text('+7')),
         findsOneWidget);
-    expect(find.descendant(of: receipt, matching: find.textContaining('精力 -8')),
+    expect(find.descendant(of: receipt, matching: find.text('-8')),
         findsOneWidget);
   });
 
@@ -607,7 +607,8 @@ void main() {
     )));
     expect(find.text('本周 1 件消耗品 + 2 件佩戴品'), findsNothing);
     expect(find.text('Available this week.'), findsNothing);
-    expect(find.text('学业 +10%'), findsOneWidget);
+    expect(find.text('+10%'), findsOneWidget);
+    expect(find.byTooltip('学业 +10%'), findsOneWidget);
     await tester.tap(find.byKey(ValueKey('shop-item-${item.id}')));
     await tester.pumpAndSettle();
     expect(find.text(item.flavorTextZh), findsOneWidget);
@@ -634,7 +635,14 @@ void main() {
     expect(find.text('5 / 5 AP'), findsOneWidget);
     await tester.tap(find.text('小卖部'));
     await tester.pumpAndSettle();
-    expect(find.text('+1 每周行动点'), findsOneWidget);
+    final bonuses =
+        find.byKey(const ValueKey('shop-item-bonuses-time_block_planner'));
+    expect(find.descendant(of: bonuses, matching: find.text('+1')),
+        findsOneWidget);
+    expect(find.byTooltip('每周行动点 +1'), findsOneWidget);
+    final card = tester.widget<Card>(
+        find.byKey(const ValueKey('shop-item-time_block_planner')));
+    expect(card.color, panelInk);
     await tester.tap(find.byKey(const ValueKey('buy-time_block_planner')));
     await tester.pumpAndSettle();
     expect(run.ownedItemIds, contains('time_block_planner'));

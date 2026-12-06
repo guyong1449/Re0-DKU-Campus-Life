@@ -20,6 +20,7 @@ class CampusAchievementItemsPage extends StatefulWidget {
     this.showAchievements = true,
     this.showEndings = false,
     this.embedded = false,
+    this.itemsOpenRequest = 0,
   });
 
   final CampusRun run;
@@ -30,6 +31,7 @@ class CampusAchievementItemsPage extends StatefulWidget {
   final bool showAchievements;
   final bool showEndings;
   final bool embedded;
+  final int itemsOpenRequest;
 
   @override
   State<CampusAchievementItemsPage> createState() =>
@@ -39,6 +41,14 @@ class CampusAchievementItemsPage extends StatefulWidget {
 class _CampusAchievementItemsPageState
     extends State<CampusAchievementItemsPage> {
   _CollectionSection _section = _CollectionSection.items;
+
+  @override
+  void didUpdateWidget(covariant CampusAchievementItemsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.itemsOpenRequest != widget.itemsOpenRequest) {
+      _section = _CollectionSection.items;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
