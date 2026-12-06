@@ -5,6 +5,7 @@ import '../domain/engine/amcs_courses.dart';
 import '../domain/engine/campus_catalog.dart';
 import '../domain/engine/campus_engine.dart';
 import '../domain/engine/campus_achievement_engine.dart';
+import '../domain/engine/campus_weekly_rewards.dart';
 import '../domain/engine/campus_dialogue_engine.dart';
 import '../domain/engine/campus_expression.dart';
 import '../domain/engine/campus_extra_events.dart';
@@ -37,7 +38,7 @@ import 'widgets/campus_dialogue_overlay.dart';
 import 'widgets/campus_event_contact.dart';
 import 'widgets/campus_item_icon.dart';
 import 'widgets/campus_mini_shop_sheet.dart';
-import 'widgets/campus_weekly_rewards_dialog.dart';
+import 'widgets/campus_weekly_rewards_toast.dart';
 
 String _campusMark(int score) => '${campusGrade(score).letter} · $score/100';
 
@@ -595,6 +596,7 @@ class _CampusPageState extends State<CampusPage> {
   Completer<void>? _sceneEnd;
   bool _skipScenes = false;
   bool _finalShopPromptScheduled = false;
+  final _finalNotices = CampusWeekNotices();
 
   void _finishScene() {
     final end = _sceneEnd;
@@ -604,6 +606,7 @@ class _CampusPageState extends State<CampusPage> {
   @override
   void dispose() {
     _finishScene();
+    _finalNotices.dispose();
     super.dispose();
   }
 
@@ -648,37 +651,10 @@ class _CampusPageState extends State<CampusPage> {
   }
 
   Future<void> _showFinalShopPrompt() async {
-    await showCampusWeeklyRewardsDialog(context, run);
-    if (!mounted) return;
-    final goShop = await showDialog<bool>(
-          context: context,
-          barrierDismissible: false,
-          builder: (dialog) => AlertDialog(
-            key: const ValueKey('weekend-shop-prompt'),
-            title: Text(context.choose(
-                'Weekend evening · New arrivals', '周末晚间 · 小卖部上新了')),
-            content: Text(context.choose(
-              'The week just wrapped up. Want to pick up a couple of useful things on the way back?',
-              '这周刚过完，顺路挑两件趁手的家伙？',
-            )),
-            actions: [
-              TextButton(
-                key: const ValueKey('weekend-shop-later'),
-                onPressed: () => Navigator.pop(dialog, false),
-                child: Text(context.choose('Back to the dorm', '先回寝室')),
-              ),
-              FilledButton(
-                key: const ValueKey('weekend-shop-go'),
-                onPressed: () => Navigator.pop(dialog, true),
-                child: Text(context.choose('Browse shop', '去逛逛')),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    await _finalNotices.rewards(context, run);
     if (!mounted) return;
     final saved = await _send('ackWeekendShopPrompt');
-    if (!mounted || !saved || !goShop) return;
+    if (!mounted || !saved) return;
     final latest = controller.save?.campus ?? run;
     await showModalBottomSheet<void>(
       context: context,
@@ -830,6 +806,7 @@ class _CampusPageState extends State<CampusPage> {
       return _eventTimeline();
     }
     return Column(children: [
+      _WeekNoticeSlot(notices: _finalNotices),
       if (run.phase != CampusPhase.enroll &&
           (run.phase != CampusPhase.finale || run.demo))
         _CampusVitals(run,
@@ -2473,6 +2450,19 @@ class CampusRoguelikeDashboard extends StatefulWidget {
 
 enum _CampusTab { campus, courses, shop, collection }
 
+class _WeekNoticeSlot extends StatelessWidget {
+  const _WeekNoticeSlot({required this.notices});
+
+  final CampusWeekNotices notices;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<Widget?>(
+        valueListenable: notices,
+        builder: (_, notice, __) =>
+            IgnorePointer(child: notice ?? const SizedBox.shrink()),
+      );
+}
+
 class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   int _itemsOpenRequest = 0;
   final _achievementState = AchievementState();
@@ -2483,6 +2473,15 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   int _activeSceneOccurrence = 1;
   bool _busy = false;
   bool _weekendPromptScheduled = false;
+  final _weekNotices = CampusWeekNotices();
+  int? _weekToWelcome;
+  (int, CampusPhase)? _failedWeekend;
+
+  @override
+  void dispose() {
+    _weekNotices.dispose();
+    super.dispose();
+  }
   late _CampusTab _selectedTab;
 
   bool get _courseSelectionRequired => run.enrolledCourseIds.isEmpty ||
@@ -2508,7 +2507,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   }
 
   void _scheduleWeekendShopPrompt() {
-    if (_weekendPromptScheduled ||
+    if (_busy ||
+        _weekendPromptScheduled ||
+        _failedWeekend == (run.totalWeekPlayed, run.phase) ||
         run.roguelikeCounters['weekendShopPromptPending'] != 1) {
       return;
     }
@@ -2519,49 +2520,28 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   }
 
   Future<void> _showWeekendShopPrompt() async {
-    await showCampusWeeklyRewardsDialog(context, run);
-    if (!mounted) return;
-    final goShop = await showDialog<bool>(
-          context: context,
-          barrierDismissible: false,
-          builder: (dialog) => AlertDialog(
-            key: const ValueKey('weekend-shop-prompt'),
-            title: Text(context.choose(
-                'Weekend evening · New arrivals', '周末晚间 · 小卖部上新了')),
-            content: Text(context.choose(
-              'The week just wrapped up. Want to pick up a couple of useful things on the way back?',
-              '这周刚过完，顺路挑两件趁手的家伙？',
-            )),
-            actions: [
-              TextButton(
-                key: const ValueKey('weekend-shop-later'),
-                onPressed: () => Navigator.pop(dialog, false),
-                child: Text(context.choose('Back to the dorm', '先回寝室')),
-              ),
-              FilledButton(
-                key: const ValueKey('weekend-shop-go'),
-                onPressed: () => Navigator.pop(dialog, true),
-                child: Text(context.choose('Browse shop', '去逛逛')),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    await _weekNotices.rewards(context, run);
     if (!mounted) return;
     final acknowledge = widget.onWeekendShopPromptSeen;
+    var saved = true;
     if (acknowledge == null) {
       run.roguelikeCounters.remove('weekendShopPromptPending');
+      acknowledgeWeeklyRewards(run);
     } else {
-      await acknowledge();
+      saved = await acknowledge();
     }
-    if (mounted) {
-      setState(() {
-        _weekendPromptScheduled = false;
-        if (goShop) {
-          _selectedTab = _CampusTab.shop;
-        }
-      });
-    }
+    if (!mounted) return;
+    setState(() {
+      _weekendPromptScheduled = false;
+      // Never start this flow again because of a failed save or a hot rebuild
+      // of the same week. The saved pending flag is handled on re-entry.
+      _failedWeekend = saved ? null : (run.totalWeekPlayed, run.phase);
+      if (saved) {
+        _weekToWelcome =
+            run.phase == CampusPhase.finale ? null : run.totalWeekPlayed;
+        _selectedTab = _CampusTab.shop;
+      }
+    });
   }
 
   List<_RoguelikeActionOption> _weeklyActions(BuildContext context) {
@@ -2723,7 +2703,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   }
 
   Future<void> _chooseDirection(_RoguelikeActionOption direction) async {
-    if (_busy) return;
+    if (_busy || _weekendPromptScheduled) return;
     final social = direction.eventId == null && direction.actionId == 'social';
     String group(String id) => id == 'meal' ? 'social' : id;
     final major = majorPack(run.majorId);
@@ -2959,15 +2939,27 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     }
   }
 
-  void _selectTab(int index) =>
-      setState(() => _selectedTab = _CampusTab.values[index]);
+  void _selectTab(int index) {
+    final tab = _CampusTab.values[index];
+    if (tab == _selectedTab) return;
+    final welcome = tab == _CampusTab.campus ? _weekToWelcome : null;
+    setState(() {
+      _selectedTab = tab;
+      if (welcome != null) _weekToWelcome = null;
+    });
+    if (welcome != null) {
+      unawaited(_weekNotices.nextWeek(context, welcome));
+    } else if (!_weekendPromptScheduled) {
+      _weekNotices.dismiss();
+    }
+  }
 
   void _openCourses() => _selectTab(_CampusTab.courses.index);
 
-  void _openInventory() => setState(() {
-        _itemsOpenRequest++;
-        _selectedTab = _CampusTab.collection;
-      });
+  void _openInventory() {
+    setState(() => _itemsOpenRequest++);
+    _selectTab(_CampusTab.collection.index);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -2975,24 +2967,31 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     return Scaffold(
       backgroundColor: pageInk,
       body: SafeArea(
-        child: IndexedStack(
-          index: _selectedTab.index,
+        child: Column(
           children: [
-            Column(children: [
-              if (_activeTask == null)
-                _RoguelikeHud(
-                  run: run,
-                  techLabel:
-                      context.isChinese ? major.techLabelZh : major.techLabelEn,
-                  timeLabel: _timeLabel(),
-                  onCourses: _openCourses,
-                  onInventory: _openInventory,
-                ),
-              Expanded(child: _campusPage()),
-            ]),
-            _coursePage(canClose: !_courseSelectionRequired),
-            _shopPage(),
-            _collectionPage(),
+            _WeekNoticeSlot(notices: _weekNotices),
+            Expanded(
+              child: IndexedStack(
+                index: _selectedTab.index,
+                children: [
+                  Column(children: [
+                    if (_activeTask == null)
+                      _RoguelikeHud(
+                        run: run,
+                        techLabel:
+                            context.isChinese ? major.techLabelZh : major.techLabelEn,
+                        timeLabel: _timeLabel(),
+                        onCourses: _openCourses,
+                        onInventory: _openInventory,
+                      ),
+                    Expanded(child: _campusPage()),
+                  ]),
+                  _coursePage(canClose: !_courseSelectionRequired),
+                  _shopPage(),
+                  _collectionPage(),
+                ],
+              ),
+            ),
           ],
         ),
       ),

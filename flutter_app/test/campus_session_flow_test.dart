@@ -319,13 +319,10 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
-      expect(
-        find.text(language == 'zh'
-            ? '周末晚间 · 小卖部上新了'
-            : 'Weekend evening · New arrivals'),
-        findsOneWidget,
-      );
-      await tap(tester, find.byKey(const ValueKey('weekend-shop-later')));
+      expect(find.byKey(const ValueKey('mini-shop-grid')), findsOneWidget);
+      Navigator.of(tester.element(find.byKey(const ValueKey('mini-shop-grid'))))
+          .pop();
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('roguelike-double-hud')), findsNothing);
       expect(
         find.text(language == 'zh' ? '回到校园书桌' : 'Back to campus desk'),

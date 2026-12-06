@@ -8,114 +8,149 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget child, {Locale locale = const Locale('zh')}) => MaterialApp(
+const _strip = ValueKey('weekly-rewards-strip');
+const _welcome = ValueKey('campus-next-week-strip');
+const _nav = ValueKey('campus-play-navigation');
+const _fade = ValueKey('campus-notice-fade');
+const _shop = ValueKey('shop-page');
+
+Widget _app(
+  CampusRun run, {
+  bool chinese = true,
+  bool reduce = false,
+  Future<bool> Function()? acknowledge,
+}) =>
+    MaterialApp(
       theme: appTheme,
-      locale: locale,
+      locale: Locale(chinese ? 'zh' : 'en'),
       supportedLocales: const [Locale('zh'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: MediaQuery(
-        data: const MediaQueryData(
-          size: Size(430, 900),
-          disableAnimations: true,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: const TextScaler.linear(1.3),
+          disableAnimations: reduce,
         ),
-        child: child,
+        child: child!,
+      ),
+      home: CampusRoguelikeDashboard(
+        run: run,
+        appearance: const CampusAppearance(),
+        onHome: () {},
+        onAction: (_) async => true,
+        onWeekendShopPromptSeen: acknowledge,
       ),
     );
 
-CampusRun _runWithAcademicRewards() {
+CampusRun _pending({bool academic = false, bool tech = false}) {
   final run = CampusRun.fresh(71)
     ..majorId = 'amcs'
     ..enrolledCourseIds = ['MATH105', 'CS101']
     ..academic = 74
-    ..energy = 60;
+    ..tech = 74
+    ..energy = 60
+    ..totalWeekPlayed = 2;
   initializeWeeklyRewardTracking(run);
-  run.academic = 75;
+  if (academic) run.academic = 75;
+  if (tech) run.tech = 75;
   settleWeeklyRewards(GameSave(), run);
   run.roguelikeCounters['weekendShopPromptPending'] = 1;
   return run;
 }
 
+int _tab(WidgetTester tester) =>
+    tester.widget<NavigationBar>(find.byKey(_nav)).selectedIndex;
+
 void main() {
-  testWidgets('weekly achievement dialog appears before the weekend shop',
+  testWidgets('transparent compact reward strips auto-open Shop',
       (tester) async {
-    final run = _runWithAcademicRewards();
-    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
-      run: run,
-      appearance: const CampusAppearance(),
-      onHome: () {},
-      onAction: (_) async => true,
-      onWeekendShopPromptSeen: () async {
-        run.roguelikeCounters.remove('weekendShopPromptPending');
-        acknowledgeWeeklyRewards(run);
-        return true;
-      },
-    )));
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final run = _pending(academic: true);
+    await tester.pumpWidget(_app(run));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 360));
+
+    final strip = find.byKey(_strip);
+    expect(strip, findsOneWidget);
+    expect(find.text('成就解锁：学海常青 · Lv.1'), findsOneWidget);
+    expect(find.text('学业突破 · 75'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.descendant(of: strip, matching: find.byType(DecoratedBox)),
+        findsNothing);
+    expect(
+      tester.widget<FadeTransition>(find.byKey(_fade)).opacity.value,
+      1,
+    );
+    expect(_tab(tester), 0);
+    expect(tester.takeException(), isNull);
+
     await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey('weekly-rewards-dialog')), findsOneWidget);
-    expect(find.text('本周解锁成就'), findsOneWidget);
-    expect(find.text('学海常青'), findsOneWidget);
-    expect(find.text('Lv.1'), findsOneWidget);
-    expect(find.text('学业突破 75 分！'), findsOneWidget);
-    expect(find.byKey(const ValueKey('weekend-shop-prompt')), findsNothing);
-
-    await tester.tap(find.byKey(const ValueKey('weekly-rewards-continue')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey('weekly-rewards-dialog')), findsNothing);
-    expect(find.byKey(const ValueKey('weekend-shop-prompt')), findsOneWidget);
+    expect(find.byKey(_strip), findsNothing);
+    expect(_tab(tester), 2);
+    expect(find.byKey(_shop), findsOneWidget);
+    expect(run.roguelikeCounters['weekendShopPromptPending'], isNull);
+    expect(pendingWeeklyAchievementUnlocks(run), isEmpty);
   });
 
-  testWidgets('a week without rewards goes straight to the weekend shop',
+  testWidgets('no rewards auto-open Shop and first Campus return animates week',
       (tester) async {
-    final run = CampusRun.fresh(72)
-      ..majorId = 'amcs'
-      ..enrolledCourseIds = ['MATH105', 'CS101'];
-    run.roguelikeCounters['weekendShopPromptPending'] = 1;
-
-    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
-      run: run,
-      appearance: const CampusAppearance(),
-      onHome: () {},
-      onAction: (_) async => true,
-    )));
+    await tester.pumpWidget(_app(_pending(), chinese: false));
     await tester.pumpAndSettle();
+    expect(find.byKey(_strip), findsNothing);
+    expect(_tab(tester), 2);
+    expect(find.byKey(_welcome), findsNothing);
 
-    expect(find.byKey(const ValueKey('weekly-rewards-dialog')), findsNothing);
-    expect(find.byKey(const ValueKey('weekend-shop-prompt')), findsOneWidget);
+    await tester.tap(find.text('Campus'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(_tab(tester), 0);
+    expect(find.byKey(_welcome), findsOneWidget);
+    expect(find.text('Week 2 begins'), findsOneWidget);
+    expect(find.byKey(_fade), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+
+    await tester.pumpAndSettle();
+    expect(find.byKey(_welcome), findsNothing);
+    await tester.tap(find.text('Shop'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Campus'));
+    await tester.pump();
+    expect(find.byKey(_welcome), findsNothing);
   });
 
-  testWidgets('English weekly rewards dialog contains no Chinese text',
+  testWidgets('English strips wrap and reduced motion shows plain static text',
       (tester) async {
-    final run = CampusRun.fresh(73)
-      ..majorId = 'amcs'
-      ..enrolledCourseIds = ['MATH105', 'CS101']
-      ..tech = 74
-      ..energy = 60;
-    initializeWeeklyRewardTracking(run);
-    run.tech = 75;
-    settleWeeklyRewards(GameSave(), run);
-    run.roguelikeCounters['weekendShopPromptPending'] = 1;
-
-    await tester.pumpWidget(_app(
-      CampusRoguelikeDashboard(
-        run: run,
-        appearance: const CampusAppearance(),
-        onHome: () {},
-        onAction: (_) async => true,
-      ),
-      locale: const Locale('en'),
-    ));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Achievements unlocked this week'), findsOneWidget);
-    expect(find.text('Tech hit 75!'), findsOneWidget);
-    final dialog = find.byKey(const ValueKey('weekly-rewards-dialog'));
-    final texts = find.descendant(of: dialog, matching: find.byType(Text));
-    for (final element in texts.evaluate()) {
-      final text = element.widget as Text;
-      final value = text.data ?? text.textSpan?.toPlainText() ?? '';
-      expect(value, isNot(matches(RegExp(r'[\u3400-\u9fff]'))));
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester
+        .pumpWidget(_app(_pending(tech: true), chinese: false, reduce: true));
+    await tester.pump();
+    final strip = find.byKey(_strip);
+    expect(strip, findsOneWidget);
+    expect(find.text('Tech breakthrough · 75'), findsOneWidget);
+    expect(find.byKey(_fade), findsNothing);
+    for (final node
+        in find.descendant(of: strip, matching: find.byType(Text)).evaluate()) {
+      final text = node.widget as Text;
+      expect(text.data, isNot(matches(RegExp(r'[\u3400-\u9fff]'))));
+      expect(text.maxLines, isNull);
     }
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(_tab(tester), 2);
+  });
+
+  testWidgets('failed save does not move the player or discard pending rewards',
+      (tester) async {
+    final run = _pending();
+    var attempted = 0;
+    await tester.pumpWidget(_app(run, acknowledge: () async {
+      attempted++;
+      return false;
+    }));
+    await tester.pumpAndSettle();
+    expect(attempted, 1);
+    expect(_tab(tester), 0);
+    expect(run.roguelikeCounters['weekendShopPromptPending'], 1);
   });
 }

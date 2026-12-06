@@ -641,7 +641,7 @@ void main() {
     expect(history.last.action.$1, isNotEmpty);
   });
 
-  testWidgets('settled week prompts for the weekend shop', (tester) async {
+  testWidgets('settled week opens the weekend shop automatically', (tester) async {
     final run = CampusRun.fresh(27)
       ..majorId = 'amcs'
       ..enrolledCourseIds = ['MATH105', 'CS101'];
@@ -662,12 +662,7 @@ void main() {
     )));
     await tester.pumpAndSettle();
 
-    expect(find.text('周末晚间 · 小卖部上新了'), findsOneWidget);
-    expect(find.text('这周刚过完，顺路挑两件趁手的家伙？'), findsOneWidget);
-    expect(find.text('去逛逛'), findsOneWidget);
-    expect(find.text('先回寝室'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('weekend-shop-go')));
-    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
     expect(run.roguelikeCounters['weekendShopPromptPending'], isNull);
     expect(find.byKey(const ValueKey('shop-page')), findsOneWidget);
     expect(find.text('小卖部本周上新'), findsOneWidget);
