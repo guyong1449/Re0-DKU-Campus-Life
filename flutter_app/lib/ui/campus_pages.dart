@@ -24,6 +24,7 @@ import 'language.dart';
 import 'play_pages.dart' show PhaseLayout, semesterPadding;
 import 'theme.dart';
 import 'widgets/campus_portrait.dart';
+import 'widgets/campus_home_profile.dart';
 import 'widgets/campus_career_report.dart';
 import 'widgets/campus_ending_export.dart';
 import 'widgets/campus_mini_game.dart';
@@ -522,6 +523,13 @@ class _CampusHomeState extends State<CampusHome> {
           label: Text(continuing
               ? context.choose('Continue game', '继续游戏')
               : context.choose('Start game', '开始游戏'))),
+      const SizedBox(height: 14),
+      CampusHomeProfile(
+        run: run,
+        catalog: controller.catalog,
+        name: save.studentName,
+        appearance: save.appearance,
+      ),
     ]);
   }
 }
@@ -2458,6 +2466,8 @@ class CampusRoguelikeDashboard extends StatefulWidget {
       _CampusRoguelikeDashboardState();
 }
 
+enum _CampusTab { campus, courses, shop, collection }
+
 class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _achievementState = AchievementState();
@@ -2470,8 +2480,10 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   late List<Color> _spentApColors;
   bool _busy = false;
   bool _weekendPromptScheduled = false;
-  bool _showCourses = false;
-  late int _selectedIndex;
+  late _CampusTab _selectedTab;
+
+  bool get _courseSelectionRequired => run.enrolledCourseIds.isEmpty ||
+      run.roguelikeCounters['courseSelectionRequired'] == 1;
 
   CampusRun get run => widget.run;
   int get _actionSlot => run.roguelikeCounters['actionSlot'] ?? 1;
@@ -2479,7 +2491,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   @override
   void initState() {
     super.initState();
-    _selectedIndex = 0;
+    _selectedTab =
+        _courseSelectionRequired ? _CampusTab.courses : _CampusTab.campus;
     final actionPointLimit = CampusRoguelikeEngine.weeklyActionPointLimit(run);
     _spentApColors = List<Color>.generate(
       (_actionSlot - 1).clamp(0, actionPointLimit),
@@ -2569,8 +2582,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       setState(() {
         _weekendPromptScheduled = false;
         if (goShop) {
-          _showCourses = false;
-          _selectedIndex = 1;
+          _selectedTab = _CampusTab.shop;
         }
       });
     }
@@ -2820,6 +2832,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       _pendingEventId = null;
       _pendingActionColor = null;
       _busy = false;
+      if (saved && _courseSelectionRequired) _selectedTab = _CampusTab.courses;
       if (saved && run.totalWeekPlayed != weekBeforeAction) {
         _spentApColors = [];
       } else if (saved &&
@@ -2842,29 +2855,22 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         run
           ..enrolledCourseIds = List.of(courseIds)
           ..roguelikeCounters.remove('courseSelectionRequired');
-        _showCourses = false;
-        _selectedIndex = 0;
+        _selectedTab = _CampusTab.campus;
       });
       return;
     }
-    await save(courseIds);
-    if (mounted && run.roguelikeCounters['courseSelectionRequired'] != 1) {
+    final saved = await save(courseIds);
+    if (mounted && saved && !_courseSelectionRequired) {
       setState(() {
-        _showCourses = false;
-        _selectedIndex = 0;
+        _selectedTab = _CampusTab.campus;
       });
     }
   }
 
-  void _selectTab(int index) => setState(() {
-        _showCourses = false;
-        _selectedIndex = index;
-      });
+  void _selectTab(int index) =>
+      setState(() => _selectedTab = _CampusTab.values[index]);
 
-  void _openCourses() => setState(() {
-        _showCourses = true;
-        _selectedIndex = 0;
-      });
+  void _openCourses() => _selectTab(_CampusTab.courses.index);
 
   void _openInventory() => _scaffoldKey.currentState?.openEndDrawer();
 
@@ -2884,7 +2890,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       ),
       body: SafeArea(
         child: IndexedStack(
-          index: _selectedIndex,
+          index: _selectedTab.index,
           children: [
             Column(children: [
               if (_activeTask == null)
@@ -2900,6 +2906,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                 ),
               Expanded(child: _campusPage()),
             ]),
+            _coursePage(canClose: !_courseSelectionRequired),
             _shopPage(),
             _collectionPage(),
           ],
@@ -2907,13 +2914,19 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       ),
       bottomNavigationBar: NavigationBar(
         key: const ValueKey('campus-play-navigation'),
-        selectedIndex: _selectedIndex,
+        selectedIndex: _selectedTab.index,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         onDestinationSelected: _busy ? null : _selectTab,
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.location_city_outlined),
             selectedIcon: const Icon(Icons.location_city_rounded),
             label: context.choose('Campus', '校园'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.calendar_month_outlined),
+            selectedIcon: const Icon(Icons.calendar_month_rounded),
+            label: context.choose('Courses', '课表'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.storefront_outlined),
@@ -2931,10 +2944,13 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   }
 
   Widget _campusPage() {
-    final courseSelectionRequired = run.enrolledCourseIds.isEmpty ||
-        run.roguelikeCounters['courseSelectionRequired'] == 1;
-    if (courseSelectionRequired || _showCourses) {
-      return _coursePage(canClose: !courseSelectionRequired);
+    if (_courseSelectionRequired) {
+      return Center(
+        child: FilledButton(
+          onPressed: _openCourses,
+          child: Text(context.choose('Choose this session’s courses', '先选本期课程')),
+        ),
+      );
     }
     final options = _weeklyActions(context);
     final daily = options.where((option) => option.eventId == null).toList();
@@ -3206,7 +3222,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                 IconButton(
                   key: const ValueKey('campus-course-close'),
                   tooltip: context.choose('Back to campus', '返回校园'),
-                  onPressed: () => setState(() => _showCourses = false),
+                  onPressed: () => _selectTab(_CampusTab.campus.index),
                   icon: const Icon(Icons.arrow_back_rounded),
                 ),
                 Text(
@@ -3220,6 +3236,11 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       );
 
   Widget _courseSelection() => CampusCourseSelectionPanel(
+        key: ValueKey((
+          run.sessionIndex,
+          run.majorId,
+          run.enrolledCourseIds.join(','),
+        )),
         run: run,
         majorId: run.majorId,
         sessionIndex: run.sessionIndex,
@@ -3306,7 +3327,7 @@ class _RoguelikeHud extends StatelessWidget {
               shape: const StadiumBorder(),
             ),
             icon: const Icon(Icons.calendar_month_outlined, size: 18),
-            label: Text(context.choose('Courses', '课表')),
+            label: Text(context.choose('Timetable', '查看课表')),
           ),
           IconButton(
             key: const ValueKey('campus-inventory-action'),

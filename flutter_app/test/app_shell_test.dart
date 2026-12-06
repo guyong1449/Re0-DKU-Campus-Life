@@ -8,14 +8,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('app exposes only the campus home and three-tab play shell',
+  testWidgets('app exposes only the campus home and four-tab play shell',
       (tester) async {
     final catalog = GameCatalog(
       File('assets/curriculum.json').readAsStringSync(),
       File('assets/events.json').readAsStringSync(),
     );
     final run = CampusRun.fresh(73, campaignWeeks: 7)
+      ..studentName = 'Ruo'
       ..majorId = 'amcs'
+      ..sessionIndex = 3
+      ..totalWeekPlayed = 4
       ..enrolledCourseIds = ['MATH105', 'CS101'];
     final save = GameSave()
       ..language = 'zh'
@@ -33,6 +36,18 @@ void main() {
         find.byKey(const ValueKey('campus-language-toggle')), findsOneWidget);
     expect(find.byKey(const ValueKey('campus-mode-selector')), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+    final profile = find.byKey(const ValueKey('campus-home-character-profile'));
+    expect(profile, findsOneWidget);
+    for (final text in [
+      'Ruo',
+      '大一 · 春季 · S3',
+      '第 4 周 · GPA —',
+      '在读课程 · 8 学分'
+    ]) {
+      expect(find.descendant(of: profile, matching: find.text(text)),
+          findsOneWidget);
+    }
+
     for (final oldLabel in ['学期模拟', '状态面板', '本机档案', '校园记录']) {
       expect(find.text(oldLabel), findsNothing);
     }
@@ -47,9 +62,9 @@ void main() {
         of: navigation,
         matching: find.byType(NavigationDestination),
       ),
-      findsNWidgets(3),
+      findsNWidgets(4),
     );
-    for (final label in ['校园', '小卖部', '收藏']) {
+    for (final label in ['校园', '课表', '小卖部', '收藏']) {
       expect(find.text(label), findsOneWidget);
     }
     for (final oldLabel in [
@@ -63,6 +78,15 @@ void main() {
     ]) {
       expect(find.text(oldLabel), findsNothing);
     }
+
+    await tester.tap(find.text('课表'));
+    await tester.pumpAndSettle();
+    expect(
+        find.byKey(const ValueKey('session-course-selection')), findsOneWidget);
+    expect(tester.widget<NavigationBar>(navigation).selectedIndex, 1);
+    await tester.tap(find.text('校园'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<NavigationBar>(navigation).selectedIndex, 0);
 
     await tester.tap(find.byKey(const ValueKey('campus-home-action')));
     await tester.pumpAndSettle();

@@ -152,7 +152,7 @@ void main() {
         find.widgetWithText(TextField, 'Course code or title'), findsOneWidget);
   });
 
-  testWidgets('daily campus page keeps three tabs and separates event cards',
+  testWidgets('daily campus page keeps four tabs and separates event cards',
       (tester) async {
     final run = CampusRun.fresh(7)
       ..majorId = 'media_arts'
@@ -177,7 +177,7 @@ void main() {
     expect(find.byKey(const ValueKey('roguelike-double-hud')), findsOneWidget);
     expect(
         find.byKey(const ValueKey('campus-play-navigation')), findsOneWidget);
-    for (final label in ['校园', '小卖部', '收藏']) {
+    for (final label in ['校园', '课表', '小卖部', '收藏']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(
@@ -188,7 +188,7 @@ void main() {
         of: find.byKey(const ValueKey('campus-play-navigation')),
         matching: find.byType(NavigationDestination),
       ),
-      findsNWidgets(3),
+      findsNWidgets(4),
     );
     expect(find.byKey(const ValueKey('campus-avatar-status-summary')),
         findsOneWidget);
@@ -267,7 +267,7 @@ void main() {
     expect(find.byKey(const ValueKey('ending-gallery')), findsOneWidget);
     expect(find.text('常规结局 · 7'), findsOneWidget);
     expect(find.text('隐藏 IF · 12'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('collection-course-entry')));
+    await tester.tap(find.text('课表'));
     await tester.pumpAndSettle();
     expect(
         find.byKey(const ValueKey('session-course-selection')), findsOneWidget);

@@ -110,11 +110,13 @@ void main() {
     await tap(tester, find.byKey(const ValueKey('onboarding-next-1')));
     await tap(tester, find.byKey(const ValueKey('onboarding-next-2')));
     await tap(tester, find.byKey(const ValueKey('onboarding-next-3')));
+    final hints = find.byKey(const ValueKey('campus-ending-hints-on'));
+    if (hints.evaluate().isNotEmpty) await tap(tester, hints);
   }
 
   for (final language in ['en', 'zh']) {
     testWidgets(
-        '7-week home entry opens daily dashboard with three tabs ($language)',
+        '7-week home entry opens daily dashboard with four tabs ($language)',
         (tester) async {
       narrow(tester);
       final controller = _SprintController(engine);
@@ -125,6 +127,17 @@ void main() {
         find.text(language == 'zh' ? '7 周快局' : '7-Week Sprint'),
         findsOneWidget,
       );
+      final profile =
+          find.byKey(const ValueKey('campus-home-character-profile'));
+      expect(profile, findsOneWidget);
+      expect(
+          find.descendant(
+              of: profile,
+              matching: find.text(
+                language == 'zh' ? '还没有选课' : 'No courses selected yet',
+              )),
+          findsOneWidget);
+      expect(tester.takeException(), isNull);
       await startSprint(tester, language);
 
       final run = controller.save!.campus!;
@@ -137,13 +150,13 @@ void main() {
       expect(find.text(language == 'zh' ? '校园' : 'Campus'), findsOneWidget);
       expect(find.text(language == 'zh' ? '小卖部' : 'Shop'), findsOneWidget);
       expect(find.text(language == 'zh' ? '收藏' : 'Collection'), findsOneWidget);
-      expect(find.text(language == 'zh' ? '课表' : 'Courses'), findsNothing);
+      expect(find.text(language == 'zh' ? '课表' : 'Courses'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('campus-play-navigation')),
           matching: find.byType(NavigationDestination),
         ),
-        findsNWidgets(3),
+        findsNWidgets(4),
       );
       expect(find.byKey(const ValueKey('campus-avatar-status-summary')),
           findsOneWidget);
@@ -167,7 +180,7 @@ void main() {
     });
   }
 
-  testWidgets('24-week campaign keeps the same three persistent tabs',
+  testWidgets('24-week campaign keeps the same four persistent tabs',
       (tester) async {
     narrow(tester);
     final controller = _SprintController(engine);
@@ -190,13 +203,13 @@ void main() {
     for (final label in ['校园', '小卖部', '收藏']) {
       expect(find.text(label), findsOneWidget);
     }
-    expect(find.text('课表'), findsNothing);
+    expect(find.text('课表'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('campus-play-navigation')),
         matching: find.byType(NavigationDestination),
       ),
-      findsNWidgets(3),
+      findsNWidgets(4),
     );
     expect(find.byKey(const ValueKey('campus-avatar-status-summary')),
         findsOneWidget);
