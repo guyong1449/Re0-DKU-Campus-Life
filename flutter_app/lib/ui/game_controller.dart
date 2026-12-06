@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../domain/engine/game_engine.dart';
+import '../domain/models/campus_run.dart';
 import '../domain/models/game.dart';
 import '../workers/clock_irq_isolate.dart';
 import '../workers/scheduler_isolate.dart';
@@ -67,7 +68,17 @@ class GameController extends ChangeNotifier {
     }
   }
 
-  Future<bool> dispatch(GameAction action, [Json args = const {}]) async {
+  Future<bool> dispatch(GameAction action, [Json args = const {}]) =>
+      _dispatch(action, args);
+
+  Future<bool> dispatchCampusSettlement(String taskId, CampusRun draft) =>
+      _dispatch(GameAction.campus, {
+        'action': 'roguelikeAction',
+        'taskId': taskId,
+        'demo': draft.demo,
+      }, draft);
+
+  Future<bool> _dispatch(GameAction action, Json args, [CampusRun? draft]) async {
     final committed = save;
     if (committed == null || busy || _disposed) return false;
     busy = true;
@@ -75,7 +86,15 @@ class GameController extends ChangeNotifier {
     notifyListeners();
     try {
       final timer = Stopwatch()..start();
-      final next = await SchedulerWorker.execute(catalog, committed, action,
+      final input = draft == null ? committed : GameSave.fromJson(committed.toJson());
+      if (draft != null) {
+        if (draft.demo) {
+          input.campusDemo = draft;
+        } else {
+          input.campus = draft;
+        }
+      }
+      final next = await SchedulerWorker.execute(catalog, input, action,
           args, DateTime.now().millisecondsSinceEpoch);
       schedulerMs = timer.elapsedMicroseconds / 1000;
       schedulerCalls++;

@@ -1,0 +1,225 @@
+import 'dart:io';
+import 'dart:math';
+import 'dart:ui' show ImageByteFormat;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
+
+import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/game_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
+import 'package:dku_amcs_os_simulator/domain/models/game.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_ending_scene.dart';
+import 'package:dku_amcs_os_simulator/workers/scheduler_isolate.dart';
+import 'package:dku_amcs_os_simulator/workers/storage_isolate.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  testWidgets('the two new ending backdrops render with the player sprite',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const frameKey = ValueKey('ending-art-preview');
+    final run = CampusRun.fresh(16);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topCenter,
+          child: RepaintBoundary(
+            key: frameKey,
+            child: ColoredBox(
+              color: const Color(0xfff1ece0),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final entry in const [
+                      ('campus_tycoon', 'On My Own Tab'),
+                      ('broke_survivor', 'Budget Alchemist'),
+                    ]) ...[
+                      Text(entry.$2),
+                      const SizedBox(height: 5),
+                      CampusEndingScene(
+                        endingId: entry.$1,
+                        run: run,
+                        appearance: const CampusAppearance(),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byType(CampusEndingScene), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+    if (const bool.fromEnvironment('CS306_CAPTURE_ENDING_ART')) {
+      final target = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(frameKey),
+      );
+      await tester.runAsync(() async {
+        final frame = await target.toImage(pixelRatio: 3);
+        final png = (await frame.toByteData(format: ImageByteFormat.png))!;
+        final out = File('${Directory.systemTemp.path}/CS306-NewEndings.png');
+        await out.writeAsBytes(png.buffer.asUint8List(), flush: true);
+        frame.dispose();
+      });
+    }
+  });
+
+  test('repeatable game and trip choices count only the pursued outcome', () {
+    final run = CampusRun.fresh(9)
+      ..energy = 80
+      ..money = 300;
+    final game = campusRegularDialogueScene('dormCoop')!;
+    final trip = campusRegularDialogueScene('travel')!;
+    applyDialogueChoice(run, game, game.choices.last);
+    applyDialogueChoice(run, trip, trip.choices.last);
+    expect(run.roguelikeCounters['gameCount'], isNull);
+    expect(run.roguelikeCounters['wandererCount'], isNull);
+    for (var i = 0; i < 2; i++) {
+      applyDialogueChoice(run, game, game.choices.first);
+      applyDialogueChoice(run, trip, trip.choices.first);
+    }
+    expect(run.roguelikeCounters['gameCount'], 2);
+    expect(run.roguelikeCounters['wandererCount'], 2);
+    expect(run.money, 250);
+  });
+
+  test('every formal ending has a dedicated staged scene source', () {
+    for (final id in roguelikeEndingCatalog.keys) {
+      expect(campusEndingSceneSources[id], isNotEmpty, reason: id);
+    }
+    expect(campusEndingSceneSources['sprint_unfinished'], isNotEmpty);
+  });
+
+  test('successful normal date records the romance gate; a miss does not', () {
+    final date = campusRegularDialogueScene('dateMeet')!;
+    final ask = date.choices.singleWhere(
+      (choice) => choice.choiceId == 'date_ask:dateMeet',
+    );
+    final run = CampusRun.fresh(46)..academic = 60;
+    for (var i = 0; i < 2; i++) {
+      applyDialogueChoice(run, date, date.choices.first);
+    }
+    final missed = CampusRun.fromJson(run.toJson());
+    applyDialogueChoice(missed, date, ask,
+        riskResolution: const DialogueRiskResolution(
+          outcome: DialogueRiskOutcome.miss,
+          successChance: .55,
+          insightBoosted: false,
+          feedbackZh: '没约成',
+          feedbackEn: 'Not this time',
+        ));
+    expect(missed.hasRomanticChoice, isFalse);
+    applyDialogueChoice(run, date, ask,
+        riskResolution: const DialogueRiskResolution(
+          outcome: DialogueRiskOutcome.success,
+          successChance: .55,
+          insightBoosted: false,
+          feedbackZh: '约好了',
+          feedbackEn: 'It is a date',
+        ));
+    run.phase = CampusPhase.finale;
+    expect(run.highestCrushLevel, greaterThanOrEqualTo(3));
+    expect(evaluateRoguelikeEnding(run).id, 'meeting_you');
+  });
+
+  test('every equipped item contributes a linked choice', () {
+    final run = CampusRun.fresh(19)
+      ..ownedItemIds = [
+        'ai_membership',
+        'ai_coding_assistant',
+        'literature_manager'
+      ]
+      ..equippedItemIds = [
+        'ai_membership',
+        'ai_coding_assistant',
+        'literature_manager'
+      ];
+    final scene = resolvePostAnimationDialogue(run, 'gcc', rng: Random(7));
+    final links = scene.choices
+        .where((choice) => choice.choiceId.startsWith('item:'))
+        .map((choice) => choice.requiredItemId)
+        .toSet();
+    expect(links, run.equippedItemIds.toSet());
+    final picked = scene.choices.firstWhere(
+      (choice) => choice.requiredItemId == 'literature_manager',
+    );
+    expect(picked.statDeltas['tech'], greaterThan(0));
+  });
+
+  test('a drink does not disappear at full energy', () {
+    final run = CampusRun.fresh(42)
+      ..energy = 100
+      ..consumables = {'energy_drink': 1};
+    expect(CampusShopEngine.useConsumable(run, 'energy_drink'), isFalse);
+    expect(run.consumables['energy_drink'], 1);
+    run.energy = 65;
+    expect(CampusShopEngine.useConsumable(run, 'energy_drink'), isTrue);
+    expect(run.energy, 90);
+    expect(run.consumables.containsKey('energy_drink'), isFalse);
+  });
+
+  test('risk item spends once, survives reload, then expires on commit',
+      () async {
+    final temp = await Directory.systemTemp.createTemp('cs306-item-save-');
+    addTearDown(() => temp.delete(recursive: true));
+    final path = '${temp.path}/save.json';
+    final catalog = GameCatalog(
+      File('assets/curriculum.json').readAsStringSync(),
+      File('assets/events.json').readAsStringSync(),
+    );
+    final original = GameSave()
+      ..campus = (CampusRun.fresh(42)
+        ..enrolledCourseIds = ['MATH105', 'CS101']
+        ..consumables = {'energy_drink': 2});
+    final consumed = await SchedulerWorker.execute(
+      catalog,
+      original,
+      GameAction.campus,
+      const {
+        'action': 'roguelikeRiskInsight',
+        'itemId': 'energy_drink',
+        'sceneId': 'regular:gcc',
+        'choiceId': 'risk',
+      },
+      1001,
+    );
+    expect(original.campus!.consumables['energy_drink'], 2);
+    await StorageWorker.write(path, consumed);
+    final restored = await StorageWorker.load(path);
+    expect(restored.campus!.consumables['energy_drink'], 1);
+    expect(
+        CampusShopEngine.hasRiskInsight(
+            restored.campus!, 'regular:gcc', 'risk'),
+        isTrue);
+    expect(
+        CampusShopEngine.revealRisk(
+            restored.campus!, 'energy_drink', 'regular:gcc', 'risk'),
+        isFalse);
+    expect(restored.campus!.consumables['energy_drink'], 1);
+    final next = await SchedulerWorker.execute(
+      catalog,
+      restored,
+      GameAction.campus,
+      const {'action': 'roguelikeAction', 'taskId': 'class'},
+      1002,
+    );
+    expect(CampusShopEngine.hasRiskInsight(next.campus!, 'regular:gcc', 'risk'),
+        isFalse);
+    expect(next.campus!.consumables['energy_drink'], 1);
+  });
+}

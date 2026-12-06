@@ -51,6 +51,7 @@ void main() {
       (tester) async {
     _narrow(tester);
     final run = CampusRun.fresh(7)
+      ..energy = 80
       ..majorId = 'amcs'
       ..enrolledCourseIds = ['MATH105', 'CS101']
       ..totalWeekPlayed = 3
@@ -74,7 +75,8 @@ void main() {
         : find.text('Signature Work topic collision');
     final scroll = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(target, 180, scrollable: scroll);
-    await tester.ensureVisible(target);
+    await Scrollable.ensureVisible(tester.element(target), alignment: .35);
+    await tester.pumpAndSettle();
     await tester.tap(target.hitTestable());
     await tester.pumpAndSettle();
     final playback = tester.widget<CampusEventScene>(
@@ -83,6 +85,9 @@ void main() {
     final speaker = tester.widget<CampusContactAvatar>(
       find.byType(CampusContactAvatar),
     );
+    final stripe = find.byKey(const ValueKey('campus-action-stripe-research'));
+    expect(tester.getSize(stripe).height,
+        tester.getSize(find.byType(CampusEventScene)).height);
     expect(playback.npc, isNotNull);
     expect(playback.npc, speaker.npc);
     final scripted =

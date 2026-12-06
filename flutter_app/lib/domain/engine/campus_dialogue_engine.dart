@@ -450,7 +450,6 @@ DialogueScene _regularScene(CampusRun run, String actionId) {
       resultTextZh: '${item.nameZh} 让现场多出了一种新的解法。',
       resultTextEn: '${item.nameEn} opens another way through the moment.',
     ));
-    break;
   }
   return DialogueScene(
     sceneId: 'regular:$actionId',

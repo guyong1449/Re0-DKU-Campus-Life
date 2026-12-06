@@ -111,14 +111,28 @@ class CampusShopEngine {
     final item = campusItemsById[itemId];
     final count = run.consumables[itemId] ?? 0;
     if (item == null || !item.isConsumable || count <= 0) return false;
+    final energyCap = CampusRoguelikeEngine.modifierProfile(
+      traitId: run.traitId,
+      currentSeasonPlan: run.currentSeasonPlan,
+    ).energyMax;
+    final bonuses = item.statModifiers;
+    final useful = (bonuses['academic'] ?? 0) != 0 && run.academic < 100 ||
+        (bonuses['tech'] ?? 0) != 0 && run.tech < 100 ||
+        (bonuses['social'] ?? 0) != 0 && run.social < 100 ||
+        (bonuses['energy'] ?? 0) != 0 && run.energy < energyCap ||
+        (bonuses['money'] ?? 0) != 0;
+    if (!useful) return false;
     if (count == 1) {
       run.consumables.remove(itemId);
     } else {
       run.consumables[itemId] = count - 1;
     }
+    final energyDelta = bonuses['energy'] ?? 0;
     run
       ..academic += item.statModifiers['academic'] ?? 0
-      ..energy += item.statModifiers['energy'] ?? 0
+      ..energy = energyDelta > 0
+          ? max(run.energy, min(energyCap, run.energy + energyDelta))
+          : run.energy + energyDelta
       ..tech += item.statModifiers['tech'] ?? 0
       ..social += item.statModifiers['social'] ?? 0
       ..money += item.statModifiers['money'] ?? 0;
@@ -131,6 +145,27 @@ class CampusShopEngine {
     }
     return null;
   }
+
+  static String _insightKey(CampusRun run, String sceneId, String choiceId) =>
+      'riskInsight:${run.totalWeekPlayed}:${run.roguelikeCounters['actionSlot'] ?? 1}:$sceneId:$choiceId';
+
+  static bool hasRiskInsight(CampusRun run, String sceneId, String choiceId) =>
+      run.roguelikeCounters[_insightKey(run, sceneId, choiceId)] == 1;
+
+  static bool revealRisk(
+    CampusRun run, String itemId, String sceneId, String choiceId,
+  ) {
+    if (sceneId.isEmpty || choiceId.isEmpty ||
+        hasRiskInsight(run, sceneId, choiceId) ||
+        !consumeForRiskInsight(run, itemId)) {
+      return false;
+    }
+    run.roguelikeCounters[_insightKey(run, sceneId, choiceId)] = 1;
+    return true;
+  }
+
+  static void clearActionRiskInsights(CampusRun run) =>
+      run.roguelikeCounters.removeWhere((key, _) => key.startsWith('riskInsight:'));
 
   static bool consumeForRiskInsight(CampusRun run, String itemId) {
     final item = campusItemsById[itemId];

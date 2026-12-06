@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/amcs_courses.dart';
 import '../../domain/engine/campus_catalog.dart';
 import '../../domain/engine/campus_expression.dart';
-import '../../domain/engine/campus_if_catalog.dart';
 import '../../domain/engine/major_catalog.dart';
 import '../../domain/engine/campus_requirements.dart';
 import '../../domain/models/campus_appearance.dart';
@@ -16,6 +15,7 @@ import '../../domain/models/game.dart';
 import '../language.dart';
 import 'campus_activity_icons.dart';
 import 'campus_event_scene.dart';
+import 'campus_ending_scene.dart';
 import 'campus_item_icon.dart';
 import 'campus_portrait.dart';
 
@@ -616,7 +616,7 @@ class CampusCareerReport extends StatelessWidget {
             // ── 1. TOP ARCHIVE BANNER (Hero + Ending Title + Portrait) ──
             _buildHeroBanner(context, ending, summary, coverAction, coverTask),
 
-            CampusEndingGallery(run: run),
+            CampusEndingGallery(run: run, appearance: appearance),
 
             // ── 2. OPENING OVERVIEW + HIGHLIGHTS + ACADEMIC RECORD (Card Export Area) ──
             Padding(
@@ -843,7 +843,13 @@ class CampusCareerReport extends StatelessWidget {
   ) {
     final tr = context.choose;
     String label(CampusCopy copy) => tr(copy.$1, copy.$2);
-    final endingTitle = label(ending.titleFor(run));
+    final formalEnding = run.phase == CampusPhase.finale &&
+            run.enrolledCourseIds.isNotEmpty
+        ? evaluateRoguelikeEnding(run)
+        : null;
+    final endingTitle = formalEnding == null
+        ? label(ending.titleFor(run))
+        : tr(formalEnding.titleEn, formalEnding.titleZh);
     final goalLabel = label(_goalNames[run.goal] ?? _goalNames['open']!);
     final major = majorPack(run.majorId);
     final careerTag = tr(major.nameEn, major.nameZh);
@@ -2947,25 +2953,24 @@ class CampusCareerReport extends StatelessWidget {
 }
 
 class CampusEndingGallery extends StatelessWidget {
-  const CampusEndingGallery({super.key, required this.run});
+  const CampusEndingGallery({
+    super.key,
+    required this.run,
+    this.appearance = const CampusAppearance(),
+  });
 
   final CampusRun run;
-
-  static const _regular = <(String, String, String)>[
-    ('meeting_you', 'Meeting You', '《和你的相遇》'),
-    ('this_war_of_mine', 'This War of Mine', '《这是我的战争》'),
-    ('dream_within_dream', 'Dream Within a Dream', '《梦我梦中》'),
-    ('trade_time_for_world', 'Trading Time for the World', '《用我的时间交换这个世界》'),
-    ('dance_hall', 'Dance Hall', '《Dance Hall》'),
-    ('unresolvable', 'Unresolvable', '《不可解》'),
-    ('college_daily_life', 'Everyday College Life', '《男子/女子大学生的日常》'),
-  ];
+  final CampusAppearance appearance;
 
   @override
   Widget build(BuildContext context) {
     final current = evaluateRoguelikeEnding(run);
     final finished = run.phase == CampusPhase.finale ||
         run.roguelikeCounters['campaignComplete'] == 1;
+    final regularEndings =
+        roguelikeEndingCatalog.values.where((ending) => !ending.isHiddenIf).toList();
+    final hiddenEndings =
+        roguelikeEndingCatalog.values.where((ending) => ending.isHiddenIf).toList();
     final unlockedIfIds = {
       for (final entry in run.ifProgress.entries)
         if (entry.value.stage == 3 && !entry.value.declinedStage3) entry.key,
@@ -2975,6 +2980,12 @@ class CampusEndingGallery extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (finished) ...[
+          CampusEndingScene(
+            endingId: current.id,
+            run: run,
+            appearance: appearance,
+          ),
+          const SizedBox(height: 10),
           Text(context.choose(current.titleEn, current.titleZh),
               style: _titleStyle.copyWith(color: _amber, fontSize: 24)),
           const SizedBox(height: 7),
@@ -2992,44 +3003,64 @@ class CampusEndingGallery extends StatelessWidget {
           ),
           const SizedBox(height: 18),
         ],
-        Text(context.choose('Regular endings · 7', '常规结局 · 7'),
+        Text(context.choose(
+                'Regular endings · ${regularEndings.length}',
+                '常规结局 · ${regularEndings.length}'),
             style: _titleStyle.copyWith(color: _ink, fontSize: 20)),
         const SizedBox(height: 9),
         _endingGrid([
-          for (final ending in _regular)
+          for (final ending in regularEndings)
             _endingCard(
-              context.choose(ending.$2, ending.$3),
-              unlocked: finished && !current.isHiddenIf && current.id == ending.$1,
+              context.choose(ending.titleEn, ending.titleZh),
+              unlocked: finished && current.id == ending.id,
             ),
         ]),
         const SizedBox(height: 18),
-        Text(context.choose('Hidden IF · 12', '隐藏 IF · 12'),
+        Text(context.choose(
+                'Hidden IF · ${hiddenEndings.length}',
+                '隐藏 IF · ${hiddenEndings.length}'),
             style: _titleStyle.copyWith(color: _ink, fontSize: 20)),
         const SizedBox(height: 9),
         _endingGrid([
-          for (final route in campusIfRoutes)
+          for (final ending in hiddenEndings)
             _endingCard(
-              unlockedIfIds.contains(route.id)
-                  ? context.choose(route.story.nameEn, route.displayNameZh)
+              unlockedIfIds.contains(_routeIdForEnding(ending.id))
+                  ? context.choose(ending.titleEn, ending.titleZh)
                   : '??? IF',
-              unlocked: unlockedIfIds.contains(route.id),
-              clue: unlockedIfIds.contains(route.id)
-                  ? null
-                  : context.choose('A faint campus echo', '一段模糊的校园回声'),
+              unlocked: unlockedIfIds.contains(_routeIdForEnding(ending.id)),
             ),
         ]),
       ]),
     );
   }
 
+  String _routeIdForEnding(String id) =>
+      id.startsWith('if_') ? id.substring(3) : id;
+
   Widget _endingGrid(List<Widget> cards) => LayoutBuilder(
         builder: (_, constraints) {
           final columns = constraints.maxWidth >= 500 ? 3 : 2;
-          final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
-          return Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [for (final card in cards) SizedBox(width: width, child: card)],
+          return Column(
+            children: [
+              for (var first = 0; first < cards.length; first += columns) ...[
+                if (first > 0) const SizedBox(height: 8),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var offset = 0; offset < columns; offset++) ...[
+                        if (offset > 0) const SizedBox(width: 8),
+                        Expanded(
+                          child: first + offset < cards.length
+                              ? cards[first + offset]
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ],
           );
         },
       );

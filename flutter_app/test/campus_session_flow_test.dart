@@ -169,7 +169,8 @@ void main() {
         academicMist,
         professionalMist,
         socialClayMist,
-        energyMist
+        if (find.byKey(const ValueKey('campus-energy-bar')).evaluate().isEmpty)
+          energyMist
       ]) {
         final chip = find.descendant(
           of: hud,
@@ -184,6 +185,10 @@ void main() {
         expect(contrast, greaterThanOrEqualTo(4.5));
       }
       expect(energyMist, isNot(academicMist));
+      final energyBar = find.byKey(const ValueKey('campus-energy-bar'));
+      if (energyBar.evaluate().isNotEmpty) {
+        expect(tester.widget<LinearProgressIndicator>(energyBar).color, energyMint);
+      }
 
       final labels = language == 'zh'
           ? ['校园', '课表', '小卖部', '收藏']

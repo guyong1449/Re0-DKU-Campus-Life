@@ -24,6 +24,7 @@ class CampusDialogueOverlay extends StatefulWidget {
     this.contact,
     this.costForChoice,
     this.onUseItem,
+    this.onRiskInsight,
   });
 
   final DialogueScene scene;
@@ -33,6 +34,8 @@ class CampusDialogueOverlay extends StatefulWidget {
   final CampusEventContact? contact;
   final List<String> Function(DialogueChoice)? costForChoice;
   final Future<bool> Function(String)? onUseItem;
+  final Future<bool> Function(String itemId, String sceneId, String choiceId)?
+      onRiskInsight;
   final Future<void> Function(
     DialogueChoice choice,
     DialogueRiskResolution? risk,
@@ -60,7 +63,8 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
     }
   }
 
-  final _revealedRiskChances = <String, double>{};
+  bool _hasInsight(DialogueChoice choice) =>
+      CampusShopEngine.hasRiskInsight(widget.run, widget.scene.sceneId, choice.choiceId);
   final _outcomeAnchor = GlobalKey();
 
   @override
@@ -75,7 +79,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
     final risk = resolveDialogueRisk(
       widget.run,
       choice,
-      insightBoosted: _revealedRiskChances.containsKey(choice.choiceId),
+      insightBoosted: _hasInsight(choice),
     );
     setState(() {
       _selectedChoice = choice;
@@ -108,19 +112,21 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
     if (mounted) await widget.onChoice(choice, _selectedRisk);
   }
 
-  void _revealRisk(DialogueChoice choice) {
+  Future<void> _revealRisk(DialogueChoice choice) async {
     final item = CampusShopEngine.firstRiskInsightConsumable(widget.run);
-    if (item == null ||
-        !CampusShopEngine.consumeForRiskInsight(widget.run, item.id)) {
-      return;
+    if (_usingItem || _feedback != null || item == null || _hasInsight(choice)) return;
+    final sceneId = widget.scene.sceneId;
+    final dispatch = widget.onRiskInsight;
+    setState(() => _usingItem = true);
+    try {
+      if (dispatch == null) {
+        CampusShopEngine.revealRisk(widget.run, item.id, sceneId, choice.choiceId);
+      } else {
+        await dispatch(item.id, sceneId, choice.choiceId);
+      }
+    } finally {
+      if (mounted) setState(() => _usingItem = false);
     }
-    setState(() {
-      _revealedRiskChances[choice.choiceId] = dialogueRiskSuccessChance(
-        widget.run,
-        choice,
-        insightBoosted: true,
-      );
-    });
   }
 
   @override
@@ -253,7 +259,9 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                     child: _DialogueChoiceButton(
                       choice: choice,
                       costs: widget.costForChoice?.call(choice),
-                      revealedChance: _revealedRiskChances[choice.choiceId],
+                      revealedChance: _hasInsight(choice)
+                            ? dialogueRiskSuccessChance(widget.run, choice, insightBoosted: true)
+                            : null,
                       insightItem: CampusShopEngine.firstRiskInsightConsumable(
                           widget.run),
                       onReveal:

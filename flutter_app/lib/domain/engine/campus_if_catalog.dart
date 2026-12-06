@@ -611,7 +611,7 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
   CampusIfRoute(
     id: 'wanderer',
     displayNameZh: '漫游 IF',
-    taskIds: const {'travel', 'shanghaiDay', 'hangzhouDay', 'wuhanVisit'},
+    taskIds: const {'travel', 'shanghaiDay', 'hangzhouDay', 'wuhanVisit', 'travel'},
     stage1ConditionText: '累计外出旅行至少 3 次',
     stage2ConditionText: '在不同城市继续偏离固定日程',
     stage3ConditionText: '金钱 600，且厌倦日常或出游至少 5 次',

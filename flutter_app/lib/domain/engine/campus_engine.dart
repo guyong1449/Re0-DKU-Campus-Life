@@ -573,6 +573,7 @@ class CampusEngine {
         }
         prepareWeeklyRewardTracking(run);
         final advance = CampusRoguelikeEngine.performAction(run, taskId);
+        CampusShopEngine.clearActionRiskInsights(run);
         recordWeeklyBreakthroughs(run);
         if (advance.weekSettled) settleWeeklyRewards(save, run);
       case 'roguelikeCourses':
@@ -606,6 +607,14 @@ class CampusEngine {
       case 'roguelikeUnequip':
         if (!CampusShopEngine.unequip(run, args['itemId'] as String)) {
           throw const FormatException('当前无法卸下这件物品');
+        }
+      case 'roguelikeRiskInsight':
+        final itemId = args['itemId'];
+        final sceneId = args['sceneId'];
+        final choiceId = args['choiceId'];
+        if (itemId is! String || sceneId is! String || choiceId is! String ||
+            !CampusShopEngine.revealRisk(run, itemId, sceneId, choiceId)) {
+          throw const FormatException('无法为这个选项使用道具');
         }
       case 'roguelikeUseItem':
         if (!CampusShopEngine.useConsumable(run, args['itemId'] as String)) {

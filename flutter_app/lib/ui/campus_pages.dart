@@ -799,6 +799,11 @@ class _CampusPageState extends State<CampusPage> {
         appearance: appearance,
         onHome: widget.onHome,
         onAction: (taskId) => _send('roguelikeAction', {'taskId': taskId}),
+        onSettleAction: controller.dispatchCampusSettlement,
+        onRiskInsight: (item, scene, choice) =>
+            _send('roguelikeRiskInsight', {
+              'itemId': item, 'sceneId': scene, 'choiceId': choice,
+            }),
         readSettledRun: () => controller.save?.campus,
         onCourses: (courseIds) =>
             _send('roguelikeCourses', {'courseIds': courseIds}),
@@ -2430,6 +2435,8 @@ class CampusRoguelikeDashboard extends StatefulWidget {
     required this.appearance,
     required this.onHome,
     required this.onAction,
+    this.onSettleAction,
+    this.onRiskInsight,
     this.readSettledRun,
     this.onCourses,
     this.onWeekendShopPromptSeen,
@@ -2440,6 +2447,9 @@ class CampusRoguelikeDashboard extends StatefulWidget {
   final CampusAppearance appearance;
   final VoidCallback onHome;
   final Future<bool> Function(String taskId) onAction;
+  final Future<bool> Function(String taskId, CampusRun draft)? onSettleAction;
+  final Future<bool> Function(String itemId, String sceneId, String choiceId)?
+      onRiskInsight;
   final CampusRun? Function()? readSettledRun;
   final Future<bool> Function(List<String> courseIds)? onCourses;
   final Future<bool> Function()? onWeekendShopPromptSeen;
@@ -2639,7 +2649,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       _busy = true;
       _pendingActionId = selected.actionId;
       _pendingEventId = selected.eventId;
-      _activeSceneOccurrence = run.sceneSeenCount(selected.sceneSource) + 1;
+      _activeSceneOccurrence =
+          run.sceneSeenCount(selected.eventId ?? selected.sceneSource) + 1;
       _dialogue = campusEventDisplayDialogue(scene);
       _sceneHidden = false;
       _activeTask = CampusTask(
@@ -2812,15 +2823,21 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     final tech = context.choose(
         majorPack(run.majorId).techLabelEn, majorPack(run.majorId).techLabelZh);
     final unchanged = context.choose('No stat change', '本次数值无变化');
-    run.markSceneSeen(source);
-    if (_pendingEventId == null) {
-      resolvePostAnimationDialogue(run, source);
+    final dispatch = widget.onSettleAction;
+    final draft =
+        dispatch == null ? previousRun : CampusRun.fromJson(previousRun.toJson());
+    draft.markSceneSeen(source);
+    if (_pendingEventId case final eventId? when eventId != source) {
+      draft.markSceneSeen(eventId);
     }
-    applyDialogueChoice(run, scene, choice, riskResolution: risk);
-    final contact = campusEventContact(run, scene);
+    if (_pendingEventId == null) {
+      resolvePostAnimationDialogue(draft, source);
+    }
+    applyDialogueChoice(draft, scene, choice, riskResolution: risk);
+    final contact = campusEventContact(draft, scene);
     final extra = campusExtraEventsById[_pendingEventId];
     final episode = CampusRelationshipEpisode(
-      id: 'encounter:${run.totalWeekPlayed}:$_actionSlot:${scene.sceneId}',
+      id: 'encounter:${draft.totalWeekPlayed}:$_actionSlot:${scene.sceneId}',
       bond: contact.bond,
       contact: contact.name,
       title: extra == null ? campusEncounterActionTitle(actionId) : (campusEventTitleEn(extra), extra.titleZh),
@@ -2846,16 +2863,19 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
               _ => null,
             },
     );
-    final history = run.studentHistory.putIfAbsent(contact.id, () => []);
+    final history = draft.studentHistory.putIfAbsent(contact.id, () => []);
     final firstMeeting = contact.bond != CampusBond.mentor && history.isEmpty;
     final contactName = campusContactDisplayName(contact.name, context.isChinese);
     final added = !history.any((entry) => entry.id == episode.id);
     if (added) history.add(episode);
 
     if (_pendingEventId case final eventId?) {
-      run.memories.add('extraEvent:$eventId');
+      draft.memories.add('extraEvent:$eventId');
     }
-    final saved = await widget.onAction(actionId);
+
+    final saved = dispatch == null
+        ? await widget.onAction(actionId)
+        : await dispatch(actionId, draft);
     if (!saved) {
       previousRun
         ..money = before.last
@@ -2867,7 +2887,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       history.remove(episode);
       if (history.isEmpty) previousRun.studentHistory.remove(contact.id);
     }
-    final settled = readSettledRun?.call() ?? previousRun;
+    final settled = saved ? readSettledRun?.call() ?? draft : previousRun;
     if (saved && messenger != null && messenger.mounted) {
       final after = _actionStats(settled);
       final deltas = [
@@ -3090,9 +3110,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
       children: [
         if (_activeTask == null)
-          SizedBox(
-            height: 116,
-            child: Panel(
+          Panel(
               key: const ValueKey('campus-avatar-status-summary'),
               color: panelLift,
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
@@ -3107,8 +3125,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                         Text(
                           run.studentName.trim().isEmpty ? 'Alex' : run.studentName,
                           key: const ValueKey('campus-status-summary'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: campusHeading.copyWith(fontSize: 14),
                         ),
                       ],
@@ -3119,7 +3135,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                 ],
               ),
             ),
-          ),
         if (_activeTask == null) const SizedBox(height: 8),
         if (_activeTask case final task?) ...[
           Row(children: [
@@ -3138,6 +3153,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
               appearance: widget.appearance,
               intro: task.detail.$2,
               costForChoice: (choice) => _choiceCosts(context, choice),
+              onRiskInsight: widget.onRiskInsight,
               onUseItem: (id) => _shopAction('roguelikeUseItem', id),
               onChoice: _applyChoice,
             ),
@@ -3146,6 +3162,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
               padding: const EdgeInsets.only(top: 10),
               child: _ActionStripe(
                 action: _pendingActionId ?? 'class',
+                verticalInset: 0,
                 child: CampusEventScene(
                   key: ValueKey('roguelike-scene-${task.id}'),
                   task: task,
@@ -3158,7 +3175,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                   occurrence: _activeSceneOccurrence,
                   index: _actionSlot - 1,
                   total: 0,
-                  reduced: MediaQuery.disableAnimationsOf(context),
+                  reduced: _activeSceneOccurrence > 1 ||
+                      MediaQuery.disableAnimationsOf(context),
                   onEnd: () {},
                   onSkip: () => setState(() => _sceneHidden = true),
                 ),
@@ -3362,26 +3380,40 @@ class _RoguelikeHud extends StatelessWidget {
         ]),
         const SizedBox(height: 7),
         LayoutBuilder(builder: (context, constraints) {
-          final columns = constraints.maxWidth >= 590 ? 5 : 3;
-          final width = (constraints.maxWidth - (columns - 1) * 6) / columns;
-          return Wrap(
-            spacing: 6,
-            runSpacing: 6,
+          final columns = constraints.maxWidth >= 590 ? 4 : 2;
+          final stats = <Widget>[
+            _GrowthStat(Icons.school_outlined,
+                context.choose('Academic', '学业'), run.academic, academicMist),
+            _GrowthStat(Icons.auto_awesome_outlined, techLabel, run.tech, professionalMist),
+            _GrowthStat(Icons.favorite_border_rounded,
+                context.choose('Social', '人际'), run.social, socialClayMist),
+            _GrowthStat(Icons.battery_charging_full_rounded,
+                context.choose('Energy', '精力'), run.energy, energyMist,
+                key: const ValueKey('campus-energy-bar')),
+            _GrowthStat(Icons.payments_outlined,
+                context.choose('Money', '金钱'), run.money, moneyMist,
+                key: const ValueKey('campus-money-stat'), prefix: '¥'),
+          ];
+          return Column(
             children: [
-              for (final stat in [
-                _GrowthStat(Icons.school_outlined,
-                    context.choose('Academic', '学业'), run.academic, academicMist),
-                _GrowthStat(Icons.auto_awesome_outlined, techLabel, run.tech, professionalMist),
-                _GrowthStat(Icons.favorite_border_rounded,
-                    context.choose('Social', '人际'), run.social, socialClayMist),
-                _GrowthStat(Icons.battery_charging_full_rounded,
-                    context.choose('Energy', '精力'), run.energy, energyMist,
-                    key: const ValueKey('campus-energy-bar')),
-                _GrowthStat(Icons.payments_outlined,
-                    context.choose('Money', '金钱'), run.money, moneyMist,
-                    key: const ValueKey('campus-money-stat'), prefix: '¥'),
-              ])
-                SizedBox(width: width, child: stat),
+              for (var first = 0; first < stats.length; first += columns) ...[
+                if (first != 0) const SizedBox(height: 6),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < columns; i++) ...[
+                        if (i > 0) const SizedBox(width: 6),
+                        Expanded(
+                          child: first + i < stats.length
+                              ? stats[first + i]
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ],
           );
         }),
@@ -3459,9 +3491,14 @@ class _WeeklyActionCard extends StatelessWidget {
 }
 
 class _ActionStripe extends StatelessWidget {
-  const _ActionStripe({required this.action, required this.child});
+  const _ActionStripe({
+    required this.action,
+    required this.child,
+    this.verticalInset = 7,
+  });
 
   final String action;
+  final double verticalInset;
   final Widget child;
 
   @override
@@ -3477,8 +3514,8 @@ class _ActionStripe extends StatelessWidget {
       child,
       PositionedDirectional(
         start: 0,
-        top: 7,
-        bottom: 7,
+        top: verticalInset,
+        bottom: verticalInset,
         width: 4,
         child: IgnorePointer(
           child: DecoratedBox(

@@ -26,6 +26,7 @@ part 'campus_daily_actions.dart';
 part 'campus_piano_completion.dart';
 part 'campus_jogging_path.dart';
 part 'campus_choreography.dart';
+part 'campus_ending_backdrops.dart';
 
 enum EventAct {
   homework,
@@ -958,6 +959,10 @@ class _EventPainter extends CustomPainter with _CampusBrushes, _CampusPersonSpri
         (size.width - 300 * scale) / 2, (size.height - 128 * scale) / 2);
     c.scale(scale);
     c.translate(0, -34);
+    if (_drawEndingBackdrop(c)) {
+      c.restore();
+      return;
+    }
     // Scenery may bleed past its horizon, but never into the letterbox.
     c.clipRect(const Rect.fromLTWH(0, 34, 300, 128));
     drawSetting(c, setting, t);

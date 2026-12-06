@@ -71,6 +71,7 @@ void main() {
   testWidgets('dinner choices show the actual adjusted bill, not raw IDs',
       (tester) async {
     final run = CampusRun.fresh(85)
+      ..energy = 80
       ..enrolledCourseIds = ['MATH105']
       ..majorId = 'amcs'
       ..scheduledRandomEventWeek = 1

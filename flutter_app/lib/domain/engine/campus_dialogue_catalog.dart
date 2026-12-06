@@ -382,6 +382,37 @@ const campusDialogueCopies = <String, CampusDialogueCopy>{
 };
 
 DialogueScene? campusRegularDialogueScene(String actionId) {
+  if (actionId == 'dormCoop' || actionId == 'travel') {
+    final game = actionId == 'dormCoop';
+    return DialogueScene(
+      sceneId: 'regular:$actionId',
+      speakerNameZh: game ? '室友' : '同学',
+      speakerNameEn: game ? 'Roommate' : 'Classmate',
+      expressionTag: 'social',
+      linesZh: [game ? '室友空出了一个组队位。' : '下一班车还有十分钟。'],
+      linesEn: [game ? 'Your roommate has one spot free.' : 'The next bus is ten minutes away.'],
+      choices: [
+        DialogueChoice(
+          choiceId: 'join:$actionId',
+          labelZh: game ? '和室友组队' : '买票出发',
+          labelEn: game ? 'Join your roommate' : 'Buy a ticket and go',
+          moneyDelta: game ? 0 : -25,
+          statDeltas: const {'social': 2},
+          counterDeltas: game ? const {'gameCount': 1} : const {'wandererCount': 1},
+          resultTextZh: game ? '这一局打完，室友约了下次。' : '你坐到终点，下车在陌生街区走了一圈。',
+          resultTextEn: game ? 'After the match, your roommate asks to play again.' : 'You ride to the last stop and wander through an unfamiliar neighborhood.',
+        ),
+        DialogueChoice(
+          choiceId: 'stay:$actionId',
+          labelZh: game ? '在旁边看一局' : '留在校园里走走',
+          labelEn: game ? 'Watch one match' : 'Take a walk on campus',
+          statDeltas: const {'energy': 2},
+          resultTextZh: game ? '你靠在椅子上看完了一局。' : '你沿着湖边慢慢走回宿舍。',
+          resultTextEn: game ? 'You lean back and watch the match.' : 'You follow the lakeside path back to your dorm.',
+        ),
+      ],
+    );
+  }
   if (actionId == 'peerMeal') {
     return DialogueScene(
       sceneId: 'regular:peerMeal',
@@ -492,6 +523,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
           statDeltas: const {'social': 2},
           riskStat: 'social',
           riskBaseChance: .52,
+          riskSuccessStoryTags: const ['mem:romantic_choice'],
           resultTextZh: '对方答应下周再见，你们约好了时间。',
           resultTextEn: 'They say yes, and you pick a time for next week.',
           riskNearTextZh: '对方还没确定时间，说过两天再回复。',
