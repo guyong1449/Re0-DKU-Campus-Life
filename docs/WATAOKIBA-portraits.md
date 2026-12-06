@@ -86,8 +86,8 @@
 
 ## 主线接入
 
-- 上半身原画放在 [wataokiba](wataokiba/) 下。文件名使用 `角色 ID-差分.png`，如 `m07White-c.png`。新增角色沿用画师编号。
-- [CampusPortraitLook](../../lib/domain/models/campus_portrait_look.dart) 管理每套造型的目录标签、资源路径和剧情表情映射。同一造型的 A–H 共用一个头肩取景。每套按平静、微笑、喜悦、疲惫、低落、生气、惊讶挑选对应的原画差分。原画没有明确区分的情绪共用近似差分。
-- [CampusAppearance](../../lib/domain/models/campus_appearance.dart) 在存档中保存 `portraitLook` 和 `portraitFrame`。旧档里的角色编号会映射到新立绘。
-- [主线角色分配](../../lib/ui/widgets/campus_npc_style.dart) 统一供关系头像和活动演出读取。Maya 用 `f20`，小禾用 `m03`，小周用 `m01`，阿妍用 `f01`，阿澈用 `m09`。教师和其他 NPC 按现有的角色身份选择固定造型。新档默认男生用 `m16`，女生用 `f03`。
-- [画师、原始素材页及使用条款](WATAOKIBA-credits.txt)
+- 上半身原画放在 [wataokiba](../flutter_app/assets/ui/wataokiba/) 下。文件名使用 `角色 ID-差分.png`，如 `m07White-c.png`。新增角色沿用画师编号。
+- [CampusPortraitLook](../flutter_app/lib/domain/models/campus_portrait_look.dart) 管理每套造型的目录标签、资源路径和剧情表情映射。同一造型的 A–H 共用一个头肩取景。每套按平静、微笑、喜悦、疲惫、低落、生气、惊讶挑选对应的原画差分。原画没有明确区分的情绪共用近似差分。
+- [CampusAppearance](../flutter_app/lib/domain/models/campus_appearance.dart) 在存档中保存 `portraitLook` 和 `portraitFrame`。旧档里的角色编号会映射到新立绘。
+- [主线角色分配](../flutter_app/lib/ui/widgets/campus_npc_style.dart) 统一供关系头像和活动演出读取。Maya 用 `f20`，小禾用 `m03`，小周用 `m01`，阿妍用 `f01`，阿澈用 `m09`。教师和其他 NPC 按现有的角色身份选择固定造型。新档默认男生用 `m16`，女生用 `f03`。
+- [画师、原始素材页及使用条款](../flutter_app/assets/ui/WATAOKIBA-credits.txt)
