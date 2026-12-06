@@ -8,8 +8,8 @@ enum CampusStatMark {
   tech(Icons.auto_awesome_outlined, sky, 'Tech', '专业'),
   social(Icons.favorite_border_rounded, alert, 'Social', '人际'),
   energy(Icons.battery_charging_full_rounded, energyAccent, 'Energy', '精力'),
-  money(Icons.payments_outlined, sand, 'Money', '金钱'),
-  ap(Icons.bolt_rounded, Color(0xff625077), 'Weekly AP', '每周行动点'),
+  money(Icons.payments_outlined, moneyAccent, 'Money', '金钱'),
+  ap(Icons.bolt_rounded, Color(0xff625077), 'Extra actions per week', '每周额外行动'),
   chance(Icons.casino_outlined, Color(0xff625077), 'Risky odds', '高风险胜率'),
   crossMajor(Icons.hub_outlined, sky, 'Cross-major events', '跨专业事件');
 

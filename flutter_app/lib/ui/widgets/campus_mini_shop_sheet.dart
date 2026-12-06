@@ -54,7 +54,7 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
               ),
               Text('¥${widget.run.money}',
                   style: const TextStyle(
-                      color: sand, fontWeight: FontWeight.w800)),
+                      color: moneyAccent, fontWeight: FontWeight.w800)),
             ]),
             const SizedBox(height: 10),
             GridView.count(

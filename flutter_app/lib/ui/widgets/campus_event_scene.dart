@@ -221,6 +221,7 @@ class CampusEventScene extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final showResult = reward.trim().isNotEmpty || scoreChange != null;
     return _EventPlayback(
         key: ValueKey((task.id, index)),
         occurrence: occurrence,
@@ -241,11 +242,13 @@ class CampusEventScene extends StatelessWidget {
                 Padding(
                     padding: const EdgeInsets.only(left: 10),
                     child: Row(children: [
-                      Text('${index + 1}/$total',
-                          style: const TextStyle(
-                              color: Color(0xff426454),
-                              fontWeight: FontWeight.w700)),
-                      const SizedBox(width: 8),
+                      if (total > 0) ...[
+                        Text('${index + 1}/$total',
+                            style: const TextStyle(
+                                color: Color(0xff426454),
+                                fontWeight: FontWeight.w700)),
+                        const SizedBox(width: 8),
+                      ],
                       Expanded(
                           child: Text(clue ?? title,
                               maxLines: 2,
@@ -264,7 +267,7 @@ class CampusEventScene extends StatelessWidget {
                     width: double.infinity,
                     child: Stack(fit: StackFit.expand, children: [
                       ExcludeSemantics(
-                          excluding: finished,
+                          excluding: finished && showResult,
                           child: Semantics(
                               image: true,
                               label:
@@ -282,7 +285,7 @@ class CampusEventScene extends StatelessWidget {
                                       progress: reduced
                                           ? _resultStart
                                           : math.min(value, _resultStart))))),
-                      if (finished)
+                      if (finished && showResult)
                         _SceneResult(
                             key: const ValueKey('event-completion'),
                             task: task,
@@ -570,19 +573,139 @@ class _SceneDrawingState extends State<_SceneDrawing> {
   }
 }
 
+CampusNpcStyle campusDialogueSpeakerStyle(
+    CampusRun run, String nameEn, String nameZh) {
+  String normalize(String name) => name.trim().toLowerCase();
+  bool matches((String, String) name) =>
+      normalize(name.$1) == normalize(nameEn) ||
+      normalize(name.$2) == normalize(nameZh);
+  for (final entry in campusPeers.entries) {
+    if (matches(entry.value.name)) {
+      return campusPersonStyle(run, 'peer:${entry.key}');
+    }
+  }
+  for (final course in <String>{...run.enrolledCourseIds, ...run.courses}) {
+    final name = run.instructor(course);
+    if (matches(name)) return campusPersonStyle(run, 'professor:${name.$2}');
+  }
+  for (final name in run.professorEncounters.values) {
+    if (matches(name)) return campusPersonStyle(run, 'professor:${name.$2}');
+  }
+  final speaker = normalize(nameEn);
+  if (RegExp(r'^(prof(?:essor)?\b|research mentor\b|instructor\b)')
+      .hasMatch(speaker)) {
+    return campusPersonStyle(run, 'professor:${nameZh.trim()}');
+  }
+  if (RegExp(r'^(ta\b|teaching assistant\b)').hasMatch(speaker)) {
+    return campusPersonStyle(run, 'ta:$speaker');
+  }
+  return campusPersonStyle(run,
+      'speaker:${speaker.isNotEmpty ? speaker : normalize(nameZh)}');
+}
+
+_SpriteExpression _conversationFace(String tag) {
+  final key = tag.toLowerCase();
+  if (key.contains('risk') || key.contains('pressure')) {
+    return _SpriteExpression.stern;
+  }
+  if (key.contains('surprise')) return _SpriteExpression.surprise;
+  if (key.contains('tired') || key.contains('rest')) return _SpriteExpression.tired;
+  if (key.contains('cheer') || key.contains('bond') || key.contains('social') ||
+      key.contains('warm') || key.contains('romance')) {
+    return _SpriteExpression.smile;
+  }
+  return _SpriteExpression.calm;
+}
+
 class CampusContactAvatar extends StatelessWidget {
   const CampusContactAvatar(this.bond,
-      {super.key, this.size = 66, this.character, this.npc});
+      {super.key,
+      this.size = 66,
+      this.character,
+      this.npc,
+      this.facingLeft = false,
+      this.expressionTag = 'normal'});
   final CampusNpcStyle? npc;
+  final bool facingLeft;
+  final String expressionTag;
   final CampusBond bond;
   final double size;
   final CampusCharacter? character;
+
+  /// Static full-body sprite preview for a relationship-card contact.
+  ///
+  /// The scene rig, wardrobe, palette and hairstyle are reused through
+  /// [_ContactSpritePainter]; no event playback state (progress, entrance
+  /// animation, blink, mood beat, crowd seed) leaks into the panel.
   @override
-  Widget build(BuildContext context) => CampusPortrait(
-      size: size,
-      appearance: CampusAppearance(
-          character: character ?? CampusCharacter.blond,
-          portraitLook: npc?.portrait));
+  Widget build(BuildContext context) => SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+          painter: _ContactSpritePainter(
+              bond: bond,
+              style: npc,
+              facingLeft: facingLeft,
+              expression: _conversationFace(expressionTag),
+              character: character ?? CampusCharacter.blond)));
+}
+
+/// Paints a still contact sprite with the shared scene rig, decoupled from the
+/// event painter's playback state. Style, character, bond and face are passed
+/// in explicitly; the scene-derived mixin getters are fixed to static values.
+class _ContactSpritePainter extends CustomPainter
+    with _CampusBrushes, _CampusPersonSprite {
+  _ContactSpritePainter(
+      {required this.bond,
+      required this.style,
+      required this.facingLeft,
+      required this.character,
+      _SpriteExpression? expression})
+      : expression = expression ?? _SpriteExpression.smile;
+
+  final CampusBond bond;
+  final CampusNpcStyle? style;
+  final bool facingLeft;
+  final CampusCharacter character;
+  final _SpriteExpression expression;
+
+  // Static preview: fixed overrides for the scene painter's state getters.
+  @override
+  CampusNpcStyle? get npcStyle => style;
+  @override
+  CampusPortraitLook? get playerLook => null;
+  @override
+  bool get showSpriteBags => true;
+  @override
+  bool spriteBlink(bool companion) => false;
+  @override
+  _SpriteExpression spriteExpression(bool companion) => expression;
+
+  // Conservative local rig bounds: feet anchor at the origin, y grows upward.
+  static const _localHalfWidth = 20.0;
+  static const _localTop = -56.0;
+  static const _localBottom = 6.0;
+
+  @override
+  void paint(Canvas c, Size size) {
+    const localHeight = _localBottom - _localTop;
+    final fit =
+        math.min(size.width / (_localHalfWidth * 2), size.height / localHeight);
+    c.translate(size.width / 2, size.height / 2);
+    c.scale(fit);
+    // Center the sprite bounding box in the card instead of anchoring feet.
+    c.translate(0, -(_localTop + _localBottom) / 2);
+    runner(c, Offset.zero, true, !facingLeft, 0, false, character,
+        bond: bond, expression: expression);
+  }
+
+  @override
+  bool shouldRepaint(_ContactSpritePainter old) =>
+      old.bond != bond ||
+      old.style != style ||
+      old.facingLeft != facingLeft ||
+      old.character != character ||
+      old.expression != expression;
 }
 
 mixin _CampusBrushes {

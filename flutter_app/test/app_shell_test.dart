@@ -1,11 +1,10 @@
 import 'dart:io';
 
-import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/main.dart';
 import 'package:dku_amcs_os_simulator/ui/game_controller.dart';
-import 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_home_profile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -41,10 +40,12 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
     final profile = find.byKey(const ValueKey('campus-home-character-profile'));
     expect(profile, findsOneWidget);
-    final portrait = tester.widget<CampusPortrait>(
-      find.descendant(of: profile, matching: find.byType(CampusPortrait)),
-    );
-    expect(portrait.expression, CampusExpression.neutral);
+    final portrait =
+        find.descendant(of: profile, matching: find.byType(CampusHalfPortrait));
+    final name = find.descendant(of: profile, matching: find.text('Ruo'));
+    expect(portrait, findsOneWidget);
+    expect(
+        tester.getCenter(portrait).dx, greaterThan(tester.getCenter(name).dx));
     expect(find.descendant(of: profile, matching: find.text('应用数学与计算科学')),
         findsNothing);
     for (final text in [

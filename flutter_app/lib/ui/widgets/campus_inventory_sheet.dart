@@ -277,7 +277,10 @@ class _EquippedSlotCard extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      campusItemEffectLines(item, context.isChinese).first,
+                      campusItemEffectLines(item, context.isChinese)
+                          .first
+                          .replaceAll('weekly AP', 'extra weekly actions')
+                          .replaceAll('每周行动点', '次每周额外行动'),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
@@ -347,7 +350,10 @@ class _InventoryItemCard extends StatelessWidget {
                 actionLabel ??
                     (equipped
                         ? context.choose('Equipped', '已佩戴')
-                        : campusItemEffectLines(item, context.isChinese).first),
+                        : campusItemEffectLines(item, context.isChinese)
+                            .first
+                            .replaceAll('weekly AP', 'extra weekly actions')
+                            .replaceAll('每周行动点', '次每周额外行动')),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,

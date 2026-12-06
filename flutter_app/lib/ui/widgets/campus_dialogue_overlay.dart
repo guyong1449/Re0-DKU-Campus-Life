@@ -83,10 +83,13 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
       widget.scene.speakerNameEn,
       widget.scene.speakerNameZh,
     );
-    final speakerKey = widget.scene.speakerNameEn.toLowerCase();
-    final bond = speakerKey.contains('prof') || speakerKey.contains('ta')
-        ? CampusBond.mentor
-        : CampusBond.friendship;
+    final style = campusDialogueSpeakerStyle(
+      widget.run,
+      widget.scene.speakerNameEn,
+      widget.scene.speakerNameZh,
+    );
+    final bond =
+        style.faculty || style.ta ? CampusBond.mentor : CampusBond.friendship;
     return AnimatedOpacity(
         duration: const Duration(milliseconds: 180),
         opacity: _visible ? 1 : 0,
@@ -106,21 +109,6 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: panelLift,
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                    child: CampusContactAvatar(
-                      bond,
-                      size: 68,
-                      npc: campusPersonStyle(widget.run,
-                          'dialogue:${widget.scene.sceneId}:${widget.scene.speakerNameEn}'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,6 +139,22 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                                 style: const TextStyle(height: 1.42)),
                           ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: panelLift,
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: CampusContactAvatar(
+                      bond,
+                      size: 68,
+                      npc: style,
+                      facingLeft: true,
+                      expressionTag: widget.scene.expressionTag,
                     ),
                   ),
                 ]),

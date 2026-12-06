@@ -1,3 +1,5 @@
+import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart'
+    show campusPeers;
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
@@ -195,16 +197,16 @@ void main() {
     expect(find.byKey(const ValueKey('campus-avatar-status-summary')),
         findsOneWidget);
     expect(find.byKey(const ValueKey('campus-status-summary')), findsOneWidget);
-    expect(find.text('媒体与艺术'), findsOneWidget);
+    expect(find.text('媒体与艺术'), findsNothing);
     expect(find.byKey(const ValueKey('campus-equipped-items')), findsOneWidget);
     for (var slot = 0; slot < 3; slot++) {
       expect(find.byKey(ValueKey('campus-equipped-item-slot-$slot')),
           findsOneWidget);
     }
     expect(find.byKey(const ValueKey('campus-energy-bar')), findsOneWidget);
-    expect(find.byKey(const ValueKey('campus-ap-counter')), findsOneWidget);
-    expect(find.text('5 / 5 AP'), findsOneWidget);
-    expect(find.byKey(const ValueKey('ap-unused')), findsNWidgets(5));
+    expect(find.byKey(const ValueKey('campus-ap-counter')), findsNothing);
+    expect(find.text('5 / 5 AP'), findsNothing);
+    expect(find.byKey(const ValueKey('ap-unused')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('campus-equipped-item-slot-0')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('collection-items-page')), findsOneWidget);
@@ -256,7 +258,7 @@ void main() {
     expect(find.byType(CampusContactAvatar), findsWidgets);
     expect(find.byType(CampusPortrait), findsNothing);
     expect(find.byKey(const ValueKey('campus-relationship-progress')),
-        findsOneWidget);
+        findsNothing);
     await tester.tap(find.byKey(const ValueKey('collection-section-badges')));
     await tester.pumpAndSettle();
     expect(find.text('校园成就'), findsOneWidget);
@@ -271,7 +273,7 @@ void main() {
         find.byKey(const ValueKey('session-course-selection')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('campus-course-close')));
     await tester.pumpAndSettle();
-    expect(find.text('1 AP'), findsWidgets);
+    expect(find.text('1 AP'), findsNothing);
     final restCard = find.byKey(const ValueKey('weekly-action-card-rest'));
     await tester.scrollUntilVisible(
       restCard,
@@ -432,6 +434,18 @@ void main() {
     expect(run.roguelikeCounters['courseSelectionRequired'], isNull);
   });
 
+  test('dialogue and roster share the same stable appearance', () {
+    final run = CampusRun.fresh(306);
+    final person = campusPeers['maya']!.name;
+    final roster = campusPersonStyle(run, 'peer:maya');
+    expect(campusDialogueSpeakerStyle(run, person.$1, person.$2), roster);
+    final anonymous =
+        campusDialogueSpeakerStyle(run, 'Student on site', '现场同学');
+    expect(campusDialogueSpeakerStyle(run, ' student on site ', '另一句标题'),
+        anonymous);
+    expect(anonymous.faculty, isFalse);
+  });
+
   testWidgets('dialogue overlay renders and accepts the stage-three choice',
       (tester) async {
     String? selected;
@@ -448,6 +462,13 @@ void main() {
     ])));
     await tester.pump();
     expect(find.text(route.stage3Scene.choices.first.labelZh), findsOneWidget);
+    expect(tester.getCenter(find.byType(CampusContactAvatar)).dx,
+        greaterThan(tester.getCenter(find.byType(CampusDialogueOverlay)).dx));
+    final avatar =
+        tester.widget<CampusContactAvatar>(find.byType(CampusContactAvatar));
+    expect(avatar.facingLeft, isTrue);
+    expect(avatar.expressionTag, route.stage3Scene.expressionTag);
+
     final enterChoice = find.byKey(const ValueKey('if_stage3_enter:advent'));
     await tester.ensureVisible(enterChoice);
     await tester.tap(enterChoice);
@@ -514,7 +535,8 @@ void main() {
     expect(selectedRisk!.insightBoosted, isTrue);
   });
 
-  testWidgets('action AP is by the choices and shows saved stat differences',
+  testWidgets(
+      'direction previews the event and settlement reports saved stat differences',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(430, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -535,17 +557,25 @@ void main() {
       onAction: (_) async => true,
       readSettledRun: () => settled,
     )));
-    final ap = find.byKey(const ValueKey('campus-action-points'));
-    final events = find.byKey(const ValueKey('campus-event-actions'));
-    expect(tester.getBottomLeft(ap).dy, lessThan(tester.getTopLeft(events).dy));
+    expect(find.byKey(const ValueKey('campus-action-points')), findsNothing);
     expect(find.byKey(const ValueKey('campus-action-delta')), findsNothing);
     final rest = find.byKey(const ValueKey('weekly-action-card-rest'));
     await tester.scrollUntilVisible(rest, 160,
         scrollable: find.byType(Scrollable).first);
     await tester.tap(rest);
-    await tester.pump();
+    await tester.pumpAndSettle();
     final scene = find.byType(CampusEventScene);
+    expect(scene, findsNothing);
+    final event = find.byKey(const ValueKey('campus-event-preview-rest'));
+    expect(find.byKey(const ValueKey('campus-action-event-picker')),
+        findsOneWidget);
+    expect(find.text('回宿舍补个觉，恢复精力。'), findsOneWidget);
+    await tester.tap(event);
+    await tester.pumpAndSettle();
     expect(scene, findsOneWidget);
+    expect(tester.widget<CampusEventScene>(scene).reward, isEmpty);
+    expect(find.byKey(const ValueKey('campus-action-stripe-rest')),
+        findsOneWidget);
     tester.widget<CampusEventScene>(scene).onEnd();
     await tester.pump();
     final overlay = find.byType(CampusDialogueOverlay);
@@ -629,14 +659,14 @@ void main() {
       onHome: () {},
       onAction: (_) async => true,
     )));
-    expect(find.text('5 / 5 AP'), findsOneWidget);
+    expect(find.text('5 / 5 AP'), findsNothing);
     await tester.tap(find.text('小卖部'));
     await tester.pumpAndSettle();
     final bonuses =
         find.byKey(const ValueKey('shop-item-bonuses-time_block_planner'));
     expect(find.descendant(of: bonuses, matching: find.text('+1')),
         findsOneWidget);
-    expect(find.byTooltip('每周行动点 +1'), findsOneWidget);
+    expect(find.byTooltip('每周额外行动 +1'), findsOneWidget);
     final card = tester.widget<Card>(
         find.byKey(const ValueKey('shop-item-time_block_planner')));
     expect(card.color, panelInk);
@@ -646,8 +676,8 @@ void main() {
     expect(run.equippedItemIds, isNot(contains('time_block_planner')));
     await tester.tap(find.text('校园'));
     await tester.pumpAndSettle();
-    expect(find.text('6 / 6 AP'), findsOneWidget);
-    expect(find.byKey(const ValueKey('ap-unused')), findsNWidgets(6));
+    expect(find.text('6 / 6 AP'), findsNothing);
+    expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 6);
   });
 
   testWidgets('shop purchase can be equipped and removed without leaving',

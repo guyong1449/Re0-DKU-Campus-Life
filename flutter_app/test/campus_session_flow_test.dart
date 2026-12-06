@@ -8,7 +8,7 @@ import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
 import 'package:dku_amcs_os_simulator/ui/game_controller.dart';
 import 'package:dku_amcs_os_simulator/ui/theme.dart';
-import 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_home_profile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -153,7 +153,7 @@ void main() {
       );
       expect(find.byKey(const ValueKey('campus-avatar-status-summary')),
           findsOneWidget);
-      expect(find.byType(CampusPortrait), findsOneWidget);
+      expect(find.byType(CampusHalfPortrait), findsOneWidget);
       expect(
           find.byKey(const ValueKey('campus-equipped-items')), findsOneWidget);
       for (var slot = 0; slot < 3; slot++) {
