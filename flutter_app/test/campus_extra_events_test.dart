@@ -351,7 +351,7 @@ void main() {
     expect(itemEvent.dialogueFor(run).choices, hasLength(3));
   });
 
-  test('selectors expose the whole event pool and weight matching majors', () {
+  test('selectors keep events inside the current degree', () {
     final seen = <String>{};
     for (var seed = 1; seed <= 200; seed++) {
       final run = CampusRun(seed)..majorId = 'amcs';
@@ -359,7 +359,9 @@ void main() {
         seen.add(campusExtraEventFor(run, week: week).id);
       }
     }
-    expect(seen, campusExtraEventsById.keys.toSet());
+    final amcs = CampusRun(1)..majorId = 'amcs';
+    final eligible = campusExtraEvents.where((event) => event.matchesMajor(amcs));
+    expect(seen, eligible.map((event) => event.id).toSet());
 
     var matching = 0;
     var nonMatching = 0;
@@ -384,7 +386,8 @@ void main() {
           .where((event) => event.majorIds.contains('behavioral'))
           .length;
     }
-    expect(matching, greaterThan(nonMatching * 1.5));
+    expect(matching, greaterThan(0));
+    expect(nonMatching, 0);
   });
 
   test('stratified PRD scheduler gives one or two events with cooldowns', () {

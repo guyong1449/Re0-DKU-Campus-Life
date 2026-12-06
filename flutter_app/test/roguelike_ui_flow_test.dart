@@ -434,6 +434,50 @@ void main() {
     expect(run.roguelikeCounters['courseSelectionRequired'], isNull);
   });
 
+  test('a stale foreign-major event is replaced by the current major pool', () {
+    final run = CampusRun.fresh(27)
+      ..majorId = 'amcs'
+      ..scheduledRandomEventWeek = 1
+      ..scheduledRandomEventIds = ['behavior_replication_check'];
+    final projects = campusMajorProjectsForDirection(run, 'research');
+    expect(
+        projects.map((event) => event.id), contains('amcs_solver_divergence'));
+    expect(projects.every((event) => event.majorIds.contains('amcs')), isTrue);
+    expect(
+        campusExtraEventsForWeek(run).every((event) =>
+            event.majorIds.isEmpty || event.majorIds.contains('amcs')),
+        isTrue);
+    expect(run.scheduledRandomEventIds,
+        isNot(contains('behavior_replication_check')));
+  });
+
+  testWidgets('research direction lists current-major projects before playback',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final run = CampusRun.fresh(27)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..scheduledRandomEventWeek = 1
+      ..scheduledRandomEventIds = ['behavior_replication_check'];
+    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+      run: run,
+      appearance: const CampusAppearance(),
+      onHome: () {},
+      onAction: (_) async => true,
+    )));
+    final card = find.byKey(const ValueKey('weekly-action-card-research'));
+    await tester.scrollUntilVisible(card, 140,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('campus-action-event-picker')),
+        findsOneWidget);
+    expect(find.text('数值迭代突然发散'), findsOneWidget);
+    expect(find.text('行为实验复现核对'), findsNothing);
+    expect(find.byType(CampusEventScene), findsNothing);
+  });
+
   test('dialogue and roster share the same stable appearance', () {
     final run = CampusRun.fresh(306);
     final person = campusPeers['maya']!.name;

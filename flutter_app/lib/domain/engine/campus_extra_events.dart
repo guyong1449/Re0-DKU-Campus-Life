@@ -34,6 +34,9 @@ class CampusExtraEvent {
   final List<String> majorIds;
   final DialogueScene dialogue;
 
+  bool matchesMajor(CampusRun run) =>
+      majorIds.isEmpty || majorIds.contains(run.majorId);
+
   DialogueScene dialogueFor(CampusRun run) => DialogueScene(
         sceneId: dialogue.sceneId,
         speakerNameZh: dialogue.speakerNameZh,
@@ -2371,6 +2374,18 @@ final campusExtraEventsById = Map<String, CampusExtraEvent>.unmodifiable({
 CampusExtraEvent campusExtraEventFor(CampusRun run, {int? week}) =>
     campusExtraEventsForWeek(run, week: week).first;
 
+List<CampusExtraEvent> campusMajorProjectsForDirection(
+    CampusRun run, String actionId) {
+  String direction(String id) => id == 'meal' ? 'social' : id;
+  return [
+    for (final event in campusExtraEvents)
+      if (event.majorIds.isNotEmpty &&
+          direction(event.actionId) == direction(actionId) &&
+          event.matchesMajor(run))
+        event,
+  ];
+}
+
 List<CampusExtraEvent> campusExtraEventsForWeek(
   CampusRun run, {
   int? week,
@@ -2383,7 +2398,8 @@ List<CampusExtraEvent> campusExtraEventsForWeek(
       run.scheduledRandomEventIds.isNotEmpty) {
     final restored = [
       for (final id in run.scheduledRandomEventIds)
-        if (campusExtraEventsById[id] case final event?) event,
+        if (campusExtraEventsById[id] case final event?)
+          if (event.matchesMajor(run)) event,
     ];
     if (restored.isNotEmpty) return List.unmodifiable(restored);
   }
@@ -2398,7 +2414,8 @@ List<CampusExtraEvent> campusExtraEventsForWeek(
 
   for (var draw = 0; draw < eventCount; draw++) {
     final pool = _drawPool(run, pity, random);
-    final candidates = _cooldownCandidates(pool, localRecent, selected);
+    final candidates = _cooldownCandidates(run, pool, localRecent, selected);
+    if (candidates.isEmpty) break;
     final event = _drawEvent(run, candidates, random);
     selected.add(event);
     localRecent
@@ -2468,6 +2485,7 @@ CampusEventPool _drawPool(
 }
 
 List<CampusExtraEvent> _cooldownCandidates(
+  CampusRun run,
   CampusEventPool pool,
   List<String> recent,
   List<CampusExtraEvent> selected,
@@ -2475,7 +2493,7 @@ List<CampusExtraEvent> _cooldownCandidates(
   final selectedIds = selected.map((event) => event.id).toSet();
   var candidates = campusExtraEvents
       .where((event) =>
-          event.pool == pool &&
+          event.matchesMajor(run) && event.pool == pool &&
           !recent.contains(event.id) &&
           !selectedIds.contains(event.id))
       .toList();
@@ -2483,14 +2501,14 @@ List<CampusExtraEvent> _cooldownCandidates(
     final lastTwo = recent.skip(max(0, recent.length - 2)).toSet();
     candidates = campusExtraEvents
         .where((event) =>
-            event.pool == pool &&
+            event.matchesMajor(run) && event.pool == pool &&
             !lastTwo.contains(event.id) &&
             !selectedIds.contains(event.id))
         .toList();
   }
   if (candidates.isEmpty) {
     candidates = campusExtraEvents
-        .where((event) => !selectedIds.contains(event.id))
+        .where((event) => event.matchesMajor(run) && !selectedIds.contains(event.id))
         .toList();
   }
   return candidates;

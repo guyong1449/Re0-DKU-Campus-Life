@@ -41,7 +41,7 @@ class CampusHomeProfile extends StatelessWidget {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: LayoutBuilder(builder: (context, constraints) {
-        final portraitSize = (constraints.maxWidth * .31).clamp(76.0, 130.0);
+        final portraitSize = (constraints.maxWidth * .42).clamp(116.0, 190.0);
         return Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -109,17 +109,28 @@ class CampusHalfPortrait extends StatelessWidget {
     return SizedBox(
       key: const ValueKey('campus-half-portrait'),
       width: size,
-      height: size,
-      child: Image.asset(
-        'assets/ui/wataokiba/result/${look.name}-${frame.name}.png',
-        fit: BoxFit.contain,
-        alignment: Alignment.bottomRight,
-        excludeFromSemantics: true,
-        gaplessPlayback: true,
-        errorBuilder: (_, __, ___) => CampusPortrait(
-          size: size,
-          appearance: appearance,
-          expression: CampusExpression.neutral,
+      height: size * 1.10,
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.bottomCenter,
+          minWidth: size * 1.62,
+          maxWidth: size * 1.62,
+          minHeight: size * 1.10,
+          maxHeight: size * 1.10,
+          child: Image.asset(
+            'assets/ui/wataokiba/result/${look.name}-${frame.name}.png',
+            fit: BoxFit.contain,
+            alignment: Alignment.bottomCenter,
+            excludeFromSemantics: true,
+            gaplessPlayback: true,
+            errorBuilder: (_, __, ___) => Center(
+              child: CampusPortrait(
+                size: size,
+                appearance: appearance,
+                expression: CampusExpression.neutral,
+              ),
+            ),
+          ),
         ),
       ),
     );

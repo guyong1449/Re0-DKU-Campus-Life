@@ -2595,22 +2595,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         fillColor: professionalMist,
         eventId: null,
       ),
-      for (final extra in extras)
-        (
-          actionId: extra.actionId,
-          title: context.choose(extra.titleEn, extra.titleZh),
-          detail: context.choose(extra.lineEn, extra.lineZh),
-          preview: _actionPreview(extra.actionId, techLabel),
-          icon: switch (extra.pool) {
-            CampusEventPool.opportunity => Icons.auto_awesome_outlined,
-            CampusEventPool.pressure => Icons.schedule_rounded,
-            CampusEventPool.turnaround => Icons.wb_sunny_outlined,
-          },
-          sceneSource: extra.sceneSource,
-          color: _actionColor(extra.actionId),
-          fillColor: _actionFillColor(extra.actionId),
-          eventId: extra.id,
-        ),
+      for (final extra in extras) _eventOption(extra, techLabel),
       (
         actionId: 'social',
         title: context.choose('Invitations and romance', '人脉邀约与心动'),
@@ -2647,6 +2632,22 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       ),
     ];
   }
+
+  _RoguelikeActionOption _eventOption(CampusExtraEvent extra, String techLabel) => (
+          actionId: extra.actionId,
+          title: context.choose(extra.titleEn, extra.titleZh),
+          detail: context.choose(extra.lineEn, extra.lineZh),
+          preview: _actionPreview(extra.actionId, techLabel),
+          icon: switch (extra.pool) {
+            CampusEventPool.opportunity => Icons.auto_awesome_outlined,
+            CampusEventPool.pressure => Icons.schedule_rounded,
+            CampusEventPool.turnaround => Icons.wb_sunny_outlined,
+          },
+          sceneSource: extra.sceneSource,
+          color: _actionColor(extra.actionId),
+          fillColor: _actionFillColor(extra.actionId),
+          eventId: extra.id,
+        );
 
   List<_RoguelikePreviewPart> _actionPreview(
           String actionId, String techLabel) =>
@@ -2724,7 +2725,14 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     if (_busy) return;
     final social = direction.eventId == null && direction.actionId == 'social';
     String group(String id) => id == 'meal' ? 'social' : id;
+    final major = majorPack(run.majorId);
+    final tech = context.choose(major.techLabelEn, major.techLabelZh);
+    final projects = direction.eventId == null
+        ? campusMajorProjectsForDirection(run, direction.actionId)
+        : const <CampusExtraEvent>[];
+    final projectIds = projects.map((project) => project.id).toSet();
     final options = <_RoguelikeActionOption>[
+      for (final project in projects) _eventOption(project, tech),
       if (!social) direction,
       if (social) ...[
       (
@@ -2755,6 +2763,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       if (direction.eventId == null)
         for (final event in _weeklyActions(context))
           if (event.eventId != null &&
+              !projectIds.contains(event.eventId) &&
               group(event.actionId) == group(direction.actionId))
             event,
     ];
