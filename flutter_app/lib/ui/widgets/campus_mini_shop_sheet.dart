@@ -7,7 +7,6 @@ import '../../domain/models/campus_item.dart' as model;
 import '../language.dart';
 import '../theme.dart';
 import 'campus_item_icon.dart';
-import 'campus_item_sources_button.dart';
 import 'campus_stat_value.dart';
 
 class CampusMiniShopSheet extends StatefulWidget {
@@ -102,10 +101,7 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
                     color: moneyAccent, fontWeight: FontWeight.w800)),
           ]),
           const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerRight,
-            child: CampusItemSourcesButton(run: widget.run),
-          ),
+
           Column(
             key: const ValueKey('mini-shop-grid'),
             children: [

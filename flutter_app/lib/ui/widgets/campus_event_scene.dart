@@ -27,6 +27,7 @@ part 'campus_piano_completion.dart';
 part 'campus_jogging_path.dart';
 part 'campus_choreography.dart';
 part 'campus_ending_backdrops.dart';
+part 'campus_mini_walk.dart';
 
 enum EventAct {
   homework,

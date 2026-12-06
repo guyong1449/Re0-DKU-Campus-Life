@@ -29,6 +29,47 @@ Widget _app(Widget child) => MaterialApp(
     );
 
 void main() {
+  testWidgets('campus opens on compact recommendations with an inline avatar',
+      (tester) async {
+    _narrow(tester);
+    final run = CampusRun.fresh(203)
+      ..energy = 80
+      ..enrolledCourseIds = ['MATH105', 'CS101'];
+    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+      run: run,
+      appearance: const CampusAppearance(),
+      onHome: () {},
+      onAction: (_) async => true,
+    )));
+    await tester.pumpAndSettle();
+    final avatar = find.byKey(const ValueKey('campus-avatar-status-summary'));
+    final mini = find.byKey(const ValueKey('campus-dashboard-player-stage'));
+    expect(find.descendant(of: avatar, matching: mini), findsOneWidget);
+    expect(tester.getSize(mini).width, 66);
+    final forYou = find.byKey(const ValueKey('campus-action-view-for-you'));
+    final filters = tester.widget<OutlinedButton>(forYou);
+    expect(filters.style?.backgroundColor?.resolve({}), seafoam);
+    final suggestions = find.byKey(const ValueKey('campus-quick-suggestions'));
+    await tester.scrollUntilVisible(suggestions, 130,
+        scrollable: find.byType(Scrollable).first);
+    expect(suggestions, findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('campus-all-actions-panel')), findsNothing);
+
+    final all = find.byKey(const ValueKey('campus-action-view-all'));
+    await Scrollable.ensureVisible(tester.element(all), alignment: .35);
+    await tester.pumpAndSettle();
+    await tester.tap(all.hitTestable());
+    await tester.pumpAndSettle();
+    final demo = find.byKey(const ValueKey('weekly-action-card-offlineDemo'));
+    await tester.scrollUntilVisible(demo, 160,
+        scrollable: find.byType(Scrollable).first);
+    final demoTouch = find.descendant(of: demo, matching: find.byType(InkWell));
+    expect(tester.widget<InkWell>(demoTouch).onTap, isNull);
+    expect(find.textContaining('Needs Local Open Model'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('authored gifts and cash bonuses survive saving and restoring', () {
     final run = CampusRun.fresh(42);
     final gift = campusRegularDialogueScene('peerMeal')!;
@@ -139,10 +180,7 @@ void main() {
     final long = find.byKey(const ValueKey('shop-item-literature_manager'));
     expect(tester.getTopLeft(first).dx, tester.getTopLeft(long).dx);
     expect(tester.getTopLeft(first).dy, lessThan(tester.getTopLeft(long).dy));
-    await tester.tap(find.byKey(const ValueKey('campus-item-sources')));
-    await tester.pumpAndSettle();
-    expect(find.text('Not sold in the shop'), findsOneWidget);
-    expect(find.textContaining('Compare homework'), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-item-sources')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

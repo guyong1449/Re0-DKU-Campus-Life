@@ -10,6 +10,7 @@ import '../domain/engine/campus_dialogue_engine.dart';
 import '../domain/engine/campus_expression.dart';
 import '../domain/engine/campus_extra_events.dart';
 import '../domain/engine/campus_item_catalog.dart';
+import '../domain/engine/campus_item_sources.dart';
 import '../domain/engine/campus_shop_engine.dart';
 import '../domain/engine/major_catalog.dart';
 import '../domain/engine/campus_requirements.dart';
@@ -2480,6 +2481,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   CampusTask? _activeTask;
   DialogueScene? _dialogue;
   bool _sceneHidden = false;
+  int _avatarCue = 0;
   bool _settlingChoice = false;
   String? _pendingActionId;
   String? _pendingEventId;
@@ -3144,6 +3146,21 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
+                Semantics(
+                  button: true,
+                  label: context.choose('Wave', '打招呼'),
+                  child: InkWell(
+                    key: const ValueKey('campus-dashboard-player-stage'),
+                    onTap: () => setState(() => _avatarCue++),
+                    borderRadius: BorderRadius.circular(12),
+                    child: CampusMiniWalk(
+                      appearance: widget.appearance,
+                      cue: run.seed + _avatarCue,
+                    ),
+                  ),
+                ),
+                CampusHalfPortrait(size: 88, appearance: widget.appearance),
+
                   Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -3158,8 +3175,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  CampusHalfPortrait(size: 106, appearance: widget.appearance),
-                ],
+                                  ],
               ),
             ),
         if (_activeTask == null) const SizedBox(height: 8),

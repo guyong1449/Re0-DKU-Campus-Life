@@ -382,6 +382,28 @@ const campusDialogueCopies = <String, CampusDialogueCopy>{
 };
 
 DialogueScene? campusRegularDialogueScene(String actionId) {
+  if (actionId == 'offlineDemo') {
+    return DialogueScene(
+      sceneId: 'regular:offlineDemo',
+      speakerNameZh: '实验室同学',
+      speakerNameEn: 'Labmate',
+      expressionTag: 'research',
+      linesZh: const ['断开网络，看看刚配好的小模型能不能跑。'],
+      linesEn: const ['Disconnect the network and see whether the local model still runs.'],
+      choices: [
+        DialogueChoice(
+          choiceId: 'offline_demo:offlineDemo',
+          labelZh: '断网演示',
+          labelEn: 'Run the demo offline',
+          requiredItemId: 'local_open_model',
+          statDeltas: const {'tech': 2},
+          counterDeltas: const {'adventCount': 1},
+          resultTextZh: '拔掉网线后，模型仍然回答了第一个问题。',
+          resultTextEn: 'The model still answers the first question after you unplug the network.',
+        ),
+      ],
+    );
+  }
   if (const {'majorMixer', 'lab', 'noodlePickup'}.contains(actionId)) {
     final row = switch (actionId) {
       'majorMixer' => ('公开课旁听', 'Open class', '拿一份旁听课表', 'Pick up the audit timetable',
