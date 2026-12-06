@@ -819,6 +819,7 @@ class _CampusPageState extends State<CampusPage> {
         appearance: appearance,
         onHome: widget.onHome,
         onAction: (taskId) => _send('roguelikeAction', {'taskId': taskId}),
+        readSettledRun: () => controller.save?.campus,
         onCourses: (courseIds) =>
             _send('roguelikeCourses', {'courseIds': courseIds}),
         onWeekendShopPromptSeen: () => _send('ackWeekendShopPrompt'),
@@ -2451,6 +2452,7 @@ class CampusRoguelikeDashboard extends StatefulWidget {
     required this.appearance,
     required this.onHome,
     required this.onAction,
+    this.readSettledRun,
     this.onCourses,
     this.onWeekendShopPromptSeen,
   });
@@ -2459,6 +2461,7 @@ class CampusRoguelikeDashboard extends StatefulWidget {
   final CampusAppearance appearance;
   final VoidCallback onHome;
   final Future<bool> Function(String taskId) onAction;
+  final CampusRun? Function()? readSettledRun;
   final Future<bool> Function(List<String> courseIds)? onCourses;
   final Future<bool> Function()? onWeekendShopPromptSeen;
 
@@ -2819,12 +2822,66 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     final actionId = _pendingActionId;
     final actionColor = _pendingActionColor;
     if (scene == null || actionId == null) return;
+    final previousRun = run;
+    final before = _actionStats(previousRun);
+    final readSettledRun = widget.readSettledRun;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final labels = [
+      context.choose('Academic', '学业'),
+      context.choose(majorPack(run.majorId).techLabelEn,
+          majorPack(run.majorId).techLabelZh),
+      context.choose('Social', '人际'),
+      context.choose('Energy', '精力'),
+      context.choose('Money', '金钱'),
+    ];
+    final unchanged = context.choose('No stat change', '本次数值无变化');
     applyDialogueChoice(run, scene, choice, riskResolution: risk);
     if (_pendingEventId case final eventId?) {
       run.memories.add('extraEvent:$eventId');
     }
     final weekBeforeAction = run.totalWeekPlayed;
     final saved = await widget.onAction(actionId);
+    final settled = readSettledRun?.call() ?? previousRun;
+    if (saved && messenger != null && messenger.mounted) {
+      final after = _actionStats(settled);
+      final deltas = [
+        for (var i = 0; i < labels.length; i++)
+          if (after[i] != before[i])
+            '${labels[i]} ${i == 4 ? '¥' : ''}${_signed(after[i] - before[i])}',
+      ];
+      messenger
+        ..removeCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            key: const ValueKey('campus-action-delta'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: const Color(0xfff3eee2),
+            elevation: 2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: cardLine),
+            ),
+            duration: const Duration(milliseconds: 1800),
+            content: Wrap(
+              spacing: 8,
+              runSpacing: 5,
+              children: [
+                for (final text in deltas.isEmpty ? [unchanged] : deltas)
+                  Text(text,
+                      style: const TextStyle(
+                          color: gameInk, fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+          snackBarAnimationStyle: reduce
+              ? AnimationStyle.noAnimation
+              : const AnimationStyle(
+                  duration: Duration(milliseconds: 210),
+                  reverseDuration: Duration(milliseconds: 130),
+                ),
+        );
+    }
     if (!mounted) return;
     setState(() {
       _activeTask = null;
@@ -2834,7 +2891,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       _pendingActionColor = null;
       _busy = false;
       if (saved && _courseSelectionRequired) _selectedTab = _CampusTab.courses;
-      if (saved && run.totalWeekPlayed != weekBeforeAction) {
+      if (saved && settled.totalWeekPlayed != weekBeforeAction) {
         _spentApColors = [];
       } else if (saved &&
           actionColor != null &&
@@ -2848,6 +2905,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       _scheduleWeekendShopPrompt();
     }
   }
+
+  static List<int> _actionStats(CampusRun run) =>
+      [run.academic, run.tech, run.social, run.energy, run.money];
 
   Future<void> _saveCourses(List<String> courseIds) async {
     final save = widget.onCourses;
@@ -2900,7 +2960,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                   techLabel:
                       context.isChinese ? major.techLabelZh : major.techLabelEn,
                   timeLabel: _timeLabel(),
-                  spentApColors: _spentApColors,
                   onCourses: _openCourses,
                   onInventory: _openInventory,
                   onHome: widget.onHome,
@@ -3061,6 +3120,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             onChoice: _applyChoice,
           ),
         if (_activeTask == null) ...[
+          _ActionPoints(run: run, spentColors: _spentApColors),
+          const SizedBox(height: 7),
           if (events.isNotEmpty) ...[
             Text(context.choose('Today\'s surprise', '今日突发'),
                 style: campusHeading),
@@ -3267,7 +3328,6 @@ class _RoguelikeHud extends StatelessWidget {
     required this.run,
     required this.techLabel,
     required this.timeLabel,
-    required this.spentApColors,
     required this.onCourses,
     required this.onInventory,
     required this.onHome,
@@ -3276,16 +3336,12 @@ class _RoguelikeHud extends StatelessWidget {
   final CampusRun run;
   final String techLabel;
   final String timeLabel;
-  final List<Color> spentApColors;
   final VoidCallback onCourses;
   final VoidCallback onInventory;
   final VoidCallback onHome;
 
   @override
   Widget build(BuildContext context) {
-    final totalAp = CampusRoguelikeEngine.weeklyActionPointLimit(run);
-    final spentAp = (run.roguelikeCounters['actionSlot'] ?? 1) - 1;
-    final remainingAp = (totalAp - spentAp).clamp(0, totalAp);
     return Container(
       key: const ValueKey('roguelike-double-hud'),
       padding: const EdgeInsets.fromLTRB(10, 4, 10, 7),
@@ -3334,29 +3390,12 @@ class _RoguelikeHud extends StatelessWidget {
             icon: const Icon(Icons.home_outlined, size: 20),
           ),
         ]),
-        const SizedBox(height: 3),
-        Row(children: [
-          Text(
-            '$remainingAp / $totalAp AP',
-            key: const ValueKey('campus-ap-counter'),
-            style: const TextStyle(
-              color: gameInk,
-              fontSize: 12,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(width: 7),
-          for (var index = 0; index < totalAp; index++) ...[
-            _ApDot(
-              color: index < spentApColors.length ? spentApColors[index] : null,
-            ),
-            if (index < totalAp - 1) const SizedBox(width: 3),
-          ],
-          const Spacer(),
-          Text('¥${run.money}',
+        Align(
+          alignment: Alignment.centerRight,
+          child: Text('¥${run.money}',
               style: const TextStyle(
                   color: sand, fontSize: 12, fontWeight: FontWeight.w800)),
-        ]),
+        ),
         const SizedBox(height: 4),
         Row(children: [
           Expanded(
@@ -3378,6 +3417,36 @@ class _RoguelikeHud extends StatelessWidget {
           ),
         ]),
       ]),
+    );
+  }
+}
+
+class _ActionPoints extends StatelessWidget {
+  const _ActionPoints({required this.run, required this.spentColors});
+
+  final CampusRun run;
+  final List<Color> spentColors;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = CampusRoguelikeEngine.weeklyActionPointLimit(run);
+    final spent = ((run.roguelikeCounters['actionSlot'] ?? 1) - 1).clamp(0, total);
+    return Wrap(
+      key: const ValueKey('campus-action-points'),
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 4,
+      runSpacing: 4,
+      children: [
+        Text(
+          '${total - spent} / $total AP',
+          key: const ValueKey('campus-ap-counter'),
+          style: const TextStyle(
+              color: gameInk, fontSize: 12, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(width: 3),
+        for (var i = 0; i < total; i++)
+          _ApDot(color: i < spentColors.length ? spentColors[i] : null),
+      ],
     );
   }
 }

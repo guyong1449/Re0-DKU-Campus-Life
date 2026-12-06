@@ -13,6 +13,7 @@ import 'package:dku_amcs_os_simulator/ui/campus_onboarding_flow.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
 import 'package:dku_amcs_os_simulator/ui/theme.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_dialogue_overlay.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_mini_shop_sheet.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_network_sheet.dart';
 import 'package:flutter/material.dart';
@@ -514,6 +515,52 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(selectedRisk, isNotNull);
     expect(selectedRisk!.insightBoosted, isTrue);
+  });
+
+  testWidgets('action AP is by the choices and shows saved stat differences',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final run = CampusRun.fresh(27)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..energy = 40
+      ..academic = 40;
+    final settled = CampusRun.fresh(27)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..energy = 32
+      ..academic = 47;
+    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+      run: run,
+      appearance: const CampusAppearance(),
+      onHome: () {},
+      onAction: (_) async => true,
+      readSettledRun: () => settled,
+    )));
+    final ap = find.byKey(const ValueKey('campus-action-points'));
+    final events = find.byKey(const ValueKey('campus-event-actions'));
+    expect(tester.getBottomLeft(ap).dy, lessThan(tester.getTopLeft(events).dy));
+    expect(find.byKey(const ValueKey('campus-action-delta')), findsNothing);
+    final rest = find.byKey(const ValueKey('weekly-action-card-rest'));
+    await tester.scrollUntilVisible(rest, 160,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(rest);
+    await tester.pump();
+    final scene = find.byType(CampusEventScene);
+    expect(scene, findsOneWidget);
+    tester.widget<CampusEventScene>(scene).onEnd();
+    await tester.pump();
+    final overlay = find.byType(CampusDialogueOverlay);
+    final dialogue = tester.widget<CampusDialogueOverlay>(overlay);
+    await dialogue.onChoice(dialogue.scene.choices.first, null);
+    await tester.pump();
+    final receipt = find.byKey(const ValueKey('campus-action-delta'));
+    expect(receipt, findsOneWidget);
+    expect(find.descendant(of: receipt, matching: find.textContaining('学业 +7')),
+        findsOneWidget);
+    expect(find.descendant(of: receipt, matching: find.textContaining('精力 -8')),
+        findsOneWidget);
   });
 
   testWidgets('settled week prompts for the weekend shop', (tester) async {
