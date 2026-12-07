@@ -1,9 +1,15 @@
 part of 'campus_event_scene.dart';
 
-({double x, double stride}) campusBayRidePose(double phase,
-    {bool partner = false}) {
-  final p = (phase + (partner ? 0 : .18)) % 1;
-  return (x: -42 + 384 * p, stride: .65 * math.sin(p * math.pi * 26));
+({double x, double bend, double stride, double wheel}) campusBayRidePose(
+    double phase) {
+  final p = phase % 1;
+  final x = -48 + 396 * p;
+  return (
+    x: x,
+    bend: 3.5 * math.sin(2 * math.pi * p),
+    stride: .65 * math.sin(p * math.pi * 26),
+    wheel: (x + 48) / 10.5,
+  );
 }
 
 extension _AdditionalCampusStory on _EventPainter {
@@ -109,16 +115,16 @@ extension _AdditionalCampusStory on _EventPainter {
     }
     void rider(bool friend) {
       final pose = phase == null
-          ? (x: friend ? 96.0 : 169.0, stride: 0.0)
-          : campusBayRidePose(phase, partner: friend);
-      final x = pose.x, y = friend ? 141.0 : 145.0;
+          ? (x: friend ? 96.0 : 169.0, bend: 0.0, stride: 0.0, wheel: 0.0)
+          : campusBayRidePose(castPhase(phase, friend ? 1 : 0));
+      final x = pose.x, y = (friend ? 140.0 : 147.0) + pose.bend;
       if (x < -40 || x > 341) return;
       const steel = Color(0xff38545a);
       final frame = friend ? const Color(0xff77aaa3) : const Color(0xffd5965d);
       for (final dx in [-16.0, 16.0]) {
         oval(c, x + dx, y + 3, 21, 21, steel);
         oval(c, x + dx, y + 3, 18.3, 18.3, const Color(0xffbb927a));
-        final w = (phase ?? 0) * math.pi * 16;
+        final w = pose.wheel;
         for (var s = 0; s < 4; s++) {
           final a = w + s * math.pi / 4;
           line(c, x + dx - 8 * math.cos(a), y + 3 - 8 * math.sin(a),
@@ -130,6 +136,8 @@ extension _AdditionalCampusStory on _EventPainter {
           castFriend: friend,
           scale: .88,
           seated: true,
+          pedaling: true,
+          lockPosition: true,
           frontHand: const Offset(17, -18),
           paintGroundShadow: false);
       line(c, x - 16, y + 3, x - 7, y - 12, frame, 2);

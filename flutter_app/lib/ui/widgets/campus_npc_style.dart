@@ -200,6 +200,9 @@ CampusNpcStyle campusPersonStyle(CampusRun? run, String key, {CampusPortraitLook
     return const CampusNpcStyle(6240, false,
         namedPortrait: CampusPortraitLook.m06, staffRole: 'resident');
   }
+  if (key == 'professor:mock-interviewer') {
+    return const CampusNpcStyle(6251, true, namedPortrait: CampusPortraitLook.f04);
+  }
   final faculty = key.startsWith('professor:');
   final isTa = key.startsWith('ta:');
   final index = faculty
@@ -240,6 +243,7 @@ CampusNpcStyle campusPersonStyle(CampusRun? run, String key, {CampusPortraitLook
 
 CampusNpcStyle campusSceneNpc(CampusRun? run, CampusTask task,
     {String? person}) {
+  if (task.id == 'mock') return campusPersonStyle(run, 'professor:mock-interviewer');
   if (person != null) return campusPersonStyle(run, 'peer:$person');
   final parts = task.id.split(':');
   if (parts.length >= 3 &&

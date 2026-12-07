@@ -52,8 +52,9 @@ CampusSpriteExpression campusLiveSceneFace(
     CampusSceneActivity action, double phase,
     {int variant = 0,
     bool companion = false,
-    double? timelineMilliseconds}) {
-  final p = (phase + (companion ? .36 : 0)) % 1;
+    double? timelineMilliseconds,
+    bool preStaggered = false}) {
+  final p = (phase + (companion && !preStaggered ? .36 : 0)) % 1;
   final sequence = switch (action) {
     CampusSceneActivity.phone || CampusSceneActivity.remote => const [
         CampusSpriteExpression.calm,

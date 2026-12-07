@@ -165,13 +165,6 @@ extension _DailyActions on _EventPainter {
             box(c, px + 3, 110 + i * 4, 6 - i * 2, 1.4, 1, blue);
           }
           dot(c, px + 6, 122, 1.1, cream);
-          balloon(
-              c, 150, 77, Icons.call_outlined, const Color(0xff5b8fb8));
-          for (var i = 0; i < 3; i++) {
-            final xx = x + side * (25 + i * 5);
-            line(c, xx, 100 - i * 3.0, xx + side * 3, 96 - i * 3.0, blue,
-                1.2);
-          }
         }
       case 'wash':
         // The machine in the foreground is the background machine the walker

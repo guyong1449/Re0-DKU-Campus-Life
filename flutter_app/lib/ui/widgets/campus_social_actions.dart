@@ -152,6 +152,77 @@ extension _SocialActions on _EventPainter {
     }
   }
 
+  void _drawSeatedMockInterview(Canvas c, double t) {
+    _drawEventTable(c);
+    const white = Color(0xfff7f6ee);
+    const blueMesh = Color(0xff6d8aa5);
+    const blueSeat = Color(0xff809fb7);
+    for (final teacher in [false, if (hasScenePartner) true]) {
+      final x = teacher ? 202.0 : 98.0;
+      final seat = x + (teacher ? 8 : -8);
+      final phase = castPhase(sceneAmbientPhase ?? t, teacher ? 1 : 0);
+      final wave = spriteMotionSeconds == null
+          ? 0.0
+          : math.sin(phase * 2 * math.pi);
+      box(c, seat - 16, 103, 30, 26, 3.5, white);
+      box(c, seat - 13, 106, 24, 19, 2, blueMesh);
+      for (final dx in [-11.0, 10.0]) {
+        line(c, seat + dx, 132, seat + dx + dx.sign * 2, 149, white, 2);
+      }
+      box(c, seat - 14, 130, 28, 6, 2, white);
+      box(c, seat - 12, 130, 24, 3, 1.2, blueSeat);
+      runner(c, Offset(x, 144), teacher, !teacher, 0, false,
+          teacher ? companion ?? character : character,
+          seated: true, lockPosition: true, scale: .85, castFriend: teacher,
+          headTilt: wave * .035,
+          gesture: wave > 0 ? wave * 2.2 : 0,
+          expression: wave > .55
+              ? CampusSpriteExpression.talk
+              : CampusSpriteExpression.calm);
+    }
+    box(c, 139, 117, 22, 10, 1.1, const Color(0xfff8edcf));
+    line(c, 143, 120, 156, 120, blueMesh, .8);
+    line(c, 143, 123, 153, 123, blueMesh, .8);
+  }
+
+  // Match the clubroom's existing plum/ink colors. Use canvas notes instead
+  // of a font glyph; that also keeps exported previews free of missing boxes.
+  void _drawLoopingRoomSoundcheck(Canvas c, double t) {
+    final awake = sceneAmbientPhase != null || spriteMotionSeconds != null;
+    final phase = sceneAmbientPhase ?? t;
+    const plum = Color(0xff665b76);
+    const music = [Color(0xff85688b), Color(0xff357fac)];
+    for (final other in [false, if (hasScenePartner) true]) {
+      final slot = other ? 1 : 0;
+      final micX = other ? 188.0 : 112.0;
+      final local = castPhase(phase, slot);
+      final pulse = awake ? .5 - .5 * math.cos(local * 4 * math.pi) : 0.0;
+      line(c, micX, 91, micX, 124, _ink, 2);
+      line(c, micX - 8, 124, micX + 8, 124, _ink, 2);
+      oval(c, micX, 90, 9, 12, plum);
+      runner(c, Offset(other ? 226 : 74, 146), other, !other, 0, false,
+          other ? companion ?? character : character,
+          lockPosition: true,
+          castFriend: other,
+          gesture: pulse * 2.5,
+          expression: pulse > .63
+              ? CampusSpriteExpression.talk
+              : CampusSpriteExpression.calm);
+      final edge = other ? 249.0 : 33.0;
+      for (var i = 0; i < 5; i++) {
+        final shape = math.sin((i + 1) * math.pi / 6);
+        final h = 2 + shape * (3 + pulse * 11);
+        box(c, edge + i * 4, 97 - h / 2, 2.3, h, 1.1, music[slot]);
+      }
+      if (awake) {
+        final q = (local + .18) % 1;
+        final alpha = math.sin(q * math.pi);
+        _drawSoftNote(c, other ? 238 : 62, 79 - 15 * q,
+            music[slot].withValues(alpha: alpha * .95));
+      }
+    }
+  }
+
   void _drawStageSoundcheck(Canvas c, double t) {
     const gold = Color(0xffefc564);
     const green = Color(0xff8bbaa0);

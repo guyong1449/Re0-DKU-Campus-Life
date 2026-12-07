@@ -207,6 +207,7 @@ class CampusLiveEventViewport extends StatelessWidget {
                   ambientPhase: phase,
                   reactionVariant: flavor,
                   timelineMilliseconds: (seconds ?? 0) * 1000,
+                  motionSpeed: speed,
                   scoreChange: scoreChange,
                   resultExpression: resultExpression,
                   resultBeat: resultBeat,
@@ -744,6 +745,7 @@ class _SceneDrawing extends StatefulWidget {
       required this.appearance,
       this.catCoat,
       this.timelineMilliseconds = 0,
+      this.motionSpeed = 1,
       this.reactionVariant = 0,
       this.companion,
       this.scoreChange,
@@ -757,6 +759,7 @@ class _SceneDrawing extends StatefulWidget {
   final CampusAmbientCatCoat? catCoat;
   final CampusAppearance appearance;
   final double timelineMilliseconds;
+  final double motionSpeed;
   final int reactionVariant;
   final CampusSceneSpec spec;
   final double? ambientPhase;
@@ -776,8 +779,14 @@ class _SceneDrawing extends StatefulWidget {
 
 class _SceneDrawingState extends State<_SceneDrawing> {
   late final entrance = widget.motion ?? _nextCampusEntrance();
+  final _travel = <_SpriteMotionIdentity, _SpriteTravel>{};
+  String? _taskId;
   @override
   Widget build(BuildContext context) {
+    if (_taskId != widget.task.id) {
+      _travel.clear();
+      _taskId = widget.task.id;
+    }
     final bond = widget.task.id == 'contact'
         ? CampusBond.mentor
         : widget.task.contactBond;
@@ -803,6 +812,8 @@ class _SceneDrawingState extends State<_SceneDrawing> {
         widget.resultExpression,
         widget.ambientActor,
         widget.actorReaction,
+        _travel,
+        widget.motionSpeed,
         campusSceneLighting(widget.task),
         widget.catCoat,
         widget.resultBeat,
@@ -1039,7 +1050,9 @@ class _EventPainter extends CustomPainter
     this.sceneAmbientPhase,
     this.resultExpression,
     this.ambientActor,
-    this.actorReaction, [
+    this.actorReaction,
+    this.spriteTravel,
+    this.spriteMotionSpeed, [
     this.sceneLighting = CampusSceneLighting.daylight,
     this.catCoat,
     this.resultBeat,
@@ -1093,6 +1106,24 @@ class _EventPainter extends CustomPainter
       !spec.isSolo && (npcStyle != null || companion != null);
   final CampusBond? bond;
   final CampusCharacter? companion;
+  @override
+  final Map<_SpriteMotionIdentity, _SpriteTravel> spriteTravel;
+  @override
+  final double spriteMotionSpeed;
+  @override
+  double get spriteLoopSeconds => spec.ambientLoop.milliseconds / 1000;
+  @override
+  double? get spriteMotionSeconds => sceneAmbientPhase != null
+      ? timelineMilliseconds / 1000
+      : timelineMilliseconds > 0 ? progress * timelineMilliseconds / 1000 : null;
+
+  double castSeconds(int slot) => campusActorBeatSeconds(
+      timelineMilliseconds / 1000, slot, speed: spriteMotionSpeed);
+
+  double castPhase(double phase, int slot) =>
+      (phase - slot * campusActorBeatGapSeconds * spriteMotionSpeed /
+          spriteLoopSeconds) % 1;
+
   final CampusSceneSpec spec;
   EventAct get act => spec.act;
   final CampusEntrance entrance;
@@ -1159,7 +1190,9 @@ class _EventPainter extends CustomPainter
     final elapsed = sceneAmbientPhase != null
         ? timelineMilliseconds
         : timelineMilliseconds * (progress / _resultStart).clamp(0.0, 1.0);
-    final phase = elapsed / 1000 + (companion ? .55 : 0);
+    final phase = campusActorBeatSeconds(elapsed / 1000, companion ? 1 : 0,
+        speed: spriteMotionSpeed);
+    if (phase < 0) return 0;
     final syllable = (phase * (voice ? 4.2 : 2.2)) % 1;
     final pause = (phase + reactionVariant * .22) % 2.2;
     if (!voice && pause > 1.14) return 0;
@@ -1191,10 +1224,14 @@ class _EventPainter extends CustomPainter
     }
     if (sceneAmbientPhase case final ambient?) {
       if (progress >= _resultStart) return finishFace(companion);
-      return campusLiveSceneFace(spec.activity, ambient,
+      final age = castSeconds(companion ? 1 : 0);
+      if (age < 0) return CampusSpriteExpression.calm;
+      return campusLiveSceneFace(spec.activity,
+          castPhase(ambient, companion ? 1 : 0),
           variant: reactionVariant,
           companion: companion,
-          timelineMilliseconds: timelineMilliseconds);
+          timelineMilliseconds: age * 1000,
+          preStaggered: true);
     }
     if (progress < campusEntranceEnd) return CampusSpriteExpression.calm;
     final beat =
@@ -1372,6 +1409,7 @@ class _EventPainter extends CustomPainter
 
   @override
   void paint(Canvas c, Size size) {
+    beginSpriteMotionFrame();
     paintedActorCount = 0;
     paintedNonPlayerCount = 0;
     final t = progress, end = t >= _resultStart;
@@ -1439,6 +1477,19 @@ class _EventPainter extends CustomPainter
         drawTutoringArrivalScene(c, t) ||
         drawLakeSceneFix(c, t) ||
         drawAdditionalStoryAction(c, t)) {
+      _drawAmbientCat(c);
+      c.restore();
+      return;
+    }
+    if (id == 'mock' && spec.activity == CampusSceneActivity.interview) {
+      _drawSeatedMockInterview(c, t);
+      c.restore();
+      return;
+    }
+    if (setting == CampusSetting.clubroom &&
+        (spec.activity == CampusSceneActivity.perform ||
+            spec.activity == CampusSceneActivity.soundcheck)) {
+      _drawLoopingRoomSoundcheck(c, t);
       _drawAmbientCat(c);
       c.restore();
       return;

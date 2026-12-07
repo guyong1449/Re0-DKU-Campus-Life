@@ -308,10 +308,7 @@ extension _CampusLocationRevamps on _EventPainter {
   }
 
   void _drawSeatingEntrance(Canvas c, double phase) {
-    final u = sceneAmbientPhase == null
-        ? 1.0
-        : Curves.easeInOut
-            .transform((timelineMilliseconds / 1750).clamp(0.0, 1.0));
+    final animated = sceneAmbientPhase != null && progress < _resultStart;
     const padding = Color(0xff5e465e);
     const rim = Color(0xffae7982);
     // Redraw the audience area in layers: aisle, chair backs, figures, near seat lips.
@@ -327,18 +324,42 @@ extension _CampusLocationRevamps on _EventPainter {
       }
       for (var i = 0; i < 4; i++) {
         final player = i == 0 && row == 1;
+        final partner = i == 2 && row == 1;
+        final slot = player ? 0 : partner ? 1 : row == 0 ? 2 + i : i == 1 ? 6 : 7;
+        final u = !animated
+            ? 1.0
+            : Curves.easeInOut.transform(
+                (castSeconds(slot) / 1.75).clamp(0.0, 1.0));
+        final seated = u >= 1;
+        final sway = seated && sceneAmbientPhase != null
+            ? math.sin(castPhase(phase, slot) * 2 * math.pi)
+            : 0.0;
+        final humming = seated && sway > .56 && (player || partner);
         if (!player && !hasScenePartner) continue;
         final side = i.isEven;
         final destination = 43.0 + (i * 2 + row) * 28;
         final start = side ? -14.0 - row * 8 : 317.0 + row * 8;
         final x = start + (destination - start) * u;
-        runner(c, Offset(x, y + 9), false, side, u < .99 ? math.sin(u * 22) : 0,
-            false, character,
+        runner(c, Offset(x, y + 9), partner, side,
+            seated ? 0 : math.sin(u * 22), false,
+            partner ? companion ?? character : character,
             scale: row == 0 ? .44 : .56,
-            seated: u >= .99,
-            actorStyle:
-                player ? null : campusPersonStyle(null, 'npc:audience-$row-$i'),
-            expression: spriteExpression(i > 0));
+            seated: seated,
+            lockPosition: true,
+            headTilt: sway * .085,
+            headShift: sway * .6,
+            actorStyle: player || partner
+                ? null
+                : campusPersonStyle(null, 'npc:audience-$row-$i'),
+            expression: humming
+                ? CampusSpriteExpression.talk
+                : sway > 0
+                    ? CampusSpriteExpression.smile
+                    : CampusSpriteExpression.calm);
+        if (humming) {
+          _drawSoftNote(c, x + (side ? 8 : -8), y - 24 - sway * 6,
+              const Color(0xfff8e1ad).withValues(alpha: (sway - .56) * 1.9));
+        }
       }
       for (var i = 0; i < 8; i++) {
         final x = 43 + i * 28.0;

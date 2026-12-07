@@ -31,6 +31,10 @@ final _sceneMorningCopy = RegExp(
   caseSensitive: false,
 );
 
+bool _isPhotographyWorkshop(String id, String? source) =>
+    [id, source].any((key) =>
+        key == 'workshop:photo' || key?.startsWith('workshop/photo/') == true);
+
 CampusSceneLighting campusSceneLighting(CampusTask task) {
   const overrides = <String, CampusSceneLighting>{
     'late_study_stream_first': CampusSceneLighting.midnight,

@@ -284,8 +284,9 @@ extension _DkuReferenceSets on _EventPainter {
     final wave = math.sin(p * 2 * math.pi);
     const paper = Color(0xfff7f0df), ink = Color(0xff405262);
     void actor(double x, double y,
-        {bool peer = false, int? member, Offset? hand, double stride = 0}) {
-      runner(c, Offset(x, y), peer, !peer, stride, false,
+        {bool peer = false, int? member, Offset? hand, double stride = 0,
+        bool? facingRight}) {
+      runner(c, Offset(x, y), peer, facingRight ?? !peer, stride, false,
           peer ? companion ?? character : character,
           actorStyle: member == null
               ? null
@@ -331,9 +332,14 @@ extension _DkuReferenceSets on _EventPainter {
         }
       case 'orientation:walk':
         _dkuPhotoLotus(c);
-        actor(96 + wave * 8, 151, stride: wave * .35);
-        actor(135 + wave * 6, 151, peer: true);
-        actor(174 + wave * 5, 151, member: 2);
+        for (var slot = 0; slot < (hasScenePartner ? 3 : 1); slot++) {
+          final x = 74 + slot * 43.0;
+          final walk = campusWalkingLoopPose(castPhase(p, slot),
+              from: x, to: x + 27);
+          actor(walk.x, 151, peer: slot == 1, member: slot == 2 ? 2 : null,
+              stride: sceneAmbientPhase == null ? 0 : walk.stride,
+              facingRight: walk.right);
+        }
       case 'orientation:poster':
         drawSetting(c, CampusSetting.atrium, t);
         board(143, 104);

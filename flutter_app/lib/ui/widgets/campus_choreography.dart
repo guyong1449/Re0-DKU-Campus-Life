@@ -158,7 +158,8 @@ bool campusSceneUsesAmbientLocomotion(
 
 ({double step, double stride, double tilt, Offset? hand})? _homeMoveForScene(
     String id, double elapsed, bool seated, bool partner) {
-  final seconds = elapsed / 1000 + (partner ? .75 : 0);
+  final seconds = elapsed / 1000;
+  if (seconds < 0) return null;
   final slot = (seconds / 2.6).floor();
   final t = seconds % 2.6;
   if (t < .32 || t > 2.22) return null;
@@ -561,7 +562,8 @@ extension _EventChoreography on _EventPainter {
               !ambientLocomotion &&
               !outdoor &&
               !parting
-          ? _homeMoveForScene(id, timelineMilliseconds, seated, other)
+          ? _homeMoveForScene(id, castSeconds(other ? 1 : 0) * 1000,
+              seated, other)
           : null;
       c.save();
       if (crouch) {

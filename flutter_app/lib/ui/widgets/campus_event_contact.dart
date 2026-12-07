@@ -310,6 +310,7 @@ CampusEventContact? _ordinaryEventContact(
     ('passerby' || 'passer-by' || 'bystander', _) || (_, '路人') =>
       'npc:passerby',
     ('seller', _) || (_, '卖家') => 'npc:seller',
+    ('interviewer', _) || (_, '面试官') => 'professor:mock-interviewer',
     ('curator', _) || (_, '策展人' || '策展同学') => 'npc:curator',
     (_, '科研导师' || '主持老师') => 'professor:$zh',
     _ when RegExp(r'^(teaching assistant|ta\b)').hasMatch(en) ||

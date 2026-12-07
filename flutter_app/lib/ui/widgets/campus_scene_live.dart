@@ -1,5 +1,48 @@
 part of 'campus_event_scene.dart';
 
+/// A walking route pauses at each end and turns before retracing its steps.
+@visibleForTesting
+({double x, bool right, double stride}) campusWalkingLoopPose(
+    double phase, {required double from, required double to}) {
+  final p = phase % 1;
+  final returning = p >= .5;
+  final local = (p % .5) / .5;
+  final u = ((local - .09) / .82).clamp(0.0, 1.0);
+  final walk = Curves.easeInOut.transform(u);
+  final x = from + (to - from) * (returning ? 1 - walk : walk);
+  final stride = u == 0 || u == 1
+      ? 0.0
+      : campusActorTravelStride((to - from).abs() * walk, 1) *
+          math.sin(math.pi * u).clamp(0.0, 1.0);
+  return (x: x, right: returning ? to < from : to > from, stride: stride);
+}
+
+@visibleForTesting
+({double x, bool paused, double stride}) campusPhotographyWorkshopWalk(
+    double seconds, {required bool guide, double speed = 1}) {
+  // Quiet entrance, a real viewing stop, then a complete offscreen exit.
+  // The guide leads by .85 seconds (.5 minimum even on faster replays).
+  const period = 9.2;
+  final phase = (seconds + (guide ? math.max(.85, .5 * speed) : 0)) % period;
+  final stop = guide ? 181.0 : 132.0;
+  const entered = 3.6;
+  const depart = 5.0;
+  const gone = 9.0;
+  double ease(double t) => t * t * (3 - 2 * t);
+  double stride(double p, double travelled) =>
+      campusActorTravelStride(travelled, .85) * (4 * p * (1 - p));
+  if (phase < entered) {
+    final p = phase / entered;
+    final travelled = (stop + 32) * ease(p);
+    return (x: -32 + travelled, paused: false, stride: stride(p, travelled));
+  }
+  if (phase <= depart) return (x: stop, paused: true, stride: 0.0);
+  final p = ((phase - depart) / (gone - depart)).clamp(0.0, 1.0);
+  final travelled = (332 - stop) * ease(p);
+  return (x: stop + travelled, paused: false, stride: stride(p, travelled));
+}
+
+
 double campusLiveScenePose(CampusScenePlayback mode, double? phase) {
   if (phase == null) return (campusEntranceEnd + _resultStart) / 2;
   final t = phase % 1;
@@ -245,7 +288,7 @@ extension _ContextualSolo on _EventPainter {
     final moving = sceneAmbientPhase != null && progress < _resultStart;
     final right = entrance.walkDirection > 0;
     for (final other in [if (hasScenePartner) true, false]) {
-      final phase = (sceneAmbientPhase ?? 0) + (other ? .23 : 0);
+      final phase = castPhase(sceneAmbientPhase ?? 0, other ? 1 : 0);
       final x = moving
           ? campusSportLaneX(phase, right: right)
           : (other ? 174.0 : 112.0);
@@ -265,15 +308,32 @@ extension _ContextualSolo on _EventPainter {
 
   void _drawFoldingGalleryVisit(Canvas c) {
     final active = sceneAmbientPhase != null && progress < _resultStart;
+    final photography = _isPhotographyWorkshop(id, source);
     for (final guide in [if (hasScenePartner) true, false]) {
-      final phase = ((sceneAmbientPhase ?? .45) + .12) % 1;
+      if (photography) {
+        final walk = campusPhotographyWorkshopWalk(timelineMilliseconds / 1000,
+            guide: guide, speed: spriteMotionSpeed);
+        final x = active ? walk.x : (guide ? 187.0 : 111.0);
+        if (x < -23 || x > 323) continue;
+        final paused = active && walk.paused;
+        runner(c, Offset(x, guide ? 136 : 148), guide, true,
+            active ? walk.stride : 0, false,
+            guide ? companion ?? character : character,
+            scale: .85, castFriend: guide, lockPosition: active,
+            expression: paused
+                ? (guide ? CampusSpriteExpression.talk : CampusSpriteExpression.smirk)
+                : null,
+            gesture: guide && paused ? 4.5 : 0);
+        continue;
+      }
+      final phase = castPhase((sceneAmbientPhase ?? .45) + .12, guide ? 1 : 0);
       final easeIn = ((phase - .10) / .34).clamp(0.0, 1.0);
       final easeOut = ((phase - .58) / .42).clamp(0.0, 1.0);
       final gap = phase < .10
           ? 105 * phase / .10
           : 105 + Curves.easeOutCubic.transform(easeIn) * 57 +
               Curves.easeInCubic.transform(easeOut) * 181;
-      final x = active ? -25 + (gap + (guide ? 50 : 0)) % 356 : (guide ? 187.0 : 111.0);
+      final x = active ? -25 + gap % 356 : (guide ? 187.0 : 111.0);
       final paused = phase > .40 && phase < .61;
       final stride = active && !paused ? math.sin(gap * .40) * .53 : 0.0;
       final face = active && paused
@@ -285,6 +345,14 @@ extension _ContextualSolo on _EventPainter {
           gesture: guide && paused ? 4.5 : 0);
     }
   }
+
+  void _drawSoftNote(Canvas c, double x, double y, Color color) {
+    oval(c, x - 1.6, y + 3.8, 4.7, 3.4, color);
+    line(c, x + .3, y + 3.6, x + .3, y - 4, color, 1.25);
+    outline(c, Path()..moveTo(x + .3, y - 4)
+      ..quadraticBezierTo(x + 4.8, y - 3.1, x + 4.5, y + .3), color, 1.2);
+  }
+
 
   void _drawClassroomCue(Canvas c) {
     if (sceneAmbientPhase == null || timelineMilliseconds <= 0 ||
