@@ -2,7 +2,7 @@
 
 《从零开始的 DKU AMCS 生活》（DKU AMCS Life from Zero）的 Flutter 工程目录。
 
-完整的玩法介绍、并发架构说明、角色立绘署名与文档导航已统一整合至仓库根目录的 [`README.md`](../README.md)。
+完整的玩法介绍、角色立绘署名与文档导航已统一整合至仓库根目录的 [`README.md`](../README.md)。
 
 ## 常用命令
 
