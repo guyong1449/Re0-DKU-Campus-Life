@@ -11,131 +11,179 @@ typedef CampusEventContact = ({
   CampusBond bond,
 });
 
+/// Resolve the story identity from its node, not from a similarly named NPC.
+String? campusMilestoneContactId(String sceneId) {
+  final parts = sceneId.split(':');
+  if (parts.length != 3 || parts.first != 'network_milestone') return null;
+  return parts[1] == 'crush' || campusRecurringContacts.containsKey(parts[1])
+      ? parts[1]
+      : null;
+}
+
+int _contactHash(String text) {
+  var h = 17;
+  for (final unit in text.codeUnits) {
+    h = (h * 31 + unit) & 0x7fffffff;
+  }
+  return h;
+}
+
+/// Canonical single-source resolver from an explicit [contactId].
+CampusEventContact campusContactById(
+  CampusRun run,
+  String contactId, {
+  RelationshipCopy? fallbackName,
+}) {
+  if (contactId == 'crush' || contactId.startsWith('crush_')) {
+    return (
+      id: 'crush',
+      styleKey: 'contact-crush',
+      name: run.classmateName('crush'),
+      bond: CampusBond.romance,
+    );
+  }
+  if (campusRecurringContacts.containsKey(contactId)) {
+    return (
+      id: contactId,
+      styleKey: 'contact-$contactId',
+      name: run.classmateName(contactId),
+      bond: CampusBond.friendship,
+    );
+  }
+  if (contactId.startsWith('peer:')) {
+    final peerId = contactId.substring(5);
+    return (
+      id: peerId,
+      styleKey: 'peer:$peerId',
+      name: campusPeerName(run, peerId),
+      bond: CampusBond.friendship,
+    );
+  }
+  if (campusPeers.containsKey(contactId)) {
+    return (
+      id: contactId,
+      styleKey: 'peer:$contactId',
+      name: campusPeerName(run, contactId),
+      bond: CampusBond.friendship,
+    );
+  }
+  if (contactId == 'professor:@active') {
+    final course = run.enrolledCourseIds.firstOrNull;
+    final prof =
+        course == null ? run.visitingProfessor : run.instructor(course);
+    final key = 'professor:${prof.$2}';
+    return (
+      id: key,
+      styleKey: key,
+      name: run.contactDisplayName(key, prof),
+      bond: CampusBond.mentor,
+    );
+  }
+  if (contactId.startsWith('professor:')) {
+    final raw = contactId.substring(10);
+    final resolved = CampusFacultyRoster.bilingualName(raw);
+    final display = fallbackName != null &&
+            resolved.$1 == raw &&
+            resolved.$2 == raw &&
+            fallbackName.$1.isNotEmpty
+        ? fallbackName
+        : resolved;
+    return (
+      id: contactId,
+      styleKey: contactId,
+      name: run.contactDisplayName(contactId, display),
+      bond: CampusBond.mentor,
+    );
+  }
+  if (contactId.startsWith('npc:') ||
+      contactId.startsWith('ta:') ||
+      contactId.startsWith('story-person:')) {
+    final display = fallbackName ?? (contactId, contactId);
+    return (
+      id: contactId,
+      styleKey: contactId,
+      name: run.contactDisplayName(contactId, display),
+      bond: CampusBond.friendship,
+    );
+  }
+  final display = fallbackName ?? (contactId, contactId);
+  return (
+    id: contactId,
+    styleKey: contactId,
+    name: run.contactDisplayName(contactId, display),
+    bond: CampusBond.friendship,
+  );
+}
+
 CampusEventContact? campusEventContact(CampusRun run, DialogueScene scene) {
+  final explicit = scene.contactId;
+  if (explicit != null && explicit.isNotEmpty) {
+    return campusContactById(
+      run,
+      explicit,
+      fallbackName: (scene.speakerNameEn, scene.speakerNameZh),
+    );
+  }
+
+  final milestone = campusMilestoneContactId(scene.sceneId);
+  if (milestone != null) {
+    return campusContactById(
+      run,
+      milestone,
+      fallbackName: (scene.speakerNameEn, scene.speakerNameZh),
+    );
+  }
+
   final en = scene.speakerNameEn.toLowerCase().trim();
   final zh = scene.speakerNameZh.trim();
-  bool matches(RelationshipCopy name) =>
-      name.$1.toLowerCase() == en || name.$2 == zh;
-  CampusEventContact faculty(RelationshipCopy name) => (
-        id: 'professor:${name.$2}',
-        styleKey: 'professor:${name.$2}',
-        name: run.contactDisplayName('professor:${name.$2}', name),
-        bond: CampusBond.mentor
-      );
-  CampusEventContact peer(String id, RelationshipCopy name) => (
-        id: id,
-        styleKey: 'peer:$id',
-        name: run.contactDisplayName(id, name),
-        bond: CampusBond.friendship
-      );
-  CampusEventContact relationship(
-    String id,
-    RelationshipCopy name,
-    CampusBond bond,
-  ) =>
-      (
-        id: id,
-        styleKey: campusRecurringContacts.containsKey(id)
-            ? 'contact-$id'
-            : 'contact-${bond.name}',
-        name: run.contactDisplayName(id, campusRecurringContacts[id] ?? name),
-        bond: bond,
-      );
+  bool exactMatch(RelationshipCopy name) =>
+      (name.$1.trim().isNotEmpty && en == name.$1.toLowerCase().trim()) ||
+      (name.$2.trim().isNotEmpty && zh == name.$2.trim());
 
-  final knownRelationship = switch (scene.sceneId) {
-    'extra:fieldwork_dialect' => (
-        id: 'resident:fieldwork',
-        styleKey: 'npc:resident',
-        name: (scene.speakerNameEn, scene.speakerNameZh),
-        bond: CampusBond.friendship,
-      ),
-    'extra:behavior_subject' ||
-    'extra:interactive_installation' =>
-      peer('che', campusPeers['che']!.name),
-    'extra:dayuwan_water_sample' => peer('he', campusPeers['he']!.name),
-    'extra:curation_labels' =>
-      peer('yan', campusPeers['yan']!.name),
-    'extra:film_construction_audio' ||
-    'extra:campus_livehouse_encore' =>
-      peer('maya', campusPeers['maya']!.name),
-    'extra:mahjong_fourth_seat' ||
-    'extra:roommate_game_queue' ||
-    'extra:gym_badminton_deuce' ||
-    'extra:roommate_late_lamp' =>
-      relationship(
-        'roommate',
-        ('Roommate', '室友'),
-        CampusBond.friendship,
-      ),
-    'extra:teammate_missing' ||
-    'extra:crisis_rainy_door' => relationship(
-        'study_partner',
-        ('Project partner', '项目搭档'),
-        CampusBond.friendship,
-      ),
-    'extra:summer_research_rival' ||
-    'extra:showcase_topic_clash' =>
-      relationship(
-        'rival',
-        ('Research buddy · Xiao Sun', '科研搭子 · 小孙'),
-        CampusBond.friendship,
-      ),
-    'extra:encrypted_usb' ||
-    'extra:sem_grid_drop' ||
-    'extra:senior_group_meeting_invite' =>
-      relationship(
-        'senior',
-        ('Senior student', '学长 / 学姐'),
-        CampusBond.friendship,
-      ),
-    'extra:library_rain_walk' ||
-    'extra:dayuwan_sunset_bike' ||
-    'extra:library_opposite_seat' ||
-    'extra:extra_iced_coffee' =>
-      relationship(
-        'crush',
-        ('Someone special', '心动对象'),
-        CampusBond.romance,
-      ),
-    'extra:familymart_oden_midnight' => (
-        id: 'crush',
-        styleKey: 'npc:familiar',
-        name: run.contactDisplayName('crush', ('Friend', '朋友')),
-        bond: CampusBond.romance,
-      ),
-    _ => null,
-  };
-  if (knownRelationship != null) return knownRelationship;
-  for (final entry in campusPeers.entries) {
-    if (matches(entry.value.name) || matches(campusPeerName(run, entry.key))) {
-      return peer(entry.key, entry.value.name);
+  for (final id in campusPeers.keys) {
+    if (exactMatch(campusPeerName(run, id))) {
+      return campusContactById(run, 'peer:$id');
     }
+  }
+  for (final id in campusRecurringContacts.keys) {
+    if (exactMatch(run.classmateName(id))) {
+      return campusContactById(run, id);
+    }
+  }
+  if (exactMatch(run.classmateName('crush'))) {
+    return campusContactById(run, 'crush');
   }
   for (final course in {...run.enrolledCourseIds, ...run.courses}) {
     final name = run.instructor(course);
-    if (matches(name)) return faculty(name);
+    if (exactMatch(name)) {
+      return campusContactById(run, 'professor:${name.$2}', fallbackName: name);
+    }
   }
   for (final name in run.professorEncounters.values) {
-    if (matches(name)) return faculty(name);
+    if (exactMatch(name)) {
+      return campusContactById(run, 'professor:${name.$2}', fallbackName: name);
+    }
   }
 
-  final ordinary = _ordinaryEventContact(run, scene,
-      (scene.speakerNameEn, scene.speakerNameZh));
+  // Named one-off story participant not in the reusable roster.
+  if ((RegExp(r'^xiao [a-z]+$').hasMatch(en) && zh.startsWith('小')) ||
+      CampusClassmateRoster.isBuiltIn(en) ||
+      CampusClassmateRoster.isBuiltIn(zh)) {
+    final key = 'story-person:${zh.isNotEmpty ? zh : en}';
+    return (
+      id: key,
+      styleKey: key,
+      name: (scene.speakerNameEn, scene.speakerNameZh),
+      bond: CampusBond.friendship,
+    );
+  }
+
+  final ordinary = _ordinaryEventContact(
+      run, scene, (scene.speakerNameEn, scene.speakerNameZh));
   if (ordinary != null) return ordinary;
 
-  if (RegExp(r'^(prof|instructor|research mentor)').hasMatch(en) ||
-      zh.contains('老师') ||
-      zh.contains('教授')) {
-    final course = run.enrolledCourseIds.firstOrNull;
-    return faculty(
-        course == null ? run.visitingProfessor : run.instructor(course));
-  }
-  if (en.startsWith('roommate') || zh == '室友') {
-    return relationship(
-      'roommate',
-      ('Roommate', '室友'),
-      CampusBond.friendship,
-    );
+  if (en == 'roommate' || zh == '室友') {
+    return campusContactById(run, 'roommate');
   }
   return null;
 }
@@ -161,8 +209,12 @@ String campusContactDisplayName(RelationshipCopy name, bool chinese) {
           : (firstIsZh ? split[1] : split[0]);
     }
   }
-  final resolved = CampusFacultyRoster.bilingualName(raw);
-  return chinese ? resolved.$2 : resolved.$1;
+  final facultyResolved = CampusFacultyRoster.bilingualName(raw);
+  if (facultyResolved.$1 != raw || facultyResolved.$2 != raw) {
+    return chinese ? facultyResolved.$2 : facultyResolved.$1;
+  }
+  final classmateResolved = CampusClassmateRoster.bilingualName(raw);
+  return chinese ? classmateResolved.$2 : classmateResolved.$1;
 }
 
 /// Visual cast only. Gameplay may still assign encounters for relationship bookkeeping.
@@ -171,39 +223,14 @@ CampusEventContact? campusAuthoredEventContact(
   DialogueScene scene,
   (String, String)? role,
 ) {
-  final en = scene.speakerNameEn.trim().toLowerCase();
-  final zh = scene.speakerNameZh.trim();
-  bool matches(RelationshipCopy name) =>
-      name.$1.toLowerCase() == en || name.$2 == zh;
-  for (final entry in campusPeers.entries) {
-    if (matches(entry.value.name) || matches(campusPeerName(run, entry.key))) {
-      return (
-        id: entry.key,
-        styleKey: 'peer:${entry.key}',
-        name: campusPeerName(run, entry.key),
-        bond: CampusBond.friendship
-      );
-    }
-  }
-  for (final name in {
-    for (final id in {...run.courses, ...run.enrolledCourseIds})
-      run.instructor(id),
-    ...run.professorEncounters.values,
-    run.visitingProfessor,
-  }) {
-    if (matches(name)) {
-      final key = 'professor:${name.$2}';
-      return (
-        id: key,
-        styleKey: key,
-        name: run.contactDisplayName(key, name),
-        bond: CampusBond.mentor
-      );
-    }
-  }
+  final direct = campusEventContact(run, scene);
+  if (direct != null) return direct;
+
   final ordinary = _ordinaryEventContact(
       run, scene, role ?? (scene.speakerNameEn, scene.speakerNameZh));
   if (ordinary != null) return ordinary;
+
+  final en = scene.speakerNameEn.trim().toLowerCase();
   final namedRole = role ??
       switch (en) {
         'classmate' ||
@@ -229,33 +256,46 @@ CampusEventContact? campusAuthoredEventContact(
     (_, '学习搭档' || '实验搭档') =>
       'study_partner',
     ('research partner', _) || (_, '科研搭档') => 'rival',
+    ('senior' || 'senior student', _) || (_, '学长' || '学姐' || '学长 / 学姐') =>
+      'senior',
     _ => null,
   };
   if (recurringId != null) {
-    return (
-      id: recurringId,
-      styleKey: 'contact-$recurringId',
-      name: run.contactDisplayName(
-          recurringId, campusRecurringContacts[recurringId]!),
-      bond: CampusBond.friendship,
-    );
+    return campusContactById(run, recurringId);
   }
-  const casualPeerRoles = {'classmate', 'friend', 'teammate', 'project partner'};
-  const casualPeerRolesZh = {'同学', '朋友', '同组同学', '同班同学', '队友', '项目搭档'};
+  const casualPeerRoles = {
+    'classmate',
+    'friend',
+    'teammate',
+    'project partner',
+  };
+  const casualPeerRolesZh = {
+    '同学',
+    '朋友',
+    '同组同学',
+    '同班同学',
+    '队友',
+    '项目搭档',
+  };
   if (casualPeerRoles.contains(roleEn) || casualPeerRolesZh.contains(roleZh)) {
-    final known = campusPeers.keys
-        .where((id) => run.studentHistory[id]?.isNotEmpty ?? false)
-        .toList(growable: false);
-    if (known.isNotEmpty) {
-      final id = known.reduce((first, next) =>
-          run.studentHistory[next]!.length > run.studentHistory[first]!.length
-              ? next
-              : first);
-      return (
-        id: id,
-        styleKey: 'peer:$id',
-        name: campusPeerName(run, id),
-        bond: CampusBond.friendship,
+    final known = [
+      ...campusPeers.keys
+          .where((id) => run.studentHistory[id]?.isNotEmpty ?? false),
+      ...campusRecurringContacts.keys.where(
+        (id) =>
+            (run.studentHistory[id]?.isNotEmpty ?? false) ||
+            ((run.socialNetwork[id]?.familiarityPoints ?? 0) > 0),
+      ),
+    ];
+    final pool = known.isNotEmpty ? known : campusPeers.keys.toList();
+    if (pool.isNotEmpty) {
+      final pickIndex =
+          (run.seed.abs() + run.round * 13 + _contactHash(scene.sceneId)) %
+              pool.length;
+      final id = pool[pickIndex];
+      return campusContactById(
+        run,
+        campusRecurringContacts.containsKey(id) ? id : 'peer:$id',
       );
     }
   }
@@ -286,26 +326,8 @@ RelationshipCopy _withClassmateName(
       zh != '旁专业的同学') {
     return role;
   }
-  const roster = <(String, String)>[
-    ('Lin Che', '林澈'),
-    ('Zhou An', '周安'),
-    ('Chen Yu', '陈予'),
-    ('He Ning', '何宁'),
-    ('Fang Ran', '方然'),
-    ('Gao Xing', '高星'),
-    ('Song Yan', '宋言'),
-    ('Xu Qing', '许清'),
-    ('Daniel', '丹尼尔'),
-    ('Sofia', '索菲亚'),
-    ('Oliver', '奥利弗'),
-    ('Priya', '普丽娅'),
-  ];
-  var hash = seed;
-  for (final unit in key.codeUnits) {
-    hash = (hash * 31 + unit) & 0x7fffffff;
-  }
-  final person = roster[hash % roster.length];
-  return ('${role.$1} · ${person.$1}', '${role.$2} · ${person.$2}');
+  final person = CampusClassmateRoster.assignSlot(seed, key);
+  return ('${role.$1} · ${person.en}', '${role.$2} · ${person.zh}');
 }
 
 CampusEventContact? _ordinaryEventContact(
@@ -324,6 +346,7 @@ CampusEventContact? _ordinaryEventContact(
       'npc:passerby',
     ('seller', _) || (_, '卖家') => 'npc:seller',
     ('interviewer', _) || (_, '面试官') => 'professor:mock-interviewer',
+    ('interviewee', _) || (_, '受访者') => 'npc:interview-speaker',
     ('curator', _) || (_, '策展人' || '策展同学') => 'npc:curator',
     (
       'professor' ||
@@ -355,5 +378,3 @@ CampusEventContact? _ordinaryEventContact(
     bond: key.startsWith('professor:') ? CampusBond.mentor : CampusBond.friendship,
   );
 }
-
-bool campusEventContactUsesPortrait(CampusEventContact contact) => false;

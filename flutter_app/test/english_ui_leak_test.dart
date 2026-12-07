@@ -1,6 +1,6 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
@@ -66,9 +66,10 @@ void main() {
       ];
       expect(fields.where(_han.hasMatch), isEmpty, reason: event.id);
     }
-    for (final entry in campusDialogueCopies.entries) {
+    for (final entry in CampusRoutineCopyCatalog.byId.entries) {
       expect(
-        [entry.value.speakerEn, entry.value.lineEn].where(_han.hasMatch),
+        [entry.value.speakerEn, entry.value.setupEn, entry.value.promptEn]
+            .where(_han.hasMatch),
         isEmpty,
         reason: entry.key,
       );

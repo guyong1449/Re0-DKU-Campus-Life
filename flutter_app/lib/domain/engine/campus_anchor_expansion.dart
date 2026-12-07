@@ -36,6 +36,7 @@ CampusExtraEvent _campusAnchorEvent({
           (id != 'extra_iced_coffee' || run.money >= 18),
       dialogue: DialogueScene(
           sceneId: 'extra:$id',
+          contactId: campusExtraEventContactId(id),
           speakerNameEn: speaker.$1,
           speakerNameZh: speaker.$2,
           expressionTag: 'anchor_expansion',

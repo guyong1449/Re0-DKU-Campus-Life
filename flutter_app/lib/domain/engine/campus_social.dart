@@ -6,7 +6,18 @@ const campusNetworkTaskIds = <String, Set<String>>{
   'crush': {'dateMeet', 'peerMeal', 'peerInvite', 'outing'},
   'senior': {'majorMixer', 'gradPhoto', 'baseline'},
   'rival': {'courseShowcase', 'srsPoster', 'algoRelay', 'lab', 'offlineDemo'},
-  'mentor_club': {'help', 'officeMap', 'expo', 'fair', 'baySunset'},
+  'mentor_club': {
+    'help',
+    'officeMap',
+    'expo',
+    'fair',
+    'baySunset',
+    'hackTeam',
+    'clubMusical',
+    'photoCrit',
+    'fridayRun',
+    'bayBoardGame',
+  },
 };
 
 const _boostedNetworkNodes = <String>{'senior', 'rival', 'mentor_club'};
@@ -189,8 +200,10 @@ const campusClassmateProfiles = <String, CampusClassmateProfile>{
 CampusClassmateProfile? campusClassmateProfileFor(String id) =>
     campusClassmateProfiles[id];
 
-CampusCopy campusPeerName(CampusRun run, String id) =>
-    run.contactDisplayName(id, campusPeers[id]!.name);
+CampusCopy campusPeerName(CampusRun run, String id) => run.classmateName(id);
+
+CampusCopy campusRecurringContactName(CampusRun run, String id) =>
+    run.classmateName(id);
 
 typedef PeerMeeting = ({List<String> people, CampusCopy greeting});
 const _meetings = <String, PeerMeeting>{

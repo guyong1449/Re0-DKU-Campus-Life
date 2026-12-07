@@ -1,4 +1,5 @@
 import 'campus_portrait.dart';
+import 'campus_event_contact.dart' show campusMilestoneContactId;
 import 'campus_item_icon.dart';
 import '../../domain/models/campus_run.dart';
 import 'dart:math' as math;
@@ -8,6 +9,7 @@ import '../../domain/engine/campus_weekly_class.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../domain/engine/campus_catalog.dart';
+import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/engine/campus_portrait_reactions.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../language.dart';
@@ -847,10 +849,19 @@ CampusNpcStyle campusDialogueSpeakerStyle(
   bool matches((String, String) name) =>
       normalize(name.$1) == normalize(nameEn) ||
       normalize(name.$2) == normalize(nameZh);
-  for (final entry in campusPeers.entries) {
-    if (matches(entry.value.name) || matches(campusPeerName(run, entry.key))) {
-      return campusPersonStyle(run, 'peer:${entry.key}');
+  // Pass 1: match active seed-assigned / renamed classmate names first (unique per seed).
+  for (final id in campusPeers.keys) {
+    if (matches(campusPeerName(run, id))) {
+      return campusPersonStyle(run, 'peer:$id');
     }
+  }
+  for (final id in campusRecurringContacts.keys) {
+    if (matches(run.classmateName(id))) {
+      return campusPersonStyle(run, 'contact-$id');
+    }
+  }
+  if (matches(run.classmateName('crush'))) {
+    return campusPersonStyle(run, 'contact-crush');
   }
   for (final course in <String>{...run.enrolledCourseIds, ...run.courses}) {
     final name = run.instructor(course);

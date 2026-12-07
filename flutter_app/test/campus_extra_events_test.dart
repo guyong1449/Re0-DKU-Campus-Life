@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_sources.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
@@ -152,30 +151,6 @@ void main() {
       ..roguelikeCounters['researchActionCount'] = 1
       ..equippedItemIds = ['local_open_model'];
     expect(campusCanRunOfflineDemo(early), isTrue);
-  });
-
-  test('archived opening copy and explicitly authored scenes stay distinct',
-      () {
-    expect(campusDialogueTaskIdsByCategory.values.expand((ids) => ids),
-        hasLength(40));
-    for (final id in ['baseline', 'officeMap', 'ac']) {
-      expect(campusDialogueCopies[id]!.lineZh, isNotEmpty, reason: id);
-      expect(campusRegularDialogueScene(id), isNull, reason: id);
-    }
-    const exactLines = {
-      'gcc': '共享文档冷场十分钟，光标们总算同时开始蹦字了。',
-      'makeupReview': '补交窗口还亮着，你的文件名已经进化到了 final_final_3。',
-      'baseline': '随便跑了十分钟的基线，居然比你调了两晚的模型还高两分。',
-      'cloudHold': 'GPU 队列一动不动，扣费账单倒是很准时地跳了一格。',
-      'peerMeal': '小丸子刚端上桌，对方顺手就把最后一颗夹到了你碗里。',
-      'shareTable': '你们对着最后一个插座客气了三轮，最后干脆把排插串成一条龙。',
-      'gradPhoto': '快门按下前一秒有人喊你名字，抓拍出来的笑反倒最自然。',
-      'dormCoop': '熄灯以后，耳机里那句“赢一把就睡”听起来格外有说服力。',
-    };
-    for (final entry in exactLines.entries) {
-      expect(campusDialogueCopies[entry.key]!.lineZh, entry.value);
-    }
-    expect(campusDialogueCopies['dormCoop']!.speakerZh, '室友');
   });
 
   test('shared fallback results use the approved Chinese copy exactly', () {

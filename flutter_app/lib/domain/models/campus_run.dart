@@ -356,6 +356,37 @@ class CampusRun {
     return custom == null ? fallback : (custom, custom);
   }
 
+  /// Seed-stable bilingual Chinese ("小+姓") or International classmate identity
+  /// for any canonical peer / recurring contact / crush slot.
+  CampusClassmateIdentity classmateIdentity(String id) =>
+      CampusClassmateRoster.assignSlot(seed, id);
+
+  /// Resolved display name for a classmate slot (respecting manual renames).
+  RelationshipCopy classmateName(String id) {
+    final identity = classmateIdentity(id);
+    return contactDisplayName(id, (identity.en, identity.zh));
+  }
+
+  /// Resolved gender for a classmate slot (synced with international given names).
+  bool? classmateIsWoman(String id) {
+    final custom = contactNames[id];
+    if (custom != null) {
+      final fromCustom = CampusClassmateRoster.isWoman(custom);
+      if (fromCustom != null) return fromCustom;
+    }
+    return classmateIdentity(id).isWoman;
+  }
+
+  /// Resolved visual heritage palette for a classmate slot.
+  CampusNpcHeritage classmateHeritage(String id) {
+    final custom = contactNames[id];
+    if (custom != null) {
+      final fromCustom = CampusClassmateRoster.heritageFor(custom);
+      if (fromCustom != null) return fromCustom;
+    }
+    return classmateIdentity(id).heritage;
+  }
+
   final Map<String, RelationshipCopy> professorEncounters = {};
 
   final Map<String, String> _facultyNames = {};
@@ -634,14 +665,31 @@ class CampusRun {
   int get lv3ContactCount =>
       socialNetwork.values.where((node) => node.level >= 3).length;
 
-  String get storyCompanionName {
+  RelationshipCopy get _storyCompanionPair {
     if (inRomanceRoute) {
-      return relationships.contact(CampusBond.romance).$2;
+      final manual = relationships.contacts[CampusBond.romance];
+      if (manual != null && manual.trim().isNotEmpty) return (manual, manual);
+      return classmateName('crush');
     }
-    final friendship = relationships.contact(CampusBond.friendship).$2;
-    if (friendship.trim().isNotEmpty) return friendship;
-    return relationships.contact(CampusBond.club).$2;
+    String? bestId;
+    var bestScore = -1;
+    for (final slot in CampusClassmateRoster.canonicalSlots) {
+      if (slot == 'crush') continue;
+      final score = (socialNetwork[slot]?.familiarityPoints ?? 0) +
+          (studentHistory[slot]?.length ?? 0) * 3;
+      if (score > bestScore && score > 0) {
+        bestScore = score;
+        bestId = slot;
+      }
+    }
+    if (bestId != null) return classmateName(bestId);
+    final manual = relationships.contacts[CampusBond.friendship];
+    if (manual != null && manual.trim().isNotEmpty) return (manual, manual);
+    return classmateName('che');
   }
+
+  String get storyCompanionName => _storyCompanionPair.$2;
+  String get storyCompanionNameEn => _storyCompanionPair.$1;
 
   Set<String> get visibleMetrics => dailyLife == null
       ? metrics.keys.toSet()

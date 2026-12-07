@@ -314,9 +314,10 @@ void main() {
         'social', 1, 0)).setting, CampusSetting.lake);
     expect(campusSceneLighting(_task('paperSubmit')), CampusSceneLighting.midnight);
     expect(campusSceneLighting(_task('paperDecision')), CampusSceneLighting.morning);
-    expect(campusSceneLighting(const CampusTask('anotherPreview',
-        ('Assignment', '作业'), ('At 10:45 p.m. the room is quiet.', ''),
-        'life', 1, 0)), CampusSceneLighting.evening);
+    expect(campusSceneSpec(_task('paperSubmit')).lighting,
+        CampusSceneLighting.midnight);
+    expect(campusSceneSpec(_task('paperDecision')).lighting,
+        CampusSceneLighting.morning);
   });
 
   test('research posters do not replace art and humanities exhibition boards', () {

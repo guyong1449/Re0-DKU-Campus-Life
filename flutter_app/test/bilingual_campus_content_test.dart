@@ -1,3 +1,4 @@
+import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
@@ -6,13 +7,15 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('archived introductions and authored task dialogues are bilingual', () {
-    final ids = campusDialogueCopies.keys;
-    expect(ids, hasLength(42));
+  test('authored routine task dialogues are bilingual', () {
+    final ids = CampusRoutineCopyCatalog.byId.keys;
+    expect(ids, hasLength(21));
     for (final id in ids) {
-      final copy = campusDialogueCopies[id]!;
-      expect(copy.lineZh, isNotEmpty, reason: id);
-      expect(copy.lineEn, isNotEmpty, reason: id);
+      final copy = CampusRoutineCopyCatalog.byId[id]!;
+      expect(copy.setupZh, isNotEmpty, reason: id);
+      expect(copy.setupEn, isNotEmpty, reason: id);
+      expect(copy.promptZh, isNotEmpty, reason: id);
+      expect(copy.promptEn, isNotEmpty, reason: id);
       final scene = campusRegularDialogueScene(id);
       if (scene == null) continue;
       expect(scene.sceneId, 'regular:$id');

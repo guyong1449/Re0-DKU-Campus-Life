@@ -2045,7 +2045,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     final task = _activeTask;
     final contact = task == null
         ? null
-        : _eventContact(draft, scene, campusSceneSpec(task));
+        : _eventContact(draft, scene,
+            campusSceneSpec(campusVisualTaskForDialogue(task, scene.sceneId)));
     final extra = campusExtraEventsById[_pendingEventId];
     final episode = contact == null
         ? null
@@ -2616,43 +2617,36 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       return campusEventContact(run, scene) ??
           campusAuthoredEventContact(run, scene, approved.role ?? spec.speaker);
     }
+    if (campusMilestoneContactId(scene.sceneId) != null) {
+      return campusEventContact(run, scene);
+    }
     if (spec.isSolo) return null;
     return campusEventContact(run, scene) ??
         campusAuthoredEventContact(run, scene, spec.speaker);
   }
 
-  String? _networkMilestoneSceneId(String sceneId) {
-    if (!sceneId.startsWith('network_milestone:')) return null;
-    final parts = sceneId.split(':');
-    if (parts.length < 2) return null;
-    return switch (parts[1]) {
-      'roommate' => 'dormCoop',
-      'crush' => 'dateMeet',
-      'senior' || 'rival' => 'lab',
-      'mentor_club' => 'expo',
-      'study_partner' => 'gcc',
-      _ => null,
-    };
-  }
-
-  Widget _activeEventPage(CampusTask task) {
-    final weekly = _activeWeeklyClass;
-    final scene = _dialogue!;
+  (CampusTask, String?) _eventSceneTask(CampusTask task, DialogueScene scene) {
     final isSpecialStory = scene.sceneId.startsWith('network_milestone:') ||
         scene.sceneId.startsWith('if_');
-    final milestoneScene = _networkMilestoneSceneId(scene.sceneId);
     final course =
         !isSpecialStory && _pendingActionId == 'class' && task.id == 'gcc'
             ? run.enrolledCourseIds.firstOrNull ??
                 majorPack(run.majorId).coreCourseIds.first
             : null;
-    final sceneTask = milestoneScene != null
-        ? CampusTask(milestoneScene, task.title, task.detail, 'social', 1, 1)
-        : course == null
-            ? task
-            : CampusTask('classroom:$course', task.title, task.detail,
-                'academic', 1, 1,
-                course: course);
+    final selectedVisualTask = course == null
+        ? task
+        : CampusTask('classroom:$course', task.title, task.detail,
+            'academic', 1, 1, course: course);
+    final sceneTask = _activeWeeklyClass == null && course == null
+        ? campusVisualTaskForDialogue(selectedVisualTask, scene.sceneId)
+        : selectedVisualTask;
+    return (sceneTask, course);
+  }
+
+  Widget _activeEventPage(CampusTask task) {
+    final weekly = _activeWeeklyClass;
+    final scene = _dialogue!;
+    final (sceneTask, course) = _eventSceneTask(task, scene);
     final sceneSpec = weekly == null
         ? campusSceneSpec(sceneTask)
         : campusWeeklyClassSceneSpec(weekly);
@@ -2669,7 +2663,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           );
     final resolvedNpc = eventContact == null
         ? null
-        : campusPersonStyle(run, eventContact.styleKey);
+        : campusPersonStyle(run, eventContact.styleKey,
+            playerLook: widget.appearance.look);
     return ListView(
       key: const ValueKey('campus-active-event'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),

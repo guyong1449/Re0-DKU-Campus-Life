@@ -126,6 +126,7 @@ class ApprovedCampusEvent {
     final (copyEn, copyZh) = bodyFor(run);
     return DialogueScene(
       sceneId: id,
+      contactId: course == null ? null : 'professor:${speaker!.$2}',
       speakerNameEn: speaker?.$1 ?? '',
       speakerNameZh: speaker?.$2 ?? '',
       expressionTag: 'focused',

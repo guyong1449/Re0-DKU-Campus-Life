@@ -152,6 +152,8 @@ class CampusAudio {
     }
   }
 
+  static void playChoiceTap() => playSoftTap();
+
   static void playSoftTap() {
     if (muted) return;
     HapticFeedback.selectionClick();

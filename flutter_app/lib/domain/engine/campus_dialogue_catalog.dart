@@ -1,418 +1,39 @@
 import '../models/campus_dialogue.dart';
 import 'campus_copy_config.dart';
 
-typedef CampusDialogueCopy = ({
-  String category,
-  String speakerZh,
-  String speakerEn,
-  String lineZh,
-  String lineEn,
-});
-
-const campusDialogueTaskIdsByCategory = <String, List<String>>{
-  'academic': [
-    'gcc',
-    'peer',
-    'libraryCheckNotes',
-    'swapNotes',
-    'courseShowcase',
-    'srsPoster',
-    'algoRelay',
-    'makeupReview',
-    'lessonOffline',
-    'majorMixer',
-  ],
-  'research': [
-    'lab',
-    'data',
-    'baseline',
-    'officeMap',
-    'demoProjection',
-    'hackSprint',
-    'cloudHold',
-    'posterBlank',
-  ],
-  'social': [
-    'dateMeet',
-    'peerMeal',
-    'peerInvite',
-    'outing',
-    'baySunset',
-    'shareTable',
-    'gradPhoto',
-    'cafe',
-    'fair',
-    'expo',
-  ],
-  'life': [
-    'dormCoop',
-    'studyRoomCoop',
-    'noodlePickup',
-    'tieredShorts',
-    'rain',
-    'travel',
-    'shanghaiDay',
-    'hangzhouDay',
-    'wuhanVisit',
-    'filmScoreRoom',
-    'takeout',
-    'ac',
-  ],
-};
-
-const campusDialogueCopies = <String, CampusDialogueCopy>{
-  'gcc': (
-    category: 'academic',
-    speakerZh: '共享文档里的队友',
-    speakerEn: 'Teammate in the shared doc',
-    lineZh: '共享文档冷场十分钟，光标们总算同时开始蹦字了。',
-    lineEn:
-        'The shared document stayed blank for ten minutes. At last, every cursor starts moving.',
-  ),
-  'peer': (
-    category: 'academic',
-    speakerZh: '同桌',
-    speakerEn: 'Classmate',
-    lineZh: '他把草稿推过来，页边写着三个大大的“这里不懂”。',
-    lineEn:
-        'They slide over a draft with three enormous “I don’t get this” notes in the margin.',
-  ),
-  'libraryCheckNotes': (
-    category: 'academic',
-    speakerZh: 'Library 搭子',
-    speakerEn: 'Library partner',
-    lineZh: 'Library 闭馆音乐响了，彼此的笔记还差最后一页没有对完。',
-    lineEn:
-        'The Library closing music starts while one last page of notes still needs comparing.',
-  ),
-  'swapNotes': (
-    category: 'academic',
-    speakerZh: '隔壁座位的同学',
-    speakerEn: 'Student in the next seat',
-    lineZh: '两本笔记拼在一起，刚好补上了彼此走神的十分钟。',
-    lineEn:
-        'Put together, the two notebooks perfectly cover the ten minutes each of you zoned out.',
-  ),
-  'courseShowcase': (
-    category: 'academic',
-    speakerZh: '展示搭档',
-    speakerEn: 'Showcase partner',
-    lineZh: '翻页笔忽然没电，台下却正等着最关键的那张图。',
-    lineEn:
-        'The clicker dies just as the audience waits for the most important slide.',
-  ),
-  'srsPoster': (
-    category: 'academic',
-    speakerZh: '海报前的老师',
-    speakerEn: 'Faculty at the poster',
-    lineZh: '老师盯着误差条停了两秒，问的问题比海报标题还短。',
-    lineEn:
-        'The professor studies the error bars for two seconds, then asks a question shorter than the title.',
-  ),
-  'algoRelay': (
-    category: 'academic',
-    speakerZh: '竞赛队友',
-    speakerEn: 'Contest teammate',
-    lineZh: '最后一组样例又红了，倒计时只剩一杯冰美式的时间。',
-    lineEn:
-        'The final sample turns red again, with only one iced Americano’s worth of time left.',
-  ),
-  'makeupReview': (
-    category: 'academic',
-    speakerZh: '助教',
-    speakerEn: 'Teaching assistant',
-    lineZh: '补交窗口还亮着，你的文件名已经进化到了 final_final_3。',
-    lineEn:
-        'The late-submission portal is still open, and the file is already named final_final_3.',
-  ),
-  'lessonOffline': (
-    category: 'academic',
-    speakerZh: 'AB 自习区',
-    speakerEn: 'AB study area',
-    lineZh: '在 AB 自习区看复习录屏刚放到最关键的一步，校园网突然断了，进度条转了半天圈。',
-    lineEn:
-        'Campus Wi-Fi drops in the AB study area at the key step of the lecture recording, leaving the progress bar spinning.',
-  ),
-  'majorMixer': (
-    category: 'academic',
-    speakerZh: '小周',
-    speakerEn: 'Xiao Zhou',
-    lineZh: '聊到第三门课时，你们才发现彼此的 DDL 居然能拼成一周。',
-    lineEn:
-        'By the third course, you realize your deadlines fit together into one impossible week.',
-  ),
-  'lab': (
-    category: 'research',
-    speakerZh: 'IB 实验室搭档',
-    speakerEn: 'IB lab partner',
-    lineZh: '在 IB 实验室刚 SSH 连上集群，扫了眼队列，前一轮总算跑完了。搭档把配置也补齐了，今晚是直接把消融对照拿来做组会，还是先把日志拉回本地整理清楚再看？',
-    lineEn: 'You SSH into the cluster from the IB lab and see the previous run finally cleared. Your lab partner just finished the config. Bring the ablation results straight to group meeting tonight, or pull the logs back first and sort them out?',
-  ),
-  'offlineDemo': (
-    category: 'research',
-    speakerZh: 'IB 实验室搭档',
-    speakerEn: 'IB lab partner',
-    lineZh: '吃完晚饭晃回 IB，连上实验室服务器一看，居然正好空着一个节点。要不趁热把消融脚本挂上去盯着跑，或者先把上一轮日志拉回来把能复现的结果归个档？',
-    lineEn: 'Back in IB after dinner, you check the lab server and spot a free node. Queue the ablation script while it is open, or pull the last round of logs first and archive what reproduces?',
-  ),
-  'data': (
-    category: 'research',
-    speakerZh: '实验室工位',
-    speakerEn: 'Lab desk',
-    lineZh: '打开刚洗好的数据表，发现中间整段缺失值不是随机的，像导出时漏了某个字段。',
-    lineEn:
-        'You open the cleaned dataset and notice a whole block of missing values, as if a field was dropped during export.',
-  ),
-  'baseline': (
-    category: 'research',
-    speakerZh: '实验室工位',
-    speakerEn: 'Lab desk',
-    lineZh: '随便跑了十分钟的基线，居然比你调了两晚的模型还高两分。',
-    lineEn:
-        'The ten-minute baseline beats the model you tuned for two nights by two points.',
-  ),
-  'officeMap': (
-    category: 'research',
-    speakerZh: 'AB / WDR 教授办公室外',
-    speakerEn: 'Outside the AB/WDR faculty office',
-    lineZh: '在 AB 和 WDR 之间对着门牌绕了两圈，准备好的问题在脑子里又跟着重排了一遍。',
-    lineEn:
-        'After two laps checking doorplates between AB and WDR, your carefully prepared questions have reordered themselves.',
-  ),
-  'demoProjection': (
-    category: 'research',
-    speakerZh: 'IB 演示教室',
-    speakerEn: 'IB presentation room',
-    lineZh: '投影刚切到结果页，屏幕角落那处之前没注意到的误差突然格外显眼。',
-    lineEn:
-        'As the results slide hits the projector, an overlooked error in the corner suddenly stands out.',
-  ),
-  'hackSprint': (
-    category: 'research',
-    speakerZh: '通宵队友',
-    speakerEn: 'Hackathon teammate',
-    lineZh: '凌晨三点，大家开始用表情包给每一次成功构建计数。',
-    lineEn:
-        'At three in the morning, the team starts counting successful builds with reaction memes.',
-  ),
-  'cloudHold': (
-    category: 'research',
-    speakerZh: '实验室终端',
-    speakerEn: 'Lab terminal',
-    lineZh: 'GPU 队列一动不动，扣费账单倒是很准时地跳了一格。',
-    lineEn: 'The GPU queue stalls again, but the bill advances right on time.',
-  ),
-  'posterBlank': (
-    category: 'research',
-    speakerZh: '自习区桌面',
-    speakerEn: 'Study desk',
-    lineZh: '海报标题框闪着输入光标，离打印店关门只剩四十分钟。',
-    lineEn:
-        'The poster title box keeps blinking with forty minutes left before the print shop closes.',
-  ),
-  'dateMeet': (
-    category: 'social',
-    speakerZh: '湖心亭 · 约好见面的人',
-    speakerEn: 'Water Pavilion · Your meetup',
-    lineZh: '刚走到湖心亭步道边，对方已经比约定早到几分钟，迎面微笑着牵起你的手，晚风刚好掠过水面。',
-    lineEn:
-        'By the time you reach the Water Pavilion walkway, they are already a few minutes early, smiling as they take your hand while an evening breeze skims the water.',
-  ),
-  'peerMeal': (
-    category: 'social',
-    speakerZh: '饭搭子',
-    speakerEn: 'Dinner buddy',
-    lineZh: '小丸子刚端上桌，对方顺手就把最后一颗夹到了你碗里。',
-    lineEn:
-        'The takoyaki has barely arrived when they slide the last piece toward you.',
-  ),
-  'peerInvite': (
-    category: 'social',
-    speakerZh: '朋友',
-    speakerEn: 'Close classmate',
-    lineZh: '“周六有空吗”停在聊天框里，后面跟着一只装作随意的猫。',
-    lineEn:
-        '“Free Saturday?” sits in the chat, followed by a cat sticker pretending to be casual.',
-  ),
-  'outing': (
-    category: 'social',
-    speakerZh: '同行的人',
-    speakerEn: 'Your companion',
-    lineZh: '回程车快到了，你们都故意把最后一个话题说得很慢。',
-    lineEn:
-        'The ride home is almost here, and both of you deliberately slow down the final topic.',
-  ),
-  'baySunset': (
-    category: 'life',
-    speakerZh: '傍晚 · 大渔湾步道',
-    speakerEn: 'Evening · Dayu Bay boardwalk',
-    lineZh: '傍晚溜达到校外的大渔湾水边，晚风吹得很舒服，一只黑猫蹲在木栈道栏杆边抬头看镜头。',
-    lineEn:
-        'You stroll out to the Dayu Bay boardwalk at dusk. The breeze feels cool, and a black cat sits by the railing looking right at your camera.',
-  ),
-  'shareTable': (
-    category: 'social',
-    speakerZh: '拼桌的同学',
-    speakerEn: 'Student sharing the table',
-    lineZh: '你们对着最后一个插座客气了三轮，最后干脆把排插串成一条龙。',
-    lineEn:
-        'After yielding the last outlet three times, you simply connect every cable together.',
-  ),
-  'gradPhoto': (
-    category: 'social',
-    speakerZh: '镜头后的人',
-    speakerEn: 'Person behind the camera',
-    lineZh: '快门按下前一秒有人喊你名字，抓拍出来的笑反倒最自然。',
-    lineEn:
-        'Someone calls your name just before the shutter, so your smile comes out perfectly unposed.',
-  ),
-  'cafe': (
-    category: 'social',
-    speakerZh: 'AB 咖啡店',
-    speakerEn: 'AB Cafe',
-    lineZh: 'AB 咖啡店的落地玻璃边，两人分别捧着各自的奶茶和咖啡，杯壁凝结的水珠缓缓滑落到桌面。话题不知不觉从这周的课业绕到了以后。',
-    lineEn:
-        'By the floor-to-ceiling glass at AB Cafe, the two of you hold your milk tea and coffee as condensation slips slowly onto the table and the conversation drifts from this week’s classes toward the future.',
-  ),
-  'fair': (
-    category: 'social',
-    speakerZh: '招聘会摊位前',
-    speakerEn: 'At the career fair booth',
-    lineZh: '简历刚递出去，校友先问你最近真正着迷的是什么。',
-    lineEn:
-        'You hand over your resume, and the alum first asks what has genuinely fascinated you lately.',
-  ),
-  'expo': (
-    category: 'social',
-    speakerZh: '社团 Expo！',
-    speakerEn: 'Club Expo!',
-    lineZh: '体育馆里立满各家社团的长海报，传单和贴纸摆满一排排长桌，人挤得差点走不动。朋友冲你招手喊“快来帮我盯会儿摊！”，你也可以先顺张活动单，在场馆里慢慢逛。',
-    lineEn: 'Tall club posters line the sports complex hall, with flyers and stickers across every table in a lively crowd. A friend waves you over to help staff their table, or you can grab a flyer and browse the hall.',
-  ),
-  'dormCoop': (
-    category: 'life',
-    speakerZh: '室友',
-    speakerEn: 'Roommate (Dorms A–H)',
-    lineZh: '熄灯以后，耳机里那句“赢一把就睡”听起来格外有说服力。',
-    lineEn:
-        'After lights-out in the residence hall, “one more round” sounds unusually convincing through the headset.',
-  ),
-  'studyRoomCoop': (
-    category: 'life',
-    speakerZh: 'Library 讨论间搭子',
-    speakerEn: 'Library study-room partner',
-    lineZh: '在 Library 讨论间说好各学各的，十分钟后却开始一起排查同一个报错。',
-    lineEn:
-        'You agree to study separately in the Library study room, then spend ten minutes debugging the same error together.',
-  ),
-  'noodlePickup': (
-    category: 'life',
-    speakerZh: '食堂简餐',
-    speakerEn: 'Canteen meal',
-    lineZh: '食堂热菜刚出锅，端着餐盘抢到个靠窗的好位置，先喝一口热汤，整个人才算真正缓过来。窗外阳光刚好落在桌角，离下节课还有点空档，不紧不慢吃完再顺路带杯喝的也完全来得及。',
-    lineEn: 'Fresh dishes just came out at the canteen. You grab a sunny window seat, take a sip of hot soup, and finally unwind. There is still plenty of time before the next class to eat unhurriedly and pick up a drink on the way.',
-  ),
-  'campusBreakfast': (
-    category: 'life',
-    speakerZh: '早八前的早餐',
-    speakerEn: 'Breakfast before class',
-    lineZh: '离早八只剩二十分钟，食堂刚出笼的热包子冒着白气，顺手再打杯美式就行。是安安心心坐着吃完早饭，还是端着咖啡一路小跑冲去 AB？',
-    lineEn: 'Twenty minutes until your 8 a.m. class. Hot buns are steaming at the canteen, and you can grab a cup of Americano on the side. Sit down and enjoy breakfast in peace, or jog over to AB with your coffee?',
-  ),
-  'tieredShorts': (
-    category: 'life',
-    speakerZh: 'AB 阶梯教室',
-    speakerEn: 'AB lecture hall',
-    lineZh: '在 CCTW 吃完晚饭后，你在 AB 阶梯教室找了个靠过道的位置。片尾字幕亮起来，朋友压低声音问你有没有看懂最后那个镜头。',
-    lineEn: 'After dinner at CCTW, you find an aisle seat in the AB lecture hall. As the credits roll, a friend leans over and asks what you made of the last shot.',
-  ),
-  'rain': (
-    category: 'life',
-    speakerZh: '雨夜广播',
-    speakerEn: 'Rainy-night broadcast',
-    lineZh: '雨点敲着伞面，耳机里的主播却准确说出了你经过的路口。',
-    lineEn:
-        'Rain taps the umbrella while the host names the exact intersection you are crossing.',
-  ),
-  'travel': (
-    category: 'life',
-    speakerZh: '检票口',
-    speakerEn: 'Ticket gate',
-    lineZh: '早鸟票刷过闸机，今天的日程第一次没有任何课程名字。',
-    lineEn:
-        'The early-bird ticket clears the gate; for once, today’s schedule contains no course names.',
-  ),
-  'shanghaiDay': (
-    category: 'life',
-    speakerZh: '上海街角',
-    speakerEn: 'A Shanghai street corner',
-    lineZh: '导航让你左转，朋友却指向一家只在闲鱼见过的外设店。',
-    lineEn:
-        'Navigation says left, but your friend points toward a gear shop you only knew from Xianyu.',
-  ),
-  'hangzhouDay': (
-    category: 'life',
-    speakerZh: '湖边长椅',
-    speakerEn: 'Bench by the lake',
-    lineZh: '手机只剩百分之八，你们决定先把这一段风景留给眼睛。',
-    lineEn:
-        'With eight percent battery left, you decide to save this view for your eyes instead.',
-  ),
-  'wuhanVisit': (
-    category: 'life',
-    speakerZh: '樱花大道',
-    speakerEn: 'Cherry Blossom Avenue',
-    lineZh: '风一吹，花瓣落进背包拉链，像一张不用买的返程票。',
-    lineEn:
-        'A petal slips into your backpack zipper like a return ticket nobody had to buy.',
-  ),
-  'filmScoreRoom': (
-    category: 'life',
-    speakerZh: '配乐教室',
-    speakerEn: 'Film-scoring room',
-    lineZh: '画面已经黑了，最后一个和弦却在教室里多停了几秒。',
-    lineEn:
-        'The screen has gone black, but the final chord lingers in the room for several extra seconds.',
-  ),
-  'takeout': (
-    category: 'life',
-    speakerZh: '外卖骑手',
-    speakerEn: 'Delivery rider',
-    lineZh: '省钱卡又省了六块，袋子里还多塞了一张手写小票。',
-    lineEn:
-        'The discount card saves six yuan, and the bag contains an extra handwritten receipt.',
-  ),
-  'ac': (
-    category: 'life',
-    speakerZh: '宿舍（A–H 栋）',
-    speakerEn: 'Residence Hall (Dorms A–H)',
-    lineZh: '宿舍空调遥控器明明写着 26 度，出风口偏偏吹得整间屋子像进了冷库。',
-    lineEn:
-        'The dorm AC remote says 26°C, while the vent insists on turning the room into a freezer.',
-  ),
-};
+String? campusRoutineContactId(String actionId) => switch (actionId) {
+      'dormCoop' => 'roommate',
+      'gcc' => 'study_partner',
+      'lab' || 'offlineDemo' => 'rival',
+      'peerMeal' || 'dateMeet' => 'crush',
+      'expo' ||
+      'fair' ||
+      'hackTeam' ||
+      'clubMusical' ||
+      'photoCrit' ||
+      'fridayRun' ||
+      'bayBoardGame' =>
+        'mentor_club',
+      'officeMap' => 'professor:@active',
+      _ => null,
+    };
 
 DialogueScene _authoredActivity(String id, List<DialogueChoice> choices) {
   final structured = CampusRoutineCopyCatalog.byId[id];
-  if (structured != null) {
-    return DialogueScene(
-      sceneId: 'regular:$id',
-      speakerNameZh: structured.speakerZh,
-      speakerNameEn: structured.speakerEn,
-      expressionTag: structured.category,
-      linesZh: [structured.setupZh, structured.promptZh],
-      linesEn: [structured.setupEn, structured.promptEn],
-      choices: choices,
+  if (structured == null) {
+    throw StateError(
+      'Missing authored routine copy for "$id" in CampusRoutineCopyCatalog. '
+      'Silent fallback copy is disabled.',
     );
   }
-  final copy = campusDialogueCopies[id]!;
   return DialogueScene(
     sceneId: 'regular:$id',
-    speakerNameZh: copy.speakerZh,
-    speakerNameEn: copy.speakerEn,
-    expressionTag: copy.category,
-    linesZh: [copy.lineZh],
-    linesEn: [copy.lineEn],
+    contactId: campusRoutineContactId(id),
+    speakerNameZh: structured.speakerZh,
+    speakerNameEn: structured.speakerEn,
+    expressionTag: structured.category,
+    linesZh: [structured.setupZh, structured.promptZh],
+    linesEn: [structured.setupEn, structured.promptEn],
     choices: choices,
   );
 }
@@ -686,6 +307,31 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         resultTextEn: game
             ? 'You lean back and watch the match.'
             : 'You follow the lakeside path back to your dorm.',
+      ),
+    ]);
+  }
+  if (actionId == 'peerInvite') {
+    return _authoredActivity(actionId, [
+      DialogueChoice(
+        choiceId: 'swap_contacts:peerInvite',
+        fixedEffects: true,
+        labelZh: '交换联系方式，约一次同组自习',
+        labelEn: 'Swap contacts and plan a study session',
+        statDeltas: {'social': 2, 'academic': 1},
+        resultTextZh: '你们互相加了好友，顺手把下周的复习时间敲定了。',
+        resultTextEn:
+            'You trade contact details and pencil in a study session for next week.',
+      ),
+      DialogueChoice(
+        choiceId: 'coffee_chat:peerInvite',
+        fixedEffects: true,
+        labelZh: '买杯咖啡，顺便多聊半小时',
+        labelEn: 'Grab coffee and stay to chat for half an hour',
+        moneyDelta: -18,
+        statDeltas: {'social': 3, 'energy': 2},
+        resultTextZh: '一杯咖啡聊完，从选课聊到社团，彼此一下熟络了不少。',
+        resultTextEn:
+            'Over coffee, the talk moves from courses to clubs and you click right away.',
       ),
     ]);
   }

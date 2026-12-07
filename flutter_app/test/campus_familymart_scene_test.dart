@@ -43,7 +43,7 @@ void main() {
     final contact = campusEventContact(run, dialogue) ??
         campusAuthoredEventContact(
             run, dialogue, campusSceneSpec(task).speaker);
-    expect(contact?.styleKey, 'npc:familiar');
+    expect(contact?.styleKey, 'contact-crush');
     await tester.pumpWidget(MaterialApp(
       builder: (context, page) => MediaQuery(
         data: MediaQuery.of(context).copyWith(

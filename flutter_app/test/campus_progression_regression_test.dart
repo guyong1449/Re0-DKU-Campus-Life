@@ -1,4 +1,5 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_approved_events.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
@@ -25,7 +26,7 @@ void main() {
   test('all playable risk choices provide explicit bilingual results', () {
     final run = CampusRun.fresh(2);
     final scenes = [
-      for (final id in [...campusDialogueCopies.keys, 'rest', 'travel'])
+      for (final id in CampusRoutineCopyCatalog.byId.keys)
         if (campusRegularDialogueScene(id) case final scene?) scene,
       for (final event in campusExtraEvents) event.dialogue,
       for (final event in approvedCampusEventsById.values) event.dialogueFor(run),

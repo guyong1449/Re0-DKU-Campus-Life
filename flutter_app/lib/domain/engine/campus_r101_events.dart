@@ -115,6 +115,7 @@ CampusExtraEvent _r101Event({
       delayStrategy: delayStrategy,
       dialogue: DialogueScene(
         sceneId: 'extra:$id',
+        contactId: campusExtraEventContactId(id),
         speakerNameZh: switch (id) {
           'campus_livehouse_encore' => '小王',
           'familymart_oden_midnight' => '朋友',

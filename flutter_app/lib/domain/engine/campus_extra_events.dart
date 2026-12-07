@@ -463,6 +463,7 @@ class CampusExtraEvent {
 
     return DialogueScene(
       sceneId: dialogue.sceneId,
+      contactId: dialogue.contactId ?? campusExtraEventContactId(id),
       speakerNameZh: resolve(dialogue.speakerNameZh).trim(),
       speakerNameEn: resolveEn(dialogue.speakerNameEn),
       expressionTag: dialogue.expressionTag,
@@ -3454,6 +3455,7 @@ CampusExtraEvent _buildEvent(_ExtraEventSpec spec) {
     majorIds: List.unmodifiable(spec.majorIds),
     dialogue: DialogueScene(
       sceneId: 'extra:${spec.id}',
+      contactId: campusExtraEventContactId(spec.id),
       speakerNameZh: speaker.$2,
       speakerNameEn: speaker.$1,
       expressionTag: 'extra_${spec.group}',
@@ -3823,4 +3825,31 @@ String _focusLabelEn(String actionId) => switch (actionId) {
       'club' || 'meal' => 'Talk with the people on site',
       'work' => 'Check the time and pay first',
       _ => 'Pause and recover first',
+    };
+
+String? campusExtraEventContactId(String id) => switch (id) {
+      'behavior_subject' || 'interactive_installation' => 'peer:che',
+      'dayuwan_water_sample' => 'peer:he',
+      'curation_labels' => 'peer:yan',
+      'film_construction_audio' || 'campus_livehouse_encore' => 'peer:maya',
+      'fieldwork_dialect' => 'npc:resident',
+      'mahjong_fourth_seat' ||
+      'roommate_game_queue' ||
+      'gym_badminton_deuce' ||
+      'roommate_late_lamp' =>
+        'roommate',
+      'teammate_missing' || 'crisis_rainy_door' || 'library_tea_room' =>
+        'study_partner',
+      'summer_research_rival' || 'showcase_topic_clash' => 'rival',
+      'encrypted_usb' ||
+      'sem_grid_drop' ||
+      'senior_group_meeting_invite' =>
+        'senior',
+      'library_rain_walk' ||
+      'dayuwan_sunset_bike' ||
+      'library_opposite_seat' ||
+      'extra_iced_coffee' ||
+      'familymart_oden_midnight' =>
+        'crush',
+      _ => null,
     };

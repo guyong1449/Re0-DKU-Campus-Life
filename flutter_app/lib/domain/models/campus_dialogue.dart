@@ -1,6 +1,7 @@
 class DialogueScene {
   factory DialogueScene({
     required String sceneId,
+    String? contactId,
     required String speakerNameZh,
     String? speakerNameEn,
     required String expressionTag,
@@ -10,6 +11,7 @@ class DialogueScene {
   }) =>
       DialogueScene._(
         sceneId: sceneId,
+        contactId: contactId,
         speakerNameZh: speakerNameZh,
         speakerNameEn: speakerNameEn ?? speakerNameZh,
         expressionTag: expressionTag,
@@ -20,6 +22,7 @@ class DialogueScene {
 
   const DialogueScene._({
     required this.sceneId,
+    this.contactId,
     required this.speakerNameZh,
     required this.speakerNameEn,
     required this.expressionTag,
@@ -30,6 +33,7 @@ class DialogueScene {
 
   factory DialogueScene.fromJson(Map<String, dynamic> json) => DialogueScene(
         sceneId: json['sceneId'] as String,
+        contactId: json['contactId'] as String?,
         speakerNameZh: json['speakerNameZh'] as String,
         speakerNameEn: json['speakerNameEn'] as String?,
         expressionTag: json['expressionTag'] as String,
@@ -44,6 +48,7 @@ class DialogueScene {
       );
 
   final String sceneId;
+  final String? contactId;
   final String speakerNameZh;
   final String speakerNameEn;
   final String expressionTag;
@@ -53,6 +58,7 @@ class DialogueScene {
 
   Map<String, dynamic> toJson() => {
         'sceneId': sceneId,
+        if (contactId != null) 'contactId': contactId,
         'speakerNameZh': speakerNameZh,
         'speakerNameEn': speakerNameEn,
         'expressionTag': expressionTag,

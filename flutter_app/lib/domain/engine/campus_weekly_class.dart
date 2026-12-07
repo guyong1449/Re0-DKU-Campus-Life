@@ -247,6 +247,7 @@ class CampusWeeklyClassEngine {
       activity: action,
       dialogue: DialogueScene(
         sceneId: 'weekly_class:$course:${run.totalWeekPlayed}',
+        contactId: 'professor:${faculty.$2}',
         speakerNameEn: faculty.$1,
         speakerNameZh: faculty.$2,
         expressionTag: 'focused',

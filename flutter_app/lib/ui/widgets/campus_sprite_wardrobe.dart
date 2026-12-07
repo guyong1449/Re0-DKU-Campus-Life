@@ -50,21 +50,25 @@ CampusPortraitLook? _resolveNamedPortrait(
   String key,
   int seed, {
   CampusPortraitLook? playerLook,
+  bool? isWoman,
 }) {
-  final featured = campusFeaturedPeerPortraits(seed, playerLook: playerLook);
-  if (featured[key] case final look?) return look;
   final excluded = <CampusPortraitLook>{
     if ((playerLook ?? _activePlayerLook) case final p?) p,
-    ...featured.values,
   };
-  if (key == 'peer:he' || key == 'peer:zhou') {
-    final men = [
-      for (final look in _studentManSelectableLooks)
+  const peerSlots = ['peer:maya', 'peer:yan', 'peer:che', 'peer:he', 'peer:zhou'];
+  final slotIndex = peerSlots.indexOf(key);
+  if (slotIndex >= 0) {
+    final wantWoman =
+        isWoman ?? (key == 'peer:maya' || key == 'peer:yan');
+    final source =
+        wantWoman ? _studentWomanSelectableLooks : _studentManSelectableLooks;
+    final pool = [
+      for (final look in source)
         if (!excluded.contains(look)) look,
     ];
-    final pool = men.isNotEmpty ? men : _studentManSelectableLooks;
-    final base = (seed.abs() ~/ 13) % pool.length;
-    return pool[(base + (key == 'peer:zhou' ? 1 : 0)) % pool.length];
+    final effective = pool.isNotEmpty ? pool : source;
+    final start = (seed.abs() + (wantWoman ? 0 : 7)) % effective.length;
+    return effective[(start + slotIndex) % effective.length];
   }
   return switch (key) {
     'npc:clerk' => CampusPortraitLook.m14,

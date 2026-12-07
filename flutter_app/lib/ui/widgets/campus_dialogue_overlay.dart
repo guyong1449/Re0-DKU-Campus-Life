@@ -324,7 +324,8 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
     final intro = widget.intro?.trim();
     final title =
         widget.title?.replaceFirst(RegExp(r'^(?:【[^】]+】|\[[^\]]+\])\s*'), '');
-    final showSpeaker = speaker.trim().isNotEmpty &&
+    final showSpeaker = contact != null &&
+        speaker.trim().isNotEmpty &&
         speaker.trim().toLowerCase() != title?.trim().toLowerCase();
     final firstLine = lines.isEmpty ? '' : lines.first.trim();
     final sentenceEnd = RegExp(r'[。！？!?]|[.](?:\s|$)');
@@ -455,9 +456,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Builder(builder: (context) {
-                      final roleLabel = contact == null
-                          ? null
-                          : isRoommate
+                      final roleLabel = isRoommate
                               ? context.choose('Roommate', '室友')
                               : context.choose(
                                   contact.bond.label.$1 == 'Friendship'
@@ -465,9 +464,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                                       : contact.bond.label.$1,
                                   contact.bond.label.$2,
                                 );
-                      final showNamedRole =
-                          roleLabel != null &&
-                              speaker.trim().isNotEmpty &&
+                      final showNamedRole = speaker.trim().isNotEmpty &&
                               speaker.trim().toLowerCase() !=
                                   roleLabel.trim().toLowerCase();
                       return Wrap(
