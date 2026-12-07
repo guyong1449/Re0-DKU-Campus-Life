@@ -78,7 +78,7 @@ extension _DailyActions on _EventPainter {
     const orange = Color(0xffd68b50);
     final pulse = math.sin(t * math.pi * 8);
     final phase = t;
-    final look = playerLook ?? CampusAppearance(character: character).look;
+    final look = playerLook;
     final hair = look.spritePalette.hair;
     final skin = campusSpriteSkin(look);
 
@@ -95,7 +95,16 @@ extension _DailyActions on _EventPainter {
         oval(c, 148, 121, 31, 26, hair);
         oval(c, 150, 124, 24, 19, skin);
         oval(c, 143, 114, 31, 13, hair);
-        line(c, 146, 124, 151, 125, _ink, 1.2);
+        final nap = sceneAmbientPhase;
+        final drowsyPeek = nap != null && nap >= .56 && nap < .71;
+        final napFace = drowsyPeek
+            ? CampusSpriteExpression.smirk
+            : CampusSpriteExpression.tired;
+        c.save();
+        c.translate(146, 157);
+        _drawSpriteEyes(c, napFace, look.spritePalette.iris, null);
+        _drawSpriteMouth(c, napFace, 0, 0);
+        c.restore();
         final breathing = math.sin((sceneAmbientPhase ?? t) * 2 * math.pi) * 2.1;
         box(c, 126, 128 - breathing, 90, 17 + breathing, 7,
             const Color(0xff83a99a));

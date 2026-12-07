@@ -452,8 +452,11 @@ extension _ContextualSolo on _EventPainter {
     if (progress >= _resultStart) return face;
     final ambient = sceneAmbientPhase;
     if (ambient != null) {
+      // The whole crowd must emote within the first loop. Repeat the stagger
+      // bands for large crowds without resetting their entrance or movement.
+      final faceSlot = slot < 2 ? slot : 2 + (slot - 2) % 10;
       final seconds = timelineMilliseconds / 1000 / spriteMotionSpeed -
-          slot * campusActorBeatGapSeconds;
+          faceSlot * campusActorBeatGapSeconds;
       return campusSceneExpressionBeat(face,
           seconds: seconds, variant: reactionVariant + slot);
     }

@@ -1538,7 +1538,8 @@ class _EventPainter extends CustomPainter
       c.restore();
       return;
     }
-    if (spec.activity == CampusSceneActivity.jog) {
+    if (spec.activity == CampusSceneActivity.jog ||
+        setting == CampusSetting.track) {
       _drawOneWayTrackRun(c);
       _drawAmbientCat(c);
       c.restore();
