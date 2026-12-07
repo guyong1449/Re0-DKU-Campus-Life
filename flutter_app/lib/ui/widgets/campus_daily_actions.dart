@@ -69,6 +69,21 @@ extension _EventSearchScenes on _EventPainter {
 // QA 重点：脚部落地面、物体不悬空、肢体比例正常（见方案第 5 节 A1–A7）。
 
 extension _DailyActions on _EventPainter {
+  void _drawNappingFace(Canvas c, Offset eye, {double scale = 1}) {
+    final nap = sceneAmbientPhase;
+    final drowsyPeek = nap != null && nap >= .56 && nap < .71;
+    final face = drowsyPeek
+        ? CampusSpriteExpression.smirk
+        : CampusSpriteExpression.tired;
+    c.save();
+    c.translate(eye.dx, eye.dy);
+    c.scale(scale);
+    c.translate(0, 33);
+    _drawSpriteEyes(c, face, playerLook.spritePalette.iris, null);
+    _drawSpriteMouth(c, face, 0, 0);
+    c.restore();
+  }
+
   void _drawDailyAction(
       Canvas c, String action, double t, double x, double fx) {
     const wood = Color(0xff9b7050);
@@ -95,16 +110,7 @@ extension _DailyActions on _EventPainter {
         oval(c, 148, 121, 31, 26, hair);
         oval(c, 150, 124, 24, 19, skin);
         oval(c, 143, 114, 31, 13, hair);
-        final nap = sceneAmbientPhase;
-        final drowsyPeek = nap != null && nap >= .56 && nap < .71;
-        final napFace = drowsyPeek
-            ? CampusSpriteExpression.smirk
-            : CampusSpriteExpression.tired;
-        c.save();
-        c.translate(146, 157);
-        _drawSpriteEyes(c, napFace, look.spritePalette.iris, null);
-        _drawSpriteMouth(c, napFace, 0, 0);
-        c.restore();
+        _drawNappingFace(c, const Offset(146, 124));
         final breathing = math.sin((sceneAmbientPhase ?? t) * 2 * math.pi) * 2.1;
         box(c, 126, 128 - breathing, 90, 17 + breathing, 7,
             const Color(0xff83a99a));

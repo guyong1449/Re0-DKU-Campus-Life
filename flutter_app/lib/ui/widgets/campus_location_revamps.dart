@@ -61,7 +61,7 @@ extension _CampusLocationRevamps on _EventPainter {
         box(c, 99, 118, 31, 11, 4, const Color(0xffe8ede4));
         oval(c, 122, 122, 17, 10, const Color(0xffddb797));
         oval(c, 119, 118, 19, 8, const Color(0xff766656));
-        line(c, 124, 122, 128, 122, const Color(0xff66564a), .75);
+        _drawNappingFace(c, const Offset(122, 122), scale: .53);
         box(c, 132, 119, 98, 15.5, 4, const Color(0xff9db4a5));
         for (var i = 0; i < 3; i++) {
           final q = sceneAmbientPhase == null ? .5 : (p + i * .27) % 1;
