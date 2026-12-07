@@ -1,6 +1,6 @@
 part of 'campus_approved_events.dart';
 
-// Approved copy: preserve the Chinese fields and all authored values exactly.
+// Approved copy: preserve the Chinese fields when tuning numeric effects.
 const approvedCampusEvents = <ApprovedCampusEvent>[
   ApprovedCampusEvent(
       "workshop:code",
@@ -19,7 +19,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "手算一遍立刻揪出下标越界，逻辑清清楚楚。"
             ),
             null,
-            {"academic": 2, "energy": -1},
+            {'academic': 3, 'energy': -8},
             {},
             null),
         ApprovedCampusChoice((
@@ -32,8 +32,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "The fix introduces a new error, so you roll back.",
           "改完旧坑又引出新报错，最后还是退回了上一版。"
         ), {
-          "tech": 3,
-          "energy": -2
+          'tech': 4,
+          'energy': -14
         }, {}, "tech"),
         ApprovedCampusChoice(
             (
@@ -45,7 +45,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "十秒钟跑完二十组样例，旁边两桌也凑过来借脚本用。"
             ),
             null,
-            {"academic": 2, "tech": 2, "social": 1},
+            {'academic': 3, 'tech': 3, 'social': 3, 'energy': -10},
             {"tech": 55},
             null)
       ]),
@@ -66,7 +66,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "大家齐声默念了一遍，这回节奏刚好卡在换镜前。"
             ),
             null,
-            {"academic": 1, "social": 1},
+            {'academic': 3, 'social': 3, 'energy': -8},
             {},
             null),
         ApprovedCampusChoice((
@@ -79,8 +79,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "The sound is a frame out. You have to realign the tracks.",
           "音画稍微错了一帧，又得重新对齐轨道。"
         ), {
-          "tech": 3,
-          "energy": -2
+          'tech': 4,
+          'energy': -14
         }, {}, "tech"),
         ApprovedCampusChoice(
             ("Have everyone vote on the opening shot", "组织大家投票选开场镜头"),
@@ -89,7 +89,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "原本僵持的两派各自让了一步，顺便约了下次合拍短片。"
             ),
             null,
-            {"social": 3, "energy": -1},
+            {'social': 4, 'energy': -10},
             {"social": 50},
             null)
       ]),
@@ -113,7 +113,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "留出三秒停顿后，对方果然自己补出了最关键的细节。"
             ),
             null,
-            {"academic": 2, "energy": -1},
+            {'academic': 3, 'energy': -8},
             {},
             null),
         ApprovedCampusChoice((
@@ -126,8 +126,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "The conversation wanders. You only get it back on track in the last ten minutes.",
           "话题飘得太远，最后十分钟才勉强拉回主线。"
         ), {
-          "social": 3,
-          "energy": -2
+          'social': 4,
+          'energy': -14
         }, {}, "social"),
         ApprovedCampusChoice(
             (
@@ -139,7 +139,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "散场前素材就已经理顺，省掉一整晚返工。"
             ),
             null,
-            {"academic": 2, "tech": 2},
+            {'academic': 3, 'tech': 3, 'energy': -10},
             {"academic": 55},
             null)
       ]),
@@ -163,7 +163,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "他松了口气：“我就缺个人帮我拍板。”"
             ),
             null,
-            {"social": 2},
+            {'social': 3, 'energy': -8},
             {},
             null),
         ApprovedCampusChoice((
@@ -176,9 +176,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "The crop feels cramped, so you go back to the original.",
           "裁得太紧显得画面发闷，还是换回了原图。"
         ), {
-          "tech": 3,
-          "social": 1,
-          "energy": -2
+          'tech': 4,
+          'social': 3,
+          'energy': -14
         }, {}, "tech"),
         ApprovedCampusChoice(
             (
@@ -190,7 +190,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "整组照片一下活了，对方散场就把原图发给了你。"
             ),
             null,
-            {"social": 3, "energy": 2},
+            {'social': 4, 'energy': -10},
             {"social": 55},
             null)
       ]),
@@ -214,7 +214,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "念到第二版时谁都没解释，大家直接笑出了声。"
             ),
             null,
-            {"academic": 2},
+            {'academic': 3, 'energy': -8},
             {},
             null),
         ApprovedCampusChoice((
@@ -227,8 +227,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "Your interpretation goes a little far; a classmate laughs and brings you back to the text.",
           "解读有点绕远，被旁边同学笑着拉回了文本本身。"
         ), {
-          "academic": 3,
-          "energy": -2
+          'academic': 4,
+          'energy': -14
         }, {}, "academic"),
         ApprovedCampusChoice(
             (
@@ -240,7 +240,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "大家纷纷拍照存底，约好下周继续碰头。"
             ),
             null,
-            {"academic": 2, "social": 2},
+            {'academic': 3, 'social': 3, 'energy': -10},
             {"academic": 60},
             null)
       ]),
@@ -251,7 +251,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
         "“We’re using the same data, but our controls are completely different. Want to put them on one slide?”",
         "“我们俩用的是同一套数据，但对照组设法完全相反，要不要拼一页图比比看？”"
       ),
-      ("Student from another major", "跨专业同学"),
+      ("Xiao Zhou", "小周"),
       null,
       [
         ApprovedCampusChoice(
@@ -264,7 +264,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "一对齐才发现两边连样本筛选标准都不一样，少踩个大坑。"
             ),
             null,
-            {"academic": 2, "tech": 1, "energy": -1},
+            {'academic': 3, 'tech': 3, 'energy': -8},
             {},
             null),
         ApprovedCampusChoice((
@@ -277,8 +277,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "The formats don’t match, so you leave the errors for the next session.",
           "格式没对齐报错半天，只能先留着下回再跑。"
         ), {
-          "tech": 3,
-          "energy": -2
+          'tech': 4,
+          'energy': -14
         }, {}, "tech"),
         ApprovedCampusChoice(
             (
@@ -290,7 +290,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "原本各干各的题目居然拼出了一个新方向。"
             ),
             null,
-            {"academic": 2, "tech": 2, "social": 1},
+            {'academic': 3, 'tech': 3, 'social': 3, 'energy': -10},
             {"tech": 60},
             null)
       ]),
@@ -314,7 +314,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "提着纸灯笼绕湖走了一圈，秋风吹得很舒服。"
             ),
             null,
-            {"energy": 3, "social": 1},
+            {'energy': 10, 'social': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -327,9 +327,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "You guess the wrong radical and laugh with the students beside you.",
           "猜偏了一个偏旁，和旁边同学一起笑场。"
         ), {
-          "academic": 2,
-          "social": 2,
-          "energy": -1
+          'academic': 3,
+          'social': 3,
+          'energy': -9
         }, {}, "academic"),
         ApprovedCampusChoice(
             (
@@ -341,7 +341,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "一人想一半，居然把摊位上的月饼券赢走了。"
             ),
             null,
-            {"social": 3, "energy": 2},
+            {'social': 4, 'energy': 9},
             {"social": 50},
             null)
       ]),
@@ -365,7 +365,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "热茶配月饼，聊到十一点才各自洗漱。"
             ),
             null,
-            {"energy": 4, "social": 1},
+            {'energy': 11, 'social': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -378,8 +378,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "They’re all working on deadlines, so you leave the plate and head back after a quick hello.",
           "隔壁都在赶 DDL，放桌角寒暄两句就回来了。"
         ), {
-          "social": 3,
-          "energy": -1
+          'social': 4,
+          'energy': -9
         }, {}, "social"),
         ApprovedCampusChoice(
             (
@@ -391,7 +391,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "热茶解腻，室友直说这顿比外头聚餐还舒坦。"
             ),
             null,
-            {"energy": 5, "social": 2, "money": -20},
+            {'energy': 12, 'social': 3, 'money': -20},
             {},
             null)
       ]),
@@ -412,7 +412,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "点上电子蜡烛往走廊一放，效果还挺像样。"
             ),
             null,
-            {"energy": 2, "social": 1},
+            {'energy': 9, 'social': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -425,9 +425,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "You slice the nose off and have to stick it back on with a toothpick.",
           "下刀太狠把鼻子刻断了，只好拿牙签勉强插回去。"
         ), {
-          "tech": 2,
-          "social": 2,
-          "energy": -2
+          'tech': 3,
+          'social': 3,
+          'energy': -10
         }, {}, "tech"),
         ApprovedCampusChoice(
             (
@@ -439,7 +439,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "一面微笑一面搞怪，被社团评成全场最佳。"
             ),
             null,
-            {"social": 3, "energy": 2},
+            {'social': 4, 'energy': 9},
             {"social": 55},
             null)
       ]),
@@ -460,7 +460,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "大伙围着长桌吃得热火朝天，比食堂热闹多了。"
             ),
             null,
-            {"energy": 3, "social": 2},
+            {'energy': 10, 'social': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -473,8 +473,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "The edges burn a little, but it still tastes pretty good.",
           "火候稍微大了点，边焦了但味道居然还行。"
         ), {
-          "social": 3,
-          "energy": -2
+          'social': 4,
+          'energy': -10
         }, {}, "energy"),
         ApprovedCampusChoice(
             (
@@ -486,7 +486,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "一桌人举杯碰了一轮，谁都没提下周的考试。"
             ),
             null,
-            {"social": 3, "energy": 3, "money": -25},
+            {'social': 4, 'energy': 10, 'money': -25},
             {},
             null)
       ]),
@@ -507,7 +507,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "零点刚过端上热腾腾的饺子，蘸醋吃得特别踏实。"
             ),
             null,
-            {"energy": 4, "social": 2},
+            {'energy': 11, 'social': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -520,8 +520,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "You forget which dumpling it was, and nobody tastes it.",
           "下锅时自己忘了记号，结果谁也没吃出来。"
         ), {
-          "social": 3,
-          "energy": 1
+          'social': 4,
+          'energy': 8
         }, {}, "social"),
         ApprovedCampusChoice(
             (
@@ -533,7 +533,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "一屋子人挤在镜头前比耶，成了这学期最暖的一张照片。"
             ),
             null,
-            {"social": 4, "energy": 2},
+            {'social': 5, 'energy': 9},
             {"social": 60},
             null)
       ]),
@@ -554,7 +554,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "桌面清爽了，进新学期状态快了不少。"
             ),
             null,
-            {"academic": 2, "energy": 2},
+            {'academic': 3, 'energy': 9},
             {},
             null),
         ApprovedCampusChoice((
@@ -567,8 +567,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "You get sleepy after half an hour and call it a day early.",
           "坐了半小时犯困，效率一般，早早回了宿舍。"
         ), {
-          "academic": 3,
-          "energy": -2
+          'academic': 4,
+          'energy': -10
         }, {}, "energy"),
         ApprovedCampusChoice(
             (
@@ -580,7 +580,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "一圈串门下来，顺便打听清了这学期各门课的节奏。"
             ),
             null,
-            {"social": 3, "energy": 1},
+            {'social': 4, 'energy': 8},
             {},
             null)
       ]),
@@ -604,7 +604,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "多肉摆在书桌角，看着心情都轻快了。"
             ),
             null,
-            {"energy": 2, "social": 2},
+            {'energy': 9, 'social': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -617,9 +617,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "A branch brushes dirt on your face, so you hurry back to wash it off.",
           "被树枝刮了点灰，回去赶紧洗了把脸。"
         ), {
-          "social": 3,
-          "academic": 1,
-          "energy": -2
+          'social': 4,
+          'academic': 3,
+          'energy': -10
         }, {}, "energy"),
         ApprovedCampusChoice(
             (
@@ -631,7 +631,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "几张简明图表贴在展板上，路过的人都在看。"
             ),
             null,
-            {"academic": 2, "social": 2},
+            {'academic': 3, 'social': 3, 'energy': 8},
             {"academic": 55},
             null)
       ]),
@@ -655,7 +655,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "闭眼听了一会儿风声，连着熬夜攒的疲惫散了一大半。"
             ),
             null,
-            {"energy": 6},
+            {'energy': 12, 'social': 4},
             {},
             null),
         ApprovedCampusChoice((
@@ -668,8 +668,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "The disc lands in a bush and takes ten minutes to find. Everyone doubles over laughing.",
           "飞盘甩进灌木丛找了十分钟，大家笑得直不起腰。"
         ), {
-          "social": 3,
-          "energy": -1
+          'social': 4,
+          'energy': -9
         }, {}, "social"),
         ApprovedCampusChoice(
             ("Pick up cut fruit and cold drinks on the way", "顺路买份切果和冷饮带过去"),
@@ -678,7 +678,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "果盘一摆出来就被夸会挑，聊了一整个下午。"
             ),
             null,
-            {"energy": 5, "social": 3, "money": -20},
+            {'energy': 12, 'social': 4, 'money': -20},
             {},
             null)
       ]),
@@ -702,7 +702,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "难得没闹钟，清完待办整个人轻松不少。"
             ),
             null,
-            {"energy": 5, "academic": 1},
+            {'energy': 12, 'academic': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -715,9 +715,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "The sights are packed. Your legs ache after all the queues.",
           "景区人挤人，排完队回来腿有点酸。"
         ), {
-          "social": 3,
-          "energy": -2,
-          "money": -30
+          'social': 4,
+          'energy': -10,
+          'money': -30
         }, {}, "energy"),
         ApprovedCampusChoice(
             (
@@ -729,7 +729,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "车费平摊便宜不少，吹着湖风拍了一堆合照。"
             ),
             null,
-            {"social": 4, "energy": 3, "money": -20},
+            {'social': 5, 'energy': 10, 'money': -20},
             {"social": 55},
             null)
       ]),
@@ -753,7 +753,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "一整下午没人打扰，把两周的阅读任务全清了。"
             ),
             null,
-            {"academic": 3, "energy": -1},
+            {'academic': 4, 'energy': -9},
             {},
             null),
         ApprovedCampusChoice((
@@ -766,8 +766,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "A dependency trips you up and you spend the evening in the documentation.",
           "中途卡在一个依赖冲突上，查了一晚上文档。"
         ), {
-          "tech": 4,
-          "energy": -2
+          'tech': 5,
+          'energy': -10
         }, {}, "tech"),
         ApprovedCampusChoice(
             (
@@ -779,7 +779,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "凑齐一桌留校党，吃得比过节还热闹。"
             ),
             null,
-            {"social": 3, "energy": 4, "money": -25},
+            {'social': 4, 'energy': 11, 'money': -25},
             {},
             null)
       ]),
@@ -803,7 +803,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "听懂了背后的创作背景，觉得比干看有意思多了。"
             ),
             null,
-            {"energy": 3, "academic": 1},
+            {'energy': 10, 'academic': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -816,9 +816,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "The question is a little heavy on jargon, and the room goes quiet for a moment.",
           "问得有点偏专业术语，现场小小冷场了两秒。"
         ), {
-          "academic": 2,
-          "social": 2,
-          "energy": -1
+          'academic': 3,
+          'social': 3,
+          'energy': -10
         }, {}, "academic"),
         ApprovedCampusChoice(
             (
@@ -830,7 +830,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "顺手认识了艺术课老师和几位高年级学长。"
             ),
             null,
-            {"social": 3, "energy": -1},
+            {'social': 4, 'energy': -10},
             {"social": 50},
             null)
       ]),
@@ -851,7 +851,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "笛声和唱腔很压躁气，紧绷了一周的神经一下松了。"
             ),
             null,
-            {"energy": 4},
+            {'energy': 11, 'social': 4},
             {},
             null),
         ApprovedCampusChoice((
@@ -864,8 +864,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "Your arm and leg move on the same side and the whole room bursts out laughing.",
           "手脚稍微同边顺拐，逗得全场笑成一片。"
         ), {
-          "social": 3,
-          "energy": -1
+          'social': 4,
+          'energy': -10
         }, {}, "social"),
         ApprovedCampusChoice(
             (
@@ -877,7 +877,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "把课堂人文知识和身边的非遗对上了号。"
             ),
             null,
-            {"academic": 3, "energy": 1},
+            {'academic': 4, 'energy': 8},
             {"academic": 55},
             null)
       ]),
@@ -901,7 +901,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "换场一点没乱，谢幕时大伙在后台互相击掌。"
             ),
             null,
-            {"social": 2, "energy": -1},
+            {'social': 3, 'energy': -10},
             {},
             null),
         ApprovedCampusChoice((
@@ -914,9 +914,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "One change is a beat late, but the actor covers it on the fly.",
           "有一场切慢了一拍，好在演员临场接住了。"
         ), {
-          "tech": 3,
-          "social": 2,
-          "energy": -2
+          'tech': 4,
+          'social': 3,
+          'energy': -11
         }, {}, "tech"),
         ApprovedCampusChoice(
             ("Stay to strike the set and put away props", "留到最后帮大家一起拆台收道具"),
@@ -925,7 +925,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "社团请全员吃了顿热乎夜宵，关系铁了不少。"
             ),
             null,
-            {"social": 3, "money": 25, "energy": -2},
+            {'social': 4, 'money': 25, 'energy': -11},
             {"energy": 60},
             null)
       ]),
@@ -949,7 +949,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "剪出来听着干货挺多，不少新生在评论区点赞。"
             ),
             null,
-            {"social": 2, "academic": 1},
+            {'social': 3, 'academic': 3, 'energy': 8},
             {},
             null),
         ApprovedCampusChoice((
@@ -962,8 +962,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "You nearly go off topic in your excitement, and they cut another ten minutes.",
           "说得太嗨差点跑题，后期多剪了十分钟。"
         ), {
-          "social": 4,
-          "energy": -1
+          'social': 5,
+          'energy': -10
         }, {}, "social"),
         ApprovedCampusChoice(
             (
@@ -975,7 +975,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "人声一下清亮起来，主播约你下期再来当嘉宾。"
             ),
             null,
-            {"tech": 2, "social": 2},
+            {'tech': 3, 'social': 3, 'energy': 8},
             {"tech": 55},
             null)
       ]),
@@ -999,7 +999,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "眼睛舒服多了，回教室效率高了一截。"
             ),
             null,
-            {"energy": 5},
+            {'energy': 12, 'social': 4},
             {},
             null),
         ApprovedCampusChoice((
@@ -1012,8 +1012,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "The cat bolts as soon as you reach out, but it’s fun just to watch.",
           "刚伸手猫就扭头跑了，不过看着也挺乐。"
         ), {
-          "social": 2,
-          "energy": 3
+          'social': 3,
+          'energy': 10
         }, {}, "social"),
         ApprovedCampusChoice(
             (
@@ -1025,7 +1025,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "没看稿子居然顺得特别丝滑，心里稳了。"
             ),
             null,
-            {"academic": 2, "energy": 2},
+            {'academic': 3, 'energy': 9},
             {"academic": 55},
             null)
       ]),
@@ -1046,7 +1046,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "吃撑了也逛美了，顺手换了个纪念徽章。"
             ),
             null,
-            {"energy": 4, "social": 1},
+            {'energy': 11, 'social': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -1059,8 +1059,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "You miss a beat, so you grin, wave, and slip off the stage.",
           "踩慢了半拍，索性笑着比了个手势溜下台。"
         ), {
-          "social": 4,
-          "energy": -2
+          'social': 5,
+          'energy': -11
         }, {}, "social"),
         ApprovedCampusChoice(
             (
@@ -1072,7 +1072,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "室友尝了一口直问是哪个摊位买的。"
             ),
             null,
-            {"social": 3, "energy": 2, "money": -20},
+            {'social': 4, 'energy': 9, 'money': -20},
             {},
             null)
       ]),
@@ -1096,7 +1096,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "没掉一件东西，一路聊着把活干完了。"
             ),
             null,
-            {"social": 2, "energy": -1},
+            {'social': 3, 'energy': -10},
             {},
             null),
         ApprovedCampusChoice((
@@ -1109,8 +1109,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "Your arms ache going up the stairs, so you take a two-minute break.",
           "上楼梯时胳膊有点酸，歇了两分钟才缓过来。"
         ), {
-          "social": 3,
-          "energy": -2
+          'social': 4,
+          'energy': -11
         }, {}, "energy"),
         ApprovedCampusChoice(
             (
@@ -1122,7 +1122,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "当场查出商家少发了一包，省得活动当天抓瞎。"
             ),
             null,
-            {"academic": 1, "social": 2},
+            {'academic': 3, 'social': 3, 'energy': -10},
             {"tech": 50},
             null)
       ]),
@@ -1146,7 +1146,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "不用费脑子，光顾着互相甩锅笑了半晚上。"
             ),
             null,
-            {"energy": 4, "social": 2},
+            {'energy': 11, 'social': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -1159,9 +1159,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "You play too greedily early on, and they team up to knock you out.",
           "前期布局太贪，中盘就被联手针对出局。"
         ), {
-          "academic": 2,
-          "social": 3,
-          "energy": -2
+          'academic': 3,
+          'social': 4,
+          'energy': -11
         }, {}, "academic"),
         ApprovedCampusChoice(
             (
@@ -1173,7 +1173,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "气氛直接拉满，散场约好了下周再战。"
             ),
             null,
-            {"social": 4, "energy": 2, "money": -20},
+            {'social': 5, 'energy': 9, 'money': -20},
             {},
             null)
       ]),
@@ -1197,7 +1197,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "微微出汗后冲个热水澡，今晚肯定睡得特别香。"
             ),
             null,
-            {"energy": 5},
+            {'energy': 12, 'academic': 4},
             {},
             null),
         ApprovedCampusChoice((
@@ -1210,8 +1210,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "You get a stitch halfway and walk back to the dorm instead.",
           "后半程岔了点气，改快走溜达回宿舍。"
         ), {
-          "energy": 3,
-          "social": 2
+          'energy': 10,
+          'social': 3
         }, {}, "energy"),
         ApprovedCampusChoice(
             ("Put on music and run two steady laps", "戴上耳机听着歌匀速刷完两圈"),
@@ -1220,7 +1220,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "跑着跑着反而把白天的作业思路理通了。"
             ),
             null,
-            {"energy": 6, "academic": 1},
+            {'energy': 12, 'academic': 3},
             {"energy": 65},
             null)
       ]),
@@ -1244,7 +1244,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "看到不少不一样的选题思路，收获挺实在。"
             ),
             null,
-            {"academic": 2, "tech": 2, "energy": -1},
+            {'academic': 3, 'tech': 3, 'energy': -10},
             {},
             null),
         ApprovedCampusChoice((
@@ -1257,8 +1257,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "The conversation is friendly, but your schedules don’t line up.",
           "聊得挺客气，但彼此时间表对不上。"
         ), {
-          "social": 4,
-          "energy": -2
+          'social': 5,
+          'energy': -11
         }, {}, "social"),
         ApprovedCampusChoice(
             (
@@ -1270,7 +1270,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "台下好几位前滩同学散场来要你的资料链接。"
             ),
             null,
-            {"tech": 3, "social": 2},
+            {'tech': 4, 'social': 3, 'energy': -10},
             {"tech": 60},
             null)
       ]),
@@ -1294,7 +1294,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "嗓子喊得有点哑，但全队士气一直在线。"
             ),
             null,
-            {"energy": 3, "social": 2},
+            {'energy': 10, 'social': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -1307,8 +1307,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "Out of energy, you misplace a pass, but the keeper saves it.",
           "体力见底传偏了一脚，好在守门员把球扑了出来。"
         ), {
-          "social": 4,
-          "energy": -3
+          'social': 5,
+          'energy': -12
         }, {}, "energy"),
         ApprovedCampusChoice(
             (
@@ -1320,7 +1320,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "场上拼得凶，场下一下聊成了朋友。"
             ),
             null,
-            {"social": 4, "energy": 2},
+            {'social': 5, 'energy': 9},
             {"social": 60},
             null)
       ]),
@@ -1344,7 +1344,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "难得从紧绷的周常里跳出来，整个人彻底回血。"
             ),
             null,
-            {"energy": 5, "social": 1},
+            {'energy': 12, 'social': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -1357,9 +1357,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "It moves too fast to follow fully, but you take down a few terms to look up later.",
           "进度太快听得一知半解，记了几个关键词回去再查。"
         ), {
-          "academic": 3,
-          "tech": 2,
-          "energy": -2
+          'academic': 4,
+          'tech': 3,
+          'energy': -11
         }, {}, "academic"),
         ApprovedCampusChoice(
             (
@@ -1371,7 +1371,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "避开了游客主路，逛到了本地学生才知道的小院。"
             ),
             null,
-            {"social": 3, "academic": 2},
+            {'social': 4, 'academic': 3, 'energy': 8},
             {"social": 55},
             null)
       ]),
@@ -1382,7 +1382,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
         "Students from different majors fill the table. By the third course they discuss, they realize the problems they’re stuck on might fit together.",
         "圆桌坐了一圈不同专业的同学，聊到第三门课时大家才发现，各自卡壳的问题居然能拼到一块。"
       ),
-      ("Student from another major", "旁专业同学"),
+      ("Xiao Chen", "小陈"),
       "majorMixer",
       [
         ApprovedCampusChoice(
@@ -1395,7 +1395,12 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "记下两门下学期想选的跨界课，视野宽了不少。"
             ),
             null,
-            {"academic": 2, "social": 1, "crossMajorCourseCount": 1},
+            {
+              'academic': 3,
+              'social': 3,
+              'crossMajorCourseCount': 1,
+              'energy': -12
+            },
             {},
             null),
         ApprovedCampusChoice((
@@ -1408,10 +1413,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "The idea is a little too big, so everyone agrees to read up on it first.",
           "想法有点太大，大家聊完决定先各自回去查文献。"
         ), {
-          "academic": 3,
-          "social": 2,
-          "energy": -2,
-          "crossMajorCourseCount": 1
+          'academic': 4,
+          'social': 3,
+          'energy': -18,
+          'crossMajorCourseCount': 1
         }, {}, "academic"),
         ApprovedCampusChoice(
             (
@@ -1423,7 +1428,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "对面直呼救命，顺手给你介绍了他们系的导师。"
             ),
             null,
-            {"tech": 2, "social": 3, "crossMajorCourseCount": 1},
+            {'tech': 3, 'social': 4, 'crossMajorCourseCount': 1, 'energy': -14},
             {"tech": 60},
             null)
       ]),
@@ -1447,7 +1452,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "把平时散落的新闻和实地观察串成了一条线。"
             ),
             null,
-            {"academic": 2, "energy": -1},
+            {'academic': 3, 'energy': -12},
             {},
             null),
         ApprovedCampusChoice((
@@ -1460,9 +1465,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "You get a definition in the data wrong, and a classmate gently corrects you.",
           "数据口径没记准，被旁边同学温和纠正了一下。"
         ), {
-          "academic": 3,
-          "tech": 1,
-          "energy": -2
+          'academic': 4,
+          'tech': 3,
+          'energy': -18
         }, {}, "academic"),
         ApprovedCampusChoice(
             (
@@ -1474,7 +1479,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "聊着聊着顺手敲定了下个月的实地调研小队。"
             ),
             null,
-            {"social": 3, "academic": 1},
+            {'social': 4, 'academic': 3, 'energy': -14},
             {"social": 55},
             null)
       ]),
@@ -1498,7 +1503,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "回去整理完笔记，很多模糊的概念一下通透了。"
             ),
             null,
-            {"academic": 2, "tech": 1},
+            {'academic': 3, 'tech': 3, 'energy': -12},
             {},
             null),
         ApprovedCampusChoice((
@@ -1511,9 +1516,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "The microphone squeals and nerves make your question more roundabout than planned.",
           "话筒有点啸叫，紧张之下问得比心里想的绕了点。"
         ), {
-          "tech": 3,
-          "social": 2,
-          "energy": -1
+          'tech': 4,
+          'social': 3,
+          'energy': -18
         }, {}, "tech"),
         ApprovedCampusChoice(
             (
@@ -1525,7 +1530,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "对方直接夸你功课做得细，欢迎以后投实习简历。"
             ),
             null,
-            {"tech": 2, "social": 3},
+            {'tech': 3, 'social': 4, 'energy': -14},
             {"academic": 65},
             null)
       ]),
@@ -1549,7 +1554,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "稳稳保住排名，没因为贪最后一道把前面弄乱。"
             ),
             null,
-            {"tech": 2, "energy": -1},
+            {'tech': 3, 'energy': -12},
             {},
             null),
         ApprovedCampusChoice((
@@ -1562,8 +1567,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "One extreme case still times out. You’re disappointed, but the approach finally makes sense.",
           "还差一个极端用例超时，遗憾收场但思路彻底通了。"
         ), {
-          "tech": 4,
-          "energy": -3
+          'tech': 5,
+          'energy': -18
         }, {}, "tech"),
         ApprovedCampusChoice(
             (
@@ -1575,7 +1580,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "提前二十分钟完赛，队友当场请你喝饮料。"
             ),
             null,
-            {"tech": 4, "social": 2, "energy": -1},
+            {'tech': 5, 'social': 3, 'energy': -14},
             {"tech": 70},
             null)
       ]),
@@ -1599,7 +1604,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "版面干净利落，至少不会因为格式丢冤枉分。"
             ),
             null,
-            {"academic": 2, "tech": 1, "energy": -2},
+            {'academic': 3, 'tech': 3, 'energy': -12},
             {},
             null),
         ApprovedCampusChoice((
@@ -1612,9 +1617,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "The parameters diverge halfway through. At three in the morning, you go back to the safer plan.",
           "跑了一半参数发散，凌晨三点赶紧改回稳妥方案。"
         ), {
-          "academic": 4,
-          "tech": 2,
-          "energy": -3
+          'academic': 5,
+          'tech': 3,
+          'energy': -18
         }, {}, "academic"),
         ApprovedCampusChoice(
             (
@@ -1626,7 +1631,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "比原计划早两小时收工，全队居然还能睡个整觉。"
             ),
             null,
-            {"academic": 3, "tech": 3, "energy": -1},
+            {'academic': 4, 'tech': 4, 'energy': -14},
             {"academic": 65},
             null)
       ]),
@@ -1650,7 +1655,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "观众听得明白，没人察觉刚才的小插曲。"
             ),
             null,
-            {"tech": 2, "social": 1},
+            {'tech': 3, 'social': 3, 'energy': -12},
             {},
             null),
         ApprovedCampusChoice((
@@ -1663,9 +1668,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "The restart takes half a minute too long and the moment gets a little awkward.",
           "重启慢了半分钟，气氛稍微有点尴尬。"
         ), {
-          "tech": 4,
-          "social": 2,
-          "energy": -2
+          'tech': 5,
+          'social': 3,
+          'energy': -18
         }, {}, "tech"),
         ApprovedCampusChoice(
             (
@@ -1677,7 +1682,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "一下记了满满一页真实体验建议，还拉到了两个新成员。"
             ),
             null,
-            {"tech": 2, "social": 3},
+            {'tech': 3, 'social': 4, 'energy': -14},
             {"social": 60},
             null)
       ]),
@@ -1695,7 +1700,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Outline the figures and limitations first", "先把实验图表和局限性列成提纲"),
             ("You have a structure to build on next week.", "骨架搭起来了，下周扩写心里有底。"),
             null,
-            {"academic": 2, "tech": 2, "energy": -2},
+            {'academic': 3, 'tech': 3, 'energy': -12},
             {},
             null),
         ApprovedCampusChoice((
@@ -1708,9 +1713,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "You run out of energy near the end, and the second half repeats itself and needs serious revision.",
           "写到后面精力见底，后半段有些重复需要大改。"
         ), {
-          "academic": 3,
-          "tech": 3,
-          "energy": -3
+          'academic': 4,
+          'tech': 4,
+          'energy': -18
         }, {}, "academic"),
         ApprovedCampusChoice(
             ("Align the key citations as you write", "边写边把核心引用一次性对齐"),
@@ -1719,7 +1724,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "初稿直接达到可投读的标准，省下大量返工时间。"
             ),
             null,
-            {"academic": 3, "tech": 3, "energy": -1},
+            {'academic': 4, 'tech': 4, 'energy': -14},
             {"academic": 65},
             null)
       ]),
@@ -1743,7 +1748,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "赶在截止前四十分钟拿到投稿编号，长出一口气。"
             ),
             null,
-            {"academic": 2, "tech": 2, "energy": -2},
+            {'academic': 3, 'tech': 3, 'energy': -12},
             {},
             null),
         ApprovedCampusChoice((
@@ -1756,8 +1761,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "An export error takes half an hour to fix. You send it right on the deadline, heart racing.",
           "导图报错折腾了半小时，心跳加速压线才交上。"
         ), {
-          "tech": 4,
-          "energy": -3
+          'tech': 5,
+          'energy': -18
         }, {}, "tech"),
         ApprovedCampusChoice(
             (
@@ -1769,7 +1774,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "零格式瑕疵提前一小时提交，搭档直呼稳健。"
             ),
             null,
-            {"academic": 3, "tech": 3, "energy": -1},
+            {'academic': 4, 'tech': 4, 'energy': -14},
             {"tech": 70},
             null)
       ]),
@@ -1793,7 +1798,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "回复信写得克制有理，导师确认后第一时间发了回去。"
             ),
             null,
-            {"academic": 3, "tech": 2, "energy": -2},
+            {'academic': 4, 'tech': 3, 'energy': -12},
             {},
             null),
         ApprovedCampusChoice((
@@ -1806,8 +1811,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "The results only tie, so you make the analysis more careful and detailed.",
           "数据只持平没拉开差距，只好把分析写得更细致些。"
         ), {
-          "tech": 5,
-          "energy": -3
+          'tech': 6,
+          'energy': -18
         }, {}, "tech"),
         ApprovedCampusChoice(
             (
@@ -1819,7 +1824,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "条理清清楚楚，导师看完说“这轮稳了”。"
             ),
             null,
-            {"academic": 3, "tech": 4, "energy": -2},
+            {'academic': 4, 'tech': 5, 'energy': -14},
             {"academic": 70},
             null)
       ]),
@@ -1843,7 +1848,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "录用了！你把截屏发进项目群，群里瞬间刷屏。"
             ),
             null,
-            {"academic": 4, "tech": 4},
+            {'academic': 5, 'tech': 5, 'energy': -12},
             {},
             null),
         ApprovedCampusChoice((
@@ -1856,9 +1861,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "Everyone has class. You move the celebration to the weekend, still thrilled.",
           "大家刚好都有课，改成周末再聚，但心情依然飞起。"
         ), {
-          "social": 4,
-          "energy": 4,
-          "money": -30
+          'social': 5,
+          'energy': -18,
+          'money': -30
         }, {}, "social"),
         ApprovedCampusChoice(
             (
@@ -1870,7 +1875,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "放上主页没两天就收到外校同学发邮件讨论复现。"
             ),
             null,
-            {"academic": 3, "tech": 5, "social": 2},
+            {'academic': 4, 'tech': 6, 'social': 3, 'energy': -14},
             {"tech": 75},
             null)
       ]),
@@ -1894,7 +1899,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "老师三句话点透了本质，比自己啃两小时书管用。"
             ),
             null,
-            {"academic": 3, "social": 1},
+            {'academic': 4, 'social': 3, 'energy': -12},
             {},
             null),
         ApprovedCampusChoice((
@@ -1907,9 +1912,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "You rush through it, and they smile and remind you to review the basic definitions first.",
           "说得有点急，老师笑着提醒你先把基础定义再看一遍。"
         ), {
-          "academic": 3,
-          "social": 3,
-          "energy": -1
+          'academic': 4,
+          'social': 4,
+          'energy': -18
         }, {}, "academic"),
         ApprovedCampusChoice(
             ("Ask about future courses and further study", "顺便请教后续选课与深造规划"),
@@ -1918,7 +1923,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "老师给了一串非常具体的建议，还说需要推荐信随时找他。"
             ),
             null,
-            {"academic": 2, "tech": 2, "social": 3},
+            {'academic': 3, 'tech': 3, 'social': 4, 'energy': -14},
             {"academic": 65},
             null)
       ]),
@@ -1942,7 +1947,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "免费吃了顿午饭，还听到了不少选课避坑经验。"
             ),
             null,
-            {"energy": 3, "academic": 2},
+            {'energy': 6, 'academic': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -1955,9 +1960,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "Nerves make you talk too fast, but the professor kindly helps you get back on track.",
           "紧张之下语速太快，好在老师温和地帮你圆了场。"
         ), {
-          "social": 3,
-          "tech": 2,
-          "energy": -1
+          'social': 4,
+          'tech': 3,
+          'energy': 6
         }, {}, "social"),
         ApprovedCampusChoice(
             (
@@ -1969,7 +1974,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               "老师记下了你的名字，让你下周把简历发到邮箱。"
             ),
             null,
-            {"tech": 3, "social": 3, "energy": 1},
+            {'tech': 4, 'social': 4, 'energy': 6},
             {"tech": 65},
             null)
       ]),
@@ -1990,7 +1995,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               '刚出炉的饼边焦香酥脆，吃完整个人都踏实了。'
             ),
             null,
-            {'money': -28, 'energy': 5, 'social': 1},
+            {'money': -28, 'energy': 12, 'social': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -2004,8 +2009,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           '聊太嗨最后一块凉掉了，不过大家依然吃得很开心。'
         ), {
           'money': -28,
-          'social': 4,
-          'energy': 2
+          'social': 5,
+          'energy': 9
         }, {}, 'social'),
         ApprovedCampusChoice(
             ('Order a snack platter for the table', '顺手多加一份小食拼盘请大家分着吃'),
@@ -2014,7 +2019,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               '全桌气氛直接拉满，饭搭子直说下回换他买单。'
             ),
             null,
-            {'money': -40, 'social': 5, 'energy': 3},
+            {'money': -40, 'social': 5, 'energy': 10},
             {'social': 55},
             null),
       ]),
@@ -2035,7 +2040,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               '考完试的第一口热烤鸡，比啥补品都管用。'
             ),
             null,
-            {'money': -28, 'energy': 5, 'social': 1},
+            {'money': -28, 'energy': 12, 'social': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -2049,8 +2054,9 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           '一对答案发现自己看漏了个负号，赶紧多啃两口烤鸡压压惊。'
         ), {
           'money': -28,
-          'academic': 2,
-          'social': 3
+          'academic': 3,
+          'social': 4,
+          'energy': 8
         }, {}, 'social'),
         ApprovedCampusChoice(
             (
@@ -2062,7 +2068,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               '吹着晚风溜达回宿舍，这周的压力清零了一半。'
             ),
             null,
-            {'money': -28, 'energy': 4, 'social': 3},
+            {'money': -28, 'energy': 11, 'social': 4},
             {'energy': 60},
             null),
       ]),
@@ -2083,7 +2089,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               '水里游完二十分钟，僵硬的肩颈一下松快了。'
             ),
             null,
-            {'energy': 6},
+            {'energy': 12, 'academic': 4},
             {},
             null),
         ApprovedCampusChoice((
@@ -2096,8 +2102,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           'Your arms ache for the last two hundred meters. You climb out and sit for ten minutes before showering.',
           '最后两百米胳膊发酸，爬上岸歇了十分钟才去冲澡。'
         ), {
-          'energy': 4,
-          'academic': 1
+          'energy': 11,
+          'academic': 3
         }, {}, 'energy'),
         ApprovedCampusChoice(
             (
@@ -2109,7 +2115,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               '互相带着配速游得比平时快不少，游完顺路一起回了宿舍。'
             ),
             null,
-            {'energy': 5, 'social': 3},
+            {'energy': 12, 'social': 4},
             {'energy': 65},
             null),
       ]),
@@ -2133,7 +2139,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               '弹完十分钟，脑子里乱糟糟的杂念一下静了下来。'
             ),
             null,
-            {'energy': 5},
+            {'energy': 12, 'academic': 4},
             {},
             null),
         ApprovedCampusChoice((
@@ -2146,8 +2152,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           'You still miss two notes, so you laugh, close the lid and call it a break.',
           '还是弹错两个音，索性合上琴盖笑着歇了。'
         ), {
-          'energy': 3,
-          'academic': 2
+          'energy': 10,
+          'academic': 3
         }, {}, 'tech'),
         ApprovedCampusChoice(
             (
@@ -2159,7 +2165,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               '配合居然意外默契，约好下次社团演出一起上台。'
             ),
             null,
-            {'energy': 4, 'social': 4},
+            {'energy': 11, 'social': 5},
             {'social': 55},
             null),
       ]),
@@ -2183,7 +2189,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               '油门踩到底漂移两圈，积攒一周的郁闷全甩没了。'
             ),
             null,
-            {'money': -20, 'energy': 5, 'social': 1},
+            {'money': -20, 'energy': 12, 'social': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -2197,8 +2203,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           '最后十秒手一滑断了连击，和室友一起扼腕大笑。'
         ), {
           'money': -20,
-          'energy': 3,
-          'social': 3
+          'energy': 10,
+          'social': 4
         }, {}, 'tech'),
         ApprovedCampusChoice(
             (
@@ -2210,7 +2216,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               '互相掩护一路推到关底，拿了张高分榜单合影。'
             ),
             null,
-            {'money': -20, 'energy': 4, 'social': 4},
+            {'money': -20, 'energy': 11, 'social': 5},
             {'social': 55},
             null),
       ]),
@@ -2234,7 +2240,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               '虽然被拐角道具吓了一跳，但出来后大家笑成一团。'
             ),
             null,
-            {'energy': 3, 'social': 2},
+            {'energy': 10, 'social': 3},
             {},
             null),
         ApprovedCampusChoice((
@@ -2247,8 +2253,8 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           'A student behind the curtain nails the jump scare. You leap half a foot off the ground.',
           '被躲在帘后的同学精准跳脸，吓得原地蹦起半尺高。'
         ), {
-          'social': 4,
-          'energy': -1
+          'social': 5,
+          'energy': -9
         }, {}, 'energy'),
         ApprovedCampusChoice(
             (
@@ -2260,7 +2266,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
               '藏在角落成功吓到两个熟人，成了这周最好笑的梗。'
             ),
             null,
-            {'social': 4, 'energy': 2},
+            {'social': 5, 'energy': 9},
             {'social': 60},
             null),
       ]),

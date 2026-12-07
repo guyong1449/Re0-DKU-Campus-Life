@@ -449,13 +449,13 @@ void main() {
       onUseItem: (id) async => CampusShopEngine.useConsumable(run, id),
     )));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(
-        tester
-            .widget<ButtonStyleButton>(
-              find.byKey(const ValueKey('energy-gate')),
-            )
-            .onPressed,
-        isNull);
+    InkWell choiceButton() => tester.widget<InkWell>(
+          find.descendant(
+            of: find.byKey(const ValueKey('energy-gate')),
+            matching: find.byType(InkWell),
+          ),
+        );
+    expect(choiceButton().onTap, isNull);
 
     await tester.tap(
       find.byKey(const ValueKey('campus-event-use-energy_drink')),
@@ -465,13 +465,7 @@ void main() {
     expect(run.energy, 80);
     expect(find.byKey(const ValueKey('dialogue-choice-unlock-energy-gate')),
         findsOneWidget);
-    expect(
-        tester
-            .widget<ButtonStyleButton>(
-              find.byKey(const ValueKey('energy-gate')),
-            )
-            .onPressed,
-        isNotNull);
+    expect(choiceButton().onTap, isNotNull);
     expect(find.byType(CampusMiniWalk), findsNothing);
     expect(
       platformCalls.where((call) =>

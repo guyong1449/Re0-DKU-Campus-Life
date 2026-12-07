@@ -81,6 +81,7 @@ class DialogueChoice {
     Map<String, int> riskNearCounterDeltas = const {},
     Map<String, int> riskMissCounterDeltas = const {},
     Map<String, int> statDeltas = const {},
+    Map<String, int> riskMissDeltas = const {},
     int moneyDelta = 0,
     int energyRecovery = 0,
     bool fixedEffects = false,
@@ -116,6 +117,7 @@ class DialogueChoice {
         riskNearCounterDeltas: Map.unmodifiable(riskNearCounterDeltas),
         riskMissCounterDeltas: Map.unmodifiable(riskMissCounterDeltas),
         statDeltas: Map.unmodifiable(statDeltas),
+        riskMissDeltas: Map.unmodifiable(riskMissDeltas),
         moneyDelta: moneyDelta,
         energyRecovery: energyRecovery,
         fixedEffects: fixedEffects,
@@ -152,6 +154,7 @@ class DialogueChoice {
     required this.riskNearCounterDeltas,
     required this.riskMissCounterDeltas,
     required this.statDeltas,
+    required this.riskMissDeltas,
     required this.moneyDelta,
     required this.energyRecovery,
     required this.fixedEffects,
@@ -189,6 +192,7 @@ class DialogueChoice {
         riskNearCounterDeltas: _stringIntMap(json['riskNearCounterDeltas']),
         riskMissCounterDeltas: _stringIntMap(json['riskMissCounterDeltas']),
         statDeltas: _stringIntMap(json['statDeltas']),
+        riskMissDeltas: _stringIntMap(json['riskMissDeltas']),
         moneyDelta: json['moneyDelta'] as int? ?? 0,
         energyRecovery: json['energyRecovery'] as int? ?? 0,
         fixedEffects: json['fixedEffects'] == true,
@@ -223,7 +227,7 @@ class DialogueChoice {
   final Map<String, int> riskSuccessCounterDeltas;
   final Map<String, int> riskNearCounterDeltas;
   final Map<String, int> riskMissCounterDeltas;
-  final Map<String, int> statDeltas;
+  final Map<String, int> statDeltas, riskMissDeltas;
   final int moneyDelta, energyRecovery;
   final bool fixedEffects;
   final int contactDelta;
@@ -267,6 +271,7 @@ class DialogueChoice {
         if (riskMissCounterDeltas.isNotEmpty)
           'riskMissCounterDeltas': riskMissCounterDeltas,
         'statDeltas': statDeltas,
+        if (riskMissDeltas.isNotEmpty) 'riskMissDeltas': riskMissDeltas,
         'moneyDelta': moneyDelta,
         if (energyRecovery != 0) 'energyRecovery': energyRecovery,
         if (fixedEffects) 'fixedEffects': true,

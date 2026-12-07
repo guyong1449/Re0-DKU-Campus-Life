@@ -81,14 +81,17 @@ CampusEventContact? campusEventContact(CampusRun run, DialogueScene scene) {
       ),
     'extra:encrypted_usb' ||
     'extra:sem_grid_drop' ||
-    'extra:senior_group_meeting_invite' =>
+    'extra:senior_group_meeting_invite' ||
+    'extra:copy_mentor_schedule' =>
       relationship(
         'senior',
         ('Senior student', '学长 / 学姐'),
         CampusBond.friendship,
       ),
     'extra:library_rain_walk' ||
-    'extra:dayuwan_sunset_bike' =>
+    'extra:dayuwan_sunset_bike' ||
+    'extra:library_opposite_seat' ||
+    'extra:extra_iced_coffee' =>
       relationship(
         'crush',
         ('Someone special', '心动对象'),
@@ -244,12 +247,52 @@ CampusEventContact? campusAuthoredEventContact(
       };
   if (namedRole == null) return null;
   final key = 'role:${scene.sceneId}:${namedRole.$1}';
+  final fallback = _withClassmateName(run.seed, key, namedRole);
   return (
     id: key,
     styleKey: key,
-    name: run.contactDisplayName(key, namedRole),
+    name: run.contactDisplayName(key, fallback),
     bond: CampusBond.friendship,
   );
+}
+
+RelationshipCopy _withClassmateName(
+  int seed,
+  String key,
+  RelationshipCopy role,
+) {
+  final en = role.$1.trim().toLowerCase();
+  final zh = role.$2.trim();
+  if (en != 'classmate' &&
+      en != 'student from another major' &&
+      zh != '同学' &&
+      zh != '同组同学' &&
+      zh != '同班同学' &&
+      zh != '跨专业同学' &&
+      zh != '旁专业同学' &&
+      zh != '旁专业的同学') {
+    return role;
+  }
+  const roster = <(String, String)>[
+    ('Lin Che', '林澈'),
+    ('Zhou An', '周安'),
+    ('Chen Yu', '陈予'),
+    ('He Ning', '何宁'),
+    ('Fang Ran', '方然'),
+    ('Gao Xing', '高星'),
+    ('Song Yan', '宋言'),
+    ('Xu Qing', '许清'),
+    ('Daniel', '丹尼尔'),
+    ('Sofia', '索菲亚'),
+    ('Oliver', '奥利弗'),
+    ('Priya', '普丽娅'),
+  ];
+  var hash = seed;
+  for (final unit in key.codeUnits) {
+    hash = (hash * 31 + unit) & 0x7fffffff;
+  }
+  final person = roster[hash % roster.length];
+  return ('${role.$1} · ${person.$1}', '${role.$2} · ${person.$2}');
 }
 
 CampusEventContact? _ordinaryEventContact(

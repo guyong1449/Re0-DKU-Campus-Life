@@ -103,7 +103,9 @@ class CampusNpcStyle {
         : base;
   }
 
-  Color get skin => Color(const [
+  Color get skin => staffRole == 'senior-student'
+      ? portrait.spritePalette.skin
+      : Color(const [
         0xffffd9b6,
         0xffedc198,
         0xffdca37d,
@@ -203,6 +205,14 @@ int _castHash(String text) {
 }
 
 CampusNpcStyle campusPersonStyle(CampusRun? run, String key, {CampusPortraitLook? playerLook}) {
+  if (key == 'contact-senior' || key == 'npc:senior-student') {
+    return const CampusNpcStyle(6240, false,
+        namedPortrait: CampusPortraitLook.m01, staffRole: 'senior-student');
+  }
+  if (key == 'npc:senior-woman') {
+    return const CampusNpcStyle(6241, false,
+        namedPortrait: CampusPortraitLook.f01, staffRole: 'senior-student');
+  }
   if (key == 'npc:resident') {
     return const CampusNpcStyle(6240, false,
         namedPortrait: CampusPortraitLook.m06, staffRole: 'resident');
@@ -260,6 +270,10 @@ CampusNpcStyle campusSceneNpc(CampusRun? run, CampusTask task,
     }
     final peer = campusActivityPeer(run, task.id);
     if (peer != null) return campusPersonStyle(run, 'peer:$peer');
+  }
+  if (const {'copy_mentor_schedule', 'senior_group_meeting_invite',
+      'encrypted_usb', 'sem_grid_drop'}.contains(task.id)) {
+    return campusPersonStyle(run, 'contact-senior');
   }
   final bond = task.contactBond;
   final visitor = task.id == 'officeMap' ||

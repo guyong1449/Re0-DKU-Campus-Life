@@ -164,6 +164,25 @@ const campusRecurringContacts = <String, CampusCopy>{
   'mentor_club': ('Xiao Song', '小宋'),
 };
 
+typedef CampusClassmateProfile = ({CampusCopy major, CampusCopy club});
+
+const campusClassmateProfiles = <String, CampusClassmateProfile>{
+  'che': (major: ('CS & Engineering', '计算机'), club: ('Robotics Club', '机器人社')),
+  'maya': (major: ('Media & Arts', '媒体艺术'), club: ('Drama Club', '戏剧社')),
+  'he': (major: ('Environmental Sci', '环境科学'), club: ('Botany Club', '植物观察社')),
+  'yan': (major: ('Visual Arts', '视觉艺术'), club: ('Photography Club', '摄影社')),
+  'zhou': (major: ('Economics', '经济学'), club: ('Board Game Club', '桌游社')),
+  'roommate': (major: ('Data Science', '数据科学'), club: ('Esports Club', '电竞社')),
+  'study_partner': (major: ('Applied Math', '应用数学'), club: ('Study Guild', '学习互助社')),
+  'rival': (major: ('Computer Science', '计算机'), club: ('AI Research Club', 'AI 研学社')),
+  'senior': (major: ('Global Health', '全球健康'), club: ('Debate Society', '辩论社')),
+  'mentor_club': (major: ('Public Policy', '公共政策'), club: ('Volunteer Corps', '公益社')),
+  'crush': (major: ('Interdisciplinary', '跨学科'), club: ('Film & Music Club', '影乐社')),
+};
+
+CampusClassmateProfile? campusClassmateProfileFor(String id) =>
+    campusClassmateProfiles[id];
+
 CampusCopy campusPeerName(CampusRun run, String id) =>
     run.contactDisplayName(id, campusPeers[id]!.name);
 

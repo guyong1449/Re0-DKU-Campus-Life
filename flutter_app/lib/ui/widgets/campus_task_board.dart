@@ -34,6 +34,17 @@ class CampusTaskBoard extends StatefulWidget {
 
 class _CampusTaskBoardState extends State<CampusTaskBoard> {
   bool _busy = false;
+  int? _armedTaskId;
+
+  void _armOrStartTask(CampusTaskCard card) {
+    if (_busy) return;
+    if (_armedTaskId != card.id) {
+      setState(() => _armedTaskId = card.id);
+      return;
+    }
+    setState(() => _armedTaskId = null);
+    widget.onTask(card);
+  }
 
   Future<void> _refresh() async {
     if (_busy) return;
@@ -152,8 +163,9 @@ class _CampusTaskBoardState extends State<CampusTaskBoard> {
             padding: const EdgeInsets.only(bottom: 7),
             child: _TaskCard(
               card: card,
+              armed: _armedTaskId == card.id,
               costLabel: widget.costLabelForAction?.call(card.actionId) ?? '',
-              onTap: _busy ? null : () => widget.onTask(card),
+              onTap: _busy ? null : () => _armOrStartTask(card),
             ),
           ),
         if (locked != null)
@@ -200,9 +212,11 @@ class _TaskCard extends StatelessWidget {
     required this.card,
     required this.onTap,
     required this.costLabel,
+    this.armed = false,
   });
 
   final String costLabel;
+  final bool armed;
 
   final CampusTaskCard card;
   final VoidCallback? onTap;
@@ -212,6 +226,7 @@ class _TaskCard extends StatelessWidget {
     final template = CampusTaskBoardEngine.templateFor(card);
     final tag = campusActivityTagFor(actionId: card.actionId);
     final actionColor = _actionColor(card.actionId);
+    final textInk = _actionInk(card.actionId);
     return Material(
       key: ValueKey('campus-task-card-${card.id}'),
       color: Colors.transparent,
@@ -219,58 +234,105 @@ class _TaskCard extends StatelessWidget {
         onTap: onTap,
         child: Stack(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 9, 9, 9),
-              child: Row(
-                children: [
-                  Icon(_actionIcon(card.actionId),
-                      color: actionColor, size: 20),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(context.choose(template.titleEn, template.titleZh),
-                            style: campusAction),
-                        Text(
-                          tag.label(context.isChinese),
-                          key: ValueKey('campus-task-tag-${card.id}'),
-                          style: const TextStyle(
-                            color: softInk,
-                            fontSize: 10.5,
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    Color.lerp(panelInk, actionColor, armed ? .18 : .11)!,
+                    Color.lerp(panelInk, actionColor, armed ? .06 : .035)!,
+                    panelInk.withValues(alpha: 0),
+                  ],
+                  stops: const [0.0, 0.58, 1.0],
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 9, 10, 9),
+                child: Row(
+                  children: [
+                    Icon(_actionIcon(card.actionId),
+                        color: textInk, size: 20),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            context.choose(template.titleEn, template.titleZh),
+                            style: campusAction,
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              Text(
+                                tag.label(context.isChinese),
+                                key: ValueKey('campus-task-tag-${card.id}'),
+                                style: TextStyle(
+                                  color: textInk.withValues(alpha: .88),
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              if (costLabel.isNotEmpty) ...[
+                                const Text(' · ',
+                                    style: TextStyle(
+                                        color: softInk, fontSize: 11)),
+                                _CostLabelView(
+                                  key: ValueKey('campus-task-cost-${card.id}'),
+                                  label: costLabel,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    if (armed)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: actionColor.withValues(alpha: .14),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                              color: actionColor.withValues(alpha: .55)),
+                        ),
+                        child: Text(
+                          context.choose('Enter', '进入'),
+                          style: TextStyle(
+                            color: textInk,
+                            fontSize: 11,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        if (costLabel.isNotEmpty)
-                          Text(
-                            costLabel,
-                            key: ValueKey('campus-task-cost-${card.id}'),
-                            style: const TextStyle(
-                              color: energyAccent,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 11.5,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Icon(Icons.chevron_right_rounded, color: actionColor),
-                ],
+                      )
+                    else
+                      Icon(Icons.chevron_right_rounded, color: textInk),
+                  ],
+                ),
               ),
             ),
             PositionedDirectional(
               start: 0,
-              top: 5,
-              bottom: 5,
-              width: 4,
+              top: 0,
+              bottom: 0,
+              width: 3.5,
               child: IgnorePointer(
                 child: DecoratedBox(
                   key: ValueKey('campus-task-stripe-${card.actionId}'),
                   decoration: BoxDecoration(
-                    color: actionColor,
-                    borderRadius: BorderRadius.circular(4),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        actionColor,
+                        Color.lerp(actionColor, panelInk, .48)!,
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
@@ -355,11 +417,7 @@ class _LockedTaskCard extends StatelessWidget {
             ),
           ),
           if (costLabel.isNotEmpty)
-            Text(costLabel,
-                style: const TextStyle(
-                    color: energyAccent,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800)),
+            _CostLabelView(label: costLabel),
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
@@ -404,11 +462,21 @@ class _LockedTaskCard extends StatelessWidget {
 }
 
 Color _actionColor(String actionId) => switch (actionId) {
-      'research' => sky,
-      'social' || 'meal' => alert,
-      'life' => const Color(0xff9b762f),
+      'research' => const Color(0xff3879ad),
+      'social' => const Color(0xffc05e65),
+      'meal' || 'rest' => const Color(0xffc38627),
+      'life' => const Color(0xffd4832a),
       'work' => const Color(0xff825aab),
-      _ => seafoam,
+      _ => const Color(0xff39845c),
+    };
+
+Color _actionInk(String actionId) => switch (actionId) {
+      'research' => const Color(0xff345775),
+      'social' => const Color(0xff943d42),
+      'meal' || 'rest' => const Color(0xff805410),
+      'life' => const Color(0xff9c5a18),
+      'work' => const Color(0xff614779),
+      _ => const Color(0xff2d5e43),
     };
 
 IconData _actionIcon(String actionId) => switch (actionId) {
@@ -420,3 +488,44 @@ IconData _actionIcon(String actionId) => switch (actionId) {
       'life' => Icons.park_outlined,
       _ => Icons.check_circle_outline_rounded,
     };
+
+class _CostLabelView extends StatelessWidget {
+  const _CostLabelView({super.key, required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = label.split(' · ');
+    return Wrap(
+      spacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final part in parts)
+          if (part.startsWith('BOLT:'))
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.bolt_rounded, size: 13.5, color: energyAccent),
+                Text(
+                  part.substring(5),
+                  style: const TextStyle(
+                    color: energyAccent,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            )
+          else
+            Text(
+              part,
+              style: const TextStyle(
+                color: energyAccent,
+                fontWeight: FontWeight.w800,
+                fontSize: 11.5,
+              ),
+            ),
+      ],
+    );
+  }
+}

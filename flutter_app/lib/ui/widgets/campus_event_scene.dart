@@ -2,6 +2,7 @@ import 'campus_portrait.dart';
 import 'campus_item_icon.dart';
 import '../../domain/models/campus_run.dart';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../domain/engine/campus_weekly_class.dart';
 import 'package:flutter/scheduler.dart';
@@ -43,6 +44,7 @@ part 'campus_lake_scene_fix.dart';
 part 'campus_story_specific_props.dart';
 part 'campus_phone_story_props.dart';
 part 'campus_story_action_fixes.dart';
+part 'campus_anchor_expansion_scenes.dart';
 part 'campus_online_meeting_scene.dart';
 part 'campus_location_revamps.dart';
 part 'campus_ambient_cat.dart';
@@ -1404,6 +1406,11 @@ class _EventPainter extends CustomPainter
       c.restore();
       return;
     }
+    if (_drawAnchorExpansion(c, t)) {
+      _drawAmbientCat(c);
+      c.restore();
+      return;
+    }
     if (const {'dateTogether', 'dateWalk', 'earthDay'}.contains(id)) {
       _drawAbWaterCourt(c);
     } else {
@@ -1417,7 +1424,8 @@ class _EventPainter extends CustomPainter
       c.restore();
       return;
     }
-    if (_drawLocationRevamp(c, t) ||
+    if (_drawV3Scene(c, t) ||
+        _drawLocationRevamp(c, t) ||
         drawResearchSceneProps(c, t) ||
         drawSpecificStoryScene(c, t) ||
         drawSpecificPhoneScene(c, t) ||

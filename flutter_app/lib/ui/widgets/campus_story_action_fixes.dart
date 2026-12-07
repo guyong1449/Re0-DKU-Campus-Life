@@ -33,8 +33,6 @@ extension _StoryActionFixes on _EventPainter {
         _fixedLabBench(c, p, microscope: false);
       case 'materials_sem_queue':
         _fixedLabBench(c, p, microscope: true);
-      case 'bike_bell_repair_shift':
-        _fixedBikeBell(c, p);
       case 'print_corner_reverse':
         _fixedFloorPrinter(
           c,
@@ -600,85 +598,6 @@ extension _StoryActionFixes on _EventPainter {
     c.restore();
   }
 
-  void _fixedBikeBell(Canvas c, double p) {
-    const ink = Color(0xff53636a);
-    const green = Color(0xff7c9c89);
-    final screwTurn = math.sin(p * 12 * math.pi);
-    final bellBeat =
-        p > .57 && p < .81 ? math.sin((p - .57) / .24 * math.pi) : 0.0;
-    box(c, 0, 34, 300, 128, 0, const Color(0xffded9c5));
-    box(c, 0, 126, 300, 36, 0, const Color(0xffb7b1a1));
-    box(c, 22, 44, 255, 8, 1, const Color(0xff769689));
-    for (var i = 0; i < 12; i++) {
-      final x = 23.0 + i * 21;
-      box(c, x, 52, 10, 13, 0, const Color(0xff91ad9b));
-    }
-    box(c, 198, 67, 64, 35, 2, const Color(0xffbdad92));
-    for (var i = 0; i < 5; i++) {
-      dot(c, 205.0 + i * 11, 75, 1, const Color(0xff9a896c));
-      line(c, 205.0 + i * 11, 77, 205.0 + i * 11, 90, ink, 1.8);
-    }
-    final bikePath = Path()
-      ..moveTo(98, 130)
-      ..lineTo(135, 102)
-      ..lineTo(153, 131)
-      ..lineTo(98, 130)
-      ..moveTo(135, 102)
-      ..lineTo(171, 101)
-      ..lineTo(196, 130)
-      ..moveTo(151, 131)
-      ..lineTo(171, 101)
-      ..lineTo(178, 84)
-      ..lineTo(195, 81);
-    for (final x in [98.0, 196.0]) {
-      outline(
-          c,
-          Path()..addOval(Rect.fromCircle(center: Offset(x, 132), radius: 20)),
-          ink,
-          2.6);
-      dot(c, x, 132, 2, ink);
-      for (var i = 0; i < 8; i++) {
-        final a = math.pi * i / 4;
-        line(c, x, 132, x + 18 * math.cos(a), 132 + 18 * math.sin(a),
-            const Color(0xff8a9390), .65);
-      }
-    }
-    outline(c, bikePath, green, 3);
-    line(c, 135, 102, 132, 94, ink, 2.5);
-    box(c, 122, 92, 17, 4, 2, ink);
-    oval(c, 153, 131, 10, 8, ink);
-    final hand = Offset(16 + screwTurn * 2, -30 - bellBeat * 5);
-    const actor = Offset(218, 121);
-    runner(c, actor, false, false, 0, false, character,
-        scale: .91,
-        frontHand: hand,
-        expression: bellBeat > .2
-            ? CampusSpriteExpression.smile
-            : CampusSpriteExpression.stern);
-    oval(c, 188, 79, 11, 7, const Color(0xffe2bf7d));
-    line(c, 187, 79, 192, 79, ink, .8);
-    final tip = Offset(188 + 3 * screwTurn + 13 * bellBeat, 79 + 7 * bellBeat);
-    final grip = actor + Offset(-hand.dx, hand.dy) * .91;
-    line(c, grip.dx, grip.dy, tip.dx, tip.dy, const Color(0xffa7b1af), 1.65);
-    line(c, grip.dx + 4, grip.dy + 4, grip.dx, grip.dy, const Color(0xffaf694c),
-        3.3);
-    if (bellBeat > 0) {
-      final tint = const Color(0xffbd8a45).withAlpha((245 * bellBeat).round());
-      for (var i = 0; i < 2; i++) {
-        final r = 8.0 + i * 4 + bellBeat * 3;
-        c.drawArc(
-            Rect.fromCircle(center: const Offset(186, 77), radius: r),
-            -math.pi * .85,
-            math.pi * .58,
-            false,
-            Paint()
-              ..color = tint
-              ..strokeWidth = 1.3
-              ..style = PaintingStyle.stroke);
-      }
-    }
-  }
-
   void _fixedFloorPrinter(Canvas c, double p) {
     const body = Color(0xffa4acad);
     const ink = Color(0xff4e646a);
@@ -863,5 +782,297 @@ extension _StoryActionFixes on _EventPainter {
     dot(c, 51, 33, 2.7, const Color(0xffd2aa64));
     line(c, 40, 20, 43, 23, const Color(0xff657982), 1.1);
     line(c, 40, 23, 43, 20, const Color(0xff657982), 1.1);
+  }
+}
+
+extension _FinalReviewScenes on _EventPainter {
+  bool _drawV3Scene(Canvas c, double t) {
+    const ink = Color(0xff3e3a35);
+    const paper = Color(0xfff3eee2);
+    const green = Color(0xff8aa899);
+    const red = Color(0xffc97b63);
+    const gold = Color(0xffe3c578);
+    final p = sceneAmbientPhase ?? (t >= _resultStart ? .54 : t);
+    final wave = math.sin(p * math.pi * 4);
+    final pulse = .5 + .5 * wave;
+
+    void actor(double x,
+        {bool other = false,
+        bool seated = false,
+        CampusSpriteExpression? face,
+        double gesture = 0}) {
+      if (other && !hasScenePartner) return;
+      runner(c, Offset(x, 150), other, !other, 0, false,
+          other ? companion ?? character : character,
+          castFriend: other && companion != null,
+          seated: seated,
+          scale: .82,
+          gesture: gesture,
+          lockPosition: true,
+          expression: face ?? spriteExpression(other));
+    }
+
+    void steam(double x, double y) {
+      for (var i = 0; i < 3; i++) {
+        final u = (p * 2 + i / 3) % 1;
+        final dx = x + (i - 1) * 4;
+        final dy = y - u * 13;
+        outline(
+            c,
+            Path()
+              ..moveTo(dx, dy)
+              ..quadraticBezierTo(dx + wave * 3, dy - 3, dx + 1, dy - 6),
+            paper.withAlpha((165 * (1 - u)).round()),
+            1);
+      }
+    }
+
+    switch (id) {
+      case 'materials_sample_crack':
+        actor(43, gesture: pulse * 4);
+        actor(176, other: true, gesture: pulse * 3);
+        box(c, 64, 126, 104, 12, 2, green);
+        box(c, 84, 62, 68, 59, 4, ink);
+        box(c, 90, 68, 56, 47, 2, paper);
+        line(c, 97, 76, 140, 76, green, 2);
+        final nozzle = 111 + wave * 8;
+        box(c, nozzle, 73, 11, 13, 2, ink);
+        line(c, nozzle + 6, 85, nozzle + 6, 93, gold, 2);
+        box(c, 95, 110, 46, 4, 1, ink);
+        outline(
+            c,
+            Path()
+              ..moveTo(100, 107)
+              ..lineTo(110, 104)
+              ..lineTo(118, 107)
+              ..lineTo(123, 104)
+              ..lineTo(135, 99),
+            red,
+            4);
+        dot(c, 145, 119, 1.5, gold.withAlpha((130 + pulse * 125).round()));
+        break;
+      case 'mahjong_fourth_seat':
+        oval(c, 102, 90, 123, 92, const Color(0x26e3c578));
+        actor(70, seated: true);
+        actor(170 + wave * 2, other: true, gesture: 4 + pulse * 4);
+        box(c, 66, 125, 90, 7, 1, const Color(0xff856452));
+        box(c, 102, 89, 27, 37, 3, ink);
+        box(c, 104, 91, 23, 31, 2, paper);
+        _actionLabel(c, '¥15', const Offset(115, 99), 7, red);
+        box(c, 107, 105, 16, 3, 1, green);
+        box(c, 107, 112, 16 * pulse, 3, 1, gold);
+        line(c, 51, 125, 51, 89, green, 2);
+        box(c, 41, 84, 20, 7, 3, gold);
+        break;
+      case 'film_construction_audio':
+        actor(55, seated: true, gesture: pulse * 5);
+        actor(168, other: true, face: CampusSpriteExpression.surprise);
+        box(c, 73, 121, 77, 8, 2, green);
+        box(c, 94, 86, 45, 32, 3, ink);
+        box(c, 97, 89, 39, 25, 1, paper);
+        final audio = Path()..moveTo(100, 101);
+        for (var j = 1; j < 16; j++) {
+          audio.lineTo(100 + j * 2.2,
+              101 + math.sin(j * 2.2 + p * 30) * (3 + pulse * 8));
+        }
+        outline(c, audio, red, 1.2);
+        box(c, 74, 94, 9, 16, 4, ink);
+        line(c, 78, 109, 78, 121, ink, 1.5);
+        for (var i = 0; i < 3; i++) {
+          final r = 8.0 + i * 7 + pulse * 3;
+          c.drawArc(
+              Rect.fromCircle(center: const Offset(154, 73), radius: r),
+              -1.1,
+              2.1,
+              false,
+              Paint()
+                ..color = red.withAlpha(130 - i * 22)
+                ..strokeWidth = 1
+                ..style = PaintingStyle.stroke);
+        }
+        break;
+      case 'bike_bell_repair_shift':
+        actor(168,
+            seated: true,
+            gesture: pulse * 8,
+            face: CampusSpriteExpression.stern);
+        for (final x in [57.0, 130.0]) {
+          outline(
+              c,
+              Path()
+                ..addOval(Rect.fromCircle(center: Offset(x, 113), radius: 16)),
+              ink,
+              2);
+          line(c, x, 97, x, 129, green, .8);
+          line(c, x - 16, 113, x + 16, 113, green, .8);
+        }
+        outline(
+            c,
+            Path()
+              ..moveTo(57, 113)
+              ..lineTo(78, 132)
+              ..lineTo(104, 111)
+              ..lineTo(57, 113)
+              ..moveTo(104, 111)
+              ..lineTo(118, 135)
+              ..lineTo(130, 113),
+            green,
+            2.7);
+        line(c, 74, 134, 85, 134, ink, 3);
+        line(c, 114, 135, 126, 135, ink, 3);
+        dot(c, 105, 111, 5, ink);
+        outline(
+            c,
+            Path()
+              ..moveTo(105, 115)
+              ..quadraticBezierTo(90, 141 + wave, 65, 127),
+            red,
+            1.5);
+        box(c, 112, 147, 28, 10, 2, red);
+        line(c, 121, 149, 127, 144, paper, 2);
+        for (var i = 0; i < 3; i++) {
+          oval(c, 34.0 + i * 21 + wave * 4, 66.0 + i * 6, 8, 3, green);
+        }
+        break;
+      case 'cat_on_keyboard':
+        // View the storefront from the pavement, not from behind its shelves.
+        box(c, 0, 34, 300, 128, 0, const Color(0xffe4dfd2));
+        box(c, 12, 39, 206, 80, 2, paper);
+        box(c, 12, 44, 206, 4, 0, const Color(0xff278a51));
+        box(c, 12, 49, 206, 2, 0, const Color(0xff1582ad));
+        _actionLabel(c, 'FamilyMart', const Offset(99, 62), 8,
+            const Color(0xff15608d));
+        for (final x in [28.0, 75.0, 122.0]) {
+          box(c, x, 71, 39, 41, 2, const Color(0xffa7c7c8));
+          line(c, x + 3, 95, x + 22, 74, paper, 1);
+        }
+        box(c, 173, 71, 23, 42, 2, const Color(0xffb0cdd0));
+        line(c, 185, 74, 185, 111, paper, 1);
+        box(c, 0, 114, 300, 48, 0, const Color(0xffcfc3aa));
+        line(c, 0, 152, 300, 152, const Color(0xffbfb398), 1);
+        box(c, 31, 116, 160, 25, 1, const Color(0xffab8061));
+        box(c, 28, 135, 165, 6, 2, const Color(0xff745849));
+        actor(76, seated: true, face: CampusSpriteExpression.surprise);
+        box(c, 96, 104, 41, 23, 2, ink);
+        box(c, 99, 107, 35, 17, 1, const Color(0xffd5e0ca));
+        _actionLabel(c, pulse > .5 ? '# % @ !' : '[ ? + ]',
+            const Offset(116, 115), 6, ink);
+        box(c, 93, 127, 48, 3, 1, ink);
+        final paw = 132 + wave * 3;
+        oval(c, 148, 125, 25, 11, gold);
+        dot(c, paw, 120, 6, const Color(0xffc58d53));
+        outline(
+            c,
+            Path()
+              ..moveTo(158, 124)
+              ..quadraticBezierTo(178, 124, 173 + wave * 4, 114),
+            red,
+            2.6);
+        outline(
+            c,
+            Path()
+              ..moveTo(paw - 4, 117)
+              ..lineTo(paw - 4, 111)
+              ..lineTo(paw, 116)
+              ..moveTo(paw + 2, 116)
+              ..lineTo(paw + 5, 111)
+              ..lineTo(paw + 5, 117),
+            red,
+            1.5);
+        line(c, 139, 126, paw - 2, 130, red, 2);
+        break;
+      case 'canteen_microwave_rewind':
+        actor(64, gesture: pulse * 5, face: CampusSpriteExpression.surprise);
+        oval(c, 134.5, 151, 106, 4, const Color(0x4d3e3a35));
+        box(c, 89, 134, 91, 15, 1.5, const Color(0xff667f79));
+        for (final x in [92.0, 174.0]) {
+          box(c, x, 147, 3, 4, .6, ink);
+        }
+        line(c, 134.5, 135, 134.5, 148, ink, .6);
+        box(c, 84, 127, 101, 8, 2, green);
+        box(c, 97, 80, 78, 47, 4, const Color(0xff6a6a68));
+        box(c, 101, 84, 53, 39, 2, ink);
+        box(c, 104, 88, 46, 30, 1, const Color(0xff746d50));
+        oval(c, 126, 108, 35, 13, gold.withAlpha(150));
+        final phase = (p * 3) % 1;
+        oval(c, 126 + 9 * math.cos(phase * 2 * math.pi),
+            107 + 3 * math.sin(phase * 2 * math.pi), 14, 6, paper);
+        box(c, 157, 87, 15, 9, 1, ink);
+        _actionLabel(c, '0:0${3 - (phase * 4).floor()}', const Offset(164, 91),
+            4.5, gold);
+        dot(c, 164, 113, 3, green);
+        break;
+      case 'library_tea_room':
+        actor(65, seated: true, gesture: pulse * 4);
+        actor(174, other: true, seated: true);
+        box(c, 81, 124, 79, 6, 2, const Color(0xff8d6550));
+        oval(c, 120.5, 150, 81, 3.5, const Color(0x3d483b39));
+        for (final x in [89.0, 153.0]) {
+          line(c, x, 129, x, 150, ink, 2);
+        }
+        oval(c, 122, 117, 19, 12, const Color(0xffa77357));
+        line(c, 130, 117, 138, 110, red, 2.5);
+        for (final x in [99.0, 147.0]) {
+          oval(c, x, 122, 11, 5, paper);
+          steam(x, 118);
+        }
+        break;
+      case 'health_community_survey':
+        oval(c, 97, 84, 123, 35, const Color(0x407d9c85));
+        actor(42, seated: true, gesture: pulse * 4);
+        actor(175,
+            other: true,
+            seated: true,
+            face: CampusSpriteExpression.surprise,
+            gesture: 3 - pulse * 2);
+        box(c, 63, 122, 98, 7, 2, const Color(0xffad8265));
+        box(c, 84, 106, 29, 17, 2, green);
+        box(c, 107, 105, 26, 18, 1, paper);
+        for (var i = 0; i < 3; i++) {
+          line(c, 110, 109 + i * 4.0, 127, 109 + i * 4.0, green, .65);
+        }
+        line(c, 130 + wave * 2, 114, 143, 109, ink, 1.7);
+        break;
+      case 'parametric_model_fail':
+        actor(57,
+            seated: true,
+            face: CampusSpriteExpression.stern,
+            gesture: 4 + pulse * 4);
+        box(c, 81, 69, 105, 57, 3, ink);
+        box(c, 85, 73, 97, 49, 1, const Color(0xffe3e6d5));
+        final shatter = Curves.easeInOut.transform(pulse);
+        for (var i = 0; i < 15; i++) {
+          final x = 105.0 + (i % 5) * 13 + shatter * math.sin(i * 2.2) * 10;
+          final y = 82.0 + (i ~/ 5) * 11 + shatter * math.cos(i * 2.4) * 8;
+          outline(
+              c,
+              Path()
+                ..moveTo(x, y)
+                ..lineTo(x + 12, y + 4)
+                ..lineTo(x + 4 - shatter * 5, y + 8)
+                ..close(),
+              shatter > .5 ? red : green,
+              1);
+        }
+        line(c, 134, 125, 134, 137, ink, 2);
+        box(c, 112, 138, 43, 3, 1, green);
+        break;
+      case 'lawson_professor':
+        actor(75, gesture: 3 + pulse * 5);
+        actor(170, other: true, gesture: pulse * 4);
+        box(c, 91, 129, 66, 11, 1, paper);
+        box(c, 91, 129, 66, 2, 1, const Color(0xff248854));
+        box(c, 91, 137, 66, 2, 1, const Color(0xff178bac));
+        box(c, 99, 121, 23, 8, 2, red);
+        box(c, 99, 119, 23, 3, 1, gold);
+        box(c, 134, 116, 9, 13, 2, paper);
+        box(c, 133, 116, 11, 2, 1, green);
+        steam(108, 119);
+        steam(139, 115);
+        break;
+      default:
+        return false;
+    }
+    return true;
   }
 }

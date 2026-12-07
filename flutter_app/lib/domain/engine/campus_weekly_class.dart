@@ -25,7 +25,8 @@ enum WeeklyClassActivity {
 enum WeeklyClassBuff {
   notes('classNotesBoostActions', 2),
   practice('classLabMomentumActions', 1),
-  ask('classFacultyRapportWeek', 1);
+  ask('classFacultyRapportWeek', 1),
+  skip('classSkippedWeek', 0);
 
   const WeeklyClassBuff(this.key, this.uses);
   final String key;
@@ -61,6 +62,10 @@ enum WeeklyClassBuff {
             'Study & research: Success chance +8 pp',
             '学习、科研成功率 +8 个百分点'
           ),
+        skip => (
+            'Skipped class · saved energy',
+            '已跳课 · 保留了精力'
+          ),
       };
 }
 
@@ -75,15 +80,33 @@ typedef CampusWeeklyClassSession = ({
 
 class CampusWeeklyClassEngine {
   static const doneKey = 'weeklyClassDoneWeek';
+  static const doneCountKey = 'weeklyClassDoneCount';
   static const scenePrefix = 'weekly_class:';
   static String sceneKey(String courseId) => '$scenePrefix$courseId';
+
+  static List<String> majorCourses(CampusRun run) {
+    final major = [
+      for (final id in run.enrolledCourseIds)
+        if (courseCredits(id) >= 4) id,
+    ];
+    if (major.isNotEmpty) return major;
+    return [
+      run.enrolledCourseIds.firstOrNull ??
+          majorPack(run.majorId).coreCourseIds.first,
+    ];
+  }
+
+  static int completedCount(CampusRun run) {
+    if (run.roguelikeCounters[doneKey] != run.totalWeekPlayed) return 0;
+    return run.roguelikeCounters[doneCountKey] ?? majorCourses(run).length;
+  }
 
   static bool needsClass(CampusRun run) =>
       !run.demo &&
       run.phase != CampusPhase.finale &&
       run.roguelikeCounters['campaignComplete'] != 1 &&
       !run.courseSelectionOpen &&
-      run.roguelikeCounters[doneKey] != run.totalWeekPlayed;
+      completedCount(run) < majorCourses(run).length;
 
   static WeeklyClassBuff? choiceFor(String id) {
     for (final buff in WeeklyClassBuff.values) {
@@ -92,11 +115,47 @@ class CampusWeeklyClassEngine {
     return null;
   }
 
+  static (String, String) dropPreview(CampusRun run, WeeklyClassBuff buff) {
+    final guaranteed = _exam(run);
+    return switch (buff) {
+      WeeklyClassBuff.notes => guaranteed
+          ? (
+              'Drops: Mint Tin / Croissant / Umbrella (+5% Timetable)',
+              '必掉：薄荷糖 / 可颂 / 透明伞（5% 跨专业课表）'
+            )
+          : (
+              '60% drop: Mint Tin / Croissant / Umbrella (+5% Timetable)',
+              '60% 掉落：薄荷糖 / 可颂 / 透明伞（5% 跨专业课表）'
+            ),
+      WeeklyClassBuff.practice => guaranteed
+          ? (
+              'Drops: Lemon Tea / USB-C Adapter / Eye Mask',
+              '必掉：冰柠檬茶 / 转接头 / 蒸汽眼罩'
+            )
+          : (
+              '60% drop: Lemon Tea / USB-C Adapter / Eye Mask',
+              '60% 掉落：冰柠檬茶 / 转接头 / 蒸汽眼罩'
+            ),
+      WeeklyClassBuff.ask => guaranteed
+          ? (
+              'Drops: Coffee Stamp / Mint Tin / Oden (+10 Prof affinity)',
+              '必掉：咖啡印章 / 薄荷糖 / 关东煮（教授好感 +10）'
+            )
+          : (
+              '60% drop: Coffee Stamp / Mint Tin / Oden (+10 Prof affinity)',
+              '60% 掉落：咖啡印章 / 薄荷糖 / 关东煮（教授好感 +10）'
+            ),
+      WeeklyClassBuff.skip => (
+          'No energy cost · −2 Academic',
+          '不耗精力 · 学业 −2'
+        ),
+    };
+  }
+
   static CampusWeeklyClassSession buildSession(CampusRun run) {
-    final courseIds = run.enrolledCourseIds;
-    final course = courseIds.isEmpty
-        ? majorPack(run.majorId).coreCourseIds.first
-        : courseIds[(run.totalWeekPlayed - 1) % courseIds.length];
+    final majors = majorCourses(run);
+    final slot = completedCount(run).clamp(0, majors.length - 1);
+    final course = majors[slot];
     final code = courseCode(course);
     final prefix = code.toUpperCase().split(' ').first;
     final week = _displayedWeek(run);
@@ -110,9 +169,10 @@ class CampusWeeklyClassEngine {
       6 => ('Rehearsal and questions', '预演与答疑'),
       _ => ('Final presentations', '结课展示'),
     };
+    final slotTag = majors.length > 1 ? ' (${slot + 1}/${majors.length})' : '';
     final title = (
-      '$code · ${milestone.$1}',
-      '$code · ${milestone.$2}'
+      'Week $week · Weekly routine · $code · ${milestone.$1}$slotTag',
+      'Week $week · 本周例行 · $code · ${milestone.$2}$slotTag'
     );
     final venue = switch (prefix) {
       'CS' || 'COMPSCI' || 'DATA' || 'STATS' => WeeklyClassVenue.computer,
@@ -188,7 +248,8 @@ class CampusWeeklyClassEngine {
         ],
         linesZh: ['${faculty.$2}教授来上${courseTitleZh(course)}（$code）。', copy.$2],
         choices: [
-          for (final buff in WeeklyClassBuff.values) _choice(run, buff),
+          _choice(run, WeeklyClassBuff.notes),
+          _choice(run, WeeklyClassBuff.skip),
         ],
       ),
     );
@@ -214,27 +275,30 @@ class CampusWeeklyClassEngine {
   }
 
   static int energyCost(CampusRun run, WeeklyClassBuff buff) =>
-      CampusRoguelikeEngine.discountedEnergyCost(
-        run,
-        run.energy < 20
-            ? (buff == WeeklyClassBuff.ask ? 6 : 8)
-            : (buff == WeeklyClassBuff.ask ? 10 : 12),
-      ).clamp(0, run.energy);
+      buff == WeeklyClassBuff.skip
+          ? 0
+          : CampusRoguelikeEngine.discountedEnergyCost(
+              run,
+              run.energy < 20
+                  ? (buff == WeeklyClassBuff.ask ? 6 : 8)
+                  : (buff == WeeklyClassBuff.ask ? 10 : 12),
+            ).clamp(0, run.energy);
 
   static Map<String, int> _gains(CampusRun run, WeeklyClassBuff buff) =>
       switch (buff) {
         WeeklyClassBuff.notes => {'academic': _exam(run) ? 6 : 4},
         WeeklyClassBuff.practice => {'tech': _exam(run) ? 5 : 4, 'academic': 2},
         WeeklyClassBuff.ask => {'academic': 2, 'social': 2},
+        WeeklyClassBuff.skip => const {},
       };
 
   static DialogueChoice _choice(CampusRun run, WeeklyClassBuff buff) {
     final copy = switch (buff) {
       WeeklyClassBuff.notes => (
-          'Take notes in the front row',
-          '坐前排记笔记',
-          'You leave with a page of notes worth keeping.',
-          '下课时，你记了满满一页笔记。'
+          'Attend routine class',
+          '完成本周例行上课',
+          'You wrapped up this week’s routine class with a page of solid notes.',
+          '你顺利完成了本周例行主课，记下了满满一页笔记。'
         ),
       WeeklyClassBuff.practice => (
           'Follow along with the exercise',
@@ -247,6 +311,12 @@ class CampusWeeklyClassEngine {
           '课后问教授一个问题',
           'The professor stays a minute to talk it through with you.',
           '教授多留了一会儿，把你的问题讲清楚了。'
+        ),
+      WeeklyClassBuff.skip => (
+          'Skip class',
+          '跳课',
+          'You skipped this session to save energy for the rest of the week.',
+          '你跳过了这节主课，把精力留给了本周后面的安排。'
         ),
     };
     return DialogueChoice(
@@ -262,8 +332,17 @@ class CampusWeeklyClassEngine {
 
   static bool settle(CampusRun run, WeeklyClassBuff buff, {Random? rng}) {
     if (!needsClass(run)) return false;
+    final slot = completedCount(run);
     final session = buildSession(run);
     final counters = run.roguelikeCounters;
+    if (buff == WeeklyClassBuff.skip) {
+      run.academic = max(0, run.academic - 2);
+      counters
+        ..[doneKey] = run.totalWeekPlayed
+        ..[doneCountKey] = slot + 1
+        ..['lastActionEnergyCost'] = 0;
+      return true;
+    }
     final cost = energyCost(run, buff);
     final gains = _gains(run, buff);
     run
@@ -273,7 +352,8 @@ class CampusWeeklyClassEngine {
       ..social += gains['social'] ?? 0;
     counters
       ..[doneKey] = run.totalWeekPlayed
-      ..['classThisWeek'] = 1
+      ..[doneCountKey] = slot + 1
+      ..['classThisWeek'] = slot + 1
       ..[buff.key] = buff.uses
       ..['lastActionEnergyCost'] = cost;
     counters.update('studyActionCount', (n) => n + 1, ifAbsent: () => 1);
@@ -281,7 +361,7 @@ class CampusWeeklyClassEngine {
     run.markSceneSeen(sceneKey(session.courseId));
     if (buff == WeeklyClassBuff.ask) {
       final teacher = 'professor:${session.professor.$2}';
-      final choice = session.dialogue.choices.last;
+      final choice = _choice(run, WeeklyClassBuff.ask);
       run.socialNetwork
           .putIfAbsent(teacher, CampusNetworkNode.new)
           .addInteraction(session.dialogue.sceneId,
@@ -302,7 +382,8 @@ class CampusWeeklyClassEngine {
             ),
           );
     }
-    final random = rng ?? Random(run.seed ^ (run.totalWeekPlayed * 131071));
+    final random =
+        rng ?? Random(run.seed ^ (run.totalWeekPlayed * 131071) ^ (slot * 4099));
     final roll = random.nextDouble();
     const timetable = 'cross_major_timetable';
     if (buff == WeeklyClassBuff.notes &&
@@ -326,8 +407,11 @@ class CampusWeeklyClassEngine {
             'pocket_mint_tin',
             'lawson_oden'
           ],
+        WeeklyClassBuff.skip => const <String>[],
       };
-      CampusShopEngine.grantItem(run, pool[random.nextInt(pool.length)]);
+      if (pool.isNotEmpty) {
+        CampusShopEngine.grantItem(run, pool[random.nextInt(pool.length)]);
+      }
     }
     return true;
   }

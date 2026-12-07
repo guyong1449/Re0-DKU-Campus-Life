@@ -134,8 +134,8 @@ const campusDialogueCopies = <String, CampusDialogueCopy>{
   ),
   'majorMixer': (
     category: 'academic',
-    speakerZh: '旁专业的同学',
-    speakerEn: 'Student from another major',
+    speakerZh: '小周',
+    speakerEn: 'Xiao Zhou',
     lineZh: '聊到第三门课时，你们才发现彼此的 DDL 居然能拼成一周。',
     lineEn:
         'By the third course, you realize your deadlines fit together into one impossible week.',

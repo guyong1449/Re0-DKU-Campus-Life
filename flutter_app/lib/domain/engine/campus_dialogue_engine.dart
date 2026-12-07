@@ -13,6 +13,7 @@ import 'campus_shop_engine.dart';
 import 'campus_task_board.dart';
 import 'campus_weekly_class.dart';
 import 'campus_achievement_engine.dart';
+import 'campus_extra_events.dart' show isCampusAnchorExpansionScene;
 
 enum DialogueRiskOutcome { success, nearMiss, miss }
 
@@ -409,6 +410,7 @@ void applyDialogueChoice(
   }
   final pipeline = ItemModifierPipeline.forRun(run);
   for (final entry in choice.statDeltas.entries) {
+    if (riskMissed && choice.riskMissDeltas.isNotEmpty) continue;
     if (riskMissed && entry.value > 0) continue;
     final currentValue = switch (entry.key) {
       'academic' => run.academic,
@@ -417,7 +419,7 @@ void applyDialogueChoice(
       'energy' => run.energy,
       _ => 0,
     };
-    var baseDelta = riskSucceeded && entry.value > 0 && entry.key != 'energy'
+    var baseDelta = !choice.fixedEffects && riskSucceeded && entry.value > 0 && entry.key != 'energy'
         ? (entry.value * 1.5).round().clamp(6, 9).toInt()
         : entry.value;
     if (!choice.fixedEffects &&
@@ -450,9 +452,10 @@ void applyDialogueChoice(
   }
 
   if (choice.moneyDelta > 0 && !riskMissed) {
-    final baseMoney =
-        riskSucceeded ? (choice.moneyDelta * 1.5).round() : choice.moneyDelta;
-    final baseGain = pipeline.moneyGain(
+    final baseMoney = !choice.fixedEffects && riskSucceeded
+        ? (choice.moneyDelta * 1.5).round()
+        : choice.moneyDelta;
+    final baseGain = choice.fixedEffects ? baseMoney : pipeline.moneyGain(
       baseGain: baseMoney,
       traitId: run.traitId,
       currentSeasonPlan: run.currentSeasonPlan,
@@ -466,6 +469,17 @@ void applyDialogueChoice(
     run.money -= dialogueChoiceMoneyCost(run, choice, pipeline: pipeline);
   }
 
+  if (riskMissed) {
+    for (final entry in choice.riskMissDeltas.entries) {
+      if (entry.key == 'money') {
+        run.money = max(0, run.money + entry.value);
+      } else {
+        _addStat(run, entry.key, entry.value);
+      }
+    }
+  }
+
+  final authoredAnchor = isCampusAnchorExpansionScene(scene.sceneId);
   if (choice.contactDelta > 0 &&
       choice.requiredContactId != null &&
       !riskMissed) {
@@ -473,8 +487,10 @@ void applyDialogueChoice(
       run,
       choice.requiredContactId!,
       scene.sceneId,
-      CampusTaskBoardEngine.boostPositiveReward(run, 'affinity',
-          choice.contactDelta + (riskSucceeded ? 2 : 0), sparkMultiplier),
+      authoredAnchor
+          ? choice.contactDelta
+          : CampusTaskBoardEngine.boostPositiveReward(run, 'affinity',
+              choice.contactDelta + (riskSucceeded ? 2 : 0), sparkMultiplier),
     );
   }
   if (choice.grantItemId case final itemId? when !riskMissed) {
@@ -489,12 +505,12 @@ void applyDialogueChoice(
     }
   }
 
-  if (risk?.outcome == DialogueRiskOutcome.nearMiss) {
+  if (!authoredAnchor && risk?.outcome == DialogueRiskOutcome.nearMiss) {
     run
       ..energy -= 2
       ..money -= min(15, max(0, run.money));
   } else if (riskMissed) {
-    run.energy -= 4;
+    if (!authoredAnchor) run.energy -= 4;
     run.roguelikeCounters['lastRiskMissWeek'] = run.totalWeekPlayed;
   }
 

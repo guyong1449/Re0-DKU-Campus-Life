@@ -890,10 +890,10 @@ RoguelikeEnding evaluateRoguelikeEnding(CampusRun run) {
         (run.highestCrushLevel - 3) * 10 +
             _endingMemoryScore(run, 'meeting_you')
       ),
-    if (run.academic >= 90)
+    if (run.academic >= 100)
       (
         'this_war_of_mine',
-        run.academic - 90 + _endingMemoryScore(run, 'this_war_of_mine')
+        run.academic - 100 + _endingMemoryScore(run, 'this_war_of_mine')
       ),
     if (run.tech >= 85 && _hasResearchCoreEvent(run))
       (

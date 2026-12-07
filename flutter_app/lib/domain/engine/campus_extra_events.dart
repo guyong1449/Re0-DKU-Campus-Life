@@ -5,9 +5,10 @@ import '../models/campus_run.dart';
 import 'campus_catalog.dart';
 import 'campus_item_catalog.dart';
 import 'campus_shop_engine.dart';
-import 'major_catalog.dart';
 
 part 'campus_r101_events.dart';
+part 'campus_extra_event_review_v3.dart';
+part 'campus_anchor_expansion.dart';
 
 enum CampusEventPool { opportunity, pressure, turnaround }
 
@@ -138,6 +139,7 @@ const _strictScienceLabEventIds = <String>{
   'bio_faint_band',
   'materials_sem_queue',
   'materials_sample_crack',
+  'sem_grid_drop',
 };
 
 bool _hasComputingProfile(CampusRun run) =>
@@ -171,6 +173,11 @@ bool _matchesEventPrerequisite(String id, CampusRun run) {
 }
 
 bool _hasEventRelevanceBoost(String id, CampusRun run) {
+  const cycling = {'bike_bell_repair_shift', 'dayuwan_sunset_bike', 'dayuwan_evening_ride'};
+  if (cycling.contains(id) && cycling.any((other) => other != id &&
+      (run.memories.contains('extraEvent:$other') || run.sceneSeenCount(other) > 0))) {
+    return true;
+  }
   if (_seniorCollaborativeProjects.contains(id)) {
     return _hasResearchExperience(run) || _hasCollaborationExperience(run);
   }
@@ -259,6 +266,10 @@ class CampusExtraEvent {
   final CampusEventPool pool;
   final List<String> majorIds;
   final Set<String> anchorRouteIds;
+  Set<String> get _weightedAnchorRoutes => {
+    ...anchorRouteIds,
+    ...?_reviewedRouteAnchors[id],
+  };
   final bool oneShot;
   final bool Function(CampusRun run)? _specificEligibility;
   final int deadlineWeeks;
@@ -266,10 +277,6 @@ class CampusExtraEvent {
   final DialogueScene dialogue;
 
   bool matchesMajor(CampusRun run) {
-    if (majorIds.isEmpty || majorIds.contains(run.majorId)) return true;
-    if (majorIds.any(campusComputingMajors.contains)) {
-      return _hasComputingProfile(run);
-    }
     if (_strictScienceLabEventIds.contains(id)) {
       return campusScienceLabMajors.contains(run.majorId);
     }
@@ -367,34 +374,16 @@ class CampusExtraEvent {
     return remaining >= 2 ? '2 weeks left' : 'Do this week';
   }
 
-  CampusCopy titleFor(CampusRun run) {
-    final title = (
-      _resolveNames(run, titleEn),
-      _resolveNames(run, titleZh, chinese: true)
-    );
-    final ids = majorIds.isNotEmpty
-        ? majorIds
-        : switch (id) {
-            'behavior_subject' => const ['behavioral'],
-            'curation_labels' || 'film_construction_audio' => const [
-                'media_arts'
-              ],
-            'dayuwan_water_sample' => const ['env_sci'],
-            'interactive_installation' => const ['comp_design'],
-            _ => const <String>[],
-          };
-    if (ids.isEmpty) return title;
-    String label(bool chinese) => ids.map((id) {
-          if (id == 'amcs') return 'AMCS';
-          final major = majorPack(id);
-          return chinese ? major.nameZh : major.nameEn;
-        }).join(chinese ? '／' : ' / ');
-    final zhTitle = title.$2.startsWith(' ') ? title.$2 : title.$2.trimLeft();
-    return ('[${label(false)}] ${title.$1}', '【${label(true)}】$zhTitle');
-  }
+  CampusCopy titleFor(CampusRun run) => (
+        _resolveNames(run, titleEn),
+        _resolveNames(run, titleZh, chinese: true).trimLeft(),
+      );
 
-  CampusCopy introFor(CampusRun run) =>
-      (_resolveNames(run, lineEn), _resolveNames(run, lineZh, chinese: true));
+  CampusCopy introFor(CampusRun run) => (
+        _resolveNames(run, lineEn).replaceAll('{对象名}', 'your companion'),
+        _resolveNames(run, lineZh, chinese: true)
+            .replaceAll('{对象名}', run.storyCompanionName),
+      );
 
   static String _resolveNames(CampusRun run, String text,
       {bool chinese = false}) {
@@ -411,7 +400,7 @@ class CampusExtraEvent {
     return text.replaceAllMapped(RegExp(matches), (match) {
       final name = match.group(1)!;
       final custom = run.contactNames[byDefault[name]] ?? name;
-      return chinese ? ' $custom ' : custom;
+      return custom;
     });
   }
 
@@ -440,6 +429,11 @@ class CampusExtraEvent {
         json['storyTags'] = [
           run.inRomanceRoute ? 'mem:rescheduled_date' : 'mem:friend_dinner',
         ];
+      }
+      if (run.inRomanceRoute &&
+          const {'dayuwan_sunset_bike:a', 'lawson_oden_midnight:b'}
+              .contains(choice.choiceId)) {
+        json['storyTags'] = {...choice.storyTags, 'mem:lust_invitation'}.toList();
       }
       for (final key in const [
         'labelZh',
@@ -708,9 +702,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
     group: 'major',
     titleZh: 'Signature Work 撞题了',
     titleEn: 'Signature Work topic collision',
-    lineZh: '你帮学长学姐准备 Signature Work 提案，却发现另一组想问的几乎是同一个问题。',
+    lineZh: '你和搭档正打磨自己的 Signature Work 提案，交流会上却发现另一组想问的几乎是同一个问题。',
     lineEn:
-        'While helping senior students prepare their Signature Work proposal, you discover another team is asking almost the same question.',
+        'While refining your Signature Work proposal with your partner, you discover another group at the colloquium is asking almost the same question.',
     actionId: 'research',
     sceneSource: 'poster',
     majorIds: ['amcs', 'ds', 'comp_design', 'global_health'],
@@ -770,7 +764,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'china_oral_history',
     group: 'major',
-    titleZh: '全球中国学口述史',
+    titleZh: '老街口述史访谈',
     titleEn: 'Global China oral history',
     lineZh: '老照片里的街口换了名字，讲述者却还记得旧称。',
     lineEn:
@@ -796,7 +790,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'ppe_argument_map',
     group: 'major',
-    titleZh: 'PPE 论证图卡住',
+    titleZh: '政策论证图卡住',
     titleEn: 'PPE argument map deadlock',
     lineZh: '同一条前提被三种颜色连向相反结论，讨论彻底卡住了。',
     lineEn:
@@ -809,7 +803,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'ppe_policy_clinic',
     group: 'major',
-    titleZh: 'PPE 政策门诊',
+    titleZh: '政策讨论门诊',
     titleEn: 'PPE policy clinic',
     lineZh: '把效率、公平和权利写上白板后，争论终于有了落点。',
     lineEn:
@@ -2961,6 +2955,7 @@ final campusExtraEvents = List<CampusExtraEvent>.unmodifiable([
   for (final spec in _extraEventSpecs)
     if (!_r101ReplacedEventIds.contains(spec.id)) _buildEvent(spec),
   ...campusR101Events,
+  ..._campusAnchorExpansion,
 ]);
 
 final campusExtraEventsById = Map<String, CampusExtraEvent>.unmodifiable({
@@ -3217,7 +3212,7 @@ CampusExtraEvent? _drawRouteAnchor(
   final recentIds = run.recentRandomEventIds.toSet();
   final anchors = campusExtraEvents
       .where((event) =>
-          event.anchorRouteIds.isNotEmpty &&
+          event._weightedAnchorRoutes.isNotEmpty &&
           !excluded.contains(event.id) &&
           event.isEligible(run) &&
           !recentIds.contains(event.id) &&
@@ -3235,7 +3230,7 @@ CampusExtraEvent? _drawRouteAnchor(
 
   final weights = [
     for (final event in anchors)
-      event.anchorRouteIds.any(activeRoutes.contains) ? 3 : 1,
+      event._weightedAnchorRoutes.any(activeRoutes.contains) ? 3 : 1,
   ];
   var roll = random.nextInt(weights.fold(0, (sum, value) => sum + value));
   for (var index = 0; index < anchors.length; index++) {
@@ -3265,6 +3260,8 @@ Set<String> _activeAnchorRoutes(CampusRun run) => {
       if ((run.roguelikeCounters['wandererCount'] ?? 0) >= 1) 'wanderer',
       if ((run.roguelikeCounters['esportsCount'] ?? 0) >= 1) 'esports',
       if ((run.roguelikeCounters['galaxyCount'] ?? 0) >= 1) 'galaxy_railway',
+    if (run.inRomanceRoute || run.highestCrushLevel >= 2 ||
+        run.memories.contains('mem:lust_invitation')) 'lust',
     };
 
 String _leadingRegularAnchor(CampusRun run) {
@@ -3401,7 +3398,7 @@ int campusEventDrawWeight(CampusRun run, CampusExtraEvent event) {
             (event.majorIds.length > 1
                 ? pipeline.crossMajorEventWeightMultiplier
                 : 1) *
-            (event.anchorRouteIds.any(_activeAnchorRoutes(run).contains)
+            (event._weightedAnchorRoutes.any(_activeAnchorRoutes(run).contains)
                 ? 3
                 : 1) *
             (event._isRewindRevisit(run) ? 8 : 1) *
@@ -3448,7 +3445,8 @@ const _rewindCrisisStates = <String, _RewindCrisisState>{
 };
 
 CampusExtraEvent _buildEvent(_ExtraEventSpec spec) {
-  final pool = _eventPool(spec);
+  final review = _finalReviewV3[spec.id];
+  final pool = review?.pool ?? _eventPool(spec);
   final speaker = _extraEventSpeaker(spec);
   final choices = spec.id == 'study_room_socket'
       ? _libraryClosingChoices()
@@ -3458,10 +3456,10 @@ CampusExtraEvent _buildEvent(_ExtraEventSpec spec) {
   return CampusExtraEvent(
     id: spec.id,
     group: spec.group,
-    titleZh: spec.titleZh,
-    titleEn: spec.titleEn,
-    lineZh: spec.lineZh,
-    lineEn: spec.lineEn,
+    titleZh: review?.title.$2 ?? spec.titleZh,
+    titleEn: review?.title.$1 ?? spec.titleEn,
+    lineZh: review?.line.$2 ?? spec.lineZh,
+    lineEn: review?.line.$1 ?? spec.lineEn,
     actionId: spec.actionId,
     sceneSource: spec.sceneSource,
     pool: pool,
@@ -3471,9 +3469,9 @@ CampusExtraEvent _buildEvent(_ExtraEventSpec spec) {
       speakerNameZh: speaker.$2,
       speakerNameEn: speaker.$1,
       expressionTag: 'extra_${spec.group}',
-      linesZh: [spec.lineZh],
-      linesEn: [spec.lineEn],
-      choices: choices,
+      linesZh: [review?.line.$2 ?? spec.lineZh],
+      linesEn: [review?.line.$1 ?? spec.lineEn],
+      choices: _reviewedChoices(spec.id, spec.actionId, choices),
     ),
   );
 }
@@ -3488,7 +3486,7 @@ CampusCopy _extraEventSpeaker(_ExtraEventSpec spec) => switch (spec.id) {
       'teammate_missing' => ('Project partner', '项目搭档'),
       'library_tea_room' => ('Study partner', '学习搭档'),
       'peer_tutoring' => ('Classmate', '同学'),
-      'mahjong_fourth_seat' => ('Mahjong players', '牌友'),
+      'mahjong_fourth_seat' => ('Roommate', '室友'),
       'lawn_badminton_match' => ('Badminton partner', '羽毛球搭档'),
       'track_night_run' => ('Running partner', '夜跑搭档'),
       'pool_lane_checkin' => ('Lane partner', '同泳道同学'),

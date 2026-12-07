@@ -124,25 +124,44 @@ class CampusNetworkSheet extends StatelessWidget {
         if (campusPeers[id]?.name ??
                 campusRecurringContacts[id] ??
                 run.studentHistory[id]?.firstOrNull?.contact
-            case final name?)
-          _PersonRow(
-            key: ValueKey('campus-classmate-$id'),
-            id: id,
-            avatar: CampusContactAvatar(
-              CampusBond.friendship,
-              size: 46,
-              npc: campusPersonStyle(
-                  run,
-                  campusRecurringContacts.containsKey(id)
-                      ? 'contact-$id'
-                      : 'peer:$id'),
-              character: campusPeerCharacter(id),
-            ),
-            name: local(run.contactDisplayName(id, name)),
-            onEdit: _edit(context, id, local(run.contactDisplayName(id, name))),
-            history: run.studentHistory[id] ?? const [],
-            classmate: true,
-          ),
+            case final rawName?)
+          Builder(builder: (context) {
+            final safeName =
+                rawName.$1.trim().toLowerCase() == 'student from another major'
+                    ? const ('Xiao Zhou', '小周')
+                    : rawName;
+            final displayName = local(run.contactDisplayName(id, safeName));
+            final profile = campusClassmateProfileFor(id);
+            final history = run.studentHistory[id] ?? const [];
+            final attr = profile == null
+                ? ''
+                : context.choose(
+                    '${profile.major.$1} · ${profile.club.$1}',
+                    '${profile.major.$2} · ${profile.club.$2}',
+                  );
+            final count = context.choose(
+                '${history.length} encounters', '${history.length} 条互动记录');
+            final subtitleDetail = attr.isEmpty ? count : '$attr · $count';
+            return _PersonRow(
+              key: ValueKey('campus-classmate-$id'),
+              id: id,
+              avatar: CampusContactAvatar(
+                CampusBond.friendship,
+                size: 46,
+                npc: campusPersonStyle(
+                    run,
+                    campusRecurringContacts.containsKey(id)
+                        ? 'contact-$id'
+                        : 'peer:$id'),
+                character: campusPeerCharacter(id),
+              ),
+              name: displayName,
+              detail: subtitleDetail,
+              onEdit: _edit(context, id, displayName),
+              history: history,
+              classmate: true,
+            );
+          }),
       const SizedBox(height: 12),
       Text(context.choose('Professors', '教授'), style: campusHeading),
       const SizedBox(height: 7),

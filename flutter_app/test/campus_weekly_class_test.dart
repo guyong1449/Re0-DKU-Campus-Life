@@ -96,49 +96,38 @@ void main() {
     expect(dialogueRiskSuccessChance(run, choice), closeTo(initial + .05, .00001));
   });
 
-  test('cycles the enrolled courses and maps all seven weeks', () {
+  test('cycles major courses per week and maps all seven weeks', () {
     final run = CampusRun.fresh(7, campaignWeeks: 7)
       ..enrolledCourseIds = ['CS101', 'MATH105', 'CHEM110'];
-    const courseIds = [
-      'CS101',
-      'MATH105',
-      'CHEM110',
-      'CS101',
-      'MATH105',
-      'CHEM110',
-      'CS101'
-    ];
-    const activities = [
-      CampusSceneActivity.compute,
-      CampusSceneActivity.model,
-      CampusSceneActivity.prototype,
-      CampusSceneActivity.submit,
-      CampusSceneActivity.write,
-      CampusSceneActivity.prototype,
-      CampusSceneActivity.present,
-    ];
+    const majorIds = ['CS101', 'MATH105', 'CHEM110'];
     const settings = [
       CampusSetting.tieredHall,
-      CampusSetting.lecture,
-      CampusSetting.teachingLab,
       CampusSetting.tieredHall,
-      CampusSetting.lecture,
       CampusSetting.teachingLab,
-      CampusSetting.tieredHall,
     ];
-    for (var i = 0; i < courseIds.length; i++) {
+    for (var slot = 0; slot < majorIds.length; slot++) {
       run
-        ..totalWeekPlayed = i + 1
-        ..weekInSession = i + 1;
+        ..totalWeekPlayed = 1
+        ..weekInSession = 1
+        ..roguelikeCounters[CampusWeeklyClassEngine.doneKey] = 1
+        ..roguelikeCounters[CampusWeeklyClassEngine.doneCountKey] = slot;
       final session = CampusWeeklyClassEngine.buildSession(run);
-      expect(session.courseId, courseIds[i]);
-      expect(session.dialogue.speakerNameZh, run.instructor(courseIds[i]).$2);
+      expect(session.courseId, majorIds[slot]);
+      expect(session.dialogue.speakerNameZh, run.instructor(majorIds[slot]).$2);
       final spec = campusWeeklyClassSceneSpec(session);
-      expect(spec.activity, activities[i]);
-      expect(spec.setting, settings[i]);
+      expect(spec.setting, settings[slot]);
       expect(spec.isSolo, isFalse);
       expect(spec.ambientLoop, CampusAmbientLoop.working);
     }
+    run
+      ..roguelikeCounters.remove(CampusWeeklyClassEngine.doneKey)
+      ..roguelikeCounters.remove(CampusWeeklyClassEngine.doneCountKey)
+      ..totalWeekPlayed = 7
+      ..weekInSession = 7;
+    final finalSpec =
+        campusWeeklyClassSceneSpec(CampusWeeklyClassEngine.buildSession(run));
+    expect(finalSpec.activity, CampusSceneActivity.present);
+    expect(finalSpec.setting, CampusSetting.posterHall);
     run.enrolledCourseIds.clear();
     expect(CampusWeeklyClassEngine.buildSession(run).courseId,
         majorPack(run.majorId).coreCourseIds.first);
@@ -157,7 +146,12 @@ void main() {
     expect(run.academic, 34);
     expect(run.roguelikeCounters['classThisWeek'], 1);
     expect(WeeklyClassBuff.notes.remaining(run), 2);
-    final restored = CampusRun.fromJson(run.toJson());
+    var restored = CampusRun.fromJson(run.toJson());
+    while (CampusWeeklyClassEngine.needsClass(restored)) {
+      expect(CampusWeeklyClassEngine.settle(restored, WeeklyClassBuff.notes),
+          isTrue);
+    }
+    restored = CampusRun.fromJson(restored.toJson());
     expect(CampusWeeklyClassEngine.needsClass(restored), isFalse);
     expect(CampusWeeklyClassEngine.settle(restored, WeeklyClassBuff.notes),
         isFalse);
@@ -177,18 +171,25 @@ void main() {
         expect(
             CampusWeeklyClassEngine.settle(run, buff, rng: _FixedRandom(rolls)),
             isTrue);
+        final expectedDrops =
+            buff == WeeklyClassBuff.skip || week == 1 ? 0 : 1;
         expect(
-            run.consumables.values.fold(0, (a, b) => a + b), week == 1 ? 0 : 1);
+            run.consumables.values.fold(0, (a, b) => a + b), expectedDrops);
       }
       final run = _run();
       expect(CampusWeeklyClassEngine.settle(run, buff, rng: _FixedRandom(.59)),
           isTrue);
+      if (buff == WeeklyClassBuff.skip) {
+        expect(run.consumables, isEmpty);
+        continue;
+      }
       expect(
           run.consumables.keys.single,
           switch (buff) {
             WeeklyClassBuff.notes => 'pocket_mint_tin',
             WeeklyClassBuff.practice => 'iced_lemon_tea',
             WeeklyClassBuff.ask => 'free_coffee_stamp',
+            WeeklyClassBuff.skip => '',
           });
     }
     final run = _run();
@@ -274,13 +275,17 @@ void main() {
       'taskId': 'weekly_class:practice',
       'week': 1,
     };
-    final result = engine.apply(save, GameAction.campus, args);
-    final restored = GameSave.fromJson(result.toJson());
+    var result = engine.apply(save, GameAction.campus, args);
+    var restored = GameSave.fromJson(result.toJson());
     expect(restored.campus!.energy, 0);
     expect(restored.campus!.totalWeekPlayed, 1);
     expect(
         restored.campus!.roguelikeCounters[CampusWeeklyClassEngine.doneKey], 1);
     expect(WeeklyClassBuff.practice.remaining(restored.campus!), 1);
+    while (CampusWeeklyClassEngine.needsClass(restored.campus!)) {
+      result = engine.apply(restored, GameAction.campus, args);
+      restored = GameSave.fromJson(result.toJson());
+    }
     expect(() => engine.apply(restored, GameAction.campus, args),
         throwsFormatException);
     final newWeek = GameSave()..campus = _run(week: 2);

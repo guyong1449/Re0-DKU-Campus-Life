@@ -346,6 +346,30 @@ class _GrowthStat extends StatelessWidget {
   }
 }
 
+class _EnterActionHint extends StatelessWidget {
+  const _EnterActionHint({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .14),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: color.withValues(alpha: .55)),
+        ),
+        child: Text(
+          context.choose('Enter', '进入'),
+          style: TextStyle(
+            color: color,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      );
+}
+
 class _WeeklyActionCard extends StatelessWidget {
   const _WeeklyActionCard({
     required this.option,
@@ -353,6 +377,7 @@ class _WeeklyActionCard extends StatelessWidget {
     required this.stats,
     this.deadlineLabel,
     this.mealRecoveryHint = false,
+    this.armed = false,
     required this.enabled,
     required this.onTap,
   });
@@ -362,6 +387,7 @@ class _WeeklyActionCard extends StatelessWidget {
   final List<({String label, Color color})> stats;
   final String? deadlineLabel;
   final bool mealRecoveryHint;
+  final bool armed;
   final bool enabled;
   final VoidCallback onTap;
 
@@ -371,17 +397,23 @@ class _WeeklyActionCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: enabled ? onTap : null,
-          child: DecoratedBox(
-            decoration: mealRecoveryHint
-                ? BoxDecoration(
-                    border: Border.all(color: eventGold.withValues(alpha: .48)),
-                    borderRadius: BorderRadius.circular(9),
-                  )
-                : const BoxDecoration(),
-            child: _ActionStripe(
-              action: option.actionId,
-              highlight: mealRecoveryHint,
-              child: _wideContent(context),
+          child: _ActionStripe(
+            action: option.actionId,
+            highlight: mealRecoveryHint,
+            withGradient: true,
+            width: 3.5,
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                border: enabled && armed
+                    ? Border.all(color: option.color, width: 1.4)
+                    : null,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Semantics(
+                selected: enabled && armed,
+                child: _wideContent(context),
+              ),
             ),
           ),
         ),
@@ -418,21 +450,41 @@ class _WeeklyActionCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  _description.title(context.isChinese),
-                  style: campusAction,
-                ),
-                if (deadlineLabel case final label?)
-                  Text(
-                    label,
-                    key: ValueKey('weekly-deadline-${option.eventId}'),
-                    style: TextStyle(
-                      color: option.color,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _description.title(context.isChinese),
+                        style: campusAction,
+                      ),
                     ),
-                  )
-                else if (tag.source != CampusActivitySource.urgent)
+                    if (deadlineLabel case final label?) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        key: ValueKey('weekly-deadline-${option.eventId}'),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: option.color.withValues(alpha: .10),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                              color: option.color.withValues(alpha: .55)),
+                        ),
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            color: option.color,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (deadlineLabel == null &&
+                    tag.source != CampusActivitySource.urgent)
                   Text(
                     tag.label(context.isChinese),
                     key: ValueKey('campus-activity-tag-$_cardKey'),
@@ -442,13 +494,15 @@ class _WeeklyActionCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                const SizedBox(height: 3),
-                Text(
-                  _description.detail(context.isChinese),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: softInk, height: 1.3),
-                ),
+                if (armed) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    _description.detail(context.isChinese),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: softInk, height: 1.3),
+                  ),
+                ],
                 if (stats.isNotEmpty || mealRecoveryHint) ...[
                   const SizedBox(height: 4),
                   Wrap(spacing: 7, runSpacing: 3, crossAxisAlignment: WrapCrossAlignment.center,
@@ -458,11 +512,11 @@ class _WeeklyActionCard extends StatelessWidget {
                         Row(
                           key: ValueKey('meal-recovery-${option.sceneSource}'),
                           mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.ramen_dining_rounded, size: 14, color: eventGold),
-                            const SizedBox(width: 3),
-                            Text(context.choose('Energy +15', '精力 +15'),
-                                style: const TextStyle(color: eventGold, fontWeight: FontWeight.w800)),
+                          children: const [
+                            Icon(Icons.bolt_rounded, size: 14, color: eventGold),
+                            SizedBox(width: 2),
+                            Text('+15',
+                                style: TextStyle(color: eventGold, fontWeight: FontWeight.w800)),
                           ],
                         ),
                     ],
@@ -471,7 +525,11 @@ class _WeeklyActionCard extends StatelessWidget {
               ],
             ),
           ),
-          Icon(Icons.chevron_right_rounded, color: option.color),
+          if (enabled && armed) ...[
+            const SizedBox(width: 6),
+            _EnterActionHint(color: option.color),
+          ] else
+            Icon(Icons.chevron_right_rounded, color: option.color),
         ]),
       );
 
@@ -495,17 +553,56 @@ class _WeeklyActionCard extends StatelessWidget {
         key: ValueKey('weekly-action-cost-${option.actionId}'),
         spacing: 8,
         runSpacing: 2,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           for (final stat in stats)
-            Text(stat.label,
-                style: TextStyle(
-                  color: stat.color,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                )),
+            if (stat.label.startsWith('BOLT:'))
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.bolt_rounded, size: 13.5, color: stat.color),
+                  Text(
+                    stat.label.substring(5),
+                    style: TextStyle(
+                      color: stat.color,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              )
+            else
+              Text(stat.label,
+                  style: TextStyle(
+                    color: stat.color,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                  )),
         ],
       );
 }
+
+Color _brightStripeColor(String action, {bool highlight = false}) => highlight
+    ? const Color(0xffd49a2a)
+    : switch (action) {
+        'research' => const Color(0xff3879ad),
+        'social' => const Color(0xffc05e65),
+        'meal' || 'rest' => const Color(0xffc38627),
+        'life' || 'club' || 'weekly-campus-outings' => const Color(0xffd4832a),
+        'work' => const Color(0xff825aab),
+        _ => const Color(0xff39845c),
+      };
+
+Color _deepActionInk(String action, {bool highlight = false}) => highlight
+    ? const Color(0xff805410)
+    : switch (action) {
+        'research' => const Color(0xff345775),
+        'social' => const Color(0xff943d42),
+        'meal' || 'rest' => const Color(0xff805410),
+        'life' || 'club' || 'weekly-campus-outings' => const Color(0xff9c5a18),
+        'work' => const Color(0xff614779),
+        _ => const Color(0xff2d5e43),
+      };
 
 class _ActionStripe extends StatelessWidget {
   const _ActionStripe({
@@ -513,44 +610,60 @@ class _ActionStripe extends StatelessWidget {
     required this.child,
     this.short = false,
     this.highlight = false,
-    this.width = 4,
+    this.withGradient = false,
+    this.width = 3.5,
     this.headerHeight = 25,
   });
 
   final String action;
   final bool short;
   final bool highlight;
+  final bool withGradient;
   final double width;
   final double headerHeight;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final color = highlight
-        ? eventGold
-        : switch (action) {
-            'research' => const Color(0xff3879ad),
-            'social' => const Color(0xffc05e65),
-            'meal' || 'rest' => const Color(0xffc38627),
-            'life' || 'club' || 'weekly-campus-outings' =>
-              const Color(0xff2c7f7a),
-            'work' => const Color(0xff825aab),
-            _ => const Color(0xff39845c),
-          };
+    final color = _brightStripeColor(action, highlight: highlight);
+    final body = withGradient
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  Color.lerp(panelInk, color, highlight ? .16 : .11)!,
+                  Color.lerp(panelInk, color, highlight ? .05 : .035)!,
+                  panelInk.withValues(alpha: 0),
+                ],
+                stops: const [0.0, 0.58, 1.0],
+              ),
+            ),
+            child: child,
+          )
+        : child;
     return Stack(children: [
-      child,
+      body,
       PositionedDirectional(
         start: 0,
-        top: short ? 10 : 4,
-        bottom: short ? null : 4,
-        height: short ? headerHeight : null,
+        top: 0,
+        bottom: short ? null : 0,
+        height: short ? 52 : null,
         width: width,
         child: IgnorePointer(
           child: DecoratedBox(
             key: ValueKey('campus-action-stripe-$action'),
             decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(4),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  color,
+                  Color.lerp(color, panelInk, .48)!,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(2),
             ),
           ),
         ),

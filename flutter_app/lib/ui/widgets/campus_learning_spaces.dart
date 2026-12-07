@@ -10,6 +10,32 @@ part of 'campus_event_scene.dart';
 // Keep furniture behind the action plane. The foreground is reserved for the
 // choreography's chairs, actors and props, including the computer being used.
 extension _CampusLearningSpaces on _EventPainter {
+  /// Room floors are stationary, with perspective joints receding into
+  /// the baseboard. Keep grain and seams below the action layer.
+  void _drawInteriorFloor(Canvas c, double horizon, Color tone,
+      {bool tiles = false}) {
+    final area = Rect.fromLTRB(0, horizon, 300, 162);
+    final far = Color.lerp(tone, const Color(0xff443947), .13)!;
+    final near = Color.lerp(tone, const Color(0xffefe0c9), .16)!;
+    c.drawRect(area, Paint()
+      ..shader = ui.Gradient.linear(area.topLeft, area.bottomLeft, [far, near]));
+    final grout = Color.lerp(tone, const Color(0xff493e47), .26)!;
+    double previous = horizon;
+    for (var row = 1; row <= 5; row++) {
+      final depth = row / 5;
+      final y = horizon + area.height * depth * depth;
+      line(c, 0, y, 300, y, grout.withAlpha(94), .45);
+      for (var col = -4; col <= 4; col++) {
+        final index = col + (tiles || row.isEven ? 0.0 : .5);
+        final pitch = tiles ? 49.0 : 78.0;
+        final x0 = 150 + index * pitch * (.46 + (previous - horizon) / area.height * .54);
+        final x1 = 150 + index * pitch * (.46 + depth * depth * .54);
+        line(c, x0, previous, x1, y, grout.withAlpha(78), .48);
+      }
+      previous = y;
+    }
+  }
+
   void _drawCampusSpace(Canvas c, CampusSetting room) {
     const plaster = Color(0xffe7e7dc),
         timber = Color(0xffbb926e),
@@ -44,7 +70,13 @@ extension _CampusLearningSpaces on _EventPainter {
       rect(x, y + h - 3, w, 3, metal);
     }
 
+    // Soft contact shadow under grounded furniture where the feet meet the floor.
+    void contact(double x, double y, double w) =>
+        oval(c, x + w / 2, y, w, 2.6, const Color(0x2b756659));
+
+
     void desk(double x, double y, double w, [Color color = timber]) {
+      contact(x, y + 13, w);
       rect(x, y, w, 3, color, 1);
       for (final foot in [x + 3, x + w - 5]) {
         rect(foot, y + 3, 2, 10, metal);
@@ -52,6 +84,7 @@ extension _CampusLearningSpaces on _EventPainter {
     }
 
     void chair(double x, double y, [Color color = mint]) {
+      contact(x - 1, y + 14, 12);
       rect(x, y, 10, 8, color, 2);
       rect(x - 1, y + 8, 12, 2, edge, 1);
       rect(x + 1, y + 10, 1.5, 4, metal);
@@ -114,10 +147,6 @@ extension _CampusLearningSpaces on _EventPainter {
       oval(c, x + 2, y - 10, 6, 4, mint);
     }
 
-    // Soft contact shadow under grounded furniture where the feet meet the floor.
-    void contact(double x, double y, double w) =>
-        oval(c, x + w / 2, y, w, 2.6, const Color(0x2b756659));
-
     // Modular lounge sofa: body back, seat cushion, armrests and short feet.
     void sofa(double x, double topY, double w, Color body, Color cushion) {
       rect(x, topY, w, 17, body, 3);
@@ -137,7 +166,10 @@ extension _CampusLearningSpaces on _EventPainter {
 
     void indoor([Color floor = carpet]) {
       rect(0, 34, 300, 78, plaster);
-      rect(0, 108, 300, 54, floor);
+      _drawInteriorFloor(c, 108, floor,
+          tiles: room != CampusSetting.dormGaming &&
+              room != CampusSetting.dormLounge &&
+              room != CampusSetting.readingWindows);
       rect(0, 106, 300, 3, edge);
     }
 
@@ -191,7 +223,8 @@ extension _CampusLearningSpaces on _EventPainter {
         chair(30, 91);
         chair(77, 91);
         board(213, 83, 33, 18);
-        rect(272, 42, 22, 63, slate, 1);
+        contact(272, 111, 22);
+        rect(272, 42, 22, 69, slate, 1);
         rect(275, 46, 16, 45, glass);
         rect(275, 94, 5, 1, linen);
       case CampusSetting.dormLounge:
@@ -207,7 +240,10 @@ extension _CampusLearningSpaces on _EventPainter {
         }
         desk(130, 98, 37);
         pendant(151, 62, ochre);
-        plant(190, 98);
+        contact(183, 111, 26);
+        rect(185, 101, 22, 10, timber, 1.4);
+        rect(184, 100, 24, 2, linen, .7);
+        plant(193, 94);
       case CampusSetting.stadiumStand:
         outdoors();
         rect(0, 71, 300, 34, forest);
@@ -568,9 +604,12 @@ extension _CampusLearningSpaces on _EventPainter {
           line(c, dx + 40, 94, dx + 40, 84, metal, 1);
           rect(dx + 36, 81, 8, 3, slate, 1);
         }
-        // 右侧靠墙低书架（对照 04-03 阅览区右侧白架），柜脚贴地并补接触阴影。
-        contact(262, 107, 30);
-        bookcase(262, 60, 30, 47);
+        // White side cabinet and plant, leaving the central aisle clear.
+        contact(267, 110, 23);
+        rect(269, 83, 19, 26, plaster, 1);
+        rect(267, 82, 23, 2, linen, .7);
+        rect(271, 99, 15, 1, metal, .3);
+        plant(279, 76);
         // 绿灰几何地毯拼色方块（对照 04-03）。
         rect(20, 116, 40, 10, mint);
         rect(80, 116, 40, 10, carpet);
@@ -622,8 +661,13 @@ extension _CampusLearningSpaces on _EventPainter {
         box(c, 26, 95, 16, 18, 1, linen);
         line(c, 26, 101, 42, 101, metal, .8);
         line(c, 26, 107, 42, 107, metal, .8);
-        box(c, 2, 58, 24, 36, 1, linen);
+        contact(2, 111, 24);
+        box(c, 2, 58, 24, 51, 1, linen);
         box(c, 5, 62, 18, 18, 1, const Color(0xff9fb6b4));
+        rect(6, 88, 16, 2, metal, .4);
+        for (final x in [5.0, 20.0]) {
+          rect(x, 108, 3, 3, metal, .5);
+        }
       case CampusSetting.printCorner:
         indoor();
         panel(179, 42, 99, 49, timber, linen);
@@ -648,8 +692,14 @@ extension _CampusLearningSpaces on _EventPainter {
         panel(133, 45, 89, 40, edge, const Color(0xffacc6cb));
         desk(46, 93, 205);
         rect(67, 78, 6, 13, slate, 3);
-        line(c, 70, 90, 70, 94, linen, 1);
+        line(c, 70, 90, 70, 93, linen, 1);
+        rect(66, 92, 8, 1.4, slate, .4);
         chair(171, 92, ochre);
+        contact(232, 112, 31);
+        rect(234, 98, 26, 14, timber, 1.2);
+        rect(237, 100, 20, 6, slate, .7);
+        dot(c, 253, 103, .7, mint);
+        dot(c, 250, 103, .7, ochre);
       case CampusSetting.coveredWalk:
         outdoors();
         glazing(0, 57, 92, 40, 4);

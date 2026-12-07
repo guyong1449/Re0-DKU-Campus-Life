@@ -77,7 +77,9 @@ void main() {
   });
 
   test('rest and side-job bonuses apply to actual engine settlements', () {
-    final plainRest = CampusRun.fresh(40)..energy = 20;
+    final plainRest = CampusRun.fresh(40)
+      ..energy = 20
+      ..roguelikeCounters['actionSlot'] = 3;
     final rested = CampusRun.fromJson(plainRest.toJson())
       ..roguelikeCounters['dormMushroomProgress'] = 1;
     updateAchievements(AchievementState(), rested);

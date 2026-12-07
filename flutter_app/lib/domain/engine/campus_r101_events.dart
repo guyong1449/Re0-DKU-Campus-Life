@@ -93,20 +93,21 @@ CampusExtraEvent _r101Event({
   bool Function(CampusRun run)? eligibility,
   int deadlineWeeks = 1,
   CampusDelayStrategy delayStrategy = CampusDelayStrategy.none,
-}) =>
-    CampusExtraEvent(
+}) {
+  final review = _finalReviewV3[id];
+  final bodyEn = review?.line.$1 ?? lineEn ?? _r101EventEnglish[id]?.line ??
+      'A small campus moment asks you to decide what matters next.';
+  return CampusExtraEvent(
       id: id,
       group: 'r101',
-      titleZh: titleZh,
+      titleZh: review?.title.$2 ?? titleZh,
       titleEn:
-          titleEn ?? _r101EventEnglish[id]?.title ?? 'A Campus Turning Point',
-      lineZh: lineZh,
-      lineEn: lineEn ??
-          _r101EventEnglish[id]?.line ??
-          'A small campus moment asks you to decide what matters next.',
+          review?.title.$1 ?? titleEn ?? _r101EventEnglish[id]?.title ?? 'A Campus Turning Point',
+      lineZh: review?.line.$2 ?? lineZh,
+      lineEn: bodyEn,
       actionId: actionId,
       sceneSource: sceneSource,
-      pool: pool,
+      pool: review?.pool ?? pool,
       anchorRouteIds: anchorRoutes,
       oneShot: true,
       eligibility: eligibility,
@@ -127,15 +128,12 @@ CampusExtraEvent _r101Event({
           _ => '',
         },
         expressionTag: 'r101',
-        linesZh: [lineZh],
-        linesEn: [
-          lineEn ??
-              _r101EventEnglish[id]?.line ??
-              'A small campus moment asks you to decide what matters next.'
-        ],
-        choices: choices,
+        linesZh: [review?.line.$2 ?? lineZh],
+        linesEn: [bodyEn],
+        choices: _reviewedChoices(id, actionId, choices),
       ),
     );
+}
 
 String _defaultR101ChoiceLabelEn(String id) => switch (id.split(':').last) {
       'a' => 'Take the measured path',
@@ -1069,7 +1067,7 @@ final campusR101Events = <CampusExtraEvent>[
     titleEn: 'A showcase topic clash with the seniors',
     lineEn: 'You are helping senior students prepare a showcase when another team submits almost the same dataset and angle, and gets the slot right before yours.',
     lineZh:
-        '你跟学长学姐一起准备阶段展示。翻开教授发来的选题表，你发现另一组选了几乎一样的数据集，连切入角度都撞了一大半，而且排在你们前面。',
+        '你和组员正准备阶段展示。翻开教授发来的选题表，你发现另一组选了几乎一样的数据集，连切入角度都撞了一大半，而且排在你们前面。',
     actionId: 'class',
     sceneSource: 'courseShowcase',
     pool: CampusEventPool.opportunity,

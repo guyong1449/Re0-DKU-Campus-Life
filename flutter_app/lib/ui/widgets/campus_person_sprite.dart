@@ -60,6 +60,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
       double headShift = 0,
       bool isBlinking = false,
       bool paintGroundShadow = true,
+      bool naturalPalette = false,
       bool lockPosition = false,
       _MealPlate? plate,
       _HeldFood? food,
@@ -131,10 +132,42 @@ mixin _CampusPersonSprite on _CampusBrushes {
     final face = settledFace ??
         expression ??
         (joyful ? CampusSpriteExpression.grin : spriteExpression(friend));
-    final hair = crowdStyle?.hair ?? plainStyle?.hair ?? palette.hair;
-    final skin = crowdStyle?.skin ?? plainStyle?.skin ?? palette.skin;
-    final shirt = crowdStyle?.shirt ?? plainStyle?.shirt ?? palette.shirt;
-    final collar = crowdStyle?.collar ?? plainStyle?.collar ?? palette.collar;
+    final baseHair = crowdStyle?.hair ?? plainStyle?.hair ?? palette.hair;
+    final baseSkin = crowdStyle?.skin ?? plainStyle?.skin ?? palette.skin;
+    final baseShirt = crowdStyle?.shirt ?? plainStyle?.shirt ?? palette.shirt;
+    final baseCollar = crowdStyle?.collar ?? plainStyle?.collar ?? palette.collar;
+    final isNpc = style != null || crowdStyle != null;
+    final shirtTone = HSLColor.fromColor(baseShirt);
+    // Balance NPC clothes and hair as a pair. Ash clothing stays muted
+    // and gets lighter hair; paper-light clothing can take deeper hair.
+    final grayClothes = isNpc &&
+        shirtTone.saturation < .20 &&
+        shirtTone.lightness < .74;
+    final hairTone = HSLColor.fromColor(baseHair);
+    final hair = !(naturalPalette || isNpc)
+        ? baseHair
+        : grayClothes
+            ? (hairTone.lightness >= .60
+                ? const Color(0xffb4a18e)
+                : const Color(0xffa38b79))
+            : switch (hairTone.lightness) {
+                < .26 => const Color(0xff3e3435),
+                < .43 => const Color(0xff574540),
+                < .58 => const Color(0xff71574c),
+                _ => const Color(0xff8a7364),
+              };
+    final skinTone = HSLColor.fromColor(baseSkin);
+    final skin = !naturalPalette || style?.staffRole == 'senior-student'
+        ? baseSkin
+        : skinTone
+            .withHue(skinTone.hue.clamp(16.0, 34.0))
+            .withSaturation(skinTone.saturation.clamp(.16, .43))
+            .toColor();
+    final shirt = !isNpc
+        ? baseShirt
+        : shirtTone.withSaturation(shirtTone.saturation.clamp(0.0, .32))
+            .withLightness(shirtTone.lightness.clamp(.37, .82)).toColor();
+    final collar = isNpc ? Color.lerp(shirt, baseCollar, .46)! : baseCollar;
     if (paintGroundShadow) {
       oval(c, at.dx, at.dy + scale, 37 * scale, 7 * scale,
           const Color(0x32776248));
@@ -304,8 +337,8 @@ mixin _CampusPersonSprite on _CampusBrushes {
         dot(c, 0, -33.2, 1.78, eye);
         dot(c, 8.5, -33.2, 1.78, eye);
       case CampusSpriteExpression.stern:
-        dot(c, .2, -32.8, 1.15, eye);
-        dot(c, 8.3, -32.8, 1.15, eye);
+        line(c, -1.8, -33.7, 1.7, -32.1, eye, 1.22);
+        line(c, 6.8, -32.1, 10.3, -33.7, eye, 1.22);
       case CampusSpriteExpression.smirk:
         oval(c, .95, -32.8, 2.5, 1.8, eye);
         oval(c, 9.45, -32.8, 2.5, 1.8, eye);

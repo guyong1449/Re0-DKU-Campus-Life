@@ -30,11 +30,14 @@ class CampusShopEngine {
     int? seed,
   }) {
     final random = Random(seed ?? (run.seed * 31 + run.totalWeekPlayed));
-    final consumable = _drawWeighted(
-      purchasableConsumableCampusItems,
-      run,
-      random,
-    );
+    final consumablePool = List<CampusItem>.of(purchasableConsumableCampusItems);
+    final consumables = <CampusItem>[];
+    while (consumables.length < 3 && consumablePool.isNotEmpty) {
+      final selected = _drawWeighted(consumablePool, run, random);
+      if (selected == null) break;
+      consumables.add(selected);
+      consumablePool.removeWhere((item) => item.id == selected.id);
+    }
     final passivePool = purchasablePermanentCampusItems
         .where((item) =>
             !run.ownedItemIds.contains(item.id) &&
@@ -54,14 +57,14 @@ class CampusShopEngine {
         (item) => item.id == pendingActionPointUpgrade.id,
       );
     }
-    while (passives.length < 2 && passivePool.isNotEmpty) {
+    while (passives.length < 3 && passivePool.isNotEmpty) {
       final selected = _drawWeighted(passivePool, run, random);
       if (selected == null) break;
       passives.add(selected);
       passivePool.removeWhere((item) => item.id == selected.id);
     }
     final offers = <CampusItem>[
-      if (consumable != null) consumable,
+      ...consumables,
       ...passives,
     ];
     run.weeklyShopOfferIds = [for (final item in offers) item.id];

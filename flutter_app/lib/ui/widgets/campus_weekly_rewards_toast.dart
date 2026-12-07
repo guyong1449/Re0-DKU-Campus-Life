@@ -109,7 +109,23 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
           icon: Icons.calendar_month_rounded,
           color: seafoam,
           detail: null,
-          text: context.choose('Week $week begins', '第 $week 周开始'),
+          text: context.choose('Week $week begins', 'Week $week 开始'),
+        ),
+      ]);
+
+  Future<void> dailyEventsPhase(BuildContext context, int week) =>
+      _show('campus-daily-events-banner', [
+        (
+          icon: Icons.wb_sunny_rounded,
+          color: seafoam,
+          detail: context.choose(
+            'Weekly routine done · Free actions & weekly events are open',
+            '本周例行已完成 · 自由安排与随机事件已开启',
+          ),
+          text: context.choose(
+            'Week $week · Weekly Events',
+            'Week $week · 本周事件',
+          ),
         ),
       ]);
 
@@ -182,15 +198,15 @@ class _NoticeStripState extends State<_NoticeStrip>
     super.initState();
     _clock = AnimationController(
       vsync: this,
-      duration: Duration(milliseconds: 1650 + (widget.lines.length - 1) * 420),
+      duration: Duration(milliseconds: 2800 + (widget.lines.length - 1) * 700),
       animationBehavior: AnimationBehavior.preserve,
     )..addStatusListener((status) {
         if (status == AnimationStatus.completed) widget.onFinished();
       });
     _visibility = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.0), weight: 13),
-      TweenSequenceItem(tween: ConstantTween(1.0), weight: 74),
-      TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.0), weight: 13),
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.0), weight: 10),
+      TweenSequenceItem(tween: ConstantTween(1.0), weight: 78),
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.0), weight: 12),
     ]).animate(_clock);
     _pop = TweenSequence<double>([
       TweenSequenceItem(
@@ -226,7 +242,8 @@ class _NoticeStripState extends State<_NoticeStrip>
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
     final isAchievementBar = widget.label == 'achievement-unlock-strip' ||
-        widget.label == 'weekly-rewards-strip';
+        widget.label == 'weekly-rewards-strip' ||
+        widget.label == 'campus-daily-events-banner';
     final barAccent = widget.lines.isEmpty ? energyAccent : widget.lines.first.color;
     final content = Semantics(
       key: ValueKey(widget.label),
@@ -234,33 +251,32 @@ class _NoticeStripState extends State<_NoticeStrip>
       container: true,
       child: Container(
         decoration: BoxDecoration(
-          color: isAchievementBar ? achievementGoldFill : panelInk,
-          border: Border.all(
-            color: isAchievementBar
-                ? barAccent.withValues(alpha: .55)
-                : cardLine,
-            width: isAchievementBar ? 1.4 : 1,
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [
+              Color.lerp(panelInk, barAccent, isAchievementBar ? .14 : .09)!,
+              Color.lerp(panelInk, barAccent, isAchievementBar ? .05 : .03)!,
+              panelInk,
+            ],
+            stops: const [0.0, 0.58, 1.0],
           ),
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: isAchievementBar
-              ? const [
-                  BoxShadow(
-                    color: Color(0x2282601f),
-                    offset: Offset(0, 3),
-                    blurRadius: 8,
-                  ),
-                ]
-              : null,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x18000000),
+              offset: Offset(0, 3),
+              blurRadius: 10,
+            ),
+          ],
         ),
         clipBehavior: Clip.antiAlias,
         child: Container(
-          decoration: isAchievementBar
-              ? BoxDecoration(
-                  border: Border(
-                    left: BorderSide(color: barAccent, width: 5),
-                  ),
-                )
-              : null,
+          decoration: BoxDecoration(
+            border: Border(
+              left: BorderSide(color: barAccent, width: 3.5),
+            ),
+          ),
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -566,7 +582,7 @@ class CampusAchievementReceipt extends StatelessWidget {
           ),
           for (final (index, unlock) in unlocks.indexed)
             _StaggeredReceiptItem(
-              delayMs: reduced ? 0 : baseDelayMs + 90 + index * 140,
+              delayMs: reduced ? 0 : baseDelayMs + 140 + index * 240,
               reduced: reduced,
               highlight: true,
               child: _AchievementReceiptCard(unlock: unlock, run: run),
@@ -668,7 +684,6 @@ class _AchievementReceiptCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = _achievementColor(unlock.trackId);
-    final fill = _achievementFill(unlock.trackId);
     final kind = AchievementBonusKind.forTrack(unlock.trackId);
     final bonusText = kind == null
         ? null
@@ -686,15 +701,22 @@ class _AchievementReceiptCard extends StatelessWidget {
                 kind.label(kind.perTier).$2,
               );
     return Container(
-      margin: const EdgeInsets.only(bottom: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      margin: const EdgeInsets.only(bottom: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       decoration: BoxDecoration(
-        color: Color.lerp(panelInk, fill, .42),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: accent.withValues(alpha: .36),
-          width: 1.0,
+          color: accent.withValues(alpha: .42),
+          width: 1.1,
         ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x12000000),
+            offset: Offset(0, 1.5),
+            blurRadius: 4,
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -765,7 +787,7 @@ class _StaggeredReceiptItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (reduced) return child;
-    const animMs = 360;
+    const animMs = 520;
     final totalMs = delayMs + animMs;
     final start = delayMs / totalMs;
     return TweenAnimationBuilder<double>(

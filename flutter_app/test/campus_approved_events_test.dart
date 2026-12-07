@@ -118,18 +118,18 @@ void main() {
       ..energy = 55;
     final event = approvedCampusEventsById['acad:algoRelay']!;
     final plain = event.dialogueFor(run).choices[1];
-    expect(plain.statDeltas['energy'], -3);
+    expect(plain.statDeltas['energy'], -18);
     final plainChance = dialogueRiskSuccessChance(run, plain);
     run.roguelikeCounters[WeeklyClassBuff.practice.key] = 1;
     final practiced = event.dialogueFor(run).choices[1];
-    expect(practiced.statDeltas['energy'], 0);
+    expect(practiced.statDeltas['energy'], -14);
     expect(dialogueRiskSuccessChance(run, practiced),
         closeTo(plainChance + .06, .00001));
     settleApprovedCampusOption(
         run, event, 'research', event.sceneKeyFor(run), practiced,
         earnedRewards: true, energyCap: 100);
     CampusRoguelikeEngine.performAction(run, 'research');
-    expect(run.energy, 55);
+    expect(run.energy, 41);
     expect(WeeklyClassBuff.practice.remaining(run), 0);
   });
 
@@ -161,6 +161,19 @@ void main() {
           (run.roguelikeCounters['campaignComplete'] ?? 0) == 0;
           step++) {
         expect(step, lessThan(400), reason: 'campaign got stuck: seed $seed');
+        final festival = autoFestivalForWeek(run);
+        if (festival != null) {
+          run.roguelikeCounters['autoFestivalShownWeek'] = run.totalWeekPlayed;
+          final key = festival.sceneKeyFor(run);
+          final fScene = festival.dialogueFor(run);
+          final fChoice = fScene.choices
+              .firstWhere((choice) => choiceMeetsStatRequirements(run, choice));
+          if (!festival.id.startsWith('legacyFestival:')) seen.add(festival.id);
+          settleApprovedCampusOption(run, festival, 'life', key, fChoice,
+              earnedRewards: true,
+              energyCap: CampusRoguelikeEngine.energyMaxForRun(run));
+          total++;
+        }
         final slot = run.roguelikeCounters['actionSlot'] ?? 1;
         if (slot > 8 || run.energy < 10) {
           CampusRoguelikeEngine.performAction(run, 'rest');

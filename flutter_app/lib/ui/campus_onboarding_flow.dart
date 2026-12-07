@@ -287,7 +287,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         _smileTimer?.cancel();
         final look = _appearance.look;
         setState(() => _smilingLook = look);
-        _smileTimer = Timer(const Duration(milliseconds: 420), () {
+        _smileTimer = Timer(const Duration(milliseconds: 1100), () {
           if (mounted && _smilingLook == look) {
             setState(() {
               _smilingLook = null;
@@ -398,9 +398,18 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         );
         final facePicker = Wrap(
           key: const ValueKey('onboarding-idle-face-picker'),
+          crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 6,
           runSpacing: 4,
           children: [
+            Text(
+              context.choose('Default:', '默认表情：'),
+              style: const TextStyle(
+                color: softInk,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             for (final entry in _appearance.look.idleFaceChoices.entries)
               ChoiceChip(
                 key: ValueKey('onboarding-idle-face:${entry.key.name}'),
@@ -427,6 +436,29 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
             hintText: context.choose('Alex (default)', 'Alex（默认）'),
           ),
         );
+        if (_smilingLook != null) {
+          final studentName =
+              CampusRun.validStudentName(_nameController.text) ?? 'Alex';
+          return Center(
+            key: const ValueKey('onboarding-character-greeting'),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CampusPortrait(
+                  appearance: _appearance,
+                  expression: CampusExpression.smile,
+                  size: 260,
+                  resultFraming: true,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  studentName,
+                  style: campusHeading.copyWith(fontSize: 22, color: gameInk),
+                ),
+              ],
+            ),
+          );
+        }
         return Column(
           key: const ValueKey('onboarding-character-step'),
           children: [

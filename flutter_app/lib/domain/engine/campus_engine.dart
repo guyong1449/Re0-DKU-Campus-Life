@@ -1591,12 +1591,14 @@ class RoguelikePerformanceResult {
 enum CampusRecoveryMeal {
   other(0),
   canteen(15),
-  friends(25);
+  friends(25),
+  breakfast(10);
 
   const CampusRecoveryMeal(this.price);
   final int price;
 
   static CampusRecoveryMeal forSource(String? source) => switch (source) {
+    'campusBreakfast' => breakfast,
     'noodlePickup' => canteen,
     'peerMeal' => friends,
     _ => other,
@@ -1622,7 +1624,7 @@ class CampusRoguelikeEngine {
   static const heavyActionEnergyCost = 18;
   static const deepRestMaxActions = 1;
   static const normalRestBaseRecovery = 38;
-  static const exhaustedRecoveryRatio = .55;
+  static const exhaustedRecoveryRatio = .50;
   static const exhaustedRecoveryFloor = 30;
   static const wellRestedActionCount = 2;
   static const lowEnergyHookRouteIds = {
@@ -2338,9 +2340,8 @@ class CampusRoguelikeEngine {
 
   static int exhaustedRecoveryPreview(CampusRun run) {
     final cap = energyMaxForRun(run);
-    final decayed =
-        (weekStartEnergyForRun(run) * exhaustedRecoveryRatio).round();
-    return min(cap, max(exhaustedRecoveryFloor, decayed));
+    final recovered = (cap * exhaustedRecoveryRatio).round();
+    return min(cap, max(exhaustedRecoveryFloor, recovered));
   }
 
   static int restEnergyPreview(CampusRun run) {
@@ -2413,10 +2414,19 @@ class CampusRoguelikeEngine {
     run.roguelikeCounters['actionSlot'] = pacing.nextActionSlot;
     if (pacing.weekSettled) {
       final counters = run.roguelikeCounters;
+      final attendedThisWeek = counters.remove('classThisWeek') ?? 0;
       counters['attendanceStreak'] =
-          counters.remove('classThisWeek') == 1 && !missedDeadline
+          attendedThisWeek >= 1 && !missedDeadline
               ? (counters['attendanceStreak'] ?? 0) + 1
               : 0;
+      if (attendedThisWeek == 0) {
+        final missed = (counters['missedStudyWeeks'] ?? 0) + 1;
+        counters['missedStudyWeeks'] = missed;
+        final penalty = missed >= 2 ? 6 : 4;
+        run.academic = max(0, run.academic - penalty);
+      } else {
+        counters['missedStudyWeeks'] = 0;
+      }
       if ((counters.remove('researchActionsThisWeek') ?? 0) >= 3) {
         counters.update('intensiveResearchWeeks', (value) => value + 1,
             ifAbsent: () => 1);

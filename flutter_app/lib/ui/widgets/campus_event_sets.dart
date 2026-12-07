@@ -427,10 +427,17 @@ extension _EventSets on _EventPainter {
       case CampusSetting.library:
         // 书架间自习区：两侧书架夹过道，中央长桌与座椅落地，桌面台灯/书本接地。
         room(const Color(0xffe1cdab), const Color(0xffc1ac8e));
+        _drawInteriorFloor(c, 106, const Color(0xffc1ac8e));
         shelves(6);
-        shelves(215);
-        box(c, 6, 101, 78, 3, 1, const Color(0xff7d5a41));
-        box(c, 215, 101, 78, 3, 1, const Color(0xff7d5a41));
+        // White printer and parcel-size returns cabinet vary the stacks.
+        oval(c, 254, 115, 62, 3, const Color(0x3b756659));
+        box(c, 232, 84, 47, 30, 2, const Color(0xffe6e4d8));
+        box(c, 231, 81, 49, 6, 1, const Color(0xffb9c4bf));
+        box(c, 238, 89, 35, 4, 1, ink);
+        box(c, 242, 91, 21, 3, .4, paper);
+        box(c, 238, 102, 35, 1, .3, const Color(0xffa4ada5));
+        dot(c, 273, 85, .8, const Color(0xff6d9e80));
+        box(c, 6, 101, 78, 5, 1, const Color(0xff7d5a41));
         window(103, 46, 90, 44);
         // 中央自习长桌：桌面 + 双腿落地，桌下接触阴影。
         box(c, 92, 103, 116, 5, 2, wood);
@@ -1511,7 +1518,7 @@ extension _EventSets on _EventPainter {
         cool = Color(0xff9fb8ad);
     // 食堂墙面与地面。
     box(c, 0, 34, 300, 128, 0, wall);
-    box(c, 0, 106, 300, 56, 0, floor);
+    _drawInteriorFloor(c, 106, floor, tiles: true);
     line(c, 0, 106, 300, 106, ink.withAlpha(80), 2);
     // 绿瓷砖 backsplash 墙裙。
     box(c, 0, 56, 300, 42, 0, tile);

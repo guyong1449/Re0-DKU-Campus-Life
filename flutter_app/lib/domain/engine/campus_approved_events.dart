@@ -139,7 +139,11 @@ class ApprovedCampusEvent {
                       ? _energyDelta(run, spec)
                       : entry.value,
             },
+            storyTags: [
+              if (id == 'outing:podcastLive' && index != 2) 'mem:started_stream',
+            ],
             counterDeltas: {
+              if (id == 'outing:podcastLive' && index != 2) 'galaxyCount': 1,
               if (spec.deltas['crossMajorCourseCount'] case final value?)
                 'crossMajorCourseCount': value,
             },

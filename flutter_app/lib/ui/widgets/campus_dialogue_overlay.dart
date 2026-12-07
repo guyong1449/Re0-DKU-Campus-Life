@@ -13,6 +13,7 @@ import '../../domain/engine/campus_shop_engine.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_dialogue.dart';
 import '../../domain/models/campus_item.dart';
+import '../../domain/models/campus_relationship.dart';
 import '../../domain/models/campus_run.dart';
 import '../language.dart';
 import '../theme.dart';
@@ -648,48 +649,47 @@ class _DialogueOutcome extends StatelessWidget {
                   final glide = Curves.easeOutCubic.transform(phase);
                   final face = settlement.expression;
                   return Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Expanded(
-                        child: Text(
-                          message,
-                          key: const ValueKey('dialogue-feedback'),
-                          style: const TextStyle(color: eventInk, height: 1.4),
-                        ),
-                      ),
-                      const SizedBox(width: 27),
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Opacity(
-                            opacity: glide,
-                            child: Transform.translate(
-                              key: const ValueKey('dialogue-player-reaction-slide'),
-                              offset: Offset(28 * (1 - glide), 0),
-                              child: ClipRect(
-                                child: CampusPortrait(
-                                  key: const ValueKey('dialogue-player-reaction'),
-                                  size: 132,
-                                  appearance: appearance,
-                                  expression: face,
-                                  frame: campusReactionFrame(appearance.look, face),
-                                  resultFraming: true,
-                                ),
-                              ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              message,
+                              key: const ValueKey('dialogue-feedback'),
+                              style: const TextStyle(color: eventInk, height: 1.4),
                             ),
-                          ),
-                          PositionedDirectional(
-                            start: -24,
-                            bottom: 0,
-                            child: IgnorePointer(
-                              child: CampusSettlementSprite(
+                            const SizedBox(height: 8),
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(start: 56),
+                              child: IgnorePointer(
+                                child: CampusSettlementSprite(
                                 key: const ValueKey('dialogue-settlement-sprite'),
                                 appearance: appearance,
                                 expression: settlement.expression,
                               ),
                             ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Opacity(
+                        opacity: glide,
+                        child: Transform.translate(
+                          key: const ValueKey('dialogue-player-reaction-slide'),
+                          offset: Offset(28 * (1 - glide), 0),
+                          child: CampusPortrait(
+                            key: const ValueKey('dialogue-player-reaction'),
+                            size: 132,
+                            appearance: appearance,
+                            expression: face,
+                            frame: campusReactionFrame(appearance.look, face),
+                            resultFraming: true,
                           ),
-                        ],
+                        ),
                       ),
                     ],
                   );
@@ -937,12 +937,17 @@ class _SettlementDetails extends StatelessWidget {
                     ),
                   ),
                 ),
+              if (settlement.drops.isNotEmpty)
+                _DropExplanationTrigger(drops: settlement.drops, contact: contact),
               for (final (index, (id, amount)) in settlement.drops.indexed)
                 if (campusItemsById[id] case final item?)
                   _StaggeredSettlementReveal(
                     delayMs: (settlement.weeklyClassBuff != null ? 260 : 180) +
                         index * 130,
-                    child: Container(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(11),
+                      onTap: () => _showDroppedItemsDialog(context, [(id, amount)], contact: contact),
+                      child: Container(
                       key: ValueKey('campus-event-drop-$id'),
                       margin: const EdgeInsets.only(bottom: 6),
                       padding: const EdgeInsets.symmetric(
@@ -1008,6 +1013,7 @@ class _SettlementDetails extends StatelessWidget {
                           ),
                         ],
                       ),
+                    ),
                     ),
                   ),
             ],
@@ -1397,30 +1403,70 @@ class _DialogueChoiceButton extends StatelessWidget {
         ],
       ),
     );
+    final choiceAccent = statLocked
+        ? softInk
+        : river
+            ? const Color(0xff825aab)
+            : choice.isRisky
+                ? riskColor
+                : const Color(0xff39845c);
     final button =
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(
         width: double.infinity,
-        child: river
-            ? FilledButton(
-                key: ValueKey(choice.choiceId),
-                style: FilledButton.styleFrom(
-                  backgroundColor: riskFill,
-                  foregroundColor: gameInk,
-                  side: const BorderSide(color: cardLine),
+        child: Material(
+          key: ValueKey(choice.choiceId),
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onPressed,
+            child: Stack(
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        Color.lerp(riskFill, choiceAccent, statLocked ? .06 : .13)!,
+                        Color.lerp(riskFill, choiceAccent, statLocked ? .02 : .04)!,
+                        riskFill.withValues(alpha: 0),
+                      ],
+                      stops: const [0.0, 0.62, 1.0],
+                    ),
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+                      child: _withDailyDrop(context, title),
+                    ),
+                  ),
                 ),
-                onPressed: onPressed,
-                child: _withDailyDrop(context, title),
-              )
-            : OutlinedButton(
-                key: ValueKey(choice.choiceId),
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: riskFill,
-                  side: const BorderSide(color: cardLine),
+                PositionedDirectional(
+                  start: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: 3.5,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            choiceAccent,
+                            Color.lerp(choiceAccent, riskFill, .48)!,
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
                 ),
-                onPressed: onPressed,
-                child: _withDailyDrop(context, title),
-              ),
+              ],
+            ),
+          ),
+        ),
       ),
     ]);
     return unlockPulse <= 0
@@ -1598,4 +1644,179 @@ class _UsefulSupplyGlowState extends State<_UsefulSupplyGlow>
       ),
     );
   }
+}
+
+
+void _showDroppedItemsDialog(
+  BuildContext context,
+  List<(String, int)> drops, {
+  CampusEventContact? contact,
+}) {
+  final items = [
+    for (final (id, amount) in drops)
+      if (campusItemsById[id] case final item?) (item, amount),
+  ];
+  if (items.isEmpty) return;
+  showDialog<void>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      key: const ValueKey('campus-item-drop-dialog'),
+      backgroundColor: panelInk,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: cardLine),
+      ),
+      title: Row(
+        children: [
+          const Icon(Icons.card_giftcard_rounded, size: 18, color: seafoam),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              dialog.choose('Item obtained', '获得新物品'),
+              style: campusHeading.copyWith(fontSize: 15.5),
+            ),
+          ),
+        ],
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0) const SizedBox(height: 10),
+              Builder(builder: (context) {
+                final (item, amount) = items[i];
+                final accent = campusItemRarityAccent(item.rarity);
+                final effectText = item.statModifiers.entries.map((e) => '${e.key} +${e.value}').join(' · ');
+                return Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: accent.withValues(alpha: .42)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          CampusProductIcon(item: item, size: 22),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              dialog.choose(item.nameEn, item.nameZh),
+                              style: const TextStyle(
+                                color: gameInk,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '+$amount',
+                            style: TextStyle(
+                              color: accent,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Row(
+                        children: [
+                          Icon(
+                            contact == null
+                                ? Icons.auto_awesome_outlined
+                                : contact.bond == CampusBond.mentor
+                                    ? Icons.school_outlined
+                                    : Icons.person_outline_rounded,
+                            size: 13,
+                            color: seafoam,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              contact != null
+                                  ? dialog.choose(
+                                      'From ${campusContactDisplayName(contact.name, false)} · People event',
+                                      '来自 ${campusContactDisplayName(contact.name, true)} · 人物事件获得',
+                                    )
+                                  : dialog.choose(
+                                      'Obtained from campus activity',
+                                      '校园活动掉落获得',
+                                    ),
+                              style: const TextStyle(
+                                color: seafoam,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        dialog.choose(
+                          item.isConsumable
+                              ? 'Consumable · Use from bag or unlock common tasks'
+                              : 'Passive gear · Equip in bag for ongoing bonuses',
+                          item.flavorTextZh.isNotEmpty
+                              ? item.flavorTextZh
+                              : (item.isConsumable ? '消耗品 · 可在背包使用或用于解锁任务' : '装备道具 · 装备后提供持续加成'),
+                        ),
+                        style: const TextStyle(color: softInk, fontSize: 12, height: 1.4),
+                      ),
+                      if (effectText.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          effectText,
+                          style: TextStyle(
+                            color: accent,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialog).pop(),
+          child: Text(dialog.choose('Got it', '知道了')),
+        ),
+      ],
+    ),
+  );
+}
+
+class _DropExplanationTrigger extends StatefulWidget {
+  const _DropExplanationTrigger({required this.drops, this.contact});
+  final List<(String, int)> drops;
+  final CampusEventContact? contact;
+  @override
+  State<_DropExplanationTrigger> createState() => _DropExplanationTriggerState();
+}
+
+class _DropExplanationTriggerState extends State<_DropExplanationTrigger> {
+  bool _shown = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _shown) return;
+      _shown = true;
+      _showDroppedItemsDialog(context, widget.drops, contact: widget.contact);
+    });
+  }
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }

@@ -64,36 +64,17 @@ class CampusPortrait extends StatelessWidget {
         },
       );
     }
-    final (faceX, faceY) = look.faceCenter;
-    final (targetFaceX, targetFaceY) = switch (look) {
-      CampusPortraitLook.f03 => (.44, .54),
-      CampusPortraitLook.f07 || CampusPortraitLook.m01 => (.55, .54),
-      CampusPortraitLook.m05 => (.445, .60),
-      _ => (.50, .54),
-    };
-    final sourceSide = math.max(260.0, (faceY + 7) / targetFaceY);
-    final pixelsToDisplay = size / sourceSide;
-    const sourceMiddle = CampusPortraitLook.sourceSide / 2;
-    final image = Image.asset(
-      look.asset(frame),
-      key: ValueKey('wata-face:${look.name}:${frame.name}'),
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      alignment: Alignment.bottomCenter,
-      gaplessPlayback: true,
-      excludeFromSemantics: true,
-    );
     return ClipRect(
-      child: Transform.translate(
-        offset: Offset(
-          (sourceMiddle - faceX) * pixelsToDisplay + (targetFaceX - .5) * size,
-          (sourceMiddle - faceY) * pixelsToDisplay + (targetFaceY - .5) * size,
-        ),
-        child: Transform.scale(
-          scale: CampusPortraitLook.sourceSide / sourceSide,
-          child: image,
-        ),
+      child: Image.asset(
+        look.asset(frame),
+        key: ValueKey('wata-face:${look.name}:${frame.name}'),
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        alignment: Alignment.bottomCenter,
+        filterQuality: FilterQuality.high,
+        gaplessPlayback: true,
+        excludeFromSemantics: true,
       ),
     );
   }
@@ -168,7 +149,7 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
     final appearance =
         _appearance.withPortrait(_appearance.look, _appearance.frameFor());
     setState(() => _confirmed = true);
-    await Future<void>.delayed(const Duration(milliseconds: 420));
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
     if (mounted && ModalRoute.of(context)?.isCurrent == true) {
       Navigator.pop(context, appearance);
     }
@@ -187,7 +168,8 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
                 key: const ValueKey('wardrobe-greeting'),
                 appearance: _appearance,
                 expression: CampusExpression.smile,
-                size: 220,
+                size: 260,
+                resultFraming: true,
               ),
             )
           : SafeArea(
