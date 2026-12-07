@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/engine/campus_dialogue_engine.dart';
 import '../../domain/engine/campus_approved_events.dart' show approvedCampusEventsById;
 import '../../domain/engine/campus_stat_preview.dart';
@@ -38,13 +39,11 @@ String _sparkFactor(int points) => (points / 100)
     .replaceFirst(RegExp(r'0$'), '')
     .replaceFirst(RegExp(r'\.0$'), '');
 
-String _sparkStat(BuildContext context, String stat) => switch (stat) {
-      'academic' => context.choose('Academic', '学业'),
-      'tech' => context.choose('Skill', '技能'),
-      'social' => context.choose('Social', '人际'),
-      'money' => context.choose('Money', '金钱'),
-      _ => context.choose('Affinity', '好感度'),
-    };
+String _sparkStat(BuildContext context, String stat) {
+  final pair = CampusSharedCopy.statNames[stat];
+  if (pair != null) return context.choose(pair.$1, pair.$2);
+  return context.choose('Affinity', '好感度');
+}
 
 class CampusDialogueSettlement {
   const CampusDialogueSettlement({
@@ -175,6 +174,8 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
     });
     if (unlocked.isNotEmpty) {
       CampusAudio.playChoiceUnlock();
+    } else if (changed) {
+      CampusAudio.playChoiceTap();
     }
   }
 
@@ -245,7 +246,6 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
         _unlockPulseChoices = unlocked;
         _unlockPulseToken++;
       });
-      CampusAudio.playChoiceUnlock();
     });
   }
 
@@ -279,6 +279,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
 
   Future<void> _choose(DialogueChoice choice) async {
     if (_submitting || _usingItem || _effectiveSettlement != null) return;
+    CampusAudio.playChoiceTap();
     setState(() {
       _submitting = true;
       _selectedChoice = choice;
@@ -530,15 +531,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
               borderRadius: BorderRadius.circular(15),
             ),
             clipBehavior: Clip.antiAlias,
-            child: campusEventContactUsesPortrait(contact)
-                ? Center(
-                    child: CampusPortrait(
-                      size: 72,
-                      appearance: const CampusAppearance()
-                          .withPortrait(contactStyle.portrait),
-                    ),
-                  )
-                : CampusContactAvatar(
+            child: CampusContactAvatar(
                     contact.bond,
                     size: 68,
                     npc: contactStyle,
@@ -577,6 +570,9 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                     choiceMeetsStatRequirements(widget.run, choice)
                 ? () => _choose(choice)
                 : null,
+            onLockedTap: _usingItem || _submitting
+                ? null
+                : CampusAudio.playChoiceTap,
             unlockPulse: _unlockPulseChoices.contains(choice.choiceId)
                 ? _unlockPulseToken
                 : 0,
@@ -753,18 +749,21 @@ class _DialogueOutcome extends StatelessWidget {
                             clipBehavior: Clip.none,
                             alignment: Alignment.bottomCenter,
                             children: [
-                              Positioned(
-                                left: -8,
-                                right: -6,
-                                top: -10,
-                                bottom: 4,
-                                child: ClipRect(
-                                  child: _OutcomeStarField(
-                                    look: appearance.look,
-                                    outcome: outcome,
+                              if (outcome != DialogueRiskOutcome.miss)
+                                Positioned(
+                                  left: -8,
+                                  right: -6,
+                                  top: -10,
+                                  bottom: 4,
+                                  child: ClipRect(
+                                    child: CampusSettlementMoodLayer(
+                                      key: const ValueKey('dialogue-portrait-stars'),
+                                      miss: false,
+                                      look: appearance.look,
+                                      seed: appearance.look.index * 37 + face.index * 13,
+                                    ),
                                   ),
                                 ),
-                              ),
                               _AnimatedOutcomePortrait(
                                 key: const ValueKey('dialogue-player-reaction'),
                                 size: 126,
@@ -772,6 +771,15 @@ class _DialogueOutcome extends StatelessWidget {
                                 expression: face,
                                 outcome: outcome,
                               ),
+                              if (outcome == DialogueRiskOutcome.miss)
+                                Positioned.fill(
+                                  child: CampusSettlementMoodLayer(
+                                    key: const ValueKey('dialogue-miss-mood'),
+                                    miss: true,
+                                    look: appearance.look,
+                                    seed: appearance.look.index * 37 + face.index * 13,
+                                  ),
+                                ),
                             ],
                           ),
                         ),
@@ -1485,6 +1493,7 @@ class _DialogueChoiceButton extends StatelessWidget {
     this.preview,
     required this.chance,
     required this.onPressed,
+    this.onLockedTap,
     this.unlockPulse = 0,
   });
 
@@ -1495,6 +1504,7 @@ class _DialogueChoiceButton extends StatelessWidget {
   final CampusChoicePreview? preview;
   final double? chance;
   final VoidCallback? onPressed;
+  final VoidCallback? onLockedTap;
   final int unlockPulse;
 
   String _statName(BuildContext context, String stat) => switch (stat) {
@@ -1727,7 +1737,7 @@ class _DialogueChoiceButton extends StatelessWidget {
         probabilisticItems.isNotEmpty ||
         itemId != null;
 
-    final button = CampusOptionCard(
+    final card = CampusOptionCard(
       key: ValueKey(choice.choiceId),
       accentColor: choiceAccent,
       locked: statLocked,
@@ -1787,6 +1797,14 @@ class _DialogueChoiceButton extends StatelessWidget {
             ),
       trailing: trailingBadge,
     );
+    final button = statLocked && onLockedTap != null
+        ? GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: onLockedTap,
+            child: card,
+          )
+        : card;
     final metReasons = <({String label, Color color})>[
       for (final check in statChecks)
         if (check.met)
@@ -2535,26 +2553,6 @@ class _SparkRaysPainter extends CustomPainter {
 }
 
 /// Uses the same star glyph and color mixing as the portrait tap effect.
-class _OutcomeStarField extends StatelessWidget {
-  const _OutcomeStarField({required this.look, required this.outcome});
-  final CampusPortraitLook look;
-  final DialogueRiskOutcome? outcome;
-
-  @override
-  Widget build(BuildContext context) {
-    return CampusCharacterFxLayer(
-      key: const ValueKey('dialogue-portrait-stars'),
-      look: look,
-      seed: look.index * 37 + (outcome?.index ?? 0) * 13,
-      scale: 0.72,
-      mutedBlue: outcome == DialogueRiskOutcome.miss,
-      foreground: true,
-      repeat: true,
-      duration: const Duration(milliseconds: 3400),
-    );
-  }
-}
-
 /// Animated settlement portrait: reuses lively breathing, blink, and happy smile
 /// expression cycling on victory/normal settlement (and gentle sigh sway on miss).
 class _AnimatedOutcomePortrait extends StatefulWidget {

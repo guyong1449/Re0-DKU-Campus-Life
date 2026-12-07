@@ -17,6 +17,14 @@ enum CampusFxPreset {
   mixedFestival,
 }
 
+/// Three shared failure/miss mood FX presets so any character can trigger
+/// white-outlined dizzy rings, zigzag gloom lines, or glossy sweatdrops.
+enum CampusFailFxPreset {
+  whiteOutlinedSpirals,
+  gloomZigzags,
+  sweatdrops,
+}
+
 /// Harmonized analogous-hue flat 2D anime FX palette per character look:
 /// [0] main body tone (matches hair/outfit hue family)
 /// [1] cool/warm neighboring analogous accent (±25°–40° hue shift)
@@ -133,32 +141,62 @@ void drawCampusFxBackdropHalo(
 
   // Crisp-edged light pastel disc: center more opaque -> outer edge translucent,
   // stopping cleanly at a defined edge rather than blurring out to 0.
-  final discR = baseRadius * (0.86 + 0.10 * bloom);
+  final discR = baseRadius * (0.88 + 0.12 * bloom);
   canvas.drawCircle(
     center,
     discR,
     Paint()
       ..shader = RadialGradient(
         colors: [
-          innerTint.withValues(alpha: fade * 0.28),
+          innerTint.withValues(alpha: fade * 0.34),
           Color.lerp(innerTint, edgeTint, 0.55)!
-              .withValues(alpha: fade * 0.17),
-          edgeTint.withValues(alpha: fade * 0.09),
+              .withValues(alpha: fade * 0.21),
+          edgeTint.withValues(alpha: fade * 0.08),
         ],
         stops: const [0.0, 0.62, 1.0],
       ).createShader(Rect.fromCircle(center: center, radius: discR)),
   );
-  // Single subtle perimeter line on the pastel disc (no stacked outer rings)
-  canvas.drawCircle(
-    center,
-    discR,
-    Paint()
-      ..color = primary.withValues(alpha: fade * 0.22)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1,
+  // Refined eccentric translucent rings (inspired by the 02:11 halo) with
+  // twinkling ring-mounted diamonds & 4-point stars.
+  final ringShift = Offset(
+    (rng.nextDouble() - 0.5) * baseRadius * 0.14,
+    (rng.nextDouble() - 0.5) * baseRadius * 0.10 - t * 2.5,
   );
-  // Keep halo minimal so staggered foreground motifs stay uncluttered.
-  final _ = (rng, hi);
+  for (var i = 0; i < 2; i++) {
+    final r = discR * (0.98 + i * 0.20 + bloom * 0.06);
+    final ringCenter = center + ringShift * (i == 0 ? 0.5 : 1.0);
+    final ringColor = i == 0 ? primary : accent;
+    canvas.drawCircle(
+      ringCenter,
+      r,
+      Paint()
+        ..color = ringColor.withValues(alpha: fade * (i == 0 ? 0.28 : 0.20))
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = i == 0 ? 1.8 : 1.2,
+    );
+    final a = -math.pi * 0.78 + i * 1.45 + t * 0.25;
+    final p = ringCenter + Offset(math.cos(a) * r, math.sin(a) * r);
+    if (i == 0) {
+      drawCampusFxStar(
+        canvas,
+        p,
+        3.8,
+        Paint()..color = hi.withValues(alpha: fade * 0.72),
+      );
+    } else {
+      const d = 2.8;
+      final diamond = Path()
+        ..moveTo(p.dx, p.dy - d)
+        ..lineTo(p.dx + d * 0.72, p.dy)
+        ..lineTo(p.dx, p.dy + d)
+        ..lineTo(p.dx - d * 0.72, p.dy)
+        ..close();
+      canvas.drawPath(
+        diamond,
+        Paint()..color = accent.withValues(alpha: fade * 0.68),
+      );
+    }
+  }
 }
 
 /// Computes a staggered per-particle progress & fade so motifs emerge gently
@@ -954,6 +992,598 @@ void drawCampusFxSweatdrop(
     size * 0.18,
     Paint()..color = Colors.white.withValues(alpha: 0.90),
   );
+}
+
+@visibleForTesting
+double campusSettlementMarkOpacity(double seconds, double delay, double life) {
+  final age = seconds - delay;
+  if (age <= 0 || age >= life) return 0;
+  final rise = Curves.easeOut.transform((age / .24).clamp(0.0, 1.0));
+  final tail = Curves.easeIn.transform(((life - age) / (life - .24)).clamp(0.0, 1.0));
+  return rise * tail;
+}
+
+/// Combines the 02:11 luminous eccentric-ring & bubble aesthetic with the
+/// current staggered settlement mood timing:
+/// - Success/normal: every character shares 4 rotating presets (bubbles & rings,
+///   staggered stars & diamonds, petals & dots, hearts & notes) tinted to their
+///   harmonious analogous palette.
+/// - Miss/failure: every character shares 3 distinct triggerable presets
+///   (white-outlined dizzy rings, zigzag gloom lines, glossy sweatdrops).
+class CampusSettlementMoodLayer extends StatefulWidget {
+  const CampusSettlementMoodLayer({
+    super.key,
+    required this.miss,
+    this.seed = 0,
+    this.look,
+    this.failPreset,
+  });
+
+  final bool miss;
+  final int seed;
+  final CampusPortraitLook? look;
+  final CampusFailFxPreset? failPreset;
+
+  @override
+  State<CampusSettlementMoodLayer> createState() => _CampusSettlementMoodState();
+}
+
+class _CampusSettlementMoodState extends State<CampusSettlementMoodLayer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _clock = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3400),
+  )..addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _cycle.value += 1;
+        _clock.forward(from: 0);
+      }
+    });
+
+  final ValueNotifier<int> _cycle = ValueNotifier<int>(0);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) || !TickerMode.of(context)) {
+      _clock.stop();
+    } else if (!_clock.isAnimating) {
+      _clock.forward(from: _clock.value);
+    }
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    _cycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: CustomPaint(
+        painter: _CampusSettlementMoodPainter(
+          clock: _clock,
+          cycle: _cycle,
+          miss: widget.miss,
+          seed: widget.seed,
+          look: widget.look,
+          failPreset: widget.failPreset,
+        ),
+      ),
+    );
+  }
+}
+
+class _CampusSettlementMoodPainter extends CustomPainter {
+  _CampusSettlementMoodPainter({
+    required this.clock,
+    required this.cycle,
+    required this.miss,
+    required this.seed,
+    required this.look,
+    required this.failPreset,
+  }) : super(repaint: Listenable.merge([clock, cycle]));
+
+  final Animation<double> clock;
+  final ValueNotifier<int> cycle;
+  final bool miss;
+  final int seed;
+  final CampusPortraitLook? look;
+  final CampusFailFxPreset? failPreset;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = clock.value * 3.4;
+    final unit = math.min(size.width, size.height);
+    final cycleIndex = cycle.value;
+    if (!miss) {
+      _paintSuccessMood(canvas, size, t, unit, cycleIndex);
+      return;
+    }
+    final activeFail = failPreset ??
+        CampusFailFxPreset
+            .values[(seed.abs() + cycleIndex) % CampusFailFxPreset.values.length];
+    switch (activeFail) {
+      case CampusFailFxPreset.whiteOutlinedSpirals:
+        _paintFailWhiteOutlinedSpirals(canvas, size, t, unit);
+      case CampusFailFxPreset.gloomZigzags:
+        _paintFailGloomZigzags(canvas, size, t, unit);
+      case CampusFailFxPreset.sweatdrops:
+        _paintFailSweatdrops(canvas, size, t, unit);
+    }
+  }
+
+  void _paintSuccessMood(
+    Canvas canvas,
+    Size size,
+    double t,
+    double unit,
+    int cycleIndex,
+  ) {
+    final palette = look != null
+        ? campusCharacterFxTriad(look!)
+        : const [
+            Color(0xff38c985),
+            Color(0xff36b9d8),
+            Color(0xffa7d948),
+            Color(0xffffc857),
+          ];
+    final primary = palette[0];
+    final accent = palette[1];
+    final third = palette[2];
+    final sparkle = palette[3];
+    final center = Offset(size.width * .52, size.height * .48);
+    final alpha = campusSettlementMarkOpacity(t, .28, 2.72);
+    final bloom = Curves.easeOutCubic.transform((t / 3.4).clamp(0.0, 1.0));
+
+    // 1. Luminous pastel radial bloom + delicate eccentric outer rings (02:11 aesthetic)
+    if (alpha > 0) {
+      final innerTint = Color.lerp(Colors.white, primary, 0.42)!;
+      final edgeTint = Color.lerp(Colors.white, accent, 0.34)!;
+      final discR = unit * (.42 + .06 * bloom);
+      canvas.drawCircle(
+        center,
+        discR,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              innerTint.withValues(alpha: .36 * alpha),
+              Color.lerp(innerTint, edgeTint, .55)!
+                  .withValues(alpha: .20 * alpha),
+              edgeTint.withValues(alpha: .0),
+            ],
+            stops: const [0.0, 0.64, 1.0],
+          ).createShader(Rect.fromCircle(center: center, radius: discR)),
+      );
+      final ringOffsets = [
+        Offset(-unit * .03, -unit * .02 - bloom * 2.5),
+        Offset(unit * .035, unit * .015 - bloom * 4.0),
+      ];
+      for (var i = 0; i < 2; i++) {
+        final r = discR * (0.94 + i * 0.18 + bloom * 0.05);
+        final rc = center + ringOffsets[i];
+        final c = i == 0 ? primary : accent;
+        canvas.drawCircle(
+          rc,
+          r,
+          Paint()
+            ..color = c.withValues(alpha: alpha * (i == 0 ? .28 : .20))
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = i == 0 ? 1.8 : 1.2,
+        );
+        final a = -math.pi * .82 + i * 1.55 + bloom * .28;
+        final p = rc + Offset(math.cos(a) * r, math.sin(a) * r);
+        _drawDiamond(
+          canvas,
+          p,
+          (2.8 - i * .4),
+          Paint()..color = palette[(i + 2) % palette.length].withValues(alpha: alpha * .74),
+        );
+      }
+    }
+
+    // 2. Shared rotating foreground presets (all characters share all 4 styles)
+    final presetIndex = (seed.abs() + cycleIndex) % 4;
+    const spots = [
+      (.11, .24, .12, 1.66, .064),
+      (.87, .18, .48, 1.78, .072),
+      (.16, .54, .96, 1.76, .052),
+      (.89, .50, 1.40, 1.78, .062),
+      (.27, .12, 1.82, 1.46, .050),
+      (.76, .34, .74, 1.68, .056),
+    ];
+
+    for (final (i, (x, y, start, life, radius)) in spots.indexed) {
+      final tweak = ((seed * 31 + i * 17 + cycleIndex * 11) % 13 - 6) * .009;
+      final age = t - start - tweak;
+      final opacity = campusSettlementMarkOpacity(t, start + tweak, life);
+      if (opacity <= 0) continue;
+      final drift = math.sin(age * (2.6 + i * .38) + i * 1.2);
+      final pos = Offset(
+        x * size.width + drift * 1.6,
+        y * size.height - age * 3.0 + drift * 1.6,
+      );
+      final c = palette[i % palette.length];
+      final r = radius * unit * (.94 + drift * .07);
+
+      switch (presetIndex) {
+        case 0:
+          // Signature bubbles & hollow rings + 4-point stars (from 02:11 screenshot)
+          if (i % 3 == 0) {
+            canvas.drawCircle(
+              pos,
+              r * 1.05,
+              Paint()..color = c.withValues(alpha: opacity * .22),
+            );
+            canvas.drawCircle(
+              pos,
+              r * 1.05,
+              Paint()
+                ..color = c.withValues(alpha: opacity * .82)
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 2.0,
+            );
+          } else if (i % 3 == 1) {
+            canvas.drawCircle(
+              pos,
+              r * .78,
+              Paint()..color = c.withValues(alpha: opacity * .84),
+            );
+          } else {
+            drawCampusFxStar(
+              canvas,
+              pos,
+              r * 1.05,
+              Paint()..color = sparkle.withValues(alpha: opacity * .92),
+            );
+          }
+        case 1:
+          // Staggered 4-point stars & diamonds (preserving current f6a1c5a feel)
+          if (i.isEven) {
+            drawCampusFxStar(
+              canvas,
+              pos,
+              r * 1.05,
+              Paint()..color = c.withValues(alpha: opacity * .94),
+            );
+          } else {
+            _drawDiamond(
+              canvas,
+              pos,
+              r * .85,
+              Paint()..color = c.withValues(alpha: opacity * .86),
+            );
+          }
+        case 2:
+          // Floating confetti petals & crisp dots
+          canvas.save();
+          canvas.translate(pos.dx, pos.dy);
+          canvas.rotate(age * 1.3 + i * .8);
+          if (i.isEven) {
+            canvas.drawOval(
+              Rect.fromCenter(center: Offset.zero, width: r * 1.9, height: r * 1.0),
+              Paint()..color = c.withValues(alpha: opacity * .84),
+            );
+          } else {
+            canvas.drawCircle(
+              Offset.zero,
+              r * .65,
+              Paint()..color = third.withValues(alpha: opacity * .86),
+            );
+          }
+          canvas.restore();
+        default:
+          // Mini hearts, music notes & stars
+          if (i % 3 == 0) {
+            drawCampusFxHeart(
+              canvas,
+              pos,
+              r * .95,
+              Paint()..color = c.withValues(alpha: opacity * .86),
+            );
+          } else if (i % 3 == 1) {
+            drawCampusFxNote(
+              canvas,
+              pos,
+              r * 1.05,
+              c.withValues(alpha: opacity * .86),
+            );
+          } else {
+            drawCampusFxStar(
+              canvas,
+              pos,
+              r * .92,
+              Paint()..color = sparkle.withValues(alpha: opacity * .92),
+            );
+          }
+      }
+    }
+  }
+
+  /// Failure preset 1: White-outlined dizzy spirals & hollow rings (白色描边圈圈).
+  void _paintFailWhiteOutlinedSpirals(
+    Canvas canvas,
+    Size size,
+    double t,
+    double unit,
+  ) {
+    const spots = [
+      (.17, .24, .18, 1.95, .072, 1.0),
+      (.84, .21, .64, 1.92, .064, -1.0),
+      (.21, .50, 1.18, 1.72, .048, 1.0),
+    ];
+    const colors = [Color(0xff4c84e8), Color(0xff7b6ee8), Color(0xff3aa7d6)];
+    for (final (i, (x, y, delay, life, rFrac, dir)) in spots.indexed) {
+      final alpha = campusSettlementMarkOpacity(t, delay, life);
+      if (alpha <= 0) continue;
+      final age = t - delay;
+      final center = Offset(
+        size.width * x + math.sin(age * 2.4 + i) * 2.2,
+        size.height * y - age * 2.5,
+      );
+      final maxR = unit * rFrac * (0.86 + 0.16 * Curves.easeOutCubic.transform((age / .5).clamp(0.0, 1.0)));
+      final rot = age * 2.1 * dir + i;
+      // White sticker outer outline
+      drawCampusFxSpiral(
+        canvas,
+        center: center,
+        maxRadius: maxR,
+        rotation: rot,
+        turns: 2.1,
+        paint: Paint()
+          ..color = Colors.white.withValues(alpha: alpha * .96)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.6
+          ..strokeCap = StrokeCap.round,
+      );
+      // Inner cool periwinkle/sky-blue spiral
+      drawCampusFxSpiral(
+        canvas,
+        center: center,
+        maxRadius: maxR,
+        rotation: rot,
+        turns: 2.1,
+        paint: Paint()
+          ..color = colors[i % colors.length].withValues(alpha: alpha * .94)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.1
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    // Two companion white-outlined mini rings
+    for (final (i, delay) in [.42, 1.02].indexed) {
+      final alpha = campusSettlementMarkOpacity(t, delay, 1.78);
+      if (alpha <= 0) continue;
+      final age = t - delay;
+      final pos = Offset(
+        size.width * (i == 0 ? .86 : .14),
+        size.height * (i == 0 ? .46 : .38) - age * 2.0,
+      );
+      final r = unit * (i == 0 ? .034 : .028);
+      canvas.drawCircle(
+        pos,
+        r,
+        Paint()
+          ..color = Colors.white.withValues(alpha: alpha * .95)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.0,
+      );
+      canvas.drawCircle(
+        pos,
+        r,
+        Paint()
+          ..color = const Color(0xff4c84e8).withValues(alpha: alpha * .90)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8,
+      );
+    }
+  }
+
+  /// Failure preset 2: Crisp zigzag gloom lines (折线).
+  void _paintFailGloomZigzags(
+    Canvas canvas,
+    Size size,
+    double t,
+    double unit,
+  ) {
+    for (final (i, delay) in [.18, .48, .86, 1.14].indexed) {
+      final alpha = campusSettlementMarkOpacity(t, delay, 1.96 - .10 * i);
+      if (alpha <= 0) continue;
+      final age = t - delay;
+      final extension = Curves.easeOutCubic.transform((age / .48).clamp(0.0, 1.0));
+      final x = size.width * (.16 + .056 * i);
+      final y = size.height * (.14 + .026 * (i % 2)) + 3.2 * age;
+      final len = unit * (.18 + .03 * (i % 3)) * (.22 + .78 * extension);
+      _drawZigzagLine(
+        canvas,
+        start: Offset(x, y),
+        length: len,
+        amplitude: 3.0 + (i % 2) * 0.8,
+        segments: 5,
+        vertical: true,
+        paint: Paint()
+          ..color = Colors.white.withValues(alpha: alpha * .92)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.0
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+      _drawZigzagLine(
+        canvas,
+        start: Offset(x, y),
+        length: len,
+        amplitude: 3.0 + (i % 2) * 0.8,
+        segments: 5,
+        vertical: true,
+        paint: Paint()
+          ..color = (i.isEven ? const Color(0xff278ed9) : const Color(0xff5b78e8))
+              .withValues(alpha: alpha * .94)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.1
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+    // Two short horizontal/tilted accent zigzags on upper-right flank
+    for (final (i, delay) in [.60, 1.24].indexed) {
+      final alpha = campusSettlementMarkOpacity(t, delay, 1.72);
+      if (alpha <= 0) continue;
+      final age = t - delay;
+      final pos = Offset(
+        size.width * (.82 + .04 * i),
+        size.height * (.24 + .18 * i) + age * 2.5,
+      );
+      final len = unit * .14;
+      _drawZigzagLine(
+        canvas,
+        start: pos,
+        length: len,
+        amplitude: 2.6,
+        segments: 4,
+        vertical: false,
+        paint: Paint()
+          ..color = Colors.white.withValues(alpha: alpha * .92)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.8
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+      _drawZigzagLine(
+        canvas,
+        start: pos,
+        length: len,
+        amplitude: 2.6,
+        segments: 4,
+        vertical: false,
+        paint: Paint()
+          ..color = const Color(0xff3aa7d6).withValues(alpha: alpha * .92)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+  }
+
+  /// Failure preset 3: Glossy white-bordered anime sweatdrops (水滴).
+  void _paintFailSweatdrops(
+    Canvas canvas,
+    Size size,
+    double t,
+    double unit,
+  ) {
+    const drops = [
+      (.84, .23, .22, 1.92, .052),
+      (.91, .42, .80, 1.84, .038),
+      (.17, .32, 1.24, 1.78, .042),
+    ];
+    for (final (i, (xFrac, yFrac, delay, life, rFrac)) in drops.indexed) {
+      final alpha = campusSettlementMarkOpacity(t, delay, life);
+      if (alpha <= 0) continue;
+      final age = t - delay;
+      final center = Offset(
+        size.width * xFrac,
+        size.height * yFrac + age * (7.5 + i * 1.2),
+      );
+      final radius = unit * rFrac;
+      final x = center.dx;
+      final y = center.dy;
+      final drop = Path()
+        ..moveTo(x, y - radius * 1.3)
+        ..cubicTo(
+          x + radius * 1.03,
+          y - radius * .03,
+          x + radius,
+          y + radius,
+          x,
+          y + radius,
+        )
+        ..cubicTo(
+          x - radius,
+          y + radius,
+          x - radius * 1.03,
+          y - radius * .03,
+          x,
+          y - radius * 1.3,
+        )
+        ..close();
+      // White outer sticker halo
+      canvas.drawPath(
+        drop,
+        Paint()
+          ..color = Colors.white.withValues(alpha: alpha * .95)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.8
+          ..strokeJoin = StrokeJoin.round,
+      );
+      // Sky-blue fill + crisp cobalt outline + glossy highlight dot
+      canvas.drawPath(
+        drop,
+        Paint()..color = const Color(0xff5cb8f5).withValues(alpha: alpha * .95),
+      );
+      canvas.drawPath(
+        drop,
+        Paint()
+          ..color = const Color(0xff278ed9).withValues(alpha: alpha * .92)
+          ..strokeWidth = 1.2
+          ..style = PaintingStyle.stroke,
+      );
+      canvas.drawCircle(
+        Offset(x - radius * .24, y + radius * .24),
+        radius * .22,
+        Paint()..color = Colors.white.withValues(alpha: alpha * .94),
+      );
+    }
+  }
+
+  void _drawDiamond(Canvas canvas, Offset p, double d, Paint paint) {
+    final path = Path()
+      ..moveTo(p.dx, p.dy - d)
+      ..lineTo(p.dx + d * 0.72, p.dy)
+      ..lineTo(p.dx, p.dy + d)
+      ..lineTo(p.dx - d * 0.72, p.dy)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  void _drawZigzagLine(
+    Canvas canvas, {
+    required Offset start,
+    required double length,
+    required double amplitude,
+    required int segments,
+    required bool vertical,
+    required Paint paint,
+  }) {
+    final path = Path();
+    for (var i = 0; i <= segments; i++) {
+      final frac = i / segments;
+      final primary = frac * length;
+      final zig = i == 0 || i == segments
+          ? 0.0
+          : (i.isOdd ? amplitude : -amplitude);
+      final x = vertical ? start.dx + zig : start.dx + primary - length * 0.5;
+      final y = vertical ? start.dy + primary : start.dy + zig;
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_CampusSettlementMoodPainter old) =>
+      old.clock != clock ||
+      old.cycle != cycle ||
+      old.miss != miss ||
+      old.seed != seed ||
+      old.look != look ||
+      old.failPreset != failPreset;
 }
 
 void drawCampusFxStar(Canvas canvas, Offset center, double radius, Paint paint) {
