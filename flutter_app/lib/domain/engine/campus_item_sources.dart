@@ -79,7 +79,7 @@ const campusDirectedDropSources = <CampusDirectedItemSource>[
     itemIds: [
       'dayuwan_takoyaki',
       'blind_box_figure',
-      'lawson_oden',
+      'familymart_oden',
       'milk_tea_coupon',
       'cat_treat_stick',
       'club_free_sticker_pack',
@@ -94,7 +94,7 @@ const campusDirectedDropSources = <CampusDirectedItemSource>[
     itemIds: [
       'dayuwan_takoyaki',
       'blind_box_figure',
-      'lawson_oden',
+      'familymart_oden',
       'milk_tea_coupon',
       'cat_treat_stick',
       'club_free_sticker_pack',
@@ -114,7 +114,7 @@ const campusDirectedDropSources = <CampusDirectedItemSource>[
       'convenience_onigiri',
       'free_coffee_stamp',
       'delivery_coupon',
-      'lawson_oden',
+      'familymart_oden',
       'stream_fan_badge',
       'esports_accelerator',
     ],
@@ -127,7 +127,7 @@ final campusDirectedDropPools = Map<String, List<String>>.unmodifiable({
 });
 
 const campusSurpriseDropPool = <String>[
-  'lawson_oden',
+  'familymart_oden',
   'milk_tea_coupon',
   'free_coffee_stamp',
   'delivery_coupon',

@@ -49,8 +49,8 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
     id: "late_study_stream_first",
     title: ("First Late-Night Study Stream", "第一次开深夜伴学直播"),
     body: (
-      "At ten, you keep losing focus on your homework. You prop your phone beside the lamp and try a faceless study stream. Within half an hour, more than thirty people have dropped in and are quietly cheering each other on.",
-      "晚上十点写作业实在容易走神，你把手机架在台灯旁边试着开了场不露脸的深夜伴学直播。没想到才半小时，直播间居然陆续进了三十多个人，弹幕都在安静刷“一起冲”。"
+      "At ten, you keep losing focus on your homework. You prop your phone beside the lamp and try a faceless study stream. Within half an hour, a few people drop in and chat casually with you through the night.",
+      "晚上十点写作业实在容易走神，你把手机架在台灯旁边试着开了场不露脸的深夜伴学直播。没想到才半小时，直播间陆续来了些人，大家有一搭没一搭聊了一晚上。"
     ),
     speaker: ("", ""),
     action: 'life',
@@ -323,19 +323,19 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
   ),
   _campusAnchorEvent(
     id: "copy_mentor_schedule",
-    title: ("Running Into the Speaker", "讲座后偶遇大神学长"),
+    title: ("Chatting About a Senior After the Talk", "讲座后和主讲人聊起认识的学长"),
     body: (
-      "After a talk, a classmate is impressed that you know the upperclassman on stage. As the room clears, the speaker comes over and says sincerely, “You’re really good at this too.”",
-      "听完一场经验分享讲座，旁边同学听说你认识台上的大神学长，一脸佩服地说他可厉害了；散场后学长主动过来跟你聊了几句，聊着聊着认真夸了句“其实你也很有实力啊”。"
+      "After a guest talk, you chat with the speaker as the room clears and happen to mention a senior you already know. The speaker lights up, recalling how sharply that senior used to tackle projects, and adds, “If you got along with them, your own instincts must be solid too.”",
+      "听完一场经验分享讲座，散场后你顺路和台上的主讲人聊了几句，聊着聊着提到之前认识的那位学长。主讲人眼睛一亮，说起他当年做项目时那套干脆利落的路数，顺口也夸了你几句：“能跟他聊得来，你的眼光和功底肯定也不差。”"
     ),
-    speaker: ("Senior student", "学长"),
+    speaker: ("Guest speaker", "主讲人"),
     action: 'research',
     pool: CampusEventPool.opportunity,
     route: 'gluttony',
     choices: [
       DialogueChoice(
         choiceId: 'copy_mentor_schedule:a',
-        labelZh: "顺着交流记下他的亮点，回头融合进自己的研究方向",
+        labelZh: "顺着主讲人的话记下几条关键启发，回头融合进自己的研究方向",
         labelEn: "Keep the ideas that fit and fold them into your own research",
         resultTextZh: "你记下一条值得试的建议，原来的研究方向也更清楚了。",
         resultTextEn:
@@ -345,9 +345,9 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
       ),
       DialogueChoice(
         choiceId: 'copy_mentor_schedule:b',
-        labelZh: "被夸得心里一热，干脆把他那套最拿手的路数全盘学过来猛冲一把",
+        labelZh: "听得心里一热，干脆把主讲人提起的那套学长路数全盘照着练一轮",
         labelEn:
-            "Borrow the speaker’s whole approach and give it a serious try",
+            "Borrow the senior’s approach mentioned by the speaker and try it out",
         resultTextZh: "整套方法跑完第一轮，你也看出了能单独留下的几个步骤。",
         resultTextEn:
             "The full method runs, and you identify a few steps worth keeping.",
@@ -364,9 +364,9 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
       ),
       DialogueChoice(
         choiceId: 'copy_mentor_schedule:c',
-        labelZh: "笑着谦虚道谢，顺口约着改天有空再慢慢请教",
+        labelZh: "笑着道谢，顺口问主讲人改天有空能不能再慢慢请教",
         labelEn: "Thank them and ask if you can talk again sometime",
-        resultTextZh: "学长答应改天再聊，临走前给你留了一个问题。",
+        resultTextZh: "主讲人笑着答应改天再聊，临走前给你留了一个问题。",
         resultTextEn:
             "They agree to talk again and leave you with a question to think about.",
         fixedEffects: true,
@@ -495,10 +495,10 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
   ),
   _campusAnchorEvent(
     id: "local_model_breakthrough",
-    title: ("The Small Model Finally Runs", "自己搭的小模型居然跑通了"),
+    title: ("Local Small Model Finally Up", "本地小模型终于跑起来了"),
     body: (
-      "After working on a local open-source model all weekend, you get it running. On a derivation you normally dread, it offers a step-by-step explanation shorter than the reference solution.",
-      "周末折腾了半天的本地开源小模型终于跑通了，你随手丢进去一道平时最头疼的推导题，它居然一步步给出了比参考答案还简洁的新思路。"
+      "After fighting dependency conflicts and VRAM errors all afternoon, the small local model on your laptop finally outputs a clean reply. It still hallucinates on hard proofs, but it is already handy for checking syntax, tidying scattered notes, and walking through code logic.",
+      "折腾了一下午环境依赖和显存报错，笔记本上挂的本地小模型总算吐出了第一行正常回复。复杂推导它还是会一本正经地胡说八道，但拿来查语法、理清零碎笔记和顺一遍代码逻辑已经够顺手了。"
     ),
     speaker: ("", ""),
     action: 'research',
@@ -507,40 +507,40 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
     choices: [
       DialogueChoice(
         choiceId: 'local_model_breakthrough:a',
-        labelZh: "顺着它的步骤逐行验算，确认没漏洞后写进自己的笔记",
-        labelEn: "Verify each step and put it in your notes",
-        resultTextZh: "你逐行验了一遍，把省下来的那步推导补上了理由。",
+        labelZh: "拿它把这周课程里的几个概念顺一遍，顺手挑出它答错的地方",
+        labelEn: "Review this week’s concepts with it and catch its mistakes",
+        resultTextZh: "顺着它的回答逐条核对，反而把几个原本含糊的概念理清楚了。",
         resultTextEn:
-            "You check each line and write down why the shortcut works.",
+            "Fact-checking its answers cleared up a few fuzzy concepts along the way.",
         fixedEffects: true,
         statDeltas: {'academic': 2, 'tech': 3},
         counterDeltas: {'adventCount': 1},
       ),
       DialogueChoice(
         choiceId: 'local_model_breakthrough:b',
-        labelZh: "兴奋地继续喂更多边界难题，连夜测出这套工作流的极限",
-        labelEn: "Test more edge cases and find the workflow’s limits",
-        resultTextZh: "边界题跑完，你给这套流程记下了能用和不能用的界线。",
+        labelZh: "顺手调一轮量化参数和提示词，摸清这台笔记本显存的承受边界",
+        labelEn: "Tune quantization and prompts to find your laptop’s VRAM limit",
+        resultTextZh: "测完几组参数后，你摸清了速度和稳定性的平衡点。",
         resultTextEn:
-            "The edge cases show exactly when the workflow is useful.",
+            "A few quick runs showed the sweet spot between speed and stability.",
         fixedEffects: true,
         statDeltas: {'tech': 5, 'energy': -2},
         counterDeltas: {'adventCount': 1},
         riskStat: 'tech',
         riskNearTextEn:
-            "The toughest set is unfinished, but two edge conditions are clear.",
-        riskNearTextZh: "最难的一组没跑完，已经够看出两个边界条件。",
+            "The largest context length stalled, but the medium preset runs smoothly.",
+        riskNearTextZh: "最长上下文卡住了，不过中档配置跑得挺稳。",
         riskMissTextEn:
-            "Several results disagree, so you save the counterexamples for later.",
-        riskMissTextZh: "有几组结果对不上，你把反例留着下次再验。",
+            "VRAM overflowed halfway through, so you roll back to the default preset.",
+        riskMissTextZh: "显存跑到一半爆了，只好先退回默认配置。",
       ),
       DialogueChoice(
         choiceId: 'local_model_breakthrough:c',
-        labelZh: "保存好配置文件先去吃顿饭，留着下周课程项目再派上用场",
-        labelEn: "Save the configuration and use it for next week’s project",
-        resultTextZh: "配置存好以后，下一次不用再从头搭环境。",
+        labelZh: "把能跑通的配置文件备份好先去吃顿饭，省得下次重装环境",
+        labelEn: "Back up the working config and grab dinner first",
+        resultTextZh: "配置存好以后，下一次打开就能直接用。",
         resultTextEn:
-            "With the configuration saved, you won’t have to set it up from scratch.",
+            "With the working config backed up, you can jump straight in next time.",
         fixedEffects: true,
         statDeltas: {'tech': 2, 'energy': 5},
         counterDeltas: {'adventCount': 1},
@@ -622,8 +622,8 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
             "Separating the paperwork and budget gives the trip a first step.",
         fixedEffects: true,
         statDeltas: {'social': 2, 'energy': 8},
-        moneyDelta: -120,
-        requiredStats: {'money': 120},
+        moneyDelta: -800,
+        requiredStats: {'money': 800},
         counterDeltas: {'wandererCount': 1},
       ),
       DialogueChoice(

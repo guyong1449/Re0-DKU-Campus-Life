@@ -17,10 +17,21 @@ CampusRun _run(int seed, {int weeks = 24}) {
 }
 
 void main() {
-  test('49 event scripts, 144 choices and 72 real workshop scenes', () {
+  test('the conference follows the selected major', () {
+    final conference = approvedCampusEventsById['acad:ballroomConference']!;
+    final humanities = _run(7)..majorId = 'humanities';
+    final amcs = _run(7)..majorId = 'amcs';
+    final environment = _run(7)..majorId = 'env_sci';
+    expect(conference.title, ('Academic Conference', '学术会议'));
+    expect(conference.dialogueFor(amcs).linesZh.single, contains('数值实验'));
+    expect(conference.dialogueFor(environment).linesZh.single, contains('营养盐'));
+    expect(conference.dialogueFor(humanities).linesZh.single, contains('档案'));
+  });
+
+  test('50 event scripts, 146 choices and 72 real workshop scenes', () {
     final run = _run(7);
-    expect(approvedCampusEvents.length, 49);
-    expect(approvedCampusEvents.map((e) => e.id).toSet().length, 49);
+    expect(approvedCampusEvents.length, 50);
+    expect(approvedCampusEvents.map((e) => e.id).toSet().length, 50);
     final keys = <String>{};
     final han = RegExp(r'[㐀-鿿]');
     for (final event in approvedCampusEvents) {
@@ -29,9 +40,10 @@ void main() {
         'festival:baySpringFireworks',
         'acad:ballroomConference',
         'acad:cctTheaterTalk',
+        'acad:srsPoster',
       }.contains(event.id) ? 2 : 3;
       expect(scene.choices.length, observed, reason: event.id);
-      expect(scene.linesZh.single, event.body.$2);
+      expect(scene.linesZh.single, event.bodyFor(run).$2);
       expect(scene.linesEn.single, isNot(matches(han)));
       for (final choice in scene.choices) {
         expect(choice.labelEn, isNot(matches(han)));
@@ -148,7 +160,7 @@ void main() {
     final c = e.dialogueFor(run).choices[1];
     settleApprovedCampusOption(run, e, 'meal', e.sceneKeyFor(run), c,
         earnedRewards: false, energyCap: 100);
-    CampusRoguelikeEngine.performAction(run, 'meal');
+    CampusRoguelikeEngine.performAction(run, 'meal', actionFlipped: true);
     expect(run.money, 72);
     expect(run.energy, 50);
     expect(run.social, 31);
@@ -203,7 +215,7 @@ void main() {
       }
     }
     debugPrint('APPROVED_COVERAGE runs=256 deadlocks=0 '
-        'events=${seen.length}/49 workshops=${variants.length}/72 completed=$total');
+        'events=${seen.length}/50 workshops=${variants.length}/72 completed=$total');
     expect(seen, approvedCampusEvents.map((e) => e.id).toSet());
     expect(variants.length, greaterThanOrEqualTo(64));
   });

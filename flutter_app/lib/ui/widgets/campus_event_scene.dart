@@ -180,6 +180,7 @@ class CampusLiveEventViewport extends StatelessWidget {
         height: _sceneHeight,
         width: double.infinity,
         child: _SceneAmbient(
+          key: ValueKey((task.id, occurrence, appearance.look)),
           kind: spec.ambientLoop,
           active: active && moving,
           speed: speed,
@@ -188,12 +189,16 @@ class CampusLiveEventViewport extends StatelessWidget {
                   spec.ambientLoop == CampusAmbientLoop.breathing
               ? _castHash(task.id) + occurrence
               : null,
-          builder: (phase, actor, seconds) {
+          builder: (phase, actor, seconds, eyes) {
             final progress = settled ||
                     (phase == null &&
                         spec.activity == CampusSceneActivity.wakeRush)
                 ? _resultStart
-                : campusLiveScenePose(spec.playback, phase);
+                : phase != null && spec.playback == CampusScenePlayback.forward
+                    ? campusEntranceEnd + .01 +
+                        campusLiveForwardProgress(spec.ambientLoop, seconds ?? 0) *
+                            (_resultStart - campusEntranceEnd - .02)
+                    : campusLiveScenePose(spec.playback, phase);
             Widget draw([_ActorReaction? reaction]) => _SceneDrawing(
                   spec: spec,
                   motion: motion,
@@ -205,6 +210,7 @@ class CampusLiveEventViewport extends StatelessWidget {
                   companion: hasPartner ? companion : null,
                   progress: progress,
                   ambientPhase: phase,
+                  eyeTracks: eyes,
                   reactionVariant: flavor,
                   timelineMilliseconds: (seconds ?? 0) * 1000,
                   motionSpeed: speed,
@@ -224,19 +230,7 @@ class CampusLiveEventViewport extends StatelessWidget {
                 builder: (_, p, __) => draw(_actorReactionFor(beat, p)),
               );
             }
-            final frame = phase != null &&
-                    spec.playback == CampusScenePlayback.forward
-                ? Opacity(opacity: campusLiveResetOpacity(phase), child: draw())
-                : draw();
-            if (!moving) return frame;
-            return TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
-              child: frame,
-              builder: (_, opacity, child) =>
-                  Opacity(opacity: opacity, child: child),
-            );
+            return draw();
           },
         ),
       ),
@@ -318,6 +312,8 @@ class CampusEventScene extends StatelessWidget {
       double ms = 0,
       CampusActorPose? actor,
       _ActorReaction? reaction,
+      _SpriteEyeTracks? eyes,
+      double? eyeSeconds,
     ]) =>
         _SceneDrawing(
           spec: spec,
@@ -329,6 +325,8 @@ class CampusEventScene extends StatelessWidget {
           companion: hasPartner ? companion : null,
           progress: progress,
           ambientPhase: phase,
+          eyeTracks: eyes,
+          eyeSeconds: eyeSeconds,
           reactionVariant: variant,
           timelineMilliseconds: ms,
           scoreChange: scoreChange,
@@ -359,7 +357,7 @@ class CampusEventScene extends StatelessWidget {
         reduced: reduce,
         milliseconds: milliseconds,
         onEnd: onEnd,
-        builder: (value) {
+        builder: (value, eyes) {
           final elapsedUs = value * totalUs;
           final finished = reduce || elapsedUs >= resultStartUs;
           final sceneProgress =
@@ -422,16 +420,31 @@ class CampusEventScene extends StatelessWidget {
                                       active: active && !reduce,
                                       speed: campusEventSpeedMultiplier(
                                           occurrence),
-                                      builder: (phase, _, seconds) =>
+                                      builder: (phase, _, seconds, __) =>
                                           sceneDrawing(
-                                              _resultStart,
-                                              phase,
-                                              reactionVariant,
-                                              (seconds ?? 0) * 1000),
+                                        _resultStart,
+                                        phase,
+                                        reactionVariant,
+                                        (seconds ?? 0) * 1000,
+                                        null,
+                                        null,
+                                        eyes,
+                                        seconds == null
+                                            ? null
+                                            : resultStartUs / 1000000 + seconds,
+                                      ),
                                     )
                                   : RepaintBoundary(
-                                      child: sceneDrawing(sceneProgress, null,
-                                          reactionVariant, baseUs / 1000)))),
+                                      child: sceneDrawing(
+                                        sceneProgress,
+                                        null,
+                                        reactionVariant,
+                                        baseUs / 1000,
+                                        null,
+                                        null,
+                                        eyes,
+                                        elapsedUs / 1000000,
+                                      )))),
                       if (finished && showResult)
                         _SceneResult(
                             key: const ValueKey('event-completion'),
@@ -752,6 +765,8 @@ class _SceneDrawing extends StatefulWidget {
       this.resultExpression,
       this.resultBeat,
       this.ambientPhase,
+      this.eyeTracks,
+      this.eyeSeconds,
       this.ambientActor,
       this.actorReaction,
       required this.progress});
@@ -763,6 +778,8 @@ class _SceneDrawing extends StatefulWidget {
   final int reactionVariant;
   final CampusSceneSpec spec;
   final double? ambientPhase;
+  final _SpriteEyeTracks? eyeTracks;
+  final double? eyeSeconds;
   final CampusActorPose? ambientActor;
   final _ActorReaction? actorReaction;
   final CampusNpcStyle? npc;
@@ -817,6 +834,8 @@ class _SceneDrawingState extends State<_SceneDrawing> {
         campusSceneLighting(widget.task),
         widget.catCoat,
         widget.resultBeat,
+        widget.eyeTracks,
+        widget.eyeSeconds,
       ),
     );
   }
@@ -1056,7 +1075,18 @@ class _EventPainter extends CustomPainter
     this.sceneLighting = CampusSceneLighting.daylight,
     this.catCoat,
     this.resultBeat,
+    this.eyeTracks,
+    this.eyeSeconds,
   ]);
+  @override
+  final _SpriteEyeTracks? eyeTracks;
+
+  final double? eyeSeconds;
+
+  @override
+  double? get eyeTime => eyeSeconds ??
+      (sceneAmbientPhase == null ? null : timelineMilliseconds / 1000);
+
   final CampusFaceBeat? resultBeat;
   int paintedActorCount = 0;
   int paintedNonPlayerCount = 0;
@@ -1115,7 +1145,7 @@ class _EventPainter extends CustomPainter
   @override
   double? get spriteMotionSeconds => sceneAmbientPhase != null
       ? timelineMilliseconds / 1000
-      : timelineMilliseconds > 0 ? progress * timelineMilliseconds / 1000 : null;
+      : eyeSeconds;
 
   double castSeconds(int slot) => campusActorBeatSeconds(
       timelineMilliseconds / 1000, slot, speed: spriteMotionSpeed);
@@ -1179,24 +1209,17 @@ class _EventPainter extends CustomPainter
   @override
   double mouthArticulation(bool companion, CampusSpriteExpression face) {
     if (timelineMilliseconds <= 0 || progress >= _resultStart) return 0;
-    final voice = face == CampusSpriteExpression.talk;
-    final expressive = const {
-      CampusSpriteExpression.smile,
-      CampusSpriteExpression.grin,
-      CampusSpriteExpression.bright,
-      CampusSpriteExpression.squeeze,
-    }.contains(face);
-    if (!voice && !expressive) return 0;
+    // Quiet smiles and reactions hold their mouth shape. Only a speaker
+    // articulates; bite animation still runs in the sprite itself.
+    if (face != CampusSpriteExpression.talk) return 0;
     final elapsed = sceneAmbientPhase != null
         ? timelineMilliseconds
         : timelineMilliseconds * (progress / _resultStart).clamp(0.0, 1.0);
     final phase = campusActorBeatSeconds(elapsed / 1000, companion ? 1 : 0,
         speed: spriteMotionSpeed);
     if (phase < 0) return 0;
-    final syllable = (phase * (voice ? 4.2 : 2.2)) % 1;
-    final pause = (phase + reactionVariant * .22) % 2.2;
-    if (!voice && pause > 1.14) return 0;
-    return math.sin(math.pi * syllable) * (voice ? .98 : .58);
+    final syllable = (phase * 3.0) % 1;
+    return math.sin(math.pi * syllable) * .78;
   }
 
   @override
@@ -1206,8 +1229,7 @@ class _EventPainter extends CustomPainter
               (companion ? 1340 : 720) +
               reactionVariant * 251) %
           3380;
-      return cycle >= 2350 && cycle < 2490 ||
-          reactionVariant == 1 && cycle >= 2670 && cycle < 2760;
+      return cycle >= 2350 && cycle < 2460;
     }
     if (timelineMilliseconds == 0 || progress >= _resultStart) return false;
     final offset = reactionVariant * .026 + (companion ? .065 : 0);
@@ -1366,17 +1388,6 @@ class _EventPainter extends CustomPainter
     text.paint(c, Offset(x - text.width / 2, y - text.height / 2));
   }
 
-  void balloon(Canvas c, double x, double y, IconData symbol, Color tone) {
-    final shape = Path()
-      ..moveTo(x - 9, y + 6)
-      ..lineTo(x - 10, y + 14)
-      ..lineTo(x - 2, y + 8)
-      ..close();
-    fill(c, shape, const Color(0xfffffbdf));
-    box(c, x - 17, y - 11, 34, 21, 8, const Color(0xfffffbdf));
-    glyph(c, symbol, x, y, 17, tone);
-  }
-
   void _drawSwimmers(Canvas c, double t) {
     // The waterline occludes the body. Only a head, a stroke and a wake are visible.
     for (final friend in [if (hasScenePartner) true, false]) {
@@ -1409,6 +1420,7 @@ class _EventPainter extends CustomPainter
 
   @override
   void paint(Canvas c, Size size) {
+    beginSpriteEyeFrame();
     beginSpriteMotionFrame();
     paintedActorCount = 0;
     paintedNonPlayerCount = 0;
@@ -1418,7 +1430,13 @@ class _EventPainter extends CustomPainter
     c.save();
     c.clipRect(Offset.zero & size);
     final scale = math.min(size.width / 300, size.height / 128);
-    box(c, 0, 0, size.width, size.height, 0, const Color(0xffdde9d7));
+    final margin = switch (sceneLighting) {
+      CampusSceneLighting.midnight => const Color(0xff22323e),
+      CampusSceneLighting.evening => const Color(0xff4d5c64),
+      _ when setting == CampusSetting.gallery => const Color(0xfff3dfbd),
+      _ => const Color(0xffeee3d0),
+    };
+    box(c, 0, 0, size.width, size.height, 0, margin);
     c.translate(
         (size.width - 300 * scale) / 2, (size.height - 128 * scale) / 2);
     c.scale(scale);
@@ -1429,19 +1447,7 @@ class _EventPainter extends CustomPainter
     }
     // Scenery may bleed past its horizon, but never into the letterbox.
     c.clipRect(const Rect.fromLTWH(0, 34, 300, 128));
-    if (id.startsWith('fieldTrip') &&
-        timelineMilliseconds > 0 &&
-        timelineMilliseconds < 1250 &&
-        sceneAmbientPhase != null) {
-      drawSetting(c, CampusSetting.campusGate, t);
-      final p = timelineMilliseconds / 1250;
-      for (var i = 0; i < (hasScenePartner ? 3 : 1); i++) {
-        runner(c, Offset(52 + i * 42.0 + p * 20, 150.0 + (i % 2) * 5), false,
-            true, p * 3, false, character,
-            scale: .7,
-            actorStyle:
-                i == 0 ? null : campusPersonStyle(null, 'npc:trip-group-$i'));
-      }
+    if (_drawCourseFieldTrip(c, t)) {
       c.restore();
       return;
     }
@@ -1454,14 +1460,52 @@ class _EventPainter extends CustomPainter
       c.restore();
       return;
     }
-    if (const {'dateTogether', 'dateWalk', 'earthDay'}.contains(id)) {
-      _drawAbWaterCourt(c);
-    } else {
-      drawSetting(c, setting, t);
+    if (id == 'rest' && setting == CampusSetting.dorm) {
+      _drawReturnToDorm(c);
+      _drawAmbientCat(c);
+      c.restore();
+      return;
     }
+    drawSetting(c, setting, t);
     _drawTimedEnvironment(c);
-    if (setting == CampusSetting.gallery &&
-        spec.activity == CampusSceneActivity.viewPhoto) {
+    if (setting == CampusSetting.theatre &&
+        spec.activity == CampusSceneActivity.audience) {
+      _drawSeatingEntrance(c, sceneAmbientPhase ?? 0);
+      c.restore();
+      return;
+    }
+    if (id == 'ev_midnight_dm' && spec.activity == CampusSceneActivity.phone) {
+      _drawLateNightDm(c);
+      c.restore();
+      return;
+    }
+    if (setting == CampusSetting.dining &&
+        spec.activity == CampusSceneActivity.microwave) {
+      _drawCounterMicrowave(c, sceneAmbientPhase ?? (t / _resultStart));
+      c.restore();
+      return;
+    }
+    // Pickups are physical-location actions, never shared scenery props.
+    if (spec.activity == CampusSceneActivity.pickup) {
+      switch (setting) {
+        case CampusSetting.trayReturn:
+          _drawTrayReturn(c, (t / _resultStart).clamp(0.0, 1.0));
+        case CampusSetting.deliveryLocker:
+          _drawPickupCabinetWithInset(c, t);
+        default:
+          throw StateError('Pickup scene "$id" has incompatible setting $setting');
+      }
+      _drawAmbientCat(c);
+      c.restore();
+      return;
+    }
+    if (setting == CampusSetting.academicWaterCourt) {
+      _drawAbWaterCourtCast(c);
+      c.restore();
+      return;
+    }
+    if (spec.activity == CampusSceneActivity.viewPhoto &&
+        (setting == CampusSetting.gallery || _isPhotographyWorkshop(id, source))) {
       _drawFoldingGalleryVisit(c);
       _drawAmbientCat(c);
       c.restore();
@@ -1655,6 +1699,21 @@ class _EventPainter extends CustomPainter
     // Unscripted walks and conversations use the scenery's walkable floor.
     final floor = campusFloorFor(setting);
     final walking = act == EventAct.walk;
+    if (walking && sceneAmbientPhase != null && !end) {
+      final right = entrance.walkDirection > 0;
+      for (final other in [if (hasScenePartner) true, false]) {
+        final phase = castPhase(sceneAmbientPhase ?? 0, other ? 1 : 0);
+        final from = other ? 58.0 : 92.0;
+        final to = other ? 203.0 : 244.0;
+        final walk = campusWalkingLoopPose(phase,
+            from: right ? from : to, to: right ? to : from);
+        runner(c, Offset(walk.x, other ? 137 : 147), other, walk.right,
+            walk.stride, false, other ? companion ?? character : character,
+            castFriend: other && companion != null, lockPosition: true);
+      }
+      finishScene();
+      return;
+    }
     Offset footAt(double time, bool other) {
       final step = Curves.easeInOut.transform((time / .58).clamp(0.0, 1.0));
       final x = walking
@@ -1679,18 +1738,6 @@ class _EventPainter extends CustomPainter
       runner(c, foot, other, right, other ? -stride : stride, false,
           other ? companion ?? character : character,
           bond: other ? bond : null, castFriend: other && companion != null);
-    }
-    if (t >= campusEntranceEnd) {
-      if (act == EventAct.date) {
-        glyph(c, Icons.favorite_rounded, 148, 91 - wave, 13,
-            const Color(0xffd77181));
-      }
-      if (act == EventAct.chat &&
-          hasScenePartner &&
-          sceneAmbientPhase == null) {
-        balloon(c, footAt(t, t > .47).dx, 76, Icons.more_horiz_rounded,
-            const Color(0xff637e89));
-      }
     }
     finishScene();
   }

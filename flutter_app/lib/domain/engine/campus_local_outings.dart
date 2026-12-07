@@ -40,7 +40,7 @@ const campusLocalOutings = <String, CampusTask>{
       ("Go over a problem downstairs", "到宿舍楼下和室友对答案"),
       (
         "We took our notebooks down to the lounge. We had the same number, but our reasoning was quite different.",
-        "我们把本子带到楼下的休息厅。两个人算出的数一样，翻回去一看，思路完全不同"
+        "我们把本子带到 A–H 栋宿舍楼下的休息厅。两个人算出的数一样，翻回去一看，思路完全不同"
       ),
       'academic',
       1,
@@ -48,7 +48,7 @@ const campusLocalOutings = <String, CampusTask>{
       sceneSource: 'peer'),
   'homeMatch': CampusTask(
       'homeMatch',
-      ("Watch the campus football match", "去体育场看校内足球赛"),
+      ("Watch the match by the Sports Complex", "去体育馆旁足球场看球赛"),
       (
         "From the stands we could see the winger get free before the pass came through.",
         "坐在看台上才发现，球还没传出去，边路的同学已经跑出空位了"
@@ -59,10 +59,10 @@ const campusLocalOutings = <String, CampusTask>{
       sceneSource: 'xjtluCup'),
   'noodlePickup': CampusTask(
       'noodlePickup',
-      ('Canteen meal', '食堂简餐'),
+      ('CCTW Canteen meal', 'CCTW 食堂简餐'),
       (
-        'The canteen has just served a hot meal. The milk tea shop takes orders at the counter if you stop on the way back.',
-        '窗口刚出锅的热餐还冒着热气。吃完回教学楼会经过校内奶茶店，想喝可以去柜台排队点单。'
+        'The CCTW canteen has just served a hot meal. On the way back to AB or IB, the milk tea shop in CCTE takes orders at the counter.',
+        'CCTW 食堂窗口刚出锅的热餐还冒着热气。吃完回 AB 或 IB 上课会经过 CCTE 奶茶店，想喝可以去柜台排队点单。'
       ),
       'life',
       1,
@@ -70,7 +70,7 @@ const campusLocalOutings = <String, CampusTask>{
       sceneSource: 'noodlePickup'),
   'tieredShorts': CampusTask(
       'tieredShorts',
-      ("Short films in the lecture hall", "晚饭后去阶梯教室看短片"),
+      ("Short films in the AB lecture hall", "晚饭后去 AB 阶梯教室看短片"),
       (
         "The aisle lights stayed on. We waited for the credits before whispering about the final shot.",
         "过道的小灯还亮着。等片尾字幕出来，我们才凑过去聊最后那个镜头"
@@ -81,7 +81,7 @@ const campusLocalOutings = <String, CampusTask>{
       sceneSource: 'music'),
   'libraryCheckNotes': CampusTask(
       'libraryCheckNotes',
-      ("Check the argument in a quiet carrel", "去图书馆做题"),
+      ("Check the argument in a Library carrel", "去 Library 隔板座做题"),
       (
         "At the desk by the partition I spread out the two pages and spotted the step I had skipped.",
         "我找了个有隔板的座位，把两张草稿摊开，这才看出哪一步漏了"
@@ -103,7 +103,7 @@ const campusLocalOutings = <String, CampusTask>{
       sceneSource: 'music'),
   'officeMap': CampusTask(
       'officeMap',
-      ("Take a map to office hours", "带着地图去教授办公室"),
+      ("Take a map to AB office hours", "带着地图去 AB 教授办公室"),
       (
         "I put a transparent sheet over the map. The professor circled the street where I should check the old boundary.",
         "我把描图纸铺在地图上。老师圈出了一条街，让我先去那里核对旧街界"
@@ -147,7 +147,7 @@ const campusLocalOutings = <String, CampusTask>{
       sceneSource: 'outing:1:friendship:2'),
   'demoProjection': CampusTask(
       'demoProjection',
-      ("Show a prototype on the big screen", "和教室投影缠斗"),
+      ("Show a prototype on the IB big screen", "在 IB 教室和投影缠斗"),
       (
         "My teammate tried the controls from the lectern. From the back row I could finally see which buttons were too small.",
         "队友在讲台上操作，我坐到最后一排才发现，原来有两个按钮根本看不清"
@@ -381,6 +381,20 @@ const _weeklyOutingChoices = <String, CampusOutingChoice>{
 
 const _seasonalOutingIds = {'couplets', 'dragonBoat'};
 
+const _offCampusWeeklyOutingIds = {
+  'bayBoardGame',
+  'bayRide',
+  'alumniCoffee',
+  'fieldTripWanxiang',
+  'fieldTripFilmArchive',
+  'fieldTripYipuGarden',
+  'fieldTripMuseumOfWu',
+};
+
+const _interSchoolWeeklyOutingIds = {
+  'homeMatch',
+};
+
 CampusOutingChoice? campusOutingChoice(String id) => _weeklyOutingChoices[id];
 
 CampusTask? campusRotatingOuting(String id) {
@@ -391,14 +405,78 @@ CampusTask? campusRotatingOuting(String id) {
   return seed == null ? null : CampusTask(id, seed.$2, seed.$3, seed.$4, 1, 1);
 }
 
-Iterable<CampusTask> campusWeeklyOutings(CampusRun run) sync* {
-  final currentWeek = run.totalWeekPlayed;
-  final regular = _weeklyOutingChoices.keys
+List<String> _weeklyRegularOutingIds(
+  CampusRun run,
+  int currentWeek,
+  int interSchoolWeek,
+) {
+  final allRegular = _weeklyOutingChoices.keys
       .where((id) => !_seasonalOutingIds.contains(id))
       .toList();
-  final offset = (run.seed + (currentWeek - 1) * 2) % regular.length;
-  for (var i = 0; i < 2; i++) {
-    yield campusRotatingOuting(regular[(offset + i) % regular.length])!;
+  if (allRegular.isEmpty) return const [];
+  final cycle = (currentWeek - 1) ~/ 7;
+  final weekInCycle = (currentWeek - 1) % 7;
+  final rng = Random(run.seed ^ (cycle * 7919 + 101));
+  final List<String> schedule;
+  if (cycle == 0) {
+    final onCampus = allRegular
+        .where((id) =>
+            !_offCampusWeeklyOutingIds.contains(id) &&
+            !_interSchoolWeeklyOutingIds.contains(id))
+        .toList()
+      ..shuffle(rng);
+    final offCampus = allRegular
+        .where(_offCampusWeeklyOutingIds.contains)
+        .toList()
+      ..shuffle(rng);
+    final interSchool = allRegular
+        .where(_interSchoolWeeklyOutingIds.contains)
+        .toList()
+      ..shuffle(rng);
+    final week1 = onCampus.take(2).toList();
+    final preInterPool = <String>[...onCampus.skip(2), ...offCampus]
+      ..shuffle(rng);
+    final preInterSlots = (interSchoolWeek - 2).clamp(0, 6) * 2;
+    final preInter = preInterPool.take(preInterSlots).toList();
+    final postInter = <String>[
+      ...preInterPool.skip(preInterSlots),
+      ...interSchool,
+    ]..shuffle(rng);
+    schedule = <String>[...week1, ...preInter, ...postInter];
+  } else {
+    schedule = List<String>.of(allRegular)..shuffle(rng);
+  }
+  final start = (weekInCycle * 2) % schedule.length;
+  final count = schedule.length < 2 ? schedule.length : 2;
+  return [
+    for (var i = 0; i < count; i++) schedule[(start + i) % schedule.length],
+  ];
+}
+
+Iterable<CampusTask> campusWeeklyOutings(CampusRun run) sync* {
+  final currentWeek = run.totalWeekPlayed;
+  final interSchoolWeek = run.campaignWeeks <= 7 ? 3 : 4;
+  final regular = _weeklyOutingChoices.keys.where((id) {
+    if (_seasonalOutingIds.contains(id)) return false;
+    if (currentWeek < interSchoolWeek &&
+        _interSchoolWeeklyOutingIds.contains(id)) {
+      return false;
+    }
+    if (currentWeek == 1 && _offCampusWeeklyOutingIds.contains(id)) {
+      return false;
+    }
+    return true;
+  }).toList();
+  if (regular.isNotEmpty) {
+    final picked = _weeklyRegularOutingIds(run, currentWeek, interSchoolWeek)
+        .where(regular.contains)
+        .toList();
+    final source = picked.isNotEmpty ? picked : regular;
+    const offset = 0;
+    final count = regular.length < 2 ? regular.length : 2;
+    for (var i = 0; i < count; i++) {
+      yield campusRotatingOuting(source[(offset + i) % source.length])!;
+    }
   }
 
   final seasonal = campusSeasonalOutingId(run);

@@ -16,6 +16,7 @@ class CampusPortrait extends StatelessWidget {
     this.frame,
     this.resultFraming = false,
     this.resultHeight,
+    this.fullBody = false,
   });
 
   final double size;
@@ -24,11 +25,33 @@ class CampusPortrait extends StatelessWidget {
   final CampusPortraitFrame? frame;
   final bool resultFraming;
   final double? resultHeight;
+  final bool fullBody;
 
   @override
   Widget build(BuildContext context) {
     final look = appearance.look;
     final frame = this.frame ?? appearance.frameFor(expression);
+    if (fullBody) {
+      return SizedBox(
+        height: resultHeight ?? size,
+        child: Image.asset(
+          look.fullAsset(frame),
+          key: ValueKey('wata-full:${look.name}:${frame.name}'),
+          fit: BoxFit.contain,
+          alignment: Alignment.bottomCenter,
+          filterQuality: FilterQuality.high,
+          gaplessPlayback: true,
+          excludeFromSemantics: true,
+          errorBuilder: (_, __, ___) => CampusPortrait(
+            size: size,
+            appearance: appearance,
+            frame: frame,
+            resultFraming: true,
+            resultHeight: resultHeight,
+          ),
+        ),
+      );
+    }
     if (resultFraming) {
       return LayoutBuilder(
         builder: (context, constraints) {
@@ -45,7 +68,7 @@ class CampusPortrait extends StatelessWidget {
               maxHeight: height,
               child: Image.asset(
                 look.resultAsset(frame),
-                key: ValueKey('wata-result:${look.name}:${frame.name}'),
+                key: ValueKey('wata-result:${look.name}'),
                 fit: BoxFit.contain,
                 alignment: Alignment.bottomCenter,
                 filterQuality: FilterQuality.high,
@@ -67,7 +90,7 @@ class CampusPortrait extends StatelessWidget {
     return ClipRect(
       child: Image.asset(
         look.asset(frame),
-        key: ValueKey('wata-face:${look.name}:${frame.name}'),
+        key: ValueKey('wata-face:${look.name}'),
         width: size,
         height: size,
         fit: BoxFit.contain,

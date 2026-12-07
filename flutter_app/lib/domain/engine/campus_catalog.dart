@@ -1,5 +1,6 @@
 import 'dart:math' show Random;
 import '../models/campus_run.dart';
+import 'campus_balance_config.dart';
 import '../models/campus_relationship.dart';
 import '../models/game.dart';
 import 'campus_requirements.dart';
@@ -36,31 +37,31 @@ const campusCore = <String, (String, CampusCopy, int)>{
   'EAP102B': ('EAP 102B', ('Writing about Cultural Learning B', '文化学习写作 B'), 2),
   'WRIT': ('Writing', ('First-year writing seminar', '大一写作课'), 2),
   'WOC': ('WOC', ('Academic communication elective', '学术交流选修'), 2),
-  'CCORE101': ('CC1 · CCORE 101', ('China in the World', '世界中的中国'), 4),
+  'CCORE101': ('CCORE 101', ('China in the World', '世界中的中国'), 4),
   'CCORE201': (
-    'CC2 · CCORE 201',
+    'CCORE 201',
     ('Global Challenges in Science, Technology, and Health', '科学、技术与健康的全球挑战'),
     4
   ),
   'CCORE202': (
-    'CC3 · CCORE 202',
-    ('Ethics, Citizenship & the Examined Life', '伦理、公民身份与反思的人生'),
+    'CCORE 202',
+    ('Ethics, Citizenship and the Examined Life', '伦理、公民身份与反思的人生'),
     4
   ),
   'PROJECT': ('Project', ('AMCS project studio', 'AMCS 项目工作坊'), 4),
   'MATH105': ('MATH 105', ('Calculus', '微积分'), 4),
   'STAT102': ('STATS 102', ('Introduction to Data Science', '数据科学导论'), 4),
   'STAT101': ('STATS 101', ('Applied Statistical Methods', '应用统计方法'), 4),
-  'CHEM110': ('CHEM 110', ('Integrated Science · Chemistry', '综合科学 · 化学'), 4),
-  'BIOL110': ('BIOL 110', ('Integrated Science · Biology', '综合科学 · 生物'), 4),
+  'CHEM110': ('CHEM 110', ('Integrated Science – Chemistry', '综合科学：化学'), 4),
+  'BIOL110': ('BIOL 110', ('Integrated Science – Biology', '综合科学：生物学'), 4),
   'ARHU101': (
     'ARHU 101',
-    ('Art of Interpretation · Written Texts', '阐释艺术 · 文本'),
+    ('The Art of Interpretation: Written Texts', '阐释艺术：书面文本'),
     4
   ),
   'ARHU102': (
     'ARHU 102',
-    ('Art of Interpretation · Images and Sound', '阐释艺术 · 图像与声音'),
+    ('The Art of Interpretation: Images and Sound', '阐释艺术：图像与声音'),
     4
   ),
   'ECON101': ('ECON 101', ('Principles of Economics', '经济学原理'), 4),

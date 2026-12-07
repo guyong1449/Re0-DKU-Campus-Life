@@ -1,9 +1,11 @@
+import 'campus_engine.dart';
 import 'dart:math';
 
 import '../models/campus_item.dart';
 import '../models/campus_run.dart';
 import '../models/campus_task_card.dart';
 import '../models/campus_activity.dart';
+import 'campus_balance_config.dart';
 import 'campus_item_catalog.dart';
 import 'campus_item_sources.dart';
 import 'campus_shop_engine.dart';
@@ -60,7 +62,7 @@ const campusTaskTemplates = <String, CampusTaskTemplate>{
   'weekly_social': CampusTaskTemplate(
     id: 'weekly_social',
     actionId: 'social',
-    titleZh: '找熟人聊一会儿',
+    titleZh: '找朋友聊一会儿',
     titleEn: 'Catch up with someone',
     detailZh: '社交行动 ×1',
     detailEn: 'Social action ×1',
@@ -182,19 +184,19 @@ class CampusTaskCompletionResult {
 }
 
 class CampusTaskBoardEngine {
-  static const normalSlotCount = 3;
-  static const paidRefreshCost = 25;
-  static const baseDropChance = .35;
-  static const rareDropChance = .18;
-  static const surpriseDropChance = .08;
-  static const surpriseRareChance = .10;
-  static const baseInspirationChance = .15;
-  static const wellRestedInspirationBonus = .15;
-  static const comboInspirationBonus = .05;
-  static const sparkMissStreakBonus = .10;
-  static const sparkMinEnergyThreshold = 25;
-  static const baseSparkMultiplier = 1.15;
-  static const maxSparkMultiplier = 3.0;
+  static const normalSlotCount = CampusSparkAndTaskBalance.normalSlotCount;
+  static const paidRefreshCost = CampusSparkAndTaskBalance.paidRefreshCost;
+  static const baseDropChance = CampusSparkAndTaskBalance.baseDropChance;
+  static const rareDropChance = CampusSparkAndTaskBalance.rareDropChance;
+  static const surpriseDropChance = CampusSparkAndTaskBalance.surpriseDropChance;
+  static const surpriseRareChance = CampusSparkAndTaskBalance.surpriseRareChance;
+  static const baseInspirationChance = CampusSparkAndTaskBalance.baseInspirationChance;
+  static const wellRestedInspirationBonus = CampusSparkAndTaskBalance.wellRestedInspirationBonus;
+  static const comboInspirationBonus = CampusSparkAndTaskBalance.comboInspirationBonus;
+  static const sparkMissStreakBonus = CampusSparkAndTaskBalance.sparkMissStreakBonus;
+  static const sparkMinEnergyThreshold = CampusSparkAndTaskBalance.sparkMinEnergyThreshold;
+  static const baseSparkMultiplier = CampusSparkAndTaskBalance.baseSparkMultiplier;
+  static const maxSparkMultiplier = CampusSparkAndTaskBalance.maxSparkMultiplier;
 
   static const _normalTemplateIds = <String>[
     'weekly_class',
@@ -223,12 +225,13 @@ class CampusTaskBoardEngine {
   }) {
     final ignition =
         (run.roguelikeCounters['sparkIgnitionPercent'] ?? 0) / 100;
-    if (run.energy < sparkMinEnergyThreshold && ignition <= 0) return 0.0;
+    final lowEnergyBoost = run.energy < 25 ? CampusSparkAndTaskBalance.lowEnergyAdrenalineBonus : 0.0;
     return (baseInspirationChance +
             ((run.roguelikeCounters['wellRestedActions'] ?? 0) > 0
                 ? wellRestedInspirationBonus
                 : 0) +
-            run.flowCombo.clamp(0, 3) * comboInspirationBonus +
+            lowEnergyBoost +
+            run.flowCombo.clamp(0, CampusSparkAndTaskBalance.maxFlowCombo) * comboInspirationBonus +
             (equipmentBonus ?? equipmentInspirationBonus(run)) +
             (isStudy
                 ? AchievementBonusSnapshot.fromRun(run)
@@ -258,7 +261,7 @@ class CampusTaskBoardEngine {
       'social',
       'money',
     ].map(pipeline.performanceChanceBonus).fold<double>(0, max);
-    return (bestAttribute + pipeline.inspirationChanceBonus).clamp(0, .45);
+    return (bestAttribute + pipeline.inspirationChanceBonus).clamp(0, CampusModifierCaps.inspirationPercentCap / 100);
   }
 
   static double totalSparkMultiplier(CampusRun run, double chance) {
@@ -287,7 +290,8 @@ class CampusTaskBoardEngine {
         (base <= 0 && !(base == 0 && eligibleAtZero))) {
       return base;
     }
-    final result = max(base + 1, (base * multiplier).round());
+    final minBump = multiplier >= 1.5 ? 2 : 1;
+    final result = max(base + minBump, (base * multiplier).round());
     final counters = run.roguelikeCounters;
     counters.update('sparkBase:$stat', (v) => v + base, ifAbsent: () => base);
     counters.update('sparkGain:$stat', (v) => v + result,
@@ -301,33 +305,57 @@ class CampusTaskBoardEngine {
           ? 0
           : paidRefreshCost;
 
+  static bool canShowLockedTask(CampusRun run) {
+    if (run.totalWeekPlayed <= 1) return false;
+    final hasActedThisWeek = (run.roguelikeCounters['actionSlot'] ?? 1) > 1;
+    final hasSupply = run.consumables.values.any((count) => count > 0) ||
+        run.ownedItemIds.isNotEmpty;
+    return hasActedThisWeek || hasSupply;
+  }
+
   static void ensureBoard(CampusRun run, {Random? rng}) {
     if (run.taskBoardWeek != run.totalWeekPlayed) {
       run
         ..taskBoardWeek = run.totalWeekPlayed
         ..taskBoardRefreshWeek = run.totalWeekPlayed
         ..taskBoardRefreshCount = 0
-        ..flowCombo = 0
+        ..taskBoardRefreshCount = 0
         ..taskBoard = []
         ..lockedTaskCard = null;
     }
     _refillNormalCards(run, rng: rng);
-    run.lockedTaskCard ??= _drawLockedCard(run, rng: rng);
+    if (canShowLockedTask(run)) {
+      run.lockedTaskCard ??= _drawLockedCard(run, rng: rng);
+    } else if (run.lockedTaskCard != null && !run.lockedTaskCard!.unlocked) {
+      run.lockedTaskCard = null;
+    }
   }
 
   static void resetForNewWeek(CampusRun run, {Random? rng}) {
     run
       ..taskBoardWeek = 0
-      ..flowCombo = 0
+      ..taskBoardWeek = 0
       ..lastCompletedTaskCardId = null;
     ensureBoard(run, rng: rng);
+  }
+
+  static void grantFreeRefresh(CampusRun run) {
+    ensureBoard(run);
+    run
+      ..taskBoardRefreshWeek = run.totalWeekPlayed
+      ..taskBoardRefreshCount = 0;
+  }
+
+  static void freeRefreshBoard(CampusRun run, {Random? rng}) {
+    ensureBoard(run, rng: rng);
+    run.taskBoard = [];
+    _refillNormalCards(run, rng: rng);
   }
 
   static bool refreshBoard(CampusRun run, {Random? rng}) {
     ensureBoard(run, rng: rng);
     final price = refreshPrice(run);
-    if (run.money < price) return false;
-    run.money -= price;
+    if (!CampusRoguelikeEngine.spendMoney(run, price)) return false;
     run
       ..taskBoard = []
       ..taskBoardRefreshWeek = run.totalWeekPlayed
@@ -354,7 +382,7 @@ class CampusTaskBoardEngine {
         run.consumables[itemId] = count - 1;
       }
     } else {
-      if (item.rarity != CampusItemRarity.rare) return false;
+      if (item.rarity == CampusItemRarity.common) return false;
       if (item.isConsumable) {
         final count = run.consumables[itemId] ?? 0;
         if (count <= 0) return false;
@@ -384,11 +412,15 @@ class CampusTaskBoardEngine {
       return null;
     }
     for (final id in run.ownedItemIds) {
-      if (campusItemsById[id]?.rarity == CampusItemRarity.rare) return id;
+      if (campusItemsById[id]?.rarity != null &&
+          campusItemsById[id]?.rarity != CampusItemRarity.common) {
+        return id;
+      }
     }
     for (final entry in run.consumables.entries) {
       if (entry.value > 0 &&
-          campusItemsById[entry.key]?.rarity == CampusItemRarity.rare) {
+          campusItemsById[entry.key]?.rarity != null &&
+          campusItemsById[entry.key]?.rarity != CampusItemRarity.common) {
         return entry.key;
       }
     }
@@ -418,6 +450,36 @@ class CampusTaskBoardEngine {
     return null;
   }
 
+  static List<CampusTaskCard> matchingActiveCards(
+    CampusRun run,
+    String actionId, {
+    int? primaryCardId,
+  }) {
+    ensureBoard(run);
+    final matches = <CampusTaskCard>[];
+    for (final card in run.taskBoard) {
+      if (card.actionId == actionId ||
+          campusActivityDomainsMatch(card.actionId, actionId)) {
+        matches.add(card);
+      }
+    }
+    final locked = run.lockedTaskCard;
+    if (locked != null &&
+        locked.unlocked &&
+        (locked.actionId == actionId ||
+            campusActivityDomainsMatch(locked.actionId, actionId))) {
+      matches.add(locked);
+    }
+    if (primaryCardId != null) {
+      matches.sort((a, b) {
+        if (a.id == primaryCardId) return -1;
+        if (b.id == primaryCardId) return 1;
+        return 0;
+      });
+    }
+    return matches;
+  }
+
   static CampusTaskCompletionResult completeTask(
     CampusRun run,
     CampusTaskCard card, {
@@ -426,13 +488,13 @@ class CampusTaskBoardEngine {
     double sparkMultiplier = 1,
   }) {
     final template = templateFor(card);
-    final comboBefore = run.flowCombo.clamp(0, 3);
+    final comboBefore = run.flowCombo.clamp(0, CampusSparkAndTaskBalance.maxFlowCombo);
     var rewardAmount = 0;
     if (flipped) {
       run.flowCombo = 0;
     } else {
       final comboBonus =
-          template.rewardStat == 'money' ? comboBefore * 15 : comboBefore;
+          template.rewardStat == 'money' ? comboBefore * CampusSparkAndTaskBalance.taskComboMoneyPerStack : comboBefore * CampusSparkAndTaskBalance.taskComboStatPerStack;
       rewardAmount = template.rewardAmount + comboBonus;
       if (template.rewardStat case final stat?) {
         rewardAmount =
@@ -441,7 +503,7 @@ class CampusTaskBoardEngine {
             rewardAmount, source: 'task:$stat');
       }
       _applyReward(run, template.rewardStat, rewardAmount);
-      run.flowCombo = min(3, comboBefore + 1);
+      run.flowCombo = min(CampusSparkAndTaskBalance.maxFlowCombo, comboBefore + 1);
       if (template.id == 'rare_gpu_night') {
         run.roguelikeCounters.update(
           'completedGpuExperiments',
@@ -493,7 +555,8 @@ class CampusTaskBoardEngine {
     ];
     final rare = [
       for (final id in pool)
-        if (campusItemsById[id]?.rarity == CampusItemRarity.rare &&
+        if (campusItemsById[id]?.rarity != null &&
+            campusItemsById[id]?.rarity != CampusItemRarity.common &&
             !run.ownedItemIds.contains(id))
           id,
     ];
@@ -536,7 +599,8 @@ class CampusTaskBoardEngine {
     ];
     final rare = [
       for (final id in campusSurpriseDropPool)
-        if (campusItemsById[id]?.rarity == CampusItemRarity.rare &&
+        if (campusItemsById[id]?.rarity != null &&
+            campusItemsById[id]?.rarity != CampusItemRarity.common &&
             !run.ownedItemIds.contains(id))
           id,
     ];
@@ -553,12 +617,18 @@ class CampusTaskBoardEngine {
     return CampusSurpriseDropResult(itemId: itemId);
   }
 
+  static bool isResearchTaskUnlocked(CampusRun run) => run.totalWeekPlayed >= 3;
+
   static void _refillNormalCards(CampusRun run, {Random? rng}) {
     final random = rng ?? _boardRandom(run, 17 + run.nextTaskCardId);
+    final allowResearch = isResearchTaskUnlocked(run);
     while (run.taskBoard.length < normalSlotCount) {
       final used = run.taskBoard.map((card) => card.templateId).toSet();
-      final choices =
-          _normalTemplateIds.where((id) => !used.contains(id)).toList();
+      final choices = _normalTemplateIds
+          .where((id) =>
+              !used.contains(id) &&
+              (allowResearch || campusTaskTemplates[id]?.actionId != 'research'))
+          .toList();
       final templateId = choices[random.nextInt(choices.length)];
       final template = campusTaskTemplates[templateId]!;
       run.taskBoard.add(CampusTaskCard(
@@ -578,9 +648,14 @@ class CampusTaskBoardEngine {
     final rarity = rareUnlocked && random.nextDouble() < .45
         ? CampusItemRarity.rare
         : CampusItemRarity.common;
-    final pool = rarity == CampusItemRarity.rare
+    final rawPool = rarity == CampusItemRarity.rare
         ? _rareLockedTemplateIds
         : _commonLockedTemplateIds;
+    final pool = isResearchTaskUnlocked(run)
+        ? rawPool
+        : rawPool
+            .where((id) => campusTaskTemplates[id]?.actionId != 'research')
+            .toList();
     final template = campusTaskTemplates[pool[random.nextInt(pool.length)]]!;
     return CampusTaskCard(
       id: run.nextTaskCardId++,
@@ -604,7 +679,9 @@ class CampusTaskBoardEngine {
         run.social += amount;
       case 'money':
         run
-          ..money += amount * 10
+          ..roguelikeCounters['lastOverflowCash'] =
+              CampusRoguelikeEngine.applyMoneyDelta(
+                  run, amount * CampusBalanceConfig.overflowItemCashValue)
           ..totalMoneyEarned += amount * 10;
     }
   }

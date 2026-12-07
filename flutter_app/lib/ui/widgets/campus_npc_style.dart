@@ -99,20 +99,11 @@ class CampusNpcStyle {
     // Only the two bright bleached shades are muted for faculty; the added
     // natural browns and ash tones stay in the normal palette for everyone.
     return faculty && (i == 5 || i == 7)
-        ? Color.lerp(base, const Color(0xff939198), .70)!
+        ? Color.lerp(base, const Color(0xff7d8a96), .55)!
         : base;
   }
 
-  Color get skin => staffRole == 'senior-student'
-      ? portrait.spritePalette.skin
-      : Color(const [
-        0xffffd9b6,
-        0xffedc198,
-        0xffdca37d,
-        0xffd69e78,
-        0xffbb825e,
-        0xffaa7157
-      ][(_look ~/ 64) % 6]);
+  Color get skin => portrait.spritePalette.skin;
   // Curated campus lookbook outfits: (shirt, collar, paired trousers A, paired trousers B).
   // Built around forest/sage green, denim/slate blue, deep navy, burgundy/crimson,
   // and grounded campus neutrals so every NPC looks distinct yet cohesive.
@@ -131,10 +122,19 @@ class CampusNpcStyle {
     (0xff2c5b63, 0xffede8dc, 0xff9b8b73, 0xff2f343a), // Deep teal + warm khaki / charcoal
   ];
 
+  // The same faculty portrait always wears the same scene outfit.
+  static const _facultyOutfits = <CampusPortraitLook, (int, int, int, int)>{
+    CampusPortraitLook.f04: (0xff7896ad, 0xfff3e8d5, 0xff485465, 0xff485465),
+    CampusPortraitLook.m15: (0xff59728a, 0xffede5d7, 0xff4b5665, 0xff4b5665),
+    CampusPortraitLook.m16: (0xff627d70, 0xffeee3cf, 0xff4e5964, 0xff4e5964),
+  };
+
   static const _taOutfitIndices = <int>[4, 0, 6, 3, 10, 8];
 
   (int, int, int, int) get _outfit {
+    if (staffRole == 'roommate') return _outfits[2];
     final slot = _look ~/ 384;
+    if (faculty) return _facultyOutfits[portrait] ?? _facultyOutfits[CampusPortraitLook.m15]!;
     if (ta) {
       return _outfits[_taOutfitIndices[slot % _taOutfitIndices.length]];
     }
@@ -220,11 +220,22 @@ CampusNpcStyle campusPersonStyle(CampusRun? run, String key, {CampusPortraitLook
   // the three roles never collide on the same derived code.
   final seed = run?.seed ?? 306;
   final roleOffset = faculty ? 271 : (isTa ? 137 : 0);
+  final baseCode =
+      ((seed % 184320) * 8191 + (slot + roleOffset) * 19741) % 184320;
+  final authoredWoman =
+      faculty ? CampusRun.builtInFacultyIsWoman(key.substring(10)) : null;
+  final code = authoredWoman == null
+      ? baseCode
+      : (baseCode ~/ 2) * 2 + (authoredWoman ? 1 : 0);
   return CampusNpcStyle(
-      ((seed % 184320) * 8191 + (slot + roleOffset) * 19741) % 184320,
+      code,
       faculty,
       ta: isTa,
-      staffRole: key.startsWith('npc:') ? key.substring(4) : null,
+      staffRole: key == 'contact-roommate'
+          ? 'roommate'
+          : key.startsWith('npc:')
+              ? key.substring(4)
+              : null,
       featuredPeer: const {'peer:maya', 'peer:yan', 'peer:che'}.contains(key),
       namedPortrait: switch (key) {
         'peer:maya' => _resolveNamedPortrait(key, seed, playerLook: playerLook),
@@ -258,7 +269,7 @@ CampusNpcStyle campusSceneNpc(CampusRun? run, CampusTask task,
     final peer = campusActivityPeer(run, task.id);
     if (peer != null) return campusPersonStyle(run, 'peer:$peer');
   }
-  if (const {'copy_mentor_schedule', 'senior_group_meeting_invite',
+  if (const {'senior_group_meeting_invite',
       'encrypted_usb', 'sem_grid_drop'}.contains(task.id)) {
     return campusPersonStyle(run, 'contact-senior');
   }
@@ -266,14 +277,36 @@ CampusNpcStyle campusSceneNpc(CampusRun? run, CampusTask task,
   final visitor = task.id == 'officeMap' ||
       task.id == 'profLunch' ||
       task.id == 'profCoffee' ||
+      task.id == 'copy_mentor_schedule' ||
+      task.id == 'guestLecture' ||
+      task.id == 'ecoHumanities' ||
       task.id.startsWith('facultyCustom:');
-  // Senior faculty: research mentor, visiting professor and custom faculty
-  // invite. Course TAs / office-hours help use the younger TA pool instead.
-  // `srs` is the summer research scene whose poster-hall speaker is the
-  // research mentor, so it stays on the senior faculty pool.
+  final spec = campusSceneSpec(task);
+  final spEn = (spec.speaker?.$1 ?? '').toLowerCase();
+  final spZh = spec.speaker?.$2 ?? '';
+  final speakerIsFaculty = RegExp(
+          r'^(prof|professor|instructor|advisor|faculty|research mentor|guest speaker|speaker|lecturer)')
+      .hasMatch(spEn) ||
+      spZh.contains('教授') ||
+      spZh.contains('老师') ||
+      spZh.contains('导师') ||
+      spZh.contains('主讲人');
+  // Senior faculty: research mentor, visiting professor, guest speakers,
+  // faculty office scenes, and custom faculty invites. Course TAs /
+  // office-hours help use the younger TA pool instead.
   final professor = visitor ||
       bond == CampusBond.mentor ||
-      {'contact', 'mentor', 'visit', 'srs'}.contains(task.id);
+      spec.setting == CampusSetting.facultyOffice ||
+      speakerIsFaculty ||
+      {
+        'contact',
+        'mentor',
+        'mentorJunior',
+        'referral',
+        'visit',
+        'srs',
+        'familymart_professor',
+      }.contains(task.id);
   if (professor) {
     String? name;
     if (run != null) {

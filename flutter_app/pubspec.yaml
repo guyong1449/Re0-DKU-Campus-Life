@@ -11,6 +11,7 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  audioplayers: ^6.1.0
 
 dev_dependencies:
   flutter_test:
@@ -28,6 +29,8 @@ flutter:
     - assets/fonts/CampusTitle-OFL.txt
     - assets/curriculum.json
     - assets/events.json
+    - assets/audio/
     - assets/ui/wataokiba/
     - assets/ui/wataokiba/result/
+    - assets/ui/wataokiba/full/
     - assets/ui/WATAOKIBA-credits.txt

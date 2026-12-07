@@ -17,7 +17,7 @@ void main() {
     'duke_hoodie',
     'external_ssd',
     'pocket_mint_tin',
-    'lawson_oden',
+    'familymart_oden',
     'milk_tea_coupon',
     'free_coffee_stamp',
     'delivery_coupon',
@@ -82,7 +82,7 @@ void main() {
               widget is CampusStatValue &&
               widget.stat == CampusStatMark.chance &&
               widget.value == 20 &&
-              widget.suffix == ' pp',
+              widget.suffix == '%',
         ),
       ),
       findsOneWidget,

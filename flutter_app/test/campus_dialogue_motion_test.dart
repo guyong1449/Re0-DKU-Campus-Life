@@ -183,11 +183,12 @@ void main() {
       of: find.byKey(const ValueKey('dialogue-delta-money')),
       matching: find.byType(Text),
     ));
-    expect(energyText.data, matches(RegExp(r'^-\d+ (Energy|精力)$')));
+    expect(energyText.data, matches(RegExp(r'^[\-−]\d+$')));
     expect(moneyText.data, '+¥90');
     await tester.pump(const Duration(milliseconds: 1300));
     final portrait = find.byKey(const ValueKey('dialogue-player-reaction'));
-    expect(tester.getCenter(sprite).dx, lessThan(tester.getCenter(portrait).dx));
+    expect(
+        tester.getCenter(sprite).dx, lessThan(tester.getCenter(portrait).dx));
     final settledPosition = tester.getTopLeft(sprite);
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.getTopLeft(sprite), settledPosition);
@@ -272,11 +273,17 @@ void main() {
 
     for (final outcome in cases) {
       final choice = DialogueChoice(
-        choiceId: 'risk-${outcome.name}', labelZh: '试一下', labelEn: 'Try it',
-        riskStat: 'tech', riskBaseChance: .5,
-        resultTextZh: '完成了。', resultTextEn: 'Done.',
-        riskNearTextZh: '差一点。', riskNearTextEn: 'Almost.',
-        riskMissTextZh: '没成功。', riskMissTextEn: 'It did not work.',
+        choiceId: 'risk-${outcome.name}',
+        labelZh: '试一下',
+        labelEn: 'Try it',
+        riskStat: 'tech',
+        riskBaseChance: .5,
+        resultTextZh: '完成了。',
+        resultTextEn: 'Done.',
+        riskNearTextZh: '差一点。',
+        riskNearTextEn: 'Almost.',
+        riskMissTextZh: '没成功。',
+        riskMissTextEn: 'It did not work.',
       );
       final run = _runForOutcome(outcome, choice);
       await tester.pumpWidget(_app(_overlay(run: run, choice: choice)));
@@ -293,7 +300,7 @@ void main() {
           Color.alphaBlend(sky.withValues(alpha: .08), panelInk));
       expect(riskDecoration.border, isNotNull);
       final chanceLabel = find.descendant(
-        of: riskHint, matching: find.textContaining('Success chance'));
+          of: riskHint, matching: find.textContaining('%'));
       expect(tester.widget<Text>(chanceLabel).style?.color, sky);
       await tester.tap(find.byKey(ValueKey(choice.choiceId)));
       await tester.pump();
@@ -412,12 +419,10 @@ void main() {
     expect(decoration.border, isNotNull);
     final statLabel = find.descendant(of: hint, matching: find.byType(Text));
     expect(tester.widget<Text>(statLabel).data,
-        matches(RegExp(r'^Academic · Success chance \d+%$')));
+        matches(RegExp(r'^Academic · \d+%$')));
     expect(tester.widget<Text>(statLabel).style?.color, seafoam);
-    expect(tester.getTopLeft(hint).dy,
-        greaterThan(tester.getBottomLeft(find.text(choice.labelEn)).dy));
-    expect(tester.getCenter(find.text(choice.labelEn)).dx,
-        closeTo(tester.getCenter(hint).dx, 2));
+    expect(tester.getTopLeft(hint).dx,
+        greaterThan(tester.getTopLeft(find.text(choice.labelEn)).dx));
     expect(
         find.byKey(const ValueKey('reveal-risk-high-risk-hint')), findsNothing);
     expect(tester.takeException(), isNull);
@@ -475,6 +480,50 @@ void main() {
     );
 
     await tester.pump(const Duration(milliseconds: 1300));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('settlement shows Well Rested and early Spark guidance safely',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final run = CampusRun.fresh(31);
+    final choice = _choice(id: 'spark-receipt');
+
+    Widget overlay(CampusDialogueSettlement settlement, String key) =>
+        CampusDialogueOverlay(
+          key: ValueKey(key),
+          run: run,
+          scene: _scene(choice, id: 'spark-receipt-scene'),
+          appearance: const CampusAppearance(),
+          onChoice: (_, __) async => settlement,
+          onContinue: () {},
+        );
+
+    await tester.pumpWidget(_app(
+      overlay(
+          const CampusDialogueSettlement(
+            spark: '1.15',
+            wellRestedBuff: true,
+            showSparkTip: true,
+          ),
+          'spark-tip-visible'),
+      disableAnimations: true,
+      textScale: 1.3,
+    ));
+    await tester.tap(find.byKey(const ValueKey('spark-receipt')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('well-rested-settlement-buff')),
+        findsOneWidget);
+    final sparkBadge = find.byKey(const ValueKey('campus-inspired-result'));
+    expect(sparkBadge, findsOneWidget);
+    expect(
+      find.descendant(of: sparkBadge, matching: find.text('Spark ×1.15')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }

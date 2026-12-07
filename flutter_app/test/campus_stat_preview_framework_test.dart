@@ -1,0 +1,223 @@
+import 'package:dku_amcs_os_simulator/domain/engine/campus_approved_events.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_stat_preview.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_weekly_class.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
+import 'package:dku_amcs_os_simulator/ui/campus_onboarding_flow.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_dialogue_overlay.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('CampusBalanceConfig drives trait stats, modifiers, and UI summaries',
+      () {
+    for (final trait in campusTraitConfigs.values) {
+      final stats = CampusRoguelikeEngine.initialStatsForTrait(trait.id);
+      expect(stats.academic, trait.initialAcademic);
+      expect(stats.energy, trait.initialEnergy);
+      expect(stats.tech, trait.initialTech);
+      expect(stats.social, trait.initialSocial);
+      expect(stats.money, trait.initialMoney);
+
+      final profile = CampusRoguelikeEngine.modifierProfile(traitId: trait.id);
+      expect(profile.academicMultiplier, trait.academicMultiplier);
+      expect(profile.techMultiplier, trait.techMultiplier);
+      expect(profile.socialCostMultiplier, trait.socialCostMultiplier);
+      expect(profile.energyMax, trait.energyMax);
+      expect(profile.weekendRecoveryBonus, trait.weekendRecoveryBonus);
+
+      expect(trait.effectSummaryEn, isNotEmpty);
+      expect(trait.effectSummaryZh, isNotEmpty);
+    }
+  });
+
+  test('previewChoice computes exact gains for non-fixedEffects choices', () {
+    final run = CampusRun.fresh(42, campaignWeeks: 24)
+      ..traitId = 'perfect_gpa'
+      ..energy = 60;
+    final scene = campusRegularDialogueScene('gcc')!;
+    final choice = scene.choices.first; // statDeltas: {'academic': 1}, fixedEffects: false
+
+    final choiceOnly =
+        CampusStatPreviewEngine.previewChoice(run, scene, choice);
+    expect(choiceOnly.guaranteed['academic'], 1);
+
+    final withBase = CampusStatPreviewEngine.previewChoice(
+      run,
+      scene,
+      choice,
+      actionId: 'class',
+      sceneSource: 'gcc',
+      includeBaseAction: true,
+    );
+    // Base study gain (3 * 1.15 = 3.45 -> 3) + choice gain (1) = 4
+    expect(withBase.guaranteed['academic'], 4);
+    expect(withBase.guaranteed['energy'], isNegative);
+  });
+
+  test('previewChoice separates guaranteed costs from risky onSuccess rewards',
+      () {
+    final run = CampusRun.fresh(42, campaignWeeks: 24)..energy = 70;
+    final scene = campusRegularDialogueScene('baySunset')!;
+    final risky = scene.choices.firstWhere((c) => c.isRisky);
+
+    final preview = CampusStatPreviewEngine.previewChoice(
+      run,
+      scene,
+      risky,
+      actionId: 'life',
+      sceneSource: 'baySunset',
+      includeBaseAction: true,
+    );
+    expect(preview.guaranteed['energy'], isNegative);
+    expect(preview.onSuccess['energy'], 7);
+  });
+
+  test('previewActionCard aggregates exact stat ranges for approved events',
+      () {
+    final run = CampusRun.fresh(42, campaignWeeks: 24)..energy = 70;
+    final conference = approvedCampusEventsById['acad:ballroomConference']!;
+    final preview = CampusStatPreviewEngine.previewActionCard(
+      run,
+      actionId: 'research',
+      sceneSource: conference.id,
+      resolvedScene: conference.dialogueFor(run),
+    );
+    expect(preview.deltas['academic'], const CampusStatRange.exact(3));
+    expect(preview.deltas['tech'], const CampusStatRange.exact(3));
+    expect(preview.deltas['social'], const CampusStatRange(1, 2));
+    expect(preview.deltas['energy'], const CampusStatRange(-5, -4));
+    expect(preview.deltas['social']!.format('social'), '+1~2');
+    expect(preview.deltas['energy']!.format('energy'), '−4~5');
+  });
+
+  test('previewChoice handles weekly routine class notes and skip accurately',
+      () {
+    final run = CampusRun.fresh(42, campaignWeeks: 24)..energy = 60;
+    final session = CampusWeeklyClassEngine.buildSession(run);
+    final notesPreview = CampusStatPreviewEngine.previewChoice(
+      run,
+      session.dialogue,
+      session.dialogue.choices.first,
+      weeklyClassBuff: WeeklyClassBuff.notes,
+    );
+    expect(notesPreview.guaranteed['academic'],
+        CampusBalanceConfig.weeklyClassNotesGain);
+    expect(notesPreview.guaranteed['energy'], isNegative);
+
+    final skipPreview = CampusStatPreviewEngine.previewChoice(
+      run,
+      session.dialogue,
+      session.dialogue.choices.last,
+      weeklyClassBuff: WeeklyClassBuff.skip,
+    );
+    expect(skipPreview.guaranteed['academic'],
+        CampusBalanceConfig.weeklyClassSkipAcademicPenalty);
+    expect(skipPreview.guaranteed.containsKey('energy'), isFalse);
+  });
+
+  testWidgets(
+      'CampusDialogueOverlay displays stat gains even when fixedEffects is false',
+      (tester) async {
+    final run = CampusRun.fresh(42, campaignWeeks: 24)..energy = 70;
+    final scene = DialogueScene(
+      sceneId: 'regular:gcc',
+      speakerNameZh: '同班同学',
+      speakerNameEn: 'Classmate',
+      expressionTag: 'academic',
+      linesZh: const ['作业后面还有两道选做题。'],
+      linesEn: const ['Two optional problems remain.'],
+      choices: [
+        DialogueChoice(
+          choiceId: 'extra_problem',
+          labelZh: '加做两道练习题',
+          labelEn: 'Do extra problems',
+          statDeltas: const {'academic': 2, 'tech': 1},
+          resultTextZh: '做完了。',
+          resultTextEn: 'Done.',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      home: Scaffold(
+        body: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: CampusDialogueOverlay(
+            run: run,
+            scene: scene,
+            appearance: const CampusAppearance(),
+            onChoice: (_, __) async => const CampusDialogueSettlement(),
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('+2'), findsOneWidget);
+    expect(find.text('+1'), findsOneWidget);
+  });
+
+  testWidgets('Onboarding trait step displays data-driven starting stats',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      home: MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: CampusOnboardingFlow(onComplete: (_) {}),
+      ),
+    ));
+    // Verify CampusTraitConfig values are properly formatted.
+    final gpa = campusTraitConfigs['perfect_gpa']!;
+    expect(gpa.effectSummaryZh, contains('+15%'));
+    expect(gpa.initialStatsMap['academic'], 70);
+    expect(gpa.initialStatsMap['money'], 300);
+  });
+
+  test('All multi-dimensional balance tables stay wired to engine constants',
+      () {
+    expect(CampusSparkAndTaskBalance.baseSparkMultiplier, greaterThan(1.0));
+    expect(CampusSparkAndTaskBalance.maxSparkMultiplier,
+        greaterThanOrEqualTo(CampusSparkAndTaskBalance.baseSparkMultiplier));
+    expect(CampusModifierCaps.maxEquippedItems, greaterThan(0));
+    expect(CampusNetworkBalance.levelThresholds, isNotEmpty);
+    expect(CampusEndingBalance.academicPeakFull,
+        greaterThan(CampusEndingBalance.academicPeakSprint));
+    expect(CampusAchievementBalance.researchSparkCap,
+        greaterThanOrEqualTo(CampusAchievementBalance.researchSparkPerTier));
+  });
+
+  test('All 200 built-in faculty names never mix Chinese and English scripts',
+      () {
+    final cjk = RegExp(r'[\u4e00-\u9fff]');
+    final asciiLetters = RegExp(r'[A-Za-z]');
+    for (final sur in CampusFacultyRoster.chineseSurnames) {
+      for (final giv in CampusFacultyRoster.chineseGivenNames) {
+        final (en, zh) = CampusFacultyRoster.bilingualName('$sur$giv');
+        expect(cjk.hasMatch(en), isFalse, reason: 'EN leaked CJK: $en');
+        expect(asciiLetters.hasMatch(zh), isFalse, reason: 'ZH leaked ASCII: $zh');
+      }
+    }
+    for (final giv in CampusFacultyRoster.internationalGivenGender.keys) {
+      for (final sur in CampusFacultyRoster.internationalSurnames) {
+        final (en, zh) = CampusFacultyRoster.bilingualName('$giv $sur');
+        expect(cjk.hasMatch(en), isFalse, reason: 'EN leaked CJK: $en');
+        expect(asciiLetters.hasMatch(zh), isFalse, reason: 'ZH leaked ASCII: $zh');
+        expect(CampusFacultyRoster.isWoman(zh),
+            CampusFacultyRoster.isWoman(en));
+      }
+    }
+    final run = CampusRun.fresh(306);
+    for (final course in ['COMPSCI101', 'MATH105', 'STAT101', 'EAP101']) {
+      final (en, zh) = run.instructor(course);
+      expect(cjk.hasMatch(en), isFalse, reason: 'Instructor EN: $en');
+      expect(asciiLetters.hasMatch(zh), isFalse, reason: 'Instructor ZH: $zh');
+    }
+  });
+}

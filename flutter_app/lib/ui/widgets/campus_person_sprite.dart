@@ -15,11 +15,12 @@ double campusActorTravelStride(double distance, double scale) =>
 /// tint are intentionally not inputs.
 @visibleForTesting
 Color campusSpriteSkin(CampusPortraitLook portrait, {CampusNpcStyle? crowd}) =>
-    crowd?.skin ?? portrait.spritePalette.skin;
+    (crowd?.portrait ?? portrait).spritePalette.skin;
 
 typedef _SpriteMotionIdentity = (bool, CampusNpcStyle?, CampusCharacter, int);
 
 class _SpriteTravel {
+  final bubble = _StoryBubbleTrack();
   _SpriteTravel(this.slot);
 
   final int slot;
@@ -49,7 +50,29 @@ class _SpriteTravel {
   }
 }
 
+typedef _SpriteEyeIdentity = (bool, CampusNpcStyle?, CampusCharacter);
+typedef _SpriteEyeTracks = Map<(_SpriteEyeIdentity, int), CampusSpriteEyeMotion>;
+
 mixin _CampusPersonSprite on _CampusBrushes {
+  _SpriteEyeTracks? get eyeTracks => null;
+  double? get eyeTime => null;
+  final _eyeDrawCounts = <_SpriteEyeIdentity, int>{};
+
+  void beginSpriteEyeFrame() => _eyeDrawCounts.clear();
+
+  ({double width, double height, double y})? _spriteEyeFrame(
+      _SpriteEyeIdentity identity, CampusSpriteExpression face,
+      {required bool allowWide}) {
+    final tracks = eyeTracks;
+    final time = eyeTime;
+    if (tracks == null || time == null) return null;
+    final slot = _eyeDrawCounts.update(identity, (count) => count + 1,
+        ifAbsent: () => 0);
+    return tracks
+        .putIfAbsent((identity, slot), CampusSpriteEyeMotion.new)
+        .sample(time, face, allowWide: allowWide);
+  }
+
   Map<_SpriteMotionIdentity, _SpriteTravel>? get spriteTravel => null;
   double? get spriteMotionSeconds => null;
   double get spriteMotionSpeed => 1;
@@ -123,8 +146,10 @@ mixin _CampusPersonSprite on _CampusBrushes {
       bool isBlinking = false,
       bool paintGroundShadow = true,
       bool naturalPalette = false,
+      bool wideSurprise = false,
       bool lockPosition = false,
       bool pedaling = false,
+      String? storyMark,
       _MealPlate? plate,
       _HeldFood? food,
       double bite = 0}) {
@@ -225,34 +250,29 @@ mixin _CampusPersonSprite on _CampusBrushes {
         expression ??
         (joyful ? CampusSpriteExpression.grin : spriteExpression(friend));
     final baseHair = crowdStyle?.hair ?? plainStyle?.hair ?? palette.hair;
+    // Named actors and their portraits share the same skin swatch. Background
+    // extras have a stable separate pool; room/material styling never grades skin.
     final skin = campusSpriteSkin(look, crowd: crowdStyle);
     final baseShirt = crowdStyle?.shirt ?? plainStyle?.shirt ?? palette.shirt;
     final baseCollar = crowdStyle?.collar ?? plainStyle?.collar ?? palette.collar;
     final isNpc = style != null || crowdStyle != null;
     final shirtTone = HSLColor.fromColor(baseShirt);
-    // Balance NPC clothes and hair as a pair. Ash clothing stays muted
-    // and gets lighter hair; paper-light clothing can take deeper hair.
-    final grayClothes = isNpc &&
-        shirtTone.saturation < .20 &&
-        shirtTone.lightness < .74;
     final hairTone = HSLColor.fromColor(baseHair);
     final hair = !(naturalPalette || isNpc)
         ? baseHair
-        : grayClothes
-            ? (hairTone.lightness >= .60
-                ? const Color(0xffb4a18e)
-                : const Color(0xffa38b79))
-            : switch (hairTone.lightness) {
-                < .26 => const Color(0xff3e3435),
-                < .43 => const Color(0xff574540),
-                < .58 => const Color(0xff71574c),
-                _ => const Color(0xff8a7364),
-              };
+        : switch (hairTone.lightness) {
+            < .26 => const Color(0xff343a40),
+            < .43 => const Color(0xff4d4240),
+            < .58 => const Color(0xff6b564e),
+            _ => const Color(0xff7f7872),
+          };
     final shirt = !isNpc
         ? baseShirt
         : shirtTone.withSaturation(shirtTone.saturation.clamp(0.0, .44))
             .withLightness(shirtTone.lightness.clamp(.24, .82)).toColor();
-    final collar = isNpc ? Color.lerp(shirt, baseCollar, .46)! : baseCollar;
+    final collar = isNpc && style?.faculty != true
+        ? Color.lerp(shirt, baseCollar, .46)!
+        : baseCollar;
     if (paintGroundShadow) {
       oval(c, at.dx, at.dy + scale, 37 * scale, 7 * scale,
           const Color(0x32776248));
@@ -303,8 +323,9 @@ mixin _CampusPersonSprite on _CampusBrushes {
     c.scale(senior ? 1.08 : 1.0, senior ? 1.09 : 1.0);
     // Front and back hair share the head transform; neither stays at the
     // neutral pose while the other moves during a nod or a glance.
+    final safeHeadShift = headShift.clamp(-2.4, 3.8);
     void applyHeadPose() {
-      c.translate(0, -24 + headShift);
+      c.translate(0, -24 + safeHeadShift);
       final tilt = headTilt + (checking ? .17 * checkingMotion : 0);
       if (tilt != 0) c.rotate(tilt);
       c.scale(senior ? .90 : (style?.isWoman == true ? .97 : 1.0),
@@ -319,6 +340,13 @@ mixin _CampusPersonSprite on _CampusBrushes {
     _drawSpriteBag(c, bag, wardrobe.bagColor, stride);
     _drawSpriteClothes(c, wardrobe.clothes, shirt, collar,
         seated: seated, neckline: crowdStyle?.neckline ?? 0);
+    // Bridge the collar and skull with a short neck so upward glances/stretches
+    // never leave a floating gap between head and torso.
+    final neckTop = -28.8 + math.min(0.0, safeHeadShift);
+    final neckHeight = -22.2 - neckTop;
+    box(c, -2.5, neckTop, 6.2, neckHeight, 2.2, _ink);
+    box(c, -1.7, neckTop + .6, 4.6, neckHeight - 1.0, 1.6,
+        Color.lerp(skin, _ink, .08)!);
     if (bag == _SpriteBag.sling) {
       line(c, 5.5, -22, -7, -12, wardrobe.bagColor, 1.65);
     }
@@ -356,7 +384,9 @@ mixin _CampusPersonSprite on _CampusBrushes {
                         _actorBlinkWindow(actorTime + eventMicroVariant * .21))
         ? CampusSpriteExpression.blink
         : face;
-    _drawSpriteEyes(c, eyes, crowdStyle?.hair ?? palette.iris);
+    final eyeFrame = _spriteEyeFrame(
+        (friend, crowdStyle ?? style, character), face, allowWide: wideSurprise);
+    _drawSpriteEyes(c, eyes, crowdStyle?.hair ?? palette.iris, eyeFrame);
     if (crowdStyle?.glasses ?? style?.glasses ?? (bond == CampusBond.mentor)) {
       final glasses = Path()
         ..addOval(
@@ -384,10 +414,22 @@ mixin _CampusPersonSprite on _CampusBrushes {
     if (carryingPlate) _roundHand(c, restingHand, skin, 2.45);
     if (food != null) _drawEatingHand(c, food, bite, restingHand, skin);
     c.restore();
+    final painter = this;
+    if (painter is _EventPainter && crowdStyle == null) {
+      painter._drawActorStoryCue(
+          c, at - Offset(0, (reaction?.jump ?? 0) + stride.abs() * 1.7 * scale),
+          scale, face, friend || actorStyle != null, track?.bubble, storyMark);
+    }
   }
 
-  void _drawSpriteEyes(Canvas c, CampusSpriteExpression face, Color iris) {
+  void _drawSpriteEyes(Canvas c, CampusSpriteExpression face, Color iris,
+      ({double width, double height, double y})? frame) {
     final eye = Color.lerp(iris, const Color(0xff211923), .54)!;
+    if (frame != null) {
+      oval(c, 0, frame.y, frame.width, frame.height, eye);
+      oval(c, 8.5, frame.y, frame.width, frame.height, eye);
+      return;
+    }
     switch (face) {
       case CampusSpriteExpression.squeeze:
         outline(
@@ -427,9 +469,6 @@ mixin _CampusPersonSprite on _CampusBrushes {
       case CampusSpriteExpression.sad:
         oval(c, 0, -32.6, 2.1, 2.7, eye);
         oval(c, 8.5, -32.6, 2.1, 2.7, eye);
-      case CampusSpriteExpression.surprise:
-        dot(c, 0, -33.2, 1.78, eye);
-        dot(c, 8.5, -33.2, 1.78, eye);
       case CampusSpriteExpression.stern:
         line(c, -1.8, -33.7, 1.7, -32.1, eye, 1.22);
         line(c, 6.8, -32.1, 10.3, -33.7, eye, 1.22);
@@ -437,8 +476,8 @@ mixin _CampusPersonSprite on _CampusBrushes {
         oval(c, .95, -32.8, 2.5, 1.8, eye);
         oval(c, 9.45, -32.8, 2.5, 1.8, eye);
       default:
-        dot(c, 0, -33, 1.38, eye);
-        dot(c, 8.5, -33, 1.38, eye);
+        dot(c, 0, -33, 1.50, eye);
+        dot(c, 8.5, -33, 1.50, eye);
     }
   }
 

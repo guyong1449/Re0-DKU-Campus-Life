@@ -1,0 +1,483 @@
+/// Centralized, single-source-of-truth balance configuration for DKU Campus Life.
+///
+/// Editing any number here automatically updates:
+/// 1. Engine runtime calculations (`CampusRoguelikeEngine`, `applyDialogueChoice`,
+///    `CampusWeeklyClassEngine`, `ItemModifierPipeline`).
+/// 2. Frontend UI previews & stat summaries (`CampusStatPreviewEngine`,
+///    `CampusOnboardingFlow`, `CampusRoguelikeDashboard`, `CampusDialogueOverlay`).
+class CampusBalanceConfig {
+  const CampusBalanceConfig._();
+
+  // ---------------------------------------------------------------------------
+  // Action Energy Costs (行动基础精力消耗)
+  // ---------------------------------------------------------------------------
+  static const int lightActionEnergyCost = 12;
+  static const int heavyActionEnergyCost = 18;
+  static const int minActionEnergyCost = 2;
+  static const int steadyMindEnergyDiscount = 2;
+  static const int energyCapMaxBeforeAchievements = 130;
+
+  static const int masteryTier1Threshold = 75;
+  static const int masteryTier2Threshold = 90;
+  static const int masteryTier1Discount = 2;
+  static const int masteryAcademicResearchTier2Discount = 4;
+  static const int masteryWorkTier2Discount = 3;
+
+  static const double courseWorkloadMidpoint = 3.5;
+  static const double courseWorkloadSlope = 0.10;
+  static const double courseWorkloadMinMultiplier = 0.80;
+  static const double courseWorkloadMaxMultiplier = 1.20;
+
+  static const int missedStudyFirstPenalty = 4;
+  static const int missedStudyRepeatPenalty = 6;
+  static const int gpaAcademicScaleMax = 260;
+
+  // ---------------------------------------------------------------------------
+  // Action Base Gains (常规行动基础收益)
+  // ---------------------------------------------------------------------------
+  static const int standardStudyGain = 3;
+  static const int sprintStudyGain = 6;
+  static const int standardSocialGain = 4;
+  static const int sprintSocialGain = 7;
+  static const int standardWorkMoney = 45;
+  static const int sprintWorkMoney = 90;
+
+  static int baseStudyGain({required bool sprint}) =>
+      sprint ? sprintStudyGain : standardStudyGain;
+
+  static int baseSocialGain({required bool sprint}) =>
+      sprint ? sprintSocialGain : standardSocialGain;
+
+  static int baseWorkMoney({required bool sprint}) =>
+      sprint ? sprintWorkMoney : standardWorkMoney;
+
+  // ---------------------------------------------------------------------------
+  // Meals & Rest Recovery (餐饮与休息恢复)
+  // ---------------------------------------------------------------------------
+  static const int breakfastMealPrice = 10;
+  static const int canteenMealPrice = 15;
+  static const int friendsMealPrice = 25;
+  static const int mealRecoveryEnergy = 15;
+  static const int mealRecoveryHintThreshold = 45;
+  static const int weeklyRecoveryMeals = 2;
+
+  static const int deepRestMaxActions = 1;
+  static const int normalRestBaseRecovery = 38;
+  static const double exhaustedRecoveryRatio = 0.50;
+  static const int exhaustedRecoveryFloor = 30;
+  static const int wellRestedActionCount = 2;
+  static const int wellRestedSparkBonusPercent = 15;
+
+  // ---------------------------------------------------------------------------
+  // Campaign Pacing & Economy (周期节奏与经济)
+  // ---------------------------------------------------------------------------
+  static const int defaultStartingMoney = 300;
+  static const int sessionAllowance = 300;
+  static const int sprintStartingMoneyBonus = 120;
+  static const int shopLockPrice = 25;
+  static const int overflowItemCashValue = 10;
+  static const int sprintCampaignWeeks = 7;
+  static const int sprintTransitionStartWeek = 8;
+  static const int sprintTransitionEndWeek = 11;
+  static const double sprintTransitionMultiplier = 0.75;
+
+  // ---------------------------------------------------------------------------
+  // Dialogue & Risk Scaling (对话选项与高风险倍率)
+  // ---------------------------------------------------------------------------
+  static const double sprintDialogueGainMultiplier = 1.5;
+  static const double riskSuccessGainMultiplier = 1.5;
+  static const int riskSuccessClampMin = 6;
+  static const int riskSuccessClampMax = 9;
+  static const int riskNearMissEnergyPenalty = -2;
+  static const int riskNearMissMoneyPenalty = -15;
+  static const int riskMissEnergyPenalty = -4;
+  static const int riskSuccessAffinityBonus = 2;
+  static const int tailwindRiskBonusPercent = 15;
+  static const double hotStreakMultiplier = 1.25;
+  static const double distractedPerformanceMultiplier = 0.60;
+
+  static const int riskStatMidpoint = 50;
+  static const double riskStatSlope = 0.005;
+  static const int riskHighEnergyThreshold = 75;
+  static const double riskHighEnergyBonus = 0.08;
+  static const int riskLowEnergyThreshold = 25;
+  static const double riskLowEnergyPenalty = -0.12;
+  static const int riskSupportMinLevel = 3;
+  static const double riskSupportLevelBonus = 0.08;
+  static const double riskChanceMin = 0.15;
+  static const double riskChanceMax = 0.92;
+  static const double riskNearMissBand = 0.18;
+
+  // ---------------------------------------------------------------------------
+  // Weekly Routine Class (每周例行课)
+  // ---------------------------------------------------------------------------
+  static const int weeklyClassNotesGain = 4;
+  static const int weeklyClassNotesExamGain = 6;
+  static const int weeklyClassPracticeTechGain = 4;
+  static const int weeklyClassPracticeExamTechGain = 5;
+  static const int weeklyClassPracticeAcademicGain = 2;
+  static const int weeklyClassAskAcademicGain = 2;
+  static const int weeklyClassAskSocialGain = 2;
+  static const int weeklyClassAskAffinityGain = 10;
+  static const int weeklyClassSkipAcademicPenalty = -2;
+  static const double weeklyClassNotesMultiplier = 1.15;
+  static const int weeklyClassLabEnergyDiscount = 4;
+  static const double weeklyClassLabRiskBonus = 0.06;
+  static const double weeklyClassFacultyRiskBonus = 0.08;
+}
+
+/// Declarative starting-trait definition: initial stats + passive modifiers.
+/// Changing any number here updates both engine math and onboarding UI copy.
+class CampusTraitConfig {
+  const CampusTraitConfig({
+    required this.id,
+    required this.nameEn,
+    required this.nameZh,
+    required this.initialAcademic,
+    required this.initialEnergy,
+    required this.initialTech,
+    required this.initialSocial,
+    required this.initialMoney,
+    this.academicMultiplier = 1.0,
+    this.techMultiplier = 1.0,
+    this.socialMultiplier = 1.0,
+    this.moneyMultiplier = 1.0,
+    this.energyCostMultiplier = 1.0,
+    this.socialCostMultiplier = 1.0,
+    this.weekendRecoveryBonus = 0,
+    this.energyMax = 100,
+  });
+
+  final String id;
+  final String nameEn;
+  final String nameZh;
+  final int initialAcademic;
+  final int initialEnergy;
+  final int initialTech;
+  final int initialSocial;
+  final int initialMoney;
+  final double academicMultiplier;
+  final double techMultiplier;
+  final double socialMultiplier;
+  final double moneyMultiplier;
+  final double energyCostMultiplier;
+  final double socialCostMultiplier;
+  final int weekendRecoveryBonus;
+  final int energyMax;
+
+  Map<String, int> get initialStatsMap => <String, int>{
+        'academic': initialAcademic,
+        'tech': initialTech,
+        'social': initialSocial,
+        'energy': initialEnergy,
+        'money': initialMoney,
+      };
+
+  String get effectSummaryEn {
+    final parts = <String>[];
+    if (academicMultiplier != 1.0) {
+      final pct = ((academicMultiplier - 1.0) * 100).round();
+      parts.add('Academic actions ${pct >= 0 ? '+' : ''}$pct%');
+    }
+    if (techMultiplier != 1.0) {
+      final pct = ((techMultiplier - 1.0) * 100).round();
+      parts.add('Major skill actions ${pct >= 0 ? '+' : ''}$pct%');
+    }
+    if (socialMultiplier != 1.0) {
+      final pct = ((socialMultiplier - 1.0) * 100).round();
+      parts.add('Social actions ${pct >= 0 ? '+' : ''}$pct%');
+    }
+    if (moneyMultiplier != 1.0) {
+      final pct = ((moneyMultiplier - 1.0) * 100).round();
+      parts.add('Work income ${pct >= 0 ? '+' : ''}$pct%');
+    }
+    if (energyMax != 100) {
+      parts.add('$energyMax max energy');
+    }
+    if (weekendRecoveryBonus != 0) {
+      parts.add(
+          'weekend recovery ${weekendRecoveryBonus > 0 ? '+' : ''}$weekendRecoveryBonus');
+    }
+    if (socialCostMultiplier != 1.0) {
+      final pct = ((socialCostMultiplier - 1.0) * 100).round();
+      parts.add('Social costs $pct%');
+    }
+    return parts.join(' · ');
+  }
+
+  String get effectSummaryZh {
+    final parts = <String>[];
+    if (academicMultiplier != 1.0) {
+      final pct = ((academicMultiplier - 1.0) * 100).round();
+      parts.add('学业行动 ${pct >= 0 ? '+' : ''}$pct%');
+    }
+    if (techMultiplier != 1.0) {
+      final pct = ((techMultiplier - 1.0) * 100).round();
+      parts.add('专业技能行动 ${pct >= 0 ? '+' : ''}$pct%');
+    }
+    if (socialMultiplier != 1.0) {
+      final pct = ((socialMultiplier - 1.0) * 100).round();
+      parts.add('人际行动 ${pct >= 0 ? '+' : ''}$pct%');
+    }
+    if (moneyMultiplier != 1.0) {
+      final pct = ((moneyMultiplier - 1.0) * 100).round();
+      parts.add('打工收益 ${pct >= 0 ? '+' : ''}$pct%');
+    }
+    if (energyMax != 100) {
+      parts.add('精力上限 $energyMax');
+    }
+    if (weekendRecoveryBonus != 0) {
+      parts.add(
+          '周末多回 ${weekendRecoveryBonus > 0 ? '$weekendRecoveryBonus' : '$weekendRecoveryBonus'}');
+    }
+    if (socialCostMultiplier != 1.0) {
+      final pct = ((socialCostMultiplier - 1.0) * 100).round();
+      parts.add('人际消费 $pct%');
+    }
+    return parts.join('，');
+  }
+}
+
+const campusTraitConfigs = <String, CampusTraitConfig>{
+  'perfect_gpa': CampusTraitConfig(
+    id: 'perfect_gpa',
+    nameEn: 'GPA focused',
+    nameZh: '满绩梦',
+    initialAcademic: 70,
+    initialEnergy: 60,
+    initialTech: 20,
+    initialSocial: 30,
+    initialMoney: 300,
+    academicMultiplier: 1.15,
+  ),
+  'tech_lover': CampusTraitConfig(
+    id: 'tech_lover',
+    nameEn: 'Tech enthusiast',
+    nameZh: '技术党',
+    initialAcademic: 60,
+    initialEnergy: 64,
+    initialTech: 30,
+    initialSocial: 30,
+    initialMoney: 300,
+    techMultiplier: 1.20,
+  ),
+  'have_fun': CampusTraitConfig(
+    id: 'have_fun',
+    nameEn: 'Enjoy campus life',
+    nameZh: '耍起耍起',
+    initialAcademic: 55,
+    initialEnergy: 78,
+    initialTech: 20,
+    initialSocial: 30,
+    initialMoney: 300,
+    energyMax: 110,
+    weekendRecoveryBonus: 8,
+  ),
+  'popular_maybe': CampusTraitConfig(
+    id: 'popular_maybe',
+    nameEn: 'People person',
+    nameZh: '好像很受欢迎？',
+    initialAcademic: 60,
+    initialEnergy: 70,
+    initialTech: 20,
+    initialSocial: 40,
+    initialMoney: 300,
+    socialCostMultiplier: 0.75,
+  ),
+};
+
+const campusDefaultTraitConfig = CampusTraitConfig(
+  id: 'default',
+  nameEn: 'Balanced',
+  nameZh: '均衡',
+  initialAcademic: 60,
+  initialEnergy: 66,
+  initialTech: 20,
+  initialSocial: 30,
+  initialMoney: 300,
+);
+
+CampusTraitConfig campusTraitConfigFor(String traitId) =>
+    campusTraitConfigs[traitId] ?? campusDefaultTraitConfig;
+
+/// Declarative seasonal-plan modifier table.
+class CampusSeasonPlanConfig {
+  const CampusSeasonPlanConfig({
+    required this.id,
+    this.academicMultiplier = 1.0,
+    this.techMultiplier = 1.0,
+    this.socialMultiplier = 1.0,
+    this.moneyMultiplier = 1.0,
+    this.energyCostMultiplier = 1.0,
+    this.restRecoveryBonus = 0,
+    this.activeIfStage2Chance,
+  });
+
+  final String id;
+  final double academicMultiplier;
+  final double techMultiplier;
+  final double socialMultiplier;
+  final double moneyMultiplier;
+  final double energyCostMultiplier;
+  final int restRecoveryBonus;
+  final double? activeIfStage2Chance;
+}
+
+const campusSeasonPlanConfigs = <String, CampusSeasonPlanConfig>{
+  'want_gpa': CampusSeasonPlanConfig(
+    id: 'want_gpa',
+    academicMultiplier: 1.20,
+  ),
+  'grind_hard': CampusSeasonPlanConfig(
+    id: 'grind_hard',
+    techMultiplier: 1.25,
+  ),
+  'play_hard': CampusSeasonPlanConfig(
+    id: 'play_hard',
+    socialMultiplier: 1.25,
+  ),
+  'make_money': CampusSeasonPlanConfig(
+    id: 'make_money',
+    moneyMultiplier: 1.50,
+  ),
+  'take_rest': CampusSeasonPlanConfig(
+    id: 'take_rest',
+    energyCostMultiplier: 0.85,
+    restRecoveryBonus: 8,
+  ),
+  'bored_of_routine': CampusSeasonPlanConfig(
+    id: 'bored_of_routine',
+    activeIfStage2Chance: 0.95,
+  ),
+};
+
+/// Spark, Task Board & Drop Rates (火花、任务板与掉落系统)
+class CampusSparkAndTaskBalance {
+  const CampusSparkAndTaskBalance._();
+
+  static const int normalSlotCount = 4;
+  static const int paidRefreshCost = 25;
+  static const double baseDropChance = 0.35;
+  static const double rareDropChance = 0.18;
+  static const double surpriseDropChance = 0.08;
+  static const double surpriseRareChance = 0.10;
+  static const int dailyDropPityMisses = 2;
+
+  static const double baseInspirationChance = 0.20;
+  static const double wellRestedInspirationBonus = 0.15;
+  static const double lowEnergyAdrenalineBonus = 0.10;
+  static const double comboInspirationBonus = 0.05;
+  static const int maxFlowCombo = 4;
+  static const double sparkMissStreakBonus = 0.10;
+  static const int maxSparkMissStreak = 9;
+  static const int sparkMinEnergyThreshold = 0;
+  static const double baseSparkMultiplier = 1.50;
+  static const double maxSparkMultiplier = 4.0;
+
+  static const int commonLockedTaskReward = 4;
+  static const int rareLockedTaskReward = 8;
+  static const int taskComboStatPerStack = 2;
+  static const int taskComboMoneyPerStack = 20;
+  static const int taskMoneyRewardUnit = 10;
+}
+
+/// Equipment & Item Modifier Caps (装备词条与商店修饰上限)
+class CampusModifierCaps {
+  const CampusModifierCaps._();
+
+  static const int maxEquippedItems = 3;
+  static const int statPercentCap = 200;
+  static const int performanceChancePercentCap = 45;
+  static const int riskChancePercentCap = 30;
+  static const double totalRiskChanceBonusCap = 0.30;
+  static const int crossMajorWeightPercentCap = 80;
+  static const int moneyGainPercentCap = 200;
+  static const int energyCostReductionPercentCap = 65;
+  static const int socialCostReductionPercentCap = 75;
+  static const int shopDiscountPercentCap = 50;
+  static const int inspirationPercentCap = 65;
+  static const int sparkMultiplierPointsCap = 240;
+  static const int lowEnergySparkThreshold = 40;
+  static const int lowEnergySparkMultiplierPointsCap = 80;
+  static const int sparkEnergyRecoveryCap = 25;
+  static const int sparkMoneyBonusCap = 150;
+  static const int restBonusCap = 50;
+  static const double ifAffinityPerItem = 0.15;
+  static const double ifAffinityBonusCap = 0.45;
+}
+
+/// Cross-Run Achievement Bonuses (跨局成就加成)
+class CampusAchievementBalance {
+  const CampusAchievementBalance._();
+
+  static const int academicSparkPerTier = 2;
+  static const int academicSparkCap = 10;
+  static const int researchSparkPerTier = 8;
+  static const int researchSparkCap = 40;
+  static const int socialRiskPerTier = 2;
+  static const int socialRiskCap = 8;
+  static const int shopDiscountPerTier = 3;
+  static const int shopDiscountCap = 12;
+  static const int energyMaxPerTier = 4;
+  static const int energyMaxCap = 16;
+  static const int rareDropPerTier = 2;
+  static const int rareDropCap = 10;
+  static const int startingMoneyPerTier = 25;
+  static const int startingMoneyCap = 150;
+  static const int restRecoveryPerTier = 3;
+  static const int restRecoveryCap = 15;
+  static const int workAndTaskBonusPerTier = 3;
+  static const int workAndTaskBonusCap = 15;
+}
+
+/// Social Network & Familiarity Thresholds (人际关系与好感度等级阈值)
+class CampusNetworkBalance {
+  const CampusNetworkBalance._();
+
+  static const List<int> levelThresholds = <int>[0, 10, 20, 30, 40, 70, 100];
+  static const List<int> milestoneLevels = <int>[1, 2, 3, 4];
+  static const int maxLevel = 6;
+  static const int defaultInteractionPoints = 10;
+  static const int boostedInteractionPoints = 15;
+  static const int maxCrushTargets = 3;
+  static const int referralTriggerLevel = 3;
+}
+
+/// Ending Thresholds (结局判定阈值：24 周完整局 vs 7 周快局)
+class CampusEndingBalance {
+  const CampusEndingBalance._();
+
+  static const int academicMinFull = 110;
+  static const int academicMinSprint = 60;
+
+  static const int academicPeakFull = 260;
+  static const int academicPeakSprint = 115;
+
+  static const int techPeakFull = 220;
+  static const int techPeakSprint = 95;
+
+  static const int careerTechFull = 165;
+  static const int careerTechSprint = 75;
+  static const int careerSocialFull = 150;
+  static const int careerSocialSprint = 70;
+
+  static const int socialPeakFull = 200;
+  static const int socialPeakSprint = 90;
+  static const int danceHallMinLifeActions = 8;
+
+  static const int tycoonMinMoneyFull = 3000;
+  static const int tycoonMinMoneySprint = 1400;
+  static const int tycoonMinTotalEarnedFull = 4000;
+  static const int tycoonMinTotalEarnedSprint = 1800;
+  static const int tycoonMinMoney = tycoonMinMoneyFull;
+  static const int tycoonMinTotalEarned = tycoonMinTotalEarnedFull;
+
+  static const int brokeMaxMoney = 80;
+  static const int brokeMinTotalEarned = 800;
+
+  static const int unresolvableMaxAcademicFull = 90;
+  static const int unresolvableMaxAcademicSprint = 50;
+
+  static const int wandererLightMoneyThreshold = 600;
+  static const int endingMemoryBonusCap = 20;
+}

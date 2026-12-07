@@ -72,8 +72,42 @@ void settleWeeklyRewards(GameSave save, CampusRun run, [GameCatalog? catalog]) {
   initializeWeeklyRewardTracking(run);
 }
 
+const _unreadAchievementPrefix = 'unreadAchievement:';
+const _seenAchievementPrefix = 'seenAchievement:';
+
+Set<String> unreadCampusAchievementTracks(CampusRun run) => {
+      for (final key in run.roguelikeCounters.keys)
+        if (key.startsWith(_unreadAchievementPrefix))
+          key.substring(_unreadAchievementPrefix.length),
+    };
+
+int unreadCampusAchievementCount(CampusRun run) =>
+    unreadCampusAchievementTracks(run).length;
+
+void markCampusAchievementsSeen(CampusRun run) {
+  final counters = run.roguelikeCounters;
+  for (final track in unreadCampusAchievementTracks(run)) {
+    final level = counters.remove('$_unreadAchievementPrefix$track') ?? 0;
+    counters['$_seenAchievementPrefix$track'] = level;
+  }
+}
+
+void recordUnreadCampusAchievements(
+    CampusRun run, Iterable<AchievementUnlockToast> unlocks) {
+  final counters = run.roguelikeCounters;
+  for (final unlock in unlocks) {
+    final track = unlock.trackId;
+    final key = '$_unreadAchievementPrefix$track';
+    final seen = counters['$_seenAchievementPrefix$track'] ?? 0;
+    if (unlock.level > seen && unlock.level > (counters[key] ?? 0)) {
+      counters[key] = unlock.level;
+    }
+  }
+}
+
 void recordWeeklyAchievementUnlocks(
     CampusRun run, List<AchievementUnlockToast> unlocks) {
+  recordUnreadCampusAchievements(run, unlocks);
   for (final unlock in unlocks) {
     run.roguelikeCounters[
         '$_achievementCurrentPrefix${unlock.trackId}:${unlock.level}'] = 1;

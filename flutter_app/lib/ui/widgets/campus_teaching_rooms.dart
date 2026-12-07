@@ -6,8 +6,8 @@ part of 'campus_event_scene.dart';
 // 对照参考图库：reference_images/DKU/ 的 02 教学楼与教室、03 实验室与机房。
 // 分工：只画教室家具与环境；人物动作由动作层绘制。
 
-const _campusBlue = Color(0xff044384);
-const _campusGreen = Color(0xff047444);
+const _campusBlue = Color(0xff355c7d);
+const _campusGreen = Color(0xff3e735c);
 const _roomWall = Color(0xffe4e5de);
 const _roomCeiling = Color(0xfff3f4ee);
 const _roomSteel = Color(0xff50616a);
@@ -55,7 +55,7 @@ extension _TeachingRoom on _EventPainter {
   // foreground lesson table out of these methods so each lab reads at a glance.
   void _biologyLab(Canvas c, double time) {
     box(c, 0, 34, 300, 71, 0, const Color(0xffdce8e2));
-    box(c, 0, 105, 300, 57, 0, const Color(0xffb9b9ae));
+    box(c, 0, 105, 300, 57, 0, const Color(0xff949d94));
     box(c, 12, 43, 78, 41, 1, const Color(0xff829a91));
     box(c, 14, 45, 74, 37, 0, const Color(0xffc8e0dc));
     line(c, 51, 45, 51, 82, Colors.white, 1.2);
@@ -63,6 +63,17 @@ extension _TeachingRoom on _EventPainter {
     for (final x in [20.0, 62.0]) {
       box(c, x, 90, 38, 12, 1, const Color(0xff66847b));
       box(c, x + 2, 87, 34, 3, 1, const Color(0xfff0eee0));
+    }
+    // Wall-side base cabinets reach the floor and support the lab equipment.
+    const counterY = 88.0;
+    const cabinetBottom = 111.0;
+    oval(c, 196, cabinetBottom, 199, 3, const Color(0x2963625a));
+    box(c, 99, counterY + 3, 196, cabinetBottom - counterY - 3,
+        1, const Color(0xffd7d7cc));
+    box(c, 96, counterY, 202, 4, 1, const Color(0xff777e78));
+    for (final x in [103.0, 150.0, 197.0, 244.0]) {
+      box(c, x, 93, 43, 15, .8, const Color(0xffe6e6dc));
+      line(c, x + 16, 98, x + 27, 98, const Color(0xff88908a), 1);
     }
     // Compound microscope with eyepiece, objective turret and stage.
     box(c, 105, 89, 46, 3, 1, const Color(0xffeee9d8));
@@ -88,13 +99,16 @@ extension _TeachingRoom on _EventPainter {
     oval(c, 224, 89, 23, 6, const Color(0xffd9ece0));
     oval(c, 224 + math.sin(time * math.pi * 2) * 1.2, 89, 11, 3,
         const Color(0xff83b77e));
-    // Closed glass-front incubator with a warm interior and control panel.
+    // The incubator feet sit on the same worktop as the racks.
+    c.save();
+    c.translate(0, -11);
     box(c, 258, 56, 34, 43, 2, const Color(0xff60766f));
     box(c, 261, 59, 24, 36, 1, const Color(0xffc8e0d8));
     box(c, 263, 67, 20, 23, 1, const Color(0xffe6cba4));
     box(c, 287, 61, 3, 8, 1, const Color(0xffd4e1d7));
     dot(c, 288.5, 74, 1.2, const Color(0xff90c68d));
     line(c, 264, 76, 282, 76, const Color(0xfff2e9d0), 1);
+    c.restore();
   }
 
   void _physicsLab(Canvas c, double time) {
@@ -214,6 +228,12 @@ extension _TeachingRoom on _EventPainter {
     line(c, 207, 114, hand, 99, const Color(0xff344e54), 1.5);
     box(c, hand - 2, 94 + q * 3, 4, 13, 1, const Color(0xffb8d9d8));
     dot(c, hand, 105 + q * 3, 1.1, const Color(0xffbd7b7f));
+    // The demonstration sample is set down on a grounded bench.
+    oval(c, 182, 139, 53, 3, const Color(0x2963625a));
+    box(c, 156, 114, 52, 4, 1, const Color(0xff777e78));
+    for (final x in [160.0, 202.0]) {
+      box(c, x, 118, 2.5, 21, .5, const Color(0xff7c837e));
+    }
     oval(c, 176, 114, 14, 5, const Color(0xff66837a));
     oval(c, 176, 112, 11, 3, const Color(0xffd6e9da));
   }
@@ -484,14 +504,14 @@ extension _TeachingRoom on _EventPainter {
 
   void _teachingRoom(Canvas c, CampusSetting room, double time) {
     final dark = room == CampusSetting.screeningRoom;
-    box(c, 0, 34, 300, 73, 0, dark ? const Color(0xff565d68) : _roomWall);
+    box(c, 0, 34, 300, 73, 0, dark ? const Color(0xff334352) : _roomWall);
     box(c, 0, 34, 300, 8, 0, dark ? _roomSteel : _roomCeiling);
     for (final x in [8.0, 70.0, 200.0, 262.0]) {
       box(c, x, 36, 28, 1.9, 0, dark ? _roomLeg : Colors.white);
     }
     box(c, 0, 105, 300, 57, 0,
-        dark ? const Color(0xff8f8782) : const Color(0xffbbbab0));
-    box(c, 0, 104, 300, 1.7, 0, _roomLeg);
+        dark ? const Color(0xff566068) : const Color(0xff979c92));
+    box(c, 0, 104, 300, 2.2, 0, _roomSteel);
     if (room == CampusSetting.tieredHall) {
       // Reference 04/12: paneled off-white walls, gray carpet, oak tiered
       // benches rising toward the back, with a lecturer podium at the

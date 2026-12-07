@@ -1,40 +1,96 @@
 import 'package:flutter/material.dart';
 import 'language.dart';
 
-const pageInk = Color(0xfff4efe3);
-const panelInk = Color(0xfffffaf0);
-const panelLift = Color(0xffe2eadb);
-const seafoam = Color(0xff3f624d);
-const sky = Color(0xff4b6278);
-const softInk = Color(0xff566154);
-const sand = Color(0xff895b36);
-const moneyAccent = Color(0xff614779);
-const moneyMist = Color(0xffeee5f5);
-const alert = Color(0xffa0483d);
-const energyAccent = Color(0xff805410);
-const energyMint = energyAccent;
-const gameInk = Color(0xff27372e);
-const cardLine = Color(0xffd3cbb8);
-const eventPaper = Color(0xfff3eee2);
-const eventSage = Color(0xff8aa899);
-const eventClay = Color(0xffc97b63);
-const eventGold = Color(0xffe3c578);
-const eventInk = Color(0xff3e3a35);
+// Global warm-paper surface & border palette.
+// All screens and cards should reuse these tokens for consistent visual hierarchy:
+// surfaceCanvas (page) < surfacePanel (section group) < surfaceCard (interactive card).
+const surfaceCanvas = Color(0xfffff5ea);
+const surfacePanel = Color(0xfffffaf2);
+const surfaceCard = Color(0xfffffdf9);
+const surfaceCardMuted = Color(0xfffcf0e2);
+const borderSubtle = Color(0xffeddcc8);
+const borderDefault = Color(0xffe0ccb4);
 
-// Dimension colors keep gameplay cards readable without falling back to the
-// same cream panel for every choice.
-const academicMist = Color(0xffe4efe5);
-const professionalMist = Color(0xffe4eff7);
-const socialClayMist = Color(0xfff6e3de);
-const moneySandMist = Color(0xfff4ead2);
-const energyMist = Color(0xfff8e9c3);
+const pageInk = surfaceCanvas;
+const panelInk = surfacePanel;
+const panelLift = Color(0xffd7e1ce);
+const seafoam = Color(0xff1e6b47);
+const sky = Color(0xff2568a8);
+const softInk = Color(0xff4f5a4d);
+const sand = Color(0xff9c622c);
+const moneyAccent = Color(0xff7246a8);
+const moneyMist = Color(0xfff0e6fc);
+const sparkAccent = Color(0xff1b66d4);
+const sparkMist = Color(0xffdfeeff);
+const newDotAccent = Color(0xff23b5d3);
+const alert = Color(0xffc9464d);
+const energyAccent = Color(0xffb86b00);
+const energyMint = energyAccent;
+const gameInk = Color(0xff23332a);
+const cardLine = borderDefault;
+const eventPaper = Color(0xfffff4e6);
+const eventSage = Color(0xff6da38b);
+const eventClay = Color(0xffd66b5c);
+const eventGold = Color(0xfff0c453);
+const eventInk = Color(0xff34302c);
+
+// Unified action category colors reused across dashboard, task board, and HUD.
+const actionStudyAccent = Color(0xff39845c);
+const actionStudyInk = Color(0xff2d5e43);
+const actionResearchAccent = Color(0xff3879ad);
+const actionResearchInk = Color(0xff345775);
+const actionSocialAccent = Color(0xffc05e65);
+const actionSocialInk = Color(0xff943d42);
+const actionMealAccent = Color(0xffc38627);
+const actionMealInk = Color(0xff805410);
+const actionLifeAccent = Color(0xffd4832a);
+const actionLifeInk = Color(0xff9c5a18);
+const actionWorkAccent = Color(0xff825aab);
+const actionWorkInk = Color(0xff614779);
+const actionHighlightAccent = Color(0xffd49a2a);
+
+Color campusActionAccent(String action, {bool highlight = false}) => highlight
+    ? actionHighlightAccent
+    : switch (action) {
+        'research' || 'research-academic' => actionResearchAccent,
+        'social' || 'club' || 'social-friends' || 'clubs' => actionSocialAccent,
+        'meal' || 'rest' => actionMealAccent,
+        'life' || 'weekly-campus-outings' || 'around-campus' =>
+          actionLifeAccent,
+        'work' => actionWorkAccent,
+        _ => actionStudyAccent,
+      };
+
+Color campusActionInk(String action, {bool highlight = false}) => highlight
+    ? actionMealInk
+    : switch (action) {
+        'research' || 'research-academic' => actionResearchInk,
+        'social' || 'club' || 'social-friends' || 'clubs' => actionSocialInk,
+        'meal' || 'rest' => actionMealInk,
+        'life' || 'weekly-campus-outings' || 'around-campus' => actionLifeInk,
+        'work' => actionWorkInk,
+        _ => actionStudyInk,
+      };
+
+Color campusActionTint(String action, {double strength = 0.14}) =>
+    Color.lerp(surfaceCard, campusActionAccent(action), strength)!;
+
+// Dimension colors keep gameplay cards readable and bright without falling
+// back to the same cream panel for every choice.
+const academicMist = Color(0xffdff5ea);
+const professionalMist = Color(0xffdfeefc);
+const socialClayMist = Color(0xfffde6e7);
+const moneySandMist = Color(0xfff6ebd0);
+const energyMist = Color(0xfffff0cc);
 const energyMintMist = energyMist;
 Color campusStatInk(String stat) => switch (stat) {
   'academic' => seafoam,
   'tech' => sky,
-  'social' || 'affinity' => alert,
+  'social' => alert,
+  'affinity' => const Color(0xffd94f70),
   'money' => moneyAccent,
   'energy' => energyAccent,
+  'spark' => sparkAccent,
   _ => softInk,
 };
 
@@ -44,11 +100,12 @@ Color campusStatFill(String stat) => switch (stat) {
   'social' || 'affinity' => socialClayMist,
   'money' => moneyMist,
   'energy' => energyMist,
+  'spark' => sparkMist,
   _ => panelLift,
 };
 
-const achievementGoldInk = Color(0xff82601f);
-const achievementGoldFill = Color(0xfffff1d7);
+const achievementGoldInk = Color(0xff9c5d00);
+const achievementGoldFill = Color(0xfffff0c2);
 const achievementMutedFill = Color(0xfffcf9f2);
 const selectedCourseFill = Color(0xffe3eddf);
 
@@ -172,7 +229,7 @@ class Panel extends StatelessWidget {
           border: Border.all(color: cardLine),
           boxShadow: const [
             BoxShadow(
-                color: Color(0x15a29273), offset: Offset(0, 3), blurRadius: 0)
+                color: Color(0x0aa29273), offset: Offset(0, 1.5), blurRadius: 0)
           ],
         ),
         child: child,

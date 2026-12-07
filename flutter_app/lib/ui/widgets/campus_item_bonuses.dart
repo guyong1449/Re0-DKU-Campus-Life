@@ -108,7 +108,7 @@ List<Widget> _itemBonuses(BuildContext context, model.CampusItem item,
             suffix: switch (modifier.key) {
               'inspirationPercent' ||
               'sparkIgnitionPercent' =>
-                context.choose(' pp', '点'),
+                '%',
               final key when key.endsWith('Percent') => '%',
               _ => '',
             },
@@ -133,6 +133,8 @@ List<Widget> _itemBonuses(BuildContext context, model.CampusItem item,
               'crossMajorEventWeightPercent' => context.choose(
                   'Draw weight for events shared with other majors',
                   '多专业共通事件的抽取权重'),
+              'weeklyEventCapBonus' => context.choose(
+                  'Weekly special event slot', '每周特殊事件上限'),
               'energyCostReductionPercent' =>
                 context.choose('Energy cost', '精力消耗'),
               'socialCostReductionPercent' =>
@@ -149,8 +151,8 @@ List<Widget> _itemBonuses(BuildContext context, model.CampusItem item,
         _ItemBonus(
             stat: CampusStatMark.chance,
             value: CampusShopEngine.riskInsightBonusPoints,
-            suffix: context.choose(' pp', '点'),
-            prefix: detailed ? '' : context.choose('Risk ', '冒险 '),
+            suffix: '%',
+            prefix: '',
             label: detailed
                 ? context.choose(
                     'Risky event choice · Use 1 item',
@@ -184,6 +186,7 @@ CampusStatMark? _shopStat(String key) => switch (key) {
       'shopDiscountPercent' =>
         CampusStatMark.money,
       'crossMajorEventWeightPercent' => CampusStatMark.crossMajor,
+      'weeklyEventCapBonus' => CampusStatMark.eventCap,
       'riskChancePercent' => CampusStatMark.chance,
       'inspirationPercent' ||
       'sparkIgnitionPercent' ||

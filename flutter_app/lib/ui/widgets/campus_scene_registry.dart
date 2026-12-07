@@ -18,12 +18,20 @@ enum CampusScenePlayback { pingPong, forward, offscreenWrap }
 
 enum CampusSceneLighting { daylight, morning, evening, midnight }
 
+bool campusUsesScientificPosters(String id, String? source) {
+  const science = {'srsPoster', 'acad:srsPoster'};
+  if (science.contains(id)) return true;
+  if (id == 'conference') return true;
+  // A borrowed source must not turn an authored humanities/photo scene blue.
+  return id.startsWith('classroom:') && science.contains(source);
+}
+
 final _sceneMidnightCopy = RegExp(
   r'半夜|深夜|凌晨|午夜|夜半|midnight|late[ -]?night|after\s+midnight|\b[12](?::\d\d)?\s*a\.?m\.?\b',
   caseSensitive: false,
 );
 final _sceneEveningCopy = RegExp(
-  r'傍晚|黄昏|晚饭|晚上|夜晚|天黑|落日|晚霞|夜景|evening|tonight|sunset|after dark|\bnight\b',
+  r'傍晚|黄昏|晚饭|晚上|前夜|夜里|夜间|夜晚|夜跑|天黑|落日|晚霞|夜景|evening|sunset|after dark|\bnight\b|\b(?:9|10|11)(?::\d\d)?\s*p\.?m\.?\b',
   caseSensitive: false,
 );
 final _sceneMorningCopy = RegExp(
@@ -36,17 +44,33 @@ bool _isPhotographyWorkshop(String id, String? source) =>
         key == 'workshop:photo' || key?.startsWith('workshop/photo/') == true);
 
 CampusSceneLighting campusSceneLighting(CampusTask task) {
+  // Talking about a sunset in a photograph does not make the room dusk.
+  if (_isPhotographyWorkshop(task.id, task.sceneSource)) {
+    return CampusSceneLighting.daylight;
+  }
+  if (task.id == 'canteenNight' &&
+      RegExp(r'午饭档|lunch (?:service|counter|shift)', caseSensitive: false)
+          .hasMatch('${task.detail.$2} ${task.detail.$1}')) {
+    return CampusSceneLighting.daylight;
+  }
   const overrides = <String, CampusSceneLighting>{
+    'rest': CampusSceneLighting.midnight,
+    'roommate_late_lamp': CampusSceneLighting.midnight,
+    'api_quota_midnight': CampusSceneLighting.midnight,
+    'offcampus_shoot_referral': CampusSceneLighting.daylight,
+    'locker_wrong_meal_code': CampusSceneLighting.evening,
     'late_study_stream_first': CampusSceneLighting.midnight,
+    'ev_sleepless_friday': CampusSceneLighting.midnight,
     'podcast_comment_dm': CampusSceneLighting.midnight,
     'esports_replay_review': CampusSceneLighting.midnight,
     'friday_suzhou_impulse': CampusSceneLighting.evening,
     'library_rain_walk': CampusSceneLighting.midnight,
     'baySpringFireworks': CampusSceneLighting.midnight,
-    'orientation:finale': CampusSceneLighting.midnight,
+    'paperSubmit': CampusSceneLighting.midnight,
+    'orientation:finale': CampusSceneLighting.evening,
     'lib_security_eleven_pm': CampusSceneLighting.midnight,
     'shuttle': CampusSceneLighting.evening,
-    'curation_labels': CampusSceneLighting.midnight,
+    'curation_labels': CampusSceneLighting.daylight,
     'teammate_missing': CampusSceneLighting.midnight,
     'libraryClose': CampusSceneLighting.midnight,
     'countdown': CampusSceneLighting.midnight,
@@ -58,26 +82,44 @@ CampusSceneLighting campusSceneLighting(CampusTask task) {
     'dormCurtainMorning': CampusSceneLighting.morning,
     'campusBreakfast': CampusSceneLighting.morning,
     'ev_thursday_clash': CampusSceneLighting.evening,
-    'ev_album_full': CampusSceneLighting.evening,
+    'ev_album_full': CampusSceneLighting.daylight,
+    'local_model_todo': CampusSceneLighting.morning,
     'phoneStorageAlbum': CampusSceneLighting.evening,
     'dayuwan_sunset_bike': CampusSceneLighting.evening,
+    'dayuwan_evening_ride': CampusSceneLighting.evening,
+    'ev_dayuwan_new_spot': CampusSceneLighting.evening,
+    'canteen_last_dumplings': CampusSceneLighting.evening,
+    'dayuwan_radio': CampusSceneLighting.midnight,
+    'cat_on_keyboard': CampusSceneLighting.daylight,
+    'paperDecision': CampusSceneLighting.morning,
     'baySunset': CampusSceneLighting.evening,
     'peerMeal': CampusSceneLighting.evening,
     'two_crushes_table': CampusSceneLighting.evening,
-    'anonymous_treehole': CampusSceneLighting.evening,
+    'anonymous_treehole': CampusSceneLighting.daylight,
     'ev_midnight_dm': CampusSceneLighting.midnight,
-    'lawson_professor': CampusSceneLighting.midnight,
+    'ev_presentation_2am': CampusSceneLighting.midnight,
+    'dormMooncake': CampusSceneLighting.evening,
+    'trackLaps': CampusSceneLighting.evening,
+    'familymart_professor': CampusSceneLighting.midnight,
     'mahjong_fourth_seat': CampusSceneLighting.midnight,
     'canteen_microwave_rewind': CampusSceneLighting.midnight,
     'canteenMicrowaveRewind': CampusSceneLighting.midnight,
-    'lawson_oden_midnight': CampusSceneLighting.evening,
+    'familymart_oden_midnight': CampusSceneLighting.evening,
+    'bayNightRun': CampusSceneLighting.midnight,
+    'track_night_run': CampusSceneLighting.midnight,
     'crisis_midnight_call': CampusSceneLighting.midnight,
     'midnightCallScreen': CampusSceneLighting.midnight,
     'crisis_rainy_door': CampusSceneLighting.midnight,
     'rainyHallwayDoor': CampusSceneLighting.midnight,
   };
-  final authored = overrides[task.id] ?? overrides[task.sceneSource];
+  final authored = overrides[task.id];
   if (authored != null) return authored;
+  // These generated dinner/ride cards do not carry their recap in the preview.
+  if (task.id.startsWith('peerMeal:') ||
+      (task.id.startsWith('outing:') &&
+          const {'1', '2'}.contains(task.id.split(':').last))) {
+    return CampusSceneLighting.evening;
+  }
   CampusSceneLighting? context(String copy) {
     if (_sceneMidnightCopy.hasMatch(copy)) return CampusSceneLighting.midnight;
     if (_sceneEveningCopy.hasMatch(copy)) return CampusSceneLighting.evening;
@@ -91,7 +133,8 @@ CampusSceneLighting campusSceneLighting(CampusTask task) {
   final en = task.detail.$1.split(RegExp(r'[!?]|\.\s+[A-Z]')).first;
   return context(title) ??
       context('$zh $en') ??
-      context('${task.id} ${task.sceneSource ?? ''}') ??
+      overrides[task.sceneSource] ??
+      context(task.id) ??
       CampusSceneLighting.daylight;
 }
 
@@ -119,6 +162,11 @@ class CampusSceneSpec {
         activity == CampusSceneActivity.ride ||
         activity == CampusSceneActivity.swim) {
       return CampusScenePlayback.offscreenWrap;
+    }
+    if (setting == CampusSetting.deliveryLocker &&
+        activity == CampusSceneActivity.pickup) {
+      // The hinged door has an uninterrupted opening and closing cycle.
+      return CampusScenePlayback.pingPong;
     }
     return switch (activity) {
       CampusSceneActivity.doorRain ||
@@ -218,7 +266,7 @@ CampusSceneSpec campusWeeklyClassSceneSpec(CampusWeeklyClassSession session) {
 }
 
 const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
-  'orientation:key': CampusSceneSpec(CampusSetting.quietCarrels, CampusSceneActivity.find, EventAct.hunt,
+  'orientation:key': CampusSceneSpec(CampusSetting.garden, CampusSceneActivity.find, EventAct.hunt,
     isSolo: false, ambientLoop: CampusAmbientLoop.working, speaker: ('Orientation leader', '迎新领队')),
   'orientation:class': CampusSceneSpec(CampusSetting.lecture, CampusSceneActivity.ask, EventAct.talk,
     isSolo: false, ambientLoop: CampusAmbientLoop.working, speaker: ('Orientation leader', '迎新领队')),
@@ -241,7 +289,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
   'top_student_notes_share': CampusSceneSpec(CampusSetting.teamStudy, CampusSceneActivity.peerReview, EventAct.homework,
     isSolo: false, ambientLoop: CampusAmbientLoop.working, speaker: ('Classmate', '同学')),
   'copy_mentor_schedule': CampusSceneSpec(CampusSetting.lecture, CampusSceneActivity.mentor, EventAct.talk,
-    isSolo: false, ambientLoop: CampusAmbientLoop.working, speaker: ('Senior student', '学长')),
+    isSolo: false, ambientLoop: CampusAmbientLoop.working, speaker: ('Guest speaker', '主讲人')),
   'library_opposite_seat': CampusSceneSpec(CampusSetting.readingWindows, CampusSceneActivity.write, EventAct.date,
     isSolo: false, ambientLoop: CampusAmbientLoop.working, speaker: ('Someone special', '心动对象')),
   'extra_iced_coffee': CampusSceneSpec(CampusSetting.coveredWalk, CampusSceneActivity.drink, EventAct.date,
@@ -306,7 +354,8 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
   'canteen_last_dumplings': CampusSceneSpec(
       CampusSetting.dining, CampusSceneActivity.eat, EventAct.meal,
-      isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
+      isSolo: false, ambientLoop: CampusAmbientLoop.breathing,
+      speaker: ('Friend', '朋友')),
   'bike_bell_repair_shift': CampusSceneSpec(
       CampusSetting.treeAvenue, CampusSceneActivity.debug, EventAct.repair,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
@@ -321,7 +370,9 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
   'bio_culture_crash': CampusSceneSpec(
       CampusSetting.biologyLab, CampusSceneActivity.compute, EventAct.lab,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.working,
+      speaker: ('Lab group', '实验组员')),
   'materials_sem_queue': CampusSceneSpec(
       CampusSetting.materialsLab, CampusSceneActivity.compute, EventAct.lab,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
@@ -340,15 +391,12 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       isSolo: false, ambientLoop: CampusAmbientLoop.working, speaker: ('Xiao Wang', '小王')),
   'finance_margin_call': CampusSceneSpec(
       CampusSetting.digitalHub, CampusSceneActivity.compute, EventAct.lab,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.working,
+      speaker: ('Groupmate', '组员')),
   'fieldwork_dialect': CampusSceneSpec(
       CampusSetting.fieldwork, CampusSceneActivity.interview, EventAct.talk,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
-  'signature_topic_collision': CampusSceneSpec(
-      CampusSetting.posterHall, CampusSceneActivity.poster, EventAct.talk,
-      isSolo: false,
-      ambientLoop: CampusAmbientLoop.working,
-      speaker: ("Classmate", "同组同学")),
   'interactive_installation': CampusSceneSpec(CampusSetting.innovationStudio,
       CampusSceneActivity.debug, EventAct.repair,
       isSolo: false,
@@ -384,7 +432,9 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
   'bio_faint_band': CampusSceneSpec(
       CampusSetting.biologyLab, CampusSceneActivity.compute, EventAct.lab,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.working,
+      speaker: ('Senior student', '学姐')),
   'materials_sample_crack': CampusSceneSpec(
       CampusSetting.innovationStudio, CampusSceneActivity.compute, EventAct.lab,
       isSolo: false, ambientLoop: CampusAmbientLoop.working, speaker: ('Lab partner', '实验搭档')),
@@ -393,10 +443,14 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'econometrics_sign_flip': CampusSceneSpec(
       CampusSetting.readingWindows, CampusSceneActivity.compute, EventAct.lab,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.working,
+      speaker: ('Groupmate', '组员')),
   'fieldwork_consent_rewrite': CampusSceneSpec(CampusSetting.readingWindows,
       CampusSceneActivity.write, EventAct.homework,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.working,
+      speaker: ('Interviewee', '受访者')),
   'amcs_solver_divergence': CampusSceneSpec(
       CampusSetting.readingWindows, CampusSceneActivity.compute, EventAct.lab,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
@@ -433,7 +487,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       ambientLoop: CampusAmbientLoop.breathing,
       speaker: ("Roommate", "室友")),
   'mahjong_fourth_seat': CampusSceneSpec(
-      CampusSetting.dorm, CampusSceneActivity.phone, EventAct.game,
+      CampusSetting.dorm, CampusSceneActivity.phone, EventAct.chat,
       isSolo: false, ambientLoop: CampusAmbientLoop.working, speaker: ('Roommate', '室友')),
   'lawn_badminton_match': CampusSceneSpec(CampusSetting.badmintonHall,
       CampusSceneActivity.sportsWatch, EventAct.walk,
@@ -452,17 +506,20 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       ambientLoop: CampusAmbientLoop.breathing),
   'dayuwan_evening_ride': CampusSceneSpec(
       CampusSetting.bayBikePath, CampusSceneActivity.ride, EventAct.walk,
-      isSolo: true, ambientLoop: CampusAmbientLoop.walking),
+      isSolo: false, ambientLoop: CampusAmbientLoop.walking,
+      speaker: ('Riding buddy', '骑行搭档')),
   'used_monitor_meetup': CampusSceneSpec(
       CampusSetting.campusGate, CampusSceneActivity.meet, EventAct.chat,
-      isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.breathing,
+      speaker: ('Seller', '卖家')),
   'ai_fake_library': CampusSceneSpec(
       CampusSetting.digitalHub, CampusSceneActivity.write, EventAct.homework,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'takeout_mystery': CampusSceneSpec(
       CampusSetting.deliveryLocker, CampusSceneActivity.pickup, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
-  'lawson_professor': CampusSceneSpec(
+  'familymart_professor': CampusSceneSpec(
       CampusSetting.convenienceStore, CampusSceneActivity.drink, EventAct.chat,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
   'study_room_socket': CampusSceneSpec(
@@ -506,7 +563,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSceneActivity.prototype, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
   'dayuwan_radio': CampusSceneSpec(
-      CampusSetting.bayBalcony, CampusSceneActivity.phone, EventAct.walk,
+      CampusSetting.dorm, CampusSceneActivity.phone, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'teammate_missing': CampusSceneSpec(
       CampusSetting.readingWindows, CampusSceneActivity.phone, EventAct.walk,
@@ -532,10 +589,8 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSetting.digitalHub, CampusSceneActivity.compute, EventAct.lab,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'ev_presentation_2am': CampusSceneSpec(
-      CampusSetting.teamStudy, CampusSceneActivity.present, EventAct.talk,
-      isSolo: false,
-      ambientLoop: CampusAmbientLoop.breathing,
-      speaker: ("Teammate", "队友")),
+      CampusSetting.dorm, CampusSceneActivity.write, EventAct.homework,
+      isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'ev_825_morning': CampusSceneSpec(
       CampusSetting.dorm, CampusSceneActivity.wakeRush, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.walking),
@@ -552,7 +607,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSetting.dorm, CampusSceneActivity.phone, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'ev_dayuwan_new_spot': CampusSceneSpec(
-      CampusSetting.dining, CampusSceneActivity.eat, EventAct.meal,
+      CampusSetting.bayBistro, CampusSceneActivity.eat, EventAct.meal,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.breathing,
       speaker: ("Classmate", "同学")),
@@ -568,7 +623,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       ambientLoop: CampusAmbientLoop.breathing,
       speaker: ("Friend", "朋友")),
   'anonymous_treehole': CampusSceneSpec(
-      CampusSetting.dorm, CampusSceneActivity.phone, EventAct.walk,
+      CampusSetting.dining, CampusSceneActivity.phone, EventAct.chat,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'two_crushes_table': CampusSceneSpec(
       CampusSetting.dining, CampusSceneActivity.eat, EventAct.meal,
@@ -581,10 +636,8 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       ambientLoop: CampusAmbientLoop.breathing,
       speaker: ("Classmate", "同学")),
   'encrypted_usb': CampusSceneSpec(
-      CampusSetting.computerClass, CampusSceneActivity.debug, EventAct.repair,
-      isSolo: false,
-      ambientLoop: CampusAmbientLoop.working,
-      speaker: ("Senior student", "学长 / 学姐")),
+      CampusSetting.dorm, CampusSceneActivity.compute, EventAct.homework,
+      isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'library_rain_walk': CampusSceneSpec(
       CampusSetting.coveredWalk, CampusSceneActivity.doorRain, EventAct.walk,
       isSolo: false,
@@ -606,11 +659,11 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       isSolo: false,
       ambientLoop: CampusAmbientLoop.walking,
       speaker: ("Friend", "朋友")),
-  'lawson_oden_midnight': CampusSceneSpec(CampusSetting.convenienceStore,
+  'familymart_oden_midnight': CampusSceneSpec(CampusSetting.convenienceStore,
       CampusSceneActivity.serveOden, EventAct.meal,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.appliance,
-      speaker: ('Familiar face', '熟人')),
+      speaker: ('Friend', '朋友')),
   'gym_badminton_deuce': CampusSceneSpec(CampusSetting.badmintonHall,
       CampusSceneActivity.sportsWatch, EventAct.walk,
       isSolo: false,
@@ -648,7 +701,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       ambientLoop: CampusAmbientLoop.breathing,
       speaker: ("Student", "学生")),
   'offcampus_shoot_referral': CampusSceneSpec(
-      CampusSetting.campusGate, CampusSceneActivity.record, EventAct.walk,
+      CampusSetting.cafe, CampusSceneActivity.record, EventAct.walk,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.working,
       speaker: ('Café owner', '咖啡馆店主')),
@@ -675,7 +728,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSetting.dorm, CampusSceneActivity.remote, EventAct.repair,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
   'algoRelay': CampusSceneSpec(
-      CampusSetting.hackathon, CampusSceneActivity.contest, EventAct.homework,
+      CampusSetting.computerClass, CampusSceneActivity.contest, EventAct.homework,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
   'alumniCoffee': CampusSceneSpec(
       CampusSetting.cafe, CampusSceneActivity.drink, EventAct.chat,
@@ -692,7 +745,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       ambientLoop: CampusAmbientLoop.breathing,
       interaction: CampusWalkingInteraction.trays),
   'archive': CampusSceneSpec(
-      CampusSetting.lab, CampusSceneActivity.compare, EventAct.walk,
+      CampusSetting.cubicles, CampusSceneActivity.compare, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
   'audioEdit': CampusSceneSpec(
       CampusSetting.mediaClass, CampusSceneActivity.compute, EventAct.walk,
@@ -750,7 +803,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       ambientLoop: CampusAmbientLoop.breathing,
       speaker: ('Classmate', '同学')),
   'cloudHold': CampusSceneSpec(
-      CampusSetting.hackathon, CampusSceneActivity.debug, EventAct.repair,
+      CampusSetting.cubicles, CampusSceneActivity.debug, EventAct.repair,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'clubMusical': CampusSceneSpec(
       CampusSetting.theatre, CampusSceneActivity.audience, EventAct.music,
@@ -809,17 +862,17 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       ambientLoop: CampusAmbientLoop.breathing,
       speaker: ('Companion', '同伴')),
   'dateTogether': CampusSceneSpec(
-      CampusSetting.lake, CampusSceneActivity.meet, EventAct.date,
+      CampusSetting.academicWaterCourt, CampusSceneActivity.meet, EventAct.date,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.breathing,
       speaker: ('Companion', '同伴')),
   'dateWalk': CampusSceneSpec(
-      CampusSetting.lake, CampusSceneActivity.tour, EventAct.date,
+      CampusSetting.academicWaterCourt, CampusSceneActivity.tour, EventAct.date,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.walking,
       speaker: ('Companion', '同伴')),
   'demoLab': CampusSceneSpec(
-      CampusSetting.lab, CampusSceneActivity.compute, EventAct.walk,
+      CampusSetting.digitalHub, CampusSceneActivity.compute, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'demoProjection': CampusSceneSpec(CampusSetting.projectionStudio,
       CampusSceneActivity.present, EventAct.repair,
@@ -869,8 +922,10 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSetting.dining, CampusSceneActivity.eat, EventAct.meal,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
   'earthDay': CampusSceneSpec(
-      CampusSetting.lake, CampusSceneActivity.record, EventAct.walk,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      CampusSetting.garden, CampusSceneActivity.find, EventAct.walk,
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.working,
+      speaker: ('Environmental club member', '环保社同学')),
   'ecoHumanities': CampusSceneSpec(
       CampusSetting.tieredHall, CampusSceneActivity.listen, EventAct.talk,
       isSolo: false,
@@ -940,13 +995,17 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSetting.chicken, CampusSceneActivity.idle, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
   'gpuAuction': CampusSceneSpec(
-      CampusSetting.hackathon, CampusSceneActivity.compute, EventAct.walk,
+      CampusSetting.digitalHub, CampusSceneActivity.compute, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'gradPhoto': CampusSceneSpec(
       CampusSetting.sportsLawn, CampusSceneActivity.portrait, EventAct.chat,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.breathing,
       speaker: ('Classmate', '同学')),
+  'srsPoster': CampusSceneSpec(
+      CampusSetting.posterHall, CampusSceneActivity.present, EventAct.talk,
+      isSolo: false, ambientLoop: CampusAmbientLoop.working,
+      speaker: ('Poster visitor', '看展的同学')),
   'ballroomConference': CampusSceneSpec(
       CampusSetting.atrium, CampusSceneActivity.listen, EventAct.talk,
       isSolo: false, ambientLoop: CampusAmbientLoop.working, speaker: ('Tablemate', '同桌')),
@@ -977,10 +1036,10 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSceneActivity.sportsWatch, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
   'hackSprint': CampusSceneSpec(
-      CampusSetting.hackathon, CampusSceneActivity.debug, EventAct.walk,
+      CampusSetting.digitalHub, CampusSceneActivity.debug, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'hackTeam': CampusSceneSpec(
-      CampusSetting.hackathon, CampusSceneActivity.prototype, EventAct.repair,
+      CampusSetting.digitalHub, CampusSceneActivity.prototype, EventAct.repair,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.breathing,
       speaker: ('Teammate', '队友')),
@@ -1005,27 +1064,29 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSceneActivity.sportsWatch, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
   'innovation': CampusSceneSpec(
-      CampusSetting.lab, CampusSceneActivity.submit, EventAct.talk,
+      CampusSetting.seminarRoom, CampusSceneActivity.submit, EventAct.talk,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'intern': CampusSceneSpec(
       CampusSetting.corporateOffice, CampusSceneActivity.write, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'kunquSinging': CampusSceneSpec(
       CampusSetting.theatre, CampusSceneActivity.perform, EventAct.music,
-      isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.breathing,
+      speaker: ('Kunqu club member', '戏曲社同学')),
   'kunquWalk': CampusSceneSpec(
       CampusSetting.gallery, CampusSceneActivity.viewPhoto, EventAct.talk,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.breathing,
       speaker: ('Friend', '朋友')),
   'lab': CampusSceneSpec(
-      CampusSetting.lab, CampusSceneActivity.compute, EventAct.walk,
+      CampusSetting.cubicles, CampusSceneActivity.compute, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'labUpdate': CampusSceneSpec(
-      CampusSetting.lab, CampusSceneActivity.compute, EventAct.lab,
+      CampusSetting.cubicles, CampusSceneActivity.compute, EventAct.lab,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'labWrapup': CampusSceneSpec(
-      CampusSetting.lab, CampusSceneActivity.compute, EventAct.walk,
+      CampusSetting.cubicles, CampusSceneActivity.compute, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'lake': CampusSceneSpec(
       CampusSetting.lake, CampusSceneActivity.tour, EventAct.walk,
@@ -1060,7 +1121,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSetting.mediaBooth, CampusSceneActivity.interview, EventAct.talk,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
   'mathModel': CampusSceneSpec(
-      CampusSetting.hackathon, CampusSceneActivity.model, EventAct.homework,
+      CampusSetting.teamStudy, CampusSceneActivity.model, EventAct.homework,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.breathing,
       speaker: ('Teammate', '队友')),
@@ -1068,10 +1129,10 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSetting.lake, CampusSceneActivity.ride, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.walking),
   'mentor': CampusSceneSpec(
-      CampusSetting.lab, CampusSceneActivity.ask, EventAct.chat,
+      CampusSetting.seminarRoom, CampusSceneActivity.ask, EventAct.chat,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
   'mentorJunior': CampusSceneSpec(
-      CampusSetting.lab, CampusSceneActivity.mentor, EventAct.lab,
+      CampusSetting.teamStudy, CampusSceneActivity.mentor, EventAct.lab,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
   'micEncore': CampusSceneSpec(
       CampusSetting.theatre, CampusSceneActivity.perform, EventAct.music,
@@ -1099,8 +1160,9 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSetting.screeningRoom, CampusSceneActivity.audience, EventAct.music,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
   'nationalDay': CampusSceneSpec(
-      CampusSetting.lake, CampusSceneActivity.picnic, EventAct.walk,
-      isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
+      CampusSetting.bayBalcony, CampusSceneActivity.tour, EventAct.walk,
+      isSolo: false, ambientLoop: CampusAmbientLoop.walking,
+      speaker: ('Friend', '朋友')),
   'newYearTable': CampusSceneSpec(
       CampusSetting.kitchen, CampusSceneActivity.dumpling, EventAct.meal,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
@@ -1114,8 +1176,10 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSetting.nyuQiantan, CampusSceneActivity.prototype, EventAct.lab,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
   'nyuQiantan': CampusSceneSpec(
-      CampusSetting.nyuQiantan, CampusSceneActivity.idle, EventAct.walk,
-      isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
+      CampusSetting.nyuQiantan, CampusSceneActivity.present, EventAct.talk,
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.breathing,
+      speaker: ('Exchange student', '交流同学')),
   'officeMap': CampusSceneSpec(
       CampusSetting.facultyMapOffice, CampusSceneActivity.ask, EventAct.repair,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
@@ -1171,8 +1235,10 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSetting.cubicles, CampusSceneActivity.compute, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'podcastLive': CampusSceneSpec(
-      CampusSetting.hybridForum, CampusSceneActivity.ask, EventAct.talk,
-      isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
+      CampusSetting.mediaBooth, CampusSceneActivity.interview, EventAct.talk,
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.breathing,
+      speaker: ('Podcast host', '播客主播')),
   'poster': CampusSceneSpec(
       CampusSetting.posterHall, CampusSceneActivity.poster, EventAct.talk,
       isSolo: false, ambientLoop: CampusAmbientLoop.working),
@@ -1209,7 +1275,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSetting.readingSteps, CampusSceneActivity.listen, EventAct.talk,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
   'referral': CampusSceneSpec(
-      CampusSetting.lab, CampusSceneActivity.ask, EventAct.chat,
+      CampusSetting.seminarRoom, CampusSceneActivity.ask, EventAct.chat,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
   'registration:seats': CampusSceneSpec(
       CampusSetting.atrium, CampusSceneActivity.meet, EventAct.walk,
@@ -1301,7 +1367,9 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       speaker: ('Teammate', '队友')),
   'thanksKitchen': CampusSceneSpec(
       CampusSetting.kitchen, CampusSceneActivity.prep, EventAct.meal,
-      isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.breathing,
+      speaker: ('Dinner buddy', '饭搭子')),
   'theatre': CampusSceneSpec(
       CampusSetting.theatre, CampusSceneActivity.audience, EventAct.music,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
@@ -1312,7 +1380,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSetting.tieredCinema, CampusSceneActivity.audience, EventAct.music,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
   'topicExperiment': CampusSceneSpec(
-      CampusSetting.lab, CampusSceneActivity.compute, EventAct.lab,
+      CampusSetting.cubicles, CampusSceneActivity.compute, EventAct.lab,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'track': CampusSceneSpec(
       CampusSetting.track, CampusSceneActivity.idle, EventAct.walk,
@@ -1327,7 +1395,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSetting.campusGate, CampusSceneActivity.tour, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.walking),
   'visit': CampusSceneSpec(
-      CampusSetting.lab, CampusSceneActivity.listen, EventAct.talk,
+      CampusSetting.seminarRoom, CampusSceneActivity.listen, EventAct.talk,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
   'visitorDay': CampusSceneSpec(
       CampusSetting.lake, CampusSceneActivity.tour, EventAct.walk,
@@ -1350,40 +1418,40 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
   'workshop/code/computerClass/0': CampusSceneSpec(CampusSetting.computerClass,
       CampusSceneActivity.compute, EventAct.homework,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false, ambientLoop: CampusAmbientLoop.working),
   'workshop/code/computerClass/1': CampusSceneSpec(CampusSetting.computerClass,
       CampusSceneActivity.compute, EventAct.homework,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false, ambientLoop: CampusAmbientLoop.working),
   'workshop/code/computerClass/2': CampusSceneSpec(CampusSetting.computerClass,
       CampusSceneActivity.compute, EventAct.homework,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false, ambientLoop: CampusAmbientLoop.working),
   'workshop/code/computerClass/3': CampusSceneSpec(CampusSetting.computerClass,
       CampusSceneActivity.compute, EventAct.homework,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false, ambientLoop: CampusAmbientLoop.working),
   'workshop/code/cubicles/0': CampusSceneSpec(
       CampusSetting.cubicles, CampusSceneActivity.compute, EventAct.homework,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false, ambientLoop: CampusAmbientLoop.working),
   'workshop/code/cubicles/1': CampusSceneSpec(
       CampusSetting.cubicles, CampusSceneActivity.compute, EventAct.homework,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false, ambientLoop: CampusAmbientLoop.working),
   'workshop/code/cubicles/2': CampusSceneSpec(
       CampusSetting.cubicles, CampusSceneActivity.compute, EventAct.homework,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false, ambientLoop: CampusAmbientLoop.working),
   'workshop/code/cubicles/3': CampusSceneSpec(
       CampusSetting.cubicles, CampusSceneActivity.compute, EventAct.homework,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false, ambientLoop: CampusAmbientLoop.working),
   'workshop/code/digitalHub/0': CampusSceneSpec(
       CampusSetting.digitalHub, CampusSceneActivity.compute, EventAct.homework,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false, ambientLoop: CampusAmbientLoop.working),
   'workshop/code/digitalHub/1': CampusSceneSpec(
       CampusSetting.digitalHub, CampusSceneActivity.compute, EventAct.homework,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false, ambientLoop: CampusAmbientLoop.working),
   'workshop/code/digitalHub/2': CampusSceneSpec(
       CampusSetting.digitalHub, CampusSceneActivity.compute, EventAct.homework,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false, ambientLoop: CampusAmbientLoop.working),
   'workshop/code/digitalHub/3': CampusSceneSpec(
       CampusSetting.digitalHub, CampusSceneActivity.compute, EventAct.homework,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: false, ambientLoop: CampusAmbientLoop.working),
   'workshop/film/hybridForum/0': CampusSceneSpec(
       CampusSetting.hybridForum, CampusSceneActivity.audience, EventAct.music,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing),
@@ -1581,20 +1649,49 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
   'wuhanVisit': CampusSceneSpec(CampusSetting.wuhanCherryLane,
       CampusSceneActivity.travelPhoto, EventAct.walk,
-      isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.breathing,
+      speaker: ('Student trip leader', '带队同学')),
   'xjtluCentral': CampusSceneSpec(
       CampusSetting.xjtluCentral, CampusSceneActivity.idle, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
   'xjtluCup': CampusSceneSpec(CampusSetting.xjtluCentral,
       CampusSceneActivity.sportsWatch, EventAct.walk,
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.breathing,
+      speaker: ('Teammate', '校队队友')),
+  // Dedicated locked scene keys for aligned approved events.
+  'dormMooncake': CampusSceneSpec(
+      CampusSetting.dorm, CampusSceneActivity.mooncake, EventAct.meal,
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.breathing,
+      speaker: ('Roommate', '室友')),
+  'winterReturnDorm': CampusSceneSpec(
+      CampusSetting.dorm, CampusSceneActivity.write, EventAct.homework,
+      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+  'nationalDayCampus': CampusSceneSpec(
+      CampusSetting.readingWindows, CampusSceneActivity.write, EventAct.homework,
+      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+  'mayDayTripScene': CampusSceneSpec(
+      CampusSetting.campusGate, CampusSceneActivity.tour, EventAct.walk,
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.walking,
+      speaker: ('Travel companion', '同行同学')),
+  'gardenBenchWalk': CampusSceneSpec(
+      CampusSetting.catLane, CampusSceneActivity.catMeet, EventAct.cat,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
+  'cultureFestBooth': CampusSceneSpec(
+      CampusSetting.market, CampusSceneActivity.booth, EventAct.chat,
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.breathing,
+      speaker: ('Booth volunteer', '展位同学')),
   'gcc': CampusSceneSpec(
       CampusSetting.teamStudy, CampusSceneActivity.write, EventAct.homework,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.working,
       speaker: ('Teammate', '组员')),
   'work': CampusSceneSpec(
-      CampusSetting.lab, CampusSceneActivity.debug, EventAct.repair,
+      CampusSetting.cubicles, CampusSceneActivity.debug, EventAct.repair,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'makeupReview': CampusSceneSpec(
       CampusSetting.library, CampusSceneActivity.write, EventAct.homework,
@@ -1606,7 +1703,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSetting.seminarRoom, CampusSceneActivity.write, EventAct.homework,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'research': CampusSceneSpec(
-      CampusSetting.lab, CampusSceneActivity.compute, EventAct.lab,
+      CampusSetting.cubicles, CampusSceneActivity.compute, EventAct.lab,
       isSolo: false, ambientLoop: CampusAmbientLoop.working),
   'meal': CampusSceneSpec(
       CampusSetting.dining, CampusSceneActivity.eat, EventAct.meal,
@@ -1634,7 +1731,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       ambientLoop: CampusAmbientLoop.breathing,
       speaker: ('Friend', '朋友')),
   'dateMeet': CampusSceneSpec(
-      CampusSetting.courtyard, CampusSceneActivity.meet, EventAct.chat,
+      CampusSetting.lake, CampusSceneActivity.meet, EventAct.chat,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.breathing,
       speaker: ('Companion', '同伴')),
@@ -1644,7 +1741,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       ambientLoop: CampusAmbientLoop.breathing,
       speaker: ('Friend', '朋友')),
   'offlineDemo': CampusSceneSpec(
-      CampusSetting.lab, CampusSceneActivity.compute, EventAct.lab,
+      CampusSetting.digitalHub, CampusSceneActivity.compute, EventAct.lab,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'canteenMicrowaveRewind': CampusSceneSpec(
       CampusSetting.dining, CampusSceneActivity.microwave, EventAct.repair,
@@ -1715,7 +1812,7 @@ Map<String, CampusSceneSpec> _completeCampusSceneRegistry(
         '受访者'
       ),
     'used_monitor_meetup' => ('Seller', '卖家'),
-    'lawson_professor' => ('Professor', '教授'),
+    'familymart_professor' => ('Professor', '教授'),
     'social' => ('Friend', '朋友'),
     'club' => ('Club member', '社团同学'),
     'workshop' => ('Classmate', '同学'),
@@ -1780,6 +1877,10 @@ CampusSceneSpec _resolveScene(
   if (id == 'sortRush' && source == 'commonsMaze') {
     return campusSceneRegistry['commonsMaze']!;
   }
+  if (id.startsWith('peerInvite:') && id.endsWith(':lake')) {
+    return _scene(CampusSetting.bayBalcony, CampusSceneActivity.tour,
+        EventAct.walk, false, ('Friend', '朋友'));
+  }
   if (id == 'dateMeet' || id == 'peerChat' || id.startsWith('peerInvite:')) {
     final variant = campusSceneRegistry[source];
     if (variant != null) {
@@ -1811,7 +1912,7 @@ CampusSceneSpec _resolveScene(
   }
   if (id.startsWith('peerStudy:')) {
     return id.endsWith(':research')
-        ? _scene(CampusSetting.lab, CampusSceneActivity.compare, EventAct.lab,
+        ? _scene(CampusSetting.teamStudy, CampusSceneActivity.compare, EventAct.lab,
             false, ('Classmate', '同学'))
         : _scene(CampusSetting.library, CampusSceneActivity.peerReview,
             EventAct.talk, false, ('Classmate', '同学'));
@@ -1823,7 +1924,7 @@ CampusSceneSpec _resolveScene(
     return switch (id.split(':').last) {
       '0' => _scene(CampusSetting.cafe, CampusSceneActivity.drink,
           EventAct.meal, false, ('Companion', '同伴')),
-      '1' => _scene(CampusSetting.dining, CampusSceneActivity.eat,
+      '1' => _scene(CampusSetting.bayBistro, CampusSceneActivity.eat,
           EventAct.meal, false, ('Companion', '同伴')),
       '2' => _scene(CampusSetting.bayBikePath, CampusSceneActivity.ride,
           EventAct.walk, false, ('Companion', '同伴')),

@@ -480,8 +480,7 @@ extension _EventChoreography on _EventPainter {
     if (action._family == _ActivityFamily.academic) {
       _drawAcademicAction(c, action.name, t);
     }
-    if (action == CampusSceneActivity.volunteerRun ||
-        action == CampusSceneActivity.pickup) {
+    if (action == CampusSceneActivity.volunteerRun) {
       _drawDailyAction(c, action.name, t, x, fx);
     }
     for (final atRight in [true, false]) {

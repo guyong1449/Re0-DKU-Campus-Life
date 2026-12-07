@@ -108,7 +108,16 @@ class CampusAmbientActorController {
   /// Immediately triggers a fresh gesture at the actor's current position.
   void triggerGesture(double seconds) {
     if (_bounds == null) return;
-    _from = _to;
+    final current = switch (_phase) {
+      CampusActorPhase.walk when _duration > 0 => Offset.lerp(
+          _from,
+          _to,
+          ((seconds - _phaseStart) / _duration).clamp(0.0, 1.0),
+        )!,
+      CampusActorPhase.turn => _from,
+      _ => _to,
+    };
+    _from = _to = current;
     _phaseStart = seconds;
     _duration = gestureDuration;
     _phase = CampusActorPhase.gesture;
@@ -145,7 +154,7 @@ class CampusAmbientActorController {
         case CampusActorPhase.turn:
           _phase = CampusActorPhase.walk;
           _right = _to.dx == _from.dx ? _right : _to.dx > _from.dx;
-          _duration = (_to - _from).distance / walkSpeed;
+          _duration = math.max(.05, (_to - _from).distance / walkSpeed);
         case CampusActorPhase.walk:
           _phase = CampusActorPhase.dwell;
           _cycle++;
@@ -155,12 +164,13 @@ class CampusAmbientActorController {
       }
     }
     final elapsed = seconds - _phaseStart;
-    final p = (elapsed / _duration).clamp(0.0, 1.0);
+    final p = _duration <= 0 ? 1.0 : (elapsed / _duration).clamp(0.0, 1.0);
     final distance = (_to - _from).distance;
     final pivot = _phase == CampusActorPhase.turn && distance > 0;
     final walking = _phase == CampusActorPhase.walk;
-    final stride = walking
-        ? math.sin(p * distance / 12 * math.pi) * .60
+    final steps = math.max(1, (distance / 12).round());
+    final stride = walking && distance > 1e-3
+        ? math.sin(p * steps * math.pi) * .60
         : pivot
             ? math.sin(p * math.pi * 3) * math.sin(p * math.pi) * .45
             : 0.0;

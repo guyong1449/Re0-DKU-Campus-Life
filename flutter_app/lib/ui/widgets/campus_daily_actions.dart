@@ -78,17 +78,9 @@ extension _DailyActions on _EventPainter {
     const orange = Color(0xffd68b50);
     final pulse = math.sin(t * math.pi * 8);
     final phase = t;
-    final hair = switch (character) {
-      CampusCharacter.blond => const Color(0xffefc161),
-      CampusCharacter.bubblegum => const Color(0xffed9fa7),
-      CampusCharacter.black || CampusCharacter.tan => const Color(0xff393438),
-      _ => const Color(0xff765343),
-    };
-    final skin = switch (character.skinTone) {
-      CampusSkinTone.light => const Color(0xffffd9b6),
-      CampusSkinTone.tan => const Color(0xffd69e78),
-      CampusSkinTone.deep => const Color(0xffaa7157),
-    };
+    final look = playerLook ?? CampusAppearance(character: character).look;
+    final hair = look.spritePalette.hair;
+    final skin = campusSpriteSkin(look);
 
     switch (action) {
       case 'sleep':
@@ -124,24 +116,6 @@ extension _DailyActions on _EventPainter {
         for (var i = 0; i < 3; i++) {
           line(c, 217, 72 + i * 5.0, 224, 68 + i * 5.0, blue, 1);
         }
-      case 'pickup':
-        // The retrieval panel and opening compartment are one physical unit.
-        const ax = 134.0, ay = 103.0;
-        box(c, ax-5, 94, 58, 48, 2, blue);
-        box(c, ax-2,ay-2,33,26,1,_ink);
-        final open=Curves.easeOut.transform(((t-.33)/.27).clamp(0.0,1.0));
-        final carried=Curves.easeInOut.transform(((t-.63)/.30).clamp(0.0,1.0));
-        if (id=='noodlePickup' && open>.1) {
-          final bx=ax+8-17*carried, by=ay+9+5*carried;
-          box(c,bx,by,13,13,1.2,wood);
-          outline(c,Path()..moveTo(bx+3,by)..quadraticBezierTo(bx+6,by-9,bx+10,by),cream,1.3);
-          box(c,bx+4,by+3,4,5,.5,cream);
-        }
-        final door=Path()..moveTo(ax,ay)..lineTo(ax+29*(1-open),ay-5*open)..lineTo(ax+29*(1-open),ay+22-5*open)..lineTo(ax,ay+22)..close();
-        fill(c,door,cream);outline(c,door,_ink,1);
-        box(c,ax+33,100,12,15,1,_ink);box(c,ax+35,102,8,9,1,open>.5?green:cream);
-        for(var i=0;i<6;i++){dot(c,ax+35+(i%3)*3,119+(i~/3)*3,1,cream);}
-        box(c,ax-4,132,56,9,1,blue);
       case 'phone':
         final side = x < 150 ? 1.0 : -1.0;
         final px = x + side * 9;
@@ -166,45 +140,6 @@ extension _DailyActions on _EventPainter {
           }
           dot(c, px + 6, 122, 1.1, cream);
         }
-      case 'wash':
-        // The machine in the foreground is the background machine the walker
-        // reaches: its drum turns, then stops once the cycle is over.
-        final stopped = t > .34;
-        box(c, 204, 87, 66, 58, 4, const Color(0xff81999a));
-        box(c, 209, 92, 56, 48, 3, const Color(0xffdcebe4));
-        oval(c, 238, 117, 38, 37, blue);
-        oval(c, 238, 117, 29, 28, const Color(0xffd5eee6));
-        c.save();
-        c.translate(238, 117);
-        c.rotate(stopped ? 1.2 : t * 11);
-        oval(c, 0, 5, 18, 7, const Color(0xffeef7ea));
-        oval(c, 0, -3, 9, 4, const Color(0xffcfe6da));
-        c.restore();
-        if (stopped) dot(c, 238, 117, 3, const Color(0xffeef7ea));
-        line(c, 223, 94, 253, 94, _ink, 1.3);
-        line(c, 244, 104, 229, 119, orange, 3);
-        line(c, 229, 119, 244, 128, orange, 3);
-        // The door stays shut while the drum turns, then swings aside.
-        final open = Curves.easeInOut.transform(((t - .46) / .22).clamp(0.0, 1.0));
-        if (open > .02) {
-          final door = Path()
-            ..moveTo(238, 99)
-            ..lineTo(238 + 9 * open, 99 + 18 * open)
-            ..lineTo(238 + 9 * open, 135 - 18 * open)
-            ..lineTo(238, 135)
-            ..close();
-          fill(c, door, const Color(0xffc9dcd6));
-          outline(c, door, _ink, 1.2);
-        }
-        // Once it is open, the owner lifts the clothes out of the drum.
-        if (open > .55) {
-          final take = Curves.easeOut.transform(((t - .62) / .30).clamp(0.0, 1.0));
-          final bundleX = 228 - 22 * take, bundleY = 122 - 8 * take;
-          box(c, bundleX, bundleY, 16, 9, 3, const Color(0xffd9e6dd));
-          box(c, bundleX + 2, bundleY + 1, 12, 3, 1, const Color(0xffb9d2c6));
-          box(c, bundleX + 1, bundleY + 9, 14, 6, 3, green);
-        }
-        box(c, x + 10, 104, 23, 18, 3, const Color(0xff83a99a));
       case 'dry':
         box(c, 211, 92, 64, 52, 4, const Color(0xff81999a));
         oval(c, 241, 119, 37, 36, const Color(0xffdcebe4));
@@ -306,6 +241,11 @@ extension _DailyActions on _EventPainter {
         dot(c, x + 28, 125, 1.8, orange);
       case 'sportsWatch':
         // Spectators see the scoreboard on posts. The game is still in progress.
+        c.save();
+        if (setting == CampusSetting.stadiumStand) {
+          // Keep the seat lettering readable; this scoreboard sits to the right.
+          c.translate(112, -17);
+        }
         for(final post in [125.0,174.0]) {
           line(c,post,98,post,114,wood,2);
         }
@@ -314,6 +254,7 @@ extension _DailyActions on _EventPainter {
         for(final xx in [132.0,167.0]){
           outline(c,Path()..addRect(Rect.fromLTWH(xx-2,86,4,8)),cream,1.2);
         }
+        c.restore();
       case 'travelPhoto':
         box(c, x + (x < 150 ? 8 : -24), 105, 17, 13, 3,
             const Color(0xff465566));
@@ -341,9 +282,10 @@ extension _DailyActions on _EventPainter {
       case 'catMeet':
         final asleep = id == 'cat';
         final cx = asleep ? 210.0 : 197.0;
-        final cy = asleep ? 124.0 : 141.0;
+        final onBench = setting == CampusSetting.catLane;
+        final cy = onBench ? 120.5 : asleep ? 124.0 : 141.0;
         const fur = Color(0xffbd8559), stripes = Color(0xff715044);
-        if (asleep) {
+        if (asleep && !onBench) {
           box(c, 189, 132, 41, 4, 2, wood);
           for (final leg in [192.0, 225.0]) {
             line(c, leg, 136, leg, 147, wood, 2.4);

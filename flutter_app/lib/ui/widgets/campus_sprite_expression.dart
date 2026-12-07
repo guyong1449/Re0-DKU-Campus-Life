@@ -37,3 +37,70 @@ CampusSpriteExpression spriteExpressionFor(CampusExpression expression) =>
       _ =>
         spriteExpressionForMood(CampusPortraitMood.fromExpression(expression)),
     };
+
+/// Only a deliberately authored beat can widen the eyes. Surprise otherwise
+/// changes the mouth independently, with no eye-size jump or recovery.
+class CampusSpriteEyeMotion {
+  double? _lastTime;
+  double? _recoveryStart;
+  bool _wasWide = false;
+
+  bool get isRecovering => _recoveryStart != null;
+
+  ({double width, double height, double y})? sample(
+    double seconds,
+    CampusSpriteExpression face, {
+    bool allowWide = false,
+  }) {
+    if (_lastTime != null && seconds < _lastTime!) {
+      _wasWide = false;
+      _recoveryStart = null;
+    }
+    _lastTime = seconds;
+    final wide = allowWide && face == CampusSpriteExpression.surprise;
+    if (_wasWide && !wide) _recoveryStart = seconds;
+    _wasWide = wide;
+    if (wide) {
+      _recoveryStart = null;
+      return (width: 3.56, height: 3.56, y: -33.2);
+    }
+
+    final start = _recoveryStart;
+    if (start == null) return null;
+    final elapsed = seconds - start;
+    final narrow = switch (face) {
+      CampusSpriteExpression.blink ||
+      CampusSpriteExpression.bright ||
+      CampusSpriteExpression.tired ||
+      CampusSpriteExpression.stern ||
+      CampusSpriteExpression.squeeze ||
+      CampusSpriteExpression.smirk ||
+      CampusSpriteExpression.sad =>
+        true,
+      _ => false,
+    };
+    if (elapsed >= (narrow ? .37 : .60)) {
+      _recoveryStart = null;
+      return null;
+    }
+    double ease(double t) {
+      final u = t.clamp(0.0, 1.0);
+      return u * u * (3 - 2 * u);
+    }
+
+    // Ease back to the exact normal round eye, then give it a readable hold.
+    if (elapsed < .10) {
+      final p = ease(elapsed / .10);
+      return (width: 3.56 - .80 * p, height: 3.56 - .80 * p, y: -33.2 + .2 * p);
+    }
+    if (elapsed < .24) return (width: 2.76, height: 2.76, y: -33);
+    final pinch = elapsed < .37
+        ? ease((elapsed - .24) / .13)
+        : 1 - ease((elapsed - .42) / .18);
+    return (
+      width: 2.76 - .31 * pinch,
+      height: 2.76 - .72 * pinch,
+      y: -33 + .2 * pinch
+    );
+  }
+}

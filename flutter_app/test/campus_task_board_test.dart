@@ -16,7 +16,7 @@ void main() {
         campusDirectedDropPools.values.expand((ids) => ids).toSet();
     const expandedIds = {
       'pocket_mint_tin',
-      'lawson_oden',
+      'familymart_oden',
       'milk_tea_coupon',
       'free_coffee_stamp',
       'delivery_coupon',
@@ -45,7 +45,7 @@ void main() {
   test('all new common drops can be used for their immediate effects', () {
     const ids = [
       'pocket_mint_tin',
-      'lawson_oden',
+      'familymart_oden',
       'milk_tea_coupon',
       'free_coffee_stamp',
       'delivery_coupon',
@@ -84,14 +84,21 @@ void main() {
     }
   });
 
-  test('board keeps three normal slots and refresh preserves the locked card',
+  test('board hides locked card in week 1 and preserves it on week 2 refresh',
       () {
-    final run = CampusRun.fresh(11)..money = 100;
+    final week1 = CampusRun.fresh(11)..money = 100;
+    CampusTaskBoardEngine.ensureBoard(week1, rng: const _FixedRandom());
+    expect(week1.lockedTaskCard, isNull);
+
+    final run = CampusRun.fresh(11)
+      ..totalWeekPlayed = 2
+      ..money = 100
+      ..consumables = {'iced_americano': 1};
     CampusTaskBoardEngine.ensureBoard(run, rng: const _FixedRandom());
     final lockedId = run.lockedTaskCard?.id;
     final originalIds = run.taskBoard.map((card) => card.id).toSet();
 
-    expect(run.taskBoard, hasLength(3));
+    expect(run.taskBoard, hasLength(4));
     expect(run.lockedTaskCard, isNotNull);
     expect(CampusTaskBoardEngine.refreshPrice(run), 0);
     expect(
@@ -100,7 +107,7 @@ void main() {
       isTrue,
     );
     expect(run.money, 100);
-    expect(run.taskBoard, hasLength(3));
+    expect(run.taskBoard, hasLength(4));
     expect(run.taskBoard.map((card) => card.id).toSet(), isNot(originalIds));
     expect(run.lockedTaskCard?.id, lockedId);
     expect(CampusTaskBoardEngine.refreshPrice(run), 25);
@@ -126,12 +133,25 @@ void main() {
       rng: const _FixedRandom(intValue: 2),
     );
 
-    expect(run.taskBoard, hasLength(3));
+    expect(run.taskBoard, hasLength(4));
     expect(run.taskBoard.map((card) => card.id), isNot(contains(completed.id)));
     expect(result.comboBefore, 0);
     expect(result.comboAfter, 1);
     expect(run.flowCombo, 1);
 
+    // Weeks 1-2 exclude research tasks; week 3 unlocks research tasks.
+    expect(
+      run.taskBoard.any((card) => card.actionId == 'research'),
+      isFalse,
+    );
+    run.totalWeekPlayed = 3;
+    CampusTaskBoardEngine.ensureBoard(run, rng: const _FixedRandom());
+    CampusTaskBoardEngine.completeTask(
+      run,
+      run.taskBoard.first,
+      flipped: false,
+      rng: const _FixedRandom(intValue: 2),
+    );
     final next = run.taskBoard.firstWhere(
       (card) => CampusTaskBoardEngine.templateFor(card).rewardStat == 'tech',
     );
@@ -157,6 +177,7 @@ void main() {
 
   test('common locked task consumes any common consumable', () {
     final run = CampusRun.fresh(31)
+      ..totalWeekPlayed = 2
       ..consumables = {'iced_americano': 1, 'pocket_mint_tin': 2};
     CampusTaskBoardEngine.ensureBoard(run, rng: const _FixedRandom());
     final locked = run.lockedTaskCard!;
@@ -251,8 +272,8 @@ void main() {
       'work',
       rng: _SequenceRandom(doubles: [.01, .99], intValue: 0),
     );
-    expect(common.itemId, 'lawson_oden');
-    expect(run.consumables['lawson_oden'], 1);
+    expect(common.itemId, 'familymart_oden');
+    expect(run.consumables['familymart_oden'], 1);
     expect(run.dailyDropMisses, 2);
 
     final rare = CampusTaskBoardEngine.rollSurpriseDrop(
@@ -279,7 +300,7 @@ void main() {
     );
 
     expect(advance.weekSettled, isFalse);
-    expect(run.taskBoard, hasLength(3));
+    expect(run.taskBoard, hasLength(4));
     expect(run.taskBoard.map((candidate) => candidate.id),
         isNot(contains(card.id)));
     expect(run.flowCombo, 1);
@@ -306,7 +327,7 @@ void main() {
     expect(run.totalWeekPlayed, 2);
     expect(run.flowCombo, 0);
     expect(run.taskBoardWeek, 2);
-    expect(run.taskBoard, hasLength(3));
+    expect(run.taskBoard, hasLength(4));
     expect(run.lockedTaskCard, isNotNull);
   });
 
@@ -316,7 +337,7 @@ void main() {
     run
       ..flowCombo = 2
       ..dailyDropMisses = 1
-      ..lastSurpriseDropItemId = 'lawson_oden';
+      ..lastSurpriseDropItemId = 'familymart_oden';
     final restored = CampusRun.fromJson(run.toJson());
 
     expect(restored.taskBoard.map((card) => card.toJson()),
@@ -324,7 +345,7 @@ void main() {
     expect(restored.lockedTaskCard?.toJson(), run.lockedTaskCard?.toJson());
     expect(restored.flowCombo, 2);
     expect(restored.dailyDropMisses, 1);
-    expect(restored.lastSurpriseDropItemId, 'lawson_oden');
+    expect(restored.lastSurpriseDropItemId, 'familymart_oden');
   });
 }
 

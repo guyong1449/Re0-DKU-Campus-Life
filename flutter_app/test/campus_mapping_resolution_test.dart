@@ -13,10 +13,9 @@ List<CampusTask> _universe() => [
     ];
 
 /// 显式决定落在庭院的 id（不是静默兜底）。relationCustom 是第一批定下来的
-/// 户外邀约；裸 dateMeet / peerChat 是无 source 的校园随口碰面，显式落庭院。
+/// 通用邀约保留庭院；明确约在湖边的约会单独映射。
 bool _courtyardWhitelisted(CampusTask task) {
   if (task.id.startsWith('relationCustom:')) return true;
-  if (task.id == 'dateMeet' && task.sceneSource == null) return true;
   if (task.id == 'peerChat' && task.sceneSource == null) return true;
   return false;
 }
@@ -53,7 +52,7 @@ void main() {
         CampusTask('outing:1:friendship:$i', ('', ''), ('', ''), 'life', 1, 0);
     final outingExpect = <(CampusSetting, String)>[
       (CampusSetting.cafe, 'drink'),
-      (CampusSetting.dining, 'eat'),
+      (CampusSetting.bayBistro, 'eat'),
       (CampusSetting.bayBikePath, 'ride'),
       (CampusSetting.foodCart, 'eat'),
       (CampusSetting.theatre, 'audience'),
@@ -84,7 +83,7 @@ void main() {
     for (final (place, setting, action) in const [
       ('shanghai', CampusSetting.shanghai, 'travelPhoto'),
       ('hangzhou', CampusSetting.hangzhou, 'travelPhoto'),
-      ('lake', CampusSetting.lake, 'tour'),
+      ('lake', CampusSetting.bayBalcony, 'tour'),
       ('theatre', CampusSetting.theatre, 'audience'),
       ('stalls', CampusSetting.foodCart, 'eat'),
     ]) {
@@ -101,7 +100,7 @@ void main() {
       ('guestLecture', CampusSetting.tieredHall, 'listen'),
       ('teachBack', CampusSetting.seminarRoom, 'present'),
       ('fair', CampusSetting.posterHall, 'booth'),
-      ('hackTeam', CampusSetting.hackathon, 'prototype'),
+      ('hackTeam', CampusSetting.digitalHub, 'prototype'),
       ('social', CampusSetting.clubroom, 'gameTable'),
       ('cultureBooth', CampusSetting.market, 'packBooth'),
       ('studyBuddy', CampusSetting.teamStudy, 'compare'),
@@ -122,10 +121,10 @@ void main() {
             academic.id, CampusSetting.library, eventAct(academic), null),
         'peerReview');
     final research = peerStudy('research', 'research');
-    expect(eventSetting(research), CampusSetting.lab);
+    expect(eventSetting(research), CampusSetting.teamStudy);
     expect(
         campusSceneActivityCode(
-            research.id, CampusSetting.lab, eventAct(research), null),
+            research.id, CampusSetting.teamStudy, eventAct(research), null),
         'compare');
   });
 
@@ -207,7 +206,7 @@ void main() {
         'arcadePlay'
       ),
       ('food_vlog_ad', 'speakerQuestion', CampusSetting.dining, 'record'),
-      ('anonymous_treehole', 'speakerQuestion', CampusSetting.dorm, 'phone'),
+      ('anonymous_treehole', 'speakerQuestion', CampusSetting.dining, 'phone'),
       ('local_model_todo', 'data', CampusSetting.digitalHub, 'compute'),
     ];
     for (final (id, source, setting, action) in cases) {

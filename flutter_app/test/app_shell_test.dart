@@ -98,7 +98,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 2890));
     expect(frame(CampusPortraitFrame.h), findsOneWidget);
     expect(frame(CampusPortraitFrame.f), findsNothing);
-    expect(find.byKey(fallback), findsOneWidget);
+    expect(find.byKey(fallback), findsNothing);
     expect(find.byType(Image), findsNWidgets(2)); // one image per character
     await tester.pump(const Duration(milliseconds: 110)); // 3.00 s
     expect(frame(CampusPortraitFrame.h), findsNothing);

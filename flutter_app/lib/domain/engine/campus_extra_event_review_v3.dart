@@ -79,7 +79,7 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
       _ReviewedChoice(
         (
           "Message someone you know and help take down the event together",
-          "私信拉上熟人一块去搭把手，顺便收完摊唠会儿嗑"
+          "私信拉上朋友一块去搭把手，顺便收完摊唠会儿嗑"
         ),
         {"social": 3, "energy": -2},
       ),
@@ -195,8 +195,8 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
   "gym_badminton_deuce": _ReviewedEvent(
     ("Badminton Match Point", "羽毛球赛点"),
     (
-      "There are five minutes left on the indoor court you fought to book. Two experienced opponents have tied it at 20. Your racket grips are slick with sweat, and even the next court stops to watch.",
-      "好不容易抢到的室内羽毛球场还剩最后五分钟，对面两个老手硬把比分咬成 20 平。球拍拍柄都汗湿了，连隔壁场的同学都停下来围观这颗赛点球。"
+      "There are five minutes left on the Sports Complex indoor court you fought to book. Two experienced opponents have tied it at 20. Your racket grips are slick with sweat, and even the next court stops to watch.",
+      "体育馆好不容易抢到的室内羽毛球场还剩最后五分钟，对面两个老手硬把比分咬成 20 平。球拍拍柄都汗湿了，连隔壁场的同学都停下来围观这颗赛点球。"
     ),
     CampusEventPool.opportunity,
     [
@@ -318,7 +318,7 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
     ("A Rush Photo Job", "商拍急单"),
     (
       "Your campus event photos have earned you a good reputation. An independent café by Dayu Bay opens Saturday, and its photographer has a fever. The café will pay well for edited photos within 48 hours.",
-      "你在校内拍活动攒了不错的口碑，熟人突然推来一单商拍急单：大渔湾边新开的独立咖啡馆周六开业，原定摄影师临时发烧，愿出不错的商拍费，要求 48 小时内交精修。"
+      "你在校内拍活动攒了不错的口碑，朋友突然推来一单商拍急单：大渔湾边新开的独立咖啡馆周六开业，原定摄影师临时发烧，愿出不错的商拍费，要求 48 小时内交精修。"
     ),
     CampusEventPool.opportunity,
     [
@@ -381,8 +381,8 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
   "crisis_rainy_door": _ReviewedEvent(
     ("The Door Slams", "摔门而去"),
     (
-      "After several late nights, you and your partner finally blow up over the main idea on the eve of the presentation. Eyes red, they shut the laptop, say “Fine, do it all your way,” and slam the discussion room door. You present first thing tomorrow.",
-      "连着熬了几个晚上，展示前夜你和搭档因为核心思路彻底吵翻。对方红着眼合上电脑，丢下一句“行，那就全按你的来”，起身摔门离开了讨论室，而明天一早就要上台。"
+      "After several late nights, you and your partner finally blow up over the main idea on the eve of the presentation. Eyes red, they shut the laptop, say “Fine, do it all your way,” and slam the Library discussion room door. You present first thing tomorrow.",
+      "连着熬了几个晚上，展示前夜你和搭档因为核心思路彻底吵翻。对方红着眼合上电脑，丢下一句“行，那就全按你的来”，起身摔门离开了 Library 讨论室，而明天一早就要在 AB 上台。"
     ),
     CampusEventPool.pressure,
     [
@@ -468,8 +468,8 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
   "ev_presentation_2am": _ReviewedEvent(
     ("Up Late Fixing the Presentation", "熬夜赶 Pre"),
     (
-      "Your group presents first thing tomorrow. During a final read-through, you find that a teammate’s key slides have broken charts and jumbled reasoning. They’re already offline.",
-      "明天一早就要小组 Pre，你打开共享文档做最后通读，却发现队友负责的核心几页明显写崩了，图表错位逻辑跳脱，发消息过去对方已经彻底离线。"
+      "You present first thing tomorrow. Doing a final pass in your dorm at 2 a.m., you realize a teammate’s core slides have broken charts and missing logic—and they’ve already gone offline.",
+      "明早第一节就要上台做小组 Pre，凌晨两点你在宿舍通读共享文档，才发现队友那几页图表全错位、逻辑也接不上，发微信过去人已经离线睡了。"
     ),
     CampusEventPool.pressure,
     [
@@ -507,7 +507,7 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
     ("Late for the 8 A.M.!", "早八要迟到了！"),
     (
       "You must have dismissed the alarm in your sleep. It’s 8:25, the quiz started five minutes ago, and there’s another assignment due this afternoon.",
-      "闹钟不知道什么时候被手滑按掉了，猛地睁眼一看手机已经 8:25——早八小测已经开考五分钟，而且下午还有一份作业截止。"
+      "闹钟不知道什么时候被手滑按掉了，猛地睁眼一看手机已经 8:25，早八小测已经开考五分钟，而且下午还有一份作业截止。"
     ),
     CampusEventPool.pressure,
     [
@@ -576,8 +576,8 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
   "ev_canteen_gpa_anxiety": _ReviewedEvent(
     ("Are They Talking About GPA?", "好像有人在聊绩点啊..."),
     (
-      "At the next table, people start comparing grading curves in their toughest classes, then move on to summer research emails and internships. One person has a second interview; others are still refreshing their inbox. You slow down mid-bite.",
-      "晚饭吃到一半，邻桌几个人先聊起这学期几门硬课的给分曲线，聊着聊着又开始对各自的暑研套磁回信和实习进度。有人已经约上二面，有人还在刷邮箱，听得你手里的筷子都慢了下来。"
+      "Over dinner at CCTW, people at the next table start comparing grading curves in their toughest classes, then move on to summer research emails and internships. One person has a second interview; others are still refreshing their inbox. You slow down mid-bite.",
+      "在 CCTW 食堂吃晚饭吃到一半，邻桌几个人先聊起这学期几门硬课的给分曲线，聊着聊着又开始对各自的暑研套磁回信和实习进度。有人已经约上二面，有人还在刷邮箱，听得你手里的筷子都慢了下来。"
     ),
     CampusEventPool.pressure,
     [
@@ -608,8 +608,8 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
   "anonymous_treehole": _ReviewedEvent(
     ("Wait, Someone Posted About Me?", "怎么我被挂了"),
     (
-      "You’ve just sat down to lunch when a friend forwards a Xiaohongshu post. Someone snapped a photo of the slide you stumbled over at last week’s club presentation. The comments are already twenty deep.",
-      "中午刚坐下吃饭，手机连震几下——朋友给你转发了一条小红书帖子，有人偷拍了你上周在社团展示上口误的那半张 PPT 发上网吐槽，底下已经盖了二十多层吃瓜评论。"
+      "You’ve just sat down for lunch at the canteen when your phone buzzes. A friend forwards a Xiaohongshu post mocking the slide you stumbled over at last week’s club showcase—twenty comments and counting.",
+      "中午刚端盘子在食堂坐下，手机连震几下。朋友转来一条小红书，有人拍了你上周社团展示卡壳的那半张 PPT 挂出来吐槽，底下已经盖了二十多层楼。"
     ),
     CampusEventPool.pressure,
     [
@@ -689,9 +689,8 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
           "Take the chance and transfer the money for the front-row ticket",
           "太想看现场了，心一横先垫钱秒转二手前排"
         ),
-        {"social": 5, "energy": 8},
+        {"social": 5, "energy": 8, "money": -420},
         risk: "social",
-        miss: {"money": -420},
       ),
       _ReviewedChoice(
         (
@@ -706,7 +705,7 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
     ("What Goes in the Lab Report?", "实验报告到底怎么写？"),
     (
       "Three runs gave no statistically significant result. With forty minutes left, AI writes a very confident conclusion and adds three convincing citations you haven’t checked.",
-      "实验报告的统计结果跑了三遍都不显著，离截止只剩四十分钟。AI 却替你洋洋洒洒写出一段斩钉截铁的结论，还附了三篇看着很像真的文献引用——你一篇都没来得及点开查。"
+      "实验报告的统计结果跑了三遍都不显著，离截止只剩四十分钟。AI 却替你洋洋洒洒写出一段斩钉截铁的结论，还附了三篇看着很像真的文献引用，你一篇都没来得及点开查。"
     ),
     CampusEventPool.pressure,
     [
@@ -803,7 +802,7 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
     ("That’s Not My Takeout!", "外卖柜里的外卖不是我的！"),
     (
       "At seven there’s a line at the takeout lockers. Your pickup code opens a cubby, but back in your dorm you find extra-spicy malatang instead of tomato beef. Did the shop pack it wrong, or did somebody grab the wrong order?",
-      "晚上七点外卖柜前排长队，你凭取餐尾号拉开格口拎回寝室。撕开封口贴瞬间愣住了——里面是一碗红油扑鼻的特辣冒菜，根本不是你点的番茄肥牛，也不知道是商家装错了还是被哪位同学拿串了。"
+      "晚上七点外卖柜前排长队，你凭取餐尾号拉开格口拎回寝室。撕开封口贴瞬间愣住了，里面是一碗红油扑鼻的特辣冒菜，根本不是你点的番茄肥牛，也不知道是商家装错了还是被哪位同学拿串了。"
     ),
     CampusEventPool.pressure,
     [
@@ -899,7 +898,7 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
       _ReviewedChoice(
         (
           "Take dinner into the hallway where the date seems to have jumped back, and use the chance to make things right",
-          "端起热饭推开三楼食堂的门，走廊上的日期仿佛真的往回拨了几天——趁这次重来把遗憾补上"
+          "端起热饭推开三楼食堂的门，走廊上的日期仿佛真的往回拨了几天，趁这次重来把遗憾补上"
         ),
         {"energy": 4},
       ),
@@ -916,7 +915,7 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
     ("AI Said the Quiet Part Out Loud", "AI 突然回了一句大实话"),
     (
       "Late at night, you ask AI to polish your bumpy English essay. It fixes the grammar and adds: “Your main argument is clear. You were obviously tired writing the second half. Want to take ten minutes before you finish?”",
-      "深夜赶英文论文时，你把写得磕磕绊绊的草稿丢给 AI 帮忙润色。没想到它改完语法后，在最后多回了一句：“这段的核心论点其实已经很清楚了，就是后半截明显写困了——要不要先歇十分钟再定稿？”"
+      "深夜赶英文论文时，你把写得磕磕绊绊的草稿丢给 AI 帮忙润色。没想到它改完语法后，在最后多回了一句：“这段的核心论点其实已经很清楚了，就是后半截明显写困了，要不要先歇十分钟再定稿？”"
     ),
     CampusEventPool.turnaround,
     [
@@ -947,7 +946,7 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
     ("Sleepless on Friday", "睡不着的周五晚上"),
     (
       "It’s late Friday and you can’t sleep. Your condenser mic sits unused when a notification pops up: the short train ticket you waitlisted from Kunshan South for tomorrow morning came through.",
-      "周五深夜翻来覆去睡不着，桌角摆着闲置的电容麦，手机偏偏在这时候弹出一条提醒——你前几天随手候补的明早昆山南站短途车票居然兑现成功了。"
+      "周五深夜翻来覆去睡不着，桌角摆着闲置的电容麦，手机偏偏在这时候弹出一条提醒，你前几天随手候补的明早昆山南站短途车票居然兑现成功了。"
     ),
     CampusEventPool.turnaround,
     [
@@ -1010,8 +1009,8 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
   "encrypted_usb": _ReviewedEvent(
     ("An Upperclassman’s Old Flash Drive", "学长遗落的旧 U 盘"),
     (
-      "An upperclassman you look up to gave you some reference books before graduating. An old labeled USB drive slips out of one. You offer to mail it back, but they say you can keep it and browse their old notes.",
-      "你一直很仰慕的那位学长毕业前把几本参考书转送给你，翻书时夹层里滑出一个贴着旧标签的 U 盘。你发消息问他要不要寄回，他回得很随和：“没关系不用寄了，里面好像还有一些以前的笔记，你可以挑着看。”"
+      "Flipping through the reference books a graduated senior gave you back in your dorm, an old labeled USB drive slips out. You message him to ask about mailing it back, and he replies: “Keep it—there are some old notes on there if you want to look.”",
+      "在宿舍翻毕业学长转送的参考书，夹层滑出一个贴着旧标签的 U 盘。你发微信问要不要寄回，他很随意地说：“哦哦没事，不用寄了，里面好像还有点以前的笔记，你可以看看。”"
     ),
     CampusEventPool.turnaround,
     [
@@ -1042,8 +1041,8 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
   "library_rain_walk": _ReviewedEvent(
     ("Rain After Closing", "闭馆后的雨夜"),
     (
-      "The library closes at eleven and the lights go out row by row. You open your umbrella outside and find the last student from your floor stuck under the awning without one.",
-      "十一点闭馆铃刚落，图书馆大厅的灯光随着定时开关一排排自动熄灭。你撑伞走出大门，发现外头不知什么时候下起了细雨，同层最后离开的那个同学也正站在屋檐下发愁没带伞。"
+      "The Library closes at eleven and the lights go out row by row. You open your umbrella outside and find the last student from your floor stuck under the awning without one on the way back to Residence Halls A–H.",
+      "十一点闭馆铃刚落，Library 大厅的灯光随着定时开关一排排自动熄灭。你撑伞走出大门，发现外头不知什么时候下起了细雨，同层最后离开的那个同学也正站在屋檐下发愁没带伞，一时没法走回 A–H 栋宿舍。"
     ),
     CampusEventPool.turnaround,
     [
@@ -1071,11 +1070,11 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
       ),
     ],
   ),
-  "lawson_oden_midnight": _ReviewedEvent(
+  "familymart_oden_midnight": _ReviewedEvent(
     ("The Last Two Pieces of Oden Radish", "关东煮最后两块白萝卜"),
     (
-      "It’s nine and you’ve just left the study room. At FamilyMart you’re about to ask for the last two pieces of simmered radish when someone taps your shoulder: “I wanted some too!”",
-      "晚上九点刚从自习室出来，你走进全家便利店，刚准备让店员夹锅里最后两块炖透的白萝卜，肩膀突然被人拍了一下——熟人笑着凑过来：“其实我也想吃！”"
+      "At nine o’clock you step out of the study room into FamilyMart for the last two pieces of simmered radish in the oden pot. Someone you know taps your shoulder with a grin: “I was eyeing those too.”",
+      "晚上九点从自习室出来逛进全家，刚想让店员夹锅里最后两块炖透的白萝卜，肩膀被人轻轻拍了一下，朋友凑过来笑：“巧了，我也盯着这两块呢。”"
     ),
     CampusEventPool.turnaround,
     [
@@ -1106,8 +1105,8 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
   "dorm_mahjong_after_midterm": _ReviewedEvent(
     ("One Seat Short in the Common Room", "活动室三缺一"),
     (
-      "After a tough midterm, you go downstairs to take out the trash and hear mahjong tiles clacking in the common room. Your roommate leans out: “We’re one short! Want to play a couple of rounds?”",
-      "刚考完一门硬核期中下楼倒垃圾，路过活动室听见里面哗啦啦打麻将的声音。室友探出头冲你笑：“正好三缺一，来不来搓两把放松一下？”"
+      "After a tough midterm, you head downstairs in your residence hall to take out the trash and hear mahjong tiles clacking in the common room. Your roommate leans out: “We’re one short! Want to play a couple of rounds?”",
+      "刚考完一门硬核期中下楼倒垃圾，路过宿舍楼公共活动室听见里面哗啦啦打麻将的声音。室友探出头冲你笑：“正好三缺一，来不来搓两把放松一下？”"
     ),
     CampusEventPool.turnaround,
     [
@@ -1138,8 +1137,8 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
   "lib_security_eleven_pm": _ReviewedEvent(
     ("Closing Time, but I’m Not Ready to Go", "闭馆了，但还不想走"),
     (
-      "It’s past eleven and the library is quiet except for the air conditioner. A guard gently asks you not to stay too late, just as you have an idea for the last two steps of your proof.",
-      "过了十一点，图书馆安静得只剩空调低鸣，保安路过书架时轻声提醒了一句：“同学，注意一下时间哦，别熬太晚。”偏偏你草稿纸上那道证明刚好卡在最后两步灵感乍现。"
+      "It’s past eleven and the Library is quiet except for the air conditioner. A guard gently asks you not to stay too late, just as you have an idea for the last two steps of your proof.",
+      "过了十一点，Library 安静得只剩空调低鸣，保安路过书架时轻声提醒了一句：“同学，注意一下时间哦，别熬太晚。”偏偏你草稿纸上那道证明刚好卡在最后两步灵感乍现。"
     ),
     CampusEventPool.turnaround,
     [
@@ -1233,8 +1232,8 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
   "print_corner_reverse": _ReviewedEvent(
     ("Double-Sided, Upside Down", "双面打印全打反了"),
     (
-      "Literature class needs a hard copy. Ten minutes before class you finally send in the twenty pages you stayed up formatting. The first sheet comes out upside down on the back, and the printer keeps going.",
-      "文学课要求交纸质版，你熬夜精心排好版的二十页论文离上课只剩十分钟才去打，结果打印机刚吐出第一张就正反上下全颠倒了，后面还在咔咔往外喷。"
+      "Your AB literature seminar needs a hard copy. Ten minutes before class you run to the Library ePrint corner and send in the twenty pages you stayed up formatting. The first sheet comes out upside down on the back, and the printer keeps going.",
+      "AB 的文学课要求交纸质版，你熬夜精心排好版的二十页论文离上课只剩十分钟才冲到 Library 打印区刷卡去打，结果打印机刚吐出第一张就正反上下全颠倒了，后面还在咔咔往外喷。"
     ),
     CampusEventPool.opportunity,
     [
@@ -1265,8 +1264,8 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
   "canteen_last_dumplings": _ReviewedEvent(
     ("The Last Serving at the Canteen", "自选窗口的最后一份"),
     (
-      "At closing time there’s one serving left of the most popular meat dish. The server lifts her spoon just as a familiar face runs in out of breath.",
-      "晚饭快收摊了，食堂自选窗口里大家抢着打的那道招牌肉菜只剩最后一份，阿姨刚抬起勺子，身后就气喘吁吁跑进来一个熟面孔。"
+      "At closing time in CCTW there’s one serving left of the most popular meat dish. The server lifts her spoon just as a familiar face runs in out of breath.",
+      "晚饭快收摊了，CCTW 食堂自选窗口里大家抢着打的那道招牌肉菜只剩最后一份，阿姨刚抬起勺子，身后就气喘吁吁跑进来一个熟面孔。"
     ),
     CampusEventPool.opportunity,
     [
@@ -1321,7 +1320,7 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
     ],
   ),
   "behavior_subject": _ReviewedEvent(
-    ("Reaction Times That Can’t Be Right", "这组数据怎么快成这样"),
+    ("Behavioral Science Trial", "行为科学测试"),
     (
       "In behavioral lab, Xiao Lin gets impossibly fast reaction times. You both stare at the screen, suspect the program’s timing, and sit down to run another calibration.",
       "行为实验课上，小林测出来的反应时数值快得完全不合常理，俩人盯着屏幕面面相觑，怀疑是程序延迟设错了，他赶紧拉你坐下来重跑一轮校准。"
@@ -1402,35 +1401,6 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
           "先收队回屋，在记录本上把误差备注好"
         ),
         {"academic": 1, "energy": 4},
-      ),
-    ],
-  ),
-  "signature_topic_collision": _ReviewedEvent(
-    ("Wait, You’re Presenting That Too?", "怎么你们也讲这个？"),
-    (
-      "You and your partner just chose a seminar project. A chat before class reveals that another group wants to study practically the same question using the same data.",
-      "你和搭档刚拍板这学期的研讨课大项目选题，课前闲聊却发现隔壁组想研究的问题几乎一模一样，连数据来源都撞车了。"
-    ),
-    CampusEventPool.opportunity,
-    [
-      _ReviewedChoice(
-        (
-          "Narrow the question so the projects take different directions",
-          "把研究切口收细，跟隔壁组错开赛道"
-        ),
-        {"academic": 2, "tech": 1},
-      ),
-      _ReviewedChoice(
-        ("Ask the other group about joining forces", "干脆找隔壁组聊聊，拼成一个跨组联合项目"),
-        {"tech": 3, "social": 3},
-        risk: "tech",
-      ),
-      _ReviewedChoice(
-        (
-          "Keep the method and pick a more interesting case tonight",
-          "核心方法不变，连夜换个更有意思的新案例"
-        ),
-        {"energy": 4},
       ),
     ],
   ),
@@ -2224,7 +2194,7 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
     ],
   ),
   "pool_lane_checkin": _ReviewedEvent(
-    ("A Familiar Face at the Pool", "游泳馆偶遇熟人"),
+    ("Running Into a Friend at the Pool", "游泳馆偶遇朋友"),
     (
       "You walk up to the pool ready to get in and see a friend you haven’t made plans with in ages warming up. You both smile.",
       "换好泳衣刚走到泳池边准备下水，正好撞见好久没约上的朋友也在旁边热身，俩人相视一笑。"
@@ -2252,8 +2222,8 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
   "used_monitor_meetup": _ReviewedEvent(
     ("Picking Up a Used Monitor", "本地自提二手显示器"),
     (
-      "You’ve agreed on a price and gone to pick up a secondhand monitor in Kunshan. The box looks rougher than in the listing, though the screen does turn on.",
-      "谈好价钱专门跑去昆山本地卖家那边自提二手显示器，到地方一看外箱比闲置图旧了两圈，好在通上电屏幕倒是真能亮。"
+      "You meet a local Kunshan seller outside the gate to pick up a secondhand monitor. The box is noticeably more battered than in the listing photos, though the screen does light up when powered on.",
+      "谈好价后你约了昆山本地卖家在校门外自提二手显示器。到了现场一看外箱比闲置图旧了两圈，好在通上电屏幕倒是能正常亮。"
     ),
     CampusEventPool.pressure,
     [
@@ -2524,7 +2494,7 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
     ("One Counterexample Stops the Room", "让全场震撼瘫坐的反例"),
     (
       "After an afternoon of work, a counterexample in the corner of the whiteboard overturns your conjecture. The room goes quiet, then everyone sinks into their seats. Suddenly a new proof idea clicks.",
-      "推了半下午的数学猜想被白板角落一个反例直接推翻，全场沉默两秒后集体震撼瘫坐——结果新的证明思路反而一下全通了。"
+      "推了半下午的数学猜想被白板角落一个反例直接推翻，全场沉默两秒后集体震撼瘫坐，结果新的证明思路反而一下全通了。"
     ),
     CampusEventPool.turnaround,
     [
@@ -2663,7 +2633,7 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
       ),
     ],
   ),
-  "lawson_professor": _ReviewedEvent(
+  "familymart_professor": _ReviewedEvent(
     ("Running Into Your Professor at FamilyMart", "深夜全家偶遇教授"),
     (
       "At eleven, you turn around with a freshly heated boxed dinner at FamilyMart and catch the eye of your course professor, who came for a hot Americano. You both laugh.",
@@ -2699,7 +2669,7 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
     ("An Unexpected Tea Tasting", "误入茶局"),
     (
       "You only meant to refill your hot water on the third floor. Someone you know pulls you into a tea tasting, and the smell of tea wakes you right up.",
-      "原本只是去三楼饮水机接杯热水续命，路过茶室却被熟人一把拉进品茶活动，满屋子茶香瞬间把困意赶跑一半。"
+      "原本只是去三楼饮水机接杯热水续命，路过茶室却被朋友一把拉进品茶活动，满屋子茶香瞬间把困意赶跑一半。"
     ),
     CampusEventPool.turnaround,
     [
@@ -2760,7 +2730,7 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
     ("Is That My Classmate on the Radio?", "电台主播竟是我同学？"),
     (
       "On a late-night campus radio call-in, a familiar voice repeats something you griped about earlier word for word. They sound more like your classmate by the minute, then invite you to come on for ten minutes.",
-      "半夜听校园电台连麦，熟悉的声音突然一字不差念出了你白天随口吐槽的一句话——听着越听越像同班同学，对方还笑着邀你顺手客串聊十分钟。"
+      "半夜听校园电台连麦，熟悉的声音突然一字不差念出了你白天随口吐槽的一句话，听着越听越像同班同学，对方还笑着邀你顺手客串聊十分钟。"
     ),
     CampusEventPool.turnaround,
     [
@@ -2792,10 +2762,10 @@ const _finalReviewV3 = <String, _ReviewedEvent>{
     ],
   ),
   "local_model_todo": _ReviewedEvent(
-    ("A Mysterious To-Do", "神秘的待办事务"),
+    ("An Auto-Synced To-Do", "多出来的一条待办"),
     (
-      "You open your to-do app in the morning. At the top is a task you definitely didn’t write, complete with a plausible deadline.",
-      "早上睁眼打开待办 App，列表最顶上赫然多出一条你完全没写过的任务，连截止时间都设得有模有样。"
+      "You open your to-do app in the morning and find an unfamiliar draft sitting at the top—it looks like a task auto-synced from last night’s late chat with your local assistant, deadline and all.",
+      "早上打开待办列表，顶上多了一条半夜自动同步进来的日程——看着像是昨晚跟本地助手聊完研究思路后顺手生成的草稿，连截止时间都替你排好了。"
     ),
     CampusEventPool.turnaround,
     [
@@ -2853,9 +2823,9 @@ const _reviewedRouteAnchors = <String, Set<String>>{
   'local_model_todo': {'advent'},
   'senior_group_meeting_invite': {'gluttony'},
   'ev_midnight_dm': {'gluttony'},
-  'dayuwan_sunset_bike': {'wanderer', 'meeting_you'},
+  'dayuwan_sunset_bike': {'wanderer', 'meeting_you', 'lust'},
   'dayuwan_evening_ride': {'wanderer'},
-  'lawson_oden_midnight': {'meeting_you'},
+  'familymart_oden_midnight': {'meeting_you', 'lust'},
 };
 
 const _reviewedEventResults = <String, List<CampusCopy>>{
@@ -3145,6 +3115,19 @@ DialogueChoice _applyReviewedChoice(
       ..['riskNearTextZh'] = riskResults.$1.$2
       ..['riskMissTextEn'] = riskResults.$2.$1
       ..['riskMissTextZh'] = riskResults.$2.$2;
+  }
+
+  if (reviewed.risk != null || previous.isRisky) {
+    final posKeys = [
+      for (final k in const ['academic', 'tech', 'social'])
+        if ((stats[k] ?? 0) > 0) k,
+    ];
+    final posSum = posKeys.fold<int>(0, (s, k) => s + (stats[k] ?? 0));
+    if (posKeys.isNotEmpty && posSum <= 5) {
+      final primary = posKeys.first;
+      final v = stats[primary] ?? 0;
+      stats[primary] = v + (posSum <= 4 ? 2 : 1);
+    }
   }
 
   return DialogueChoice.fromJson(json

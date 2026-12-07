@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('task board fits 360dp, refreshes three slots and unlocks common',
+  testWidgets('task board fits 360dp, refreshes active slots and unlocks common',
       (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
@@ -17,6 +17,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final run = CampusRun.fresh(101)
+      ..totalWeekPlayed = 2
       ..money = 100
       ..consumables = {'iced_americano': 1};
     CampusTaskBoardEngine.ensureBoard(run, rng: const _FixedRandom());
@@ -38,9 +39,9 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const ValueKey('campus-task-board')), findsOneWidget);
-    expect(
-        find.byKey(const ValueKey('campus-inspiration-rate')), findsOneWidget);
-    expect(_normalTaskCards(), findsNWidgets(3));
+    expect(find.byKey(const ValueKey('campus-inspiration-rate')), findsNothing);
+    expect(find.byKey(const ValueKey('campus-task-spark-help')), findsNothing);
+    expect(_normalTaskCards(), findsNWidgets(run.taskBoard.length));
     final board = find.byKey(const ValueKey('campus-task-board'));
     final refresh = find.byKey(const ValueKey('campus-task-refresh'));
     expect(CampusTaskBoardEngine.refreshPrice(run), 0);
@@ -52,18 +53,11 @@ void main() {
     expect(tester.getTopRight(refresh).dx,
         closeTo(tester.getTopRight(board).dx, .01));
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byKey(const ValueKey('campus-task-spark-help')));
-    await tester.pumpAndSettle();
-    final dialog = find.byType(AlertDialog);
-    expect(dialog, findsOneWidget);
-    await tester
-        .tap(find.descendant(of: dialog, matching: find.byType(TextButton)));
-    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('campus-task-refresh')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
-    expect(run.taskBoard, hasLength(3));
+    expect(run.taskBoard, hasLength(originalIds.length));
     expect(run.taskBoard.map((card) => card.id).toSet(), isNot(originalIds));
     expect(run.lockedTaskCard?.id, lockedId);
     expect(run.money, 100);
@@ -71,6 +65,10 @@ void main() {
     await tester.ensureVisible(
       find.byKey(ValueKey('campus-locked-task-action-$lockedId')),
     );
+    await tester.tap(
+      find.byKey(ValueKey('campus-locked-task-action-$lockedId')),
+    );
+    await tester.pump();
     await tester.tap(
       find.byKey(ValueKey('campus-locked-task-action-$lockedId')),
     );
@@ -121,6 +119,10 @@ void main() {
             of: lockedCard, matching: find.byIcon(Icons.auto_awesome_rounded)),
         findsWidgets);
 
+    await tester.tap(
+      find.byKey(ValueKey('campus-locked-task-action-$lockedId')),
+    );
+    await tester.pump();
     await tester.tap(
       find.byKey(ValueKey('campus-locked-task-action-$lockedId')),
     );

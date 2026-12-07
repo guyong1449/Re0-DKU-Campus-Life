@@ -50,6 +50,7 @@ class _CampusInventorySheetState extends State<CampusInventorySheet>
                 run: widget.run,
                 onChanged: _changed,
               ),
+              CampusActiveSynergyBar(run: widget.run),
               TabBar(
                 controller: _tabs,
                 tabs: [
@@ -80,6 +81,72 @@ class _CampusInventorySheetState extends State<CampusInventorySheet>
   }
 }
 
+class CampusActiveSynergyBar extends StatelessWidget {
+  const CampusActiveSynergyBar({super.key, required this.run});
+
+  final CampusRun run;
+
+  @override
+  Widget build(BuildContext context) {
+    final synergies = ItemModifierPipeline.forRun(run).activeSynergies;
+    if (synergies.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final synergy in synergies)
+            Container(
+              key: ValueKey('synergy-badge-${synergy.id}'),
+              margin: const EdgeInsets.only(bottom: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: Color.lerp(panelInk, moneyAccent, .10),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: moneyAccent.withValues(alpha: .42)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Icon(Icons.auto_awesome_rounded,
+                        size: 14, color: moneyAccent),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.choose(synergy.nameEn, '词条联动 · ${synergy.nameZh}'),
+                          style: const TextStyle(
+                            color: gameInk,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          context.choose(synergy.effectEn, synergy.effectZh),
+                          style: const TextStyle(
+                            color: softInk,
+                            fontSize: 11,
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class CampusEquippedSlots extends StatelessWidget {
   const CampusEquippedSlots({
     super.key,
@@ -87,12 +154,14 @@ class CampusEquippedSlots extends StatelessWidget {
     this.onChanged,
     this.onUnequip,
     this.keyPrefix = 'inventory-slot',
+    this.compact = false,
   });
 
   final CampusRun run;
   final VoidCallback? onChanged;
   final Future<bool> Function(String)? onUnequip;
   final String keyPrefix;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => IntrinsicHeight(
@@ -105,6 +174,7 @@ class CampusEquippedSlots extends StatelessWidget {
               child: _EquippedSlotCard(
                 key: ValueKey('$keyPrefix-$slot'),
                 slot: slot + 1,
+                compact: compact,
                 itemId: slot < run.equippedItemIds.length
                     ? run.equippedItemIds[slot]
                     : null,
@@ -263,9 +333,11 @@ mixin _InventoryCommit<T extends StatefulWidget> on State<T> {
 
 class _EquippedSlotCard extends StatefulWidget {
   const _EquippedSlotCard(
-      {super.key, required this.itemId, required this.slot, this.onTap});
+      {super.key, required this.itemId, required this.slot,
+      this.compact = false, this.onTap});
 
   final int slot;
+  final bool compact;
 
   final String? itemId;
   final Future<void> Function()? onTap;
@@ -304,7 +376,7 @@ class _EquippedSlotCardState extends State<_EquippedSlotCard>
           onTap: onTap,
           excludeFromSemantics: true,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 100),
+            constraints: BoxConstraints(minHeight: widget.compact ? 70 : 100),
             child: item == null
                 ? const Center(child: Icon(Icons.add_rounded, color: seafoam))
                 : Padding(
@@ -419,13 +491,13 @@ class _InventoryItemCardState extends State<_InventoryItemCard>
                 childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                 children: [
                   const Divider(color: cardLine, height: 1),
-                  if (context.isChinese && item.flavorTextZh.isNotEmpty)
+                  if (context.choose(item.flavorTextEn, item.flavorTextZh).isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 7, bottom: 4),
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: Text(
-                          item.flavorTextZh,
+                          context.choose(item.flavorTextEn, item.flavorTextZh),
                           style: const TextStyle(
                             color: eventInk,
                             fontSize: 12.5,

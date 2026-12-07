@@ -75,7 +75,7 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
         label: context.choose('Affinity $points', '好感度 $points'),
         child: ExcludeSemantics(
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.favorite_border_rounded,
+          const Icon(Icons.favorite_rounded,
               size: 16, color: Color(0xff376b68)),
           const SizedBox(width: 3),
           Text('$points'),

@@ -27,6 +27,7 @@ const _yearTwoEventIds = <String>{
   'crisis_rainy_door',
   'crisis_midnight_call',
   'canteen_microwave_rewind',
+  'encrypted_usb',
 };
 
 const _yearThreeEventIds = <String>{
@@ -41,12 +42,7 @@ const _yearThreeEventIds = <String>{
   'local_model_todo',
   'crisis_autumn_crossroad',
   'sem_grid_drop',
-};
-
-const _yearFourEventIds = <String>{
-  'signature_topic_collision',
   'showcase_topic_clash',
-  'encrypted_usb',
 };
 
 const _campusExperienceEventIds = <String>{
@@ -128,7 +124,6 @@ bool _hasResearchExperience(CampusRun run) =>
     run.tech >= 35;
 
 const _seniorCollaborativeProjects = {
-  'signature_topic_collision',
   'showcase_topic_clash',
 };
 
@@ -205,7 +200,7 @@ const campusOrdinaryRandomEventIds = <String>{
   'roommate_late_lamp',
   'laundry_rain_tumble',
   'locker_wrong_meal_code',
-  'lawson_oden_midnight',
+  'familymart_oden_midnight',
   'roommate_game_queue',
   'gym_badminton_deuce',
   'dayuwan_evening_ride',
@@ -222,7 +217,6 @@ const campusOrdinaryRandomEventIds = <String>{
   'api_quota_midnight',
   'ai_fake_library',
   'interactive_installation',
-  'signature_topic_collision',
   'showcase_topic_clash',
 };
 
@@ -298,13 +292,11 @@ class CampusExtraEvent {
   }
 
   bool matchesAcademicYear(CampusRun run) {
-    final firstYear = _yearFourEventIds.contains(id)
-        ? 4
-        : _yearThreeEventIds.contains(id)
-            ? 3
-            : _yearTwoEventIds.contains(id)
-                ? 2
-                : 1;
+    final firstYear = _yearThreeEventIds.contains(id)
+        ? 3
+        : _yearTwoEventIds.contains(id)
+            ? 2
+            : 1;
     return run.campusActivityYear >= firstYear;
   }
 
@@ -319,6 +311,7 @@ class CampusExtraEvent {
       _hasEventPrerequisite(id) || _specificEligibility != null;
 
   bool isEligible(CampusRun run) =>
+      (actionId != 'research' || run.totalWeekPlayed >= 3) &&
       matchesMajor(run) &&
       matchesAcademicYear(run) &&
       eligibility(run) &&
@@ -366,12 +359,12 @@ class CampusExtraEvent {
         CampusDelayStrategy.coolingInterest => 'Delayed · Lower effort',
         CampusDelayStrategy.rollingDeadline => 'Delayed · Crunch time',
         CampusDelayStrategy.waitForThreshold => 'Delayed · Try again',
-        _ => 'Delayed · Do this week',
+        _ => 'Delayed · Due this week',
       };
     }
     final remaining =
         pending?.remainingWeeks(run.totalWeekPlayed) ?? deadlineWeeks;
-    return remaining >= 2 ? '2 weeks left' : 'Do this week';
+    return remaining >= 2 ? 'Due next week' : 'Due this week';
   }
 
   CampusCopy titleFor(CampusRun run) => (
@@ -442,7 +435,7 @@ class CampusExtraEvent {
         ];
       }
       if (run.inRomanceRoute &&
-          const {'dayuwan_sunset_bike:a', 'lawson_oden_midnight:b'}
+          const {'dayuwan_sunset_bike:a', 'familymart_oden_midnight:b'}
               .contains(choice.choiceId)) {
         json['storyTags'] = {...choice.storyTags, 'mem:lust_invitation'}.toList();
       }
@@ -541,9 +534,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: "piano_room_open_slot",
     group: "daily",
-    titleZh: "琴房多出十分钟",
+    titleZh: "琴房趁虚而入",
     titleEn: "Ten spare minutes in the piano room",
-    lineZh: "预约的人还没来，谱架上夹着一张只写了四小节的纸。",
+    lineZh: "二楼琴房门虚掩着，上一位预约的同学好像提前走了，谱架上还留着一张只写了四小节的纸。",
     lineEn:
         "The next booking hasn’t arrived, and a scrap of music sits on the stand.",
     actionId: "life",
@@ -554,9 +547,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: "print_corner_reverse",
     group: "daily",
-    titleZh: "双面打印倒过来了",
+    titleZh: "双面打印全打反了",
     titleEn: "The handout prints upside down",
-    lineZh: "打印机吐出第一张，背面和正面上下颠倒，后面还有二十页在排队。",
+    lineZh: "文学课纸质论文精心排好版，离上课只剩十分钟，打印机吐出的第一张却正反上下全颠倒了。",
     lineEn:
         "Page one comes out upside down on the back, with twenty more sheets queued.",
     actionId: "class",
@@ -567,9 +560,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: "canteen_last_dumplings",
     group: "daily",
-    titleZh: "最后一笼饺子",
+    titleZh: "自选窗口的最后一份",
     titleEn: "The last basket of dumplings",
-    lineZh: "食堂快收摊了，蒸笼只剩一份，队尾还有个人刚跑进来。",
+    lineZh: "食堂自选窗口快收摊了，招牌肉菜只剩最后一份，身后还有个熟面孔刚跑进来。",
     lineEn:
         "The canteen is closing. One basket remains, and someone just made it to the queue.",
     actionId: "meal",
@@ -580,9 +573,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: "bike_bell_repair_shift",
     group: "daily",
-    titleZh: "修车摊上的哑铃铛",
+    titleZh: "半路修单车",
     titleEn: "The bicycle bell won’t ring",
-    lineZh: "值班时收到一辆每次摇铃都只响一下的车，车主说响的那一下还是上周的。",
+    lineZh: "骑着自己的车出门兜风，半路车链子突然卡壳、车铃也彻底罢工，只好把车推到路边自己研究。",
     lineEn:
         "A bike arrives with a bell that barely rings. The owner jokes its last ring was last week.",
     actionId: "work",
@@ -594,9 +587,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'behavior_subject',
     group: 'major',
-    titleZh: '小林拉你复测反应时',
+    titleZh: '行为科学测试',
     titleEn: 'Xiao Lin asks you to recheck a reaction-time trial',
-    lineZh: '小林测出的反应时快得离谱，拉你一起重做校准。',
+    lineZh: '反应时数值快得不合常理，你和小林怀疑程序延迟设错，只好坐下来重跑校准。',
     lineEn:
         'Xiao Lin gets an implausibly fast reaction time and asks you to help recalibrate the setup.',
     actionId: 'research',
@@ -607,7 +600,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'model_un_debate',
     group: 'major',
-    titleZh: '模拟联合国政策辩论',
+    titleZh: '模联突降修正案',
     titleEn: 'Model UN policy debate',
     lineZh: '临时修正案刚发到群里，各国代表就立刻举牌。',
     lineEn:
@@ -620,7 +613,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'bio_culture_crash',
     group: 'major',
-    titleZh: '培养皿长出奇怪的东西',
+    titleZh: '培养皿好像不太对劲',
     titleEn: 'Cell culture contamination',
     lineZh: '培养皿里长出了不该有的颜色，整组都沉默了。',
     lineEn:
@@ -633,9 +626,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'materials_sem_queue',
     group: 'major',
-    titleZh: '材料表征排电镜',
+    titleZh: '仪器预约临时撞车',
     titleEn: 'Waiting for the electron microscope',
-    lineZh: '样品盒排到深夜，前一组的图像还没扫完。',
+    lineZh: '仪器临时维护压缩了可用窗口，你和另一组的预约时间突然撞在一起。',
     lineEn:
         'The sample box is queued past midnight while the previous scan keeps running.',
     actionId: 'research',
@@ -646,7 +639,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'dayuwan_water_sample',
     group: 'major',
-    titleZh: '小李拉你去大渔湾补采',
+    titleZh: '水样采集',
     titleEn: 'Xiao Li asks you to help sample Dayu Bay',
     lineZh: '小李拉你一起核对大渔湾水样，风一吹，两瓶标签差点贴反。',
     lineEn:
@@ -659,7 +652,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'curation_labels',
     group: 'major',
-    titleZh: '小陈拉你熬夜贴展签',
+    titleZh: '策展贴标签',
     titleEn: 'Xiao Chen asks you to help mount exhibition labels',
     lineZh: '小陈拉你来搭把手，最后一张作品标签总贴不正，展厅灯已经关了一半。',
     lineEn:
@@ -672,9 +665,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'film_construction_audio',
     group: 'major',
-    titleZh: '小王拉你救短片收音',
+    titleZh: '隔壁的噪音毁了我的配音',
     titleEn: 'Xiao Wang asks you to rescue the short-film audio',
-    lineZh: '小王拉你来听刚拍完的一遍，演员情绪正好，背景却混进了电钻声。',
+    lineZh: '你在宿舍录旁白时隔壁突然爆发大笑，只能敲门商量，或者抱着设备换到空教室。',
     lineEn:
         'Xiao Wang asks you to check the latest take: the performance lands, but a drill cuts through the audio.',
     actionId: 'research',
@@ -685,7 +678,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'finance_margin_call',
     group: 'major',
-    titleZh: '金融模拟盘爆仓',
+    titleZh: '课程模拟盘爆仓',
     titleEn: 'Margin call in the trading simulation',
     lineZh: '价格曲线突然下折，小组账户的保证金瞬间见底。',
     lineEn:
@@ -698,7 +691,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'fieldwork_dialect',
     group: 'major',
-    titleZh: '田野访谈遇到方言',
+    titleZh: '访谈变方言听力题',
     titleEn: 'A dialect in the field interview',
     lineZh: '受访者笑着换回方言，录音笔记只剩下一串问号。',
     lineEn:
@@ -709,22 +702,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
     link: 'contact:mentor_club'
   ),
   (
-    id: 'signature_topic_collision',
-    group: 'major',
-    titleZh: 'Signature Work 撞题了',
-    titleEn: 'Signature Work topic collision',
-    lineZh: '你和搭档正打磨自己的 Signature Work 提案，交流会上却发现另一组想问的几乎是同一个问题。',
-    lineEn:
-        'While refining your Signature Work proposal with your partner, you discover another group at the colloquium is asking almost the same question.',
-    actionId: 'research',
-    sceneSource: 'poster',
-    majorIds: ['amcs', 'ds', 'comp_design', 'global_health'],
-    link: 'if:envy'
-  ),
-  (
     id: 'interactive_installation',
     group: 'major',
-    titleZh: '小林拉你调交互装置',
+    titleZh: '罢工的展厅装置',
     titleEn: 'Xiao Lin asks you to help debug an installation',
     lineZh: '小林拉你来搭把手，装置只在一个角落响应，观众已经开始排队。',
     lineEn:
@@ -737,9 +717,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'parametric_model_fail',
     group: 'major',
-    titleZh: '参数化模型跑飞了',
+    titleZh: '建模模型出 bug 了',
     titleEn: 'Parametric model collapse',
-    lineZh: '只改了一个滑块，整栋虚拟建筑就折成了一团。',
+    lineZh: '3D 建模课刚做布尔运算，网格就崩成一团乱面片。',
     lineEn:
         'One slider moves and the entire virtual building folds into itself.',
     actionId: 'research',
@@ -750,9 +730,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'health_community_survey',
     group: 'major',
-    titleZh: '社区健康问卷',
+    titleZh: '受访者不太想签同意书',
     titleEn: 'Community health questionnaire',
-    lineZh: '第三位受访者都跳过同一题，问卷设计显然出了问题。',
+    lineZh: '居民读完隐私条款仍心存顾虑，不太愿意在社区调查同意书上签字。',
     lineEn:
         'A third participant skips the same question, exposing a flaw in the survey.',
     actionId: 'research',
@@ -763,9 +743,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'archive_manuscript',
     group: 'major',
-    titleZh: '档案室找手稿',
+    titleZh: '图书馆档案室少了那一册',
     titleEn: 'Searching for a manuscript',
-    lineZh: '目录写着第七盒，柜子里却只排到第六盒。',
+    lineZh: '图书馆档案室目录写着那一册在第三个架子上，走过去却压根没有。',
     lineEn: 'The catalog says box seven, but the cabinet stops at box six.',
     actionId: 'class',
     sceneSource: 'friendPhoto',
@@ -775,7 +755,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'china_oral_history',
     group: 'major',
-    titleZh: '老街口述史访谈',
+    titleZh: '老照片里的旧街名',
     titleEn: 'Global China oral history',
     lineZh: '老照片里的街口换了名字，讲述者却还记得旧称。',
     lineEn:
@@ -788,7 +768,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'behavior_replication_check',
     group: 'major',
-    titleZh: '复核行为实验',
+    titleZh: '正式实验和预实验打架',
     titleEn: 'Behavioral study replication check',
     lineZh: '预实验和正式样本的趋势相反，同组同学陪我重新核对流程。',
     lineEn:
@@ -801,7 +781,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'ppe_argument_map',
     group: 'major',
-    titleZh: '政策论证图卡住',
+    titleZh: '总感觉逻辑有点混乱',
     titleEn: 'PPE argument map deadlock',
     lineZh: '同一条前提被三种颜色连向相反结论，讨论彻底卡住了。',
     lineEn:
@@ -814,7 +794,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'ppe_policy_clinic',
     group: 'major',
-    titleZh: '政策讨论门诊',
+    titleZh: '激情四溢的政策讨论',
     titleEn: 'PPE policy clinic',
     lineZh: '把效率、公平和权利写上白板后，争论终于有了落点。',
     lineEn:
@@ -827,7 +807,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'governance_hearing_minutes',
     group: 'major',
-    titleZh: '听证会临时加了议题',
+    titleZh: '模拟听证会临时加题',
     titleEn: 'A late item at the governance hearing',
     lineZh: '听证会临时加了议题，会议记录还停在上一项。',
     lineEn:
@@ -840,7 +820,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'governance_implementation_map',
     group: 'major',
-    titleZh: '政策执行断点图',
+    titleZh: '流程图互相缠斗',
     titleEn: 'Mapping a policy implementation gap',
     lineZh: '流程画到一半，大家发现执行断点不在原先猜的位置。',
     lineEn:
@@ -853,7 +833,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'bio_faint_band',
     group: 'major',
-    titleZh: '显影只剩一条淡带',
+    titleZh: '电泳条带怎么没颜色',
     titleEn: 'A single faint band',
     lineZh: '显影后只剩一条淡带，学姐陪我从对照组重新排查。',
     lineEn:
@@ -866,9 +846,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'materials_sample_crack',
     group: 'major',
-    titleZh: '刚出炉的样品有了细纹',
+    titleZh: '3D 打印裂了！',
     titleEn: 'The materials sample cracks',
-    lineZh: '升温曲线刚走完，样品边缘却裂出一道细纹。',
+    lineZh: '创客空间的 3D 打印刚结束，底座却翘边裂开了。',
     lineEn:
         'The heating curve finishes cleanly, but a thin crack appears along the sample edge.',
     actionId: 'research',
@@ -879,7 +859,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'environment_sensor_drift',
     group: 'major',
-    titleZh: '雨后传感器又飘了',
+    titleZh: '雨后失灵的传感器',
     titleEn: 'Rechecking sensor drift after rain',
     lineZh: '雨后读数整体偏高，沿原路线复测才找出漂移点。',
     lineEn:
@@ -892,7 +872,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'econometrics_sign_flip',
     group: 'major',
-    titleZh: '回归系数突然变号',
+    titleZh: '回归系数突然反水',
     titleEn: 'The regression coefficient flips sign',
     lineZh: '控制一个变量后系数换了方向，组员先把模型重跑一遍。',
     lineEn:
@@ -905,7 +885,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'fieldwork_consent_rewrite',
     group: 'major',
-    titleZh: '重写知情同意书',
+    titleZh: '同意书太官方了',
     titleEn: 'Rewriting fieldwork consent',
     lineZh: '受访者对一处措辞皱眉，我们当场重写了同意说明。',
     lineEn:
@@ -918,7 +898,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'amcs_solver_divergence',
     group: 'major',
-    titleZh: '迭代结果越算越偏',
+    titleZh: '数值迭代跑炸了',
     titleEn: 'Numerical iteration diverges',
     lineZh: '迭代到第三十步数值突然爆开，截止时间还在倒数。',
     lineEn:
@@ -931,7 +911,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'amcs_counterexample',
     group: 'major',
-    titleZh: '白板上找到反例',
+    titleZh: '让全场震撼瘫坐的反例',
     titleEn: 'A counterexample on the whiteboard',
     lineZh: '猜想被一个反例推翻，新的证明路线反而清楚了。',
     lineEn:
@@ -944,7 +924,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'ds_label_leakage',
     group: 'major',
-    titleZh: '验证集发现标签泄漏',
+    titleZh: '验证集高分竟是假象',
     titleEn: 'Label leakage in validation',
     lineZh: '验证分数高得离谱，检查后发现标签信息混进了特征。',
     lineEn:
@@ -957,7 +937,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'ds_missing_data_audit',
     group: 'major',
-    titleZh: '查出缺失值，救回模型',
+    titleZh: '缺失值反救模型一命',
     titleEn: 'A missing-data audit saves the model',
     lineZh: '补值前先画分布，隐藏的分组差异终于露了出来。',
     lineEn:
@@ -970,7 +950,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'design_user_misclick',
     group: 'major',
-    titleZh: '用户把说明当成按钮',
+    titleZh: '误触点醒交互设计',
     titleEn: 'The user taps the caption',
     lineZh: '体验者把说明文字当成按钮，反而指出真正的交互入口。',
     lineEn:
@@ -983,7 +963,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'health_question_translation',
     group: 'major',
-    titleZh: '复核问卷翻译',
+    titleZh: '精翻双语问卷',
     titleEn: 'Health questionnaire translation check',
     lineZh: '同一道健康问题换种说法后，受访者给出了不同答案。',
     lineEn:
@@ -996,7 +976,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'humanities_footnote_trail',
     group: 'major',
-    titleZh: '脚注里藏着另一场争论',
+    titleZh: '引人入胜的脚注',
     titleEn: 'Another debate in the footnotes',
     lineZh: '脚注把我带到一篇旧评论，原来争论早有另一条线索。',
     lineEn:
@@ -1009,7 +989,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'china_place_name_bridge',
     group: 'major',
-    titleZh: '新旧地名接不上',
+    titleZh: '导航找不到的老地名',
     titleEn: 'Bridging old and new place names',
     lineZh: '旧地图和新地址对不上，社区来宾补出了中间的变迁。',
     lineEn:
@@ -1024,7 +1004,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'wifi_ddl',
     group: 'daily',
-    titleZh: '校园网又断了',
+    titleZh: '交作业卡在 99% 断网',
     titleEn: 'Campus Wi-Fi dies at the deadline',
     lineZh: '上传进度卡在百分之九十九，网页却突然显示离线。',
     lineEn:
@@ -1037,7 +1017,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'api_quota_midnight',
     group: 'daily',
-    titleZh: '深夜集群队列排满了',
+    titleZh: '实验室 GPU 排长队',
     titleEn: 'The cluster queue fills up at midnight',
     lineZh: '你用 SSH 连上实验室服务器，发现共享队列已经排满。明早要交对照结果，现有日志能说明一部分问题。你得决定今晚还要不要等空闲节点。',
     lineEn:
@@ -1050,7 +1030,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'roommate_game_queue',
     group: 'daily',
-    titleZh: '室友开黑差最后一人',
+    titleZh: '室友开黑四缺一',
     titleEn: 'The squad needs one more player',
     lineZh: '室友已经拉好语音，只等我决定要不要加入下一局。',
     lineEn:
@@ -1063,9 +1043,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'mahjong_fourth_seat',
     group: 'daily',
-    titleZh: '宿舍楼下凑一桌麻将',
+    titleZh: '室友半夜拉你拼夜宵',
     titleEn: 'A fourth seat at the mahjong table',
-    lineZh: '三个人已经洗好牌，第四把椅子正好朝向我。',
+    lineZh: '室友半夜问你要不要一起凑满减拼夜宵，群里的购物车只差最后一份。',
     lineEn:
         'Three players have shuffled the tiles and the empty fourth chair faces me.',
     actionId: 'club',
@@ -1076,7 +1056,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'lawn_badminton_match',
     group: 'daily',
-    titleZh: '体育馆羽毛球临时约球',
+    titleZh: '捡漏晚间羽毛球场',
     titleEn: 'Last-minute gym badminton',
     lineZh: '体育馆刚空出一块晚间场地，群里只差一个能立刻赶过去的人。',
     lineEn:
@@ -1089,7 +1069,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'track_night_run',
     group: 'daily',
-    titleZh: '操场夜跑偶遇同伴',
+    titleZh: '夜跑碰上搭子',
     titleEn: 'Finding a partner on a night run',
     lineZh: '本想独自慢跑两圈，起步时却有人自然地跟上了节奏。',
     lineEn:
@@ -1102,9 +1082,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'pool_lane_checkin',
     group: 'daily',
-    titleZh: '游泳馆打卡抢空道',
+    titleZh: '游泳馆偶遇朋友',
     titleEn: 'Checking in for an open swim lane',
-    lineZh: '预约时间只剩半小时，最后一条空泳道也有人准备下水。',
+    lineZh: '预约时间只剩半小时，刚走进游泳馆就碰见朋友，对方招手问要不要一起游。',
     lineEn:
         'Thirty minutes remain in the booking and someone else is stepping toward the last open lane.',
     actionId: 'rest',
@@ -1115,7 +1095,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'dayuwan_evening_ride',
     group: 'daily',
-    titleZh: '大渔湾傍晚骑行',
+    titleZh: '大渔湾兜风骑车',
     titleEn: 'An evening ride around Dayu Bay',
     lineZh: '风刚好凉下来，骑到湾边时大家决定再绕一小圈。',
     lineEn:
@@ -1128,11 +1108,11 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'used_monitor_meetup',
     group: 'daily',
-    titleZh: '二手显示器校门面交',
-    titleEn: 'Meeting for a used monitor',
-    lineZh: '卖家抱来的纸箱比照片旧得多，屏幕倒是真能点亮。',
+    titleZh: '本地自提二手显示器',
+    titleEn: 'Picking up a used monitor locally',
+    lineZh: '谈好价钱后，你专门跑去昆山本地卖家那边自提二手显示器，接上电源当场检查屏幕。',
     lineEn:
-        'The box looks older than the listing, though the screen actually turns on.',
+        'You go to a local seller in Kunshan to pick up a used monitor and plug it in to inspect the screen on the spot.',
     actionId: 'work',
     sceneSource: 'fair',
     majorIds: [],
@@ -1141,7 +1121,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'ai_fake_library',
     group: 'daily',
-    titleZh: 'AI 编出不存在的库',
+    titleZh: 'AI 幻觉？！',
     titleEn: 'AI invents a nonexistent library',
     lineZh: '报错查到最后，才发现那个包名根本不存在。',
     lineEn:
@@ -1165,11 +1145,11 @@ const _extraEventSpecs = <_ExtraEventSpec>[
     link: 'contact:roommate'
   ),
   (
-    id: 'lawson_professor',
+    id: 'familymart_professor',
     group: 'daily',
-    titleZh: '深夜全家便利店遇到教授',
+    titleZh: '深夜全家偶遇教授',
     titleEn: 'Late-night FamilyMart encounter',
-    lineZh: '我端着关东煮转身，正好和拿咖啡的教授对上眼。',
+    lineZh: '晚上十一点在全家刚热好盒饭，一转身正好和来买热美式的教授对上眼。',
     lineEn: 'I turn with a cup of oden and meet the professor holding coffee.',
     actionId: 'meal',
     sceneSource: 'profCoffee',
@@ -1192,9 +1172,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'library_tea_room',
     group: 'daily',
-    titleZh: '图书馆三楼茶室蹭茶',
+    titleZh: '误入茶局',
     titleEn: 'Tea on the library third floor',
-    lineZh: '本想接杯热水，却被拉进一场临时品茶局。',
+    lineZh: '去三楼饮水机接热水时路过茶室，却被朋友拉进一场临时品茶活动。',
     lineEn:
         'I came for hot water and got pulled into an impromptu tea tasting.',
     actionId: 'rest',
@@ -1205,9 +1185,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'cat_on_keyboard',
     group: 'daily',
-    titleZh: '校猫霸占键盘',
+    titleZh: '全家门口被校猫踩满键盘',
     titleEn: 'Campus cat takes the keyboard',
-    lineZh: '刚跑完的代码还没保存，猫已经踩上了回车键。',
+    lineZh: '坐在全家门口的小长椅上改代码，一只橘猫跳上来踩满了键盘。',
     lineEn: 'The code has not been saved when the cat steps on Enter.',
     actionId: 'rest',
     sceneSource: 'friendPhoto',
@@ -1231,7 +1211,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'peer_tutoring',
     group: 'side_hustle',
-    titleZh: '周末兼职家教',
+    titleZh: '家教被塞满三科错题',
     titleEn: 'Weekend tutoring gig',
     lineZh: '家长临时把三科错题本全推过来，约定的辅导时间却只有一小时。',
     lineEn:
@@ -1257,7 +1237,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'club_trailer_edit',
     group: 'side_hustle',
-    titleZh: '帮社团剪预告片',
+    titleZh: '预告片改到第五版',
     titleEn: 'Editing a club trailer',
     lineZh: '社长发来第五版修改意见，发布时间还是今晚。',
     lineEn:
@@ -1270,7 +1250,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'hrc_reimbursement',
     group: 'side_hustle',
-    titleZh: '学生助理整理报销单',
+    titleZh: '报销单还差俩签字',
     titleEn: 'Student assistant reimbursement stack',
     lineZh: '一叠发票少了两个签字，提交窗口半小时后关闭。',
     lineEn:
@@ -1296,9 +1276,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'esports_boosting',
     group: 'side_hustle',
-    titleZh: '电竞陪玩代练诱惑',
+    titleZh: '收到代练私信',
     titleEn: 'The boosting-job temptation',
-    lineZh: '私信开出了很高的价格，但账号截图看起来很可疑。',
+    lineZh: '有人私信隐晦地问你能不能帮打几把晋级赛，还补了一句“报酬好商量”。',
     lineEn: 'The pay is high, but the account screenshots look suspicious.',
     actionId: 'work',
     sceneSource: 'diceThesis',
@@ -1308,9 +1288,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'food_vlog_ad',
     group: 'side_hustle',
-    titleZh: '探店短视频接广',
+    titleZh: '真实推荐还是拿回扣',
     titleEn: 'Sponsored food short',
-    lineZh: '店家要求每句都说好吃，我的试吃笔记却写得很诚实。',
+    lineZh: '新店店主私信你，说夸几句再拉朋友打卡就能免单返现，可你上次自费去吃只觉得一般。',
     lineEn:
         'The sponsor wants only praise, but my tasting notes are bluntly honest.',
     actionId: 'work',
@@ -1321,7 +1301,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'miniprogram_rush',
     group: 'side_hustle',
-    titleZh: '小程序外包急单',
+    titleZh: '小程序开发急单',
     titleEn: 'Rush mini-program contract',
     lineZh: '需求文档只有三行，上线时间却写着明天早上。',
     lineEn:
@@ -1374,7 +1354,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'encrypted_usb',
     group: 'tension',
-    titleZh: '学长毕业前的加密旧 U 盘',
+    titleZh: '学长遗落的旧 U 盘',
     titleEn: 'The senior encrypted USB drive',
     lineZh: '学长只留下一句密码提示，然后就拖着行李去了校车站。',
     lineEn:
@@ -1400,9 +1380,9 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'dayuwan_radio',
     group: 'tension',
-    titleZh: '半夜大渔湾电台连麦',
+    titleZh: '电台主播竟是我同学？',
     titleEn: 'Midnight call by Dayu Bay',
-    lineZh: '匿名听众突然念出我白天才说过的一句话。',
+    lineZh: '半夜听校园电台连麦，声音越听越像同班同学，对方还邀你客串聊十分钟。',
     lineEn: 'An anonymous caller repeats a sentence I said earlier that day.',
     actionId: 'club',
     sceneSource: 'music',
@@ -1412,7 +1392,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'teammate_missing',
     group: 'tension',
-    titleZh: '小组答辩前夜队友失联',
+    titleZh: '答辩前夜队友失联',
     titleEn: 'Teammate missing before the defense',
     lineZh: '主讲部分还是空的，队友的所有设备却都显示离线。',
     lineEn:
@@ -1425,7 +1405,7 @@ const _extraEventSpecs = <_ExtraEventSpec>[
   (
     id: 'local_model_todo',
     group: 'tension',
-    titleZh: '待办清单多了一项',
+    titleZh: '神秘的待办事务',
     titleEn: 'An unfamiliar item on the to-do list',
     lineZh: '早上打开待办，里面多了一项我完全没写过的任务。',
     lineEn: 'My morning list contains a task I never wrote.',
@@ -1616,7 +1596,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     safeZh: '封存污染皿并从阴性对照排查',
     safeEn: 'Seal the contaminated plates and audit the negative control',
     safeStats: {'tech': 2, 'academic': 1},
-    safeMoney: -180,
     safeResultZh: '污染源被缩小到一次换液操作。',
     safeResultEn: 'The contamination is narrowed to one media-change step.',
     riskZh: '用文献管理库连夜重建培养流程',
@@ -1632,7 +1611,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     restZh: '接受本批作废并预约下一次实验',
     restEn: 'Discard the batch and book the next lab slot',
     restStats: {'energy': 1},
-    restMoney: -80,
     restResultZh: '你完整写下失败节点，下一批不会从同一个坑开始。',
     restResultEn:
         'You document the failure point so the next batch will not repeat it.',
@@ -1641,7 +1619,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     safeZh: '先筛掉不合格样品只留关键两件',
     safeEn: 'Screen the samples and keep only the two essential ones',
     safeStats: {'tech': 2},
-    safeMoney: -160,
     safeResultZh: '队列缩短后，最关键的两件样品都排进了今晚。',
     safeResultEn: 'The shorter queue fits both essential samples into tonight.',
     riskZh: '用咖啡月卡守到深夜接空档',
@@ -1656,7 +1633,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     restZh: '重约白天机时并给样品补标签',
     restEn: 'Rebook a daytime slot and relabel the samples',
     restStats: {'energy': 2},
-    restMoney: -80,
     restResultZh: '样品顺序重新核清，今晚不再继续透支。',
     restResultEn:
         'The sample order is verified and tonight no longer costs more energy.',
@@ -1687,7 +1663,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     safeZh: '拉线定位后逐张重贴标签',
     safeEn: 'Realign and remount each label with a guide line',
     safeStats: {'social': 2, 'tech': 1},
-    safeMoney: -100,
     safeResultZh: '最后一面墙终于横平竖直，作品信息也都对上。',
     safeResultEn:
         'The final wall is aligned and every caption matches its artwork.',
@@ -1703,7 +1678,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     restZh: '只修观众动线上的明显歪斜',
     restEn: 'Fix only the crooked labels on the visitor route',
     restStats: {'energy': 1},
-    restMoney: -60,
     restResultZh: '关键位置恢复整齐，其余细节留到明早。',
     restResultEn:
         'The visible route is tidy and minor fixes wait until morning.',
@@ -1712,7 +1686,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     safeZh: '保留表演并补录一条干净环境声',
     safeEn: 'Keep the take and record clean room tone',
     safeStats: {'tech': 2, 'social': 1},
-    safeMoney: -160,
     safeResultZh: '表演没有浪费，后期也拿到了可用的降噪底。',
     safeResultEn:
         'The performance survives and post-production gets usable room tone.',
@@ -1728,7 +1701,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     restZh: '暂停拍摄等施工间隙再补一遍',
     restEn: 'Pause and reshoot during the next construction break',
     restStats: {'energy': 1},
-    restMoney: -80,
     restResultZh: '全组先休息十分钟，下一遍收到了干净声音。',
     restResultEn: 'The crew rests for ten minutes and the next take is clean.',
   ),
@@ -1736,7 +1708,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     safeZh: '立即平掉波动最大的仓位',
     safeEn: 'Close the most volatile position immediately',
     safeStats: {'academic': 2},
-    safeMoney: -40,
     safeResultZh: '账户止住下坠，复盘还保留了完整交易记录。',
     safeResultEn:
         'The account stops falling and retains a complete record for review.',
@@ -1778,28 +1749,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     restResultZh: '你尊重了表达边界，也保住了后续沟通。',
     restResultEn:
         'You respect the speaker’s boundaries and keep the follow-up open.',
-  ),
-  'signature_topic_collision': _EventChoicePack(
-    safeZh: '把两组问题意识拆成不同研究边界',
-    safeEn: 'Separate the two projects by research boundary',
-    safeStats: {'academic': 2, 'tech': 1},
-    safeResultZh: '双方都找到可独立推进的对象与材料。',
-    safeResultEn: 'Both teams leave with distinct subjects and evidence.',
-    riskZh: '当场提出合并成跨组联合项目',
-    riskEn: 'Propose an immediate cross-team joint project',
-    riskStats: {'tech': 3, 'social': 3},
-    riskResultZh: '竞争被改写成合作，提案范围也因此更完整。',
-    riskResultEn:
-        'Competition becomes collaboration and the proposal gains scope.',
-    riskNearZh: '联合框架勉强成立，但署名顺序还要再谈。',
-    riskNearEn:
-        'The joint frame holds, but authorship order remains unsettled.',
-    restZh: '保留核心问题并更换案例',
-    restEn: 'Keep the core question but change the case',
-    restStats: {'energy': 1},
-    restResultZh: '你及时收窄范围，避免把一周耗在争题上。',
-    restResultEn:
-        'You narrow the scope before losing a week to topic conflict.',
   ),
   'interactive_installation': _EventChoicePack(
     safeZh: '重画感应区并引导首批观众',
@@ -1941,7 +1890,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     safeZh: '先统一三种箭头各自代表什么',
     safeEn: 'Define what each of the three arrow colors means',
     safeStats: {'academic': 2, 'social': 1},
-    safeMoney: -70,
     safeResultZh: '符号一统一，真正冲突的两条前提立刻显出来。',
     safeResultEn:
         'Once symbols align, the two genuinely conflicting premises stand out.',
@@ -1956,7 +1904,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     restZh: '各自写一版后明天再合图',
     restEn: 'Write separate versions and merge tomorrow',
     restStats: {'energy': 1},
-    restMoney: -30,
     restResultZh: '争论停在可记录的位置，没有继续原地打转。',
     restResultEn:
         'The debate stops at a documented point instead of looping again.',
@@ -1987,7 +1934,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     safeZh: '先补齐上一项决议再开新页',
     safeEn: 'Finish the previous decision before opening the new item',
     safeStats: {'academic': 2},
-    safeMoney: -70,
     safeResultZh: '记录没有断档，新议题也从准确时间点开始。',
     safeResultEn:
         'The minutes stay continuous and timestamp the new item correctly.',
@@ -2003,7 +1949,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     restZh: '标记缺口并请求会后录音',
     restEn: 'Flag the gap and request the recording afterward',
     restStats: {'energy': 1},
-    restMoney: -30,
     restResultZh: '你保留核对入口，没有在现场乱补结论。',
     restResultEn:
         'You preserve a verification path instead of inventing the missing line.',
@@ -2058,7 +2003,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     safeZh: '切取裂纹边缘做失效记录',
     safeEn: 'Section the crack edge for a failure record',
     safeStats: {'tech': 2},
-    safeMoney: -200,
     safeResultZh: '裂纹路径指向升温阶段的一次应力集中。',
     safeResultEn:
         'The crack path points to a stress concentration during heating.',
@@ -2075,7 +2019,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     restZh: '停止补炉并保留样品做反例',
     restEn: 'Stop rerunning and keep the cracked sample as a counterexample',
     restStats: {'academic': 1, 'energy': 1},
-    restMoney: -100,
     restResultZh: '失败样品变成可分析证据，今晚也不再继续烧。',
     restResultEn:
         'The failed sample becomes evidence and no more firing happens tonight.',
@@ -2153,7 +2096,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     safeZh: '缩小步长并保存首次发散点',
     safeEn: 'Reduce the step size and save the first divergence point',
     safeStats: {'tech': 2, 'academic': 1},
-    safeMoney: -120,
     safeResultZh: '迭代稳定下来，发散条件也有了可复现实例。',
     safeResultEn:
         'The iteration stabilizes and the divergence has a reproducible case.',
@@ -2169,7 +2111,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     restZh: '提交稳定基线并注明未收敛范围',
     restEn: 'Submit the stable baseline and disclose the nonconvergent range',
     restStats: {'energy': 1, 'academic': 1},
-    restMoney: -60,
     restResultZh: '你交出了可验证结果，没有用最后一小时赌参数。',
     restResultEn:
         'You submit a verifiable result instead of gambling the final hour.',
@@ -2201,7 +2142,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     safeZh: '重做特征清单并隔离标签来源',
     safeEn: 'Rebuild the feature list and isolate label sources',
     safeStats: {'tech': 2, 'academic': 1},
-    safeMoney: -100,
     safeResultZh: '泄漏字段被移除，分数回到可信区间。',
     safeResultEn:
         'The leaking fields are removed and the score returns to a credible range.',
@@ -2217,7 +2157,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     restZh: '撤下高分结果并重开基线实验',
     restEn: 'Withdraw the inflated score and restart the baseline',
     restStats: {'energy': 1},
-    restMoney: -50,
     restResultZh: '漂亮数字没有进入汇报，可信度被保住了。',
     restResultEn:
         'The flashy number stays out of the report and credibility survives.',
@@ -2341,7 +2280,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     safeZh: '切到手机热点只上传最终文件',
     safeEn: 'Use a phone hotspot to upload only the final file',
     safeStats: {'academic': 2, 'energy': -1},
-    safeMoney: -80,
     safeResultZh: '文件在截止前落库，校验码也完整。',
     safeResultEn: 'The file lands before the deadline with a valid checksum.',
     riskZh: '接上磁吸充电宝跑去另一栋楼重传',
@@ -2356,7 +2294,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     restZh: '立刻邮件说明并附时间戳',
     restEn: 'Email the instructor immediately with a timestamp',
     restStats: {'energy': 1},
-    restMoney: -40,
     restResultZh: '你留下故障证据，没有让断网变成失联。',
     restResultEn:
         'You leave evidence of the outage instead of simply disappearing.',
@@ -2550,7 +2487,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     safeZh: '回到官方文档确认依赖名称',
     safeEn: 'Return to the official docs and verify the dependency name',
     safeStats: {'tech': 2, 'academic': 1},
-    safeMoney: -120,
     safeResultZh: '不存在的包被删掉，真正可用的标准库接口接了回来。',
     safeResultEn:
         'The invented package disappears and a real standard-library API replaces it.',
@@ -2566,7 +2502,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     restZh: '回退到出错前版本明天再查',
     restEn: 'Revert to the last working version and continue tomorrow',
     restStats: {'energy': 2},
-    restMoney: -60,
     restResultZh: '项目恢复可运行，你也没有继续在假包名上浪费夜晚。',
     restResultEn:
         'The project runs again and the fake package does not consume the night.',
@@ -2595,7 +2530,7 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     restResultEn:
         'You stop chasing while hungry and submit the refund promptly.',
   ),
-  'lawson_professor': _EventChoicePack(
+  'familymart_professor': _EventChoicePack(
     safeZh: '简单问候后聊两句近况',
     safeEn: 'Say hello and exchange a brief update',
     safeStats: {'academic': 1, 'social': 1, 'energy': 1},
@@ -2917,7 +2852,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     safeZh: '先接管主讲并整理现有材料',
     safeEn: 'Take over the main section and organize existing material',
     safeStats: {'academic': 2, 'social': 1, 'energy': -1},
-    safeMoney: -70,
     safeResultZh: '答辩骨架先站住，队友回来后也能直接接入。',
     safeResultEn:
         'The defense gains a stable structure that the teammate can rejoin.',
@@ -2933,7 +2867,6 @@ const _eventChoicePacks = <String, _EventChoicePack>{
     restZh: '通知导师并按缺席方案提交',
     restEn: 'Notify the instructor and submit the absence plan',
     restStats: {'energy': 1, 'academic': 1},
-    restMoney: -30,
     restResultZh: '风险及时上报，剩余成员不再无休止等待。',
     restResultEn:
         'The risk is reported and the remaining team stops waiting indefinitely.',
@@ -3060,6 +2993,31 @@ void _ensurePendingExtraEvent(
   );
 }
 
+/// Fixed semester-node extra events guaranteed to surface on key term weeks.
+CampusExtraEvent? scheduledExtraMilestoneForWeek(CampusRun run, {int? week}) {
+  final currentWeek = week ?? run.totalWeekPlayed;
+  final term = CampusRun.termForCampaignWeek(currentWeek);
+  final sprint = run.campaignWeeks <= 7;
+  final first = sprint ? 1 : CampusRun.campaignTermWeeks(term).$1;
+  final termWeek = currentWeek - first + 1;
+  final candidateIds = switch (termWeek) {
+    1 => const ['course_reg_freeze'],
+    3 => ((run.seed + term).isEven)
+        ? const ['ev_presentation_2am', 'showcase_topic_clash']
+        : const ['showcase_topic_clash', 'ev_presentation_2am'],
+    4 => const ['dorm_mahjong_after_midterm'],
+    _ => const <String>[],
+  };
+  for (final id in candidateIds) {
+    final event = campusExtraEventsById[id];
+    if (event == null) continue;
+    if (!event.isEligible(run)) continue;
+    if (run.memories.contains('completedWeeklyEvent:$currentWeek:$id')) continue;
+    return event;
+  }
+  return null;
+}
+
 List<CampusExtraEvent> peekCampusExtraEventsForWeek(CampusRun run,
         {int? week, Random? rng}) =>
     _weeklyExtraEvents(run, week: week, rng: rng, commit: false);
@@ -3073,6 +3031,13 @@ List<CampusExtraEvent> campusExtraEventsForWeek(CampusRun run,
     commit
         ? ensureWeeklyExtraEventsScheduled(run, week: week, rng: rng)
         : peekCampusExtraEventsForWeek(run, week: week, rng: rng);
+
+const campusBaseWeeklyExtraEventCap = 3;
+const campusMaxWeeklyExtraEventCap = 5;
+
+int weeklyExtraEventCap(CampusRun run) => (campusBaseWeeklyExtraEventCap +
+        CampusShopEngine.ownedEventCapUpgradeBonus(run))
+    .clamp(campusBaseWeeklyExtraEventCap, campusMaxWeeklyExtraEventCap);
 
 List<CampusExtraEvent> _weeklyExtraEvents(
   CampusRun run, {
@@ -3100,11 +3065,13 @@ List<CampusExtraEvent> _weeklyExtraEvents(
   }
 
   final random = rng ?? Random(run.seed * 7919 + currentWeek * 104729);
+  final cap = weeklyExtraEventCap(run);
   final extraPity = run.randomEventPity['secondEvent'] ?? 0;
   final isSprint = run.campaignWeeks <= 7;
-  final fourthChance =
-      min(1.0, (isSprint ? .60 : .45) + extraPity * (isSprint ? .25 : .20));
-  final eventCount = 4 + (random.nextDouble() < fourthChance ? 1 : 0);
+  final fullCapChance =
+      min(1.0, (isSprint ? .75 : .65) + extraPity * (isSprint ? .25 : .20));
+  final eventCount =
+      max(2, cap - 1) + (random.nextDouble() < fullCapChance ? 1 : 0);
   final carriedPending = run.pendingExtraEvents
       .where((pending) =>
           pending.offeredWeek < currentWeek &&
@@ -3115,13 +3082,23 @@ List<CampusExtraEvent> _weeklyExtraEvents(
       .toList();
   carriedPending.sort((a, b) => a.dueWeek.compareTo(b.dueWeek));
   final selected = <CampusExtraEvent>[
-    for (final pending in carriedPending.take(5))
+    for (final pending in carriedPending.take(cap))
       if (campusExtraEventsById[pending.eventId] case final event?) event,
   ];
   final carriedCount = selected.length;
   final localRecent = [...run.recentRandomEventIds];
   final pity = Map<String, int>.of(run.randomEventPity);
-  final targetCount = min(5, eventCount + carriedCount);
+  final targetCount = min(cap, max(eventCount, carriedCount));
+  final fixedMilestone =
+      rng == null ? scheduledExtraMilestoneForWeek(run, week: currentWeek) : null;
+  if (fixedMilestone != null &&
+      selected.length < targetCount &&
+      !selected.any((event) => event.id == fixedMilestone.id)) {
+    selected.add(fixedMilestone);
+    localRecent
+      ..remove(fixedMilestone.id)
+      ..add(fixedMilestone.id);
+  }
 
   if (selected.length < targetCount &&
       (currentWeek >= 2 ||
@@ -3165,7 +3142,7 @@ List<CampusExtraEvent> _weeklyExtraEvents(
       ..recentRandomEventIds = localRecent
       ..randomEventPity = pity;
     run.randomEventPity['secondEvent'] =
-        selected.length >= 5 ? 0 : extraPity + 1;
+        selected.length >= cap ? 0 : extraPity + 1;
     run.roguelikeCounters.update(
       'randomEventsScheduled',
       (value) => value + selected.length - carriedCount,
@@ -3272,7 +3249,7 @@ Set<String> _activeAnchorRoutes(CampusRun run) => {
       if ((run.roguelikeCounters['esportsCount'] ?? 0) >= 1) 'esports',
       if ((run.roguelikeCounters['galaxyCount'] ?? 0) >= 1) 'galaxy_railway',
     if (run.inRomanceRoute || run.highestCrushLevel >= 2 ||
-        run.memories.contains('mem:lust_invitation')) 'meeting_you',
+        run.memories.contains('mem:lust_invitation')) ...{'meeting_you', 'lust'},
     };
 
 String _leadingRegularAnchor(CampusRun run) {
@@ -3492,7 +3469,7 @@ CampusCopy _extraEventSpeaker(_ExtraEventSpec spec) => switch (spec.id) {
       'dayuwan_water_sample' => ('Xiao Li', '小李'),
       'curation_labels' => ('Xiao Chen', '小陈'),
       'film_construction_audio' => ('Xiao Wang', '小王'),
-      'lawson_professor' => ('Professor', '教授'),
+      'familymart_professor' => ('Professor', '教授'),
       'roommate_game_queue' => ('Roommate', '室友'),
       'teammate_missing' => ('Project partner', '项目搭档'),
       'library_tea_room' => ('Study partner', '学习搭档'),
@@ -3511,7 +3488,7 @@ CampusCopy _extraEventSpeaker(_ExtraEventSpec spec) => switch (spec.id) {
     };
 
 String? _extraEventGrantItem(String eventId) => switch (eventId) {
-      'lawson_professor' => 'iced_americano',
+      'familymart_professor' => 'iced_americano',
       'teammate_missing' => 'usbc_adapter',
       'dayuwan_evening_ride' => 'dayuwan_takoyaki',
       'cat_on_keyboard' => 'blind_box_figure',
@@ -3520,7 +3497,7 @@ String? _extraEventGrantItem(String eventId) => switch (eventId) {
 
 Map<String, int> _extraEventBuffs(String eventId) => switch (eventId) {
       'teammate_missing' => const {'hotStreakActions': 1},
-      'lawson_professor' => const {'steadyMindWeek': 1},
+      'familymart_professor' => const {'steadyMindWeek': 1},
       'dayuwan_evening_ride' => const {'tailwindRiskChecks': 1},
       _ => const {},
     };
@@ -3693,7 +3670,7 @@ List<DialogueChoice> _libraryClosingChoices() => [
 CampusEventPool _eventPool(_ExtraEventSpec spec) {
   const turnaroundIds = {
     'takeout_mystery',
-    'lawson_professor',
+    'familymart_professor',
     'library_tea_room',
     'cat_on_keyboard',
     'encrypted_usb',
@@ -3766,7 +3743,7 @@ DialogueChoice _legacyLinkedChoice(_ExtraEventSpec spec) {
       ),
     'contact' => DialogueChoice(
         choiceId: 'extra_contact:${spec.id}',
-        labelZh: '找熟人一起处理',
+        labelZh: '找朋友一起处理',
         labelEn: 'Ask a familiar contact to help',
         requiredContactId: parts[1],
         contactDelta: 4,

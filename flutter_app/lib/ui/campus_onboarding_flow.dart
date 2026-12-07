@@ -2,16 +2,20 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../domain/engine/campus_balance_config.dart';
 import '../domain/engine/campus_requirements.dart';
 import '../domain/engine/major_catalog.dart';
 import '../domain/models/campus_appearance.dart';
 import '../domain/models/campus_run.dart';
 import '../domain/models/major_pack.dart';
 import 'campus_tree.dart';
+import 'campus_audio.dart';
 import 'campus_orientation_week.dart';
+import 'widgets/campus_character_fx_palette.dart';
 import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_portrait.dart';
+import 'widgets/campus_stat_value.dart';
 
 const _courseFilterIds = <String>[
   'all',
@@ -134,24 +138,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
     'social_sciences': ('Social Sciences', '社会科学'),
     'arts_humanities': ('Arts and Humanities', '艺术与人文'),
   };
-  static const _traits = <String, ((String, String), (String, String))>{
-    'perfect_gpa': (
-      ('GPA focused', '满绩梦'),
-      ('Academic actions +15%', '学业行动 +15%')
-    ),
-    'tech_lover': (
-      ('Tech enthusiast', '技术党'),
-      ('Major skill actions +20%', '专业技能行动 +20%')
-    ),
-    'have_fun': (
-      ('Enjoy campus life', '耍起耍起'),
-      ('110 max energy · weekend recovery +8', '精力上限 110，周末多回 8')
-    ),
-    'popular_maybe': (
-      ('People person', '好像很受欢迎？'),
-      ('Social costs -25%', '人际消费 -25%')
-    ),
-  };
+  static Iterable<CampusTraitConfig> get _traits => campusTraitConfigs.values;
 
   var _step = 0;
   bool _orientationOpen = false;
@@ -168,17 +155,26 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   static final _playerLooks = CampusPortraitLook.values
       .where((look) => !campusReservedPortraitLooks.contains(look))
       .toList(growable: false);
-  late CampusAppearance _appearance =
-      campusReservedPortraitLooks.contains(widget.initialAppearance.look)
-          ? widget.initialAppearance.withPortrait(widget.initialAppearance.look.isWoman
-              ? CampusPortraitLook.f01 : CampusPortraitLook.m03)
-          : widget.initialAppearance;
+  late CampusAppearance _appearance = () {
+    final base = campusReservedPortraitLooks.contains(widget.initialAppearance.look)
+        ? widget.initialAppearance.withPortrait(widget.initialAppearance.look.isWoman
+            ? CampusPortraitLook.f01 : CampusPortraitLook.m03)
+        : widget.initialAppearance;
+    return base.idleFaceFrame == null
+        ? base.withIdleFace(base.look.welcomeSmileFrame)
+        : base;
+  }();
   late final TextEditingController _nameController = TextEditingController(
     text: widget.initialStudentName.trim().isEmpty
         ? 'Alex'
         : widget.initialStudentName.trim(),
   );
   CampusPortraitLook? _smilingLook;
+  CampusPortraitLook? _lookReactionLook;
+  Timer? _lookReactionTimer;
+  int _lookPickPulseToken = 0;
+  bool _greetingSmiling = false;
+  Timer? _greetingSmileTimer;
   Timer? _smileTimer;
 
   @override
@@ -195,6 +191,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   @override
   void dispose() {
     _smileTimer?.cancel();
+    _greetingSmileTimer?.cancel();
+    _lookReactionTimer?.cancel();
     _nameController.dispose();
     super.dispose();
   }
@@ -240,8 +238,19 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   void _selectLook(CampusPortraitLook look) {
     FocusScope.of(context).unfocus();
     _smileTimer?.cancel();
+    CampusAudio.playHeadPat();
     setState(() {
-      _appearance = _appearance.withPortrait(look);
+      _appearance = _appearance
+          .withPortrait(look)
+          .withIdleFace(look.welcomeSmileFrame);
+      _lookPickPulseToken++;
+      _lookReactionLook = look;
+      _lookReactionTimer?.cancel();
+      _lookReactionTimer = Timer(const Duration(milliseconds: 900), () {
+        if (mounted && _lookReactionLook == look) {
+          setState(() => _lookReactionLook = null);
+        }
+      });
       _smilingLook = null;
     });
     _smileTimer = Timer(const Duration(milliseconds: 500), () {
@@ -289,7 +298,16 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
       if (_step == 0) {
         _smileTimer?.cancel();
         final look = _appearance.look;
-        setState(() => _smilingLook = look);
+        _greetingSmileTimer?.cancel();
+        setState(() {
+          _smilingLook = look;
+          _greetingSmiling = false;
+        });
+        _greetingSmileTimer = Timer(const Duration(milliseconds: 280), () {
+          if (mounted && _smilingLook == look) {
+            setState(() => _greetingSmiling = true);
+          }
+        });
         _smileTimer = Timer(const Duration(milliseconds: 1100), () {
           if (mounted && _smilingLook == look) {
             setState(() {
@@ -322,11 +340,24 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
     }
   }
 
+  void _stepBack() {
+    setState(() {
+      if (_step == 1) {
+        _orientationOpen = true;
+      } else if (_step > 0) {
+        _step--;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) => _orientationOpen
       ? CampusOrientationWeek(
           appearance: _appearance,
-          onBack: () => setState(() => _orientationOpen = false),
+          onBack: () => setState(() {
+            _orientationOpen = false;
+            _step = 0;
+          }),
           onComplete: () => setState(() {
             _orientationOpen = false;
             _orientationSeen = true;
@@ -337,7 +368,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
       canPop: _step == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _step > 0) {
-          setState(() => _step--);
+          _stepBack();
         }
       },
       child: Scaffold(
@@ -355,7 +386,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
           leading: _step == 0
               ? const BackButton()
               : IconButton(
-                  onPressed: () => setState(() => _step--),
+                  onPressed: _stepBack,
                   icon: const Icon(Icons.arrow_back_rounded),
                 ),
         ),
@@ -407,43 +438,128 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
 
   Widget _characterStep() => LayoutBuilder(builder: (context, bounds) {
         final compact = bounds.maxWidth < 520;
-        final preview = CampusPortrait(
-          key: ValueKey('onboarding-preview:${_appearance.look.name}'),
-          appearance: _appearance,
-          frame: _smilingLook == _appearance.look
-              ? _appearance.look.welcomeSmileFrame
-              : _appearance.preferredIdleFace,
-          size: compact ? (bounds.maxHeight * .30).clamp(72.0, 146.0) : 160,
-        );
-        final facePicker = Wrap(
-          key: const ValueKey('onboarding-idle-face-picker'),
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 6,
-          runSpacing: 4,
-          children: [
-            Text(
-              context.choose('Default:', '默认表情：'),
-              style: const TextStyle(
-                color: softInk,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            for (final entry in _appearance.look.idleFaceChoices.entries)
-              ChoiceChip(
-                key: ValueKey('onboarding-idle-face:${entry.key.name}'),
-                showCheckmark: false,
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                label: Text(
-                  context.choose(entry.value.$1, entry.value.$2),
-                  style: const TextStyle(fontSize: 11.5),
+        final previewHeight =
+            compact ? (bounds.maxHeight * .36).clamp(112.0, 184.0) : 210.0;
+        final fxTriad = campusCharacterFxTriad(_appearance.look);
+        final fxPrimary = fxTriad[0];
+        final fxAccent = fxTriad[1];
+        final preview = TweenAnimationBuilder<double>(
+          key: ValueKey('onboarding-preview-fx:$_lookPickPulseToken'),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 560),
+          curve: Curves.easeOutCubic,
+          tween: Tween(begin: _lookPickPulseToken == 0 ? 1.0 : 0.0, end: 1.0),
+          builder: (_, p, child) {
+            final pulse = (1.0 - (2.0 * p - 1.0).abs()).clamp(0.0, 1.0);
+            final discSize = previewHeight * (0.72 + 0.16 * p);
+            return Stack(
+              alignment: Alignment.center,
+              children: [
+                if (pulse > 0.02) ...[
+                  Container(
+                    width: discSize * 1.14,
+                    height: discSize * 1.14,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: fxAccent.withValues(alpha: 0.45 * pulse),
+                        width: 1.8,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    width: discSize,
+                    height: discSize,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Color.lerp(Colors.white, fxPrimary, 0.55)!
+                          .withValues(alpha: 0.48 * pulse),
+                      border: Border.all(
+                        color: fxPrimary.withValues(alpha: 0.62 * pulse),
+                        width: 2.0,
+                      ),
+                    ),
+                  ),
+                ],
+                Transform.scale(
+                  scale: 1.0 + 0.065 * pulse,
+                  child: child,
                 ),
-                selected: _appearance.preferredIdleFace == entry.key,
-                onSelected: (_) => setState(
-                    () => _appearance = _appearance.withIdleFace(entry.key)),
-              ),
-          ],
+              ],
+            );
+          },
+          child: CampusPortrait(
+            key: ValueKey('onboarding-preview:${_appearance.look.name}'),
+            appearance: _appearance,
+            frame: (_smilingLook == _appearance.look ||
+                    _lookReactionLook == _appearance.look)
+                ? _appearance.look.welcomeSmileFrame
+                : _appearance.preferredIdleFace,
+            size: previewHeight,
+            fullBody: true,
+            resultHeight: previewHeight,
+          ),
+        );
+        final faceEntries = _appearance.look.idleFaceChoices.entries.toList();
+        final facePicker = Padding(
+          key: const ValueKey('onboarding-idle-face-picker'),
+          padding: const EdgeInsets.only(top: 2, bottom: 2),
+          child: Row(
+            children: [
+              for (var i = 0; i < faceEntries.length; i++) ...[
+                if (i > 0) const SizedBox(width: 5),
+                Expanded(
+                  child: Builder(builder: (context) {
+                    final entry = faceEntries[i];
+                    final selected = _appearance.preferredIdleFace == entry.key;
+                    return Material(
+                      color: selected
+                          ? Color.lerp(panelInk, seafoam, .20)
+                          : surfaceCard,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        side: BorderSide(
+                          color: selected ? seafoam : cardLine,
+                          width: selected ? 1.5 : 1.0,
+                        ),
+                      ),
+                      child: InkWell(
+                        key: ValueKey('onboarding-idle-face:${entry.key.name}'),
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () {
+                          CampusAudio.playSoftTap();
+                          setState(() {
+                            _appearance = _appearance.withIdleFace(entry.key);
+                            _lookReactionLook = null;
+                            _lookPickPulseToken++;
+                          });
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 4, vertical: 7),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              context.choose(entry.value.$1, entry.value.$2),
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: selected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: selected ? seafoam : gameInk,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ],
+            ],
+          ),
         );
         final name = TextField(
           key: const ValueKey('onboarding-student-name'),
@@ -465,9 +581,12 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
               children: [
                 CampusPortrait(
                   appearance: _appearance,
-                  expression: CampusExpression.smile,
-                  size: 260,
-                  resultFraming: true,
+                  frame: _greetingSmiling
+                      ? _appearance.look.welcomeSmileFrame
+                      : _appearance.preferredIdleFace,
+                  size: 300,
+                  fullBody: true,
+                  resultHeight: 300,
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -592,19 +711,50 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
           Text(context.choose('Choose a starting trait', '再定开局性格'),
               style: campusHeading),
           const SizedBox(height: 14),
-          for (final entry in _traits.entries)
+          for (final trait in _traits)
             Card(
-              color: _traitId == entry.key ? panelLift : panelInk,
+              color: _traitId == trait.id ? panelLift : panelInk,
               child: RadioListTile<String>(
-                key: ValueKey('trait-${entry.key}'),
-                value: entry.key,
+                key: ValueKey('trait-${trait.id}'),
+                value: trait.id,
                 groupValue: _traitId,
                 onChanged: (value) => setState(() => _traitId = value!),
                 title: Text(
-                    context.choose(entry.value.$1.$1, entry.value.$1.$2),
+                    context.choose(trait.nameEn, trait.nameZh),
                     style: campusHeading),
-                subtitle:
-                    Text(context.choose(entry.value.$2.$1, entry.value.$2.$2)),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(context.choose(
+                        trait.effectSummaryEn, trait.effectSummaryZh)),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        for (final stat in trait.initialStatsMap.entries)
+                          if (CampusStatMark.forKey(stat.key) case final mark?)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(mark.icon, size: 13, color: mark.color),
+                                const SizedBox(width: 2.5),
+                                Text(
+                                  stat.key == 'money'
+                                      ? '¥${stat.value}'
+                                      : '${stat.value}',
+                                  style: TextStyle(
+                                    color: mark.color,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           const SizedBox(height: 8),
@@ -874,6 +1024,7 @@ class _CampusCourseSelectionPanelState
                 ),
                 const SizedBox(height: 10),
                 if (_selected.isNotEmpty) ...[
+                  if (false)
                   Text(context.choose('Selected courses', '已选课程'),
                       style: campusHeading.copyWith(fontSize: 14)),
                   const SizedBox(height: 3),
@@ -955,15 +1106,22 @@ class _CampusCourseSelectionPanelState
                     final enabled = _editable && !locked && !blockedByLimit;
                     void select() => setState(() => _selected..clear()..addAll(next));
                     return Padding(
-                      padding: EdgeInsets.symmetric(vertical: locked || selected ? 3 : 0),
+                      padding: const EdgeInsets.symmetric(vertical: 4),
                       child: ListTile(
                         key: ValueKey('session-course-$id'),
                         tileColor: locked
                             ? courseLockedFill
-                            : selected ? selectedCourseFill : null,
-                        shape: locked || selected
-                            ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
-                            : null,
+                            : selected ? selectedCourseFill : surfaceCard,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(
+                              color: selected
+                                  ? seafoam.withValues(alpha: .48)
+                                  : locked
+                                      ? Colors.transparent
+                                      : borderSubtle,
+                            ),
+                          ),
                         onTap: enabled
                             ? select
                             : locked || !_editable
@@ -982,7 +1140,18 @@ class _CampusCourseSelectionPanelState
                           if (locked) _courseGateSummary(context, gates),
                         ].join('\n')),
                         trailing: locked
-                            ? const Icon(Icons.lock_outline_rounded,
+                            ? const SizedBox(
+                                width: 48,
+                                height: 48,
+                                child: Center(
+                                  child: Icon(
+                                    Icons.lock_outline_rounded,
+                                    size: 19,
+                                    color: courseLockedInk,
+                                  ),
+                                ),
+                              )
+                            : (false ? const Icon(Icons.lock_outline_rounded,
                                 color: courseLockedInk)
                             : Row(mainAxisSize: MainAxisSize.min, children: [
                                 IconButton(
@@ -997,7 +1166,7 @@ class _CampusCourseSelectionPanelState
                                     value: selected,
                                     onChanged: enabled ? (_) => select() : null,
                                   ),
-                              ]),
+                              ])),
                       ),
                     );
                   }),
@@ -1005,7 +1174,19 @@ class _CampusCourseSelectionPanelState
             ),
           ),
           if (_editable)
-            SafeArea(
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: panelInk,
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xff8a5a2b).withValues(alpha: .08),
+                    blurRadius: 18,
+                    spreadRadius: 1,
+                    offset: const Offset(0, -6),
+                  ),
+                ],
+              ),
+              child: SafeArea(
               top: false,
               child: Material(
                 color: panelInk,
@@ -1032,6 +1213,7 @@ class _CampusCourseSelectionPanelState
                   ),
                 ),
               ),
+            ),
             ),
         ],
       );

@@ -117,13 +117,13 @@ CampusExtraEvent _r101Event({
         sceneId: 'extra:$id',
         speakerNameZh: switch (id) {
           'campus_livehouse_encore' => '小王',
-          'lawson_oden_midnight' => '熟人',
+          'familymart_oden_midnight' => '朋友',
           'offcampus_shoot_referral' => '咖啡馆店主',
           _ => '',
         },
         speakerNameEn: switch (id) {
           'campus_livehouse_encore' => 'Xiao Wang',
-          'lawson_oden_midnight' => 'Familiar face',
+          'familymart_oden_midnight' => 'Familiar face',
           'offcampus_shoot_referral' => 'Café owner',
           _ => '',
         },
@@ -151,19 +151,19 @@ typedef _R101EventEnglish = ({String title, String line});
 
 const _r101EventEnglish = <String, _R101EventEnglish>{
   'crisis_rainy_door': (
-    title: 'The Night the Door Slammed',
+    title: 'The Door Slams',
     line:
-        'After three sleepless nights, you and your partner explode over the core idea. They shut the laptop, walk into the cold rain, and leave tomorrow morning\'s presentation hanging by a thread.',
+        'After several late nights, you and your partner explode over the core idea. They shut the laptop, slam the discussion room door, and leave tomorrow morning\'s presentation hanging by a thread.',
   ),
   'crisis_midnight_call': (
-    title: 'The Call You Failed to Catch',
+    title: 'A Call at Midnight',
     line:
         'Twenty minutes before your midnight deadline, a trembling voice call comes in. Your partner asks whether you can stay on the line for a while.',
   ),
   'crisis_autumn_crossroad': (
-    title: 'The Crossroad Where Everyone Drifted Apart',
+    title: 'One Thing After Another',
     line:
-        'By the fifth autumn week, the dinner group has gone quiet. Everyone is tired or changing direction, and one more cancellation may scatter the group for good.',
+        'The three-person chat goes silent right after you submit the assignment. Everyone is unhappy with how the work was divided, and nobody wants to send the next message.',
   ),
   'canteen_microwave_rewind': (
     title: 'The Canteen Microwave Chime',
@@ -176,7 +176,7 @@ const _r101EventEnglish = <String, _R101EventEnglish>{
         'At 2 a.m., the main curve finally settles—except for a few stubborn points that refuse to make sense before tomorrow\'s lab meeting.'
   ),
   'ev_presentation_2am': (
-    title: 'Presentation at 2 A.M.',
+    title: 'Up Late Fixing the Presentation',
     line:
         'Tomorrow\'s presentation is close, but your teammate\'s slides are collapsing and they have already gone offline.'
   ),
@@ -186,19 +186,19 @@ const _r101EventEnglish = <String, _R101EventEnglish>{
         'The alarm somehow disappeared. The morning quiz has started, and another assignment is due this afternoon.'
   ),
   'ev_thursday_clash': (
-    title: 'Thursday Night Collision',
+    title: 'Thursday’s Scheduling Clash',
     line:
         'You promised to meet your companion for dinner, but your course team suddenly schedules another meeting that afternoon.'
   ),
   'ev_midnight_dm': (
-    title: 'The Midnight Message',
+    title: 'Late-Night DM',
     line:
         'A classmate has tested your prototype and wants to build a second version, just as detailed TA comments arrive on another assignment.'
   ),
   'ev_ai_neuro_quip': (
-    title: 'The Extra Line on the Screen',
+    title: 'AI Said the Quiet Part Out Loud',
     line:
-        'At 1 a.m., the AI fixes your prose, teases your third however, and tells you to sleep while the group chat floods with new AGI and RSI posts.'
+        'While you revise an English paper late at night, the AI points out that the second half is obviously sleepier and asks whether you should rest for ten minutes before finalizing it.'
   ),
   'ev_sleepless_friday': (
     title: 'A Sleepless Friday Night',
@@ -206,14 +206,14 @@ const _r101EventEnglish = <String, _R101EventEnglish>{
         'A spare microphone sits on the desk while a last-minute ticket out of Kunshan becomes available for tomorrow morning.'
   ),
   'ev_dayuwan_new_spot': (
-    title: 'A New Place in Dayuwan',
+    title: 'A New Spot in Dayu Bay',
     line:
         'Friends book a table at a new restaurant in Dayuwan. Everyone agrees to split the dinner bill. Some want dessert by the lake, but your assignment is still open on your laptop back on campus. After the main course, you’ll have to decide how much of the evening to spend out.'
   ),
   'ev_silent_group_chat': (
-    title: 'The Silent Group Chat',
+    title: 'Why Is the Club Chat So Quiet?',
     line:
-        'A teammate asks for help in the project chat. Everyone has read it, but no one answers.'
+        'The student in charge asks the club chat for thirty minutes of help moving equipment. Nearly twenty minutes go by, and the chat stays completely quiet.'
   ),
   'ev_album_full': (
     title: 'Photo Storage Full',
@@ -221,27 +221,27 @@ const _r101EventEnglish = <String, _R101EventEnglish>{
         'Your phone is packed with blurred slides, sunsets, campus cats, schedules, portraits, and street scenes from outside Kunshan.'
   ),
   'ev_canteen_gpa_anxiety': (
-    title: 'GPA Talk at the Next Table',
+    title: 'Are They Talking About GPA?',
     line:
         'Over dinner, the next table compares grading curves, replies from summer research supervisors, and fall recruiting timelines. You still have half a bowl of rice, but you are already counting the emails you have sent and the work you have left this week.'
   ),
   'anonymous_treehole': (
-    title: 'Half a Screenshot on the Anonymous Wall',
+    title: 'Wait, Someone Posted About Me?',
     line:
-        'An anonymous campus post mocks a cropped slide from your club showcase. The comments are already guessing who you are.'
+        'A friend forwards you a Xiaohongshu post mocking a cropped slide from your club showcase. The comments are already guessing who you are.'
   ),
   'two_crushes_table': (
-    title: 'Shared table turns into a reunion',
+    title: 'An Honest Talk Over Dinner',
     line:
-        'You hope for a quiet meal, but one familiar face waves, then a roommate and two club friends pull over chairs until the small table becomes a reunion.'
+        'Your companion puts down their chopsticks and asks whether they did something wrong, because you have seemed tense for weeks and keep turning down meals together.'
   ),
   'showcase_topic_clash': (
-    title: 'A Showcase Topic Collision',
+    title: 'Same Presentation Topic?',
     line:
         'The strongest team in your cohort chose almost the same dataset and angle—and they present immediately before you.'
   ),
   'encrypted_usb': (
-    title: 'The Senior\'s Old USB Drive',
+    title: 'An Upperclassman\'s Old Flash Drive',
     line:
         'A senior you admire leaves you their notes, reading lists, and schedule on an old drive, with one warning: do not live exactly as they did.'
   ),
@@ -251,37 +251,37 @@ const _r101EventEnglish = <String, _R101EventEnglish>{
         'At eleven, the library goes dark. Under the awning, the last student from your floor is listening to the same obscure late-night show you use for sleepless nights.'
   ),
   'concert_ticket_scam': (
-    title: 'The Marked-Up Concert Ticket',
+    title: 'An Overpriced Resale Ticket',
     line:
         'A resale account offers the front-row ticket you wanted at twice face value, but insists on an immediate private transfer before anyone else takes it.'
   ),
   'ai_bluff_report': (
-    title: 'The Report the AI Is Bluffing Through',
+    title: 'What Goes in the Lab Report?',
     line:
         'Your analysis produced no significant result. The AI offers a polished conclusion and several confident citations you have not checked, with the deadline less than an hour away.'
   ),
   'esports_scrim_invite': (
-    title: 'A Late-Night Tryout Referral',
+    title: 'A Trial Match with Your Roommate',
     line:
         'Your roommate\'s teammate needs one more player for an online cup tonight. A strong showing could lead to a semiprofessional practice group.'
   ),
   'dayuwan_sunset_bike': (
-    title: 'Two Bars of Battery at Dayuwan',
+    title: 'A Ride to Dayu Bay',
     line:
         'You bike toward the orange sunset with someone close, but halfway down the boardwalk the battery indicator begins flashing at two bars.'
   ),
-  'lawson_oden_midnight': (
+  'familymart_oden_midnight': (
     title: 'The Last Two Daikon Pieces',
     line:
         'You leave the study room at 11:30 p.m. At FamilyMart, two pieces of daikon are left in the oden pot. Someone you know walks in after class. You ask the clerk for two small portions, one for each of you. The clerk ladles daikon and hot broth into two straight-sided paper cups and hands them over.'
   ),
   'gym_badminton_deuce': (
-    title: 'Badminton at 20–20',
+    title: 'Badminton Match Point',
     line:
         'Your court has five minutes left. Two veterans tie the score at twenty, and even the next court pauses to watch the deciding rally.'
   ),
   'campus_livehouse_encore': (
-    title: 'The Backup Microphone Stand',
+    title: 'Soundcheck Trouble',
     line:
         'Twenty minutes before the campus livehouse opens, the lead microphone stand breaks and Xiao Wang waves you backstage for help.'
   ),
@@ -291,12 +291,12 @@ const _r101EventEnglish = <String, _R101EventEnglish>{
         'After a brutal midterm, your roommate calls you into a no-stakes mahjong game that only needs one more player.'
   ),
   'course_reg_freeze': (
-    title: 'The Spinning Registration Page',
+    title: 'The Spinning Enrollment Screen',
     line:
         'The registration page freezes while your core course drops to two remaining seats and your roommate has already secured a place.'
   ),
   'lib_security_eleven_pm': (
-    title: 'The Flashlight at Eleven',
+    title: 'Closing Time, but I’m Not Ready to Go',
     line:
         'The closing bell rings just as your proof reaches its final two steps, and the security guard\'s flashlight crosses the shelves.'
   ),
@@ -306,27 +306,27 @@ const _r101EventEnglish = <String, _R101EventEnglish>{
         'With twenty-five minutes of microscope time left, the sample-stage clamp jams while the next group waits outside.'
   ),
   'senior_group_meeting_invite': (
-    title: 'A Seat in the Next Lab Meeting',
+    title: 'Sitting In on a Lab Meeting',
     line:
         'A senior offers to bring you into a neighboring lab meeting where the supervisor may remember a thoughtful new face.'
   ),
   'kunshan_parent_tutoring': (
-    title: 'A Tutoring Trial from a Parent Group',
+    title: 'A Tutoring Tryout',
     line:
         'A local parent offers a well-paid two-hour trial lesson and expects you to unpack an olympiad-level problem on the spot.'
   ),
   'offcampus_shoot_referral': (
-    title: 'Xiao Chen\'s Urgent Off-Campus Photo Job',
+    title: 'A Rush Photo Job',
     line:
         'A Dayuwan café needs opening-day photos within forty-eight hours after its photographer falls ill.'
   ),
   'locker_wrong_meal_code': (
-    title: 'The Extra-Spicy Meal in Your Locker',
+    title: 'That’s Not My Takeout!',
     line:
         'You open the pickup locker expecting tomato beef and find a bowl of extra-spicy malatang instead.'
   ),
   'laundry_rain_tumble': (
-    title: 'Hang Up the Shirt',
+    title: 'The Shirt Won’t Dry in Time',
     line:
         'The rain has just stopped. Your shirt is still damp, and you present tomorrow morning. You find a hanger and look for a spot with a breeze.'
   ),
@@ -336,7 +336,7 @@ const _r101EventEnglish = <String, _R101EventEnglish>{
         'At half past midnight, your roommate types under the dimmest warm lamp with a towel under the keyboard so you can sleep.'
   ),
   'shanghai_weekend_last_train': (
-    title: 'The Last Train Back to Kunshan',
+    title: 'The Last Train',
     line:
         'The final train leaves in twenty-four minutes just as the bakery by the metro brings out its last hot tray.'
   ),
@@ -348,9 +348,9 @@ bool _hasRegret(CampusRun run) =>
 final campusR101Events = <CampusExtraEvent>[
   _r101Event(
     id: 'crisis_rainy_door',
-    titleZh: '摔门出去的那一晚',
+    titleZh: '摔门而去',
     lineZh:
-        '连续熬了三个通宵，展示前夜你和同伴因为核心思路彻底吵翻。对方红着眼合上电脑，丢下一句“那就全按你的来”摔门走了。外头下着冷雨，明天一早就要上台。',
+        '连着熬了几个晚上，展示前夜你和搭档因为核心思路彻底吵翻。对方红着眼合上电脑，丢下一句“行，那就全按你的来”，起身摔门离开了讨论室，而明天一早就要上台。',
     actionId: 'social',
     sceneSource: 'rainyHallwayDoor',
     pool: CampusEventPool.pressure,
@@ -363,7 +363,7 @@ final campusR101Events = <CampusExtraEvent>[
         'crisis_rainy_door:a',
         '追出去递把伞，把卡死的方案当场拆开重谈',
         '你在走廊尽头追上了人。没说客套话，也没把错全往自己身上揽，只是把两份思路摆在一起各退半步。虽然熬到凌晨两点，但台上的默契保住了。',
-        stats: const {'energy': -3, 'social': 3},
+        stats: const {'energy': -3, 'social': 5},
         tags: const ['mem:caught_in_rain'],
         resultEn: 'You catch up at the end of the hall, lay both ideas side by side and meet halfway. You work until two, but stay in sync onstage.',
         riskStat: 'social',
@@ -395,7 +395,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'crisis_midnight_call',
-    titleZh: '没接住的那通电话',
+    titleZh: '半夜来电',
     lineZh: '深夜十二点，你正卡在作业死线前最后二十分钟，手机突然响起语音来电。同伴声音发颤，带着哭腔问你现在方不方便说会儿话。',
     actionId: 'social',
     sceneSource: 'midnightCallScreen',
@@ -409,7 +409,7 @@ final campusR101Events = <CampusExtraEvent>[
         'crisis_midnight_call:a',
         '先接电话，安静陪着把最难熬的半小时撑过去',
         '你没讲大道理，只是安静听着、偶尔应一声。作业最后卡着迟交线交了上去，但电话挂断前，对方的呼吸终于平稳下来。',
-        stats: const {'academic': -2, 'social': 4, 'energy': -2},
+        stats: const {'academic': -2, 'social': 6, 'energy': -2},
         tags: const ['mem:answered_midnight_call'],
         resultEn: 'You listen quietly. The assignment goes in just before the late cutoff, and their breathing steadies before they hang up.',
         riskStat: 'energy',
@@ -441,9 +441,9 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'crisis_autumn_crossroad',
-    titleZh: '各自走散的路口',
+    titleZh: '一波未平，一波又起',
     lineZh:
-        '深秋的第五周，原本说好期中后一起吃顿饭的小群安静了好几天。有人忙着转方向，有人被连续熬夜拖垮，群里陆续冒出两句“这周太忙就不去了”，眼看这局就要彻底散了。',
+        '刚刚交完作业，三人小群却因为这次分工很不满意而彻底冷了下来。有人觉得自己扛得太多，有人觉得意见从没被认真听见，谁也不肯先发下一条消息。',
     actionId: 'social',
     sceneSource: 'autumnCrossroad',
     pool: CampusEventPool.turnaround,
@@ -458,7 +458,7 @@ final campusR101Events = <CampusExtraEvent>[
         'crisis_autumn_crossroad:a',
         '不催大群，逐个私聊把没说开的话递过去，约个轻松的短局',
         '你没有硬把所有人的日程塞进同一晚，只是把几处拧巴的误会轻声挑破。最后大家各自挤出了一小时，在冷风里吃完了这顿饭。',
-        stats: const {'energy': -2, 'social': 3},
+        stats: const {'energy': -2, 'social': 5},
         tags: const ['mem:held_everyone_together'],
         resultEn: 'You clear up a few misunderstandings. Everyone makes an hour, and you finish dinner together in the cold.',
         riskStat: 'social',
@@ -490,9 +490,9 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'canteen_microwave_rewind',
-    titleZh: '食堂微波炉的“叮”',
+    titleZh: '食堂微波炉的一声“叮”',
     lineZh:
-        '晚上十点半，食堂空得只剩角落那台微波炉还在亮着微弱的绿字。你把凉掉的饭放进去，按下加热。转盘逆时针转过最后三秒，顶灯突然闪了一阵频，耳边响起低沉的嗡鸣——“叮”的一声，手机屏幕上的周历数字竟往回跳了一格。',
+        '晚上十点半，三楼食堂空得只剩角落那台微波炉还闪着微光的数字。你把打包后没来得及吃的晚饭塞进去，把转盘狠狠转了几圈，默念了一句“反方向的钟”。你惊讶地看着转盘转过最后三秒，“叮”的一声，手机屏幕上的周历数字竟往回跳了一格。',
     actionId: 'meal',
     sceneSource: 'canteenMicrowaveRewind',
     pool: CampusEventPool.turnaround,
@@ -524,7 +524,7 @@ final campusR101Events = <CampusExtraEvent>[
   _r101Event(
     id: 'ev_outlier',
     titleZh: '离群值',
-    lineZh: '凌晨两点，主曲线终于跑顺了，最右边却冒出几个解释不通的离群值，明早就要组会。',
+    lineZh: '深夜，主曲线终于跑顺了，最右边却冒出几个解释不通的离群值，明早就要组会。',
     actionId: 'research',
     sceneSource: 'data',
     pool: CampusEventPool.pressure,
@@ -537,7 +537,7 @@ final campusR101Events = <CampusExtraEvent>[
         'ev_outlier:b',
         '熬夜顺着离群值查下去',
         '翻出一条没人注意过的规律，备忘录里记满新的 idea',
-        stats: const {'tech': 3, 'energy': -2},
+        stats: const {'tech': 5, 'energy': -2},
         tags: const ['mem:kept_outlier'],
         resultEn: 'You find a pattern no one noticed and fill your notes with new ideas.',
         riskStat: 'tech',
@@ -550,7 +550,7 @@ final campusR101Events = <CampusExtraEvent>[
         'ev_outlier:c',
         '顺手把离群值删了',
         '图瞬间干净得像论文配图，汇报一路绿灯',
-        stats: const {'academic': 2},
+        stats: const {'academic': 4},
         tags: const ['mem:hid_outlier'],
         resultEn: 'The plot looks ready for publication, and the presentation goes smoothly.',
         riskStat: 'academic',
@@ -577,7 +577,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'ev_presentation_2am',
-    titleZh: '熬夜赶 Presentation',
+    titleZh: '熬夜赶 Pre',
     lineZh: '明天上午 Presentation，队友负责的那几页明显写崩，消息发过去已经离线。',
     actionId: 'class',
     sceneSource: 'studyRoomCoop',
@@ -672,7 +672,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'ev_thursday_clash',
-    titleZh: '周四晚上的撞车',
+    titleZh: '周四的突发撞车',
     lineZh: '明明和{对象名}约好了周四吃晚饭，下午课程小组却临时加了一场会。',
     actionId: 'social',
     sceneSource: 'canteenNight',
@@ -696,8 +696,8 @@ final campusR101Events = <CampusExtraEvent>[
       ),
       _r101Choice(
         'ev_thursday_clash:c',
-        '先开完会，明早拎着对方常喝的饮料去楼下补救',
-        '第二天一早算准时间递过去，对方愣了一下笑出声。',
+        '先开完会，发消息跟对方认真道个歉，约好之后再补一顿',
+        '你把撞车的原因说清楚，也认真承认这次失约。对方回了句“那就说定了”，把下一顿饭约进了日历。',
         stats: const {'social': 3},
         tags: const ['mem:made_it_up'],
         counters: const {'envyCount': 1},
@@ -706,7 +706,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'ev_midnight_dm',
-    titleZh: '半夜弹出来的私信',
+    titleZh: '半夜私信',
     lineZh: '课程项目已稳拿高分，半夜收到隔壁同学私信说试跑了你的原型，问能不能一起做第二版；同时助教也刚批完你另一份作业的细碎修改建议。',
     actionId: 'research',
     sceneSource: 'demoProjection',
@@ -745,9 +745,9 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'ev_ai_neuro_quip',
-    titleZh: '屏幕多回的那半句',
+    titleZh: 'AI 突然回了一句大实话',
     lineZh:
-        '凌晨一点把英文草稿丢给 AI 顺语病，它改完突然毒舌又贴心地补了一句：“第三段 however 用了三次，你是不是又边刷视频边写？困了就去睡，别硬撑了。”同时群聊里正热闹地转着 AGI 与 RSI 的最新帖子。',
+        '深夜赶英文论文时，你把草稿丢给 AI 顺语病。它改完突然回了一句大实话：“后半截明显写困了，要不要先歇十分钟再定稿？”',
     actionId: 'research',
     sceneSource: 'adventGlowingScreen',
     pool: CampusEventPool.turnaround,
@@ -812,8 +812,8 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'ev_dayuwan_new_spot',
-    titleZh: '大渔湾新开的店',
-    lineZh: '周末大家在大渔湾新开的店订了一桌，来之前就在群里说好晚饭 AA。主菜刚上齐，有人已经在看湖边甜品店的菜单。你的作业还开在宿舍电脑上，今晚是接着逛、散完步再回，还是吃完主菜就先走，得趁大家商量下一站的时候决定。',
+    titleZh: '大渔湾上新',
+    lineZh: '周末大家在大渔湾新开的餐厅订了大桌，出发前群里说好晚饭 AA。主菜刚上齐，气氛正热，有人提议吃完去湖边新开的糖水铺再坐会儿；可你宿舍电脑上还开着今晚要收尾的作业。',
     actionId: 'social',
     sceneSource: 'dinner',
     pool: CampusEventPool.opportunity,
@@ -821,7 +821,7 @@ final campusR101Events = <CampusExtraEvent>[
     choices: [
       _r101Choice(
         'ev_dayuwan_new_spot:a',
-        '吃完饭去湖边甜品店续摊',
+        '去湖边新开的糖水铺再坐会儿',
         '你付了自己的饭钱和甜品钱。大家坐到店里快打烊，临走把下次聚餐也约好了。',
         labelEn: 'Go for dessert by the lake after dinner',
         resultEn: 'You pay your share of dinner and order dessert. You talk until closing time and make plans to meet again.',
@@ -857,8 +857,8 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'ev_silent_group_chat',
-    titleZh: '群里没人回的那条消息',
-    lineZh: '社团/课程群里问今晚七点谁能顶半小时收尾，二十分钟没人回。',
+    titleZh: '社团群怎么没人回消息',
+    lineZh: '活动快结束了，负责撤场的同学在社团群里问今晚七点谁能来搭把手搬半小时器材。等了快二十分钟，群里一直静悄悄的，谁也没回。',
     actionId: 'social',
     sceneSource: 'music',
     pool: CampusEventPool.opportunity,
@@ -866,7 +866,7 @@ final campusR101Events = <CampusExtraEvent>[
     choices: [
       _r101Choice(
         'ev_silent_group_chat:a',
-        '私信拉熟人一起去搭把手，顺便收摊瞎聊',
+        '私信拉朋友一起去搭把手，顺便收摊瞎聊',
         '散场后边搬桌子边瞎扯，认识了好几个新面孔。',
         stats: const {'social': 3, 'energy': -2},
         tags: const ['mem:livehouse_pack'],
@@ -923,7 +923,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'ev_canteen_gpa_anxiety',
-    titleZh: '食堂邻桌聊起绩点',
+    titleZh: '好像有人在聊绩点啊...',
     lineZh: '晚饭吃到一半，邻桌先聊起这学期的给分曲线，又开始对各自的暑研套磁回信和秋招进度。有人已经约了面试，有人还在等第一封回复。你低头看着剩下的半碗饭，也忍不住在心里数起自己还有几封邮件没发、几份材料没交。',
     actionId: 'meal',
     sceneSource: 'canteenNight',
@@ -962,9 +962,9 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'anonymous_treehole',
-    titleZh: '匿名墙的半张截图',
+    titleZh: '怎么我被挂了',
     lineZh:
-        '午饭排取餐时手机连震六下——校园墙刚发了一条匿名投稿，截了你上周在社团展示上说错话的半张 PPT，配文阴阳怪气，底下已经盖了二十楼吃瓜，还有人隐约在猜你的名字。',
+        '午饭排取餐时手机连震六下，朋友给你转发了一条小红书帖子，截了你上周在社团展示上说错话的半张 PPT，配文阴阳怪气，底下已经盖了二十楼吃瓜，还有人隐约在猜你的名字。',
     actionId: 'social',
     sceneSource: 'canteenNight',
     pool: CampusEventPool.pressure,
@@ -1005,12 +1005,12 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'two_crushes_table',
-    titleZh: '饭桌上的那句真心话',
+    titleZh: '饭桌上的真心话',
     titleEn: 'The Quiet Rift at Dinner',
     lineZh:
-        '原本约好一起吃晚饭，刚坐下没十分钟，你最信任的那位同伴突然把手机屏幕转过来——里面是你之前在另一个小群里随口抱怨过的一句截图。对方声音很轻，却听得出在压着火：“我一直以为有事你会直接跟我说，没想到是从别人那儿看到的。”整张桌子的空气瞬间冷了下来。',
+        '同伴放下筷子认真问你：“感觉你这几周一直绷着，连平时约饭也总推掉，是不是我哪儿惹你不开心了？”',
     lineEn:
-        'Ten minutes into dinner, the person you trust most turns their phone toward you—showing a screenshot of a careless complaint you once sent in another chat. Their voice is quiet and tight: “I thought you would tell me directly instead of letting me hear it from someone else.”',
+        'Your companion puts down their chopsticks and asks whether they did something wrong, because you have seemed tense for weeks and keep turning down meals together.',
     actionId: 'social',
     sceneSource: 'dinner',
     pool: CampusEventPool.pressure,
@@ -1034,7 +1034,7 @@ final campusR101Events = <CampusExtraEvent>[
         labelEn: 'Apologize and unpack weeks of unspoken tension right now',
         resultEn:
             'You talk for an hour until the canteen closes and clear the air completely. On the way out, they carry your bag: “At least you didn’t run.”',
-        stats: const {'social': 5},
+        stats: const {'social': 6},
         riskStat: 'social',
         riskChance: .48,
         riskSupport: 'crush',
@@ -1063,7 +1063,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'showcase_topic_clash',
-    titleZh: '糟了，展示撞题了',
+    titleZh: 'Pre 怎么撞题材了',
     titleEn: 'A showcase topic clash with the seniors',
     lineEn: 'You are helping senior students prepare a showcase when another team submits almost the same dataset and angle, and gets the slot right before yours.',
     lineZh:
@@ -1107,9 +1107,9 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'encrypted_usb',
-    titleZh: '学长留下的旧 U 盘',
+    titleZh: '学长遗落的旧 U 盘',
     lineZh:
-        '你一直很佩服的那位学长毕业前把几本参考书转送给你，夹层里滑出一个贴着旧标签的 U 盘。你发消息问他要不要寄回，他回了一句：“里面是我这几年攒的课表笔记、书单和作息表，留着参考吧——不过别真照着我过。”',
+        '你一直很仰慕的那位学长毕业前把几本参考书转送给你，夹层里滑出一个贴着旧标签的 U 盘。你发消息问他要不要寄回，他回了一句：“没关系不用寄了，里面好像还有一些以前的笔记，你可以挑着看。”',
     actionId: 'research',
     sceneSource: 'dormCoop',
     pool: CampusEventPool.turnaround,
@@ -1156,9 +1156,9 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'library_rain_walk',
-    titleZh: '闭馆清场后的雨夜',
+    titleZh: '闭馆后的雨夜',
     lineZh:
-        '十一点闭馆铃响完，保安大叔把大厅的灯一排排按暗。你撑伞走出图书馆，发现外头不知什么时候下起了细雨。同层最后离开的那个同学站在屋檐下收耳机，听筒里漏出一小段你失眠时常听的深夜匿名电台片尾曲。',
+        '十一点闭馆铃刚落，图书馆大厅的灯光随着定时开关一排排自动熄灭。你撑伞走出大门，发现外头不知什么时候下起了细雨，同层最后离开的那个同学也正站在屋檐下发愁没带伞。',
     actionId: 'life',
     sceneSource: 'rain',
     pool: CampusEventPool.turnaround,
@@ -1172,9 +1172,9 @@ final campusR101Events = <CampusExtraEvent>[
       ),
       _r101Choice(
         'library_rain_walk:b',
-        '趁雨声不大，轻声接了一句那档电台里很冷门的晚安词',
-        '对方停住脚步回头看你，愣了两秒笑出声：“原来每天半夜两点发‘还没睡’的是你？”',
-        stats: const {'social': 4, 'energy': 3},
+        '自己撑伞离开，戴上耳机听深夜直播',
+        '直播里的声音一路陪你走到宿舍楼下，雨声也没那么闷了。',
+        stats: const {'social': 6, 'energy': 3},
         resultEn: 'They turn around and laugh, finally recognizing who posts Still awake at two every night.',
         riskStat: 'social',
         riskChance: .48,
@@ -1191,7 +1191,7 @@ final campusR101Events = <CampusExtraEvent>[
       ),
       _r101Choice(
         'library_rain_walk:c',
-        '什么也不说，戴上自己的耳机听着雨声快步回寝洗热水澡',
+        '自己戴上耳机听歌，快步回寝洗热水澡',
         '热水冲下来那一刻，一整晚的脑雾跟着蒸汽散了。',
         stats: const {'energy': 4},
       ),
@@ -1199,9 +1199,9 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'concert_ticket_scam',
-    titleZh: '演唱会溢价转票',
+    titleZh: '溢价转票',
     lineZh:
-        '开票没抢到的演唱会突然有人私信转前排票，价格翻了一倍，还催你五分钟内脱离平台直接转账。头像和主页看着都像真粉丝，可付款链接不是官方页面。',
+        '开票没抢到的心仪演唱会突然有人私信转前排票，价格直接翻倍，还催你五分钟内脱离平台直接转账。对方头像和主页看着确实挺像老粉的。',
     actionId: 'life',
     sceneSource: 'music',
     pool: CampusEventPool.pressure,
@@ -1216,6 +1216,7 @@ final campusR101Events = <CampusExtraEvent>[
         labelEn: 'Wait for an official ticket return',
         resultEn:
             'A legitimate seat returns after midnight. The view is not perfect, but both the order and your pulse are secure.',
+        stats: const {'energy': 6},
       ),
       _r101Choice(
         'concert_ticket_scam:b',
@@ -1224,6 +1225,7 @@ final campusR101Events = <CampusExtraEvent>[
         labelEn: 'Transfer the money now for the front-row seat',
         resultEn:
             'The verified ticket appears with a front-row seat number, along with a painful hole in next month\'s food budget.',
+        stats: const {'social': 6, 'energy': 8},
         money: -420,
         riskStat: 'social',
         riskChance: .50,
@@ -1243,14 +1245,16 @@ final campusR101Events = <CampusExtraEvent>[
         labelEn: 'Watch the recording from the dorm this weekend',
         resultEn:
             'You project the show on the dorm wall with late-night snacks, trading the crowd for a month without ticket debt.',
+        stats: const {'energy': 8},
+        money: -25,
       ),
     ],
   ),
   _r101Event(
     id: 'ai_bluff_report',
-    titleZh: 'AI 硬撑的课程报告',
+    titleZh: '实验报告到底怎么写？',
     lineZh:
-        '课程报告的统计结果始终不显著，截止只剩四十分钟。AI 却替你写出一段斩钉截铁的结论，还列了三篇看起来很像真的引用——你一篇都没来得及点开。',
+        '实验报告的统计结果跑了三遍都不显著，离截止只剩四十分钟。AI 却替你洋洋洒洒写出一段斩钉截铁的结论，还附了三篇看着很像真的文献引用，你一篇都没来得及点开查。',
     actionId: 'class',
     sceneSource: 'adventGlowingScreen',
     pool: CampusEventPool.pressure,
@@ -1263,6 +1267,7 @@ final campusR101Events = <CampusExtraEvent>[
         labelEn: 'Report the null result and attach the full process',
         resultEn:
             'The grade is ordinary, but the professor explicitly praises you for choosing evidence over a polished bluff.',
+        stats: const {'academic': 2, 'tech': 1},
       ),
       _r101Choice(
         'ai_bluff_report:b',
@@ -1271,6 +1276,7 @@ final campusR101Events = <CampusExtraEvent>[
         labelEn: 'Submit the polished version without checking the citations',
         resultEn:
             'The report reads flawlessly when you submit it, but you cannot bring yourself to open the three references afterward.',
+        stats: const {'academic': 6},
         riskStat: 'tech',
         riskChance: .50,
         nearZh: '助教只追问了其中一条引用。你连夜补上真实来源，报告保住了，心虚也跟着留了下来。',
@@ -1290,13 +1296,14 @@ final campusR101Events = <CampusExtraEvent>[
         labelEn: 'Ask for half a day and verify the report yourself',
         resultEn:
             'You accept a small late penalty, remove the invented citations, and submit a version that can survive questions.',
+        stats: const {'academic': 2, 'energy': 4},
         counters: const {'adventCount': 1},
       ),
     ],
   ),
   _r101Event(
     id: 'esports_scrim_invite',
-    titleZh: '队友引荐的深夜试训',
+    titleZh: '室友拉你打试训',
     lineZh:
         '室友认识的车队临时缺一人，周末线上杯赛正好拿来试训。对方发来语音：“打满三轮有出场费，发挥好我把你拉进半职业训练群。”可你第二天早上还有作业截止。',
     actionId: 'life',
@@ -1345,12 +1352,12 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'dayuwan_sunset_bike',
-    titleZh: '电量还剩两格的大渔湾',
-    lineZh: '课间云层裂开橘红缝隙，你们临时扫车去大渔湾看晚霞，骑到木栈道一半，车把上的电量格跳成了闪烁的两格。',
+    titleZh: '大渔湾骑行',
+    lineZh: '下午下课天色突然放晴，西边烧起一大片好看的晚霞。你们临时扫车去大渔湾，骑到木栈道一半，车把上的电量格跳成了闪烁的两格。',
     actionId: 'social',
     sceneSource: 'baySunset',
     pool: CampusEventPool.opportunity,
-    anchorRoutes: const {'meeting_you'},
+    anchorRoutes: const {'meeting_you', 'lust'},
     eligibility: (run) => (run.socialNetwork['crush']?.level ?? 0) >= 2,
     choices: [
       _r101Choice(
@@ -1363,7 +1370,7 @@ final campusR101Events = <CampusExtraEvent>[
         'dayuwan_sunset_bike:b',
         '冲去最北头拍全景，赌顺风能滑回校门',
         '赶上日落+剩一格电锁车',
-        stats: const {'social': 4, 'energy': 3},
+        stats: const {'social': 6, 'energy': 3},
         resultEn: 'You catch the sunset and dock the bike with one bar left.',
         riskStat: 'energy',
         riskChance: .55,
@@ -1386,17 +1393,17 @@ final campusR101Events = <CampusExtraEvent>[
     ],
   ),
   _r101Event(
-    id: 'lawson_oden_midnight',
+    id: 'familymart_oden_midnight',
     titleZh: '关东煮最后两块白萝卜',
-    lineZh: '十一点半从自习室出来，你在全家便利店的关东煮锅里看见最后两块炖透的白萝卜。刚下晚课的熟人推门进来。你对店员说：“麻烦帮我们一人装一小桶。”店员把白萝卜和热汤装进两个直筒纸杯，递给你们。',
+    lineZh: '晚上九点，你在全家刚要点关东煮，朋友忽然拍了拍你的肩：“其实我也想吃！”锅里正好只剩最后两块炖透的白萝卜。',
     actionId: 'life',
     sceneSource: 'familyMartOden',
     pool: CampusEventPool.turnaround,
-    anchorRoutes: const {'meeting_you', 'college_daily_life'},
+    anchorRoutes: const {'meeting_you', 'college_daily_life', 'lust'},
     choices: [
       _r101Choice(
-        'lawson_oden_midnight:a',
-        '一人一杯，再请店员加串魔芋丝',
+        'familymart_oden_midnight:a',
+        '多点一碗，再加魔芋丝、鱼丸、海带结和甜不辣',
         '你们捧着纸杯坐到窗边，把这周最难写的那份作业聊完了。',
         labelEn: 'Share the two cups and ask the clerk to add a konjac skewer',
         resultEn: 'You sit by the window with your paper cups and talk through the week’s toughest assignment.',
@@ -1406,12 +1413,12 @@ final campusR101Events = <CampusExtraEvent>[
         counters: const {'steadyMindWeek': 1},
       ),
       _r101Choice(
-        'lawson_oden_midnight:b',
+        'familymart_oden_midnight:b',
         '请对方吃萝卜，顺口约明早一起吃饭',
         '对方接过纸杯，笑着设了第二天八点半的闹钟。',
         labelEn: 'Offer them the daikon and ask about breakfast tomorrow',
         resultEn: 'They take a cup and smile as they set an 8:30 alarm for tomorrow.',
-        stats: const {'social': 4, 'energy': 2},
+        stats: const {'social': 6, 'energy': 2},
         money: -10,
         riskStat: 'social',
         riskChance: .56,
@@ -1424,7 +1431,7 @@ final campusR101Events = <CampusExtraEvent>[
         missEn: 'They want to sleep in and send you their share for the daikon.',
       ),
       _r101Choice(
-        'lawson_oden_midnight:c',
+        'familymart_oden_midnight:c',
         '把萝卜留给对方，请店员热个饭团带回寝室',
         '你拎着热饭团走出全家便利店。对方捧着纸杯隔窗向你挥手。',
         labelEn: 'Leave them the daikon and ask the clerk to heat a rice ball for you',
@@ -1436,7 +1443,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'gym_badminton_deuce',
-    titleZh: '室内场 20:20 加分球',
+    titleZh: '羽毛球赛点',
     lineZh: '好不容易抢到的室内羽毛球场还剩最后五分钟，对面两个老手把比分追成 20 平，隔壁场也停下来看这颗球。',
     actionId: 'social',
     sceneSource: 'gym',
@@ -1453,7 +1460,7 @@ final campusR101Events = <CampusExtraEvent>[
         'gym_badminton_deuce:b',
         '抓对面发球偏高，网前扑杀赌一拍定胜负',
         '被拉进羽毛球核心抢场群',
-        stats: const {'social': 5, 'energy': -2},
+        stats: const {'social': 6, 'energy': -2},
         resultEn: 'The badminton regulars invite you into their court-booking group.',
         riskStat: 'energy',
         riskChance: .50,
@@ -1475,7 +1482,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'campus_livehouse_encore',
-    titleZh: '试音前的备用麦克风',
+    titleZh: '试音突发状况',
     lineZh: '校园乐队和脱口秀拼盘夜开场前二十分钟，主唱麦架螺丝滑丝。后台手忙脚乱，控台的 小王 朝前排的你招手求救。',
     actionId: 'club',
     sceneSource: 'music',
@@ -1516,7 +1523,7 @@ final campusR101Events = <CampusExtraEvent>[
   _r101Event(
     id: 'dorm_mahjong_after_midterm',
     titleZh: '活动室三缺一',
-    lineZh: '考完硬核期中下楼倒垃圾，听见活动室哗啦啦洗牌声。室友探头：“纯娱乐不赌钱，就差一个，打四圈散伙？”',
+    lineZh: '刚考完一门硬核期中下楼倒垃圾，路过活动室听见里面哗啦啦打麻将的声音。室友探出头冲你笑：“正好三缺一，来不来搓两把放松一下？”',
     actionId: 'life',
     sceneSource: 'dormCoop',
     pool: CampusEventPool.turnaround,
@@ -1534,7 +1541,7 @@ final campusR101Events = <CampusExtraEvent>[
         'dorm_mahjong_after_midterm:b',
         '全程憋大牌做清一色',
         '最后一张自摸全场围观拍照',
-        stats: const {'social': 5, 'energy': 4},
+        stats: const {'social': 6, 'energy': 4},
         resultEn: 'You draw the winning tile yourself, and everyone crowds around for a photo.',
         riskStat: 'social',
         riskChance: .46,
@@ -1555,7 +1562,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'course_reg_freeze',
-    titleZh: '转圈的选课页面',
+    titleZh: '转圈圈的选课界面',
     lineZh: '抢课倒计时归零，你按下确认键，浏览器标签页开始无声转圈。室友那边已经弹出“选课成功”，你心仪的核心课只剩最后 2 个名额。',
     actionId: 'class',
     sceneSource: 'lessonOffline',
@@ -1574,7 +1581,7 @@ final campusR101Events = <CampusExtraEvent>[
         'course_reg_freeze:b',
         '死等当前标签不刷新，同时手机热点双开刷那 2 个名额',
         '抢到倒数第二个位子，避开所有早八',
-        stats: const {'academic': 4, 'energy': -2},
+        stats: const {'academic': 6, 'energy': -2},
         resultEn: 'You grab the second-to-last spot and avoid all the 8 a.m. classes.',
         riskStat: 'academic',
         riskChance: .50,
@@ -1594,8 +1601,8 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'lib_security_eleven_pm',
-    titleZh: '闭馆保安的手电筒',
-    lineZh: '闭馆铃刚落，保安大叔的手电筒光柱扫过书架尽头：“同学，过十一点啦，收拾东西喽。”你手里那道证明刚好卡在最后两步。',
+    titleZh: '闭馆了，但还不想走',
+    lineZh: '过了十一点，图书馆安静得只剩空调低鸣，保安路过书架时轻声提醒了一句：“同学，注意一下时间哦，别熬太晚。”偏偏你草稿纸上那道证明刚好卡在最后两步灵感乍现。',
     actionId: 'class',
     sceneSource: 'libraryCheckNotes',
     pool: CampusEventPool.turnaround,
@@ -1603,7 +1610,7 @@ final campusR101Events = <CampusExtraEvent>[
     choices: [
       _r101Choice(
         'lib_security_eleven_pm:a',
-        '立刻合上电脑，拍下草稿纸明早再推',
+        '合上电脑先回寝，戴上耳机听会儿深夜电台，拍下草稿纸明早再推',
         '你把最后两步拍进手机，向保安道谢后离开。第二天再打开时，昨晚卡住的地方没有想象中可怕。',
         stats: const {'academic': 1, 'energy': 2},
       ),
@@ -1611,7 +1618,7 @@ final campusR101Events = <CampusExtraEvent>[
         'lib_security_eleven_pm:b',
         '再撑最后两分钟把刚闪过的不等式写完',
         '写完最后一行刚好关灯',
-        stats: const {'academic': 4, 'tech': 1, 'energy': -2},
+        stats: const {'academic': 6, 'tech': 1, 'energy': -2},
         resultEn: 'You finish the last line just as the lights go out.',
         riskStat: 'academic',
         riskChance: .54,
@@ -1671,8 +1678,8 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'senior_group_meeting_invite',
-    titleZh: '隔壁组会的旁听位',
-    lineZh: '之前合作顺手，学长下午发消息：“隔壁组会缺个旁听凑人气的，导师今天心情不错，要不要我带你进去混个脸熟？”',
+    titleZh: '旁听隔壁组会',
+    lineZh: '学长下午发消息：“我看你最近做的方向跟隔壁组挺近的，今天下午他们开组会，导师人也挺随和，要不要一起去旁听看看？”',
     actionId: 'research',
     sceneSource: 'guestLecture',
     pool: CampusEventPool.opportunity,
@@ -1716,7 +1723,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'kunshan_parent_tutoring',
-    titleZh: '家长群里的试讲单',
+    titleZh: '家教试讲',
     lineZh: '快毕业的学姐把你推给昆山本地高中家长群。一位家长立刻私聊约周末两小时一对一试讲，开价不低，要求现场拆一道竞赛压轴题。',
     actionId: 'class',
     sceneSource: 'projectInterview',
@@ -1737,7 +1744,7 @@ final campusR101Events = <CampusExtraEvent>[
         'kunshan_parent_tutoring:b',
         '花一晚备好压轴题讲义，按高阶报价试讲',
         '家长结高价费并把你推给同班另两位家长',
-        stats: const {'academic': 2, 'social': 3},
+        stats: const {'academic': 4, 'social': 3},
         money: 340,
         resultEn: 'The parent pays your higher rate and refers you to two other families.',
         riskStat: 'academic',
@@ -1758,7 +1765,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'offcampus_shoot_referral',
-    titleZh: '接到摄影商拍急单',
+    titleZh: '商拍急单',
     lineZh:
         '你在校内做活动摄影攒了口碑，有人发来一单商拍急单：大渔湾边新开的独立咖啡馆周六开业，原定摄影师临时发烧，愿出商拍费，48 小时内交精修。',
     actionId: 'club',
@@ -1803,8 +1810,8 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'locker_wrong_meal_code',
-    titleZh: '外卖柜里的特辣冒菜',
-    lineZh: '晚上七点外卖柜前排长队，你凭尾号拉开格口拎回寝室。撕开封口贴红油扑鼻——你的番茄肥牛不知跟谁换成了特辣冒菜。',
+    titleZh: '外卖柜里的外卖不是我的！',
+    lineZh: '晚上七点外卖柜前排长队，你凭尾号拉开格口拎回寝室。撕开封口贴却发现完全不是自己点的那份，不知道是商家装错了，还是被同学拿串了。',
     actionId: 'life',
     sceneSource: 'noodlePickup',
     pool: CampusEventPool.pressure,
@@ -1818,7 +1825,7 @@ final campusR101Events = <CampusExtraEvent>[
       ),
       _r101Choice(
         'locker_wrong_meal_code:b',
-        '联系平台处理的同时配冰奶试吃两口',
+        '联系美团客服说明情况并申请理赔',
         '秒退原单且冒菜意外很香',
         stats: const {'energy': 3},
         money: 25,
@@ -1832,7 +1839,7 @@ final campusR101Events = <CampusExtraEvent>[
       ),
       _r101Choice(
         'locker_wrong_meal_code:c',
-        '放回原格发短信告知对方，去食堂吃碗清汤面',
+        '把外卖放回格口，自己去食堂吃碗清汤面',
         '对方很快回了谢谢。你在食堂端到一碗清汤面，胃和这场错拿风波都安静了下来。',
         stats: const {'energy': 2},
         money: -15,
@@ -1841,7 +1848,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'laundry_rain_tumble',
-    titleZh: '把衬衫晾起来',
+    titleZh: '衬衫来不及烘干',
     lineZh: '雨刚停。明早要做展示，衬衫还潮着。你找了个衣架，想把它晾到通风的地方。',
     actionId: 'life',
     sceneSource: 'ac',
@@ -1861,7 +1868,7 @@ final campusR101Events = <CampusExtraEvent>[
         'laundry_rain_tumble:b',
         '借室友吹风机土法急救，省下等位时间早睡',
         '领口袖口全吹挺括还省八块',
-        stats: const {'energy': 3, 'social': 1},
+        stats: const {'energy': 3, 'social': 3},
         resultEn: 'The collar and cuffs dry neatly, and you save eight yuan.',
         riskStat: 'energy',
         riskChance: .52,
@@ -1875,8 +1882,8 @@ final campusR101Events = <CampusExtraEvent>[
       ),
       _r101Choice(
         'laundry_rain_tumble:c',
-        '换一件干爽纯色卫衣上台，大方自嘲天气',
-        '你穿着卫衣上台先笑了句梅雨季。台下跟着松下来，之后再没人盯着衣服看。',
+        '换件干爽利落的纯色卫衣上台',
+        '你换件干爽利落的纯色卫衣上台，照样稳稳讲完。',
         stats: const {'energy': 2},
       ),
     ],
@@ -1922,7 +1929,7 @@ final campusR101Events = <CampusExtraEvent>[
   ),
   _r101Event(
     id: 'shanghai_weekend_last_train',
-    titleZh: '回昆山的末班高铁',
+    titleZh: '末班高铁',
     lineZh: '周六临时去上海看展，逛到天黑发现回昆山南的末班车还有二十四分钟发车。地铁口刚冒头，排了一下午的吐司店刚好出炉最后一盘。',
     actionId: 'life',
     sceneSource: 'shanghaiDay',
@@ -1940,7 +1947,7 @@ final campusR101Events = <CampusExtraEvent>[
         'shanghai_weekend_last_train:b',
         '冲过去秒付带走热吐司，一路小跑赶检票口',
         '停检前两分钟上车，满车厢黄油香',
-        stats: const {'energy': 4, 'social': 4},
+        stats: const {'energy': 4, 'social': 6},
         money: -48,
         resultEn: 'You board two minutes before the gate closes. The carriage smells of butter.',
         riskStat: 'energy',

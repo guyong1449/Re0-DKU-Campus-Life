@@ -26,6 +26,25 @@ Widget _shell(Widget child, {required bool reduced}) => MaterialApp(
     );
 
 void main() {
+  test('pickup props stay venue specific and AB is not a lake alias', () {
+    final pickups = campusSceneRegistry.entries
+        .where((entry) => entry.value.activity == CampusSceneActivity.pickup);
+    expect(pickups, isNotEmpty);
+    for (final entry in pickups) {
+      expect(entry.value.setting, anyOf(
+          CampusSetting.deliveryLocker, CampusSetting.trayReturn),
+          reason: entry.key);
+    }
+    expect(campusSceneSpec(_task('arcadeSnake', source: 'takeout')).setting,
+        CampusSetting.trayReturn);
+    expect(campusSceneSpec(_task('noodlePickup', source: 'takeout')).activity,
+        CampusSceneActivity.eat);
+    expect(campusSceneSpec(_task('dateWalk')).setting,
+        CampusSetting.academicWaterCourt);
+    expect(campusSceneSpec(_task('earthDay', source: 'dateWalk')).setting,
+        CampusSetting.garden);
+  });
+
   test('cast comes from explicit scene bindings, not event copy', () {
     const task = CampusTask(
       'unregisteredSample',
@@ -75,9 +94,9 @@ void main() {
     const expected = {
       'model_un_debate': ('Debate teammate', '辩论队友'),
       'fieldwork_dialect': ('Resident', '当地居民'),
-      'health_community_survey': ('Interviewee', '受访者'),
+      'health_community_survey': ('Resident', '社区居民'),
       'used_monitor_meetup': ('Seller', '卖家'),
-      'lawson_professor': ('Professor', '教授'),
+      'familymart_professor': ('Professor', '教授'),
       'social': ('Friend', '朋友'),
       'club': ('Club member', '社团同学'),
     };
@@ -134,20 +153,28 @@ void main() {
       true,
       false
     });
-    final firstWindow = [
-      for (var i = 0; i < 8; i++)
-        campusLiveSceneFace(CampusSceneActivity.listen, i / 8,
-            timelineMilliseconds: i * 1600)
+    final classroomFaces = [
+      for (var i = 0; i < 64; i++)
+        campusLiveSceneFace(CampusSceneActivity.listen, 0,
+            timelineMilliseconds: i * 250)
     ];
-    final secondWindow = [
-      for (var i = 8; i < 16; i++)
-        campusLiveSceneFace(CampusSceneActivity.listen, i / 8,
-            timelineMilliseconds: i * 1600)
-    ];
-    expect(firstWindow.toSet().length, greaterThanOrEqualTo(4));
-    expect(firstWindow, isNot(secondWindow));
-    expect([...firstWindow, ...secondWindow],
-        isNot(contains(CampusSpriteExpression.blink)));
+    expect(classroomFaces.toSet(), {
+      CampusSpriteExpression.calm,
+      CampusSpriteExpression.talk,
+      CampusSpriteExpression.smile,
+    });
+    expect(
+      classroomFaces.where((face) => face == CampusSpriteExpression.calm).length,
+      greaterThan(48),
+    );
+    for (final start in [0, 32]) {
+      expect(
+        classroomFaces.skip(start).take(32)
+            .where((face) => face != CampusSpriteExpression.calm)
+            .toSet(),
+        hasLength(1),
+      );
+    }
   });
 
   test('blink and live locomotion each use one authoritative source', () {
@@ -232,6 +259,72 @@ void main() {
         campusSceneSpec(_task('dining:noodles')).setting, CampusSetting.dining);
     expect(campusSceneSpec(_task('peerMeal:1:zhou:mammamia')).setting,
         CampusSetting.pizzeria);
+  });
+
+  test('player crosses the dark dorm before the table lamp comes on', () {
+    final entrance = campusDormArrival(0);
+    final walking = campusDormArrival(1.3);
+    final reaching = campusDormArrival(2.4);
+    final lampOn = campusDormArrival(3.2);
+    expect(entrance.x, greaterThan(walking.x));
+    expect(walking.x, greaterThan(reaching.x));
+    expect(walking.lamp, 0);
+    expect(reaching.lamp, 0);
+    expect(reaching.reach, greaterThan(0));
+    expect(lampOn.x, reaching.x);
+    expect(lampOn.lamp, 1);
+    expect(campusDormArrival(20), lampOn);
+  });
+
+  test('rest keeps the dorm and solo cast even without time in its title', () {
+    final task = _task('rest');
+    expect(campusSceneSpec(task).setting, CampusSetting.dorm);
+    expect(campusSceneSpec(task).isSolo, isTrue);
+    expect(campusSceneLighting(task), CampusSceneLighting.midnight);
+  });
+
+  test('reviewed dining, waterside and night scenes follow the opening copy', () {
+    for (final (id, venue, lighting, solo) in [
+      ('ev_dayuwan_new_spot', CampusSetting.bayBistro, CampusSceneLighting.evening, false),
+      ('ev_canteen_gpa_anxiety', CampusSetting.dining, CampusSceneLighting.evening, false),
+      ('canteen_last_dumplings', CampusSetting.dining, CampusSceneLighting.evening, false),
+      ('canteen_microwave_rewind', CampusSetting.dining, CampusSceneLighting.midnight, true),
+      ('dayuwan_evening_ride', CampusSetting.bayBikePath, CampusSceneLighting.evening, false),
+      ('dayuwan_water_sample', CampusSetting.bayBalcony, CampusSceneLighting.evening, false),
+      ('dayuwan_radio', CampusSetting.dorm, CampusSceneLighting.midnight, true),
+      ('cat_on_keyboard', CampusSetting.convenienceStore, CampusSceneLighting.daylight, true),
+    ]) {
+      final event = campusExtraEventsById[id]!;
+      final task = CampusTask(id, (event.titleEn, event.titleZh),
+          (event.lineEn, event.lineZh), 'life', 1, 0, sceneSource: event.sceneSource);
+      final spec = campusSceneSpec(task);
+      expect(spec.setting, venue, reason: id);
+      expect(spec.isSolo, solo, reason: id);
+      expect(campusSceneLighting(task), lighting, reason: id);
+    }
+    expect(campusSceneSpec(_task('nationalDay')).setting, CampusSetting.bayBalcony);
+    expect(campusSceneSpec(_task('nationalDay')).isSolo, isFalse);
+    expect(campusSceneSpec(_task('outing:1:friendship:1')).setting,
+        CampusSetting.bayBistro);
+    expect(campusSceneLighting(_task('outing:1:friendship:1')),
+        CampusSceneLighting.evening);
+    expect(campusSceneSpec(_task('peerInvite:1:zhou:lake', source: 'lake')).setting,
+        CampusSetting.bayBalcony);
+    expect(campusSceneSpec(const CampusTask('dateMeet', ('', ''), ('', ''),
+        'social', 1, 0)).setting, CampusSetting.lake);
+    expect(campusSceneLighting(_task('paperSubmit')), CampusSceneLighting.midnight);
+    expect(campusSceneLighting(_task('paperDecision')), CampusSceneLighting.morning);
+    expect(campusSceneLighting(const CampusTask('anotherPreview',
+        ('Assignment', '作业'), ('At 10:45 p.m. the room is quiet.', ''),
+        'life', 1, 0)), CampusSceneLighting.evening);
+  });
+
+  test('research posters do not replace art and humanities exhibition boards', () {
+    expect(campusUsesScientificPosters('srsPoster', null), isTrue);
+    expect(campusUsesScientificPosters('conference', null), isTrue);
+    expect(campusUsesScientificPosters('workshop/photo/posterHall/0', 'srsPoster'), isFalse);
+    expect(campusUsesScientificPosters('artExhibition', null), isFalse);
+    expect(campusUsesScientificPosters('ballroomConference', null), isFalse);
   });
 
   test('live tasks move hands instead of relying on a blinking face', () {
@@ -382,7 +475,7 @@ void main() {
         CampusSceneActivity.microwave
       ),
       (
-        'lawson_oden_midnight',
+        'familymart_oden_midnight',
         CampusSetting.convenienceStore,
         CampusSceneActivity.serveOden
       ),
@@ -390,7 +483,7 @@ void main() {
       ('ev_album_full', CampusSetting.dorm, CampusSceneActivity.phone),
       (
         'cat_on_keyboard',
-        CampusSetting.computerClass,
+        CampusSetting.convenienceStore,
         CampusSceneActivity.catMeet
       ),
       ('wifi_ddl', CampusSetting.dorm, CampusSceneActivity.submit),
@@ -419,7 +512,7 @@ void main() {
       ), (
         setting,
         activity,
-        !{'crisis_rainy_door', 'lawson_oden_midnight'}.contains(id)
+        !{'crisis_rainy_door', 'familymart_oden_midnight'}.contains(id)
       ), reason: id);
     }
   });
@@ -493,12 +586,12 @@ void main() {
         find.byKey(const ValueKey('campus-scene-cast-solo')), findsOneWidget);
     expect(find.bySemanticsLabel('Event'), findsOneWidget);
     await tester.pumpWidget(_shell(
-        scene('signature_topic_collision', actor: false),
+        scene('showcase_topic_clash', actor: false),
         reduced: true));
     expect(
         find.byKey(const ValueKey('campus-scene-cast-solo')), findsOneWidget);
     await tester
-        .pumpWidget(_shell(scene('signature_topic_collision'), reduced: true));
+        .pumpWidget(_shell(scene('showcase_topic_clash'), reduced: true));
     expect(
         find.byKey(const ValueKey('campus-scene-cast-pair')), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -558,9 +651,12 @@ void main() {
     for (final id in [
       'dorm_mahjong_after_midterm',
       'fieldwork_dialect',
-      'lawson_professor',
+      'familymart_professor',
       'interactive_installation',
       'fieldTripWanxiang',
+      'ballroomConference',
+      'ev_dayuwan_new_spot',
+      'dayuwan_evening_ride',
     ]) {
       await tester.pumpWidget(_shell(scene(id, solo: true), reduced: true));
       await tester.pump();
@@ -643,6 +739,46 @@ void main() {
     expect(painter(), same(still));
     expect(tester.binding.transientCallbackCount, 0);
   });
+  test('locked event-scene bindings stay aligned with event copy and cast', () {
+    for (final (id, setting, activity, solo, lighting) in [
+      ('dormMooncake', CampusSetting.dorm, CampusSceneActivity.mooncake, false, CampusSceneLighting.evening),
+      ('thanksKitchen', CampusSetting.kitchen, CampusSceneActivity.prep, false, CampusSceneLighting.daylight),
+      ('winterReturnDorm', CampusSetting.dorm, CampusSceneActivity.write, true, CampusSceneLighting.daylight),
+      ('earthDay', CampusSetting.garden, CampusSceneActivity.find, false, CampusSceneLighting.daylight),
+      ('mayDayTripScene', CampusSetting.campusGate, CampusSceneActivity.tour, false, CampusSceneLighting.daylight),
+      ('nationalDayCampus', CampusSetting.readingWindows, CampusSceneActivity.write, true, CampusSceneLighting.daylight),
+      ('kunquSinging', CampusSetting.theatre, CampusSceneActivity.perform, false, CampusSceneLighting.daylight),
+      ('podcastLive', CampusSetting.mediaBooth, CampusSceneActivity.interview, false, CampusSceneLighting.daylight),
+      ('gardenBenchWalk', CampusSetting.catLane, CampusSceneActivity.catMeet, true, CampusSceneLighting.daylight),
+      ('cultureFestBooth', CampusSetting.market, CampusSceneActivity.booth, false, CampusSceneLighting.daylight),
+      ('trackLaps', CampusSetting.track, CampusSceneActivity.jog, true, CampusSceneLighting.evening),
+      ('nyuQiantan', CampusSetting.nyuQiantan, CampusSceneActivity.present, false, CampusSceneLighting.daylight),
+      ('xjtluCup', CampusSetting.xjtluCentral, CampusSceneActivity.sportsWatch, false, CampusSceneLighting.daylight),
+      ('wuhanVisit', CampusSetting.wuhanCherryLane, CampusSceneActivity.travelPhoto, false, CampusSceneLighting.daylight),
+      ('used_monitor_meetup', CampusSetting.campusGate, CampusSceneActivity.meet, false, CampusSceneLighting.daylight),
+      ('copy_mentor_schedule', CampusSetting.lecture, CampusSceneActivity.mentor, false, CampusSceneLighting.daylight),
+      ('ev_presentation_2am', CampusSetting.dorm, CampusSceneActivity.write, true, CampusSceneLighting.midnight),
+      ('anonymous_treehole', CampusSetting.dining, CampusSceneActivity.phone, true, CampusSceneLighting.daylight),
+      ('encrypted_usb', CampusSetting.dorm, CampusSceneActivity.compute, true, CampusSceneLighting.daylight),
+      ('familymart_oden_midnight', CampusSetting.convenienceStore, CampusSceneActivity.serveOden, false, CampusSceneLighting.evening),
+      ('bio_culture_crash', CampusSetting.biologyLab, CampusSceneActivity.compute, false, CampusSceneLighting.daylight),
+      ('bio_faint_band', CampusSetting.biologyLab, CampusSceneActivity.compute, false, CampusSceneLighting.daylight),
+      ('econometrics_sign_flip', CampusSetting.readingWindows, CampusSceneActivity.compute, false, CampusSceneLighting.daylight),
+      ('fieldwork_consent_rewrite', CampusSetting.readingWindows, CampusSceneActivity.write, false, CampusSceneLighting.daylight),
+      ('finance_margin_call', CampusSetting.digitalHub, CampusSceneActivity.compute, false, CampusSceneLighting.daylight),
+    ]) {
+      final task = _task(id);
+      final spec = campusSceneSpec(task);
+      expect(spec.setting, setting, reason: '$id setting');
+      expect(spec.activity, activity, reason: '$id activity');
+      expect(spec.isSolo, solo, reason: '$id isSolo');
+      expect(campusSceneLighting(task), lighting, reason: '$id lighting');
+    }
+    expect(campusSceneRegistry['workshop/code/computerClass/0']!.isSolo, isFalse);
+    expect(campusSceneRegistry['copy_mentor_schedule']!.speaker, ('Guest speaker', '主讲人'));
+    expect(campusSceneRegistry['mahjong_fourth_seat']!.act, EventAct.chat);
+  });
+
   testWidgets('portrait mini shows a conspicuous accent on its first idle beat',
       (tester) async {
     const key = ValueKey('portrait-mini-capture');

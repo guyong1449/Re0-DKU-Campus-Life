@@ -130,7 +130,7 @@ IconData campusActivityIcon(CampusTask task) {
         CampusSetting.arcade => Icons.sports_esports_outlined,
         CampusSetting.dining || CampusSetting.trayReturn => Icons.restaurant,
         CampusSetting.convenienceStore => Icons.storefront_outlined,
-        CampusSetting.academicFront => Icons.account_balance_outlined,
+        CampusSetting.academicFront || CampusSetting.academicWaterCourt => Icons.account_balance_outlined,
         CampusSetting.corporateOffice => Icons.business_center_outlined,
         CampusSetting.dorm => Icons.weekend_outlined,
         CampusSetting.library => Icons.menu_book_outlined,

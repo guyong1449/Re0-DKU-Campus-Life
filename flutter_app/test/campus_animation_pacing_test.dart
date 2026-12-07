@@ -17,8 +17,13 @@ void main() {
         greaterThan(campusLiveScenePose(CampusScenePlayback.forward, .5)));
     expect(campusLiveScenePose(CampusScenePlayback.pingPong, .75),
         lessThan(campusLiveScenePose(CampusScenePlayback.pingPong, .5)));
-    expect(campusLiveResetOpacity(.0), 0);
-    expect(campusLiveResetOpacity(.5), 1);
+    const loop = CampusAmbientLoop.breathing;
+    final duration = loop.milliseconds / 1000;
+    expect(campusLiveForwardProgress(loop, 0), 0);
+    expect(campusLiveForwardProgress(loop, duration - .65), 1);
+    expect(campusLiveForwardProgress(loop, duration * 3), 1);
+    expect(campusSportLaneX(.999, right: true), greaterThan(300));
+    expect(campusSportLaneX(0, right: true), lessThan(0));
   });
 
   test('scene pacing shortens after each source is seen', () {

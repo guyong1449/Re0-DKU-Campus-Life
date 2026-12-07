@@ -46,7 +46,7 @@ void main() {
         'blind_box_figure': 45,
         'pocket_mint_tin': 20,
         'saturday_rail_ticket': 65,
-        'lawson_oden': 0,
+        'familymart_oden': 0,
         'milk_tea_coupon': 25,
         'free_coffee_stamp': 0,
         'delivery_coupon': 0,
@@ -65,8 +65,7 @@ void main() {
       };
 
       expect(campusItems, hasLength(54));
-      expect(campusItemsById, hasLength(55));
-      expect(campusItemsById['printing_voucher']?.price, 0);
+      expect(campusItemsById, hasLength(54));
       expect(permanentCampusItems, hasLength(32));
       expect(consumableCampusItems, hasLength(22));
       expect(purchasableConsumableCampusItems, hasLength(16));
@@ -90,7 +89,7 @@ void main() {
   });
 
   group('mini shop', () {
-    test('refreshes one consumable and two unowned purchasable passives', () {
+    test('refreshes four stage-scaled offers with mixed rarities', () {
       final run = CampusRun(17)
         ..traitId = 'tech_lover'
         ..currentSeasonPlan = 'grind_hard'
@@ -98,17 +97,39 @@ void main() {
 
       final offers = CampusShopEngine.refreshWeeklyOffers(run, seed: 1234);
 
-      expect(offers, hasLength(3));
+      expect(offers, hasLength(4));
       expect(offers.where((item) => item.isConsumable), hasLength(1));
       final passives = offers.where((item) => !item.isConsumable).toList();
-      expect(passives, hasLength(2));
+      expect(passives, hasLength(3));
       expect(passives.first.id, 'time_block_planner');
-      expect({for (final item in passives) item.rarity}, hasLength(2));
-      expect({for (final item in offers) item.rarity}.length, greaterThan(1));
+      expect(
+        offers.where((item) => item.rarity == CampusItemRarity.common),
+        hasLength(2),
+      );
+      expect(
+        offers.where((item) => item.rarity == CampusItemRarity.rare),
+        hasLength(2),
+      );
       expect(passives.every((item) => item.price > 0), isTrue);
       expect(passives.every((item) => !run.ownedItemIds.contains(item.id)),
           isTrue);
       expect(run.weeklyShopOfferIds, offers.map((item) => item.id));
+
+      run.totalWeekPlayed = 10;
+      final midOffers = CampusShopEngine.refreshWeeklyOffers(run, seed: 1234);
+      expect(midOffers, hasLength(4));
+      expect(
+        midOffers.where((item) => item.rarity == CampusItemRarity.epic),
+        hasLength(1),
+      );
+
+      run.totalWeekPlayed = 18;
+      final lateOffers = CampusShopEngine.refreshWeeklyOffers(run, seed: 1234);
+      expect(lateOffers, hasLength(4));
+      expect(
+        lateOffers.where((item) => item.rarity == CampusItemRarity.epic),
+        hasLength(2),
+      );
     });
 
     test('second AP upgrade unlocks midway in both campaign lengths', () {

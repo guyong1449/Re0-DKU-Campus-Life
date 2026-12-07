@@ -13,23 +13,23 @@ extension _DiningArt on _CampusBrushes {
   static const _returnBeltY = 123.0;
 
   void _drawTrayReturnRoom(Canvas c, double t) {
-    const wall = Color(0xffeceee9);
-    const floor = Color(0xffd9ddd6);
-    const frame = Color(0xff899c91);
-    const sofa = Color(0xff829a8d);
-    const sofaShade = Color(0xff657e72);
-    const table = Color(0xfff9faf4);
-    const metal = Color(0xff899596);
-    const belt = Color(0xff4f91bc);
-    const rails = Color(0xffbac9cb);
-    const beltRib = Color(0xff3a739a);
-    const tileDeep = Color(0xff5e8f74);
-    const tileLight = Color(0xff8fb99d);
-    const grout = Color(0xffcfe0d2);
-    const ink = Color(0xff354840);
+    const wall = Color(0xfff2efe6);
+    const floor = Color(0xffc9cfc6);
+    const frame = Color(0xff5b766c);
+    const sofa = Color(0xff628275);
+    const sofaShade = Color(0xff436056);
+    const table = Color(0xfff9f6ec);
+    const metal = Color(0xff62767a);
+    const belt = Color(0xff467fa3);
+    const rails = Color(0xff9db4b8);
+    const beltRib = Color(0xff316182);
+    const tileDeep = Color(0xff487860);
+    const tileLight = Color(0xff7ba88e);
+    const grout = Color(0xffc8ddd0);
+    const ink = Color(0xff2e423b);
     const panel = Color(0xfffff6e3);
-    const header = Color(0xff7c4a3f);
-    const shadow = Color(0x337c6b58);
+    const header = Color(0xff7a4d44);
+    const shadow = Color(0x47354840);
     box(c, 0, 34, 300, 67, 0, wall);
     box(c, 0, 100, 300, 70, 0, floor);
     for (final y in [113.0, 132.0, 156.0]) {
@@ -114,9 +114,9 @@ extension _DiningArt on _CampusBrushes {
     box(c, 201, 47, 82, 24, 1, panel);
     box(c, 201, 47, 82, 6, 1, header);
     final swatches = [
-      const Color(0xff79a88f),
-      const Color(0xffd68f4a),
-      const Color(0xffb65349)
+      const Color(0xff6b9b82),
+      const Color(0xffc88c54),
+      const Color(0xffa85e54)
     ];
     for (var i = 0; i < 3; i++) {
       final ry = 55.0 + i * 5.0;
@@ -207,7 +207,7 @@ extension _DiningArt on _CampusBrushes {
         ]) {
           oval(c, p.dx, p.dy, 7, 2.6, const Color(0xffa8c875));
         }
-        dot(c, 148, 119.5, 1.2, const Color(0xffd9684c));
+        dot(c, 148, 119.5, 1.2, const Color(0xffbd7262));
         dot(c, 155, 120, 1.1, const Color(0xffffd36d));
         break;
       case 'noodles':
@@ -220,6 +220,13 @@ extension _DiningArt on _CampusBrushes {
                 ..quadraticBezierTo(143 + i * 5.0, 115, 146 + i * 5.0, 120),
               const Color(0xffd6a74e),
               1.2);
+        }
+        // Scallions and peppers sit on the noodles, not over the steam.
+        for (final (x, y) in [(143.5, 119.1), (150.0, 118.9), (157.0, 119.6)]) {
+          oval(c, x, y, 3.0, 1.25, const Color(0xff60834e));
+        }
+        for (final (x, y) in [(146.2, 119.4), (154.8, 118.7)]) {
+          oval(c, x, y, 2.7, 1.5, const Color(0xffb95b48));
         }
         for (final x in [146.0, 153.0]) {
           final drift = math.sin(t * math.pi * 6 + x) * 1.6;
@@ -242,7 +249,7 @@ extension _DiningArt on _CampusBrushes {
         fill(c, tri, const Color(0xffe9bf79));
         outline(c, tri, const Color(0xffa96f42), 1.2);
         line(c, 141, 120, 159, 120, const Color(0xff6b9355), 1.4);
-        line(c, 143, 121, 157, 121, const Color(0xffc94f41), 1.1);
+        line(c, 143, 121, 157, 121, const Color(0xffb26359), 1.1);
         break;
       case 'steak':
         plate(31, 29, 4, const Color(0xfff0e5d0));
@@ -264,8 +271,10 @@ extension _DiningArt on _CampusBrushes {
               const Color(0xffd49c42),
               1.2);
         }
-        oval(c, 151, 118, 8, 3, const Color(0xffbd4937));
+        oval(c, 151, 118, 8, 3, const Color(0xffa85d52));
         dot(c, 149, 117.5, .8, const Color(0xffffd16c));
+        oval(c, 146, 119.2, 3.6, 1.2, const Color(0xff688c54));
+        oval(c, 156, 118.7, 3.1, 1.3, const Color(0xff688c54));
         break;
       case 'dumpling':
         plate(30, 28, 5);
@@ -405,6 +414,19 @@ extension _MealChoreography on _EventPainter {
       oval(c, 150, 121, 17, 4.4, const Color(0xffba7d74));
     } else {
       _drawEventTable(c);
+    }
+    if (!solo && id == 'ev_dayuwan_new_spot') {
+      // The booking is for a group, not the two-seat regular dinner.
+      oval(c, 150, 122, 87, 14, const Color(0xfff4e6c9));
+      for (final (x, styleId) in [(130.0, 'peer:mei'), (169.0, 'peer:yu')]) {
+        runner(c, Offset(x, 120), false, x < 150, 0, false, character,
+            actorStyle: campusPersonStyle(null, styleId),
+            seated: true, lockPosition: true, scale: .58);
+      }
+      for (final (x, y) in [(129.0, 121.0), (169.0, 121.0)]) {
+        oval(c, x, y, 11, 4.1, const Color(0xfffaf0d8));
+        oval(c, x, y - 1, 5.5, 2.2, const Color(0xffbf8b64));
+      }
     }
     _drawEventChair(c, 108);
     if (!solo) _drawEventChair(c, 192);

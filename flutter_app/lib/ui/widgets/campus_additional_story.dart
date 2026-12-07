@@ -34,11 +34,6 @@ extension _AdditionalCampusStory on _EventPainter {
       _drawRegistrationSpinner(c);
       return true;
     }
-    if (setting == CampusSetting.deliveryLocker &&
-        spec.activity == CampusSceneActivity.pickup) {
-      _drawPickupCabinetWithInset(c, t);
-      return true;
-    }
     return false;
   }
 
@@ -153,59 +148,91 @@ extension _AdditionalCampusStory on _EventPainter {
   }
 
   void _drawPickupCabinetWithInset(Canvas c, double t) {
-    final elapsed = sceneAmbientPhase == null
-        ? 1.0
-        : (timelineMilliseconds / 2000).clamp(0.0, 1.0);
-    final opening =
-        Curves.easeInOut.transform(((elapsed - .17) / .52).clamp(0.0, 1.0));
-    const ink = Color(0xff33535b);
-    const locker = Color(0xff6d9c9e);
-    const cream = Color(0xfff4e5c7);
-    const lime = Color(0xff87aa80);
-    // Locker in the scene. A matching pale border links the same bay to the inset.
+    // The live clock already accounts for repeated-encounter speed.
+    final phase = sceneAmbientPhase != null
+        ? (timelineMilliseconds % 3800) / 3800
+        : timelineMilliseconds > 0
+            ? (t / _resultStart).clamp(0.0, 1.0)
+            : .55;
+    final opening = phase < .46
+        ? Curves.easeInOut.transform(((phase - .13) / .27).clamp(0.0, 1.0))
+        : 1 -
+            Curves.easeInOut.transform(((phase - .64) / .23).clamp(0.0, 1.0));
+    // The reveal is the only expression beat. Reaching and closing don't
+    // trigger a separate face, so the same character reads through the loop.
+    final face = phase >= .40 && phase < .52
+        ? CampusSpriteExpression.surprise
+        : CampusSpriteExpression.calm;
+    final night = sceneLighting == CampusSceneLighting.evening ||
+        sceneLighting == CampusSceneLighting.midnight;
+    final ink = night ? const Color(0xff283f50) : const Color(0xff33535b);
+    final locker = night ? const Color(0xff527982) : const Color(0xff6d9c9e);
+    final cream = night ? const Color(0xffdbceb8) : const Color(0xfff4e5c7);
+    final lime = night ? const Color(0xff769a92) : const Color(0xff87aa80);
+
+    // Both views share one hinged door. The bag is behind it at all times:
+    // the panel reveals the existing bag instead of popping it into frame.
+    void bay(Rect rect, {required bool inset}) {
+      c.save();
+      c.clipRRect(RRect.fromRectAndRadius(rect, const Radius.circular(1)));
+      c.translate(rect.left, rect.top);
+      c.scale(rect.width / 85, rect.height / 42);
+      box(c, 0, 0, 85, 42, 0, ink);
+      box(c, 6, 4, 74, 32, 1, const Color(0xff768c89));
+      box(c, 6, 34, 74, 7, 1, const Color(0xff95a59a));
+      if (id != 'takeout_locker_empty') {
+        outline(
+            c,
+            Path()
+              ..moveTo(39, 19)
+              ..quadraticBezierTo(49, 3, 59, 19),
+            cream,
+            1.5);
+        box(c, 33, 17, 32, 19, 3, const Color(0xffdfbaa0));
+        box(c, 40, 22, 17, 7, 1, const Color(0xffbb6a52));
+        for (var i = 0; i < 3; i++) {
+          dot(c, 43 + i * 5.0, 25.5, 1, const Color(0xfff6d18d));
+        }
+      }
+      final edge = 85 * math.cos(opening * 1.46);
+      final skew = opening * 5;
+      fill(
+          c,
+          Path()
+            ..moveTo(0, 0)
+            ..lineTo(edge, skew)
+            ..lineTo(edge, 42 - skew)
+            ..lineTo(0, 42)
+            ..close(),
+          inset ? locker : cream);
+      line(c, edge - 1, skew + 1, edge - 1, 41 - skew, ink, 1);
+      final handle = edge * .83;
+      line(c, handle, 17, handle, 25, ink, math.max(1.2, 3 - 1.7 * opening));
+      c.restore();
+    }
+
     box(c, 85, 74, 68, 63, 2, locker);
     for (var row = 0; row < 3; row++) {
       for (var col = 0; col < 2; col++) {
+        if (row == 1 && col == 1) continue;
         final x = 89.0 + 31 * col, y = 78.0 + 18 * row;
         box(c, x, y, 29, 16, 1, cream);
         box(c, x + 21, y + 7, 4, 1.5, .5, ink);
       }
     }
-    box(c, 121, 95, 28, 17, 1, lime);
-    box(c, 123, 97, 24, 13, 1, ink);
-    box(c, 123, 97, 24 * (1 - opening), 13, 1, cream);
+    box(c, 120, 95, 29, 17, 1, lime);
+    bay(const Rect.fromLTWH(122, 97, 25, 13), inset: false);
+    final reaching = math.sin(math.pi * opening);
     runner(c, const Offset(66, 146), false, true, 0, false, character,
-        expression: opening > .75
-            ? CampusSpriteExpression.surprise
-            : CampusSpriteExpression.calm,
-        frontHand: Offset(8 + 16 * opening, -17 - 6 * opening));
+        lockPosition: true,
+        expression: face,
+        frontHand: Offset(8 + 15 * reaching, -17 - 7 * reaching),
+        headTilt: -.08 * opening);
     line(c, 151, 103, 174, 99, cream, 1.1);
     dot(c, 151, 103, 1.6, cream);
     box(c, 174, 67, 113, 66, 5, cream);
     box(c, 178, 71, 105, 58, 3, ink);
-    box(c, 187, 79, 85, 42, 2, const Color(0xff768c89));
-    if (opening > .22) {
-      final empty =
-          id == 'locker_wrong_meal_code' || id == 'takeout_locker_empty';
-      if (!empty) {
-        box(c, 212, 91, 33, 26, 3, const Color(0xffdfbaa0));
-        outline(
-            c,
-            Path()
-              ..moveTo(221, 92)
-              ..quadraticBezierTo(228, 81, 236, 92),
-            cream,
-            1.5);
-        box(c, 219, 100, 20, 10, 1, const Color(0xffbb6a52));
-        for (var i = 0; i < 3; i++) {
-          dot(c, 222 + i * 6.0, 104, 1.2, const Color(0xfff6d18d));
-        }
-      }
-    }
-    box(c, 187, 79, 85 * (1 - opening), 42, 2, locker);
-    if (opening < .92) {
-      box(c, 188 + 82 * (1 - opening), 95, 4, 3, 1, ink);
-    }
+    bay(const Rect.fromLTWH(187, 79, 85, 42), inset: true);
   }
 
   void _drawAirDryShirt(Canvas c) {
@@ -214,10 +241,15 @@ extension _AdditionalCampusStory on _EventPainter {
     final loft = Curves.easeInOut.transform(p);
     final sway =
         moving ? 2 * math.sin((sceneAmbientPhase ?? 0) * math.pi * 2) : 0.0;
-    const glass = Color(0xffa5c0be), beam = Color(0xff547372);
-    box(c, 0, 34, 300, 128, 0, const Color(0xffdce6e0));
+    final night = sceneLighting == CampusSceneLighting.midnight ||
+        sceneLighting == CampusSceneLighting.evening;
+    final glass = night ? const Color(0xff2d4255) : const Color(0xffa5c0be);
+    final beam = night ? const Color(0xff75898d) : const Color(0xff547372);
+    box(c, 0, 34, 300, 128, 0,
+        night ? const Color(0xff566473) : const Color(0xffdce6e0));
     box(c, 16, 44, 269, 61, 2, glass);
-    box(c, 0, 112, 300, 50, 0, const Color(0xffb5aea0));
+    box(c, 0, 112, 300, 50, 0,
+        night ? const Color(0xff55575f) : const Color(0xffb5aea0));
     for (final x in [20.0, 105.0, 196.0, 280.0]) {
       line(c, x, 44, x, 107, beam, 1);
       line(c, x, 112, x + 7, 147, const Color(0xffa0998c), .8);

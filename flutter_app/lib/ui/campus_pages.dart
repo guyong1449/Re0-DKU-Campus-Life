@@ -1,5 +1,8 @@
 import '../domain/engine/campus_approved_events.dart';
+import '../domain/engine/campus_balance_config.dart';
+import '../domain/engine/campus_stat_preview.dart';
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_catalog.dart';
@@ -20,23 +23,31 @@ import '../domain/engine/game_engine.dart';
 import '../domain/models/campus_appearance.dart';
 import '../domain/models/campus_activity.dart';
 import '../domain/models/campus_dialogue.dart';
+
 import '../domain/models/campus_relationship.dart';
+import '../domain/models/campus_item.dart';
 import '../domain/models/campus_run.dart';
 import '../domain/models/campus_task_card.dart';
 import '../domain/models/game.dart';
 import 'campus_achievement_items_page.dart';
 import 'campus_onboarding_flow.dart';
 import 'game_controller.dart';
+import 'campus_audio.dart';
 import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_portrait.dart';
+import 'widgets/campus_character_fx_palette.dart';
+import 'widgets/campus_item_bonuses.dart';
+import 'widgets/campus_stat_value.dart';
 import 'widgets/campus_home_profile.dart';
 import 'widgets/campus_career_report.dart';
 import 'widgets/campus_ending_export.dart';
 import 'widgets/campus_relationship_panel.dart';
 import 'widgets/campus_title_mark.dart';
 import 'widgets/campus_event_scene.dart';
+import '../domain/engine/campus_item_catalog.dart';
 import 'widgets/campus_dialogue_overlay.dart';
+import 'widgets/campus_option_card.dart';
 import 'widgets/campus_event_contact.dart';
 import 'widgets/campus_event_display.dart';
 import 'widgets/campus_item_icon.dart';
@@ -44,6 +55,7 @@ import 'widgets/campus_inventory_sheet.dart';
 import 'widgets/campus_mini_shop_sheet.dart';
 import 'widgets/campus_task_board.dart';
 import 'widgets/campus_weekly_rewards_toast.dart';
+import 'widgets/campus_weekly_routine_intro.dart';
 import 'widgets/campus_save_slots_card.dart';
 
 part 'campus_home_page.dart';

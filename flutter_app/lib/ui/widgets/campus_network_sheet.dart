@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_run.dart';
 import '../../domain/models/campus_relationship.dart';
+import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_catalog.dart';
+import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_event_scene.dart';
@@ -54,20 +56,35 @@ String campusNetworkInteractionLabel(String id, {required bool isChinese}) {
   return isChinese ? '一起经历校园日常' : 'Shared a campus moment';
 }
 
-class CampusNetworkSheet extends StatelessWidget {
+class CampusNetworkSheet extends StatefulWidget {
   const CampusNetworkSheet({
     super.key,
     required this.run,
     this.embedded = false,
     this.onRename,
+    this.onInvite,
   });
 
   final CampusRun run;
   final bool embedded;
   final Future<bool> Function(String id, String name)? onRename;
+  final void Function(String targetId, String displayName, bool isProfessor)?
+      onInvite;
+
+  @override
+  State<CampusNetworkSheet> createState() => _CampusNetworkSheetState();
+}
+
+class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
+  bool _showProfessors = false;
+  String _classmateTag = 'all';
+  final Set<String> _invitedIds = {};
+
+  CampusRun get run => widget.run;
+  bool get embedded => widget.embedded;
 
   VoidCallback? _edit(BuildContext context, String id, String name) {
-    final save = onRename;
+    final save = widget.onRename;
     if (save == null) return null;
     return () => showDialog<void>(
           context: context,
@@ -78,10 +95,34 @@ class CampusNetworkSheet extends StatelessWidget {
         );
   }
 
+  void _sendInvite(BuildContext context, String id, String name,
+      {required bool isProfessor}) {
+    CampusAudio.playSoftTap();
+    setState(() => _invitedIds.add(id));
+    widget.onInvite?.call(id, name, isProfessor);
+    final msg = isProfessor
+        ? context.choose(
+            'Email invitation sent to $name · Visit Campus to meet',
+            '已向 $name 发送邮件邀约 · 可前往校园安排见面',
+          )
+        : context.choose(
+            'Invitation sent to $name · Available in Campus activities',
+            '已向 $name 发起邀约 · 可在校园活动中响应',
+          );
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg)));
+  }
+
   @override
   Widget build(BuildContext context) {
+    bool isNamedClassmate(String id) =>
+        campusPeers.containsKey(id) ||
+        campusRecurringContacts.containsKey(id) ||
+        id == 'crush' ||
+        run.crushTargets.containsKey(id);
     final peerIds = <String>{
-      ...run.studentHistory.keys.where((id) => !id.startsWith('professor:')),
+      ...run.studentHistory.keys.where(isNamedClassmate),
       ...campusPeers.keys,
       ...campusRecurringContacts.keys,
     };
@@ -113,85 +154,219 @@ class CampusNetworkSheet extends StatelessWidget {
     String local((String, String) name) =>
         campusContactDisplayName(name, context.isChinese);
 
+    int peerScore(String id) {
+      final hist = run.studentHistory[id] ?? const [];
+      final histAffinity = hist.fold<int>(0, (s, e) => s + e.affinity);
+      final nodePoints =
+          (run.socialNetwork[id] ?? run.crushTargets[id])?.familiarityPoints ?? 0;
+      return histAffinity > nodePoints ? histAffinity : nodePoints;
+    }
+
+    final sortedPeerIds = peerIds.toList()
+      ..sort((a, b) {
+        final scoreDiff = peerScore(b).compareTo(peerScore(a));
+        if (scoreDiff != 0) return scoreDiff;
+        final lenA = (run.studentHistory[a] ?? const []).length;
+        final lenB = (run.studentHistory[b] ?? const []).length;
+        return lenB.compareTo(lenA);
+      });
+
+    const avatarPastels = <Color>[
+      Color(0xffe0efe6),
+      Color(0xffe2ecf7),
+      Color(0xfff7e6ea),
+      Color(0xffeee6f6),
+      Color(0xfff5ecda),
+    ];
+
+    bool matchesTag(String id) {
+      if (_classmateTag == 'all') return true;
+      final profile = campusClassmateProfileFor(id);
+      final rel = campusPeerRelationship(run, id);
+      return switch (_classmateTag) {
+        'roommate' => id == 'roommate',
+        'club' =>
+          profile != null || id.contains('club') || id.contains('board'),
+        'dating' => rel == PeerRelationship.dating ||
+            run.crushTargets.containsKey(id),
+        'classmate' => id != 'roommate' && rel != PeerRelationship.dating,
+        _ => true,
+      };
+    }
+
+    final filteredPeerIds = sortedPeerIds.where(matchesTag).toList();
+    final tags = <(String, String, String)>[
+      ('all', 'All', '全部'),
+      ('roommate', 'Roommate', '室友'),
+      ('club', 'Club', '社团'),
+      ('classmate', 'Classmate', '同学'),
+      ('dating', 'Dating', '心动'),
+    ];
+
     final children = <Widget>[
       if (!embedded) ...[
         Text(context.choose('People', '校园人物簿'), style: campusHeading),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
       ],
-      Text(context.choose('Classmates', '同学'), style: campusHeading),
-      const SizedBox(height: 7),
-      for (final id in peerIds)
-        if (campusPeers[id]?.name ??
-                campusRecurringContacts[id] ??
-                run.studentHistory[id]?.firstOrNull?.contact
-            case final rawName?)
+      SegmentedButton<bool>(
+        key: const ValueKey('campus-network-section-toggle'),
+        showSelectedIcon: false,
+        segments: [
+          ButtonSegment(
+            value: false,
+            icon: const Icon(Icons.people_outline_rounded, size: 16),
+            label: Text(context.choose('Classmates', '同学')),
+          ),
+          ButtonSegment(
+            value: true,
+            icon: const Icon(Icons.school_outlined, size: 16),
+            label: Text(context.choose('Professors', '教授')),
+          ),
+        ],
+        selected: {_showProfessors},
+        onSelectionChanged: (v) {
+          CampusAudio.playTabSwitch();
+          setState(() => _showProfessors = v.single);
+        },
+      ),
+      const SizedBox(height: 10),
+      if (!_showProfessors) ...[
+        Wrap(
+          key: const ValueKey('campus-network-tag-filter'),
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final (tagId, en, zh) in tags)
+              ChoiceChip(
+                label: Text(context.choose(en, zh),
+                    style: const TextStyle(fontSize: 11.5)),
+                selected: _classmateTag == tagId,
+                visualDensity: VisualDensity.compact,
+                onSelected: (_) {
+                  CampusAudio.playSoftTap();
+                  setState(() => _classmateTag = tagId);
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        for (final (idx, id) in filteredPeerIds.indexed)
+          if (campusPeers[id]?.name ??
+                  campusRecurringContacts[id] ??
+                  run.studentHistory[id]?.firstOrNull?.contact
+              case final rawName?)
+            Builder(builder: (context) {
+              final safeName =
+                  rawName.$1.trim().toLowerCase() == 'student from another major'
+                      ? const ('Xiao Zhou', '小周')
+                      : rawName;
+              final displayName = local(run.contactDisplayName(id, safeName));
+              final profile = campusClassmateProfileFor(id);
+              final history = run.studentHistory[id] ?? const [];
+              final rel = campusPeerRelationship(run, id);
+              final roleBadge = switch (rel) {
+                PeerRelationship.dating => context.choose('Dating', '交往中'),
+                PeerRelationship.friends => context.choose('Friend', '朋友'),
+                _ when id == 'roommate' => context.choose('Roommate', '室友'),
+                _ => context.choose('Classmate', '同学'),
+              };
+              final attr = profile == null
+                  ? ''
+                  : context.choose(
+                      '${profile.major.$1} · ${profile.club.$1}',
+                      '${profile.major.$2} · ${profile.club.$2}',
+                    );
+              final count = context.choose(
+                  '${history.length} encounters', '${history.length} 条互动记录');
+              final subtitleDetail = attr.isEmpty ? count : '$attr · $count';
+              final avatarBg = avatarPastels[(id.hashCode.abs() + idx) %
+                  avatarPastels.length];
+              return _PersonRow(
+                key: ValueKey('campus-classmate-$id'),
+                id: id,
+                roleBadge: roleBadge,
+                avatar: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: avatarBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: cardLine.withValues(alpha: .7)),
+                  ),
+                  alignment: Alignment.center,
+                  child: CampusContactAvatar(
+                    CampusBond.friendship,
+                    size: 42,
+                    npc: campusPersonStyle(
+                        run,
+                        campusRecurringContacts.containsKey(id)
+                            ? 'contact-$id'
+                            : 'peer:$id'),
+                    character: campusPeerCharacter(id),
+                  ),
+                ),
+                name: displayName,
+                detail: subtitleDetail,
+                onEdit: _edit(context, id, displayName),
+                invited: _invitedIds.contains(id),
+                onInvite: () =>
+                    _sendInvite(context, id, displayName, isProfessor: false),
+                history: history,
+                networkNode: run.socialNetwork[id] ?? run.crushTargets[id],
+                classmate: true,
+              );
+            }),
+      ] else ...[
+        if (instructors.isEmpty)
+          Text(context.choose('No professors met yet', '还没有认识教授')),
+        for (final (idx, entry) in instructors.entries.indexed)
           Builder(builder: (context) {
-            final safeName =
-                rawName.$1.trim().toLowerCase() == 'student from another major'
-                    ? const ('Xiao Zhou', '小周')
-                    : rawName;
-            final displayName = local(run.contactDisplayName(id, safeName));
-            final profile = campusClassmateProfileFor(id);
-            final history = run.studentHistory[id] ?? const [];
-            final attr = profile == null
-                ? ''
-                : context.choose(
-                    '${profile.major.$1} · ${profile.club.$1}',
-                    '${profile.major.$2} · ${profile.club.$2}',
-                  );
-            final count = context.choose(
-                '${history.length} encounters', '${history.length} 条互动记录');
-            final subtitleDetail = attr.isEmpty ? count : '$attr · $count';
+            final profId = 'professor:${entry.key}';
+            final displayName =
+                local(run.contactDisplayName(profId, entry.value.name));
+            final avatarBg = avatarPastels[(profId.hashCode.abs() + idx) %
+                avatarPastels.length];
             return _PersonRow(
-              key: ValueKey('campus-classmate-$id'),
-              id: id,
-              avatar: CampusContactAvatar(
-                CampusBond.friendship,
-                size: 46,
-                npc: campusPersonStyle(
-                    run,
-                    campusRecurringContacts.containsKey(id)
-                        ? 'contact-$id'
-                        : 'peer:$id'),
-                character: campusPeerCharacter(id),
+              key: ValueKey('campus-professor-${entry.key}'),
+              id: profId,
+              roleBadge: context.choose('Professor', '教授'),
+              avatar: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: avatarBg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: cardLine.withValues(alpha: .7)),
+                ),
+                alignment: Alignment.center,
+                child: CampusContactAvatar(
+                  CampusBond.mentor,
+                  size: 42,
+                  npc: campusPersonStyle(run, profId),
+                ),
               ),
               name: displayName,
-              detail: subtitleDetail,
-              onEdit: _edit(context, id, displayName),
-              history: history,
-              classmate: true,
+              onEdit: _edit(context, profId, displayName),
+              invited: _invitedIds.contains(profId),
+              onInvite: () =>
+                  _sendInvite(context, profId, displayName, isProfessor: true),
+              detail: entry.value.courses.isEmpty
+                  ? context.choose('Academic mentor', '学术导师')
+                  : entry.value.courses.join(' · '),
+              history: professorHistory[entry.key] ?? const [],
+              expandable: true,
             );
           }),
-      const SizedBox(height: 12),
-      Text(context.choose('Professors', '教授'), style: campusHeading),
-      const SizedBox(height: 7),
-      if (instructors.isEmpty)
-        Text(context.choose('No professors met yet', '还没有认识教授')),
-      for (final entry in instructors.entries)
-        _PersonRow(
-          key: ValueKey('campus-professor-${entry.key}'),
-          id: 'professor:${entry.key}',
-          avatar: CampusContactAvatar(
-            CampusBond.mentor,
-            size: 46,
-            npc: campusPersonStyle(run, 'professor:${entry.key}'),
-          ),
-          name: local(run.contactDisplayName(
-              'professor:${entry.key}', entry.value.name)),
-          onEdit: _edit(
-              context,
-              'professor:${entry.key}',
-              local(run.contactDisplayName(
-                  'professor:${entry.key}', entry.value.name))),
-          detail: entry.value.courses.join(' · '),
-          history: professorHistory[entry.key] ?? const [],
-        ),
+      ],
     ];
     if (embedded) {
-      return Column(
-        key: const ValueKey('embedded-campus-network'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
+      return Material(
+        type: MaterialType.transparency,
+        child: Column(
+          key: const ValueKey('embedded-campus-network'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
       );
     }
     return SafeArea(
@@ -211,33 +386,95 @@ class _PersonRow extends StatelessWidget {
     super.key,
     required this.avatar,
     required this.id,
+    this.roleBadge,
     this.onEdit,
+    this.onInvite,
+    this.invited = false,
+    this.expandable = false,
     required this.name,
     this.detail = '',
     this.history = const [],
+    this.networkNode,
     this.classmate = false,
   });
 
   final Widget avatar;
   final String id;
+  final String? roleBadge;
   final VoidCallback? onEdit;
+  final VoidCallback? onInvite;
+  final bool invited;
+  final bool expandable;
   final String name;
   final String detail;
   final List<CampusRelationshipEpisode> history;
+  final CampusNetworkNode? networkNode;
   final bool classmate;
+
+  static const _levelThresholds = CampusNetworkBalance.levelThresholds;
+
+  int _levelFor(int score) {
+    var lv = 0;
+    for (var i = 1; i < _levelThresholds.length; i++) {
+      if (score >= _levelThresholds[i]) lv = i;
+    }
+    return lv;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final title = Row(children: [
-      Expanded(child: Text(name, style: campusHeading.copyWith(fontSize: 16))),
-      if (onEdit != null)
-        IconButton(
-          key: ValueKey('campus-rename-$id'),
-          tooltip: context.choose('Edit name', '编辑名字'),
-          onPressed: onEdit,
-          icon: const Icon(Icons.edit_outlined, size: 17),
-        ),
-    ]);
+    final titleRow = Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        Text(name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: campusHeading.copyWith(fontSize: 16)),
+        if (roleBadge != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+            decoration: BoxDecoration(
+              color: panelLift,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: seafoam.withValues(alpha: .3)),
+            ),
+            child: Text(
+              roleBadge!,
+              style: const TextStyle(
+                color: seafoam,
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+      ],
+    );
+    final title = onEdit == null
+        ? titleRow
+        : Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 30),
+                child: titleRow,
+              ),
+              PositionedDirectional(
+                top: -4,
+                end: -4,
+                child: IconButton(
+                  key: ValueKey('campus-rename-$id'),
+                  tooltip: context.choose('Edit name', '编辑名字'),
+                  constraints:
+                      const BoxConstraints.tightFor(width: 28, height: 28),
+                  padding: EdgeInsets.zero,
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_outlined, size: 17),
+                ),
+              ),
+            ],
+          );
     final affinity =
         history.fold<int>(0, (total, event) => total + event.affinity);
     final dates = history
@@ -262,95 +499,310 @@ class _PersonRow extends StatelessWidget {
               if (detailText != null)
                 Text(detailText, style: const TextStyle(color: softInk)),
               if (classmate) ...[
-                if (detailText != null) const SizedBox(height: 3),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.favorite_rounded, size: 13, color: alert),
-                    const SizedBox(width: 4),
-                    Text(
-                      context.choose('Affinity $affinity', '好感度 $affinity'),
-                      style: const TextStyle(
-                        color: alert,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                if (detailText != null) const SizedBox(height: 4),
+                Builder(builder: (context) {
+                  final rawPoints = networkNode?.familiarityPoints ?? 0;
+                  final effectiveScore =
+                      rawPoints > affinity ? rawPoints : affinity;
+                  final level = (networkNode?.level ?? 0) > _levelFor(effectiveScore)
+                      ? networkNode!.level
+                      : _levelFor(effectiveScore);
+                  final isMax = level >= _levelThresholds.length - 1;
+                  final floor = _levelThresholds[level];
+                  final ceil =
+                      isMax ? _levelThresholds.last : _levelThresholds[level + 1];
+                  final progress = isMax
+                      ? 1.0
+                      : ((effectiveScore - floor) / (ceil - floor))
+                          .clamp(0.0, 1.0);
+                  final lvColor = level >= 4
+                      ? moneyAccent
+                      : level >= 1
+                          ? alert
+                          : softInk;
+                  return Row(
+                    children: [
+                      Tooltip(
+                        message: context.choose(
+                            'Affinity $affinity', '好感度 $affinity'),
+                        child: Row(
+                          key: ValueKey('contact-affinity-$id'),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.favorite_rounded,
+                                size: 13, color: alert),
+                            const SizedBox(width: 3),
+                            Text(
+                              '$affinity',
+                              style: const TextStyle(
+                                color: alert,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 8),
+                      Container(
+                        key: ValueKey('contact-level-$id'),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 1.5),
+                        decoration: BoxDecoration(
+                          color: lvColor.withValues(alpha: .14),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                              color: lvColor.withValues(alpha: .42)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              level >= 4
+                                  ? Icons.auto_awesome_rounded
+                                  : Icons.star_rounded,
+                              size: 11,
+                              color: lvColor,
+                            ),
+                            const SizedBox(width: 2.5),
+                            Text(
+                              'Lv.$level',
+                              style: TextStyle(
+                                color: lvColor,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 4,
+                            backgroundColor: cardLine.withValues(alpha: .55),
+                            valueColor: AlwaysStoppedAnimation<Color>(lvColor),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }),
               ],
             ],
           );
-    final recent = history.reversed.take(3).toList(growable: false);
+    final coreHistory = history.where((e) =>
+        e.affinity != 0 ||
+        e.romanticOutcome != null ||
+        e.id.startsWith('peerInvite:') ||
+        e.id.startsWith('peerMeal:') ||
+        e.id.startsWith('prof') ||
+        e.id.startsWith('extra:'));
+    final recent = (coreHistory.isNotEmpty ? coreHistory : history)
+        .toList(growable: false)
+        .reversed
+        .take(3)
+        .toList(growable: false);
+    final actionAccent = classmate ? seafoam : sky;
     return Card(
       color: panelInk,
-      child: classmate || history.isNotEmpty
-          ? ExpansionTile(
-              key: ValueKey('contact-history-$id'),
-              leading: avatar,
-              title: title,
-              subtitle: subtitle,
-              childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-              children: [
-                if (classmate)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Wrap(
-                      spacing: 12,
-                      runSpacing: 6,
-                      children: [
-                        Text(context.choose('Dates $dates', '约会 $dates 次')),
-                      ],
-                    ),
-                  ),
-                for (final record in recent)
-                  ListTile(
-                    key: ValueKey('contact-episode-${record.id}'),
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: Text(
-                      _episodeSummary(context, record),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                if (history.length > recent.length)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(
-                        context.choose(
-                          '${history.length} encounters total · showing latest ${recent.length}',
-                          '共 ${history.length} 条互动 · 显示最近 ${recent.length} 条',
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: cardLine, width: .9),
+      ),
+      elevation: 0,
+      clipBehavior: Clip.antiAlias,
+      child: classmate || expandable || history.isNotEmpty
+          ? Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                key: ValueKey('contact-history-$id'),
+                leading: avatar,
+                title: title,
+                subtitle: subtitle,
+                tilePadding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                children: [
+                  const Divider(height: 1, color: borderSubtle),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      if (classmate)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Color.lerp(surfaceCard, alert, .08),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: alert.withValues(alpha: .28),
+                              width: .9,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.favorite_border_rounded,
+                                  size: 13, color: alert),
+                              const SizedBox(width: 4),
+                              Text(
+                                context.choose('Dates $dates', '约会 $dates 次'),
+                                style: const TextStyle(
+                                  color: alert,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        style: const TextStyle(
-                          color: softInk,
-                          fontSize: 11.5,
+                      if (!classmate && history.isEmpty)
+                        Text(
+                          context.choose(
+                              'No office-hour events yet', '暂无互动事件'),
+                          style: const TextStyle(color: softInk, fontSize: 12),
+                        ),
+                      const Spacer(),
+                      if (onInvite != null)
+                        OutlinedButton.icon(
+                          key: ValueKey('campus-invite-$id'),
+                          onPressed: invited ? null : onInvite,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: actionAccent,
+                            backgroundColor: invited
+                                ? surfaceCardMuted
+                                : Color.lerp(surfaceCard, actionAccent, .09),
+                            minimumSize: const Size(0, 32),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 11, vertical: 4),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            side: BorderSide(
+                              color: invited
+                                  ? cardLine
+                                  : actionAccent.withValues(alpha: .46),
+                            ),
+                          ),
+                          icon: Icon(
+                            classmate
+                                ? (invited
+                                    ? Icons.mark_chat_read_outlined
+                                    : Icons.chat_bubble_outline_rounded)
+                                : (invited
+                                    ? Icons.mark_email_read_outlined
+                                    : Icons.mail_outline_rounded),
+                            size: 14.5,
+                          ),
+                          label: Text(
+                            invited
+                                ? (classmate
+                                    ? context.choose('Messaged', '已发消息')
+                                    : context.choose('Emailed', '已发邮件'))
+                                : (classmate
+                                    ? context.choose('Message', '发消息')
+                                    : context.choose('Email', '发邮件')),
+                            style: const TextStyle(
+                                fontSize: 11.5, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (recent.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    for (final record in recent)
+                      Container(
+                        key: ValueKey('contact-episode-${record.id}'),
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: surfaceCard,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: borderSubtle, width: .9),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: actionAccent.withValues(alpha: .72),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _episodeTitle(context, record),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: gameInk,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            if (record.affinity != 0) ...[
+                              const SizedBox(width: 6),
+                              Text(
+                                record.affinity > 0
+                                    ? '+${record.affinity}'
+                                    : '${record.affinity}',
+                                style: const TextStyle(
+                                  color: alert,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                  ],
+                  if (history.length > recent.length)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          context.choose(
+                            '${history.length} encounters · showing ${recent.length} key moments',
+                            '共 ${history.length} 次互动 · 仅展示最近 ${recent.length} 条核心事件',
+                          ),
+                          style: const TextStyle(
+                            color: softInk,
+                            fontSize: 11,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             )
           : ListTile(leading: avatar, title: title, subtitle: subtitle),
     );
   }
 
-  String _episodeSummary(
+  String _episodeTitle(
     BuildContext context,
     CampusRelationshipEpisode record,
   ) {
     if (context.isChinese) {
-      return '${record.title.$2} · ${record.action.$2}';
+      return record.title.$2.trim().isNotEmpty
+          ? record.title.$2
+          : record.action.$2;
     }
     final fallback = campusNetworkInteractionLabel(
       record.id,
       isChinese: false,
     );
-    final title = _englishOnly(record.title.$1, fallback);
-    final action = _englishOnly(record.action.$1, fallback);
-    return title == action ? title : '$title · $action';
+    return _englishOnly(record.title.$1, fallback);
   }
 
   String _englishOnly(String value, String fallback) =>

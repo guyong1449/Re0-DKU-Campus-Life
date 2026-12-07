@@ -391,9 +391,23 @@ Iterable<CampusTask> campusSeasonPlans(CampusRun run) sync* {
   }
 }
 
+const _interSchoolVisitIds = {
+  'visitorDay',
+  'nyuChallenge',
+  'xjtluCup',
+  'wuhanVisit',
+};
+
+const _offCampusPersonalVisitIds = {
+  'shanghaiDay',
+  'hangzhouDay',
+};
+
 Iterable<CampusTask> campusVisitPlans(CampusRun run) sync* {
   if (run.demo) return;
-  const rotation = [
+  final week = run.totalWeekPlayed;
+  final interSchoolWeek = run.campaignWeeks <= 7 ? 3 : 4;
+  const fullRotation = [
     'algoRelay',
     'mathModel',
     'fridayRun',
@@ -405,10 +419,18 @@ Iterable<CampusTask> campusVisitPlans(CampusRun run) sync* {
     'shanghaiDay',
     'hangzhouDay'
   ];
+  final rotation = fullRotation.where((id) {
+    if (week < interSchoolWeek && _interSchoolVisitIds.contains(id)) {
+      return false;
+    }
+    if (week == 1 && _offCampusPersonalVisitIds.contains(id)) return false;
+    return true;
+  }).toList();
   final month = campusCalendarMonth(run);
   final ids = {
-    rotation[(run.seed + run.round - 1) % rotation.length],
-    if (month == 3) 'wuhanVisit',
+    if (rotation.isNotEmpty)
+      rotation[(run.seed + run.round - 1) % rotation.length],
+    if (month == 3 && week >= interSchoolWeek) 'wuhanVisit',
     if (month == 5) 'gradPhoto',
     if (run.week == 1 && run.courses.isNotEmpty) 'courseShowcase',
     if (run.phase == CampusPhase.message)

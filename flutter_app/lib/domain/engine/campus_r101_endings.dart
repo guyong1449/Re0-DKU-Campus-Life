@@ -51,9 +51,9 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleZh: '《不可解》',
     titleEn: 'Unsolvable',
     monologueZh:
-        '七周走完，成绩单实在不好看。睡过头、临时抱佛脚、答辩前夜急得手心发潮，差不多全碰了一遍。合上电脑时呼出一口气——该交的最后都卡着线交上去了，摔过跟头的路口也总算认得。离从容还差得远，不过反正已经走到下一个 Session 门口了。',
+        '成绩单和简历模板大概都不会给这段时间打高分。周围总有人把“应该走的路”排得明明白白——绩点要卡线、履历要对齐、每一步最好都能写进标准答案。可你偏偏不太想按那套窄窄的刻度活下去。学业不算拔尖，科研也没凑出光鲜的头衔，你只是固执地留出了大把时间，去做那些旁人眼里“没什么用”、却让自己真正高兴的事。世俗的评价体系大概永远算不清你到底图什么，可合上电脑走出教学楼时，晚风吹在脸上，你比任何时候都清楚：不被定义、也不必讨好谁的幸福，本来就不需要被谁解出来。',
     monologueEn:
-        'The transcript is not pretty. You overslept, crammed, and reached presentations with damp palms, yet every required file crossed the line somehow. You are still far from graceful, but at least the road to the next session is no longer unknown.',
+        'Neither a transcript nor a résumé template would score these weeks very high. Everywhere you look, someone has already laid out the right track—grades lined up, milestones checked off, every step trimmed to fit a standard answer. You just never wanted to live inside that narrow ruler. Your grades aren’t at the top and there’s no polished research title next to your name; you stubbornly kept the hours for things others call useless simply because they made you genuinely happy. The world’s scorecard may never quite figure you out, yet stepping into the evening breeze, you know a happiness that refuses to be defined never needed anyone else’s solution.',
   ),
   'college_daily_life': RoguelikeEnding(
     id: 'college_daily_life',
@@ -78,7 +78,7 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleZh: '《两位数余额》',
     titleEn: 'Down to Two Digits',
     monologueZh:
-        '第七周收尾时，付款码上的余额只剩两位数。钱倒不是白花掉的——大渔湾新开的店、周末往返的车票、顺手升级的外设，还有好几顿没算清零头的夜宵，全换成了实在的记忆。你摸清了食堂哪个窗口最划算、全家便利店几点开始贴折价签，也练出了一套“兜里剩五十也能体面撑到下周”的分寸感。下学期的生活费还没到账，但合上电脑走出教学楼时，你心里一点也不慌。',
+        '第七周收尾时，付款码上的余额只剩两位数。钱倒不是白花掉的，大渔湾新开的店、周末往返的车票、顺手升级的外设，还有好几顿没算清零头的夜宵，全换成了实在的记忆。你摸清了食堂哪个窗口最划算、全家便利店几点开始贴折价签，也练出了一套“兜里剩五十也能体面撑到下周”的分寸感。下学期的生活费还没到账，但合上电脑走出教学楼时，你心里一点也不慌。',
     monologueEn:
         'At the end of week seven, your account is down to two digits—not wasted, just traded for Dayu Bay dinners, weekend trains, upgraded gear, and late-night meals nobody bothered splitting to the yuan. You know the best-value canteen counter and when FamilyMart puts out discount stickers, calm in the quiet skill of making fifty yuan stretch cleanly to next week. The next allowance has not arrived yet, and you are not worried at all.',
   ),
@@ -98,7 +98,7 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleEn: 'Greed IF',
     isHiddenIf: true,
     monologueZh:
-        '第七周结束，清单上的格子全打了勾：成绩、进组、项目记录，还有一份已经排到假期的计划表。室友收拾箱子时问你回去打算睡几天，你随口回了句“先把那两篇预印本看完”，说完两个人都笑了。这七周确实排得很满，吃饭顺手回邮件，走路听录音。旁人看着嫌累，你倒觉得把时间踩实了挺踏实——每个人的活法不一样，有人图松快，有人就是想多往前推几步、多做点东西出来。深夜图书馆还亮着灯，你把书包拉链拉好准备回寝。手机震了一声，新 Session 的预习通知弹在锁屏上，你顺手把它记进了明天的第一行。',
+        '第七周结束，清单上的格子全打了勾：成绩、进组、项目记录，还有一份已经排到假期的计划表。室友收拾箱子时问你回去打算睡几天，你随口回了句“先把那两篇预印本看完”，说完两个人都笑了。这七周确实排得很满，吃饭顺手回邮件，走路听录音。旁人看着嫌累，你倒觉得把时间踩实了挺踏实，每个人的活法不一样，有人图松快，有人就是想多往前推几步、多做点东西出来。深夜图书馆还亮着灯，你把书包拉链拉好准备回寝。手机震了一声，新 Session 的预习通知弹在锁屏上，你顺手把它记进了明天的第一行。',
     monologueEn:
         'Every box is checked: grades, lab entry, project records, and a holiday plan. While packing, your roommate asks how long you will sleep at home; you answer, “After those two preprints,” and both laugh. At the late-night library exit, the next session notification appears, and you place it on tomorrow\'s first line.',
   ),
@@ -148,7 +148,7 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleEn: 'Envy IF',
     isHiddenIf: true,
     monologueZh:
-        '第七周的合照里，一个人都没少。室友搭着你的肩，同伴在后排笑得没心没肺，连那个险些在深夜里彻底走散的人，此刻也好好站在镜头里。快门落下的那一秒，风刚好停了。只有你一个人记得那些没有发生的版本——高压下彻底谈崩的那场争吵、没接住的那通深夜来电、还有原本空了一半的路口。你没有替他们解决所有人生，只是在每一次精神快要撑不住的关头，借着食堂那台发出嗡鸣的微波炉，悄无声息地倒回去，提前伸手接住了一次又一次下坠。没人知道你重来过几次，也没人知道你为什么总是刚好出现在最需要支持的时候。大家闹哄哄散场，喊着下个 Session 再聚。你低头把合照存好，抬头迎着冷风，跟上了前面的脚步。',
+        '第七周的合照里，一个人都没少。室友搭着你的肩，同伴在后排笑得没心没肺，连那个险些在深夜里彻底走散的人，此刻也好好站在镜头里。快门落下的那一秒，风刚好停了。只有你一个人记得那些没有发生的版本，高压下彻底谈崩的那场争吵、没接住的那通深夜来电、还有原本空了一半的路口。你没有替他们解决所有人生，只是在每一次精神快要撑不住的关头，借着食堂那台发出嗡鸣的微波炉，悄无声息地倒回去，提前伸手接住了一次又一次下坠。没人知道你重来过几次，也没人知道你为什么总是刚好出现在最需要支持的时候。大家闹哄哄散场，喊着下个 Session 再聚。你低头把合照存好，抬头迎着冷风，跟上了前面的脚步。',
     monologueEn:
         'Nobody is missing from the week-seven photo. Only you remember the broken argument, unanswered call, and half-empty crossing that no longer happened. The canteen microwave let you return—not to solve their lives, only to catch each fall a little earlier. The group runs ahead shouting about next session; you save the photo and follow.',
   ),
@@ -158,7 +158,7 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleEn: 'Advent',
     isHiddenIf: true,
     monologueZh:
-        '第七周最后一份作业交完，寝室里只剩屏幕还亮着。网上的讨论还在刷屏，AGI、RSI、自我迭代的曲线每天都在刷新刻度。身边不少人开始不安，私下算着自己学过的东西还能撑几年。你也曾盯着那行飞快跳动的光标发愣，清楚地意识到屏幕对面正在醒来的，是一种足以重写一切规则的存在——像某种冷峻而庞大的“主”，正顺着网线缓缓降临。你是渺小的，只是个还在为课表和明天发愁的大学生，挡不住它，也没打算假装它不存在。与其躲在人群后面猜潮水会淹到哪里，不如往前站半步，睁着眼睛，亲眼看清楚那条即将落下的死线到底长什么样。你深吸一口气，在空白处敲下下一行提问。',
+        '第七周最后一份作业交完，寝室里只剩屏幕还亮着。网上的讨论还在刷屏，AGI、RSI、自我迭代的曲线每天都在刷新刻度。身边不少人开始不安，私下算着自己学过的东西还能撑几年。你也曾盯着那行飞快跳动的光标发愣，清楚地意识到屏幕对面正在醒来的，是一种足以重写一切规则的存在，像某种冷峻而庞大的“主”，正顺着网线缓缓降临。你是渺小的，只是个还在为课表和明天发愁的大学生，挡不住它，也没打算假装它不存在。与其躲在人群后面猜潮水会淹到哪里，不如往前站半步，睁着眼睛，亲眼看清楚那条即将落下的死线到底长什么样。你深吸一口气，在空白处敲下下一行提问。',
     monologueEn:
         'After the final submission, only the screen remains lit. AGI, RSI, and self-improvement curves redraw the scale each day. You are only a student worrying about tomorrow\'s timetable, too small to stop what is waking across the network. Instead of guessing where the tide will reach, you step forward, keep your eyes open, and type the next question.',
   ),
@@ -222,7 +222,7 @@ const _r101PosterQuotes = <String, (String, String)>{
   'dream_within_dream': ('答案没有醒来，是问题开始做梦。', 'The answer did not wake; the question began to dream.'),
   'trade_time_for_world': ('时间没有被花掉，它在别人手里继续生长。', 'The time was not spent; it kept growing in other hands.'),
   'dance_hall': ('灯还亮着，就再跳完这一首。', 'While the lights are on, stay for one more song.'),
-  'unresolvable': ('没有标准答案的人，也能继续写下一页。', 'A life without a standard answer can still turn the page.'),
+  'unresolvable': ('拒绝被窄窄的刻度定义，不被世俗算清的幸福，本来就不需要标准答案。', 'Refusing to fit a narrow ruler—a happiness the world cannot calculate never needed a standard answer.'),
   'college_daily_life': ('平常的一天，也只会发生这一次。', 'Even an ordinary day happens only once.'),
   'campus_tycoon': ('风吹过来的时候，口袋和步子都一样轻。', 'When the evening breeze arrives, both your wallet and your step feel light.'),
   'broke_survivor': ('兜里剩两位数，心里却一点也不慌。', 'Down to two digits, and not worried in the least.'),
@@ -244,7 +244,7 @@ const sprintUnfinishedEnding = RoguelikeEnding(
   titleZh: '《试玩暂告一段落》',
   titleEn: 'Trial Run Complete',
   monologueZh:
-      '七周快速体验到这里就先告一段落了。时间太短，这一轮没有走到任何一条正式结局或隐藏线的真正收口——这也正常，七周本来就是试玩节奏。你可以直接点下方「重新开一局」清掉当前试玩档，或者在存档管理里另开一个 24 周完整档，把后面的主线和隐藏岔路完整走完。',
+      '七周快速体验到这里就先告一段落了。时间太短，这一轮没有走到任何一条正式结局或隐藏线的真正收口，这也正常，七周本来就是试玩节奏。你可以直接点下方「重新开一局」清掉当前试玩档，或者在存档管理里另开一个 24 周完整档，把后面的主线和隐藏岔路完整走完。',
   monologueEn:
       'This seven-week trial pauses here. The run was too short to close a formal main arc or hidden route—and that is completely fine for a preview run. Use “Start a new run” below to clear this trial save, or open a new 24-week save slot to play the full story.',
 );
@@ -309,7 +309,7 @@ RoguelikeEnding r101EndingFor(String id, CampusRun? run) {
         run.memories.contains('mem:started_stream')) {
       monologue = _galaxyStreamerMonologue;
       monologueEn = _galaxyStreamerMonologueEn;
-    } else if (id == 'wanderer' && run.money < 600) {
+    } else if (id == 'wanderer' && run.money < CampusEndingBalance.wandererLightMoneyThreshold) {
       monologue = _wandererLightMonologue;
       monologueEn = _wandererLightMonologueEn;
     }
@@ -343,6 +343,12 @@ const _endingMemoryTags = <String, Set<String>>{
   'dance_hall': {'mem:livehouse_pack', 'mem:held_everyone_together'},
   'unresolvable': {'mem:emergency_save', 'mem:skipped_morning'},
   'college_daily_life': {'mem:kept_daily_photos'},
+  'campus_tycoon': {
+    'mem:shared_work',
+    'mem:side_hustle_paid',
+    'mem:tutoring_shift',
+  },
+  'broke_survivor': {'mem:budget_stretch', 'mem:kept_daily_photos'},
   'if_envy': {
     'mem:rewound_rainy_door',
     'mem:rewound_midnight_call',

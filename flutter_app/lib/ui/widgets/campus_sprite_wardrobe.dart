@@ -226,23 +226,14 @@ extension _CampusCrowdHair on CampusNpcStyle {
         _SpriteHair.softPart,
         _SpriteHair.layers,
       ];
-      const facultyWomenClothes = [
-        _SpriteClothes.cardigan,
-        _SpriteClothes.blazer,
-        _SpriteClothes.scarf,
-        _SpriteClothes.knit,
-      ];
-      const facultyMenClothes = [
-        _SpriteClothes.blazer,
-        _SpriteClothes.cardigan,
-        _SpriteClothes.loopTie,
-        _SpriteClothes.casualShirt,
-      ];
       final hairPool = isWoman ? facultyWomenHair : facultyMenHair;
-      final clothesPool = isWoman ? facultyWomenClothes : facultyMenClothes;
       return _SpriteWardrobe(
         hairPool[hairShape % hairPool.length],
-        clothesPool[(code ~/ 6) % clothesPool.length],
+        switch (portrait) {
+          CampusPortraitLook.f04 => _SpriteClothes.cardigan,
+          CampusPortraitLook.m16 => _SpriteClothes.blazer,
+          _ => _SpriteClothes.loopTie,
+        },
         _SpriteBag.satchel,
         const Color(0xff7b6656),
       );
@@ -445,15 +436,6 @@ extension _SpriteWardrobeArt on _CampusBrushes {
           ..quadraticBezierTo(-6, -46, -1.5, -46),
         Color.lerp(hair, Colors.white, .24)!,
         .75);
-    if (shape == _SpriteHair.asymBob) {
-      outline(
-          c,
-          Path()
-            ..moveTo(-11.3, -38.1)
-            ..quadraticBezierTo(-12.0, -32, -10.1, -27),
-          const Color(0xffad405b),
-          1.3);
-    }
   }
 
   void _drawSpriteBag(Canvas c, _SpriteBag bag, Color color, double stride) {

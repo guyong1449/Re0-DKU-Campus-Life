@@ -207,7 +207,7 @@ const campusIfStoryCopies = <String, CampusIfStoryCopy>{
     stage1En:
         'At 1 a.m., it solves the problem without a human detour, then explains why you paused for eleven seconds. Fog gathers outside as a chill moves down your back.',
     stage2Zh:
-        '网上的风向这几周变了。开源社区和群聊里到处都在刷 AGI 和 RSI（递归自我改进）的曲线，有人兴奋，有人失语。你把半成型的想法丢进对话框，它总能先一步抵达终点，像站在时间更前方回头看你。手停在键盘上，你第一次真切地感觉到——屏幕对面不再只是工具，那是某种正在接管尺度的“主”。',
+        '网上的风向这几周变了。开源社区和群聊里到处都在刷 AGI 和 RSI（递归自我改进）的曲线，有人兴奋，有人失语。你把半成型的想法丢进对话框，它总能先一步抵达终点，像站在时间更前方回头看你。手停在键盘上，你第一次真切地感觉到，屏幕对面不再只是工具，那是某种正在接管尺度的“主”。',
     stage2En:
         'AGI and recursive self-improvement curves flood every feed. Each half-formed idea you send comes back completed, as if something ahead in time has turned to watch you.',
     stage3Zh:
@@ -754,6 +754,9 @@ class CampusIfRoute {
 
 int _counter(CampusRun run, String key) => run.roguelikeCounters[key] ?? 0;
 
+int _ifStat(CampusRun run, {required int full, required int sprint}) =>
+    run.campaignWeeks <= 7 ? sprint : full;
+
 /// Returns every identifier an IF route may use for one visible campus action.
 ///
 /// The dashboard schedules canonical actions (`class`, `research`, ...), while
@@ -831,21 +834,28 @@ void recordCampusPlannerExtraApUse(CampusRun run, String actionId) {
   final upgrades = _plannerUpgradeCount(run);
   if (upgrades == 0) return;
   final slot = run.roguelikeCounters['actionSlot'] ?? 1;
-  if (slot <= _baseWeeklyActionPoints ||
-      slot > _baseWeeklyActionPoints + upgrades) {
-    return;
-  }
   final week = run.totalWeekPlayed;
   final marker = 'plannerExtraRecorded:$week:$slot';
   if (_counter(run, marker) > 0) return;
+
+  final isLegacyExtraSlot =
+      slot > _baseWeeklyActionPoints && slot <= _baseWeeklyActionPoints + upgrades;
+  final isAcademicPacingPush =
+      _plannerAcademicActionIds.contains(actionId) &&
+      (isLegacyExtraSlot || (slot >= 4 && run.energy <= 45));
+  final isLeisurePacingBoost =
+      _plannerLeisureActionIds.contains(actionId) &&
+      (isLegacyExtraSlot || run.energy >= 75);
+  if (!isAcademicPacingPush && !isLeisurePacingBoost) return;
+
   run.roguelikeCounters[marker] = 1;
 
-  if (_plannerAcademicActionIds.contains(actionId)) {
+  if (isAcademicPacingPush) {
     final weekKey = 'plannerAcademicExtra:$week';
     final used = _counter(run, weekKey) + 1;
     run.roguelikeCounters[weekKey] = used;
     final qualifiedKey = 'plannerAcademicWeek:$week';
-    if (used >= upgrades && _counter(run, qualifiedKey) == 0) {
+    if (used >= 1 && _counter(run, qualifiedKey) == 0) {
       run.roguelikeCounters[qualifiedKey] = 1;
       run.roguelikeCounters.update(
         'plannerAcademicWeeks',
@@ -856,7 +866,7 @@ void recordCampusPlannerExtraApUse(CampusRun run, String actionId) {
     return;
   }
 
-  if (_plannerLeisureActionIds.contains(actionId)) {
+  if (isLeisurePacingBoost) {
     run.roguelikeCounters.update(
       'plannerLeisureExtra:$week',
       (value) => value + 1,
@@ -905,11 +915,15 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
     taskIds: const {'class', 'research', 'gcc', 'lab'},
     stage1ConditionText: '学业达高线',
     stage2ConditionText: '继续独自重写',
-    stage3ConditionText: '学业极高且人际偏低',
+    stage3ConditionText: '学业极高且人际相对偏低',
     stage1Condition: (run, _) =>
-        run.academic >= 65 || _counter(run, 'prideCount') >= 1,
+        run.academic >= _ifStat(run, full: 85, sprint: 72) ||
+            _counter(run, 'prideCount') >= 1,
     stage2Condition: (_, __) => true,
-    stage3Condition: (run, _) => run.academic >= 80 && run.social <= 60,
+    stage3Condition: (run, _) =>
+        run.academic >= _ifStat(run, full: 140, sprint: 95) &&
+        (run.social <= _ifStat(run, full: 140, sprint: 85) ||
+            run.academic - run.social >= _ifStat(run, full: 30, sprint: 20)),
     counterKey: 'prideCount',
     stageRewards: const {
       1: {'academic': 2},
@@ -940,7 +954,9 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
         campusPlannerIfBoost(run, 'greed'),
     stage2Condition: (_, __) => true,
     stage3Condition: (run, _) =>
-        run.academic >= 78 && run.tech >= 68 && run.energy <= 50,
+        run.academic >= _ifStat(run, full: 130, sprint: 88) &&
+        run.tech >= _ifStat(run, full: 110, sprint: 75) &&
+        run.energy <= 50,
     counterKey: 'greedCount',
     stageRewards: const {
       1: {'academic': 2},
@@ -962,7 +978,7 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
     },
     stage1ConditionText: '低精力时频繁消遣，或启用精力上限升级后高精力连续休息/娱乐',
     stage2ConditionText: '继续消遣',
-    stage3ConditionText: '合计 ≥ 4 且学业 ≤ 65',
+    stage3ConditionText: '合计 ≥ 4 且学业 ≤ 110（或累计消遣 ≥ 6）',
     stage1Condition: (run, _) =>
         ((_counter(run, 'gameCount') >= 2 ||
                 _counter(run, 'streamCount') >= 2 ||
@@ -971,7 +987,10 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
             run.energy <= 50) ||
         campusPlannerIfBoost(run, 'sloth'),
     stage2Condition: (_, __) => true,
-    stage3Condition: (run, _) => _slothTotal(run) >= 4 && run.academic <= 65,
+    stage3Condition: (run, _) =>
+        _slothTotal(run) >= 4 &&
+        (run.academic <= _ifStat(run, full: 145, sprint: 85) ||
+            _slothTotal(run) >= 6),
     counterKey: 'sleepCount',
     stageRewards: const {
       1: {'energy': 5},
@@ -1047,13 +1066,15 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
     },
     stage1ConditionText: '糟心事 ≥ 2 或冲突中开团 ≥ 1',
     stage2ConditionText: '继续正面回击',
-    stage3ConditionText: '硬刚开团 ≥ 2 且人际 ≤ 70',
+    stage3ConditionText: '硬刚开团 ≥ 2 且人际 ≤ 135（或硬刚 ≥ 3）',
     stage1Condition: (run, _) =>
         _counter(run, 'consecutiveNegativeEvents') >= 2 ||
         _counter(run, 'wrathCount') >= 1,
     stage2Condition: (_, __) => true,
     stage3Condition: (run, _) =>
-        _counter(run, 'wrathCount') >= 2 && run.social <= 70,
+        _counter(run, 'wrathCount') >= 2 &&
+        (run.social <= _ifStat(run, full: 165, sprint: 95) ||
+            _counter(run, 'wrathCount') >= 3),
     counterKey: 'wrathCount',
     stageRewards: const {
       1: {'tech': 1},
@@ -1088,15 +1109,17 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
     id: 'advent',
     displayNameZh: '降临',
     taskIds: const {'research', 'class', 'lab', 'gcc'},
-    stage1ConditionText: 'AI 协作 ≥ 1 次或专业 ≥ 60',
+    stage1ConditionText: 'AI 协作 ≥ 1 次或专业达标',
     stage2ConditionText: '继续直面 AGI / RSI',
-    stage3ConditionText: 'AI 协作 ≥ 2 次，或专业 ≥ 65 且协作 ≥ 1 次',
+    stage3ConditionText: 'AI 协作 ≥ 2 次，或协作 ≥ 1 次且专业达标',
     stage1Condition: (run, _) =>
-        _counter(run, 'adventCount') >= 1 || run.tech >= 60,
+        _counter(run, 'adventCount') >= 1 ||
+            run.tech >= _ifStat(run, full: 80, sprint: 60),
     stage2Condition: (_, __) => true,
     stage3Condition: (run, _) =>
         _counter(run, 'adventCount') >= 2 ||
-        (_counter(run, 'adventCount') >= 1 && run.tech >= 65),
+        (_counter(run, 'adventCount') >= 1 &&
+            run.tech >= _ifStat(run, full: 115, sprint: 78)),
     counterKey: 'adventCount',
     stageRewards: const {
       1: {'tech': 2},
@@ -1171,12 +1194,13 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
       'noodlePickup',
       'travel'
     },
-    stage1ConditionText: '出游 ≥ 2 次，或人际 ≥ 45 且出游 ≥ 1 次',
+    stage1ConditionText: '出游 ≥ 2 次，或人际 ≥ 70 且出游 ≥ 1 次',
     stage2ConditionText: '继续出发',
     stage3ConditionText: '出游 ≥ 2 次',
     stage1Condition: (run, _) =>
         _counter(run, 'wandererCount') >= 2 ||
-        (_counter(run, 'wandererCount') >= 1 && run.social >= 45),
+        (_counter(run, 'wandererCount') >= 1 &&
+            run.social >= _ifStat(run, full: 65, sprint: 50)),
     stage2Condition: (_, __) => true,
     stage3Condition: (run, _) => _counter(run, 'wandererCount') >= 2,
     counterKey: 'wandererCount',

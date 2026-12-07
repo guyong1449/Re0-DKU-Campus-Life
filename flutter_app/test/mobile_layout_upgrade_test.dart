@@ -97,33 +97,28 @@ void main() {
     expect(tester.getTopRight(portrait).dx, lessThanOrEqualTo(360));
     expect(tester.getCenter(portrait).dx, greaterThan(0));
     final scroll = find.byType(Scrollable).first;
+    final areaBar = find.byKey(const ValueKey('campus-activity-area-bar'));
+    await tester.scrollUntilVisible(areaBar, 130, scrollable: scroll);
+    expect(areaBar, findsOneWidget);
     final recovery = find.byKey(const ValueKey('campus-recovery-panel'));
     await tester.scrollUntilVisible(recovery, 130, scrollable: scroll);
-    final mealGroup = find.byKey(const PageStorageKey('campus-action-group-meal'));
-    await tester.ensureVisible(mealGroup);
-    await tester.pumpAndSettle();
-    if (find.byKey(const ValueKey('weekly-action-card-meal-campusBreakfast')).evaluate().isEmpty) {
-      await tester.tap(find.descendant(of: mealGroup, matching: find.byType(ListTile)).first);
-      await tester.pumpAndSettle();
-    }
+    expect(recovery, findsOneWidget);
     for (final id in ['meal-campusBreakfast', 'meal-noodlePickup', 'meal-peerMeal', 'rest']) {
       expect(find.descendant(of: recovery,
           matching: find.byKey(ValueKey('weekly-action-card-$id'))), findsOneWidget);
     }
-    for (final (groupId, actions) in [
-      ('class', ['class']),
-      ('research', ['research']),
-      
-      ('life', ['club', 'life']),
+    for (final (areaId, actions) in [
+      ('research-academic', ['class']),
+      ('clubs', <String>[]),
       ('work', ['work']),
     ]) {
-      final group = find.byKey(PageStorageKey('campus-action-group-$groupId'));
-      await tester.scrollUntilVisible(group, 130, scrollable: scroll);
-      await Scrollable.ensureVisible(tester.element(group), alignment: .25);
+      final tab = find.byKey(ValueKey('activity-area-tab-$areaId'));
+      await Scrollable.ensureVisible(tester.element(tab), alignment: .35);
       await tester.pumpAndSettle();
-      await tester.tap(
-          find.descendant(of: group, matching: find.byType(ListTile)).first);
+      await tester.tap(tab);
       await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('campus-recovery-panel')), findsNothing);
+      expect(find.byKey(ValueKey('campus-action-group-$areaId')), findsOneWidget);
       for (final id in actions) {
         final item = find.byKey(ValueKey('weekly-action-card-$id'));
         await tester.scrollUntilVisible(item, 100, scrollable: scroll);

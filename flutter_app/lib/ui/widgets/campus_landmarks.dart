@@ -96,7 +96,8 @@ extension _CampusLandmarks on _EventPainter {
         interviewing ? 0 : -strideWave * .45, false, companion ?? character,
         bond: bond,
         castFriend: companion != null,
-        gesture: interviewing ? 2 + math.sin(t * 8) : 0);
+        gesture: interviewing ? 2 + math.sin(t * 8) : 0,
+        storyMark: interviewing ? '…' : null);
 
     if (interviewing) {
       // A small pocket notebook and pen stay with the student throughout.
@@ -108,10 +109,6 @@ extension _CampusLandmarks on _EventPainter {
       }
       line(c, interviewerX + 1, 121, interviewerX + 5, 114,
           const Color(0xff45515a), 1.3);
-      if (phase < .82) {
-        balloon(c, residentX, 105, Icons.record_voice_over_rounded,
-            const Color(0xff8a7355));
-      }
     }
   }
 

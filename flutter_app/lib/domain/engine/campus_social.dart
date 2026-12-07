@@ -22,12 +22,15 @@ CampusNetworkNode? recordCampusNetworkInteraction(
   CampusRun run,
   String actionId, {
   String? contactId,
-  int points = 10,
+  int points = CampusNetworkBalance.defaultInteractionPoints,
 }) {
   final nodeId = campusNetworkNodeForAction(actionId);
   if (nodeId == null) return null;
   final effectivePoints =
-      points == 10 && _boostedNetworkNodes.contains(nodeId) ? 15 : points;
+      points == CampusNetworkBalance.defaultInteractionPoints &&
+              _boostedNetworkNodes.contains(nodeId)
+          ? CampusNetworkBalance.boostedInteractionPoints
+          : points;
   final node = run.socialNetwork.putIfAbsent(
     nodeId,
     CampusNetworkNode.new,
@@ -38,7 +41,7 @@ CampusNetworkNode? recordCampusNetworkInteraction(
   if (nodeId == 'crush') {
     var targetId = contactId ?? 'crush_1';
     if (!run.crushTargets.containsKey(targetId) &&
-        run.crushTargets.length >= 3) {
+        run.crushTargets.length >= CampusNetworkBalance.maxCrushTargets) {
       targetId = run.crushTargets.keys.first;
     }
     run.crushTargets
@@ -54,7 +57,10 @@ void scheduleCampusNetworkReferral(
   int previousLevel,
   int level,
 ) {
-  if (previousLevel >= 3 || level < 3) return;
+  if (previousLevel >= CampusNetworkBalance.referralTriggerLevel ||
+      level < CampusNetworkBalance.referralTriggerLevel) {
+    return;
+  }
   final nextWeek = run.totalWeekPlayed + 1;
   if (nextWeek > run.campaignWeeks) return;
   run.roguelikeCounters['networkReferralDueWeek:$nodeId'] = nextWeek;
@@ -770,13 +776,16 @@ typedef StudentEncounter = ({
 String? campusActivityPeer(CampusRun run, String source) {
   final meeting = _meetings[source] ?? _workshopEncounter(source);
   if (meeting == null) return null;
+  final familiar = meeting.people
+      .where((id) => run.studentHistory[id]?.isNotEmpty ?? false)
+      .toList(growable: false);
+  final pool = familiar.isEmpty ? meeting.people : familiar;
   if (campusWorkshopEditions.containsKey(source)) {
     final editionSeed = source.codeUnits
         .fold<int>(run.seed, (hash, c) => (hash * 31 + c) & 0x7fffffff);
-    return meeting
-        .people[Random(editionSeed ^ run.round).nextInt(meeting.people.length)];
+    return pool[Random(editionSeed ^ run.round).nextInt(pool.length)];
   }
-  return meeting.people[(run.seed + run.round ~/ 8) % meeting.people.length];
+  return pool[(run.seed + run.round ~/ 8) % pool.length];
 }
 
 Iterable<StudentEncounter> campusStudentEncounters(CampusRun run) sync* {

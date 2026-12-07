@@ -9,7 +9,7 @@ void main() {
     test('romance requires a real romantic choice and rejects friends-only',
         () {
       final run = _finishedRun()
-        ..academic = 100
+        ..academic = 260
         ..crushTargets['crush_1'] = CampusNetworkNode(level: 5)
         ..memories.add('mem:romantic_choice');
       expect(evaluateRoguelikeEnding(run).titleZh, '《和你的相遇》');
@@ -18,30 +18,30 @@ void main() {
       expect(evaluateRoguelikeEnding(run).titleZh, '《这是我的战争》');
     });
 
-    test('academic boundary is exactly 100', () {
-      final below = _finishedRun()..academic = 99;
+    test('academic boundary is exactly 260', () {
+      final below = _finishedRun()..academic = 259;
       expect(
         evaluateRoguelikeEnding(below).titleZh,
         isNot('《这是我的战争》'),
       );
-      final atBoundary = _finishedRun()..academic = 100;
+      final atBoundary = _finishedRun()..academic = 260;
       expect(evaluateRoguelikeEnding(atBoundary).titleZh, '《这是我的战争》');
     });
 
-    test('research ending requires tech 85 and a core event', () {
+    test('research ending requires tech 220 and a core event', () {
       final run = _finishedRun()
-        ..tech = 85
+        ..tech = 220
         ..roguelikeCounters['researchPosterCoreEvents'] = 1;
       expect(evaluateRoguelikeEnding(run).titleZh, '《梦我梦中》');
 
-      run.tech = 84;
+      run.tech = 219;
       expect(evaluateRoguelikeEnding(run).titleZh, isNot('《梦我梦中》'));
     });
 
-    test('career ending accepts its exact 70/60 boundaries', () {
+    test('career ending accepts its exact 165/150 boundaries', () {
       final run = _finishedRun()
-        ..tech = 70
-        ..social = 60
+        ..tech = 165
+        ..social = 150
         ..roguelikeCounters['careerShowcaseEvents'] = 1;
       expect(
         evaluateRoguelikeEnding(run).titleZh,
@@ -49,25 +49,25 @@ void main() {
       );
     });
 
-    test('Dance Hall requires eight life actions and academic 55', () {
+    test('Dance Hall requires eight life actions and academic 110', () {
       final run = _finishedRun()
-        ..academic = 55
-        ..social = 70
+        ..academic = 110
+        ..social = 200
         ..roguelikeCounters['lifeTravelClubActions'] = 8;
       expect(evaluateRoguelikeEnding(run).titleZh, '《Dance Hall》');
     });
 
-    test('unresolvable covers 40..58 and three recovered emergencies', () {
-      for (final academic in [40, 58]) {
+    test('unresolvable covers low-academic non-mainstream path without punishing emergency recoveries', () {
+      for (final academic in [40, 90]) {
         final run = _finishedRun()..academic = academic;
         expect(evaluateRoguelikeEnding(run).titleZh, '《不可解》');
       }
       final recovered = _finishedRun()
-        ..academic = 70
+        ..academic = 110
         ..roguelikeCounters['emergencyRecoveryCount'] = 3;
-      expect(evaluateRoguelikeEnding(recovered).titleZh, '《不可解》');
+      expect(evaluateRoguelikeEnding(recovered).titleZh, isNot('《不可解》'));
 
-      final outside = _finishedRun()..academic = 59;
+      final outside = _finishedRun()..academic = 91;
       expect(evaluateRoguelikeEnding(outside).titleZh, isNot('《不可解》'));
     });
 
@@ -279,6 +279,6 @@ void main() {
 
 CampusRun _finishedRun({int seed = 100}) => CampusRun(seed)
   ..totalWeekPlayed = 24
-  ..academic = 70
+  ..academic = 110
   ..tech = 40
   ..social = 40;

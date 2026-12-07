@@ -1,4 +1,5 @@
 import 'campus_approved_events.dart';
+import 'campus_balance_config.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -517,7 +518,7 @@ class CampusEngine {
     final action = args['action'];
     if (action == 'selectSlot') {
       final slotId = args['slotId'];
-      if (slotId is! String || !GameSave.campusSlotIds.contains(slotId)) {
+      if (slotId is! String || !GameSave.isValidCampusSlotId(slotId)) {
         throw const FormatException('请选择有效的存档槽位');
       }
       save.syncActiveCampusSlot();
@@ -528,9 +529,32 @@ class CampusEngine {
       }
       return save;
     }
+    if (action == 'saveAsNewSlot') {
+      save.syncActiveCampusSlot();
+      final sourceSlot = args['sourceSlotId'] as String?;
+      final sourceRun = sourceSlot != null
+          ? save.campusSlots[sourceSlot]
+          : save.campus;
+      if (sourceRun == null) {
+        throw const FormatException('当前没有可另存的存档');
+      }
+      final requestedTarget = args['slotId'];
+      final targetSlot = GameSave.isValidCampusSlotId(requestedTarget)
+          ? requestedTarget as String
+          : save.nextAvailableCampusSlotId();
+      final cloned = CampusRun.fromJson(
+        Map<String, dynamic>.from(sourceRun.toJson()),
+      );
+      save.campusSlots[targetSlot] = cloned;
+      if (args['switchToNew'] == true) {
+        save.activeCampusSlot = targetSlot;
+        save.campus = cloned;
+      }
+      return save;
+    }
     if (action == 'deleteSlot') {
       final slotId = (args['slotId'] as String?) ?? save.activeCampusSlot;
-      if (!GameSave.campusSlotIds.contains(slotId)) {
+      if (!GameSave.isValidCampusSlotId(slotId)) {
         throw const FormatException('请选择有效的存档槽位');
       }
       save.syncActiveCampusSlot();
@@ -543,7 +567,7 @@ class CampusEngine {
     if (action == 'start') {
       final requestedSlot = args['slotId'];
       if (!demo && requestedSlot is String) {
-        if (!GameSave.campusSlotIds.contains(requestedSlot)) {
+        if (!GameSave.isValidCampusSlotId(requestedSlot)) {
           throw const FormatException('请选择有效的存档槽位');
         }
         save.syncActiveCampusSlot();
@@ -741,6 +765,8 @@ class CampusEngine {
         run
           ..enrolledCourseIds = selectedCourses.whereType<String>().toList()
           ..roguelikeCounters.remove('courseSelectionRequired');
+      case 'ackCampusAchievements':
+        markCampusAchievementsSeen(run);
       case 'ackWeekendShopPrompt':
         run.roguelikeCounters.remove('weekendShopPromptPending');
         acknowledgeWeeklyRewards(run);
@@ -749,6 +775,19 @@ class CampusEngine {
         if (!CampusShopEngine.purchase(
             run, _requireStringArg(args, 'itemId'))) {
           throw const FormatException('余额不足或商品不可购买');
+        }
+      case 'roguelikeToggleLock':
+        _requirePlayableRun(run);
+        if (!CampusShopEngine.toggleOfferLock(
+            run, _requireStringArg(args, 'itemId'))) {
+          throw const FormatException('余额不足或商品不可锁定');
+        }
+      case 'roguelikeExtendSprint':
+        CampusRoguelikeEngine.extendSprintToFullCampaign(run);
+      case 'roguelikeSelectPrimaryEnding':
+        final endingId = args['itemId'];
+        if (endingId is String && endingId.isNotEmpty) {
+          run.primaryEndingOverrideId = endingId;
         }
       case 'roguelikeEquip':
         _requirePlayableRun(run);
@@ -1590,9 +1629,9 @@ class RoguelikePerformanceResult {
 
 enum CampusRecoveryMeal {
   other(0),
-  canteen(15),
-  friends(25),
-  breakfast(10);
+  canteen(CampusBalanceConfig.canteenMealPrice),
+  friends(CampusBalanceConfig.friendsMealPrice),
+  breakfast(CampusBalanceConfig.breakfastMealPrice);
 
   const CampusRecoveryMeal(this.price);
   final int price;
@@ -1608,6 +1647,33 @@ enum CampusRecoveryMeal {
 }
 
 class CampusRoguelikeEngine {
+  /// Unified money mutation entry point with non-negative floor clamp and
+  /// consistent `totalMoneyEarned` tracking (set `countAsEarned: false` for refunds).
+  static int applyMoneyDelta(
+    CampusRun run,
+    int delta, {
+    bool countAsEarned = true,
+  }) {
+    if (delta == 0) return 0;
+    final before = run.money;
+    final next = max(0, before + delta);
+    final actual = next - before;
+    run.money = next;
+    if (countAsEarned && actual > 0) {
+      run.totalMoneyEarned += actual;
+    }
+    return actual;
+  }
+
+  /// Unified affordability-checked spend helper.
+  static bool spendMoney(CampusRun run, int cost) {
+    if (cost < 0) return false;
+    if (cost == 0) return true;
+    if (run.money < cost) return false;
+    run.money -= cost;
+    return true;
+  }
+
   static const sessionCount = 10;
   // Legacy pacing constants remain public for source compatibility. The live
   // roguelike loop is energy-driven and no longer ends a week at this limit.
@@ -1617,16 +1683,57 @@ class CampusRoguelikeEngine {
   // baseline. Runtime pacing must use [weeklyActionPointLimit].
   static const actionSlotsPerWeek = baseActionPointsPerWeek;
   static const curatedCardsPerWeek = 6;
-  static const sessionAllowance = 300;
-  static const sprintCampaignWeeks = 7;
-  static const earlyRestEnergyThreshold = 40;
-  static const lightActionEnergyCost = 12;
-  static const heavyActionEnergyCost = 18;
-  static const deepRestMaxActions = 1;
-  static const normalRestBaseRecovery = 38;
-  static const exhaustedRecoveryRatio = .50;
-  static const exhaustedRecoveryFloor = 30;
-  static const wellRestedActionCount = 2;
+  static const sessionAllowance = CampusBalanceConfig.sessionAllowance;
+  static const sprintCampaignWeeks = CampusBalanceConfig.sprintCampaignWeeks;
+  static const sprintTransitionStartWeek =
+      CampusBalanceConfig.sprintTransitionStartWeek;
+  static const sprintTransitionEndWeek =
+      CampusBalanceConfig.sprintTransitionEndWeek;
+  static const sprintTransitionMultiplier =
+      CampusBalanceConfig.sprintTransitionMultiplier;
+
+  static bool isSprintTransitionWeek(CampusRun run) =>
+      (run.roguelikeCounters['extendedFromSprint'] ?? 0) == 1 &&
+      run.totalWeekPlayed >= sprintTransitionStartWeek &&
+      run.totalWeekPlayed <= sprintTransitionEndWeek;
+
+  static double sprintTransitionGainMultiplier(CampusRun run) =>
+      isSprintTransitionWeek(run) ? sprintTransitionMultiplier : 1.0;
+
+  /// Seamlessly continues a completed 7-week sprint into the 24-week campaign
+  /// while keeping all stats, items, relationships, memories, and IF progress.
+  static void extendSprintToFullCampaign(CampusRun run) {
+    if (run.campaignWeeks >= totalCampaignWeeks) return;
+    run
+      ..campaignWeeks = totalCampaignWeeks
+      ..sessionIndex = 2
+      ..weekInSession = 4
+      ..totalWeekPlayed = sprintTransitionStartWeek
+      ..phase = CampusPhase.plan
+      ..scheduledRandomEventWeek = 0
+      ..scheduledRandomEventIds = [];
+    run.roguelikeCounters
+      ..['campaignComplete'] = 0
+      ..['actionSlot'] = 1
+      ..['extendedFromSprint'] = 1
+      ..['sprintCompleted'] = 1
+      ..['courseSelectionRequired'] = 1;
+    CampusTaskBoardEngine.resetForNewWeek(run);
+    ensureWeeklyExtraEventsScheduled(run);
+  }
+  static const lightActionEnergyCost =
+      CampusBalanceConfig.lightActionEnergyCost;
+  static const heavyActionEnergyCost =
+      CampusBalanceConfig.heavyActionEnergyCost;
+  static const deepRestMaxActions = CampusBalanceConfig.deepRestMaxActions;
+  static const normalRestBaseRecovery =
+      CampusBalanceConfig.normalRestBaseRecovery;
+  static const exhaustedRecoveryRatio =
+      CampusBalanceConfig.exhaustedRecoveryRatio;
+  static const exhaustedRecoveryFloor =
+      CampusBalanceConfig.exhaustedRecoveryFloor;
+  static const wellRestedActionCount =
+      CampusBalanceConfig.wellRestedActionCount;
   static const lowEnergyHookRouteIds = {
     'sloth',
     'galaxy_railway',
@@ -1827,19 +1934,16 @@ class CampusRoguelikeEngine {
     );
   }
 
-  static RoguelikeStats initialStatsForTrait(String traitId) =>
-      switch (traitId) {
-        'perfect_gpa' => const RoguelikeStats(
-            academic: 70, energy: 60, tech: 20, social: 30, money: 300),
-        'tech_lover' => const RoguelikeStats(
-            academic: 60, energy: 64, tech: 30, social: 30, money: 300),
-        'have_fun' => const RoguelikeStats(
-            academic: 55, energy: 78, tech: 20, social: 30, money: 300),
-        'popular_maybe' => const RoguelikeStats(
-            academic: 60, energy: 70, tech: 20, social: 40, money: 300),
-        _ => const RoguelikeStats(
-            academic: 60, energy: 66, tech: 20, social: 30, money: 300),
-      };
+  static RoguelikeStats initialStatsForTrait(String traitId) {
+    final cfg = campusTraitConfigFor(traitId);
+    return RoguelikeStats(
+      academic: cfg.initialAcademic,
+      energy: cfg.initialEnergy,
+      tech: cfg.initialTech,
+      social: cfg.initialSocial,
+      money: cfg.initialMoney,
+    );
+  }
 
   static void initializeNewRun(CampusRun run) {
     final stats = initialStatsForTrait(run.traitId);
@@ -1850,22 +1954,28 @@ class CampusRoguelikeEngine {
       ..tech = stats.tech
       ..social = stats.social
       ..money = run.campaignWeeks == sprintCampaignWeeks
-          ? stats.money + 120
+          ? stats.money + CampusBalanceConfig.sprintStartingMoneyBonus
           : stats.money;
     CampusTaskBoardEngine.ensureBoard(run);
     ensureWeeklyExtraEventsScheduled(run);
   }
 
-  static const mealRecoveryEnergy = 15;
-  static const mealRecoveryHintThreshold = 45;
-  static const weeklyRecoveryMeals = 2;
+  static const mealRecoveryEnergy = CampusBalanceConfig.mealRecoveryEnergy;
+  static const mealRecoveryHintThreshold =
+      CampusBalanceConfig.mealRecoveryHintThreshold;
+  static const weeklyRecoveryMeals = CampusBalanceConfig.weeklyRecoveryMeals;
 
   static int recoveryMealsUsed(CampusRun run) =>
       run.roguelikeCounters['recoveryMealWeek'] == run.totalWeekPlayed
           ? run.roguelikeCounters['recoveryMealsUsed'] ?? 0 : 0;
 
+  static bool canUseRecoveryMeal(CampusRun run, CampusRecoveryMeal meal) =>
+      meal != CampusRecoveryMeal.other &&
+      recoveryMealsUsed(run) < weeklyRecoveryMeals;
+
   static int recoveryMealPrice(CampusRun run, CampusRecoveryMeal meal) =>
-      recoveryMealsUsed(run) < weeklyRecoveryMeals ? meal.price : 0;
+      canUseRecoveryMeal(run, meal) ? meal.price : 0;
+
 
   /// Multiplier on class energy cost derived from enrolled courses' workload (1..5).
   static double classWorkloadEnergyMultiplier(CampusRun run) {
@@ -1873,7 +1983,7 @@ class CampusRoguelikeEngine {
     final total = run.enrolledCourseIds
         .fold<int>(0, (sum, id) => sum + courseWorkload(id));
     final avg = total / run.enrolledCourseIds.length;
-    return (1.0 + (avg - 3.5) * 0.10).clamp(0.80, 1.20);
+    return (1.0 + (avg - CampusBalanceConfig.courseWorkloadMidpoint) * CampusBalanceConfig.courseWorkloadSlope).clamp(CampusBalanceConfig.courseWorkloadMinMultiplier, CampusBalanceConfig.courseWorkloadMaxMultiplier);
   }
 
   /// High academic/tech mastery lowers the energy cost of matching heavy actions.
@@ -1905,7 +2015,7 @@ class CampusRoguelikeEngine {
     CampusRecoveryMeal meal = CampusRecoveryMeal.other,
   }) {
     if (actionId == 'rest' ||
-        (actionId == 'meal' && meal != CampusRecoveryMeal.other)) {
+        (actionId == 'meal' && canUseRecoveryMeal(run, meal))) {
       return 0;
     }
     final baseCost = switch (actionId) {
@@ -1943,7 +2053,7 @@ class CampusRoguelikeEngine {
     );
     return (profile.energyMax +
                 CampusShopEngine.ownedPacingUpgradeModifier(run, 'energyMax'))
-            .clamp(1, 130) +
+            .clamp(1, CampusBalanceConfig.energyCapMaxBeforeAchievements) +
         AchievementBonusSnapshot.fromRun(run)
             .points(AchievementBonusKind.energyMax);
   }
@@ -2088,7 +2198,8 @@ class CampusRoguelikeEngine {
     final academicAction = actionId == 'class' || actionId == 'research';
     final notesBoosted = academicAction && WeeklyClassBuff.notes.remaining(run) > 0;
     final baselinePerformance =
-        performance.tier == RoguelikePerformanceTier.distracted ? .60 : 1.0;
+        (performance.tier == RoguelikePerformanceTier.distracted ? .60 : 1.0) *
+            sprintTransitionGainMultiplier(run);
     int applySpark(String stat, int base) =>
         CampusTaskBoardEngine.boostPositiveReward(run, stat, base, spark,
             eligibleAtZero: true);
@@ -2099,8 +2210,9 @@ class CampusRoguelikeEngine {
     );
 
     var actionGain = 0;
-    final studyGain = run.campaignWeeks == sprintCampaignWeeks ? 6 : 3;
-    final socialGain = run.campaignWeeks == sprintCampaignWeeks ? 7 : 4;
+    final sprint = run.campaignWeeks == sprintCampaignWeeks;
+    final studyGain = CampusBalanceConfig.baseStudyGain(sprint: sprint);
+    final socialGain = CampusBalanceConfig.baseSocialGain(sprint: sprint);
     switch (actionId) {
       case 'class':
         if (!approved) {
@@ -2198,7 +2310,7 @@ class CampusRoguelikeEngine {
         break;
       case 'work':
         actionGain = (pipeline.moneyGain(
-                  baseGain: 45 * (run.campaignWeeks == sprintCampaignWeeks ? 2 : 1),
+                  baseGain: CampusBalanceConfig.baseWorkMoney(sprint: sprint),
                   traitId: run.traitId,
                   currentSeasonPlan: run.currentSeasonPlan,
                 ) *
@@ -2216,19 +2328,34 @@ class CampusRoguelikeEngine {
         break;
     }
     var comboAdvanced = false;
-    if (taskCard != null) {
-      final completion = CampusTaskBoardEngine.completeTask(
-        run,
-        taskCard,
-        sparkMultiplier: spark,
-        flipped: actionFlipped ||
-            performance.tier == RoguelikePerformanceTier.distracted,
-      );
+    final matchedCards = CampusTaskBoardEngine.matchingActiveCards(
+      run,
+      actionId,
+      primaryCardId: taskCard?.id,
+    );
+    if (matchedCards.isNotEmpty) {
+      final didFlip = actionFlipped ||
+          performance.tier == RoguelikePerformanceTier.distracted;
+      var totalTaskReward = 0;
+      int? firstComboBefore;
+      var latestComboAfter = run.flowCombo;
+      for (final matched in matchedCards) {
+        final completion = CampusTaskBoardEngine.completeTask(
+          run,
+          matched,
+          sparkMultiplier: spark,
+          flipped: didFlip,
+        );
+        firstComboBefore ??= completion.comboBefore;
+        latestComboAfter = completion.comboAfter;
+        totalTaskReward += completion.rewardAmount;
+      }
       run.roguelikeCounters
-        ..['lastTaskComboBefore'] = completion.comboBefore
-        ..['lastTaskComboAfter'] = completion.comboAfter
-        ..['lastTaskRewardAmount'] = completion.rewardAmount;
-      comboAdvanced = completion.comboAfter > completion.comboBefore;
+        ..['lastTaskComboBefore'] = firstComboBefore ?? 0
+        ..['lastTaskComboAfter'] = latestComboAfter
+        ..['lastTaskRewardAmount'] = totalTaskReward
+        ..['lastTasksCompletedCount'] = matchedCards.length;
+      comboAdvanced = latestComboAfter > (firstComboBefore ?? 0);
     } else if (actionFlipped ||
         performance.tier == RoguelikePerformanceTier.distracted) {
       run.flowCombo = 0;
@@ -2270,13 +2397,22 @@ class CampusRoguelikeEngine {
           ..money += sparkMoney
           ..totalMoneyEarned += sparkMoney;
       }
+      if (pipeline.sparkAutoRefreshBoard) {
+        CampusTaskBoardEngine.grantFreeRefresh(run);
+        run.roguelikeCounters['lastSparkAutoRefreshed'] = 1;
+      }
+      if (false) {
+        run
+          ..money += sparkMoney
+          ..totalMoneyEarned += sparkMoney;
+      }
     }
     if (mealPrice > 0) {
       final used = recoveryMealsUsed(run);
       counters
         ..['recoveryMealWeek'] = run.totalWeekPlayed
         ..['recoveryMealsUsed'] = used + 1;
-      run.money -= mealPrice;
+      applyMoneyDelta(run, -mealPrice, countAsEarned: false);
       final cap = energyMaxForRun(run);
       if (run.energy < cap) run.energy = min(cap, run.energy + mealRecoveryEnergy);
     }
@@ -2350,7 +2486,9 @@ class CampusRoguelikeEngine {
     final base = ItemModifierPipeline.forRun(run).restRecovery(
       baseRecovery: normalRestBaseRecovery, traitId: run.traitId,
       currentSeasonPlan: run.currentSeasonPlan, isWeekend: true);
-    return min(cap, run.energy + base +
+    final ratio = cap > 0 ? (run.energy / cap).clamp(0.0, 1.0) : 0.0;
+    final linearGain = (base * (0.55 + 0.85 * ratio)).round();
+    return min(cap, run.energy + linearGain +
         CampusShopEngine.ownedPacingUpgradeModifier(run, 'weeklyRestBonus'));
   }
 
@@ -2366,6 +2504,11 @@ class CampusRoguelikeEngine {
     final energyMax = energyMaxForRun(run);
     final earlyRest = !exhausted && isDeepRestEligible(run);
     if (exhausted) {
+      run
+        ..energy = exhaustedRecoveryPreview(run)
+        ..flowCombo = 0
+        ..roguelikeCounters.remove('wellRestedActions');
+      if (false) run.roguelikeCounters.remove('wellRestedActions');
       run
         ..energy = exhaustedRecoveryPreview(run)
         ..roguelikeCounters.remove('wellRestedActions');
@@ -2422,7 +2565,7 @@ class CampusRoguelikeEngine {
       if (attendedThisWeek == 0) {
         final missed = (counters['missedStudyWeeks'] ?? 0) + 1;
         counters['missedStudyWeeks'] = missed;
-        final penalty = missed >= 2 ? 6 : 4;
+        final penalty = missed >= 2 ? CampusBalanceConfig.missedStudyRepeatPenalty : CampusBalanceConfig.missedStudyFirstPenalty;
         run.academic = max(0, run.academic - penalty);
       } else {
         counters['missedStudyWeeks'] = 0;
@@ -2478,32 +2621,23 @@ class CampusRoguelikeEngine {
     required String traitId,
     String? currentSeasonPlan,
   }) {
-    var academicMultiplier = traitId == 'perfect_gpa' ? 1.15 : 1.0;
-    var techMultiplier = traitId == 'tech_lover' ? 1.20 : 1.0;
-    var socialMultiplier = 1.0;
-    var moneyMultiplier = 1.0;
-    var energyCostMultiplier = 1.0;
-    var socialCostMultiplier = traitId == 'popular_maybe' ? 0.75 : 1.0;
-    var restRecoveryBonus = 0;
-    var weekendRecoveryBonus = traitId == 'have_fun' ? 8 : 0;
-    var energyMax = traitId == 'have_fun' ? 110 : 100;
-    double? activeIfStage2Chance;
-
-    switch (currentSeasonPlan) {
-      case 'want_gpa':
-        academicMultiplier *= 1.20;
-      case 'grind_hard':
-        techMultiplier *= 1.25;
-      case 'play_hard':
-        socialMultiplier *= 1.25;
-      case 'make_money':
-        moneyMultiplier *= 1.50;
-      case 'take_rest':
-        energyCostMultiplier *= 0.85;
-        restRecoveryBonus += 8;
-      case 'bored_of_routine':
-        activeIfStage2Chance = 0.95;
-    }
+    final trait = campusTraitConfigFor(traitId);
+    final plan = campusSeasonPlanConfigs[currentSeasonPlan];
+    final academicMultiplier =
+        trait.academicMultiplier * (plan?.academicMultiplier ?? 1.0);
+    final techMultiplier =
+        trait.techMultiplier * (plan?.techMultiplier ?? 1.0);
+    final socialMultiplier =
+        trait.socialMultiplier * (plan?.socialMultiplier ?? 1.0);
+    final moneyMultiplier =
+        trait.moneyMultiplier * (plan?.moneyMultiplier ?? 1.0);
+    final energyCostMultiplier =
+        trait.energyCostMultiplier * (plan?.energyCostMultiplier ?? 1.0);
+    final socialCostMultiplier = trait.socialCostMultiplier;
+    final restRecoveryBonus = plan?.restRecoveryBonus ?? 0;
+    final weekendRecoveryBonus = trait.weekendRecoveryBonus;
+    final energyMax = trait.energyMax;
+    final activeIfStage2Chance = plan?.activeIfStage2Chance;
 
     return RoguelikeModifierProfile(
       academicMultiplier: academicMultiplier,
@@ -2543,20 +2677,10 @@ class CampusRoguelikeEngine {
       'social' => profile.socialMultiplier,
       _ => 1.0,
     };
-    final chance = regularGrowthChance(
-      currentValue: currentValue,
-      energyBeforeAction: energyBeforeAction,
-      currentSeasonPlan: currentSeasonPlan,
-      isRegularSmallAction: isRegularSmallAction,
-      externalBonus: growthChanceBonus,
-    );
-    final growthRandom = rng ??
-        Random(currentValue * 1009 + energyBeforeAction * 97 + stat.length);
-    if (growthRandom.nextDouble() >= chance) {
-      return performanceMultiplier > 1.0 ? 1 : 0;
-    }
-    final adjusted =
-        baseGain * statMultiplier * externalMultiplier * performanceMultiplier;
+    final adjusted = baseGain *
+        statMultiplier *
+        externalMultiplier *
+        performanceMultiplier;
     return max(1, adjusted.round());
   }
 
@@ -2566,15 +2690,8 @@ class CampusRoguelikeEngine {
     String? currentSeasonPlan,
     bool isRegularSmallAction = true,
     double externalBonus = 0,
-  }) {
-    if (!isRegularSmallAction || currentValue < 70) return 1;
-    var chance = currentValue < 85 ? .55 : .22;
-    if (energyBeforeAction >= 75) chance += .08;
-    if (energyBeforeAction <= 25) chance -= .10;
-    if (currentValue < 85 && currentSeasonPlan != null) chance += .05;
-    chance += externalBonus;
-    return chance.clamp(.08, .92);
-  }
+  }) =>
+      1.0;
 
   static RoguelikePerformanceResult rollActionPerformance({
     required int energyBeforeAction,
@@ -2722,8 +2839,8 @@ class CampusRoguelikeEngine {
   }
 
   static double gpaForAcademic(int academic) {
-    final bounded = academic.clamp(0, 100);
-    return min(4.0, 2.0 + bounded / 100 * 2.0);
+    final bounded = academic.clamp(0, CampusBalanceConfig.gpaAcademicScaleMax);
+    return min(4.0, 2.0 + bounded / CampusBalanceConfig.gpaAcademicScaleMax * 2.0);
   }
 
   static void _validateSession(int sessionIndex) {

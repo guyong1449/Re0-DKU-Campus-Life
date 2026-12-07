@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'domain/engine/game_engine.dart';
 import 'domain/models/campus_run.dart';
+import 'ui/campus_audio.dart';
 import 'ui/campus_onboarding_flow.dart';
 import 'ui/campus_pages.dart';
 import 'ui/game_controller.dart';
@@ -80,6 +81,7 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _controller.addListener(_changed);
     if (_controller.save == null) unawaited(_controller.boot());
+    unawaited(CampusAudio.ensureBgmStarted());
   }
 
   void _changed() {
@@ -103,7 +105,9 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _controller.foreground = state == AppLifecycleState.resumed;
+    final active = state == AppLifecycleState.resumed;
+    _controller.foreground = active;
+    unawaited(CampusAudio.setAppForeground(active));
   }
 
   void _showHome() {

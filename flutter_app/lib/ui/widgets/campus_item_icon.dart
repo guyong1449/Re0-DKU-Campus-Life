@@ -166,9 +166,9 @@ enum CampusItemArt {
         'dayuwan_takoyaki' => takoyaki,
         'energy_drink' => energyDrink,
         'blind_box_figure' => blindBox,
-        'pocket_mint_tin' || 'printing_voucher' => mintTin,
+        'pocket_mint_tin' => mintTin,
         'saturday_rail_ticket' => railTicket,
-        'lawson_oden' => familyMartOden,
+        'familymart_oden' => familyMartOden,
         'milk_tea_coupon' => milkTeaCoupon,
         'free_coffee_stamp' => coffeeStampCard,
         'delivery_coupon' => deliveryCoupon,
@@ -208,12 +208,12 @@ enum CampusItemArt {
         'drip_coffee_bag' ||
         'free_coffee_stamp' =>
           const Color(0xff895b36),
-        'pocket_mint_tin' || 'printing_voucher' ||
+        'pocket_mint_tin' ||
         'iced_lemon_tea' ||
         'clear_umbrella' =>
           const Color(0xff39737b),
         'usbc_adapter' || 'external_ssd' => const Color(0xff557c8c),
-        'lawson_oden' ||
+        'familymart_oden' ||
         'dorm_snack_stash' ||
         'delivery_coupon' ||
         'hand_warmer_pack' =>
@@ -291,7 +291,7 @@ class CampusItemIcon extends StatelessWidget {
       CampusItemArt.eyeMask => Icons.bedtime_outlined,
       CampusItemArt.facultyCoffeeInvite => Icons.groups_outlined,
       CampusItemArt.fragrance => Icons.spa_outlined,
-      CampusItemArt.galgameGuide => Icons.favorite_border_rounded,
+      CampusItemArt.galgameGuide => Icons.favorite_rounded,
       CampusItemArt.gift => Icons.redeem_outlined,
       CampusItemArt.gimbal => Icons.videocam_outlined,
       CampusItemArt.headphones => Icons.headphones_rounded,
@@ -362,19 +362,22 @@ class CampusItemIcon extends StatelessWidget {
 }
 
 Color campusItemRarityAccent(model.CampusItemRarity rarity) => switch (rarity) {
-      model.CampusItemRarity.common => seafoam,
-      model.CampusItemRarity.rare => moneyAccent,
+      model.CampusItemRarity.common => sky,
+      model.CampusItemRarity.rare => seafoam,
+      model.CampusItemRarity.epic => moneyAccent,
     };
 
 Color campusItemRarityMist(model.CampusItemRarity rarity) => switch (rarity) {
-      model.CampusItemRarity.common => academicMist,
-      model.CampusItemRarity.rare => moneyMist,
+      model.CampusItemRarity.common => professionalMist,
+      model.CampusItemRarity.rare => academicMist,
+      model.CampusItemRarity.epic => moneyMist,
     };
 
 IconData campusItemRarityIcon(model.CampusItemRarity rarity) =>
     switch (rarity) {
       model.CampusItemRarity.common => Icons.sell_outlined,
-      model.CampusItemRarity.rare => Icons.auto_awesome_rounded,
+      model.CampusItemRarity.rare => Icons.auto_awesome_outlined,
+      model.CampusItemRarity.epic => Icons.auto_awesome_rounded,
     };
 
 String campusItemRarityLabel(
@@ -382,8 +385,9 @@ String campusItemRarityLabel(
   bool isChinese,
 ) =>
     switch (rarity) {
-      model.CampusItemRarity.common => isChinese ? '普通' : 'Common',
-      model.CampusItemRarity.rare => isChinese ? '稀有' : 'Rare',
+      model.CampusItemRarity.common => isChinese ? '常备' : 'Basic',
+      model.CampusItemRarity.rare => isChinese ? '好用' : 'Handy',
+      model.CampusItemRarity.epic => isChinese ? '神器' : 'Clutch',
     };
 
 class CampusProductIcon extends StatelessWidget {
@@ -446,7 +450,7 @@ class CampusProductIcon extends StatelessWidget {
           CampusItemIcon.product(
             item.id,
             size: size * .54,
-            tint: neutralFrame ? sky : null,
+            tint: accent,
           ),
         ],
       ),

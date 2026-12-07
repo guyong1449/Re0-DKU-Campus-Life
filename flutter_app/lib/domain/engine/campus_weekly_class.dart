@@ -3,6 +3,7 @@ import 'dart:math';
 import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
 import '../models/campus_relationship.dart';
+import 'campus_balance_config.dart';
 import 'campus_engine.dart';
 import 'campus_shop_engine.dart';
 import 'major_catalog.dart';
@@ -33,10 +34,13 @@ enum WeeklyClassBuff {
   final int uses;
   String get choiceId => 'weekly_class:$name';
 
-  static const notesMultiplier = 1.15;
-  static const labEnergyDiscount = 4;
-  static const labRiskBonus = .06;
-  static const facultyRiskBonus = .08;
+  static const notesMultiplier =
+      CampusBalanceConfig.weeklyClassNotesMultiplier;
+  static const labEnergyDiscount =
+      CampusBalanceConfig.weeklyClassLabEnergyDiscount;
+  static const labRiskBonus = CampusBalanceConfig.weeklyClassLabRiskBonus;
+  static const facultyRiskBonus =
+      CampusBalanceConfig.weeklyClassFacultyRiskBonus;
 
   int remaining(CampusRun run) => run.roguelikeCounters[key] ?? 0;
 
@@ -146,8 +150,8 @@ class CampusWeeklyClassEngine {
               '60% 掉落：咖啡印章 / 薄荷糖 / 关东煮（教授好感 +10）'
             ),
       WeeklyClassBuff.skip => (
-          'No energy cost · −2 Academic',
-          '不耗精力 · 学业 −2'
+          'No energy cost · −${CampusBalanceConfig.weeklyClassSkipAcademicPenalty.abs()} Academic',
+          '不耗精力 · 学业 −${CampusBalanceConfig.weeklyClassSkipAcademicPenalty.abs()}'
         ),
     };
   }
@@ -231,6 +235,10 @@ class CampusWeeklyClassEngine {
           '这是最后一节课。大家轮流做展示，或交上最后一份测验。'
         ),
     };
+    final building = switch (venue) {
+      WeeklyClassVenue.computer || WeeklyClassVenue.lab || WeeklyClassVenue.poster => 'IB',
+      WeeklyClassVenue.media || WeeklyClassVenue.seminar => 'AB',
+    };
     return (
       courseId: course,
       professor: faculty,
@@ -243,10 +251,10 @@ class CampusWeeklyClassEngine {
         speakerNameZh: faculty.$2,
         expressionTag: 'focused',
         linesEn: [
-          '${faculty.$1} is teaching ${courseTitleEn(course)} ($code).',
+          '${faculty.$1} is teaching ${courseTitleEn(course)} ($code) in $building.',
           copy.$1
         ],
-        linesZh: ['${faculty.$2}教授来上${courseTitleZh(course)}（$code）。', copy.$2],
+        linesZh: ['${faculty.$2}教授在 $building 上${courseTitleZh(course)}（$code）。', copy.$2],
         choices: [
           _choice(run, WeeklyClassBuff.notes),
           _choice(run, WeeklyClassBuff.skip),
@@ -286,10 +294,24 @@ class CampusWeeklyClassEngine {
 
   static Map<String, int> _gains(CampusRun run, WeeklyClassBuff buff) =>
       switch (buff) {
-        WeeklyClassBuff.notes => {'academic': _exam(run) ? 6 : 4},
-        WeeklyClassBuff.practice => {'tech': _exam(run) ? 5 : 4, 'academic': 2},
-        WeeklyClassBuff.ask => {'academic': 2, 'social': 2},
-        WeeklyClassBuff.skip => const {},
+        WeeklyClassBuff.notes => {
+            'academic': _exam(run)
+                ? CampusBalanceConfig.weeklyClassNotesExamGain
+                : CampusBalanceConfig.weeklyClassNotesGain,
+          },
+        WeeklyClassBuff.practice => {
+            'tech': _exam(run)
+                ? CampusBalanceConfig.weeklyClassPracticeExamTechGain
+                : CampusBalanceConfig.weeklyClassPracticeTechGain,
+            'academic': CampusBalanceConfig.weeklyClassPracticeAcademicGain,
+          },
+        WeeklyClassBuff.ask => {
+            'academic': CampusBalanceConfig.weeklyClassAskAcademicGain,
+            'social': CampusBalanceConfig.weeklyClassAskSocialGain,
+          },
+        WeeklyClassBuff.skip => {
+            'academic': CampusBalanceConfig.weeklyClassSkipAcademicPenalty,
+          },
       };
 
   static DialogueChoice _choice(CampusRun run, WeeklyClassBuff buff) {
@@ -326,7 +348,9 @@ class CampusWeeklyClassEngine {
         resultTextEn: copy.$3,
         resultTextZh: copy.$4,
         statDeltas: _gains(run, buff),
-        contactDelta: buff == WeeklyClassBuff.ask ? 10 : 0,
+        contactDelta: buff == WeeklyClassBuff.ask
+            ? CampusBalanceConfig.weeklyClassAskAffinityGain
+            : 0,
         fixedEffects: true);
   }
 
@@ -336,7 +360,8 @@ class CampusWeeklyClassEngine {
     final session = buildSession(run);
     final counters = run.roguelikeCounters;
     if (buff == WeeklyClassBuff.skip) {
-      run.academic = max(0, run.academic - 2);
+      run.academic = max(
+          0, run.academic + CampusBalanceConfig.weeklyClassSkipAcademicPenalty);
       counters
         ..[doneKey] = run.totalWeekPlayed
         ..[doneCountKey] = slot + 1
@@ -405,7 +430,7 @@ class CampusWeeklyClassEngine {
         WeeklyClassBuff.ask => const [
             'free_coffee_stamp',
             'pocket_mint_tin',
-            'lawson_oden'
+            'familymart_oden'
           ],
         WeeklyClassBuff.skip => const <String>[],
       };

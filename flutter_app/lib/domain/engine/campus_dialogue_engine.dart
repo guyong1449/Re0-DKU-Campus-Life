@@ -1,4 +1,5 @@
 import 'campus_approved_events.dart';
+import 'campus_balance_config.dart';
 import 'dart:math';
 
 import '../models/campus_dialogue.dart';
@@ -83,9 +84,9 @@ double dialogueRiskSuccessChance(
     'money' => (run.money ~/ 10).clamp(0, 100),
     _ => 50,
   };
-  var chance = choice.riskBaseChance + (coreValue - 50) * .005;
-  if (run.energy >= 75) chance += .08;
-  if (run.energy <= 25) chance -= .12;
+  var chance = choice.riskBaseChance + (coreValue - CampusBalanceConfig.riskStatMidpoint) * CampusBalanceConfig.riskStatSlope;
+  if (run.energy >= CampusBalanceConfig.riskHighEnergyThreshold) chance += CampusBalanceConfig.riskHighEnergyBonus;
+  if (run.energy <= CampusBalanceConfig.riskLowEnergyThreshold) chance += CampusBalanceConfig.riskLowEnergyPenalty;
   final supportNodeId = choice.riskSupportNodeId;
   if (supportNodeId != null &&
       (run.socialNetwork[supportNodeId]?.level ?? 0) >= 3) {
@@ -96,7 +97,9 @@ double dialogueRiskSuccessChance(
     chance += AchievementBonusSnapshot.fromRun(run)
         .fraction(AchievementBonusKind.socialRisk);
   }
-  if ((run.roguelikeCounters['tailwindRiskChecks'] ?? 0) > 0) chance += .15;
+  if ((run.roguelikeCounters['tailwindRiskChecks'] ?? 0) > 0) {
+    chance += CampusBalanceConfig.tailwindRiskBonusPercent / 100;
+  }
   if (stat == 'tech' && WeeklyClassBuff.practice.remaining(run) > 0) {
     chance += WeeklyClassBuff.labRiskBonus;
   }
@@ -104,9 +107,9 @@ double dialogueRiskSuccessChance(
       WeeklyClassBuff.ask.remaining(run) > 0) {
     chance += WeeklyClassBuff.facultyRiskBonus;
   }
-  final baseline = chance.clamp(.15, .92);
+  final baseline = chance.clamp(CampusBalanceConfig.riskChanceMin, CampusBalanceConfig.riskChanceMax);
   return (baseline + (insightBoosted ? CampusShopEngine.riskInsightBonus : 0))
-      .clamp(.15, .92);
+      .clamp(CampusBalanceConfig.riskChanceMin, CampusBalanceConfig.riskChanceMax);
 }
 
 DialogueRiskResolution? resolveDialogueRisk(
@@ -125,7 +128,7 @@ DialogueRiskResolution? resolveDialogueRisk(
   final roll = random.nextDouble();
   var outcome = roll < chance
       ? DialogueRiskOutcome.success
-      : roll < min(.98, chance + .18)
+      : roll < min(.98, chance + CampusBalanceConfig.riskNearMissBand)
           ? DialogueRiskOutcome.nearMiss
           : DialogueRiskOutcome.miss;
   String? rescueTextZh;
@@ -420,13 +423,27 @@ void applyDialogueChoice(
       _ => 0,
     };
     var baseDelta = !choice.fixedEffects && riskSucceeded && entry.value > 0 && entry.key != 'energy'
-        ? (entry.value * 1.5).round().clamp(6, 9).toInt()
+        ? (entry.value * CampusBalanceConfig.riskSuccessGainMultiplier)
+            .round()
+            .clamp(CampusBalanceConfig.riskSuccessClampMin,
+                CampusBalanceConfig.riskSuccessClampMax)
+            .toInt()
         : entry.value;
     if (!choice.fixedEffects &&
         run.campaignWeeks == CampusRoguelikeEngine.sprintCampaignWeeks &&
         baseDelta > 0 &&
         entry.key != 'energy') {
-      baseDelta = (baseDelta * 1.5).round();
+      baseDelta = (baseDelta * CampusBalanceConfig.sprintDialogueGainMultiplier)
+          .round();
+    } else if (!choice.fixedEffects &&
+        baseDelta > 0 &&
+        entry.key != 'energy' &&
+        CampusRoguelikeEngine.isSprintTransitionWeek(run)) {
+      baseDelta = max(
+        1,
+        (baseDelta * CampusRoguelikeEngine.sprintTransitionGainMultiplier(run))
+            .round(),
+      );
     }
     final adjusted = baseDelta > 0 && !choice.fixedEffects
         ? pipeline.positiveStatGain(
@@ -452,9 +469,23 @@ void applyDialogueChoice(
   }
 
   if (choice.moneyDelta > 0 && !riskMissed) {
-    final baseMoney = !choice.fixedEffects && riskSucceeded
-        ? (choice.moneyDelta * 1.5).round()
+    var baseMoney = !choice.fixedEffects && riskSucceeded
+        ? (choice.moneyDelta * CampusBalanceConfig.riskSuccessGainMultiplier)
+            .round()
         : choice.moneyDelta;
+    if (!choice.fixedEffects &&
+        run.campaignWeeks == CampusRoguelikeEngine.sprintCampaignWeeks) {
+      baseMoney =
+          (baseMoney * CampusBalanceConfig.sprintDialogueGainMultiplier)
+              .round();
+    } else if (!choice.fixedEffects &&
+        CampusRoguelikeEngine.isSprintTransitionWeek(run)) {
+      baseMoney = max(
+        1,
+        (baseMoney * CampusRoguelikeEngine.sprintTransitionGainMultiplier(run))
+            .round(),
+      );
+    }
     final baseGain = choice.fixedEffects ? baseMoney : pipeline.moneyGain(
       baseGain: baseMoney,
       traitId: run.traitId,
@@ -466,7 +497,10 @@ void applyDialogueChoice(
       ..money += gain
       ..totalMoneyEarned += gain;
   } else if (choice.moneyDelta < 0) {
-    run.money -= dialogueChoiceMoneyCost(run, choice, pipeline: pipeline);
+    run.money = max(
+      0,
+      run.money - dialogueChoiceMoneyCost(run, choice, pipeline: pipeline),
+    );
   }
 
   if (riskMissed) {
@@ -489,8 +523,14 @@ void applyDialogueChoice(
       scene.sceneId,
       authoredAnchor
           ? choice.contactDelta
-          : CampusTaskBoardEngine.boostPositiveReward(run, 'affinity',
-              choice.contactDelta + (riskSucceeded ? 2 : 0), sparkMultiplier),
+          : CampusTaskBoardEngine.boostPositiveReward(
+              run,
+              'affinity',
+              choice.contactDelta +
+                  (riskSucceeded
+                      ? CampusBalanceConfig.riskSuccessAffinityBonus
+                      : 0),
+              sparkMultiplier),
     );
   }
   if (choice.grantItemId case final itemId? when !riskMissed) {
@@ -507,10 +547,15 @@ void applyDialogueChoice(
 
   if (!authoredAnchor && risk?.outcome == DialogueRiskOutcome.nearMiss) {
     run
-      ..energy -= 2
-      ..money -= min(15, max(0, run.money));
+      ..energy += CampusBalanceConfig.riskNearMissEnergyPenalty
+;
+    CampusRoguelikeEngine.applyMoneyDelta(
+      run,
+      CampusBalanceConfig.riskNearMissMoneyPenalty,
+      countAsEarned: false,
+    );
   } else if (riskMissed) {
-    if (!authoredAnchor) run.energy -= 4;
+    if (!authoredAnchor) run.energy += CampusBalanceConfig.riskMissEnergyPenalty;
     run.roguelikeCounters['lastRiskMissWeek'] = run.totalWeekPlayed;
   }
 
@@ -558,8 +603,11 @@ void applyDialogueChoice(
       stage: 3,
       pityCount: progress.pityCount,
     );
+    if (!run.enteredIfRouteIds.contains(route.id)) {
+      run.enteredIfRouteIds.add(route.id);
+    }
     run
-      ..lockedIfRouteId = route.id
+      ..lockedIfRouteId = null
       ..enteredIfRouteId = route.id;
     return;
   }
@@ -675,14 +723,13 @@ CampusIfRoute? _topEligibleIfRoute(
 }
 
 CampusIfRoute? _eligibleStage3Route(CampusRun run, String actionId) {
-  if (run.totalWeekPlayed < _campaignWeek(run, 16)) return null;
-  final lockedId = run.lockedIfRouteId;
+  if (run.totalWeekPlayed < _campaignWeek(run, 14)) return null;
   return _topEligibleIfRoute(run, (route) {
     final progress = run.ifProgress[route.id];
     return progress != null &&
         progress.stage == 2 &&
         !progress.declinedStage3 &&
-        (lockedId == null || lockedId == route.id) &&
+        !run.enteredIfRouteIds.contains(route.id) &&
         route.stage3Condition(run, actionId);
   });
 }
@@ -692,7 +739,7 @@ CampusIfRoute? _eligibleStage2Route(
   String actionId,
   Set<String> matchIds,
 ) {
-  if (run.totalWeekPlayed < _campaignWeek(run, 8)) return null;
+  if (run.totalWeekPlayed < _campaignWeek(run, 6)) return null;
   return _topEligibleIfRoute(
     run,
     (route) =>
@@ -708,8 +755,8 @@ CampusIfRoute? _eligibleStage1Route(
   Set<String> matchIds,
   Random random,
 ) {
-  if (run.totalWeekPlayed < _campaignWeek(run, 3) ||
-      run.totalWeekPlayed > _campaignWeek(run, 16)) {
+  if (run.totalWeekPlayed < _campaignWeek(run, 2) ||
+      run.totalWeekPlayed > _campaignWeek(run, 20)) {
     return null;
   }
   final candidates = <CampusIfRoute>[];
@@ -895,7 +942,7 @@ DialogueScene _milestoneScene(String nodeId, int level) {
         choiceId: 'network_keep:$nodeId:$level',
         labelZh: keepZh,
         labelEn: keepEn,
-        resultTextZh: '不用多客套，彼此已经算校园里的熟人了。',
+        resultTextZh: '不用多客套，彼此已经算校园里的朋友了。',
         resultTextEn: 'No need to overstate it—you have become real campus regulars to each other.',
       ),
     ],
@@ -908,9 +955,9 @@ String _networkName(String id) => switch (id) {
       'crush' => '心动对象',
       'senior' => '学姐 · 小徐',
       'rival' => '科研搭子 · 小孙',
-      'mentor_club' => '社团熟人 · 小宋',
+      'mentor_club' => '社团朋友 · 小宋',
       _ when id.startsWith('crush_') => '心动对象',
-      _ => '校园熟人',
+      _ => '校园朋友',
     };
 
 String _networkNameEn(String id) => switch (id) {
@@ -986,7 +1033,7 @@ void _addStat(CampusRun run, String stat, int delta) {
       }
       break;
     case 'money':
-      run.money += delta;
+      CampusRoguelikeEngine.applyMoneyDelta(run, delta, countAsEarned: false);
       break;
   }
 }

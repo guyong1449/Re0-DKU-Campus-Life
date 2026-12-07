@@ -3,6 +3,7 @@ import 'dart:math';
 import '../models/campus_achievement.dart';
 import '../models/campus_item.dart';
 import '../models/game.dart';
+import 'campus_balance_config.dart';
 import 'campus_item_catalog.dart';
 import '../models/campus_run.dart';
 import 'campus_if_catalog.dart';
@@ -63,24 +64,47 @@ class AchievementState {
 
 enum AchievementBonusKind {
   academicSpark(
-      2, 10, {'academic_evergreen', 'attendance_streak', 'study_checkin'}),
-  researchSpark(8, 40, {
+      CampusAchievementBalance.academicSparkPerTier,
+      CampusAchievementBalance.academicSparkCap,
+      {'academic_evergreen', 'attendance_streak', 'study_checkin'}),
+  researchSpark(
+      CampusAchievementBalance.researchSparkPerTier,
+      CampusAchievementBalance.researchSparkCap, {
     'code_sleepless',
     'lab_marathon',
     'inspiration_combo',
     'research_progress'
   }),
-  socialRisk(2, 8, {'campus_popularity', 'dayuwan_regular', 'heartbeats'}),
-  shopDiscount(3, 12, {'money_maker', 'shop_regular', 'savvy_shopper'}),
-  energyMax(4, 16, {'energy_manager', 'campus_life_regular'}),
-  rareDrop(2, 10, {'treasure_bag', 'rare_collector', 'parallel_self'}),
-  startingMoney(25, 150, {
+  socialRisk(
+      CampusAchievementBalance.socialRiskPerTier,
+      CampusAchievementBalance.socialRiskCap,
+      {'campus_popularity', 'dayuwan_regular', 'heartbeats'}),
+  shopDiscount(
+      CampusAchievementBalance.shopDiscountPerTier,
+      CampusAchievementBalance.shopDiscountCap,
+      {'money_maker', 'shop_regular', 'savvy_shopper'}),
+  energyMax(
+      CampusAchievementBalance.energyMaxPerTier,
+      CampusAchievementBalance.energyMaxCap,
+      {'energy_manager', 'campus_life_regular'}),
+  rareDrop(
+      CampusAchievementBalance.rareDropPerTier,
+      CampusAchievementBalance.rareDropCap,
+      {'treasure_bag', 'rare_collector', 'parallel_self'}),
+  startingMoney(
+      CampusAchievementBalance.startingMoneyPerTier,
+      CampusAchievementBalance.startingMoneyCap, {
     'deadline_master',
     'event_handler',
     'hidden_spark',
   }),
-  restRecovery(3, 15, {'dorm_mushroom', 'seven_week_explorer'}),
-  workAndTaskBonus(3, 15, {
+  restRecovery(
+      CampusAchievementBalance.restRecoveryPerTier,
+      CampusAchievementBalance.restRecoveryCap,
+      {'dorm_mushroom', 'seven_week_explorer'}),
+  workAndTaskBonus(
+      CampusAchievementBalance.workAndTaskBonusPerTier,
+      CampusAchievementBalance.workAndTaskBonusCap, {
     'full_stack_generalist',
     'first_equipment',
     'route_walker',
@@ -221,16 +245,7 @@ final _achievementTracksWithTargets = <AchievementTrack>[
       AchievementTier(level: 4, targetValue: 100),
     ],
   ),
-  AchievementTrack(
-    id: 'deadline_master',
-    domain: 'academic',
-    titleZh: '压线交卷',
-    tiers: const [
-      AchievementTier(level: 1, targetValue: 1),
-      AchievementTier(level: 2, targetValue: 3),
-      AchievementTier(level: 3, targetValue: 8),
-    ],
-  ),
+  _fiveTierTrack('deadline_master', 'academic', '压线交卷', [2, 5, 10, 18, 28]),
   AchievementTrack(
     id: 'code_sleepless',
     domain: 'tech',
@@ -242,16 +257,7 @@ final _achievementTracksWithTargets = <AchievementTrack>[
       AchievementTier(level: 4, targetValue: 100),
     ],
   ),
-  AchievementTrack(
-    id: 'full_stack_generalist',
-    domain: 'tech',
-    titleZh: '全栈多面手',
-    tiers: const [
-      AchievementTier(level: 1, targetValue: 1),
-      AchievementTier(level: 2, targetValue: 3),
-      AchievementTier(level: 3, targetValue: 6),
-    ],
-  ),
+  _fiveTierTrack('full_stack_generalist', 'tech', '全栈多面手', [2, 4, 8, 12, 18]),
   AchievementTrack(
     id: 'campus_popularity',
     domain: 'social',
@@ -262,16 +268,7 @@ final _achievementTracksWithTargets = <AchievementTrack>[
       AchievementTier(level: 3, targetValue: 95),
     ],
   ),
-  AchievementTrack(
-    id: 'dayuwan_regular',
-    domain: 'social',
-    titleZh: '大渔湾常客',
-    tiers: const [
-      AchievementTier(level: 1, targetValue: 1),
-      AchievementTier(level: 2, targetValue: 5),
-      AchievementTier(level: 3, targetValue: 12),
-    ],
-  ),
+  _fiveTierTrack('dayuwan_regular', 'social', '大渔湾常客', [2, 6, 14, 24, 36]),
   AchievementTrack(
     id: 'money_maker',
     domain: 'wealth',
@@ -283,87 +280,14 @@ final _achievementTracksWithTargets = <AchievementTrack>[
       AchievementTier(level: 4, targetValue: 3500),
     ],
   ),
-  AchievementTrack(
-    id: 'shop_regular',
-    domain: 'wealth',
-    titleZh: '小卖部常客',
-    tiers: const [
-      AchievementTier(level: 1, targetValue: 1),
-      AchievementTier(level: 2, targetValue: 5),
-      AchievementTier(level: 3, targetValue: 15),
-    ],
-  ),
-  AchievementTrack(
-    id: 'dorm_mushroom',
-    domain: 'life',
-    titleZh: '宿舍长蘑菇',
-    tiers: const [
-      AchievementTier(level: 1, targetValue: 1),
-      AchievementTier(level: 2, targetValue: 4),
-      AchievementTier(level: 3, targetValue: 10),
-    ],
-  ),
-  AchievementTrack(
-    id: 'treasure_bag',
-    domain: 'collection',
-    titleZh: '百宝袋',
-    tiers: const [
-      AchievementTier(level: 1, targetValue: 1),
-      AchievementTier(level: 2, targetValue: 6),
-      AchievementTier(level: 3, targetValue: 14),
-    ],
-  ),
-  AchievementTrack(
-    id: 'parallel_self',
-    domain: 'endings',
-    titleZh: '平行世界的我',
-    tiers: const [
-      AchievementTier(level: 1, targetValue: 1),
-      AchievementTier(level: 2, targetValue: 3),
-      AchievementTier(level: 3, targetValue: 7),
-      AchievementTier(level: 4, targetValue: 12),
-    ],
-  ),
-  AchievementTrack(
-    id: 'study_checkin',
-    domain: 'academic',
-    titleZh: '课堂打卡',
-    tiers: const [
-      AchievementTier(level: 1, targetValue: 1),
-      AchievementTier(level: 2, targetValue: 5),
-      AchievementTier(level: 3, targetValue: 15),
-    ],
-  ),
-  AchievementTrack(
-    id: 'research_progress',
-    domain: 'tech',
-    titleZh: '科研推进',
-    tiers: const [
-      AchievementTier(level: 1, targetValue: 1),
-      AchievementTier(level: 2, targetValue: 5),
-      AchievementTier(level: 3, targetValue: 15),
-    ],
-  ),
-  AchievementTrack(
-    id: 'campus_life_regular',
-    domain: 'life',
-    titleZh: '校园生活家',
-    tiers: const [
-      AchievementTier(level: 1, targetValue: 1),
-      AchievementTier(level: 2, targetValue: 5),
-      AchievementTier(level: 3, targetValue: 15),
-    ],
-  ),
-  AchievementTrack(
-    id: 'event_handler',
-    domain: 'life',
-    titleZh: '临场应对',
-    tiers: const [
-      AchievementTier(level: 1, targetValue: 1),
-      AchievementTier(level: 2, targetValue: 5),
-      AchievementTier(level: 3, targetValue: 15),
-    ],
-  ),
+  _fiveTierTrack('shop_regular', 'wealth', '小卖部常客', [2, 6, 14, 26, 40]),
+  _fiveTierTrack('dorm_mushroom', 'life', '宿舍长蘑菇', [2, 5, 10, 18, 28]),
+  _fiveTierTrack('treasure_bag', 'collection', '百宝袋', [3, 8, 16, 26, 38]),
+  _fiveTierTrack('parallel_self', 'endings', '平行世界的我', [1, 3, 6, 10, 16]),
+  _fiveTierTrack('study_checkin', 'academic', '课堂打卡', [3, 8, 16, 28, 45]),
+  _fiveTierTrack('research_progress', 'tech', '科研推进', [2, 6, 14, 24, 38]),
+  _fiveTierTrack('campus_life_regular', 'life', '校园生活家', [3, 8, 16, 28, 45]),
+  _fiveTierTrack('event_handler', 'life', '临场应对', [3, 8, 16, 28, 45]),
   AchievementTrack(
     id: 'first_equipment',
     domain: 'collection',
@@ -372,16 +296,7 @@ final _achievementTracksWithTargets = <AchievementTrack>[
       AchievementTier(level: 1, targetValue: 1),
     ],
   ),
-  AchievementTrack(
-    id: 'inspiration_combo',
-    domain: 'tech',
-    titleZh: '火花迸发',
-    tiers: const [
-      AchievementTier(level: 1, targetValue: 1),
-      AchievementTier(level: 2, targetValue: 3),
-      AchievementTier(level: 3, targetValue: 8),
-    ],
-  ),
+  _fiveTierTrack('inspiration_combo', 'tech', '火花迸发', [2, 6, 14, 24, 36]),
   AchievementTrack(
     id: 'hidden_spark',
     domain: 'endings',
@@ -402,16 +317,16 @@ final _achievementTracksWithTargets = <AchievementTrack>[
       AchievementTier(level: 3, targetValue: 10),
     ],
   ),
-  _fiveTierTrack('attendance_streak', 'academic', '准点出勤', [1, 2, 3, 5, 7]),
-  _fiveTierTrack('credit_collector', 'academic', '广博选课', [2, 4, 8, 12, 20]),
-  _fiveTierTrack('lab_marathon', 'tech', '实验室常客', [1, 3, 6, 10, 16]),
-  _fiveTierTrack('gpu_hunter', 'tech', '夜间算力', [1, 2, 4, 7, 10]),
-  _fiveTierTrack('social_circle', 'social', '校园熟面孔', [1, 3, 5, 8, 12]),
-  _fiveTierTrack('heartbeats', 'social', '心动时刻', [5, 12, 24, 40, 65]),
-  _fiveTierTrack('savvy_shopper', 'wealth', '会过日子', [1, 3, 6, 12, 20]),
-  _fiveTierTrack('energy_manager', 'life', '作息有度', [1, 3, 6, 10, 16]),
-  _fiveTierTrack('rare_collector', 'collection', '稀有图鉴', [1, 3, 5, 8, 12]),
-  _fiveTierTrack('gear_catalog', 'collection', '装备图鉴', [1, 3, 5, 8, 12]),
+  _fiveTierTrack('attendance_streak', 'academic', '准点出勤', [2, 4, 7, 12, 18]),
+  _fiveTierTrack('credit_collector', 'academic', '广博选课', [3, 6, 12, 20, 30]),
+  _fiveTierTrack('lab_marathon', 'tech', '实验室常客', [2, 6, 12, 20, 32]),
+  _fiveTierTrack('gpu_hunter', 'tech', '夜间算力', [2, 5, 9, 15, 24]),
+  _fiveTierTrack('social_circle', 'social', '校园熟面孔', [2, 5, 9, 14, 20]),
+  _fiveTierTrack('heartbeats', 'social', '心动时刻', [8, 18, 32, 52, 80]),
+  _fiveTierTrack('savvy_shopper', 'wealth', '会过日子', [2, 6, 12, 22, 35]),
+  _fiveTierTrack('energy_manager', 'life', '作息有度', [2, 5, 10, 16, 24]),
+  _fiveTierTrack('rare_collector', 'collection', '稀有图鉴', [2, 5, 9, 14, 20]),
+  _fiveTierTrack('gear_catalog', 'collection', '装备图鉴', [2, 5, 9, 14, 20]),
   _fiveTierTrack('seven_week_explorer', 'endings', '短学期旅人', [1, 2, 3, 5, 7]),
 ];
 
@@ -623,7 +538,9 @@ List<AchievementUnlockToast> updateAchievements(
       state,
       'rare_collector',
       state.collectedItemIds
-          .where((id) => campusItemsById[id]?.rarity == CampusItemRarity.rare)
+          .where((id) =>
+              campusItemsById[id]?.rarity != null &&
+              campusItemsById[id]?.rarity != CampusItemRarity.common)
           .length);
   _setMax(
       state,
@@ -636,6 +553,15 @@ List<AchievementUnlockToast> updateAchievements(
   _setMax(state, 'treasure_bag', state.collectedItemIds.length);
   if (unlockedEndingId != null) {
     state.unlockedEndingIds.add(unlockedEndingId);
+  }
+  if (run.phase == CampusPhase.finale && run.enrolledCourseIds.isNotEmpty) {
+    final composite = evaluateCompositeRoguelikeEnding(run);
+    for (final endingId in composite.allUnlockedIds) {
+      state.unlockedEndingIds.add(endingId);
+      if (run.campaignWeeks == 7) {
+        state.unlockedEndingIds.add('sprint:$endingId');
+      }
+    }
   }
   _setMax(state, 'parallel_self',
       state.unlockedEndingIds.where((id) => !id.startsWith('sprint:')).length);

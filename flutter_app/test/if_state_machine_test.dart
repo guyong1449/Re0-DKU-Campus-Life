@@ -125,7 +125,7 @@ void main() {
     test('declining Stage 3 unlocks the route and permits week 7 dialogue', () {
       final run = CampusRun(22, campaignWeeks: 7)
         ..totalWeekPlayed = 6
-        ..academic = 90
+        ..academic = 195
         ..social = 30
         ..ifProgress = {'pride': IfRouteProgress(stage: 2)}
         ..lockedIfRouteId = 'pride';
@@ -224,7 +224,7 @@ void main() {
 void _prepareStage1(CampusRun run, String routeId) {
   switch (routeId) {
     case 'pride':
-      run.academic = 70;
+      run.academic = 120;
     case 'greed':
       run.roguelikeCounters['academicOnlyWeeks'] = 2;
     case 'sloth':
@@ -266,12 +266,12 @@ void _prepareStage3(CampusRun run, String routeId) {
   switch (routeId) {
     case 'pride':
       run
-        ..academic = 85
+        ..academic = 195
         ..social = 40;
     case 'greed':
       run
-        ..academic = 90
-        ..tech = 80
+        ..academic = 185
+        ..tech = 165
         ..energy = 40;
     case 'sloth':
       run

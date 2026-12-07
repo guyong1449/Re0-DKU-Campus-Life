@@ -186,6 +186,9 @@ enum CampusPortraitLook {
   String resultAsset(CampusPortraitFrame frame) =>
       'assets/ui/wataokiba/result/$name-${frame.name}.png';
 
+  String fullAsset(CampusPortraitFrame frame) =>
+      'assets/ui/wataokiba/full/$name-${frame.name}.png';
+
   CampusPortraitFrame frameForMood(CampusPortraitMood mood) =>
       frames.frameFor(mood);
 

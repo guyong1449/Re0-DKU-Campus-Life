@@ -9,6 +9,7 @@ class CampusMiniWalk extends StatefulWidget {
     this.active = true,
     this.portraitMode = false,
     this.roamWidth,
+    this.triangularRoam = false,
   });
 
   final CampusAppearance appearance;
@@ -16,6 +17,7 @@ class CampusMiniWalk extends StatefulWidget {
   final bool active;
   final bool portraitMode;
   final double? roamWidth;
+  final bool triangularRoam;
 
   @visibleForTesting
   static Offset homeWaypoint(int seed, int index, double width) =>
@@ -32,6 +34,7 @@ class CampusMiniWalk extends StatefulWidget {
 class _CampusMiniWalkState extends State<CampusMiniWalk>
     with SingleTickerProviderStateMixin {
   late final _clock = _AmbientActorClock(this);
+  final _SpriteEyeTracks _eyeTracks = {};
   late CampusAmbientActorController _actor = _createActor();
   int? _lastCycle;
   _MiniGesture _gesture = _MiniGesture.glanceUp;
@@ -69,6 +72,7 @@ class _CampusMiniWalkState extends State<CampusMiniWalk>
   @override
   void didUpdateWidget(CampusMiniWalk oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.appearance.look != oldWidget.appearance.look) _eyeTracks.clear();
     if (widget.portraitMode != oldWidget.portraitMode ||
         (widget.roamWidth == null) != (oldWidget.roamWidth == null)) {
       _actor = _createActor();
@@ -89,13 +93,16 @@ class _CampusMiniWalkState extends State<CampusMiniWalk>
   @override
   Widget build(BuildContext context) {
     final width = widget.roamWidth ?? (widget.portraitMode ? 72.0 : 142.0);
-    final height =
-        widget.portraitMode ? (widget.roamWidth == null ? 66.0 : 103.0) : 62.0;
-    final bounds = widget.portraitMode && widget.roamWidth != null
+    final height = widget.triangularRoam
+        ? 104.0
+        : widget.portraitMode
+            ? (widget.roamWidth == null ? 66.0 : 62.0)
+            : 62.0;
+    final bounds = widget.triangularRoam
         ? campusHomeRoamBounds(width)
         : _linearActorBounds(
             width,
-            height - 7,
+            height - 6,
             widget.roamWidth == null ? (widget.portraitMode ? 14 : 43) : width,
           );
     return SizedBox(
@@ -109,12 +116,15 @@ class _CampusMiniWalkState extends State<CampusMiniWalk>
             final pose = _moving
                 ? _actor.sample(_clock.seconds, bounds, widget.cue)
                 : null;
+            if (pose == null) _eyeTracks.clear();
             return CustomPaint(
               painter: _CampusMiniWalkPainter(
                 widget.appearance,
                 _gestureFor(pose?.cycle ?? 0),
                 pose,
                 CampusAmbientActorController.initialPoint(bounds),
+                _eyeTracks,
+                pose == null ? null : _clock.seconds,
               ),
             );
           },
@@ -178,7 +188,15 @@ class _CampusMiniWalkPainter extends CustomPainter
     this.action,
     this.pose,
     this.initialPoint,
+    this.eyeTracks,
+    this.eyeTime,
   );
+
+  @override
+  final _SpriteEyeTracks eyeTracks;
+
+  @override
+  final double? eyeTime;
 
   final CampusAppearance appearance;
   final _MiniGesture action;
@@ -193,6 +211,7 @@ class _CampusMiniWalkPainter extends CustomPainter
 
   @override
   void paint(Canvas canvas, Size size) {
+    beginSpriteEyeFrame();
     final u = pose?.phase == CampusActorPhase.gesture ? pose!.progress : 0.0;
     final gestureTime = u * 1.26;
     final lift = Curves.easeInOutSine
@@ -261,7 +280,7 @@ class _CampusMiniWalkPainter extends CustomPainter
       _ => 0.0,
     };
     final headShift = switch (action) {
-      _MiniGesture.glanceUp => -3.6 * lift,
+      _MiniGesture.glanceUp => -2.1 * lift,
       _MiniGesture.nod => 2.6 * nod,
       _MiniGesture.think => 1.4 * lift,
       _MiniGesture.lookDown || _MiniGesture.bow => 3.2 * lift,
@@ -435,12 +454,14 @@ class _CampusMiniWalkPainter extends CustomPainter
   bool shouldRepaint(_CampusMiniWalkPainter oldDelegate) =>
       oldDelegate.appearance != appearance ||
       oldDelegate.action != action ||
+      (eyeTime != oldDelegate.eyeTime &&
+          eyeTracks.values.any((track) => track.isRecovering)) ||
       !_sameVisualPose(oldDelegate.pose, pose) ||
       oldDelegate.initialPoint != initialPoint;
 }
 
 /// The settlement decoration stays anchored rather than joining the card tween.
-class CampusSettlementSprite extends StatelessWidget {
+class CampusSettlementSprite extends StatefulWidget {
   const CampusSettlementSprite({
     super.key,
     required this.appearance,
@@ -455,52 +476,110 @@ class CampusSettlementSprite extends StatelessWidget {
   final Size size;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-        child: CustomPaint(
-          size: size,
-          painter:
-              _CampusSettlementSpritePainter(appearance, expression, spriteFace),
-        ),
-      );
+  State<CampusSettlementSprite> createState() => _CampusSettlementSpriteState();
 }
 
-class _CampusSettlementSpritePainter extends CustomPainter
-    with _CampusBrushes, _CampusPersonSprite {
-  _CampusSettlementSpritePainter(
-      this.appearance, this.expression, this.spriteFace);
-
-  final CampusAppearance appearance;
-  final CampusExpression expression;
-  final CampusSpriteExpression? spriteFace;
-
-  @override
-  CampusPortraitLook get playerLook => appearance.look;
+class _CampusSettlementSpriteState extends State<CampusSettlementSprite>
+    with SingleTickerProviderStateMixin {
+  static const _cycleSlots = 8;
+  late final _clock = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400 * _cycleSlots),
+  );
+  final _SpriteEyeTracks _eyeTracks = {};
 
   @override
-  bool get showSpriteBags => false;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.translate(size.width / 2, size.height - 2);
-    canvas.scale(size.height / 63);
-    final face = spriteFace ??
-        switch (spriteExpressionFor(expression)) {
-          final f
-              when f == CampusSpriteExpression.stern ||
-                  f == CampusSpriteExpression.sad ||
-                  f == CampusSpriteExpression.tired ||
-                  f == CampusSpriteExpression.surprise =>
-            f,
-          _ => CampusSpriteExpression.calm,
-        };
-    runner(canvas, Offset.zero, false, true, 0,
-        face == CampusSpriteExpression.blink, appearance.character,
-        expression: face);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final moving =
+        TickerMode.of(context) && !MediaQuery.disableAnimationsOf(context);
+    if (moving && !_clock.isAnimating) {
+      _clock.repeat();
+    } else if (!moving) {
+      _clock.stop();
+    }
   }
 
   @override
-  bool shouldRepaint(_CampusSettlementSpritePainter old) =>
-      old.appearance != appearance ||
-      old.expression != expression ||
-      old.spriteFace != spriteFace;
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  List<_MiniGesture> _gesturePool() {
+    final face = widget.spriteFace ?? spriteExpressionFor(widget.expression);
+    return switch (face) {
+      CampusSpriteExpression.grin ||
+      CampusSpriteExpression.bright ||
+      CampusSpriteExpression.smile =>
+        const [
+          _MiniGesture.fistPump,
+          _MiniGesture.clap,
+          _MiniGesture.hop,
+          _MiniGesture.waveBoth,
+          _MiniGesture.reachUp,
+          _MiniGesture.wave,
+          _MiniGesture.nod,
+          _MiniGesture.stretch,
+        ],
+      CampusSpriteExpression.tired ||
+      CampusSpriteExpression.sad ||
+      CampusSpriteExpression.stern =>
+        const [
+          _MiniGesture.shrug,
+          _MiniGesture.lookDown,
+          _MiniGesture.sleepy,
+          _MiniGesture.yawn,
+          _MiniGesture.sideLean,
+          _MiniGesture.stepBack,
+          _MiniGesture.heelRock,
+        ],
+      _ => _MiniGesture.values,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final pool = _gesturePool();
+    return ExcludeSemantics(
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _clock,
+          builder: (context, _) {
+            final total = reduced ? 0.35 : _clock.value * _cycleSlots;
+            final slot = total.floor();
+            final u = (total - slot).clamp(0.0, 1.0);
+            final action = pool[
+                (slot + widget.appearance.look.index + widget.expression.index) %
+                    pool.length];
+            final anchor = Offset(widget.size.width * 0.5, widget.size.height - 4);
+            final CampusActorPose? pose = reduced
+                ? null
+                : (
+                    point: anchor,
+                    right: slot.isEven,
+                    phase: CampusActorPhase.gesture,
+                    stride: 0.0,
+                    progress: u,
+                    blink: u > 0.44 && u < 0.50,
+                    cycle: slot,
+                    gestureEnd: anchor + Offset(slot.isEven ? 7.0 : -7.0, 0),
+                  );
+            return CustomPaint(
+              size: widget.size,
+              painter: _CampusMiniWalkPainter(
+                widget.appearance,
+                action,
+                pose,
+                anchor,
+                _eyeTracks,
+                reduced ? null : total * 2.4,
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
 }

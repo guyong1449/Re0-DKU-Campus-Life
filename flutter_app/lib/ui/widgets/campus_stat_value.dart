@@ -5,14 +5,16 @@ import '../theme.dart';
 
 enum CampusStatMark {
   academic(Icons.school_outlined, seafoam, 'Academic', '学业'),
-  tech(Icons.auto_awesome_outlined, sky, 'Skill', '技能'),
-  social(Icons.favorite_border_rounded, alert, 'Social', '人际'),
-  energy(Icons.battery_charging_full_rounded, energyAccent, 'Energy', '精力'),
+  tech(Icons.code_rounded, sky, 'Skill', '技能'),
+  social(Icons.volunteer_activism_rounded, alert, 'Social', '人际'),
+  affinity(Icons.favorite_rounded, Color(0xffd94f70), 'Affinity', '好感'),
+  energy(Icons.bolt_rounded, energyAccent, 'Energy', '精力'),
   money(Icons.payments_outlined, moneyAccent, 'Money', '金钱'),
   ap(Icons.bolt_rounded, Color(0xff625077), 'Extra actions per week', '每周额外行动'),
   chance(Icons.casino_outlined, Color(0xff625077), 'Risky odds', '高风险胜率'),
   crossMajor(Icons.hub_outlined, sky, 'Cross-major events', '跨专业事件'),
-  spark(Icons.auto_awesome_rounded, moneyAccent, 'Spark chance', '火花概率');
+  eventCap(Icons.event_available_rounded, seafoam, 'Weekly special events', '每周特殊事件上限'),
+  spark(Icons.auto_awesome_rounded, sparkAccent, 'Spark chance', '火花概率');
 
   const CampusStatMark(this.icon, this.color, this.en, this.zh);
 
@@ -20,6 +22,18 @@ enum CampusStatMark {
   final Color color;
   final String en;
   final String zh;
+
+  static CampusStatMark? forKey(String key) => switch (key) {
+        'academic' => academic,
+        'tech' => tech,
+        'social' => social,
+        'affinity' => affinity,
+        'energy' => energy,
+        'money' => money,
+        'chance' => chance,
+        'spark' => spark,
+        _ => null,
+      };
 }
 
 class CampusStatValue extends StatelessWidget {

@@ -6,8 +6,12 @@ import '../domain/models/game.dart';
 import '../domain/models/campus_run.dart';
 import '../domain/engine/campus_extra_events.dart';
 
+class _ObsoleteSave implements Exception {
+  const _ObsoleteSave();
+}
+
 class StorageWorker {
-  static const schemaVersion = 2;
+  static const schemaVersion = 3;
 
   static Future<GameSave> load(String path) => Isolate.run(() {
         final file = File(path);
@@ -30,12 +34,15 @@ class StorageWorker {
               }
             }
             return save;
+          } on _ObsoleteSave {
+            continue;
           } on UnsupportedError {
             rethrow;
           } catch (e) {
             error = e;
           }
         }
+        if (error == null) return GameSave();
         throw FormatException('读取存档失败：$error');
       }, debugName: 'Storage read');
 
@@ -59,6 +66,8 @@ class StorageWorker {
             final backupTemp = File('$path.bak.tmp');
             await backupTemp.writeAsString(raw, flush: true);
             await backupTemp.rename(backup.path);
+          } on _ObsoleteSave {
+            // Never keep an obsolete snapshot as a usable backup.
           } on FormatException {
             // Keep the last readable backup when the primary snapshot is corrupt.
           } on TypeError {
@@ -76,11 +85,13 @@ class StorageWorker {
     if (version is int && version > schemaVersion) {
       throw UnsupportedError('此存档由较新的版本创建。请用对应版本打开。');
     }
-    final payload = switch (version) {
-      null || 1 => data['payload'] as Json? ?? data,
-      schemaVersion => data['payload'] as Json,
-      _ => throw const FormatException('存档版本标记无效。'),
-    };
+    if (version == null || (version is int && version < schemaVersion)) {
+      throw const _ObsoleteSave();
+    }
+    if (version != schemaVersion) {
+      throw const FormatException('Invalid save schema.');
+    }
+    final payload = data['payload'] as Json;
     if (!payload.containsKey('memory') || !payload.containsKey('run')) {
       throw const FormatException('存档缺少必要字段。');
     }

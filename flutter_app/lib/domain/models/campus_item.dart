@@ -1,4 +1,4 @@
-enum CampusItemRarity { common, rare }
+enum CampusItemRarity { common, rare, epic }
 
 class CampusItem {
   factory CampusItem({
@@ -10,6 +10,7 @@ class CampusItem {
     bool isConsumable = false,
     required int price,
     required String flavorTextZh,
+    String flavorTextEn = '',
     Map<String, int> statModifiers = const {},
     String? unlockedChoiceTag,
     String? ifAffinityRouteId,
@@ -23,6 +24,7 @@ class CampusItem {
         isConsumable: isConsumable,
         price: price,
         flavorTextZh: flavorTextZh,
+        flavorTextEn: flavorTextEn,
         statModifiers: Map.unmodifiable(statModifiers),
         unlockedChoiceTag: unlockedChoiceTag,
         ifAffinityRouteId: ifAffinityRouteId,
@@ -37,6 +39,7 @@ class CampusItem {
     required this.isConsumable,
     required this.price,
     required this.flavorTextZh,
+    required this.flavorTextEn,
     required this.statModifiers,
     required this.unlockedChoiceTag,
     required this.ifAffinityRouteId,
@@ -51,6 +54,7 @@ class CampusItem {
         isConsumable: json['isConsumable'] == true,
         price: json['price'] as int,
         flavorTextZh: json['flavorTextZh'] as String,
+        flavorTextEn: json['flavorTextEn'] as String? ?? '',
         statModifiers: _stringIntMap(json['statModifiers']),
         unlockedChoiceTag: json['unlockedChoiceTag'] as String?,
         ifAffinityRouteId: json['ifAffinityRouteId'] as String?,
@@ -64,6 +68,7 @@ class CampusItem {
   final bool isConsumable;
   final int price;
   final String flavorTextZh;
+  final String flavorTextEn;
   final Map<String, int> statModifiers;
   final String? unlockedChoiceTag;
   final String? ifAffinityRouteId;
@@ -77,6 +82,7 @@ class CampusItem {
         'isConsumable': isConsumable,
         'price': price,
         'flavorTextZh': flavorTextZh,
+        'flavorTextEn': flavorTextEn,
         'statModifiers': statModifiers,
         'unlockedChoiceTag': unlockedChoiceTag,
         'ifAffinityRouteId': ifAffinityRouteId,

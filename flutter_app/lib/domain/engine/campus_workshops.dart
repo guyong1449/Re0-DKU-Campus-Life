@@ -1,21 +1,21 @@
 part of 'campus_catalog.dart';
 
 const _venues = <String, CampusCopy>{
-  'computerClass': ("computer classroom", "上机教室"),
-  'digitalHub': ("digital lab", "数字学习区"),
-  'cubicles': ("project desks", "项目工位"),
-  'screeningRoom': ("screening room", "放映室"),
-  'mediaClass': ("editing classroom", "剪辑教室"),
-  'hybridForum': ("hybrid classroom", "双屏教室"),
-  'gallery': ("gallery", "展厅"),
-  'atrium': ("atrium", "中庭"),
-  'posterHall': ("poster hall", "海报展廊"),
-  'readingSteps': ("reading steps", "阶梯阅读区"),
-  'teaRoom': ("tea room", "茶室"),
-  'teamStudy': ("group study room", "讨论室"),
-  'mediaBooth': ("recording booth", "录音间"),
-  'seminarRoom': ("seminar room", "研讨教室"),
-  'clubroom': ("club room", "社团活动室"),
+  'computerClass': ("IB computer classroom", "IB 上机教室"),
+  'digitalHub': ("IB digital lab", "IB 数字学习区"),
+  'cubicles': ("IB project desks", "IB 项目工位"),
+  'screeningRoom': ("AB screening room", "AB 放映室"),
+  'mediaClass': ("AB editing classroom", "AB 剪辑教室"),
+  'hybridForum': ("AB hybrid classroom", "AB 双屏教室"),
+  'gallery': ("Library gallery", "Library 展厅"),
+  'atrium': ("CCTE atrium", "CCTE 中庭"),
+  'posterHall': ("IB poster hall", "IB 海报展廊"),
+  'readingSteps': ("Library reading steps", "Library 阶梯阅读区"),
+  'teaRoom': ("Library tea room", "Library 茶室"),
+  'teamStudy': ("Library group study room", "Library 讨论室"),
+  'mediaBooth': ("AB recording booth", "AB 录音间"),
+  'seminarRoom': ("AB seminar room", "AB 研讨教室"),
+  'clubroom': ("CCTE club room", "CCTE 社团活动室"),
 };
 
 // Each workshop chooses only rooms with the equipment its activity uses.

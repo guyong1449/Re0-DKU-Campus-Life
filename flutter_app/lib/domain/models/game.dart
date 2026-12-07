@@ -353,6 +353,32 @@ class RunState {
 
 class GameSave {
   static const campusSlotIds = ['slot_1', 'slot_2', 'slot_3'];
+  static final RegExp _campusSlotPattern = RegExp(r'^slot_([1-9]\d*)$');
+  static bool isValidCampusSlotId(Object? id) =>
+      id is String && _campusSlotPattern.hasMatch(id);
+  static int campusSlotNumber(String slotId) {
+    final match = _campusSlotPattern.firstMatch(slotId);
+    return match == null ? 0 : int.parse(match.group(1)!);
+  }
+  List<String> get orderedCampusSlotIds {
+    final ids = <String>{...campusSlotIds, ...campusSlots.keys};
+    if (isValidCampusSlotId(activeCampusSlot)) ids.add(activeCampusSlot);
+    final list = ids.toList()
+      ..sort((a, b) => campusSlotNumber(a).compareTo(campusSlotNumber(b)));
+    return list;
+  }
+  String nextNewCampusSlotId() {
+    final maxNum = orderedCampusSlotIds
+        .map(campusSlotNumber)
+        .fold(0, (a, b) => a > b ? a : b);
+    return 'slot_${maxNum + 1}';
+  }
+  String nextAvailableCampusSlotId() {
+    for (final id in orderedCampusSlotIds) {
+      if (!campusSlots.containsKey(id)) return id;
+    }
+    return nextNewCampusSlotId();
+  }
 
   String language = 'en';
   CampusAppearance appearance = const CampusAppearance();
@@ -384,7 +410,7 @@ class GameSave {
   }
 
   void syncActiveCampusSlot() {
-    if (!campusSlotIds.contains(activeCampusSlot)) {
+    if (!isValidCampusSlotId(activeCampusSlot)) {
       activeCampusSlot = campusSlotIds.first;
     }
     if (campus == null) {
@@ -419,13 +445,13 @@ class GameSave {
             ? null
             : CampusRun.fromJson(json['campus'] as Json),
         activeCampusSlot =
-            campusSlotIds.contains(json['activeCampusSlot'])
+            isValidCampusSlotId(json['activeCampusSlot'])
                 ? json['activeCampusSlot'] as String
                 : campusSlotIds.first,
         campusSlots = {
           for (final entry
               in (json['campusSlots'] as Map? ?? const {}).entries)
-            if (campusSlotIds.contains(entry.key) && entry.value is Map)
+            if (isValidCampusSlotId(entry.key) && entry.value is Map)
               entry.key as String:
                   CampusRun.fromJson(Map<String, dynamic>.from(entry.value as Map)),
         },

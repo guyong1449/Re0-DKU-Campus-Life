@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  const eventId = 'lawson_oden_midnight'; // Stable key in existing saves.
+  const eventId = 'familymart_oden_midnight'; // Stable key in existing saves.
   const task = CampusTask(
       eventId, ('Late-night oden', '深夜关东煮'), ('', ''), 'life', 1, 0,
       sceneSource: 'noodlePickup'); // A stale routing hint must not win.

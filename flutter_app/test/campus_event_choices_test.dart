@@ -42,9 +42,9 @@ void main() {
     final tea = meal.choices.last;
     final wallet = run.money;
     applyDialogueChoice(run, meal, tea);
-    expect(run.money, wallet - 16);
-    expect(run.energy, 40);
-    expect(tea.statDeltas, {'social': 1});
+    expect(run.money, wallet - 12);
+    expect(run.energy, 43);
+    expect(tea.statDeltas, {'social': 2, 'energy': 3});
     expect(
         campusRegularDialogueScene('campusBreakfast')!.choices.last.grantItemId,
         'iced_americano');
@@ -65,7 +65,7 @@ void main() {
     expect(campusRegularDialogueScene('fair')!.linesZh.single,
         allOf(contains('Student Worker'), contains('工时')));
 
-    final oden = campusExtraEventsById['lawson_oden_midnight']!;
+    final oden = campusExtraEventsById['familymart_oden_midnight']!;
     expect(oden.lineZh, contains('全家便利店'));
     expect(oden.lineZh, contains('两个直筒纸杯'));
     expect(oden.lineEn, contains('FamilyMart'));
@@ -312,10 +312,23 @@ void main() {
     await tester.pumpWidget(_app(Scaffold(
       body: CampusNetworkSheet(run: restored),
     )));
-    expect(find.text('Affinity 1'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('contact-affinity-che')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Affinity 1'), findsNothing);
     await tester.tap(find.text('Xiao Lin'));
     await tester.pumpAndSettle();
-    expect(find.text('Affinity 1'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('contact-affinity-che')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Dates 1'), findsOneWidget);
     expect(find.text('Rejected 1'), findsNothing);
     expect(find.byKey(const ValueKey('contact-episode-encounter:date')),

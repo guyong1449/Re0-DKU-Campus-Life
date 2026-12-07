@@ -45,7 +45,7 @@ CampusFloor campusFloorFor(CampusSetting setting) => switch (setting) {
       CampusSetting.wuhanCherryLane ||
       CampusSetting.fieldwork ||
       CampusSetting.garden ||
-      CampusSetting.academicFront =>
+      CampusSetting.academicFront || CampusSetting.academicWaterCourt =>
         CampusFloor.plaza,
       CampusSetting.theatre ||
       CampusSetting.gallery ||

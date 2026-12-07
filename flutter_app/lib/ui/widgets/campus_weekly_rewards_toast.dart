@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_weekly_rewards.dart';
 import '../../domain/engine/campus_achievement_engine.dart';
 import '../../domain/models/campus_run.dart';
+import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
 
@@ -16,10 +18,11 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
   bool _disposed = false;
 
   Future<void> rewards(BuildContext context, CampusRun run,
-      {String? met}) async {
+      {String? met, bool showAchievements = true}) async {
     final lines = [
       if (met != null) _meeting(context, met),
-      for (final unlock in pendingWeeklyAchievementUnlocks(run))
+      if (showAchievements)
+        for (final unlock in pendingWeeklyAchievementUnlocks(run))
         _achievement(context, unlock, run: run),
       for (final reward in pendingWeeklyBreakthroughs(run))
         (
@@ -103,13 +106,19 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
   Future<void> meet(BuildContext context, String name) =>
       _show('campus-met-classmate', [_meeting(context, name)]);
 
-  Future<void> nextWeek(BuildContext context, int week) =>
+  Future<void> nextWeek(BuildContext context, int week,
+          {bool interSchoolUnlocked = false}) =>
       _show('campus-next-week-strip', [
         (
-          icon: Icons.calendar_month_rounded,
+          icon: Icons.arrow_forward_rounded,
           color: seafoam,
-          detail: null,
-          text: context.choose('Week $week begins', 'Week $week 开始'),
+          detail: interSchoolUnlocked
+              ? context.choose(
+                  'Inter-school exchange activities are now open',
+                  '外校交流活动已开放',
+                )
+              : context.choose('Next week begins', '进入下一周'),
+          text: context.choose('Week $week', '第 $week 周'),
         ),
       ]);
 
@@ -196,9 +205,16 @@ class _NoticeStripState extends State<_NoticeStrip>
   @override
   void initState() {
     super.initState();
+    final isAchievement = widget.label == 'achievement-unlock-strip' ||
+        widget.label == 'weekly-rewards-strip';
+    final isNextWeekSlide = widget.label == 'campus-next-week-strip';
     _clock = AnimationController(
       vsync: this,
-      duration: Duration(milliseconds: 2800 + (widget.lines.length - 1) * 700),
+      duration: Duration(
+          milliseconds: isNextWeekSlide
+              ? 3400
+              : (isAchievement ? 3400 : 3400) +
+                  (widget.lines.length - 1) * 850),
       animationBehavior: AnimationBehavior.preserve,
     )..addStatusListener((status) {
         if (status == AnimationStatus.completed) widget.onFinished();
@@ -210,26 +226,43 @@ class _NoticeStripState extends State<_NoticeStrip>
     ]).animate(_clock);
     _pop = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween(begin: .75, end: 1.14)
-            .chain(CurveTween(curve: Curves.easeOutCubic)),
-        weight: 9,
+        tween: Tween(begin: .72, end: 1.12)
+            .chain(CurveTween(curve: Curves.easeOutBack)),
+        weight: 10,
       ),
-      TweenSequenceItem(tween: Tween(begin: 1.14, end: 1.0), weight: 8),
-      TweenSequenceItem(tween: ConstantTween(1.0), weight: 83),
+      TweenSequenceItem(tween: Tween(begin: 1.12, end: 1.0), weight: 8),
+      TweenSequenceItem(tween: ConstantTween(1.0), weight: 82),
     ]).animate(_clock);
-    _slide = TweenSequence<Offset>([
-      TweenSequenceItem(
-        tween: Tween(begin: const Offset(0, -.36), end: Offset.zero)
-            .chain(CurveTween(curve: Curves.easeOutCubic)),
-        weight: 15,
-      ),
-      TweenSequenceItem(tween: ConstantTween(Offset.zero), weight: 72),
-      TweenSequenceItem(
-        tween: Tween(begin: Offset.zero, end: const Offset(0, -.2)),
-        weight: 13,
-      ),
-    ]).animate(_clock);
+    _slide = isNextWeekSlide
+        ? TweenSequence<Offset>([
+            TweenSequenceItem(
+              tween: Tween(begin: const Offset(1.08, 0), end: Offset.zero)
+                  .chain(CurveTween(curve: Curves.easeOutCubic)),
+              weight: 18,
+            ),
+            TweenSequenceItem(tween: ConstantTween(Offset.zero), weight: 64),
+            TweenSequenceItem(
+              tween: Tween(begin: Offset.zero, end: const Offset(-1.08, 0))
+                  .chain(CurveTween(curve: Curves.easeInCubic)),
+              weight: 18,
+            ),
+          ]).animate(_clock)
+        : TweenSequence<Offset>([
+            TweenSequenceItem(
+              tween: Tween(begin: const Offset(0, -.32), end: Offset.zero)
+                  .chain(CurveTween(curve: Curves.easeOutBack)),
+              weight: 14,
+            ),
+            TweenSequenceItem(tween: ConstantTween(Offset.zero), weight: 75),
+            TweenSequenceItem(
+              tween: Tween(begin: Offset.zero, end: const Offset(0, -.18)),
+              weight: 11,
+            ),
+          ]).animate(_clock);
     _clock.forward();
+    if (isAchievement) {
+      CampusAudio.playAchievementUnlock();
+    }
   }
 
   @override
@@ -241,104 +274,177 @@ class _NoticeStripState extends State<_NoticeStrip>
   @override
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
-    final isAchievementBar = widget.label == 'achievement-unlock-strip' ||
-        widget.label == 'weekly-rewards-strip' ||
+    final isCelebration = widget.label == 'weekly-rewards-strip' ||
+        widget.label == 'achievement-unlock-strip';
+    final isAchievementBar = isCelebration ||
         widget.label == 'campus-daily-events-banner';
     final barAccent = widget.lines.isEmpty ? energyAccent : widget.lines.first.color;
-    final content = Semantics(
-      key: ValueKey(widget.label),
-      liveRegion: true,
-      container: true,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: [
-              Color.lerp(panelInk, barAccent, isAchievementBar ? .14 : .09)!,
-              Color.lerp(panelInk, barAccent, isAchievementBar ? .05 : .03)!,
-              panelInk,
-            ],
-            stops: const [0.0, 0.58, 1.0],
-          ),
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x18000000),
-              offset: Offset(0, 3),
-              blurRadius: 10,
+    final content = GestureDetector(
+      onTap: widget.onFinished,
+      child: Semantics(
+        key: ValueKey(widget.label),
+        liveRegion: true,
+        container: true,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(
+              sigmaX: isCelebration ? 12 : 4,
+              sigmaY: isCelebration ? 12 : 4,
             ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border(
-              left: BorderSide(color: barAccent, width: 3.5),
+            child: Container(
+              decoration: BoxDecoration(
+                color: isCelebration
+                    ? const Color(0xFFFCFBF8).withValues(alpha: .98)
+                    : panelInk.withValues(alpha: .97),
+                border: Border.all(
+                  color: isCelebration
+                      ? cardLine
+                      : isAchievementBar
+                          ? barAccent.withValues(alpha: .48)
+                          : cardLine,
+                  width: isCelebration ? 1.5 : (isAchievementBar ? 1.1 : .85),
+                ),
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: isCelebration
+                    ? [
+                        BoxShadow(
+                          color: barAccent.withValues(alpha: .16),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
+                        ),
+                      ]
+                    : null,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Container(
+            decoration: BoxDecoration(
+              border: Border(
+                left: BorderSide(
+                  color: barAccent,
+                  width: isCelebration ? 5.0 : 3.5,
+                ),
+              ),
             ),
-          ),
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final line in widget.lines)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(
-                    children: [
-                      if (still)
-                        _NoticeIconBadge(
-                          icon: line.icon,
-                          color: line.color,
-                          medallion: isAchievementBar,
-                        )
-                      else
-                        ScaleTransition(
-                          scale: _pop,
-                          child: _NoticeIconBadge(
+            padding: EdgeInsets.fromLTRB(
+              isCelebration ? 16 : 12,
+              isCelebration ? 14 : 9,
+              isCelebration ? 16 : 12,
+              isCelebration ? 14 : 9,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (isCelebration)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.emoji_events_rounded,
+                          size: 14,
+                          color: gameInk,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          context.choose('ACHIEVEMENT UNLOCKED', '成就达成'),
+                          style: campusHeading.copyWith(
+                            color: gameInk,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: .6,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                for (final line in widget.lines)
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                        vertical: isCelebration ? 8 : 4),
+                    child: Row(
+                      children: [
+                        if (still)
+                          _NoticeIconBadge(
                             icon: line.icon,
                             color: line.color,
                             medallion: isAchievementBar,
+                            celebration: isCelebration,
+                          )
+                        else
+                          ScaleTransition(
+                            scale: _pop,
+                            child: _NoticeIconBadge(
+                              icon: line.icon,
+                              color: line.color,
+                              medallion: isAchievementBar,
+                              celebration: isCelebration,
+                            ),
+                          ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                line.text,
+                                style: TextStyle(
+                                  color: gameInk,
+                                  fontSize: isCelebration ? 14.5 : 14,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.3,
+                                ),
+                              ),
+                              if (line.detail case final detail?) ...[
+                                SizedBox(height: isCelebration ? 5 : 3),
+                                if (isCelebration)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 9, vertical: 3.5),
+                                    decoration: BoxDecoration(
+                                      color: line.color.withValues(alpha: .12),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      detail,
+                                      style: TextStyle(
+                                        color: line.color,
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  Text(detail,
+                                      style: TextStyle(
+                                        color: isAchievementBar
+                                            ? barAccent
+                                            : softInk,
+                                        fontSize: 12,
+                                        fontWeight: isAchievementBar
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                      )),
+                              ],
+                            ],
                           ),
                         ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              line.text,
-                              style: const TextStyle(
-                                color: gameInk,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                height: 1.25,
-                              ),
-                            ),
-                            if (line.detail case final detail?)
-                              Text(detail,
-                                  style: TextStyle(
-                                    color: isAchievementBar ? barAccent : softInk,
-                                    fontSize: 12,
-                                    fontWeight: isAchievementBar
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                  )),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 5),
-                      Icon(Icons.auto_awesome_rounded,
-                          color: line.color, size: 15),
-                    ],
+                        const SizedBox(width: 10),
+                        Icon(Icons.auto_awesome_rounded,
+                            color: line.color, size: isCelebration ? 18 : 15),
+                      ],
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-    );
+    ),
+  ),
+);
     if (still) return content;
     return SizeTransition(
       sizeFactor: _visibility,
@@ -349,18 +455,33 @@ class _NoticeStripState extends State<_NoticeStrip>
         child: SlideTransition(
           position: _slide,
           child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              if (widget.label == 'weekly-rewards-strip' ||
-                  widget.label == 'achievement-unlock-strip')
+              content,
+              if (isCelebration)
                 Positioned.fill(
                   child: IgnorePointer(
-                    child: CustomPaint(
-                      key: const ValueKey('weekly-celebration-confetti'),
-                      painter: _WeeklyConfetti(_clock),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          painter: _AchievementSheenPainter(_clock, barAccent),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              content,
+              if (isCelebration)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        key: const ValueKey('weekly-celebration-confetti'),
+                        painter: _WeeklyConfetti(_clock),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -401,14 +522,14 @@ Color _statColor(String stat) => switch (stat) {
 Color _achievementColor(String id) {
   final domain = campusAchievementTracksById[id]?.domain;
   return switch (domain) {
-    'academic' => const Color(0xff2f7d57),
-    'tech' => const Color(0xff2f6fa3),
-    'social' => const Color(0xffc0535a),
-    'wealth' => const Color(0xff784fa3),
-    'life' => const Color(0xff2c7f7a),
-    'collection' => const Color(0xffb57418),
-    'endings' => const Color(0xffa85b28),
-    _ => const Color(0xffb57418),
+    'academic' => seafoam,
+    'tech' => sky,
+    'social' => alert,
+    'wealth' => moneyAccent,
+    'life' => seafoam,
+    'collection' => achievementGoldInk,
+    'endings' => energyAccent,
+    _ => achievementGoldInk,
   };
 }
 
@@ -419,9 +540,9 @@ Color _achievementFill(String id) {
     'tech' => professionalMist,
     'social' => socialClayMist,
     'wealth' => moneyMist,
-    'life' => const Color(0xffe1f2ef),
+    'life' => academicMist,
     'collection' => achievementGoldFill,
-    'endings' => const Color(0xffffecd8),
+    'endings' => energyMist,
     _ => achievementGoldFill,
   };
 }
@@ -483,6 +604,36 @@ String? _achievementTarget(
   };
 }
 
+class _AchievementSheenPainter extends CustomPainter {
+  _AchievementSheenPainter(this.clock, this.accent) : super(repaint: clock);
+
+  final Animation<double> clock;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = (clock.value / 0.34).clamp(0.0, 1.0);
+    if (t <= 0 || t >= 1 || size.isEmpty) return;
+    final sweepX = -size.width * 0.35 +
+        (size.width * 1.70) * Curves.easeOutCubic.transform(t);
+    final fade = math.sin(t * math.pi);
+    final bandWidth = size.width * 0.16;
+    final rect = Rect.fromLTWH(
+        sweepX - bandWidth / 2, -10, bandWidth, size.height + 20);
+    final paint = Paint()
+      ..color = Color.lerp(Colors.white, accent, 0.20)!
+          .withValues(alpha: fade * 0.36);
+    canvas.save();
+    canvas.skew(-0.28, 0);
+    canvas.drawRect(rect, paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _AchievementSheenPainter oldDelegate) =>
+      oldDelegate.clock != clock || oldDelegate.accent != accent;
+}
+
 class _WeeklyConfetti extends CustomPainter {
   _WeeklyConfetti(this.clock) : super(repaint: clock);
 
@@ -490,24 +641,62 @@ class _WeeklyConfetti extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = (clock.value / .56).clamp(0.0, 1.0);
-    if (t == 1 || size.isEmpty) return;
+    final t = (clock.value / .62).clamp(0.0, 1.0);
+    if (t <= 0 || t >= 1 || size.isEmpty) return;
     final rng = math.Random(187);
     final paint = Paint();
-    const palette = [sand, alert, seafoam, sky, energyAccent];
-    for (var i = 0; i < 18; i++) {
-      final left = i.isEven;
-      final dx = rng.nextDouble() * size.width * .29;
-      final rise = rng.nextDouble() * 22 + 15;
-      final x = left ? 8 + t * dx : size.width - 8 - t * dx;
-      final y = size.height * .40 - math.sin(math.pi * t) * rise + 42 * t * t;
-      final alpha = (1 - t) * .85;
-      paint.color = palette[i % palette.length].withValues(alpha: alpha);
+    const palette = [
+      Color(0xffffd166),
+      Color(0xffff6b8b),
+      Color(0xff4cd3a5),
+      Color(0xff56b4fc),
+      Color(0xffb692ff),
+      Color(0xffff9f43),
+    ];
+    final fade = (1.0 - Curves.easeInCubic.transform(t)).clamp(0.0, 1.0);
+    for (var i = 0; i < 34; i++) {
+      final originX = i % 3 == 0
+          ? 14.0
+          : i % 3 == 1
+              ? size.width - 14.0
+              : size.width * (0.25 + rng.nextDouble() * 0.50);
+      final vx = i % 3 == 0
+          ? (rng.nextDouble() * 0.36 + 0.04) * size.width
+          : i % 3 == 1
+              ? -(rng.nextDouble() * 0.36 + 0.04) * size.width
+              : (rng.nextDouble() - 0.5) * size.width * 0.44;
+      final rise = rng.nextDouble() * 34 + 18;
+      final x = originX + vx * Curves.easeOutCubic.transform(t);
+      final y = size.height * .36 - math.sin(math.pi * t) * rise + 48 * t * t;
+      paint.color = palette[i % palette.length].withValues(alpha: fade * 0.96);
       canvas.save();
       canvas.translate(x, y);
-      canvas.rotate(i * .77 + t * math.pi * 2);
-      canvas.drawRect(
-          Rect.fromCenter(center: Offset.zero, width: 3, height: 6), paint);
+      canvas.rotate(i * .77 + t * math.pi * 2.6);
+      final shape = i % 3;
+      if (shape == 0) {
+        // Crisp 4-point star
+        final r = 4.2 + (i % 2) * 1.6;
+        final star = Path()
+          ..moveTo(0, -r)
+          ..quadraticBezierTo(0, 0, r, 0)
+          ..quadraticBezierTo(0, 0, 0, r)
+          ..quadraticBezierTo(0, 0, -r, 0)
+          ..quadraticBezierTo(0, 0, 0, -r)
+          ..close();
+        canvas.drawPath(star, paint);
+      } else if (shape == 1) {
+        // Solid confetti ribbon
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset.zero, width: 4.0, height: 8.5),
+            const Radius.circular(1.5),
+          ),
+          paint,
+        );
+      } else {
+        // Bright celebratory dot
+        canvas.drawCircle(Offset.zero, 2.8 + (i % 2) * 1.0, paint);
+      }
       canvas.restore();
     }
   }
@@ -543,37 +732,22 @@ class CampusAchievementReceipt extends StatelessWidget {
             delayMs: reduced ? 0 : baseDelayMs,
             reduced: reduced,
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 4),
+              padding: const EdgeInsets.only(bottom: 8),
               child: Row(
                 children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: achievementGoldFill,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: const Color(0xffb57418).withValues(alpha: .42),
+                  const Icon(
+                    Icons.emoji_events_rounded,
+                    size: 18,
+                    color: achievementGoldInk,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      context.choose('Achievement unlocked', '解锁成就'),
+                      style: campusHeading.copyWith(
+                        color: gameInk,
+                        fontSize: 16.5,
                       ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.emoji_events_rounded,
-                          size: 12,
-                          color: Color(0xffb57418),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          context.choose('Achievement unlocked', '解锁成就'),
-                          style: const TextStyle(
-                            color: Color(0xff8c5610),
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                 ],
@@ -598,24 +772,58 @@ class _NoticeIconBadge extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.medallion,
+    this.celebration = false,
   });
 
   final IconData icon;
   final Color color;
   final bool medallion;
+  final bool celebration;
 
   @override
   Widget build(BuildContext context) {
     if (!medallion) return Icon(icon, color: color, size: 20);
-    return Container(
-      width: 28,
-      height: 28,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .14),
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: color.withValues(alpha: .42), width: 1.1),
-      ),
-      child: Icon(icon, color: color, size: 16),
+    final boxSize = celebration ? 38.0 : 28.0;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: boxSize,
+          height: boxSize,
+          decoration: BoxDecoration(
+            color: celebration ? color : color.withValues(alpha: .14),
+            borderRadius: BorderRadius.circular(celebration ? 11 : 9),
+            border: Border.all(
+              color: celebration ? achievementGoldFill : color.withValues(alpha: .42),
+              width: celebration ? 1.8 : 1.1,
+            ),
+          ),
+          child: Icon(
+            icon,
+            color: celebration ? panelInk : color,
+            size: celebration ? 21 : 16,
+          ),
+        ),
+        if (celebration)
+          Positioned(
+            right: -3,
+            top: -3,
+            child: Container(
+              width: 13,
+              height: 13,
+              decoration: BoxDecoration(
+                color: eventGold,
+                shape: BoxShape.circle,
+                border: Border.all(color: panelInk, width: 1.5),
+              ),
+              child: const Icon(
+                Icons.star_rounded,
+                size: 8.5,
+                color: achievementGoldInk,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -637,18 +845,11 @@ class _AchievementMedallion extends StatelessWidget {
           width: _size,
           height: _size,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color.lerp(Colors.white, fill, .65)!,
-                fill,
-              ],
-            ),
+            color: fill,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: accent.withValues(alpha: .45),
-              width: 1.1,
+              color: accent.withValues(alpha: .52),
+              width: 1.2,
             ),
           ),
           child: Icon(
@@ -664,7 +865,7 @@ class _AchievementMedallion extends StatelessWidget {
             width: 8,
             height: 8,
             decoration: BoxDecoration(
-              color: const Color(0xffe3b34c),
+              color: eventGold,
               shape: BoxShape.circle,
               border: Border.all(color: panelInk, width: 1.1),
             ),
@@ -684,6 +885,7 @@ class _AchievementReceiptCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = _achievementColor(unlock.trackId);
+    final fill = _achievementFill(unlock.trackId);
     final kind = AchievementBonusKind.forTrack(unlock.trackId);
     final bonusText = kind == null
         ? null
@@ -701,22 +903,15 @@ class _AchievementReceiptCard extends StatelessWidget {
                 kind.label(kind.perTier).$2,
               );
     return Container(
-      margin: const EdgeInsets.only(bottom: 5),
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Color.lerp(panelInk, fill, .42),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: accent.withValues(alpha: .42),
-          width: 1.1,
+          color: accent.withValues(alpha: .36),
+          width: 1.0,
         ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x12000000),
-            offset: Offset(0, 1.5),
-            blurRadius: 4,
-          ),
-        ],
       ),
       child: Row(
         children: [

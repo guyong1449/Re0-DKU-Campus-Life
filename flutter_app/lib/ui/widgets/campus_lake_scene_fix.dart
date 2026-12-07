@@ -55,19 +55,28 @@ extension _CampusLakeSceneFix on _EventPainter {
   }
 
   void _drawDayuBayWaterfront(Canvas c, double p) {
-    box(c, 0, 34, 300, 128, 0, const Color(0xffdceadf));
-    box(c, 0, 77, 300, 46, 0, const Color(0xff93b9b6));
+    final dusk = sceneLighting == CampusSceneLighting.evening ||
+        sceneLighting == CampusSceneLighting.midnight;
+    box(c, 0, 34, 300, 128, 0,
+        dusk ? const Color(0xff777392) : const Color(0xffdceadf));
+    if (dusk) {
+      box(c, 0, 67, 300, 11, 0, const Color(0xffb38b96));
+      oval(c, 62, 65, 11, 11, const Color(0xffedbd96));
+    }
+    box(c, 0, 77, 300, 46, 0,
+        dusk ? const Color(0xff596d87) : const Color(0xff93b9b6));
 
     // Low buildings across an open reach and a shallow pedestrian bridge:
     // this is the off-campus waterfront, not the university pavilion.
     for (final (i, x) in [24.0, 58.0, 189.0, 208.0, 225.0, 247.0].indexed) {
       final height = [8.0, 5.0, 10.0, 15.0, 12.0, 18.0][i];
       box(c, x, 74 - height, 11.0 + (i % 3) * 3.0, height + 2, 1,
-          i.isEven ? const Color(0xffb8c5b3) : const Color(0xffb0c0b0));
+          dusk ? const Color(0xff626475)
+              : i.isEven ? const Color(0xffb8c5b3) : const Color(0xffb0c0b0));
       if (i >= 2) {
         for (var row = 0; row < 2; row++) {
           box(c, x + 2, 77 - height + row * 3, 5, .8, .3,
-              const Color(0xffccd5c3));
+              dusk ? const Color(0xffd6b996) : const Color(0xffccd5c3));
         }
       }
     }
@@ -79,7 +88,7 @@ extension _CampusLakeSceneFix on _EventPainter {
       ..lineTo(300, 82)
       ..lineTo(0, 82)
       ..close();
-    fill(c, shore, const Color(0xff91a992));
+    fill(c, shore, dusk ? const Color(0xff515e69) : const Color(0xff91a992));
     const bridge = Color(0xff84938d);
     for (final x in [106.0, 126.0, 147.0, 169.0]) {
       line(c, x, 80, x, 86, bridge, 1.3);
@@ -104,7 +113,7 @@ extension _CampusLakeSceneFix on _EventPainter {
       ..lineTo(300, 162)
       ..lineTo(0, 162)
       ..close();
-    fill(c, deck, const Color(0xffcbb596));
+    fill(c, deck, dusk ? const Color(0xff9b7f76) : const Color(0xffcbb596));
     for (var i = 0; i < 4; i++) {
       line(c, 0, 134.0 + i * 8.0, 300, 108.0 + i * 15.0,
           const Color(0x668b795f), .9);

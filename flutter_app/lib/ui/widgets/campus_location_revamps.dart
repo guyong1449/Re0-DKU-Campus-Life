@@ -5,25 +5,6 @@ extension _CampusLocationRevamps on _EventPainter {
     final p = sceneAmbientPhase ?? .28;
     final wave = math.sin(2 * math.pi * p);
     switch (id) {
-      case 'dateTogether':
-        final step = sceneAmbientPhase == null
-            ? 1.0
-            : Curves.easeInOut
-                .transform((timelineMilliseconds / 1200).clamp(0.0, 1.0));
-        runner(c, Offset(107 + step * 16, 148), false, true,
-            step < .99 ? math.sin(step * 16) : 0, false, character,
-            expression: spriteExpression(false));
-        runner(
-            c,
-            Offset(196 - step * 18, 148),
-            true,
-            false,
-            step < .99 ? -math.sin(step * 16) : 0,
-            false,
-            companion ?? character,
-            expression: spriteExpression(true),
-            gesture: 2 + wave * 1.5);
-        return true;
       case 'arcadeDate':
         box(c, 121, 75, 57, 77, 4, const Color(0xff606784));
         box(c, 127, 80, 45, 7, 1, const Color(0xffd8a16b));
@@ -98,13 +79,7 @@ extension _CampusLocationRevamps on _EventPainter {
         dot(c, 146 + p * 58, 115, 1.5, const Color(0xffbb7d70));
         return true;
       case 'dayuwan_radio':
-        _drawDayuBayWaterfront(c, p);
-        box(c, 0, 34, 300, 128, 0, const Color(0x99213257));
-        dot(c, 239, 51, 5, const Color(0xffe8e8ca));
-        for (final x in [53.0, 192.0, 223.0, 254.0]) {
-          dot(c, x, 76, 1.4, const Color(0xffdab977));
-          line(c, x - 2, 85, x + 2, 85, const Color(0x8ae9c475), 1);
-        }
+        // The classmate is on the campus radio, not physically at the lake.
         runner(c, const Offset(127, 145), false, true, 0, false, character,
             expression: spriteExpression(false),
             frontHand: const Offset(10, -26));
@@ -134,13 +109,6 @@ extension _CampusLocationRevamps on _EventPainter {
       case 'source':
       case 'audioEdit':
         _drawInterviewGroup(c, p, interview: id == 'source');
-        return true;
-      case 'band':
-      case 'clubMusical':
-      case 'clubRehearsal':
-      case 'theatre':
-      case 'theatreNight':
-        _drawSeatingEntrance(c, p);
         return true;
       case 'environment_sensor_drift':
         _drawDayuBayWaterfront(c, p);
@@ -211,21 +179,46 @@ extension _CampusLocationRevamps on _EventPainter {
         return true;
 
       case 'used_monitor_meetup':
-        runner(c, const Offset(83, 151), false, true, 0, false, character,
+        const wall = Color(0xffeee4d1), wood = Color(0xffa58062);
+        const frame = Color(0xff5c696b);
+        box(c, 0, 34, 300, 128, 0, wall);
+        _drawInteriorFloor(c, 113, const Color(0xffb0967c));
+        line(c, 0, 112, 300, 112, const Color(0xffc4ad91), 1.0);
+        box(c, 71, 44, 77, 53, 1.2, const Color(0xffb5c5bd));
+        for (final x in [74.0, 107.0, 145.0]) {
+          line(c, x, 45, x, 97, const Color(0xffe2d4bb), 1.7);
+        }
+        box(c, 169, 53, 35, 55, 1.2, wood);
+        box(c, 173, 58, 27, 49, .5, const Color(0xffc4a584));
+        dot(c, 195, 84, 1.2, frame);
+        box(c, 218, 87, 61, 28, 3, const Color(0xff8c9b87));
+        box(c, 220, 102, 56, 11, 2.1, const Color(0xffa8af9a));
+        for (final x in [222.0, 273.0]) {
+          box(c, x, 113, 2.5, 4, .4, wood);
+        }
+        _drawTimedEnvironment(c, location: CampusSetting.dormLounge);
+        runner(c, const Offset(91, 151), false, true, 0, false, character,
             gesture: 4 + wave * 2, expression: spriteExpression(false));
-        runner(c, const Offset(222, 151), true, false, 0, false,
+        runner(c, const Offset(202, 151), true, false, 0, false,
             companion ?? character,
             expression: spriteExpression(true),
-            frontHand: Offset(14, -21 + wave * 1.2));
-        box(c, 147, 129, 39, 22, 2, const Color(0xffb88f66));
-        line(c, 164, 130, 164, 149, const Color(0xffe3c198), 4);
-        box(c, 139, 105, 49, 22, 2, const Color(0xff485254));
-        box(c, 142, 108, 43, 16, 1, const Color(0xff91bdbd));
-        line(c, 163, 128, 163, 132, const Color(0xff485254), 2.4);
+            frontHand: Offset(12, -21 + wave * 1.2));
+        oval(c, 149, 151, 77, 4, const Color(0x3b624c42));
+        for (final x in [121.0, 174.0]) {
+          line(c, x, 132, x, 151, wood, 2.7);
+        }
+        box(c, 115, 128, 65, 6, .8, wood);
+        box(c, 128, 103, 42, 21, 1.5, frame);
+        box(c, 130, 105, 38, 17, .8, const Color(0xff9ebfc0));
+        line(c, 149, 123, 149, 128, frame, 2);
+        box(c, 143, 126, 12, 2, .5, frame);
+        line(c, 165, 124, 163, 129, frame, .55);
+        box(c, 241, 132, 25, 16, .8, const Color(0xffbc9b72));
+        line(c, 241, 133, 252, 128, wood, 1.5);
+        line(c, 266, 133, 256, 127, wood, 1.5);
         return true;
 
       case 'track_night_run':
-        box(c, 0, 34, 300, 52, 0, const Color(0x9b283350));
         dot(c, 258, 50, 5.5, const Color(0xfff2e5b4));
         _drawOneWayTrackRun(c);
         return true;
@@ -234,7 +227,7 @@ extension _CampusLocationRevamps on _EventPainter {
         _drawSwimmers(c, t);
         return true;
 
-      case 'lawson_professor':
+      case 'familymart_professor':
         final clerk = campusPersonStyle(null, 'npc:clerk');
         if (hasScenePartner) {
           runner(c, const Offset(81, 119), false, true, 0, false, character,
@@ -375,19 +368,85 @@ extension _CampusLocationRevamps on _EventPainter {
     }
   }
 
-  void _drawAbWaterCourt(Canvas c) {
-    box(c, 0, 34, 300, 128, 0, const Color(0xffdce9da));
-    box(c, 23, 44, 255, 37, 0, const Color(0xffc2cdc7));
-    box(c, 30, 50, 240, 24, 0, const Color(0xff9eafb0));
-    for (var i = 0; i < 13; i++) {
-      line(c, 36 + i * 18.8, 51, 36 + i * 18.8, 74, const Color(0xffd8d9ca),
-          1.2);
+  void _drawAbWaterCourtCast(Canvas c) {
+    final u = sceneAmbientPhase == null || progress >= _resultStart
+        ? 1.0
+        : Curves.easeOutCubic.transform((timelineMilliseconds / 1650).clamp(0.0, 1.0));
+    final stride = u < .99 ? .46 * math.sin(u * 5 * math.pi) : 0.0;
+    runner(c, Offset(74 + 45 * u, 151), false, true, stride, false, character,
+        lockPosition: true);
+    if (hasScenePartner) {
+      final join = sceneAmbientPhase == null || progress >= _resultStart
+          ? 1.0
+          : Curves.easeOutCubic.transform(
+              (castSeconds(1) / 1.65).clamp(0.0, 1.0));
+      final step = join > 0 && join < 1
+          ? campusActorTravelStride(42 * join, 1)
+          : 0.0;
+      runner(c, Offset(225 - 42 * join, 149), true, false, step, false,
+          companion ?? character, lockPosition: true);
     }
-    box(c, 0, 100, 300, 62, 0, const Color(0xffc3bead));
-    box(c, 118, 86, 64, 43, 1, const Color(0xffa99c89));
+  }
+
+  void _drawAbFacade(Canvas c) {
+    const cloud = Color(0xfff6f8f5);
+    const trim = Color(0xffe4e6e1);
+    const shade = Color(0xffbccacb);
+    const glass = Color(0xff74949f);
+    box(c, 0, 34, 300, 78, 0, const Color(0xffa9cedf));
+    for (final (x, y) in [(42.0, 44.0), (242.0, 41.0)]) {
+      oval(c, x, y + 4, 49, 6, cloud);
+      oval(c, x - 8, y + 1, 22, 8, cloud);
+      oval(c, x + 6, y + 1, 21, 7, cloud);
+    }
+    // Connected wings, the taller glazed centre and recessed entrance
+    // follow the two waterfront reference photographs.
+    box(c, 9, 57, 282, 48, 0, cloud);
+    box(c, 6, 56, 288, 3, 0, trim);
+    for (final x in [16.0, 65.0, 180.0, 230.0]) {
+      box(c, x, 62, 47, 27, 0, shade);
+      box(c, x + 2, 64, 43, 13, 0, glass);
+      box(c, x + 2, 80, 43, 7, 0, glass);
+      for (var i = 1; i < 4; i++) {
+        line(c, x + i * 11.5, 63, x + i * 11.5, 88, trim, .9);
+      }
+    }
+    box(c, 113, 52, 67, 53, 0, cloud);
+    box(c, 120, 57, 53, 25, 0, glass);
+    for (final x in [131.0, 143.0, 156.0, 168.0]) {
+      line(c, x, 57, x, 82, trim, 1);
+    }
+    box(c, 130, 83, 33, 21, 0, const Color(0xff496875));
+    box(c, 133, 86, 27, 18, 0, const Color(0xff9eb9c1));
+    line(c, 146.5, 86, 146.5, 104, cloud, 1);
+    line(c, 143, 94, 143, 98, trim, .85);
+    line(c, 150, 94, 150, 98, trim, .85);
+    box(c, 125, 81, 43, 3, 0, trim);
+    box(c, 0, 104, 300, 58, 0, const Color(0xffc9c6bb));
+  }
+
+  void _drawCatLaneAtAb(Canvas c) {
+    _drawAbFacade(c);
+    box(c, 0, 105, 300, 7, 0, const Color(0xff9aad88));
+    for (final x in [33.0, 84.0, 198.0, 263.0]) {
+      oval(c, x, 106, 35, 8, const Color(0xff839a7e));
+    }
+    for (final y in [119.0, 148.0]) {
+      line(c, 0, y, 300, y, const Color(0xffdedbd0), 1);
+    }
+    oval(c, 157, 145, 232, 6, const Color(0x35725f4b));
+    box(c, 47, 133, 220, 12, 1, const Color(0xffaaa9a1));
+    box(c, 44, 131, 226, 3, .7, const Color(0xffd5d0c2));
+    box(c, 51, 128, 212, 4, 1, const Color(0xffad8969));
+    line(c, 52, 129, 262, 129, const Color(0xffd2ae87), .65);
+  }
+
+  void _drawAbWaterCourt(Canvas c) {
+    _drawAbFacade(c);
+    box(c, 118, 104, 64, 25, 1, const Color(0xffa9a497));
     for (var i = 0; i < 6; i++) {
       final inset = 10 - i * 2.0;
-      box(c, 118 + inset, 88 + i * 6.4, 64 - inset * 2, 5, .4,
+      box(c, 118 + inset, 104 + i * 4, 64 - inset * 2, 3.6, .4,
           i.isEven ? const Color(0xffd3c7af) : const Color(0xffc2b59f));
     }
     for (final (a, b, d, e) in [
@@ -405,7 +464,7 @@ extension _CampusLocationRevamps on _EventPainter {
             const Color(0xffbedbd0), .85);
       }
     }
-    box(c, 198, 80, 35, 9, 1, const Color(0xffe4d9c0));
+    box(c, 198, 94, 35, 9, 1, const Color(0xffe4d9c0));
     final sign = TextPainter(
       text: const TextSpan(
           text: 'YiDKU',
@@ -415,7 +474,7 @@ extension _CampusLocationRevamps on _EventPainter {
               fontWeight: FontWeight.w700)),
       textDirection: TextDirection.ltr,
     )..layout();
-    sign.paint(c, Offset(215.5 - sign.width / 2, 80));
+    sign.paint(c, Offset(215.5 - sign.width / 2, 94));
     sign.dispose();
   }
 

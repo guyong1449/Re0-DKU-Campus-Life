@@ -3,6 +3,7 @@ import 'widgets/campus_footprints.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_achievement_engine.dart';
+import '../domain/engine/campus_weekly_rewards.dart';
 import '../domain/models/campus_run.dart';
 import 'campus_achievement_page.dart';
 import 'language.dart';
@@ -26,6 +27,8 @@ class CampusAchievementItemsPage extends StatefulWidget {
     this.footprintsAppearance,
     this.embedded = false,
     this.itemsOpenRequest = 0,
+    this.unreadAchievements = 0,
+    this.onAchievementsSeen,
   });
 
   final CampusRun run;
@@ -40,6 +43,8 @@ class CampusAchievementItemsPage extends StatefulWidget {
   final CampusAppearance? footprintsAppearance;
   final bool embedded;
   final int itemsOpenRequest;
+  final int unreadAchievements;
+  final VoidCallback? onAchievementsSeen;
 
   @override
   State<CampusAchievementItemsPage> createState() =>
@@ -49,6 +54,7 @@ class CampusAchievementItemsPage extends StatefulWidget {
 class _CampusAchievementItemsPageState
     extends State<CampusAchievementItemsPage> {
   _CollectionSection _section = _CollectionSection.items;
+  Set<String> _recentTracks = const {};
 
   @override
   void didUpdateWidget(covariant CampusAchievementItemsPage oldWidget) {
@@ -72,9 +78,18 @@ class _CampusAchievementItemsPageState
       _CollectionNavigation(
         sections: sections,
         active: section,
+        unreadAchievements: widget.unreadAchievements,
         label: (item) => _sectionLabel(context, item),
         onSelected: (item) {
-          if (_section != item) setState(() => _section = item);
+          if (_section != item) {
+            setState(() {
+              _section = item;
+              _recentTracks = item == _CollectionSection.badges
+                  ? unreadCampusAchievementTracks(widget.run)
+                  : const {};
+            });
+          }
+          if (item == _CollectionSection.badges) widget.onAchievementsSeen?.call();
         },
       ),
       const SizedBox(height: 14),
@@ -186,6 +201,7 @@ class _CampusAchievementItemsPageState
             CampusAchievementGrid(
               models: buildVisibleAchievements(widget.achievementState),
               state: widget.achievementState,
+              recentTracks: _recentTracks,
             ),
           ],
         _CollectionSection.footprints => [CampusFootprints(run: widget.run,
@@ -212,12 +228,14 @@ class _CollectionNavigation extends StatelessWidget {
     required this.active,
     required this.label,
     required this.onSelected,
+    required this.unreadAchievements,
   });
 
   final List<_CollectionSection> sections;
   final _CollectionSection active;
   final String Function(_CollectionSection) label;
   final ValueChanged<_CollectionSection> onSelected;
+  final int unreadAchievements;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -242,7 +260,13 @@ class _CollectionNavigation extends StatelessWidget {
                           minimumSize: const Size(0, 44),
                           shape: const RoundedRectangleBorder(),
                         ),
-                        child: Text(
+                        child: Badge.count(
+                          count: unreadAchievements,
+                          isLabelVisible: item == _CollectionSection.badges &&
+                              unreadAchievements > 0,
+                          backgroundColor: newDotAccent,
+                          textColor: Colors.white,
+                          child: Text(
                           label(item),
                           key: ValueKey('collection-section-${item.name}'),
                           textAlign: TextAlign.center,
@@ -250,6 +274,7 @@ class _CollectionNavigation extends StatelessWidget {
                             fontWeight: item == active
                                 ? FontWeight.w800
                                 : FontWeight.w600,
+                          ),
                           ),
                         ),
                       ),

@@ -18,12 +18,14 @@ class CampusMiniShopSheet extends StatefulWidget {
     this.onChanged,
     this.embedded = false,
     this.onBuy,
+    this.onToggleLock,
   });
 
   final CampusRun run;
   final VoidCallback? onChanged;
   final bool embedded;
   final Future<bool> Function(String)? onBuy;
+  final Future<bool> Function(String)? onToggleLock;
 
   @override
   State<CampusMiniShopSheet> createState() => _CampusMiniShopSheetState();
@@ -32,8 +34,8 @@ class CampusMiniShopSheet extends StatefulWidget {
 class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
   late List<String> _offers;
   bool _buying = false;
-  String? _expandedItemId;
   String? _confirmItemId;
+  String? _expandedItemId;
   Timer? _confirmTimer;
 
   @override
@@ -48,7 +50,6 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
     if (!identical(oldWidget.run, widget.run) ||
         !_sameOffers(_purchasableIds(widget.run.weeklyShopOfferIds))) {
       _readOffers();
-      if (!_offers.contains(_expandedItemId)) _expandedItemId = null;
       _confirmTimer?.cancel();
       _confirmItemId = null;
     }
@@ -129,33 +130,55 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
               style: const TextStyle(color: sand, fontWeight: FontWeight.w800)),
         ]),
         const SizedBox(height: 6),
-        Row(
-          key: const ValueKey('mini-shop-rarity-legend'),
-          children: [
-            for (final rarity in CampusItemRarity.values) ...[
-              if (rarity != CampusItemRarity.values.first)
-                const SizedBox(width: 12),
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: campusItemRarityAccent(rarity),
-                  shape: BoxShape.circle,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Wrap(
+            key: const ValueKey('mini-shop-rarity-legend'),
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              for (final rarity in CampusItemRarity.values)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: campusItemRarityAccent(rarity),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      campusItemRarityLabel(rarity, context.isChinese),
+                      style: TextStyle(
+                        color: campusItemRarityAccent(rarity),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 5),
-              Text(
-                campusItemRarityLabel(rarity, context.isChinese),
-                style: TextStyle(
-                  color: campusItemRarityAccent(rarity),
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
             ],
-          ],
+          ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 4),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            context.choose(
+              'Lock icon reserves an item for next week (¥${CampusShopEngine.shopLockPrice}; unlock this week to refund)',
+              '点锁图标可花 ¥${CampusShopEngine.shopLockPrice} 锁定到下周（本周内解锁原路退还）',
+            ),
+            style: const TextStyle(
+              color: softInk,
+              fontSize: 11,
+              height: 1.3,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
         Column(
           key: const ValueKey('mini-shop-grid'),
           children: [
@@ -164,6 +187,23 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 7),
                   child: _ShopOfferCard(
+                    run: widget.run,
+                    onToggleLock: () {
+                      if (_buying) return;
+                      if (widget.onToggleLock != null) {
+                        unawaited(() async {
+                          final changed = await widget.onToggleLock!(item.id);
+                          if (changed && mounted) {
+                            setState(() {});
+                            widget.onChanged?.call();
+                          }
+                        }());
+                      } else if (CampusShopEngine.toggleOfferLock(
+                          widget.run, item.id)) {
+                        setState(() {});
+                        widget.onChanged?.call();
+                      }
+                    },
                     itemId: item.id,
                     name: context.isChinese ? item.nameZh : item.nameEn,
                     price: pipeline.purchasePrice(item),
@@ -182,45 +222,6 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
                 ),
           ],
         ),
-        AnimatedSwitcher(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 160),
-          child: switch (campusItemsById[_expandedItemId]) {
-            final item? => Container(
-                key: ValueKey('shop-detail-${item.id}'),
-                width: double.infinity,
-                margin: const EdgeInsets.only(top: 8),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                decoration: BoxDecoration(
-                  color: panelInk,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: cardLine),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (context.isChinese && item.flavorTextZh.isNotEmpty) ...[
-                      Text(
-                        item.flavorTextZh,
-                        style: const TextStyle(
-                          color: eventInk,
-                          fontSize: 12.5,
-                          height: 1.4,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const Divider(color: cardLine, height: 1),
-                      const SizedBox(height: 4),
-                    ],
-                    CampusItemBonuses(item: item, detailed: true),
-                  ],
-                ),
-              ),
-            _ => const SizedBox.shrink(),
-          },
-        ),
       ]),
     );
     return widget.embedded
@@ -231,6 +232,8 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
 
 class _ShopOfferCard extends StatelessWidget {
   const _ShopOfferCard({
+    required this.run,
+    this.onToggleLock,
     required this.itemId,
     required this.name,
     required this.price,
@@ -242,6 +245,8 @@ class _ShopOfferCard extends StatelessWidget {
     required this.onBuy,
   });
 
+  final CampusRun run;
+  final VoidCallback? onToggleLock;
   final String itemId;
   final String name;
   final int price;
@@ -255,16 +260,23 @@ class _ShopOfferCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final item = campusItemsById[itemId]!;
+    final isEpic = item.rarity == CampusItemRarity.epic;
     final rarityAccent =
         Color.lerp(eventPaper, campusItemRarityAccent(item.rarity), .37)!;
+    final eventSlots = item.statModifiers['weeklyEventCapBonus'];
     return Card(
       key: ValueKey('shop-item-$itemId'),
-      color: panelInk,
+      color: isEpic ? Color.lerp(panelInk, moneyAccent, .09) : panelInk,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(
-          color: expanded ? eventSage : cardLine,
+          color: expanded
+              ? eventSage
+              : isEpic
+                  ? moneyAccent.withValues(alpha: .65)
+                  : cardLine,
+          width: isEpic && !expanded ? 1.4 : 1.0,
         ),
       ),
       margin: EdgeInsets.zero,
@@ -281,21 +293,93 @@ class _ShopOfferCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name,
-                        style: const TextStyle(
-                          color: eventInk,
-                          fontWeight: FontWeight.w800,
-                          height: 1.17,
-                        )),
-                    const SizedBox(height: 4),
-                    CampusItemBonuses(
-                      key: ValueKey('shop-item-bonuses-$itemId'),
-                      item: item,
+                    Row(
+                      children: [
+                        if (isEpic) ...[
+                          const Icon(Icons.auto_awesome_rounded,
+                              size: 13, color: moneyAccent),
+                          const SizedBox(width: 4),
+                        ],
+                        Expanded(
+                          child: Text(name,
+                              style: TextStyle(
+                                color: isEpic ? moneyAccent : eventInk,
+                                fontWeight: FontWeight.w800,
+                                height: 1.17,
+                              )),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 4),
+                    if (eventSlots != null)
+                      Text(
+                        context.choose(
+                          '+$eventSlots weekly special event slot',
+                          '每周特殊事件上限 +$eventSlots',
+                        ),
+                        key: ValueKey('shop-event-cap-$itemId'),
+                        style: const TextStyle(
+                            fontSize: 11, color: softInk, fontWeight: FontWeight.w700),
+                      )
+                    else
+                      CampusItemBonuses(
+                        key: ValueKey('shop-item-bonuses-$itemId'),
+                        item: item,
+                      ),
+                    if (context
+                        .choose(item.flavorTextEn, item.flavorTextZh)
+                        .isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        context.choose(item.flavorTextEn, item.flavorTextZh),
+                        key: ValueKey('shop-item-flavor-$itemId'),
+                        maxLines: expanded ? null : 1,
+                        overflow: expanded
+                            ? TextOverflow.visible
+                            : TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: softInk,
+                          fontSize: 11,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
+              if (!owned)
+                Tooltip(
+                  message: CampusShopEngine.isOfferLocked(run, itemId)
+                      ? context.choose(
+                          'Locked for next week (tap to unlock & refund ¥${CampusShopEngine.shopLockPrice})',
+                          '已锁定到下周（再点解锁并退还 ¥${CampusShopEngine.shopLockPrice}）',
+                        )
+                      : context.choose(
+                          'Lock for next week (¥${CampusShopEngine.shopLockPrice})',
+                          '锁定到下周（¥${CampusShopEngine.shopLockPrice}）',
+                        ),
+                  child: IconButton(
+                    key: ValueKey('lock-$itemId'),
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 32, minHeight: 36),
+                    onPressed: CampusShopEngine.isOfferLocked(run, itemId) ||
+                            run.money >= CampusShopEngine.shopLockPrice
+                        ? onToggleLock
+                        : null,
+                    icon: Icon(
+                      CampusShopEngine.isOfferLocked(run, itemId)
+                          ? Icons.lock_rounded
+                          : Icons.lock_open_rounded,
+                      size: 17,
+                      color: CampusShopEngine.isOfferLocked(run, itemId)
+                          ? moneyAccent
+                          : softInk,
+                    ),
+                  ),
+                ),
+              const SizedBox(width: 4),
               Tooltip(
                 message: owned
                     ? context.choose('Owned: $name', '已拥有：$name')

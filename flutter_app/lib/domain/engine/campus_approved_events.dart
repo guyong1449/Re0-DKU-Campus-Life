@@ -1,8 +1,8 @@
+import 'campus_engine.dart';
 import 'campus_weekly_class.dart';
 import 'campus_task_board.dart';
 import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
-import 'campus_catalog.dart';
 import 'major_catalog.dart';
 
 part 'campus_approved_event_data.dart';
@@ -25,12 +25,25 @@ class ApprovedCampusEvent {
   final String? scene;
   final List<ApprovedCampusChoice> choices;
 
+  bool get _majorConference => id == 'acad:ballroomConference';
+
+  (String, String) bodyFor(CampusRun run) {
+    if (!_majorConference) return body;
+    final topic = _majorConferenceTopics[run.majorId] ??
+        ('how different fields test an idea', '不同专业怎么检验一个想法');
+    return (
+      'You find an open seat at a round table. Today’s session is about ${topic.$1}. The person next to you slides the program over. Behind the tables, presenters are pinning up their posters.',
+      '你在圆桌旁找了个空位。今天这一场讲的是「${topic.$2}」。同桌把会议日程推过来，后排还有人在贴研究海报。',
+    );
+  }
+
   (String, String)? get location => switch (id) {
         'festival:midAutumnRiddle' => (
             'Autumn night · Campus plaza',
             '秋夜 · 校园广场'
           ),
         'acad:ballroomConference' => ('Academic Building Ballroom', '学术楼宴会厅'),
+        'acad:srsPoster' => ('Student research poster session', 'SRS 学生研究海报展'),
         'acad:cctTheaterTalk' => ('CCT · Third-floor theater', 'CCT 三楼剧场'),
         'festival:baySpringFireworks' => (
             'Lunar New Year · Dayuwan waterfront',
@@ -110,13 +123,14 @@ class ApprovedCampusEvent {
   DialogueScene dialogueFor(CampusRun run) {
     final course = facultyCourse(run);
     final speaker = course == null ? role : run.instructor(course);
+    final (copyEn, copyZh) = bodyFor(run);
     return DialogueScene(
       sceneId: id,
       speakerNameEn: speaker?.$1 ?? '',
       speakerNameZh: speaker?.$2 ?? '',
       expressionTag: 'focused',
-      linesEn: [body.$1],
-      linesZh: [body.$2],
+      linesEn: [copyEn],
+      linesZh: [copyZh],
       choices: [
         for (final (index, spec) in choices.indexed)
           DialogueChoice(
@@ -164,40 +178,68 @@ class ApprovedCampusEvent {
   }
 }
 
-final approvedLegacyFestivalEvents = [
-  for (final id in ['couplets', 'dragonBoat']) _legacyFestival(id),
-];
+final approvedLegacyFestivalEvents = <ApprovedCampusEvent>[];
 
-ApprovedCampusEvent _legacyFestival(String id) {
-  final task = campusRotatingOuting(id)!;
-  final option = campusOutingChoice(id)!;
-  return ApprovedCampusEvent(
-      'legacyFestival:$id', task.title, task.detail, null, id, [
-    ApprovedCampusChoice(option.label, option.result, null,
-        {...option.stats, if (option.cost > 0) 'money': -option.cost}, {}, null)
-  ]);
-}
+const _majorConferenceTopics = <String, (String, String)>{
+  'amcs': ('making numerical work reproducible', '怎么让数值实验可以复现'),
+  'ds': ('how sampling changes a prediction', '抽样方式怎样改变预测结果'),
+  'comp_design': ('how people navigate interactive spaces', '人在交互空间里怎么找方向'),
+  'mol_bio': ('measuring how cells respond to stress', '怎样测量细胞的应激反应'),
+  'materials': ('how surface treatments affect wear', '表面处理怎样改变材料的磨损'),
+  'env_sci': ('tracking nutrients in campus waterways', '如何追踪校园水体里的营养盐'),
+  'global_health': ('who can reach a primary care clinic', '谁能方便地看上基层门诊'),
+  'behavioral': ('how defaults influence decisions', '默认选项怎样影响人的决定'),
+  'econ_pe': ('how transit access affects local businesses', '交通可达性怎样影响沿线商户'),
+  'ppe': ('what a fair allocation rule protects', '公平的分配规则究竟在保护什么'),
+  'inst_gov': ('what changes when a local policy is put into practice', '地方政策落地以后哪里发生了变化'),
+  'cultures_soc': ('how people share space in a neighborhood', '邻里怎样共享公共空间'),
+  'media_arts': ('how sound reshapes a spectator’s experience', '声音怎样改变观众的观看体验'),
+  'humanities': ('reading the same archive from different perspectives', '同一份档案怎样读出不同的历史'),
+  'global_china': ('how local cities relate to regional trade', '地方城市怎样参与区域贸易'),
+};
 
 const _photoAcademicEvents = [
   ApprovedCampusEvent(
     'acad:ballroomConference',
-    ('Research Conference at the AB Ballroom', '去学术楼宴会厅听学术会议'),
+    ('Academic Conference', '学术会议'),
     (
-      'You squeeze into a seat at a round table. The talk is about to start; behind the last row, presenters are still pinning up their posters.',
-      '你在圆桌边找了个空位坐下。台上快开讲了，最后一排后面还有人在把海报往展板上贴。',
+      'You find a seat at a round table. Along the back wall, presenters are pinning up their posters.',
+      '你在圆桌旁找了个空位。靠后墙的展板旁，还有人在贴研究海报。',
     ),
     ('Tablemate', '同桌'),
     'ballroomConference',
     [
       ApprovedCampusChoice(
         ('Listen and talk through one question with the table', '听完主讲，和同桌对一下刚才的疑问'),
-        ('Someone at the table sketches a quick example on the back of the program.', '同桌翻过会议日程，在背面随手画了个例子。'),
+        ('Your tablemate circles the part of the study you were puzzled by, then uses an example to explain why it matters.', '同桌圈出你没听懂的那一步，拿了个例子讲清楚为什么那一步重要。'),
         null, {'academic': 3, 'social': 1, 'energy': -4}, {}, null,
       ),
       ApprovedCampusChoice(
         ('Walk the poster rows after the talk', '散场后去展板那边看看'),
         ('A presenter shows you the raw figure behind the plot; it makes much more sense now.', '展板旁的人给你翻出图表背后的原图，你这才看明白。'),
         null, {'tech': 3, 'social': 2, 'energy': -5}, {}, null,
+      ),
+    ],
+  ),
+  ApprovedCampusEvent(
+    'acad:srsPoster',
+    ('SRS Poster Session', 'SRS 研究海报展'),
+    (
+      'You straighten the blue-and-white poster on its stand. A student stops at the figure in the middle and asks, “What changed between these two groups?”',
+      '你把立式展架上的蓝白海报扶正。有人停在中间那张图前问：“这两组之间，你们只改了哪个条件？”',
+    ),
+    ('Poster visitor', '看展的同学'),
+    'srsPoster',
+    [
+      ApprovedCampusChoice(
+        ('Point to the figure and explain one result', '指着图讲清一个结果'),
+        ('They follow the comparison and ask for the title of the paper.', '对方顺着图看明白了，还把论文题目记了下来。'),
+        null, {'academic': 3, 'social': 2, 'energy': -4}, {}, null,
+      ),
+      ApprovedCampusChoice(
+        ('Ask what was unclear and mark it for revision', '问哪里看不明白，记下来回去改'),
+        ('You write a clearer legend in the margin before the next visitor arrives.', '下一位观众过来之前，你在页边先写下了更清楚的图例。'),
+        null, {'tech': 3, 'social': 1, 'energy': -4}, {}, null,
       ),
     ],
   ),
@@ -270,6 +312,7 @@ const _researchFlow = [
   'acad:mathModel',
   'acad:makerShow',
   'acad:ballroomConference',
+  'acad:srsPoster',
   'acad:cctTheaterTalk',
 ];
 const _lifeFlow = [
@@ -361,7 +404,37 @@ List<String> approvedFestivalsForWeek(CampusRun run, String family) {
   ].reversed.toList(growable: false);
 }
 
-/// Auto-shown seasonal festival for the current week (presented like weekly class).
+/// Fixed semester-node campus milestones (auto-shown like seasonal festivals).
+const approvedScheduledMilestones = <String, (bool, int)>{
+  'acad:majorMixer': (true, 1),
+  'outing:goobneChicken': (true, 4),
+  'outing:cultureFest': (true, 5),
+  'outing:xjtluCup': (true, 6),
+  'outing:wuhanCherry': (false, 1),
+  'outing:nyuQiantan': (false, 4),
+  'acad:srsPoster': (false, 5),
+  'acad:ballroomConference': (false, 6),
+};
+
+List<String> approvedMilestonesForWeek(CampusRun run) {
+  final term = CampusRun.termForCampaignWeek(run.totalWeekPlayed);
+  final sprint = run.campaignWeeks == 7;
+  final (first, last) = sprint
+      ? (run.totalWeekPlayed <= 5 ? (1, 5) : (6, 7))
+      : CampusRun.campaignTermWeeks(term);
+  final fall = sprint ? first == 1 : term.isEven;
+  final week = run.totalWeekPlayed - first + 1;
+  return [
+    for (final entry in approvedScheduledMilestones.entries)
+      if (entry.value.$1 == fall &&
+          (entry.value.$2 - 1).clamp(0, last - first) + 1 <= week &&
+          isApprovedEventUnlockedForWeek(run, entry.key) &&
+          run.sceneSeenCount(entry.key) == 0)
+        entry.key,
+  ];
+}
+
+/// Auto-shown seasonal festival or fixed semester milestone for the current week.
 ApprovedCampusEvent? autoFestivalForWeek(CampusRun run) {
   if (run.demo || run.phase == CampusPhase.finale) return null;
   if (run.roguelikeCounters['autoFestivalShownWeek'] == run.totalWeekPlayed) {
@@ -371,16 +444,37 @@ ApprovedCampusEvent? autoFestivalForWeek(CampusRun run) {
   if (season.isNotEmpty) {
     return approvedCampusEventsById[season.first];
   }
-  final legacy = campusSeasonalOutingId(run);
-  if (legacy != null) {
-    final event = approvedCampusEventsById['legacyFestival:$legacy'];
-    if (event != null &&
-        run.sceneSeenCount(event.id) == 0 &&
-        run.sceneSeenCount(legacy) == 0) {
-      return event;
-    }
+  final milestones = approvedMilestonesForWeek(run);
+  if (milestones.isNotEmpty) {
+    return approvedCampusEventsById[milestones.first];
   }
   return null;
+}
+
+const approvedInterSchoolEvents = {
+  'outing:nyuQiantan',
+  'outing:xjtluCup',
+  'outing:wuhanCherry',
+};
+
+const approvedOffCampusPersonalEvents = {
+  'outing:bayBoardGame',
+  'outing:mammamiaPizza',
+  'outing:goobneChicken',
+  'outing:arcadePlay',
+  'outing:kunquOpera',
+  'outing:theatreBackstage',
+};
+
+int interSchoolUnlockWeek(CampusRun run) => run.campaignWeeks <= 7 ? 3 : 4;
+
+bool isApprovedEventUnlockedForWeek(CampusRun run, String id) {
+  final week = run.totalWeekPlayed;
+  if (approvedInterSchoolEvents.contains(id)) {
+    return week >= interSchoolUnlockWeek(run);
+  }
+  if (approvedOffCampusPersonalEvents.contains(id)) return week >= 2;
+  return true;
 }
 
 ApprovedCampusEvent? selectApprovedCampusEvent(CampusRun run, String actionId,
@@ -396,7 +490,9 @@ ApprovedCampusEvent? selectApprovedCampusEvent(CampusRun run, String actionId,
           run.totalWeekPlayed &&
       pending != null) {
     final id = approvedCampusEventsById.keys
-        .where((id) => _stableFold(id) == pending)
+        .where((id) =>
+            _stableFold(id) == pending &&
+            isApprovedEventUnlockedForWeek(run, id))
         .firstOrNull;
     if (id != null) return approvedCampusEventsById[id];
   }
@@ -412,7 +508,7 @@ ApprovedCampusEvent? selectApprovedCampusEvent(CampusRun run, String actionId,
       break;
     }
   }
-  final candidates = switch (family) {
+  final rawCandidates = switch (family) {
     'class' => _studyFlow,
     'research' => _researchFlow,
     'life' when actionId == 'club' =>
@@ -421,6 +517,9 @@ ApprovedCampusEvent? selectApprovedCampusEvent(CampusRun run, String actionId,
     'social' => _socialFlow,
     _ => const <String>[],
   };
+  final candidates = rawCandidates
+      .where((id) => isApprovedEventUnlockedForWeek(run, id))
+      .toList(growable: false);
   if (candidates.isEmpty) return null;
   final freshThisWeek = candidates
       .where((id) =>
@@ -507,8 +606,7 @@ void settleApprovedCampusOption(CampusRun run, ApprovedCampusEvent event,
         ? CampusTaskBoardEngine.boostPositiveReward(
             run, 'money', choice.moneyDelta, sparkMultiplier)
         : choice.moneyDelta;
-    run.money += moneyGain;
-    if (moneyGain > 0) run.totalMoneyEarned += moneyGain;
+    CampusRoguelikeEngine.applyMoneyDelta(run, moneyGain);
   }
   if (earnedRewards) {
     final academicGain = CampusTaskBoardEngine.boostPositiveReward(

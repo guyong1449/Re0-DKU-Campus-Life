@@ -12,20 +12,19 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('campaign progress maps to four ordered academic years', () {
-    for (final (week, year) in [(1, 1), (3, 2), (5, 3), (6, 4)]) {
+  test('campaign progress maps to three ordered academic years through junior fall', () {
+    for (final (week, year) in [(1, 1), (3, 2), (5, 3), (6, 3)]) {
       final run = CampusRun.fresh(71, campaignWeeks: 7)..totalWeekPlayed = week;
       expect(run.campusActivityYear, year, reason: 'sprint week $week');
     }
-    for (final (session, year) in [(1, 1), (3, 2), (6, 3), (9, 4)]) {
+    for (final (session, year) in [(1, 1), (3, 2), (6, 3), (9, 3)]) {
       final run = CampusRun.fresh(72)..sessionIndex = session;
       expect(run.campusActivityYear, year, reason: 'session $session');
     }
   });
 
-  test('senior collaboration projects wait until year four', () {
+  test('upper-division collaboration projects wait until year three', () {
     final projects = [
-      campusExtraEventsById['signature_topic_collision']!,
       campusExtraEventsById['showcase_topic_clash']!,
     ];
     final run = CampusRun.fresh(73, campaignWeeks: 7)
@@ -35,7 +34,7 @@ void main() {
     for (final event in projects) {
       expect(event.isEligible(run), isFalse, reason: event.id);
     }
-    run.totalWeekPlayed = 6;
+    run.totalWeekPlayed = 5;
     for (final event in projects) {
       expect(event.isEligible(run), isTrue, reason: event.id);
     }
@@ -359,7 +358,7 @@ void main() {
     expect(badminton.titleZh, isNotEmpty);
     expect(badminton.sceneSource, 'badmintonHall');
 
-    final professor = campusExtraEventsById['lawson_professor']!;
+    final professor = campusExtraEventsById['familymart_professor']!;
     expect(professor.dialogue.choices.length, greaterThanOrEqualTo(2));
 
     final tutoring = campusExtraEventsById['peer_tutoring']!;
@@ -405,7 +404,7 @@ void main() {
   });
 
   test('themed events grant items and temporary buffs through choices', () {
-    final professor = campusExtraEventsById['lawson_professor']!;
+    final professor = campusExtraEventsById['familymart_professor']!;
     expect(professor.dialogue.choices.first.grantItemId, 'iced_americano');
     expect(professor.dialogue.choices.first.counterDeltas['steadyMindWeek'], 1);
 
@@ -587,7 +586,7 @@ void main() {
       ..majorId = 'amcs'
       ..ownedItemIds = ['cloud_gpu_pack']
       ..equippedItemIds = ['cloud_gpu_pack'];
-    final target = campusExtraEventsById['signature_topic_collision']!;
+    final target = campusExtraEventsById['showcase_topic_clash']!;
     final unrelated = campusExtraEvents.firstWhere((event) =>
         event.pool == CampusEventPool.opportunity && event.actionId == 'class');
     expect(target.pool, CampusEventPool.opportunity);

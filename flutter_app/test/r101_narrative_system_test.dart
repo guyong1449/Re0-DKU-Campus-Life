@@ -84,7 +84,7 @@ void main() {
               CampusNetworkNode(level: 3, familiarityPoints: 30)
           ..memories.add('mem:romantic_choice'),
       ).id);
-      reached.add(evaluateRoguelikeEnding(_finishedRun()..academic = 90).id);
+      reached.add(evaluateRoguelikeEnding(_finishedRun()..academic = 100).id);
       reached.add(evaluateRoguelikeEnding(
         _finishedRun()
           ..tech = 85
@@ -144,7 +144,7 @@ void main() {
       };
       const daily = {
         'dayuwan_sunset_bike',
-        'lawson_oden_midnight',
+        'familymart_oden_midnight',
         'gym_badminton_deuce',
         'campus_livehouse_encore',
         'dorm_mahjong_after_midterm',

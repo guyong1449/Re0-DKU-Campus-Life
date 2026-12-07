@@ -66,7 +66,7 @@ class _CampusHomeState extends State<CampusHome> {
   Future<void> _restartSlot(String slotId) async {
     final run = controller.save?.campusSlots[slotId];
     if (run == null || controller.busy) return;
-    final index = GameSave.campusSlotIds.indexOf(slotId) + 1;
+    final index = GameSave.campusSlotNumber(slotId);
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
@@ -102,27 +102,9 @@ class _CampusHomeState extends State<CampusHome> {
 
   Future<bool> _showAiNotice() async {
     if (controller.save!.seenAiNotice) return true;
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialog) => AlertDialog(
-        key: const ValueKey('campus-ai-collaboration-notice'),
-        content: Text(context.choose(
-          'DKU CS-306 Final Project · Created with AI assistance.',
-          'DKU CS-306 课程项目 · 含 AI 辅助制作。',
-        )),
-        actions: [
-          FilledButton(
-            key: const ValueKey('campus-ai-notice-confirm'),
-            onPressed: () => Navigator.pop(dialog),
-            child: Text(context.choose('Got it', '知道了')),
-          ),
-        ],
-      ),
-    );
-    if (!mounted) return false;
     return controller.dispatch(GameAction.aiNotice);
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +116,32 @@ class _CampusHomeState extends State<CampusHome> {
     return ListView(padding: semesterPadding, children: [
       const _Paper(
           padding: EdgeInsets.fromLTRB(16, 20, 16, 18),
-          child: CampusTitleMark()),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CampusTitleMark(),
+              SizedBox(height: 8),
+              Text(
+                'DKU CS-306 Final Project',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: softInk,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.3,
+                ),
+              ),
+              SizedBox(height: 2),
+              Text(
+                'Created with AI assistance',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: softInk,
+                  fontSize: 10.5,
+                ),
+              ),
+            ],
+          )),
       if (run != null) ...[
         const SizedBox(height: 14),
         CampusHomeProfile(
@@ -166,6 +173,18 @@ class _CampusHomeState extends State<CampusHome> {
             ? null
             : (value) => setState(() => _pickedMode = value.single),
       ),
+      if (_mode == _CampusMode.career) ...[
+        const SizedBox(height: 6),
+        Text(
+          context.choose(
+            '10 Sessions (4 wks × 2, then 2 wks × 8) · Freshman to Junior Fall',
+            '共 10 个 Session（前 2 期各 4 周，后 8 期各 2 周），模拟大一至大三上',
+          ),
+          key: const ValueKey('campus-career-calendar-note'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: softInk, fontSize: 11.5),
+        ),
+      ],
       const SizedBox(height: 12),
       FilledButton.icon(
           key: const ValueKey('campus-home-primary'),
@@ -203,8 +222,14 @@ class _CampusHomeState extends State<CampusHome> {
           }
         },
         onRestartSlot: _restartSlot,
+        onSaveAsNewSlot: (sourceSlotId) async {
+          await controller.dispatch(
+            GameAction.campus,
+            {'action': 'saveAsNewSlot', 'sourceSlotId': sourceSlotId},
+          );
+        },
         onDeleteSlot: (slotId) async {
-          final idx = GameSave.campusSlotIds.indexOf(slotId) + 1;
+          final idx = GameSave.campusSlotNumber(slotId);
           final ok = await showDialog<bool>(
             context: context,
             builder: (d) => AlertDialog(

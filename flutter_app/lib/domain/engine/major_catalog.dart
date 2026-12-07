@@ -1044,7 +1044,7 @@ const campusCourseCatalog = <String, CampusCourseMetadata>{
       id: 'ECON101',
       code: 'ECON 101',
       titleZh: '经济学原理',
-      titleEn: 'Economics Principles',
+      titleEn: 'Principles of Economics',
       credits: 4,
       workload: 3,
       defaultMajorId: 'econ_pe'),

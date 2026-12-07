@@ -1,3 +1,5 @@
+import '../engine/campus_balance_config.dart';
+import '../engine/campus_copy_config.dart';
 import '../engine/scheduler.dart';
 import 'campus_relationship.dart';
 import 'campus_career.dart';
@@ -65,7 +67,7 @@ class CampusNetworkNode {
           for (final value in pendingMilestoneLevels)
             if (const {1, 2, 3, 4}.contains(value)) value,
         }.toList() {
-    _level = _levelForPoints(_familiarityPoints).clamp(_level, 6);
+    _level = _levelForPoints(_familiarityPoints).clamp(_level, CampusNetworkBalance.maxLevel);
   }
 
   factory CampusNetworkNode.fromJson(Object? value) {
@@ -84,7 +86,7 @@ class CampusNetworkNode {
     );
   }
 
-  static const _thresholds = <int>[0, 10, 20, 30, 40, 70, 100];
+  static const _thresholds = CampusNetworkBalance.levelThresholds;
 
   int _level;
   int _familiarityPoints;
@@ -99,7 +101,7 @@ class CampusNetworkNode {
     final previousLevel = _level;
     _familiarityPoints += points;
     _level = _levelForPoints(_familiarityPoints);
-    for (final milestone in const [1, 2, 3, 4]) {
+    for (final milestone in CampusNetworkBalance.milestoneLevels) {
       if (previousLevel < milestone &&
           _level >= milestone &&
           !pendingMilestoneLevels.contains(milestone)) {
@@ -215,10 +217,10 @@ class CampusRun {
     'global_china',
     'global_health',
   };
-  static const maxEquippedItems = 3;
+  static const maxEquippedItems = CampusModifierCaps.maxEquippedItems;
   final int seed;
   final bool demo;
-  final int campaignWeeks;
+  int campaignWeeks;
   String _majorId = 'amcs';
   String get majorId => _majorId;
   set majorId(String value) {
@@ -261,14 +263,12 @@ class CampusRun {
       ? switch (totalWeekPlayed) {
           <= 2 => 1,
           <= 4 => 2,
-          5 => 3,
-          _ => 4,
+          _ => 3,
         }
       : switch (sessionIndex) {
           <= 2 => 1,
           <= 5 => 2,
-          <= 8 => 3,
-          _ => 4,
+          _ => 3,
         };
 
   bool get campusActivityFall =>
@@ -288,15 +288,15 @@ class CampusRun {
 
   int _academic = 60;
   int get academic => _academic;
-  set academic(int value) => _academic = value.clamp(0, 100);
+  set academic(int value) => _academic = value.clamp(0, 999);
 
   int _tech = 20;
   int get tech => _tech;
-  set tech(int value) => _tech = value.clamp(0, 100);
+  set tech(int value) => _tech = value.clamp(0, 999);
 
   int _social = 30;
   int get social => _social;
-  set social(int value) => _social = value.clamp(0, 100);
+  set social(int value) => _social = value.clamp(0, 999);
 
   int _money = 300;
   int get money => _money;
@@ -339,6 +339,8 @@ class CampusRun {
   Map<String, int> roguelikeCounters = {};
   Set<String> chosenSeasonPlans = {};
   String? enteredIfRouteId;
+  List<String> enteredIfRouteIds = [];
+  String? primaryEndingOverrideId;
   bool endingHintsEnabled = true;
   String studentName = '';
   String gender = 'unspecified';
@@ -358,59 +360,35 @@ class CampusRun {
 
   final Map<String, String> _facultyNames = {};
   // Insertion order is preserved in the saved faculty roster.
-  int facultyAppearanceSlot(String name) =>
-      _facultyNames.values.toList().indexOf(name);
+  int facultyAppearanceSlot(String name) {
+    final values = _facultyNames.values.toList();
+    final direct = values.indexOf(name);
+    if (direct >= 0) return direct;
+    return values.indexWhere((v) => CampusFacultyRoster.samePerson(v, name));
+  }
 
   RelationshipCopy instructor(String course) {
     final custom = course == mentorCourse ? mentorName : null;
-    if (custom != null) return (custom, custom);
+    if (custom != null) return CampusFacultyRoster.bilingualName(custom);
     return _assignedFaculty(course);
   }
 
   RelationshipCopy get visitingProfessor {
     final custom = relationships.contacts[CampusBond.mentor];
-    return custom == null ? _assignedFaculty('@visitor') : (custom, custom);
+    return custom == null
+        ? _assignedFaculty('@visitor')
+        : CampusFacultyRoster.bilingualName(custom);
   }
+
+  static bool? builtInFacultyIsWoman(String name) =>
+      CampusFacultyRoster.isWoman(name);
 
   RelationshipCopy _assignedFaculty(String id) {
     final name = _facultyNames.putIfAbsent(id, () {
-      const chineseFamily = ['陈', '何', '周', '林', '方', '高', '张', '于', '程', '齐'];
-      const chineseGiven = [
-        '明远',
-        '知秋',
-        '以安',
-        '清和',
-        '思源',
-        '书宁',
-        '景行',
-        '晨星',
-        '以南',
-        '言秋'
-      ];
-      const given = [
-        'Eleanor',
-        'Daniel',
-        'Amelia',
-        'Oliver',
-        'Priya',
-        'Leila',
-        'Sofia',
-        'Samuel',
-        'Aisha',
-        'Mateo'
-      ];
-      const family = [
-        'Bennett',
-        'Morgan',
-        'Clarke',
-        'Patel',
-        'Haddad',
-        'Ortiz',
-        'Brooks',
-        'Reed',
-        'Costa',
-        'Rahman'
-      ];
+      const chineseFamily = CampusFacultyRoster.chineseSurnames;
+      const chineseGiven = CampusFacultyRoster.chineseGivenNames;
+      const family = CampusFacultyRoster.internationalSurnames;
+      final givenKeys = CampusFacultyRoster.internationalGivenGender.keys;
       final used = {
         ..._facultyNames.values,
         if (mentorName != null) mentorName!,
@@ -427,13 +405,13 @@ class CampusRun {
         final row = index ~/ 2;
         final name = index.isEven
             ? '${chineseFamily[row ~/ 10]}${chineseGiven[row % 10]}'
-            : '${given[row ~/ 10]} ${family[row % 10]}';
+            : '${givenKeys.elementAt(row ~/ 10)} ${family[row % 10]}';
         if (!used.contains(name)) return name;
         // Imported catalogs may have more instructors than the built-in roster.
         if (attempt == 199) return '$name ($id)';
       }
     });
-    return (name, name);
+    return CampusFacultyRoster.bilingualName(name);
   }
 
   RelationshipCopy _restoredContact(RelationshipCopy old) {
@@ -445,6 +423,9 @@ class CampusRun {
     if (old.$1.endsWith(suffix)) {
       final course = old.$1.substring(0, old.$1.length - suffix.length);
       if (old.$2 == '$course 任课老师') return instructor(course);
+    }
+    if (old.$1 == old.$2) {
+      return CampusFacultyRoster.bilingualName(old.$1);
     }
     return old;
   }
@@ -515,7 +496,7 @@ class CampusRun {
       return relationships.contact(bond);
     }
     if (!memories.contains('lab:joined')) return visitingProfessor;
-    if (mentorName case final String name) return (name, name);
+    if (mentorName case final String name) return CampusFacultyRoster.bilingualName(name);
     if (mentorCourse case final String course) {
       return instructor(course);
     }
@@ -538,7 +519,7 @@ class CampusRun {
   SchedulingStrategy strategy = SchedulingStrategy.fcfs;
   int _energy = maxEnergy;
   int get energy => _energy;
-  set energy(int value) => _energy = value.clamp(0, 146);
+  set energy(int value) => _energy = value.clamp(0, CampusBalanceConfig.energyCapMaxBeforeAchievements + CampusAchievementBalance.energyMaxCap);
 
   List<String> get equippedItemIds => List.unmodifiable(_equippedItemIds);
   set equippedItemIds(Iterable<String> value) {
@@ -759,9 +740,9 @@ class CampusRun {
     ..sessionIndex = (json['sessionIndex'] as int? ?? 1).clamp(1, 10)
     ..weekInSession = json['weekInSession'] as int? ?? 1
     ..totalWeekPlayed = json['totalWeekPlayed'] as int? ?? 1
-    ..academic = (json['academic'] as int? ?? 60).clamp(0, 100)
-    ..tech = (json['tech'] as int? ?? 20).clamp(0, 100)
-    ..social = (json['social'] as int? ?? 30).clamp(0, 100)
+    ..academic = (json['academic'] as int? ?? 60).clamp(0, 999)
+    ..tech = (json['tech'] as int? ?? 20).clamp(0, 999)
+    ..social = (json['social'] as int? ?? 30).clamp(0, 999)
     ..money = json['money'] as int? ?? 300
     ..achievementRunId = json['achievementRunId'] as String?
     ..totalMoneyEarned = json['totalMoneyEarned'] as int? ?? 0
@@ -808,6 +789,9 @@ class CampusRun {
     ..roguelikeCounters = _restoredStringIntMap(json['roguelikeCounters'])
     ..chosenSeasonPlans = _restoredStringList(json['chosenSeasonPlans']).toSet()
     ..enteredIfRouteId = json['enteredIfRouteId'] as String?
+    ..enteredIfRouteIds = _restoredEnteredIfRouteIds(
+        json['enteredIfRouteIds'], json['enteredIfRouteId'] as String?)
+    ..primaryEndingOverrideId = json['primaryEndingOverrideId'] as String?
     ..endingHintsEnabled = json['endingHintsEnabled'] as bool? ?? true
     ..studentName = validStudentName(json['studentName']) ?? ''
     ..gender = validGender(json['gender'])
@@ -937,6 +921,17 @@ class CampusRun {
   static String _restoredMajorId(Object? value) =>
       value is String && supportedMajorIds.contains(value) ? value : 'amcs';
 
+  static List<String> _restoredEnteredIfRouteIds(
+    Object? listValue,
+    String? legacySingle,
+  ) {
+    final restored = _restoredStringList(listValue);
+    if (legacySingle != null && !restored.contains(legacySingle)) {
+      restored.add(legacySingle);
+    }
+    return restored;
+  }
+
   static List<String> _restoredStringList(Object? value) => [
         if (value is List)
           for (final item in value)
@@ -1049,6 +1044,9 @@ class CampusRun {
         'roguelikeCounters': roguelikeCounters,
         'chosenSeasonPlans': chosenSeasonPlans.toList(),
         'enteredIfRouteId': enteredIfRouteId,
+        'enteredIfRouteIds': enteredIfRouteIds,
+        if (primaryEndingOverrideId != null)
+          'primaryEndingOverrideId': primaryEndingOverrideId,
         'endingHintsEnabled': endingHintsEnabled,
         'studentName': studentName,
         'gender': gender,

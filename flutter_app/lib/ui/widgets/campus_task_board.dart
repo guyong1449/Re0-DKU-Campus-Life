@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_item_catalog.dart';
@@ -6,9 +8,103 @@ import '../../domain/models/campus_item.dart';
 import '../../domain/models/campus_run.dart';
 import '../../domain/models/campus_task_card.dart';
 import '../../domain/models/campus_activity.dart';
+import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_item_icon.dart';
+import 'campus_stat_value.dart';
+
+Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
+  final chance = CampusTaskBoardEngine.inspirationChance(run);
+  final chancePercent = (chance * 100).round();
+  final recentTaskBonus = run.flowCombo.clamp(0, 5) *
+      (CampusTaskBoardEngine.comboInspirationBonus * 100).round();
+  final earlyRestActive = (run.roguelikeCounters['wellRestedActions'] ?? 0) > 0;
+  final earlyRestBonus = earlyRestActive
+      ? (CampusTaskBoardEngine.wellRestedInspirationBonus * 100).round()
+      : 0;
+  final missStreakBonus =
+      (run.roguelikeCounters['sparkMissStreak'] ?? 0).clamp(0, 9) *
+          (CampusTaskBoardEngine.sparkMissStreakBonus * 100).round();
+  final gearAndDrinkBonus =
+      ((CampusTaskBoardEngine.equipmentInspirationBonus(run) +
+                  (run.roguelikeCounters['sparkIgnitionPercent'] ?? 0) / 100) *
+              100)
+          .round();
+  final multiplier = CampusTaskBoardEngine.sparkMultiplierLabel(
+    CampusTaskBoardEngine.totalSparkMultiplier(run, chance),
+  );
+  final belowThreshold =
+      run.energy < CampusTaskBoardEngine.sparkMinEnergyThreshold &&
+          (run.roguelikeCounters['sparkIgnitionPercent'] ?? 0) <= 0;
+
+  return showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      key: const ValueKey('campus-spark-help-dialog'),
+      backgroundColor: panelInk,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: cardLine),
+      ),
+      title: Row(
+        children: [
+          const Icon(Icons.auto_awesome_rounded, size: 19, color: moneyAccent),
+          const SizedBox(width: 7),
+          Text(context.choose('Spark', '火花')),
+        ],
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              context.choose(
+                'Spark applies to every study / research / social / life / work action when Energy ≥ 25. Meals / rest are excluded',
+                '火花对所有学习 / 科研 / 社交 / 生活 / 打工行动生效（精力 < 25 额外 +10% 残血加成），连击可跨周保留，仅用餐 / 休整除外',
+              ),
+              key: const ValueKey('campus-spark-help-lead'),
+              style: const TextStyle(
+                color: gameInk,
+                fontWeight: FontWeight.w800,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              context.choose(
+                'Live chance $chancePercent% · Base 22% / combo +$recentTaskBonus% / early rest +$earlyRestBonus%${earlyRestActive ? ' active' : ''} / miss streak +$missStreakBonus% / gear / synergy +$gearAndDrinkBonus%${belowThreshold ? '' : ''}${run.energy < 25 ? ' · Low-energy +10%' : ''}',
+                '当前概率 $chancePercent% · 基础 22% / 跨周连击 +$recentTaskBonus% / 早休 +$earlyRestBonus%${earlyRestActive ? ' 生效中' : ''} / 连续未触发 +$missStreakBonus% / 装备联动 +$gearAndDrinkBonus%${run.energy < 25 ? ' · 残血 +10%' : ''}',
+              ),
+              key: const ValueKey('campus-spark-help-chance'),
+              style: const TextStyle(color: softInk, height: 1.45),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              context.choose(
+                'Current multiplier ×$multiplier · Boosted gains + 1 guaranteed drop on eligible actions',
+                '当前倍率 ×$multiplier · 收益提升且符合掉落条件的行动保底 1 件道具',
+              ),
+              key: const ValueKey('campus-spark-help-effect'),
+              style: const TextStyle(
+                color: moneyAccent,
+                fontWeight: FontWeight.w800,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: Text(context.choose('Got it', '知道了')),
+        ),
+      ],
+    ),
+  );
+}
 
 class CampusTaskBoard extends StatefulWidget {
   const CampusTaskBoard({
@@ -19,10 +115,14 @@ class CampusTaskBoard extends StatefulWidget {
     required this.onUnlock,
     this.costLabelForAction,
     this.beforeCards = const SizedBox.shrink(),
+    this.showDailyCards = true,
+    this.disarmToken = 0,
   });
 
   final CampusRun run;
   final Widget beforeCards;
+  final bool showDailyCards;
+  final int disarmToken;
   final ValueChanged<CampusTaskCard> onTask;
   final Future<bool> Function() onRefresh;
   final Future<bool> Function(String itemId) onUnlock;
@@ -35,14 +135,35 @@ class CampusTaskBoard extends StatefulWidget {
 class _CampusTaskBoardState extends State<CampusTaskBoard> {
   bool _busy = false;
   int? _armedTaskId;
+  DateTime? _armedAt;
+
+  @override
+  void didUpdateWidget(covariant CampusTaskBoard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.disarmToken != widget.disarmToken && _armedTaskId != null) {
+      _armedTaskId = null;
+      _armedAt = null;
+    }
+  }
 
   void _armOrStartTask(CampusTaskCard card) {
     if (_busy) return;
     if (_armedTaskId != card.id) {
-      setState(() => _armedTaskId = card.id);
+      setState(() {
+        _armedTaskId = card.id;
+        _armedAt = DateTime.now();
+      });
       return;
     }
-    setState(() => _armedTaskId = null);
+    if (_armedAt != null &&
+        DateTime.now().difference(_armedAt!) <
+            const Duration(milliseconds: 150)) {
+      return;
+    }
+    setState(() {
+      _armedTaskId = null;
+      _armedAt = null;
+    });
     widget.onTask(card);
   }
 
@@ -66,74 +187,19 @@ class _CampusTaskBoardState extends State<CampusTaskBoard> {
     }
   }
 
-  void _showSparkHelp(int combo, int chance, String multiplier) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.choose('Spark', '火花')),
-        content: SingleChildScrollView(
-          child: Text(context.choose(
-            'Threshold: with Energy ≥ 25, study / research / social / life / work have a $chance% spark chance (meals / rest excluded)\n\n'
-                'Effect: ×$multiplier gains (base ×1.5, cap ×2.0 with gear / achievements) + 1 guaranteed drop on eligible actions\n\n'
-                'Chance: 15% base + 5% per recent task completed (up to +15%) + 15% well rested + 10% per miss until triggered',
-            '门槛：精力 ≥ 25 时，学习 / 科研 / 社交 / 生活 / 打工有 $chance% 概率触发（用餐 / 休整不触发）\n\n'
-                '效果：本次收益 ×$multiplier（基础 ×1.5，叠加道具 / 成就最高 ×2.0），可掉落行动保底给 1 件道具\n\n'
-                '概率：基础 15% + 连续完成任务每次 +5%（最高 +15%）+ 早休 +15% + 未触发每次 +10% 保底',
-          )),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(context.choose('Got it', '知道了')),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final run = widget.run;
-    final sparkChance = CampusTaskBoardEngine.inspirationChance(run);
-    final inspiration = (sparkChance * 100).round();
-    final multiplier = CampusTaskBoardEngine.sparkMultiplierLabel(
-        CampusTaskBoardEngine.totalSparkMultiplier(run, sparkChance));
-    final completionBonus = run.flowCombo.clamp(0, 3);
     final refreshPrice = CampusTaskBoardEngine.refreshPrice(run);
     final locked = run.lockedTaskCard;
     return Column(
       key: const ValueKey('campus-task-board'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: InkWell(
-                key: const ValueKey('campus-task-spark-help'),
-                borderRadius: BorderRadius.circular(8),
-                onTap: () =>
-                    _showSparkHelp(completionBonus, inspiration, multiplier),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 7),
-                  child: Column(
-                    key: const ValueKey('campus-task-dynamics'),
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _ActivityMetric(
-                        key: const ValueKey('campus-inspiration-rate'),
-                        icon: Icons.auto_awesome_rounded,
-                        label: context.choose(
-                            'Spark $inspiration% · ×$multiplier',
-                            '火花 $inspiration% · ×$multiplier'),
-                        color: moneyAccent,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            OutlinedButton.icon(
+        if (widget.showDailyCards) ...[
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: OutlinedButton.icon(
               key: const ValueKey('campus-task-refresh'),
               onPressed: _busy || run.money < refreshPrice ? null : _refresh,
               icon: const Icon(Icons.sync_rounded, size: 17),
@@ -154,20 +220,21 @@ class _CampusTaskBoardState extends State<CampusTaskBoard> {
                 minimumSize: const Size(44, 44),
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        widget.beforeCards,
-        for (final card in run.taskBoard)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 7),
-            child: _TaskCard(
-              card: card,
-              armed: _armedTaskId == card.id,
-              costLabel: widget.costLabelForAction?.call(card.actionId) ?? '',
-              onTap: _busy ? null : () => _armOrStartTask(card),
-            ),
           ),
+          const SizedBox(height: 8),
+        ],
+        widget.beforeCards,
+        if (widget.showDailyCards)
+          for (final card in run.taskBoard)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 7),
+              child: _TaskCard(
+                card: card,
+                armed: _armedTaskId == card.id,
+                costLabel: widget.costLabelForAction?.call(card.actionId) ?? '',
+                onTap: _busy ? null : () => _armOrStartTask(card),
+              ),
+            ),
         if (locked != null)
           _LockedTaskCard(
             card: locked,
@@ -180,31 +247,6 @@ class _CampusTaskBoardState extends State<CampusTaskBoard> {
       ],
     );
   }
-}
-
-class _ActivityMetric extends StatelessWidget {
-  const _ActivityMetric({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.color,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          Icon(icon, color: color, size: 16),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(label,
-                style: TextStyle(color: color, fontWeight: FontWeight.w700)),
-          ),
-        ],
-      );
 }
 
 class _TaskCard extends StatelessWidget {
@@ -225,34 +267,33 @@ class _TaskCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final template = CampusTaskBoardEngine.templateFor(card);
     final tag = campusActivityTagFor(actionId: card.actionId);
-    final actionColor = _actionColor(card.actionId);
-    final textInk = _actionInk(card.actionId);
+    final actionColor = campusActionAccent(card.actionId);
+    final textInk = campusActionInk(card.actionId);
+    final armedFill = Color.lerp(surfaceCard, actionColor, .14)!;
     return Material(
       key: ValueKey('campus-task-card-${card.id}'),
       color: Colors.transparent,
       child: InkWell(
+        borderRadius: BorderRadius.circular(11),
         onTap: onTap,
         child: Stack(
           children: [
-            DecoratedBox(
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOutCubic,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [
-                    Color.lerp(panelInk, actionColor, armed ? .18 : .11)!,
-                    Color.lerp(panelInk, actionColor, armed ? .06 : .035)!,
-                    panelInk.withValues(alpha: 0),
-                  ],
-                  stops: const [0.0, 0.58, 1.0],
+                color: armed ? armedFill : surfaceCard,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(
+                  color: armed ? actionColor : borderSubtle,
+                  width: armed ? 1.5 : .9,
                 ),
               ),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(14, 9, 10, 9),
                 child: Row(
                   children: [
-                    Icon(_actionIcon(card.actionId),
-                        color: textInk, size: 20),
+                    Icon(_actionIcon(card.actionId), color: textInk, size: 20),
                     const SizedBox(width: 9),
                     Expanded(
                       child: Column(
@@ -268,19 +309,21 @@ class _TaskCard extends StatelessWidget {
                             crossAxisAlignment: WrapCrossAlignment.center,
                             runSpacing: 2,
                             children: [
-                              Text(
-                                tag.label(context.isChinese),
-                                key: ValueKey('campus-task-tag-${card.id}'),
-                                style: TextStyle(
-                                  color: textInk.withValues(alpha: .88),
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
+                              if (tag.source != CampusActivitySource.daily)
+                                Text(
+                                  tag.label(context.isChinese),
+                                  key: ValueKey('campus-task-tag-${card.id}'),
+                                  style: TextStyle(
+                                    color: textInk.withValues(alpha: .88),
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
-                              ),
                               if (costLabel.isNotEmpty) ...[
-                                const Text(' · ',
-                                    style: TextStyle(
-                                        color: softInk, fontSize: 11)),
+                                if (tag.source != CampusActivitySource.daily)
+                                  const Text(' · ',
+                                      style: TextStyle(
+                                          color: softInk, fontSize: 11)),
                                 _CostLabelView(
                                   key: ValueKey('campus-task-cost-${card.id}'),
                                   label: costLabel,
@@ -295,20 +338,26 @@ class _TaskCard extends StatelessWidget {
                     if (armed)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
+                            horizontal: 9, vertical: 4),
                         decoration: BoxDecoration(
-                          color: actionColor.withValues(alpha: .14),
+                          color: actionColor,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                              color: actionColor.withValues(alpha: .55)),
                         ),
-                        child: Text(
-                          context.choose('Enter', '进入'),
-                          style: TextStyle(
-                            color: textInk,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              context.choose('Tap to go', '再点进入'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(width: 3),
+                            const Icon(Icons.arrow_forward_rounded,
+                                size: 13, color: Colors.white),
+                          ],
                         ),
                       )
                     else
@@ -321,19 +370,12 @@ class _TaskCard extends StatelessWidget {
               start: 0,
               top: 0,
               bottom: 0,
-              width: 3.5,
+              width: armed ? 5.0 : 3.5,
               child: IgnorePointer(
                 child: DecoratedBox(
                   key: ValueKey('campus-task-stripe-${card.actionId}'),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        actionColor,
-                        Color.lerp(actionColor, panelInk, .48)!,
-                      ],
-                    ),
+                    color: actionColor,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -346,7 +388,7 @@ class _TaskCard extends StatelessWidget {
   }
 }
 
-class _LockedTaskCard extends StatelessWidget {
+class _LockedTaskCard extends StatefulWidget {
   const _LockedTaskCard({
     required this.card,
     required this.costLabel,
@@ -361,103 +403,245 @@ class _LockedTaskCard extends StatelessWidget {
   final CampusRun run;
   final bool busy;
   final VoidCallback onTask;
-  final ValueChanged<String> onUnlock;
+  final Future<void> Function(String itemId) onUnlock;
+
+  @override
+  State<_LockedTaskCard> createState() => _LockedTaskCardState();
+}
+
+class _LockedTaskCardState extends State<_LockedTaskCard> {
+  bool _armedUnlock = false;
+  Timer? _pulseTimer;
+  bool _unlockPulse = false;
+
+  @override
+  void dispose() {
+    _pulseTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant _LockedTaskCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.card.id != widget.card.id ||
+        oldWidget.card.unlocked != widget.card.unlocked) {
+      _armedUnlock = false;
+    }
+  }
+
+  Future<void> _handleUnlockTap(String itemId) async {
+    if (widget.busy) return;
+    if (!_armedUnlock) {
+      CampusAudio.playSoftTap();
+      setState(() => _armedUnlock = true);
+      return;
+    }
+    setState(() {
+      _armedUnlock = false;
+      _unlockPulse = true;
+    });
+    CampusAudio.playShopBuy();
+    await widget.onUnlock(itemId);
+    if (mounted) {
+      _pulseTimer?.cancel();
+      _pulseTimer = Timer(const Duration(milliseconds: 420), () {
+        if (mounted) setState(() => _unlockPulse = false);
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final card = widget.card;
     final template = CampusTaskBoardEngine.templateFor(card);
-    final tag = campusActivityTagFor(actionId: card.actionId);
-    final itemId = CampusTaskBoardEngine.unlockItemId(run, card);
+    final itemId = CampusTaskBoardEngine.unlockItemId(widget.run, card);
     final item = campusItemsById[itemId];
     final accent = campusItemRarityAccent(card.rarity);
     final isRare = card.rarity == CampusItemRarity.rare;
-    return Container(
-      key: ValueKey('campus-locked-task-${card.id}'),
-      decoration: BoxDecoration(
-        color: campusItemRarityMist(card.rarity).withValues(alpha: .38),
-        border: Border(
-            left: BorderSide(color: _actionColor(card.actionId), width: 4)),
-      ),
-      padding: const EdgeInsets.all(11),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              CampusItemRarityBadge(
-                rarity: card.rarity,
-                isChinese: context.isChinese,
-              ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  context.choose(template.titleEn, template.titleZh),
-                  style: campusAction.copyWith(color: accent),
+    final canTap = !widget.busy && (card.unlocked || itemId != null);
+    final rewardMark = CampusStatMark.forKey(template.rewardStat ?? '');
+    final actionLabel = card.unlocked
+        ? context.choose('Start', '开始')
+        : item == null
+            ? context.choose(
+                isRare ? 'Rare item' : 'Locked',
+                isRare ? '需稀有' : '待解锁',
+              )
+            : _armedUnlock
+                ? context.choose('Confirm →', '确认解锁 →')
+                : context.choose('Unlock', '解锁');
+    final actionTooltip = !card.unlocked && item != null
+        ? context.choose(
+            isRare ? 'Unlock with ${item.nameEn}' : 'Use ${item.nameEn}',
+            isRare ? '持有${item.nameZh}解锁' : '用${item.nameZh}解锁',
+          )
+        : null;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 7),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(11),
+        child: Stack(
+          children: [
+            AnimatedContainer(
+              key: ValueKey('campus-locked-task-${card.id}'),
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              constraints: const BoxConstraints(minHeight: 42),
+              decoration: BoxDecoration(
+                color: _armedUnlock
+                    ? Color.lerp(surfaceCard, accent, .12)
+                    : surfaceCard,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(
+                  color: _unlockPulse || _armedUnlock || card.unlocked
+                      ? accent.withValues(alpha: _unlockPulse ? .85 : .55)
+                      : borderSubtle,
+                  width: _unlockPulse || _armedUnlock ? 1.4 : .9,
                 ),
               ),
-              Icon(
-                card.unlocked
-                    ? Icons.lock_open_rounded
-                    : isRare
-                        ? Icons.auto_awesome_rounded
-                        : Icons.lock_outline_rounded,
-                color: accent,
-              ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Text(
-            context.choose(template.detailEn, template.detailZh),
-            style: const TextStyle(color: softInk, height: 1.3),
-          ),
-          Text(
-            tag.label(context.isChinese),
-            style: const TextStyle(
-              color: softInk,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          if (costLabel.isNotEmpty)
-            _CostLabelView(label: costLabel),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: ValueKey('campus-locked-task-action-${card.id}'),
-              onPressed: busy
-                  ? null
-                  : card.unlocked
-                      ? onTask
-                      : itemId == null
-                          ? null
-                          : () => onUnlock(itemId),
-              icon: Icon(
-                card.unlocked
-                    ? _actionIcon(card.actionId)
-                    : Icons.lock_open_rounded,
-              ),
-              label: Text(
-                card.unlocked
-                    ? context.choose('Start task', '开始任务')
-                    : item == null
-                        ? context.choose(
-                            isRare ? 'Need 1 rare item' : 'Need 1 common item',
-                            isRare ? '需要 1 件稀有道具' : '需要 1 件普通消耗品',
-                          )
-                        : context.choose(
-                            isRare
-                                ? 'Unlock with ${item.nameEn}'
-                                : 'Use ${item.nameEn} to unlock',
-                            isRare
-                                ? '持有${item.nameZh}解锁'
-                                : '消耗${item.nameZh}解锁',
+              padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+              child: Row(
+                children: [
+                  if (card.unlocked) ...[
+                    Icon(
+                      Icons.lock_open_rounded,
+                      size: 14,
+                      color: accent,
+                    ),
+                    const SizedBox(width: 5),
+                  ] else if (isRare) ...[
+                    Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 14,
+                      color: accent,
+                    ),
+                    const SizedBox(width: 5),
+                  ],
+                  CampusItemRarityBadge(
+                    rarity: card.rarity,
+                    isChinese: context.isChinese,
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      context.choose(template.titleEn, template.titleZh),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: gameInk,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  if (rewardMark != null) ...[
+                    const SizedBox(width: 6),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(rewardMark.icon, size: 13, color: rewardMark.color),
+                        const SizedBox(width: 2),
+                        Text(
+                          '+${template.rewardAmount}',
+                          style: TextStyle(
+                            color: rewardMark.color,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
                           ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(width: 7),
+                  if (canTap)
+                    Tooltip(
+                      message: actionTooltip ?? '',
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 96),
+                        child: OutlinedButton(
+                          key: ValueKey('campus-locked-task-action-${card.id}'),
+                          onPressed: card.unlocked
+                              ? widget.onTask
+                              : () => _handleUnlockTap(itemId!),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor:
+                                _armedUnlock || card.unlocked
+                                    ? surfaceCard
+                                    : accent,
+                            backgroundColor: _armedUnlock || card.unlocked
+                                ? accent
+                                : Color.lerp(surfaceCard, accent, .10),
+                            side: BorderSide(
+                              color: accent.withValues(alpha: .55),
+                              width: 1.0,
+                            ),
+                            minimumSize: const Size(0, 28),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 3),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            actionLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 92),
+                      child: Container(
+                        key: ValueKey('campus-locked-task-action-${card.id}'),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: surfaceCardMuted,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: borderSubtle,
+                            width: .8,
+                          ),
+                        ),
+                        child: Text(
+                          actionLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: softInk,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              style: FilledButton.styleFrom(backgroundColor: accent),
             ),
-          ),
-        ],
+            PositionedDirectional(
+              start: 0,
+              top: 0,
+              bottom: 0,
+              width: 3.5,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: accent,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -148,7 +148,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       ("Photography Critique Workshop", "摄影评图工作坊"),
       (
         "“I can’t pick between these backlit shots. One keeps the sunset; the other shows the face better. Which would you use?”",
-        "“两张逆光片我挑花眼了——一张留住了晚霞，一张人脸更清楚，你选哪张？”"
+        "“两张逆光片我挑花眼了，一张留住了晚霞，一张人脸更清楚，你选哪张？”"
       ),
       ("Photography club member", "摄影社同学"),
       null,
@@ -334,7 +334,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
         ApprovedCampusChoice(
             (
               "Team up with someone you know and solve five for the prizes",
-              "拉上熟人组队连猜五条分奖品"
+              "拉上朋友组队连猜五条分奖品"
             ),
             (
               "Working together, you win the stall’s mooncake voucher.",
@@ -349,11 +349,11 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       "festival:mooncake",
       ("Sharing Mid-Autumn Mooncakes", "中秋分月饼"),
       (
-        "Your roommate sets a box of mooncakes on the table. “Pork, five-nut and molten fillings. Shall we cut them up so everyone can try?”",
-        "室友抱回来一盒各式月饼摊在桌上：“鲜肉、五仁、流心都有，切开大家分着尝？”"
+        "Your roommate drops a box of mooncakes onto the dorm table. “Pork, five-nut, molten custard—want to cut them into quarters so we can try them all?”",
+        "室友拎回来一盒月饼摊在宿舍桌上：“鲜肉、五仁、流心都有，全切四瓣分着尝两口？”"
       ),
       ("Roommate", "室友"),
-      "moonCake",
+      "dormMooncake",
       [
         ApprovedCampusChoice(
             (
@@ -447,11 +447,11 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       "festival:thanksgivingKitchen",
       ("Thanksgiving in the Dorm Kitchen", "感恩节宿舍厨房"),
       (
-        "The whole hall smells like dinner. Your friend calls from the kitchen: “The oven’s almost done. We just need someone to chop and plate the sides.”",
-        "公共厨房里香味飘满整条走廊，饭搭子系着围裙喊你：“烤箱快好了，就差人帮忙切菜摆盘。”"
+        "The dorm hallway smells like roasted chicken. Your dinner buddy leans out of the shared kitchen in an apron: “Oven’s almost done—come help chop the veggies and plate up.”",
+        "公共厨房的香味飘了半条走廊，饭搭子系着围裙探出头喊你：“烤箱快好了，快来搭把手切个菜摆盘。”"
       ),
       ("Dinner buddy", "饭搭子"),
-      "friendsgiving",
+      "thanksKitchen",
       [
         ApprovedCampusChoice(
             ("Roll up your sleeves and prep the vegetables", "挽起袖子洗菜切配菜"),
@@ -541,11 +541,11 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       "festival:winterReturn",
       ("Back from Winter Break", "寒假收尾返校"),
       (
-        "You wheel your suitcase into the dorm. The notes you left before break are still on the desk, and the new timetable is up.",
-        "拉着行李箱推开宿舍门，桌上还留着放假前贴的便签，新学期课表已经刷出来了。"
+        "You wheel your suitcase into the dorm. The sticky notes from before break are still on your desk, and the new term’s timetable is already up.",
+        "拖着行李箱推开宿舍门，书桌角还贴着放假前留的便签，新学期课表已经挂出来了。"
       ),
       null,
-      "winterBreak",
+      "winterReturnDorm",
       [
         ApprovedCampusChoice(
             ("Unpack and make a first-week to-do list", "把行李归置整齐，顺手列好第一周待办"),
@@ -686,11 +686,11 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       "festival:mayDayTrip",
       ("May Day Day Trip", "五一周边短途"),
       (
-        "On the first day of the break, a classmate texts: “The old town is twenty minutes by train. Want to get away for half a day?”",
-        "小长假第一天，同学发消息问：“高铁二十分钟就到隔壁老街，出去逛半天喘口气？”"
+        "On the first morning of the break, a classmate meets you by the campus gate: “The old town is twenty minutes by train—want to get away for half a day?”",
+        "小长假第一天早上，同学在校门口朝你招手：“高铁二十分钟就到隔壁老街，出去逛半天喘口气？”"
       ),
       ("Travel companion", "同行同学"),
-      "mayDay",
+      "mayDayTripScene",
       [
         ApprovedCampusChoice(
             (
@@ -737,11 +737,11 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       "festival:nationalDay",
       ("A Quiet National Day on Campus", "国庆留校慢节奏"),
       (
-        "On the third day of the break, the teaching buildings are nearly empty and there’s not even a cafeteria line. Campus is unusually quiet.",
-        "放假第三天，教学楼里几乎没人，连食堂打饭都不用排队，难得整座校园这么安静。"
+        "Day three of the holiday: the teaching buildings are nearly empty, the canteen has zero line, and the library window seats are all open.",
+        "国庆第三天，教学楼几乎没人，食堂不用排队，连图书馆靠窗的好位置都空着一大排。"
       ),
       null,
-      "nationalDay",
+      "nationalDayCampus",
       [
         ApprovedCampusChoice(
             (
@@ -838,11 +838,11 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       "outing:kunquOpera",
       ("Trying Kunqu Opera", "昆曲体验"),
       (
-        "A clear flute rings through the activity room. A Kunqu club member teaching the footwork waves you in: “Why watch from the door when you can try a few steps?”",
-        "活动室里响着清亮的笛声，昆曲社同学正教大家走台步，笑着朝门口抬抬手：“站着看不如进来试两步？”"
+        "A clear bamboo flute carries from the rehearsal stage. A Kunqu club member demonstrating the footwork waves you over: “Don’t just watch from the aisle—come try a couple of steps.”",
+        "剧场排练台上传来清亮的笛声，昆曲社同学正带着大家走台步，朝你抬抬手：“别光在过道站着看，上来试两步？”"
       ),
       ("Kunqu club member", "戏曲社同学"),
-      "kunquWalk",
+      "kunquSinging",
       [
         ApprovedCampusChoice(
             ("Sit in the back and listen to the full scene", "坐后排安静听完一折戏"),
@@ -983,11 +983,11 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       "outing:gardenWalk",
       ("A Walk in the Campus Garden", "校园花园散步"),
       (
-        "Three hours at a screen have left your eyes sore. At the garden steps, the sun falls right on the bench and a few cats doze by the grass.",
-        "连着看了三小时屏幕眼睛发酸，走到花园石阶边，阳光正好落在长椅上，几只猫在草边打盹。"
+        "Three hours of staring at a screen have left your eyes dry. Out by the sunny garden path, the bench is warm and a couple of campus cats are curled up asleep on the grass.",
+        "连盯三小时屏幕眼睛直发酸，走到花园小道边，阳光刚好晒暖了长椅，几只校猫正蜷在草边打盹。"
       ),
       null,
-      "gardenClub",
+      "gardenBenchWalk",
       [
         ApprovedCampusChoice(
             (
@@ -1033,11 +1033,11 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       "outing:cultureFest",
       ("Multicultural Festival", "多元文化节"),
       (
-        "Food and craft stalls from different regions line the plaza. It smells of spices, and a student at one of the stalls offers you a sample tray.",
-        "广场搭起一排不同国家和地区的美食与手工摊位，空气里飘着香料味，展位同学端着试吃盘递过来。"
+        "Food and craft stalls line the plaza, smelling of spices and baked dough. A student behind one booth holds out a sample tray with a grin.",
+        "广场一字排开各国美食和手工摊位，香料味飘得老远，摊位后的同学笑着端出试吃盘递给你。"
       ),
       ("Booth volunteer", "展位同学"),
-      "cultureBooth",
+      "cultureFestBooth",
       [
         ApprovedCampusChoice(
             ("Taste a few snacks and fill your stamp card", "边逛边尝几家小吃，把集章卡盖满"),
@@ -1181,11 +1181,11 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       "outing:nightRun",
       ("Lakeside Night Run", "湖畔夜跑"),
       (
-        "You’re foggy after evening study. At the track in your running shoes, the breeze is just right and the running club is heading out.",
-        "晚自习出来脑子发沉，换上跑鞋站到跑道边，微风正好，前面几个夜跑社的同学刚起跑。"
+        "Your head feels foggy after evening study. You lace up and jog onto the lakeside track; the night breeze is cool, and a few runners ahead are already picking up pace.",
+        "晚自习出来脑子有点发沉，换上跑鞋踏上环湖跑道，晚风正好，前面几个夜跑社的同学刚迈开步子。"
       ),
       null,
-      "track",
+      "trackLaps",
       [
         ApprovedCampusChoice(
             (
@@ -1326,10 +1326,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       ]),
   ApprovedCampusEvent(
       "outing:wuhanCherry",
-      ("Wuhan University Exchange: Cherry Blossoms", "武大访学"),
+      ("Winter Exchange at Wuhan University", "寒假武大访学"),
       (
-        "There’s a free afternoon on the trip. Cherry Blossom Avenue is busy, and the student leading the group asks, “Open lecture first, or a walk around campus?”",
-        "访学日程留了半天自由时间，樱花大道人来人往，带队同学举着手机问：“先去听那场开放讲座，还是先逛校园？”"
+        "The winter-break exchange leaves a free afternoon. Even without spring blossoms, Cherry Blossom Avenue is lively, and the trip leader checks the schedule: “Open seminar first, or walk around the old buildings?”",
+        "寒假访学留了半天自由时间，樱花大道虽还没到花期，老建筑和冬日晴空依然很出片。带队同学举着手机问：“先去听那场开放讲座，还是先逛校园？”"
       ),
       ("Student trip leader", "带队同学"),
       "wuhanVisit",
@@ -2263,7 +2263,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               'You hide in a corner and scare two people you know. It becomes the best joke of the week.',
-              '藏在角落成功吓到两个熟人，成了这周最好笑的梗。'
+              '藏在角落成功吓到两个朋友，成了这周最好笑的梗。'
             ),
             null,
             {'social': 5, 'energy': 9},

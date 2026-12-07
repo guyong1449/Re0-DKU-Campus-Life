@@ -18,6 +18,8 @@ extension _StoryActionFixes on _EventPainter {
             : (t / _resultStart).clamp(0.0, 1.0));
     switch (id) {
       case 'gym_badminton_deuce':
+      case 'lawn_badminton_match':
+      case 'gym':
         _fixedRally(c, p);
       case 'campus_livehouse_encore':
         _fixedSoundCheck(c, p);
@@ -63,6 +65,39 @@ extension _StoryActionFixes on _EventPainter {
     )..layout();
     painter.paint(c, center - Offset(painter.width / 2, painter.height / 2));
     painter.dispose();
+  }
+
+  void _drawCounterMicrowave(Canvas c, double phase) {
+    const steel = Color(0xff657679);
+    const ink = Color(0xff3d4d4d);
+    const screen = Color(0xffe4d5a4);
+    const base = Color(0xff6d8279);
+    // A countertop appliance, with the turntable and timer in its own frame.
+    oval(c, 155, 151, 82, 4, const Color(0x343f3b36));
+    box(c, 118, 126, 74, 23, 1, base);
+    box(c, 114, 121, 82, 6, 1, const Color(0xffd5c5af));
+    line(c, 155, 127, 155, 148, const Color(0xff62655e), .7);
+    for (final x in [122.0, 184.0]) {
+      box(c, x, 147, 4, 3, .5, ink);
+    }
+    box(c, 132, 95, 48, 26, 2.5, steel);
+    box(c, 135, 98, 32, 20, 1.5, ink);
+    box(c, 137, 100, 27, 16, 1, const Color(0xff756b4f));
+    final angle = phase * 6 * math.pi;
+    oval(c, 151, 110, 19, 5, const Color(0xffc4af78));
+    oval(c, 151 + 4 * math.cos(angle), 109 + 1.5 * math.sin(angle),
+        8, 4, const Color(0xffeee3c6));
+    box(c, 169, 99, 9, 6, .7, ink);
+    _actionLabel(c, '0:0${3 - ((phase * 3 % 1) * 4).floor()}',
+        const Offset(173.5, 102), 3.3, screen);
+    dot(c, 173.5, 112, 1.65, const Color(0xffa9bd9a));
+    final surprised = phase > .30 && phase < .43;
+    final widen = sceneAmbientPhase != null && timelineMilliseconds < 1450 &&
+        phase > .31 && phase < .365;
+    runner(c, const Offset(86, 150), false, true, 0, false, character,
+        scale: 1.16, lockPosition: true, gesture: surprised ? 2 : 0,
+        wideSurprise: widen,
+        expression: surprised ? CampusSpriteExpression.surprise : null);
   }
 
   Path _actionPolygon(List<Offset> points) {
@@ -438,6 +473,12 @@ extension _StoryActionFixes on _EventPainter {
     _actionPlant(c, 211, 131);
     _actionPlant(c, 19, 127);
 
+    if (hasScenePartner) {
+      runner(c, const Offset(205, 145), true, false, 0, false,
+          companion ?? character,
+          castFriend: true, scale: .78,
+          expression: CampusSpriteExpression.smile);
+    }
     final raise =
         math.pow((1 + math.sin(p * 2 * math.pi - .9)) / 2, 1.7).toDouble();
     final shot = p > .39 && p < .50 ? math.sin((p - .39) / .11 * math.pi) : 0.0;
@@ -853,9 +894,7 @@ extension _FinalReviewScenes on _EventPainter {
         break;
       case 'mahjong_fourth_seat':
         oval(c, 102, 90, 123, 92, const Color(0x26e3c578));
-        actor(70, seated: true);
-        actor(170 + wave * 2, other: true, gesture: 4 + pulse * 4);
-        box(c, 66, 125, 90, 7, 1, const Color(0xff856452));
+        box(c, 92, 125, 64, 7, 1, const Color(0xff856452));
         box(c, 102, 89, 27, 37, 3, ink);
         box(c, 104, 91, 23, 31, 2, paper);
         _actionLabel(c, '¥15', const Offset(115, 99), 7, red);
@@ -863,6 +902,9 @@ extension _FinalReviewScenes on _EventPainter {
         box(c, 107, 112, 16 * pulse, 3, 1, gold);
         line(c, 51, 125, 51, 89, green, 2);
         box(c, 41, 84, 20, 7, 3, gold);
+        // Keep props and furniture behind both faces through the whole loop.
+        actor(70, seated: true);
+        actor(170 + wave * 2, other: true, gesture: 4 + pulse * 4);
         break;
       case 'film_construction_audio':
         actor(55, seated: true, gesture: pulse * 5);
@@ -953,54 +995,58 @@ extension _FinalReviewScenes on _EventPainter {
         box(c, 31, 116, 160, 25, 1, const Color(0xffab8061));
         box(c, 28, 135, 165, 6, 2, const Color(0xff745849));
         actor(76, seated: true, face: CampusSpriteExpression.surprise);
-        box(c, 96, 104, 41, 23, 2, ink);
-        box(c, 99, 107, 35, 17, 1, const Color(0xffd5e0ca));
-        _actionLabel(c, pulse > .5 ? '# % @ !' : '[ ? + ]',
-            const Offset(116, 115), 6, ink);
-        box(c, 93, 127, 48, 3, 1, ink);
-        final paw = 132 + wave * 3;
-        oval(c, 148, 125, 25, 11, gold);
-        dot(c, paw, 120, 6, const Color(0xffc58d53));
-        outline(
-            c,
-            Path()
-              ..moveTo(158, 124)
-              ..quadraticBezierTo(178, 124, 173 + wave * 4, 114),
-            red,
-            2.6);
-        outline(
-            c,
-            Path()
-              ..moveTo(paw - 4, 117)
-              ..lineTo(paw - 4, 111)
-              ..lineTo(paw, 116)
-              ..moveTo(paw + 2, 116)
-              ..lineTo(paw + 5, 111)
-              ..lineTo(paw + 5, 117),
-            red,
-            1.5);
-        line(c, 139, 126, paw - 2, 130, red, 2);
-        break;
-      case 'canteen_microwave_rewind':
-        actor(64, gesture: pulse * 5, face: CampusSpriteExpression.surprise);
-        oval(c, 134.5, 151, 106, 4, const Color(0x4d3e3a35));
-        box(c, 89, 134, 91, 15, 1.5, const Color(0xff667f79));
-        for (final x in [92.0, 174.0]) {
-          box(c, x, 147, 3, 4, .6, ink);
+        const silver = Color(0xffa4afaf);
+        const screen = Color(0xffedf5f3);
+        const fur = Color(0xffe0a062);
+        const stripe = Color(0xffb57345);
+        const cream = Color(0xffffe2bd);
+        box(c, 101, 99, 35, 24, 1.5, silver);
+        box(c, 102, 100, 33, 22, .8, screen);
+        for (var row = 0; row < 4; row++) {
+          final yy = 104 + row * 4.0;
+          line(c, 106, yy, 125 - row * 1.5, yy,
+              row == (pulse * 4).floor()
+                  ? const Color(0xffcf8e59)
+                  : const Color(0xff8ea9ab), .8);
         }
-        line(c, 134.5, 135, 134.5, 148, ink, .6);
-        box(c, 84, 127, 101, 8, 2, green);
-        box(c, 97, 80, 78, 47, 4, const Color(0xff6a6a68));
-        box(c, 101, 84, 53, 39, 2, ink);
-        box(c, 104, 88, 46, 30, 1, const Color(0xff746d50));
-        oval(c, 126, 108, 35, 13, gold.withAlpha(150));
-        final phase = (p * 3) % 1;
-        oval(c, 126 + 9 * math.cos(phase * 2 * math.pi),
-            107 + 3 * math.sin(phase * 2 * math.pi), 14, 6, paper);
-        box(c, 157, 87, 15, 9, 1, ink);
-        _actionLabel(c, '0:0${3 - (phase * 4).floor()}', const Offset(164, 91),
-            4.5, gold);
-        dot(c, 164, 113, 3, green);
+        box(c, 97, 123, 45, 6, 1, const Color(0xffc9cfcd));
+        for (var key = 0; key < 9; key++) {
+          line(c, 102 + key * 3.3, 125, 104 + key * 3.3, 125,
+              const Color(0xff879a9b), .6);
+        }
+        final head = 130 + wave * 2.4;
+        outline(c, Path()..moveTo(155, 122)
+            ..quadraticBezierTo(172, 120, 169 + wave * 3, 109), fur, 3);
+        oval(c, 146, 122, 25, 12, fur);
+        for (var i = 0; i < 3; i++) {
+          final x = 145 + i * 3.6;
+          line(c, x, 117, x - 1.1, 121, stripe, .8);
+        }
+        for (final ear in [-4.0, 3.0]) {
+          fill(c, Path()..moveTo(head + ear - 2.6, 117)
+              ..lineTo(head + ear, 110)..lineTo(head + ear + 2.7, 117)
+              ..close(), fur);
+          line(c, head + ear, 113, head + ear + .5, 116, cream, .8);
+        }
+        oval(c, head, 118.5, 13, 10, fur);
+        oval(c, head - 2.6, 121, 7, 4, cream);
+        dot(c, head - 4, 117.6, .65, stripe);
+        line(c, 139, 124, 132 - wave * 3, 127, fur, 2.4);
+        dot(c, 132 - wave * 3, 127, 1.4, cream);
+        break;
+      case 'canteen_last_dumplings':
+        // The last dish is still at the serving window, not on a dining table.
+        if (hasScenePartner) {
+          runner(c, const Offset(149, 122), false, false, 0, false, character,
+              actorStyle: campusPersonStyle(null, 'npc:canteen-server'),
+              scale: .8, lockPosition: true, frontHand: Offset(13, -16 + pulse * 4));
+        }
+        box(c, 107, 109, 85, 18, 1, const Color(0xffa88e72));
+        box(c, 105, 107, 89, 5, 1, const Color(0xffd8d3c4));
+        oval(c, 148, 108, 25, 5, const Color(0xfff4eddb));
+        oval(c, 148, 107, 9, 3, const Color(0xffb2754d));
+        if (hasScenePartner) actor(223 + wave * 1.6, other: true, gesture: 3);
+        actor(92, gesture: 2 + pulse * 2);
         break;
       case 'library_tea_room':
         actor(65, seated: true, gesture: pulse * 4);
@@ -1057,7 +1103,7 @@ extension _FinalReviewScenes on _EventPainter {
         line(c, 134, 125, 134, 137, ink, 2);
         box(c, 112, 138, 43, 3, 1, green);
         break;
-      case 'lawson_professor':
+      case 'familymart_professor':
         actor(75, gesture: 3 + pulse * 5);
         actor(170, other: true, gesture: pulse * 4);
         box(c, 91, 129, 66, 11, 1, paper);
