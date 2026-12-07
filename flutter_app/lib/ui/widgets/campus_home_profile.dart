@@ -45,12 +45,24 @@ class CampusHomeProfile extends StatelessWidget {
     final gpa = campusGpa(catalog, state);
     final credits = formatCourseCredits(selectedCourseCredits(courses));
 
+    final charColor = campusCharacterFxTriad(appearance.look).first;
+    final charAccent = Color.lerp(charColor, gameInk, 0.22)!;
     return Card(
       key: const ValueKey('campus-home-character-profile'),
       color: const Color(0xfff3eee2),
       margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: Color.lerp(cardLine, charColor, 0.30)!),
+      ),
       clipBehavior: Clip.antiAlias,
-      child: LayoutBuilder(builder: (context, constraints) {
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(
+            left: BorderSide(color: charColor, width: 3.5),
+          ),
+        ),
+        child: LayoutBuilder(builder: (context, constraints) {
         final portraitSize = (constraints.maxWidth * .38).clamp(108.0, 170.0);
         return Stack(
           children: [
@@ -63,15 +75,31 @@ class CampusHomeProfile extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(end: 40),
-                          child: Text(
-                            name.trim().isEmpty ? 'Alex' : name.trim(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: campusHeading.copyWith(fontSize: 19),
+                        Row(children: [
+                          Flexible(
+                            child: Text(
+                              name.trim().isEmpty ? 'Alex' : name.trim(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: campusHeading.copyWith(fontSize: 19),
+                            ),
                           ),
-                        ),
+                          if (onEdit != null)
+                            IconButton(
+                              key: const ValueKey('campus-home-edit-profile'),
+                              tooltip:
+                                  context.choose('Edit profile', '编辑人物档案'),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
+                              constraints: const BoxConstraints(
+                                  minWidth: 30, minHeight: 32),
+                              visualDensity: VisualDensity.compact,
+                              iconSize: 15,
+                              onPressed: onEdit,
+                              icon:
+                                  Icon(Icons.edit_outlined, color: charAccent),
+                            ),
+                        ]),
                         const SizedBox(height: 2),
                         Text(context.choose(
                           'Year $year · ${fall ? 'Fall' : 'Spring'} · S$session',
@@ -84,13 +112,23 @@ class CampusHomeProfile extends StatelessWidget {
                         )),
                         const SizedBox(height: 6),
                         Row(children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            margin: const EdgeInsetsDirectional.only(end: 6),
+                            decoration: BoxDecoration(
+                              color: charColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
                           Flexible(
                             child: Text(
                               context.choose('Current courses · $credits cr',
                                   '在读课程 · $credits 学分'),
                               key: const ValueKey('campus-home-course-heading'),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
+                              style: TextStyle(
+                                color: charAccent,
+                                fontWeight: FontWeight.w800,
                                 fontSize: 12.5,
                               ),
                             ),
@@ -137,9 +175,8 @@ class CampusHomeProfile extends StatelessWidget {
                   children: [
                     CampusHalfPortrait(size: portraitSize, appearance: appearance),
                     PositionedDirectional(
-                      start: -((constraints.maxWidth - portraitSize) * 0.42)
-                          .clamp(72.0, 108.0) + 10,
-                      top: 0,
+                      start: -56,
+                      top: 24,
                       child: IgnorePointer(
                         child: CampusMiniWalk(
                           key: const ValueKey('campus-home-profile-sprite'),
@@ -147,8 +184,7 @@ class CampusHomeProfile extends StatelessWidget {
                           cue: state.seed,
                           portraitMode: true,
                           triangularRoam: true,
-                          roamWidth: ((constraints.maxWidth - portraitSize) * 0.42)
-                              .clamp(72.0, 108.0),
+                          roamWidth: 68,
                         ),
                       ),
                     ),
@@ -156,32 +192,10 @@ class CampusHomeProfile extends StatelessWidget {
                 ),
               ],
             ),
-            if (onEdit != null)
-              PositionedDirectional(
-                top: 5,
-                end: 5,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: surfaceCard.withValues(alpha: .88),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: cardLine, width: .9),
-                  ),
-                  child: IconButton(
-                    key: const ValueKey('campus-home-edit-profile'),
-                    tooltip: context.choose('Edit profile', '编辑人物档案'),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                        width: 28, height: 28),
-                    visualDensity: VisualDensity.compact,
-                    iconSize: 14,
-                    onPressed: onEdit,
-                    icon: const Icon(Icons.edit_outlined, color: softInk),
-                  ),
-                ),
-              ),
           ],
         );
       }),
+      ),
     );
   }
 }
@@ -402,28 +416,17 @@ class _CampusHalfPortraitState extends State<CampusHalfPortrait>
         fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: [
-          if (_animated && _tapEffect == null)
+          if (_animated || _tapEffect != null)
             Positioned.fill(
               child: IgnorePointer(
                 child: CustomPaint(
                   key: const ValueKey('campus-portrait-idle-fx'),
                   painter: _PortraitIdleBackdropPainter(
                     clock: _clock,
-                    look: look,
-                  ),
-                ),
-              ),
-            ),
-          if (_tapEffect case final effect?)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(
-                  key: const ValueKey('campus-portrait-tap-fx-back'),
-                  painter: _PortraitTapFxPainter(
-                    clock: _fxClock,
-                    effect: effect,
-                    seed: _tapSeed,
-                    foreground: false,
+                    tapClock: _fxClock,
+                    tapActive: _tapEffect != null &&
+                        _tapEffect != _PortraitTapEffect.angry,
+                    tapSeed: _tapSeed,
                     look: look,
                   ),
                 ),
@@ -480,14 +483,14 @@ class _CampusHalfPortraitState extends State<CampusHalfPortrait>
             },
             child: sprite(activeFrame),
           ),
-          if (_tapEffect case final effect?)
+          if (_tapEffect == _PortraitTapEffect.angry)
             Positioned.fill(
               child: IgnorePointer(
                 child: CustomPaint(
                   key: const ValueKey('campus-portrait-tap-fx'),
                   painter: _PortraitTapFxPainter(
                     clock: _fxClock,
-                    effect: effect,
+                    effect: _PortraitTapEffect.angry,
                     seed: _tapSeed,
                     foreground: true,
                     look: look,
@@ -515,10 +518,16 @@ class _CampusHalfPortraitState extends State<CampusHalfPortrait>
 class _PortraitIdleBackdropPainter extends CustomPainter {
   _PortraitIdleBackdropPainter({
     required this.clock,
+    required this.tapClock,
+    required this.tapActive,
+    required this.tapSeed,
     required this.look,
-  }) : super(repaint: clock);
+  }) : super(repaint: Listenable.merge([clock, tapClock]));
 
   final Animation<double> clock;
+  final Animation<double> tapClock;
+  final bool tapActive;
+  final int tapSeed;
   final CampusPortraitLook look;
 
   static const _cycleMs = 17200.0;
@@ -559,8 +568,26 @@ class _PortraitIdleBackdropPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    final ms = clock.value * _totalMs;
-    final win = _activeWindow(ms);
+    ({double progress, double fade, int variant, int seed})? win;
+    if (tapActive) {
+      final u = tapClock.value.clamp(0.0, 1.0);
+      if (u > 0.0 && u < 1.0) {
+        final easeIn = Curves.easeOutCubic.transform((u / 0.22).clamp(0.0, 1.0));
+        final easeOut = 1.0 -
+            Curves.easeInCubic.transform(((u - 0.56) / 0.44).clamp(0.0, 1.0));
+        final fade = (easeIn * easeOut).clamp(0.0, 1.0);
+        if (fade > 0.01) {
+          final seed = tapSeed * 131 + look.index * 17 + 7;
+          win = (
+            progress: u,
+            fade: fade,
+            variant: (seed ^ (seed >> 2)) % 4,
+            seed: seed,
+          );
+        }
+      }
+    }
+    win ??= _activeWindow(clock.value * _totalMs);
     if (win == null) return;
 
     final u = win.progress;
@@ -746,7 +773,9 @@ class _PortraitIdleBackdropPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PortraitIdleBackdropPainter oldDelegate) =>
-      oldDelegate.look != look;
+      oldDelegate.look != look ||
+      oldDelegate.tapActive != tapActive ||
+      oldDelegate.tapSeed != tapSeed;
 }
 
 class _PortraitTapFxPainter extends CustomPainter {

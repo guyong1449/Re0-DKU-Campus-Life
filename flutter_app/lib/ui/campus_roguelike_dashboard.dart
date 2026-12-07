@@ -83,9 +83,9 @@ class CampusBottomNavigation extends StatelessWidget {
             ? 'campus-home-navigation'
             : 'campus-play-navigation'),
         selectedIndex: current?.index ?? 0,
-        indicatorColor: Colors.transparent,
-        indicatorShape:
-            current == null ? null : const _CampusNavIndicatorBorder(),
+        indicatorColor:
+            current == null ? Colors.transparent : const Color(0xffdcf2e7),
+        indicatorShape: const StadiumBorder(),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         onDestinationSelected: onSelect == null
             ? null
@@ -138,25 +138,18 @@ class CampusBottomNavigation extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: const RadialGradient(
                   center: Alignment.center,
-                  radius: 0.72,
+                  radius: 0.48,
                   colors: [
                     Color(0xff1392b0),
                     Color(0xff23b5d3),
-                    Color(0xff7ee3f6),
+                    Color(0xff52cbe3),
                   ],
-                  stops: [0.0, 0.58, 1.0],
+                  stops: [0.0, 0.65, 1.0],
                 ),
                 border: Border.all(
-                  color: const Color(0xb8c2f3fc),
-                  width: 1.6,
+                  color: const Color(0xff1392b0),
+                  width: 1.4,
                 ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x4023b5d3),
-                    blurRadius: 5,
-                    spreadRadius: 1,
-                  ),
-                ],
               ),
               child: Text(
                 label,
@@ -212,12 +205,14 @@ class _SyncGlowPulse extends StatefulWidget {
     required this.active,
     required this.color,
     required this.borderRadius,
+    this.fillColor,
     required this.child,
   });
 
   final bool active;
   final Color color;
   final double borderRadius;
+  final Color? fillColor;
   final Widget child;
 
   @override
@@ -273,6 +268,21 @@ class _SyncGlowPulseState extends State<_SyncGlowPulse>
       builder: (context, child) => Stack(
         clipBehavior: Clip.none,
         children: [
+          if (widget.fillColor != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _SyncSparkleCuePainter(
+                    t: _pulse.value,
+                    accent: widget.color,
+                    borderRadius: widget.borderRadius,
+                    fillColor: widget.fillColor,
+                    drawBars: true,
+                    drawStar: false,
+                  ),
+                ),
+              ),
+            ),
           child!,
           Positioned.fill(
             child: IgnorePointer(
@@ -281,6 +291,8 @@ class _SyncGlowPulseState extends State<_SyncGlowPulse>
                   t: _pulse.value,
                   accent: widget.color,
                   borderRadius: widget.borderRadius,
+                  drawBars: widget.fillColor == null,
+                  drawStar: true,
                 ),
               ),
             ),
@@ -297,11 +309,17 @@ class _SyncSparkleCuePainter extends CustomPainter {
     required this.t,
     required this.accent,
     required this.borderRadius,
+    this.fillColor,
+    this.drawBars = true,
+    this.drawStar = true,
   });
 
   final double t;
   final Color accent;
   final double borderRadius;
+  final Color? fillColor;
+  final bool drawBars;
+  final bool drawStar;
 
   void _star(Canvas canvas, Offset c, double r, Color color) {
     if (r <= 0.4) return;
@@ -335,15 +353,18 @@ class _SyncSparkleCuePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(borderRadius),
+    );
+    if (fillColor != null) {
+      canvas.drawRRect(rrect, Paint()..color = fillColor!);
+    }
     // Crisp slanted semi-transparent highlight bars ("高光条") zipping across
-    // in ~0.85s (t: 0.0..0.38), then resting cleanly before the next pass.
+    // behind the text & icon in ~0.85s (t: 0.0..0.38), then resting cleanly.
     final sweep = (t / 0.38).clamp(0.0, 1.0);
-    if (sweep > 0.0 && sweep < 1.0) {
+    if (drawBars && sweep > 0.0 && sweep < 1.0) {
       final eased = Curves.easeInOutCubic.transform(sweep);
-      final rrect = RRect.fromRectAndRadius(
-        Offset.zero & size,
-        Radius.circular(borderRadius),
-      );
       canvas.save();
       canvas.clipRRect(rrect);
       final slant = size.height * 0.42;
@@ -372,9 +393,9 @@ class _SyncSparkleCuePainter extends CustomPainter {
       canvas.restore();
     }
 
-    // Crisp star glint at the top-right corner as the highlight bars exit.
+    // Crisp white-gold star glint at the top-right corner as the bars exit.
     final starRaw = ((t - 0.26) / 0.24).clamp(0.0, 1.0);
-    if (starRaw > 0.0 && starRaw < 1.0) {
+    if (drawStar && starRaw > 0.0 && starRaw < 1.0) {
       final twinkle = math.sin(starRaw * math.pi);
       final starCenter = Offset(size.width - 3.5, 3.0);
       _star(
@@ -394,7 +415,12 @@ class _SyncSparkleCuePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SyncSparkleCuePainter old) =>
-      old.t != t || old.accent != accent || old.borderRadius != borderRadius;
+      old.t != t ||
+      old.accent != accent ||
+      old.borderRadius != borderRadius ||
+      old.fillColor != fillColor ||
+      old.drawBars != drawBars ||
+      old.drawStar != drawStar;
 }
 
 class _WeekNoticeSlot extends StatelessWidget {
@@ -2861,12 +2887,28 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         );
     final socialFriendsOptions = dedupeOptions([
       ...projectOptions('social'),
+      (
+        actionId: 'social',
+        title: context.choose('Meet someone new', '认识新朋友'),
+        detail: context.choose(
+          'Join a campus mixer or accept an intro to meet new classmates',
+          '参加校园交流或同桌介绍，结识新的同学并建立联系',
+        ),
+        icon: Icons.person_add_alt_1_outlined,
+        sceneSource: 'peerInvite',
+        color: alert,
+        eventId: null,
+        forceDialogue: false,
+      ),
       base.firstWhere((option) => option.actionId == 'social'),
       ..._socialActions(context).where((o) => o.sceneSource == 'dateMeet'),
       (
         actionId: 'life',
-        title: context.choose('Hang out with friends', '和朋友一起玩'),
-        detail: context.choose('Play games or chill with friends', '约朋友开黑或放松一会儿'),
+        title: context.choose('Hang out with friends', '和熟人一起玩'),
+        detail: context.choose(
+          'Maintain existing bonds · Play games or chill with friends',
+          '维护已有关系 · 约熟识的朋友开黑或放松',
+        ),
         icon: Icons.sports_esports_outlined,
         sceneSource: 'dormCoop',
         color: alert,
@@ -3420,14 +3462,18 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                               o.eventId != null || o.forceDialogue);
                           final backpackMatch =
                               _areaHasUsefulBackpackItem(area.id);
+                          final pillFill = selected
+                              ? Color.lerp(panelInk, area.color, .18)!
+                              : panelInk;
                           return _SyncGlowPulse(
                             active: backpackMatch,
                             color: seafoam,
                             borderRadius: 10,
+                            fillColor: pillFill,
                             child: Material(
-                            color: selected
-                                ? Color.lerp(panelInk, area.color, .18)
-                                : panelInk,
+                            color: backpackMatch
+                                ? Colors.transparent
+                                : pillFill,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                               side: BorderSide(
@@ -3497,10 +3543,33 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                 if (activeArea.id == 'meal')
                   _recoveryPanel(base.firstWhere((o) => o.actionId == 'rest'))
                 else
-                  Panel(
+                  Container(
                     key: ValueKey('campus-action-group-${activeArea.id}'),
-                    color: panelInk,
-                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+                    decoration: BoxDecoration(
+                      color: panelInk,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: Color.lerp(
+                          cardLine,
+                          campusCharacterFxTriad(widget.appearance.look).first,
+                          0.28,
+                        )!,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(
+                            color: campusCharacterFxTriad(
+                                    widget.appearance.look)
+                                .first
+                                .withValues(alpha: 0.55),
+                            width: 3.0,
+                          ),
+                        ),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -3551,6 +3620,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                             ),
                           ),
                       ],
+                    ),
                     ),
                   ),
                 const SizedBox(height: 10),
@@ -3825,11 +3895,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
 
   Set<String> _backpackItemAreas(CampusItem item) {
     final areas = <String>{};
-    final energyMax = CampusRoguelikeEngine.energyMaxForRun(run);
-    if (run.energy < (energyMax * 0.80).round() &&
-        (item.statModifiers['energy'] ?? 0) > 0) {
-      areas.add('meal');
-    }
     if ((item.statModifiers['academic'] ?? 0) > 0 ||
         (item.statModifiers['sparkIgnitionPercent'] ?? 0) > 0 ||
         (item.statModifiers['sparkIgnitionMultiplierPoints'] ?? 0) > 0) {
@@ -3854,7 +3919,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         item.rarity.index >= run.lockedTaskCard!.rarity.index;
     if (unlocksTask) return true;
     final areas = _backpackItemAreas(item);
-    return areas.contains(_selectedActivityArea) || areas.contains('meal');
+    return areas.contains(_selectedActivityArea);
   }
 
   bool _areaHasUsefulBackpackItem(String areaId) {
@@ -3974,9 +4039,12 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                               active: armed || usefulNow,
                               color: seafoam,
                               borderRadius: 10,
+                              fillColor: armed
+                                  ? Color.lerp(panelInk, seafoam, .12)!
+                                  : panelInk,
                               child: Material(
-                              color: armed
-                                  ? Color.lerp(panelInk, seafoam, .12)
+                              color: (armed || usefulNow)
+                                  ? Colors.transparent
                                   : panelInk,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),

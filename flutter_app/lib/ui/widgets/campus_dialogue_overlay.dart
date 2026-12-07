@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_dialogue_engine.dart';
+import '../../domain/engine/campus_approved_events.dart' show approvedCampusEventsById;
 import '../../domain/engine/campus_stat_preview.dart';
 import '../../domain/engine/campus_achievement_engine.dart';
 import 'campus_character_fx_palette.dart';
@@ -388,6 +389,64 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (widget.scene.sceneId.startsWith('if_') ||
+                  (contact == null &&
+                      (widget.scene.sceneId.startsWith('extra:') ||
+                          approvedCampusEventsById.containsKey(widget.scene.sceneId)))) ...[
+                Container(
+                  key: const ValueKey('campus-important-solo-badge'),
+                  margin: const EdgeInsets.only(bottom: 7),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: widget.scene.sceneId.startsWith('if_')
+                        ? const Color(0xfff1eaf8)
+                        : const Color(0xfffdf4df),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: widget.scene.sceneId.startsWith('if_')
+                          ? const Color(0xff825aab).withValues(alpha: .42)
+                          : energyAccent.withValues(alpha: .48),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        widget.scene.sceneId.startsWith('if_')
+                            ? Icons.auto_awesome_rounded
+                            : Icons.star_rounded,
+                        size: 14,
+                        color: widget.scene.sceneId.startsWith('if_')
+                            ? const Color(0xff825aab)
+                            : energyAccent,
+                      ),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          widget.scene.sceneId.startsWith('if_') &&
+                                  widget.scene.sceneId.contains('stage3')
+                              ? context.choose(
+                                  'Key Solo Turning Point · Decides hidden route entry',
+                                  '重要单人分歧事件 · 决定是否踏入隐藏路线',
+                                )
+                              : context.choose(
+                                  'Important Solo Event · Personal turning point',
+                                  '重要单人事件 · 个人关键抉择',
+                                ),
+                          style: TextStyle(
+                            color: widget.scene.sceneId.startsWith('if_')
+                                ? const Color(0xff6b4494)
+                                : const Color(0xff9c5a18),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               if (showSpeaker) ...[
                 Wrap(
                   spacing: 9,
@@ -846,11 +905,11 @@ class _SettlementDetails extends StatelessWidget {
                             ? (entry.key == 'money'
                                 ? '¥$before + ${entry.value.$2}'
                                 : '$before + ${entry.value.$2}')
-                            : '+${entry.value.$1} → +${entry.value.$2}';
+                            : '+${entry.value.$2}';
                         return _OutcomeDeltaPill(
                           key: ValueKey('dialogue-delta-${entry.key}'),
                           label:
-                              '${_sparkStat(context, entry.key)} +${entry.value.$1} → +${entry.value.$2}',
+                              '${_sparkStat(context, entry.key)} +${entry.value.$2}',
                           displayText: text,
                           stat: entry.key,
                           value: entry.value.$2,
@@ -896,13 +955,13 @@ class _SettlementDetails extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 4),
-                            const Icon(Icons.favorite_rounded,
-                                size: 13.5, color: alert),
+                            Icon(CampusStatMark.affinity.icon,
+                                size: 13.5, color: CampusStatMark.affinity.color),
                             const SizedBox(width: 3),
                             Text(
-                              '${settlement.affinityChange > 0 ? '+' : ''}${settlement.affinityChange}${settlement.affinityChange >= 5 ? ' ★' : ''}',
-                              style: const TextStyle(
-                                color: alert,
+                              '${settlement.affinityChange > 0 ? '+' : ''}${settlement.affinityChange}',
+                              style: TextStyle(
+                                color: CampusStatMark.affinity.color,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w900,
                               ),
@@ -1098,30 +1157,6 @@ class _SettlementDetails extends StatelessWidget {
                 : null,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (false && contact != null &&
-                  settlement.affinityChange != 0 &&
-                  !settlement.choiceChanges.containsKey('affinity') && !settlement.actionChanges.containsKey('affinity'))
-                _StaggeredSettlementReveal(
-                  delayMs: settlement.weeklyClassBuff != null ? 240 : 170,
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Chip(
-                        key: const ValueKey('campus-event-affinity'),
-                        backgroundColor: panelInk,
-                        avatar: const Icon(Icons.volunteer_activism_rounded,
-                            size: 16, color: alert),
-                        label: Text(
-                          context.choose(
-                            '${campusContactDisplayName(contact!.name, false)} ${settlement.affinityChange > 0 ? '+' : ''}${settlement.affinityChange}${settlement.affinityChange >= 5 ? ' ★' : ''}',
-                            '${campusContactDisplayName(contact!.name, true)} ${settlement.affinityChange > 0 ? '+' : ''}${settlement.affinityChange}${settlement.affinityChange >= 5 ? ' ★' : ''}',
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
               for (final (index, (id, amount)) in settlement.drops.indexed)
                 if (campusItemsById[id] case final item?)
                   _StaggeredSettlementReveal(
@@ -1400,9 +1435,7 @@ class _OutcomeDeltaPill extends StatelessWidget {
             : (stat == 'money'
                 ? (value > 0 ? '+¥$value' : '−¥${value.abs()}')
                 : (value > 0 ? '+$value' : '−${value.abs()}')));
-    final iconData = stat == 'social'
-        ? Icons.favorite_rounded
-        : mark?.icon;
+    final iconData = mark?.icon;
     return Tooltip(
       message: label,
       child: Semantics(
@@ -1479,17 +1512,45 @@ class _DialogueChoiceButton extends StatelessWidget {
     final drop = campusItemsById[source?.itemId];
     if (drop == null) return title;
     final available = campusCanClaimDailyDrop(run, drop.id);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+    final badgeColor = available ? seafoam : softInk;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        title,
-        Text(
-          available
-              ? context.choose('+1 ${drop.nameEn}', '+1 ${drop.nameZh}')
-              : context.choose('Collected this week', '本周已领'),
+        Expanded(child: title),
+        const SizedBox(width: 8),
+        Container(
           key: ValueKey('daily-drop-${choice.choiceId}'),
-          style: TextStyle(color: available ? seafoam : softInk),
-          textAlign: TextAlign.center,
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+          decoration: BoxDecoration(
+            color: badgeColor.withValues(alpha: available ? .12 : .08),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: badgeColor.withValues(alpha: available ? .42 : .24),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                available
+                    ? Icons.card_giftcard_rounded
+                    : Icons.check_circle_outline_rounded,
+                size: 12,
+                color: badgeColor,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                available
+                    ? context.choose('+1 ${drop.nameEn}', '+1 ${drop.nameZh}')
+                    : context.choose('Collected', '本周已领'),
+                style: TextStyle(
+                  color: badgeColor,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );

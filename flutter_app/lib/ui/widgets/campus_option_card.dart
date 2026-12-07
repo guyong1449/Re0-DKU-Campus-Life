@@ -127,7 +127,6 @@ class CampusStatDeltaRow extends StatelessWidget {
       final mark = CampusStatMark.forKey(kind);
       final (IconData icon, String tipEn, String tipZh) = switch (kind) {
         'chance' => (CampusStatMark.chance.icon, 'Includes chance check', '含概率选项'),
-        'affinity' => (Icons.volunteer_activism_rounded, 'Affinity', '好感'),
         _ when mark != null => (mark.icon, mark.en, mark.zh),
         _ => (Icons.auto_awesome_rounded, suffix, suffix),
       };

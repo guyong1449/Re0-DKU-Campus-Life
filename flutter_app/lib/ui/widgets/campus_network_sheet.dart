@@ -77,6 +77,7 @@ class CampusNetworkSheet extends StatefulWidget {
 
 class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
   bool _showProfessors = false;
+  bool _showUnmetPeers = false;
   String _classmateTag = 'all';
   final Set<String> _invitedIds = {};
 
@@ -121,11 +122,26 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
         campusRecurringContacts.containsKey(id) ||
         id == 'crush' ||
         run.crushTargets.containsKey(id);
-    final peerIds = <String>{
-      ...run.studentHistory.keys.where(isNamedClassmate),
-      ...campusPeers.keys,
-      ...campusRecurringContacts.keys,
+    bool hasMetPeer(String id) =>
+        (run.studentHistory[id]?.isNotEmpty ?? false) ||
+        ((run.socialNetwork[id]?.familiarityPoints ?? 0) > 0) ||
+        run.crushTargets.containsKey(id) ||
+        run.contactNames.containsKey(id);
+    final metPeerIds = <String>{
+      for (final id in {
+        ...run.studentHistory.keys.where(isNamedClassmate),
+        ...campusPeers.keys,
+        ...campusRecurringContacts.keys,
+      })
+        if (hasMetPeer(id)) id,
     };
+    final unmetPeerIds = <String>{
+      for (final id in {...campusPeers.keys, ...campusRecurringContacts.keys})
+        if (!metPeerIds.contains(id)) id,
+    };
+    final peerIds = _showUnmetPeers
+        ? {...metPeerIds, ...unmetPeerIds}
+        : metPeerIds;
     final professorHistory = {
       for (final entry in run.studentHistory.entries)
         if (entry.key.startsWith('professor:') && entry.value.isNotEmpty)
@@ -133,7 +149,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
     };
     final instructors =
         <String, ({(String, String) name, Set<String> courses})>{};
-    for (final course in <String>{...run.enrolledCourseIds, ...run.courses}) {
+    for (final course in run.enrolledCourseIds) {
       final name = run.instructor(course);
       instructors
           .putIfAbsent(name.$2, () => (name: name, courses: {}))
@@ -250,6 +266,45 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
           ],
         ),
         const SizedBox(height: 8),
+        if (filteredPeerIds.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              metPeerIds.isEmpty
+                  ? context.choose(
+                      'No classmates met yet · Meet people through campus events',
+                      '暂时还没有结识同学 · 在校园活动中互动后会出现在这里',
+                    )
+                  : context.choose('No classmates in this view', '这一分类下暂时没有同学'),
+              style: const TextStyle(color: softInk, fontSize: 12.5),
+            ),
+          ),
+        if (unmetPeerIds.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const ValueKey('campus-network-toggle-unmet'),
+                onPressed: () =>
+                    setState(() => _showUnmetPeers = !_showUnmetPeers),
+                icon: Icon(
+                  _showUnmetPeers
+                      ? Icons.visibility_off_outlined
+                      : Icons.people_outline_rounded,
+                  size: 16,
+                ),
+                label: Text(
+                  _showUnmetPeers
+                      ? context.choose(
+                          'Hide unmet classmates', '收起未结识同学')
+                      : context.choose(
+                          'Show unmet classmates (${unmetPeerIds.length})',
+                          '查看未结识同学（${unmetPeerIds.length}）'),
+                ),
+              ),
+            ),
+          ),
         for (final (idx, id) in filteredPeerIds.indexed)
           if (campusPeers[id]?.name ??
                   campusRecurringContacts[id] ??
@@ -281,10 +336,17 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
               final subtitleDetail = attr.isEmpty ? count : '$attr · $count';
               final avatarBg = avatarPastels[(id.hashCode.abs() + idx) %
                   avatarPastels.length];
+              final npcStyle = campusPersonStyle(
+                run,
+                campusRecurringContacts.containsKey(id)
+                    ? 'contact-$id'
+                    : 'peer:$id',
+              );
               return _PersonRow(
                 key: ValueKey('campus-classmate-$id'),
                 id: id,
                 roleBadge: roleBadge,
+                isWoman: npcStyle.isWoman,
                 avatar: Container(
                   width: 48,
                   height: 48,
@@ -297,11 +359,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                   child: CampusContactAvatar(
                     CampusBond.friendship,
                     size: 42,
-                    npc: campusPersonStyle(
-                        run,
-                        campusRecurringContacts.containsKey(id)
-                            ? 'contact-$id'
-                            : 'peer:$id'),
+                    npc: npcStyle,
                     character: campusPeerCharacter(id),
                   ),
                 ),
@@ -326,10 +384,12 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                 local(run.contactDisplayName(profId, entry.value.name));
             final avatarBg = avatarPastels[(profId.hashCode.abs() + idx) %
                 avatarPastels.length];
+            final profStyle = campusPersonStyle(run, profId);
             return _PersonRow(
               key: ValueKey('campus-professor-${entry.key}'),
               id: profId,
               roleBadge: context.choose('Professor', '教授'),
+              isWoman: profStyle.isWoman,
               avatar: Container(
                 width: 48,
                 height: 48,
@@ -387,6 +447,7 @@ class _PersonRow extends StatelessWidget {
     required this.avatar,
     required this.id,
     this.roleBadge,
+    this.isWoman,
     this.onEdit,
     this.onInvite,
     this.invited = false,
@@ -401,6 +462,7 @@ class _PersonRow extends StatelessWidget {
   final Widget avatar;
   final String id;
   final String? roleBadge;
+  final bool? isWoman;
   final VoidCallback? onEdit;
   final VoidCallback? onInvite;
   final bool invited;
@@ -428,6 +490,23 @@ class _PersonRow extends StatelessWidget {
       spacing: 6,
       runSpacing: 4,
       children: [
+        if (isWoman != null)
+          Tooltip(
+            message: isWoman!
+                ? context.choose('Female', '女')
+                : context.choose('Male', '男'),
+            child: Container(
+              key: ValueKey('campus-gender-$id'),
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isWoman!
+                    ? const Color(0xffc96b84)
+                    : const Color(0xff4a80b5),
+              ),
+            ),
+          ),
         Text(name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
