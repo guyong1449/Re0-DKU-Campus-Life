@@ -264,7 +264,9 @@ class _TaskCard extends StatelessWidget {
                             style: campusAction,
                           ),
                           const SizedBox(height: 2),
-                          Row(
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            runSpacing: 2,
                             children: [
                               Text(
                                 tag.label(context.isChinese),

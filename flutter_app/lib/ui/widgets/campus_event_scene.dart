@@ -28,6 +28,7 @@ part 'campus_teaching_rooms.dart';
 part 'campus_event_interaction.dart';
 part 'campus_scene_motion.dart';
 part 'campus_landmarks.dart';
+part 'campus_dku_photo_sets.dart';
 part 'campus_academic_actions.dart';
 part 'campus_dining_art.dart';
 part 'campus_social_actions.dart';
@@ -1403,6 +1404,10 @@ class _EventPainter extends CustomPainter
             actorStyle:
                 i == 0 ? null : campusPersonStyle(null, 'npc:trip-group-$i'));
       }
+      c.restore();
+      return;
+    }
+    if (_drawDkuOrientation(c, t) || _drawDkuPhotoEvent(c, t) || _drawPhotoAcademicEvent(c, t)) {
       c.restore();
       return;
     }

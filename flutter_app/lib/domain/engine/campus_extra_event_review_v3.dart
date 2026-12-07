@@ -2853,9 +2853,9 @@ const _reviewedRouteAnchors = <String, Set<String>>{
   'local_model_todo': {'advent'},
   'senior_group_meeting_invite': {'gluttony'},
   'ev_midnight_dm': {'gluttony'},
-  'dayuwan_sunset_bike': {'wanderer', 'lust'},
+  'dayuwan_sunset_bike': {'wanderer', 'meeting_you'},
   'dayuwan_evening_ride': {'wanderer'},
-  'lawson_oden_midnight': {'lust'},
+  'lawson_oden_midnight': {'meeting_you'},
 };
 
 const _reviewedEventResults = <String, List<CampusCopy>>{
@@ -3032,6 +3032,7 @@ List<DialogueChoice> _reviewedChoices(
   ];
   final results = _reviewedEventResults[id];
   final riskResults = _reviewedRiskResults[id];
+  final usedIndices = previousIndices.toSet();
   return [
     for (final (index, reviewed) in review.choices.indexed)
       _applyReviewedChoice(
@@ -3043,6 +3044,9 @@ List<DialogueChoice> _reviewedChoices(
         results?[index],
         riskResults,
       ),
+    for (var i = 0; i < existing.length; i++)
+      if (!usedIndices.contains(i) && existing[i].requiredMemoryTag != null)
+        existing[i],
   ];
 }
 

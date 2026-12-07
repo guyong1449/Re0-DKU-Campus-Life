@@ -936,6 +936,14 @@ void _applyContactDelta(
     final previousLevel = target.level;
     target.addInteraction(actionId, points: points);
     scheduleCampusNetworkReferral(run, nodeId, previousLevel, target.level);
+    if (nodeId == 'crush') {
+      final targetId = run.crushTargets.isNotEmpty
+          ? run.crushTargets.keys.first
+          : 'crush_1';
+      run.crushTargets
+          .putIfAbsent(targetId, CampusNetworkNode.new)
+          .addInteraction(actionId, points: points);
+    }
     return;
   }
   if (nodeId.startsWith('crush_')) {

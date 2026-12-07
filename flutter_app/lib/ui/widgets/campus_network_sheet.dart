@@ -238,12 +238,6 @@ class _PersonRow extends StatelessWidget {
           icon: const Icon(Icons.edit_outlined, size: 17),
         ),
     ]);
-    final subtitle = detail.isNotEmpty
-        ? Text(detail, style: const TextStyle(color: softInk))
-        : classmate || history.isNotEmpty
-            ? Text(context.choose(
-                '${history.length} encounters', '${history.length} 条互动记录'))
-            : null;
     final affinity =
         history.fold<int>(0, (total, event) => total + event.affinity);
     final dates = history
@@ -253,8 +247,40 @@ class _PersonRow extends StatelessWidget {
                 (event.id.startsWith('peerMeal:') ||
                     event.id.startsWith('peerInvite:'))))
         .length;
-    final rejections =
-        history.where((event) => event.romanticOutcome == 'rejection').length;
+    final detailText = detail.isNotEmpty
+        ? detail
+        : classmate || history.isNotEmpty
+            ? context.choose(
+                '${history.length} encounters', '${history.length} 条互动记录')
+            : null;
+    final subtitle = (detailText == null && !classmate)
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (detailText != null)
+                Text(detailText, style: const TextStyle(color: softInk)),
+              if (classmate) ...[
+                if (detailText != null) const SizedBox(height: 3),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.favorite_rounded, size: 13, color: alert),
+                    const SizedBox(width: 4),
+                    Text(
+                      context.choose('Affinity $affinity', '好感度 $affinity'),
+                      style: const TextStyle(
+                        color: alert,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          );
     final recent = history.reversed.take(3).toList(growable: false);
     return Card(
       color: panelInk,
@@ -273,11 +299,7 @@ class _PersonRow extends StatelessWidget {
                       spacing: 12,
                       runSpacing: 6,
                       children: [
-                        Text(context.choose(
-                            'Affinity $affinity', '好感度 $affinity')),
                         Text(context.choose('Dates $dates', '约会 $dates 次')),
-                        Text(context.choose(
-                            'Rejected $rejections', '被拒 $rejections 次')),
                       ],
                     ),
                   ),

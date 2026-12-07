@@ -19,6 +19,7 @@ import '../language.dart';
 import '../theme.dart';
 import 'campus_event_scene.dart'
     show CampusContactAvatar, CampusNpcStyle, CampusSettlementSprite, campusPersonStyle;
+import 'campus_item_bonuses.dart';
 import 'campus_item_icon.dart' show CampusProductIcon, campusItemRarityAccent;
 import 'campus_portrait.dart';
 import 'campus_event_contact.dart';
@@ -1689,7 +1690,6 @@ void _showDroppedItemsDialog(
               Builder(builder: (context) {
                 final (item, amount) = items[i];
                 final accent = campusItemRarityAccent(item.rarity);
-                final effectText = item.statModifiers.entries.map((e) => '${e.key} +${e.value}').join(' · ');
                 return Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
@@ -1769,16 +1769,9 @@ void _showDroppedItemsDialog(
                         ),
                         style: const TextStyle(color: softInk, fontSize: 12, height: 1.4),
                       ),
-                      if (effectText.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          effectText,
-                          style: TextStyle(
-                            color: accent,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                      if (item.statModifiers.isNotEmpty || item.isConsumable) ...[
+                        const SizedBox(height: 6),
+                        CampusItemBonuses(item: item, compact: true),
                       ],
                     ],
                   ),

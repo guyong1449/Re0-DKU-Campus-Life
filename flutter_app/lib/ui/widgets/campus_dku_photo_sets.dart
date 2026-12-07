@@ -1,0 +1,722 @@
+part of 'campus_event_scene.dart';
+
+/// Reference-driven sets. These draw only scenery; the live event owns cast,
+/// movement, animation phase and reduced-motion behavior.
+extension _DkuReferenceSets on _EventPainter {
+  void _dkuPhotoTrack(Canvas c) {
+    const blue = Color(0xffb7d0df), plaster = Color(0xffe5e6df);
+    box(c, 0, 34, 300, 128, 0, blue);
+    fill(
+        c,
+        Path()
+          ..moveTo(0, 45)
+          ..lineTo(58, 50)
+          ..lineTo(146, 99)
+          ..lineTo(146, 112)
+          ..lineTo(0, 122)
+          ..close(),
+        plaster);
+    for (var row = 0; row < 4; row++) {
+      for (var i = 0; i < 7; i++) {
+        final x = 5.0 + i * (15 - i * .55);
+        final y = 56.0 + row * 11 + i * 3.6;
+        box(c, x, y, 8 - i * .55, 6 - i * .3, .5, const Color(0xff728b96));
+      }
+    }
+    box(c, 64, 68, 4, 43, 0, const Color(0xffa55c53));
+    box(c, 0, 113, 300, 49, 0, const Color(0xff78916d));
+    for (var i = 0; i < 11; i++) {
+      final x = 96 + i * 19.0;
+      oval(c, x, 105 + i % 2 * 2, 20, 13,
+          i.isOdd ? const Color(0xff587a62) : const Color(0xff779476));
+    }
+    fill(
+        c,
+        Path()
+          ..moveTo(0, 161)
+          ..cubicTo(20, 121, 105, 112, 185, 112)
+          ..lineTo(300, 112)
+          ..lineTo(300, 162)
+          ..close(),
+        const Color(0xffaa655e));
+    for (var i = 0; i < 5; i++) {
+      final y = 115.5 + i * 10;
+      final lane = Path()
+        ..moveTo(0, 145.0 + i * 16)
+        ..cubicTo(45, y + 3, 102, y, 187, y)
+        ..lineTo(300, y);
+      outline(c, lane, const Color(0xfff2e8d8), 1.15);
+    }
+    const posts = Color(0xff72888d);
+    line(c, 252, 115, 252, 59, posts, 1.2);
+    box(c, 247, 58, 10, 3.2, .5, plaster);
+  }
+
+  void _dkuPhotoStadium(Canvas c) {
+    const shadow = Color(0xff436558), paper = Color(0xffecede2);
+    box(c, 0, 34, 300, 128, 0, const Color(0xffc4dbe5));
+    for (var i = 0; i < 13; i++) {
+      oval(c, i * 25.0, 73 - (i % 3) * 2.3, 20, 14,
+          i.isOdd ? const Color(0xff7e9d7e) : const Color(0xff5e846b));
+    }
+    box(c, 0, 79, 300, 35, 0, shadow);
+    for (var row = 0; row < 8; row++) {
+      for (var col = 0; col < 51; col++) {
+        final x = col * 6.0;
+        box(
+            c,
+            x,
+            79 + row * 3.4,
+            4.8,
+            2.05,
+            .35,
+            col >= 36
+                ? const Color(0xff456f91)
+                : col.isEven
+                    ? const Color(0xff61926b)
+                    : const Color(0xff558664));
+      }
+    }
+    const letters = [
+      ['1110', '1001', '1001', '1001', '1001', '1110'],
+      ['1001', '1010', '1100', '1100', '1010', '1001'],
+      ['1001', '1001', '1001', '1001', '1001', '0110'],
+    ];
+    for (var n = 0; n < letters.length; n++) {
+      for (var y = 0; y < letters[n].length; y++) {
+        final row = letters[n][y];
+        for (var x = 0; x < row.length; x++) {
+          if (row[x] == '1') {
+            box(c, 57 + n * 67.0 + x * 6, 81 + y * 3.4, 4.8, 2.05, .35, paper);
+          }
+        }
+      }
+    }
+    box(c, 0, 108, 300, 12, 0, const Color(0xffac6d63));
+    box(c, 0, 120, 300, 42, 0, const Color(0xff7da269));
+    for (var i = 0; i < 5; i++) {
+      box(c, i * 65.0, 120, 32.5, 42, 0, const Color(0xff779b63));
+    }
+    line(c, 0, 134, 300, 134, paper, 1.0);
+    line(c, 150, 120, 150, 161, paper, .8);
+  }
+
+  bool _drawDkuPhotoEvent(Canvas c, double t) {
+    const photoEvents = {'boothShift', 'volunteer', 'gradPhoto', 'baySpringFireworks',
+      'paperSubmit', 'paperDecision'};
+    final key = photoEvents.contains(id) ? id : source;
+    if (!photoEvents.contains(key)) return false;
+    final p = sceneAmbientPhase ?? t;
+    const ink = Color(0xff354953);
+    const paper = Color(0xfff8eee0);
+    void actor(double x, double y, {bool peer = false, Offset? hand}) {
+      runner(c, Offset(x, y), peer, !peer, 0, false,
+          peer ? companion ?? character : character,
+          frontHand: hand,
+          castFriend: peer,
+          scale: .83,
+          lockPosition: true,
+          expression: spriteExpression(peer));
+    }
+
+    if (key == 'boothShift' || key == 'volunteer') {
+      drawSetting(c, CampusSetting.atrium, t);
+      _drawTimedEnvironment(c);
+      for (final (x, y, tone) in [
+        (35.0, 95.0, const Color(0xff688a83)),
+        (215.0, 97.0, const Color(0xff9b756f)),
+      ]) {
+        oval(c, x + 21, y + 19, 49, 3, const Color(0x34715b4a));
+        for (final dx in [2.0, 39.0]) {
+          box(c, x + dx, y + 3, 1.7, 16, .3, ink);
+        }
+        box(c, x, y, 43, 4, .6, paper);
+        box(c, x + 3, y + 4, 37, 7, .7, tone);
+        box(c, x + 4, y - 3, 14, 3, .4, tone);
+      }
+      actor(159, 134, peer: true, hand: const Offset(10, -19));
+      oval(c, 155, 148, 85, 5, const Color(0x48715d49));
+      box(c, 113, 117, 86, 5, .8, const Color(0xffb88863));
+      for (final x in [117.0, 193.0]) {
+        box(c, x, 121, 2.4, 27, .5, ink);
+      }
+      box(c, 118, 122, 76, 15, .5, const Color(0xff628678));
+      _sceneText(c, 'JOIN US', 143, 125, 6, paper);
+      for (final (x, tone) in [
+        (122.0, const Color(0xffdfb67a)),
+        (140.0, paper),
+        (173.0, const Color(0xffb77768))
+      ]) {
+        box(c, x, 113, 13, 4, .5, tone);
+      }
+      line(c, 169, 117, 169, 107, ink, 1.05);
+      box(c, 162, 104, 14, 8, .5, paper);
+      oval(c, 221, 148, 33, 4, const Color(0x42715d49));
+      box(c, 210, 94, 24, 51, 1, const Color(0xff5b6a69));
+      box(c, 212, 96, 20, 45, .5, const Color(0xffecca8d));
+      _sceneText(c, 'CLUB\nFAIR', 214, 102, 5, ink);
+      for (var i = 0; i < 3; i++) {
+        box(c, 215, 120.0 + i * 5, 13 - i * 2.0, 1, 0, ink);
+      }
+      line(c, 232, 129, 239, 147, ink, 1.7);
+      actor(93, 152, hand: Offset(10 + 2 * math.sin(p * math.pi * 2), -20));
+      _photoSparkles(c, const Offset(102, 113), p, power: .46);
+      return true;
+    }
+    if (key == 'gradPhoto') {
+      box(c, 0, 34, 300, 128, 0, const Color(0xffc8dce0));
+      box(c, 0, 93, 300, 69, 0, const Color(0xff8fa875));
+      fill(
+          c,
+          Path()
+            ..moveTo(92, 99)
+            ..lineTo(98, 41)
+            ..lineTo(102, 41)
+            ..lineTo(113, 99)
+            ..close(),
+          const Color(0xffb5af9d));
+      for (var i = 0; i < 5; i++) {
+        box(c, 8 + i * 17.0, 75 + (i % 2) * 5, 12, 21, .5,
+            const Color(0xffa8bbc0));
+      }
+      box(c, 19, 86, 141, 24, 1.8, const Color(0xff2c629c));
+      box(c, 17, 110, 145, 6, .5, const Color(0xff314f6d));
+      _sceneText(c, 'COMMENCEMENT', 46, 92, 7, paper);
+      for (var row = 0; row < 3; row++) {
+        for (var n = 0; n < 9; n++) {
+          final x = 13 + n * 13.5 - row * 2;
+          final y = 119 + row * 8.0;
+          box(c, x, y, 7, 3.2, .6, paper);
+          box(c, x + 1, y + 3, 1, 3.2, .1, paper);
+          box(c, x + 5, y + 3, 1, 3.2, .1, paper);
+        }
+      }
+      for (var i = 3; i >= 0; i--) {
+        final x = 176.0 + i * 24;
+        final y = 62.0 - i * 4;
+        box(c, x, y, 39, 78 - i * 5, .6, const Color(0xff23538c));
+        box(c, x + 5, y + 4, 28, 66 - i * 4, .6,
+            i == 0 ? paper : const Color(0xff477fbb));
+        if (i == 0) {
+          _sceneText(
+              c, 'DUKE\nKUNSHAN', x + 8, y + 16, 5.5, const Color(0xff28558b));
+          oval(c, x + 15, y + 49, 12, 15, const Color(0xff87b9d3));
+        }
+      }
+      actor(159, 151, hand: const Offset(11, -23));
+      actor(199, 150, peer: true, hand: const Offset(10, -22));
+      final micro = campusSpriteAmbientOffset(
+          phase: sceneAmbientPhase, companion: false, actorPoint: null);
+      line(c, 169 + micro.dx, 132 + micro.dy, 174 + micro.dx, 123 + micro.dy,
+          const Color(0xff527b61), 1.2);
+      for (var i = 0; i < 3; i++) {
+        dot(c, 171 + i * 3 + micro.dx, 124.0 - i % 2 + micro.dy, 2,
+            i.isOdd ? const Color(0xffce947e) : const Color(0xffe5c17e));
+      }
+      _photoSparkles(c, const Offset(188, 105), p, power: .59);
+      if (p > .62 && p < .70) {
+        box(c, 0, 34, 300, 128, 0, const Color(0x36fff7e0));
+      }
+      return true;
+    }
+
+    if (key == 'paperSubmit' || key == 'paperDecision') {
+      _drawPhotoPaperCelebration(c, t, p);
+      return true;
+    }
+    _photoFireworks(c, p);
+    actor(127, 150, hand: const Offset(8, -22));
+    actor(171, 150, peer: true, hand: const Offset(11, -24));
+    return true;
+  }
+
+  void _dkuPhotoWhiteRoom(Canvas c, {bool lockers = false}) {
+    const wall = Color(0xfff0eee6), desk = Color(0xfff7f6ed);
+    const frame = Color(0xffabb6b4), blue = Color(0xff657e9a);
+    box(c, 0, 34, 300, 128, 0, wall);
+    _drawInteriorFloor(c, 105, const Color(0xffb7b7ae), tiles: true);
+    box(c, 0, 104, 300, 1.3, 0, frame);
+    for (final x in [14.0, 112.0, 213.0]) {
+      box(c, x, 36, 66, 2.5, .45, const Color(0xfffffcf3));
+    }
+    if (lockers) {
+      for (var i = 0; i < 11; i++) {
+        final x = 8 + i * 17.0;
+        box(c, x, 48, 16, 56, .55, const Color(0xff737f83));
+        box(c, x + 1, 49, 14, 25, .6, const Color(0xff8b9597));
+        box(c, x + 1, 76, 14, 26, .6, const Color(0xff8b9597));
+        for (final y in [62.0, 88.0]) {
+          line(c, x + 11, y, x + 11, y + 3, desk, .7);
+        }
+      }
+    } else {
+      box(c, 46, 47, 150, 44, .9, frame);
+      box(c, 47, 48, 148, 42, .6, desk);
+      box(c, 52, 88, 136, 2, .5, frame);
+      for (var i = 0; i < 3; i++) {
+        line(c, 62, 59.0 + i * 7, 93 + i * 7, 59.0 + i * 7,
+            const Color(0xff869994), .85);
+      }
+    }
+    box(c, 233, 49, 36, 56, .5, frame);
+    box(c, 236, 52, 30, 53, .5, const Color(0xffd2d7d1));
+    for (final (x, y) in [(38.0, 96.0), (114.0, 99.0), (205.0, 97.0)]) {
+      oval(c, x + 29, y + 18, 61, 3, const Color(0x35685e54));
+      for (final dx in [4.0, 54.0]) {
+        box(c, x + dx, y + 2, 1.8, 16, .3, frame);
+      }
+      box(c, x, y, 59, 3.8, .7, desk);
+      for (final dx in [14.0, 39.0]) {
+        final cx = x + dx;
+        for (final foot in [1.0, 10.0]) {
+          line(c, cx + foot, y + 14, cx + foot, y + 19, frame, 1.0);
+        }
+        box(c, cx, y + 5, 12, 10, 2, desk);
+        box(c, cx + 2, y + 6, 8, 5, 1, blue);
+        line(c, cx + 1, y + 13, cx + 11, y + 13, blue, 1.1);
+      }
+    }
+  }
+
+  bool _drawDkuOrientation(Canvas c, double t) {
+    if (!id.startsWith('orientation:')) return false;
+    final p = sceneAmbientPhase ?? t;
+    final wave = math.sin(p * 2 * math.pi);
+    const paper = Color(0xfff7f0df), ink = Color(0xff405262);
+    void actor(double x, double y,
+        {bool peer = false, int? member, Offset? hand, double stride = 0}) {
+      runner(c, Offset(x, y), peer, !peer, stride, false,
+          peer ? companion ?? character : character,
+          actorStyle: member == null
+              ? null
+              : campusPersonStyle(null, 'peer:orientation-member-$member'),
+          frontHand: hand,
+          castFriend: peer,
+          scale: .8,
+          lockPosition: true,
+          expression: spriteExpression(peer));
+    }
+
+    void board(double x, double y) {
+      oval(c, x + 17, y + 45, 43, 4, const Color(0x46715d49));
+      line(c, x + 2, y + 34, x - 1, y + 45, ink, 1.2);
+      line(c, x + 32, y + 34, x + 35, y + 45, ink, 1.2);
+      box(c, x, y, 34, 36, 1, const Color(0xff98725e));
+      box(c, x + 1.5, y + 1.5, 31, 33, .6, paper);
+      line(c, x + 5, y + 10, x + 24, y + 10, const Color(0xff6b8f84), 1.4);
+      for (var i = 0; i < 4; i++) {
+        final xx = x + 7 + i * 6.0;
+        final yy = y + 20 + (i % 2) * 5.0;
+        dot(c, xx, yy, 2.4,
+            i.isEven ? const Color(0xffcf926e) : const Color(0xff668d9d));
+      }
+    }
+
+    switch (id) {
+      case 'orientation:key':
+        _dkuPhotoWhiteRoom(c, lockers: true);
+        actor(70 + wave * 3, 150, hand: const Offset(11, -18));
+        actor(115, 149, peer: true);
+        box(c, 120, 126, 11, 7, .55, paper);
+        dot(c, 145, 127, 2.0, const Color(0xffbba065));
+        line(c, 147, 127, 152, 129, const Color(0xffbba065), 1.4);
+      case 'orientation:class':
+        _dkuPhotoWhiteRoom(c);
+        actor(131, 150, peer: true, hand: Offset(10 + 2 * wave, -22));
+        actor(92, 152, hand: const Offset(9, -20));
+        actor(188, 150, member: 2);
+        box(c, 151, 110, 24, 16, 1, paper);
+        for (var n = 0; n < 4; n++) {
+          line(c, 154, 112 + n * 3.0, 172, 112 + n * 3.0, ink, .6);
+        }
+      case 'orientation:walk':
+        _dkuPhotoLotus(c);
+        actor(96 + wave * 8, 151, stride: wave * .35);
+        actor(135 + wave * 6, 151, peer: true);
+        actor(174 + wave * 5, 151, member: 2);
+      case 'orientation:poster':
+        drawSetting(c, CampusSetting.atrium, t);
+        board(143, 104);
+        actor(126, 149, hand: Offset(10, -23 + 4 * wave));
+        actor(192, 149, peer: true, hand: Offset(10, -22 - 3 * wave));
+        actor(95, 150, member: 2);
+      case 'orientation:show':
+        _dkuPhotoCafeStage(c);
+        _photoSparkles(c, const Offset(98, 93), p, power: .55);
+        _photoSparkles(c, const Offset(201, 95), (p + .24) % 1, power: .55);
+        box(c, 73, 56, 154, 29, 1.5, const Color(0xff6f9cc4));
+        _sceneText(c, 'TALENT SHOW', 108, 63, 12, paper);
+        board(133, 85);
+        for (var i = 0; i < 5; i++) {
+          final y = 130 - 1.5 * math.sin(p * math.pi * 2 + i);
+          if (i == 0) {
+            actor(84, y);
+          } else if (i == 1) {
+            actor(111, y, peer: true);
+          } else {
+            actor(119 + i * 25.0, y, member: i);
+          }
+        }
+        for (var i = 0; i < 10; i++) {
+          oval(c, 16 + i * 31.0, 154 + (i % 2) * 3, 23, 15,
+              const Color(0xff483f56));
+        }
+      case 'orientation:finale':
+        _photoFireworks(c, p, campus: true);
+        actor(98, 150);
+        actor(122, 150, peer: true);
+        for (var n = 0; n < 4; n++) {
+          actor(149 + n * 26.0, 151 + (n % 2) * 2,
+              member: n + 2,
+              hand: Offset(10, -19 - 4 * math.sin(p * math.pi * 2 + n)));
+        }
+      default:
+        return false;
+    }
+    return true;
+  }
+
+  void _dkuPhotoLotus(Canvas c) {
+    const sky = Rect.fromLTRB(0, 34, 300, 98);
+    c.drawRect(
+        sky,
+        Paint()
+          ..shader = ui.Gradient.linear(sky.topLeft, sky.bottomLeft,
+              const [Color(0xffa8c6dc), Color(0xfff0d7b5)]));
+    box(c, 0, 91, 300, 60, 0, const Color(0xff819e94));
+    box(c, 0, 141, 300, 21, 0, const Color(0xffbdb6a0));
+    const concrete = Color(0xffdadccc), glass = Color(0xff6d9295);
+    box(c, 154, 64, 130, 32, 1, concrete);
+    box(c, 168, 70, 71, 23, .5, glass);
+    for (var i = 0; i < 6; i++) {
+      line(c, 174 + 11 * i.toDouble(), 70, 174 + 11 * i.toDouble(), 93,
+          concrete, .7);
+    }
+    box(c, 31, 72, 130, 3, .6, concrete);
+    for (var i = 0; i < 6; i++) {
+      final x = 36 + 20.0 * i;
+      outline(
+          c,
+          Path()
+            ..moveTo(x + 8, 98)
+            ..quadraticBezierTo(x + 9, 87, x, 76)
+            ..moveTo(x + 8, 98)
+            ..quadraticBezierTo(x + 9, 88, x + 20, 76),
+          concrete,
+          1.7);
+    }
+    for (var i = 0; i < 47; i++) {
+      final x = (i * 43) % 299.0;
+      final y = 102 + (i * 13) % 35.0;
+      oval(c, x, y, 4 + (i % 4) * 1.7, 1.8 + i % 3,
+          i.isOdd ? const Color(0xff6c9065) : const Color(0xff9ca875));
+      if (i % 8 == 0) {
+        dot(c, x, y - 1, .8, const Color(0xffdfa4a0));
+      }
+    }
+    line(c, 0, 141, 300, 141, concrete, 1.3);
+  }
+
+  void _photoFireworks(Canvas c, double p, {bool campus = false}) {
+    const sky = Rect.fromLTWH(0, 34, 300, 85);
+    c.drawRect(
+        sky,
+        Paint()
+          ..shader = ui.Gradient.linear(sky.topLeft, sky.bottomLeft,
+              const [Color(0xff151e36), Color(0xff52526c)]));
+    box(c, 0, 110, 300, 52, 0,
+        campus ? const Color(0xff3c5242) : const Color(0xff2f4a59));
+    for (var i = 0; i < 13; i++) {
+      final x = 8.0 + i * 24;
+      oval(c, x, 102 + (i % 3) * 2, 32, 22,
+          i.isOdd ? const Color(0xff24382f) : const Color(0xff344a36));
+    }
+    for (var i = 0; !campus && i < 14; i++) {
+      final x = i * 23.0 + 2;
+      final y = 116 + (i * 5) % 14.0;
+      line(c, x, y, x + 12, y, const Color(0x466f9b9c), .7);
+    }
+    for (final (x, y, shift, tone) in [
+      (82.0, 72.0, .05, const Color(0xffffdf9c)),
+      (165.0, 60.0, .39, const Color(0xffefbbad)),
+      (233.0, 79.0, .71, const Color(0xffebd69f)),
+    ]) {
+      final q = (p + shift) % 1;
+      if (q < .18) {
+        final point = 105 - (105 - y) * q / .18;
+        line(c, x, point + 6, x, point, tone.withAlpha(115), .65);
+        dot(c, x, point, .85, tone);
+        continue;
+      }
+      final bloom = (q - .18) / .82;
+      final radius = 5 + 24 * Curves.easeOut.transform(bloom);
+      final alpha = ((1 - bloom) * 235).round();
+      for (var n = 0; n < 18; n++) {
+        final a = n * math.pi / 9;
+        final length = radius * (n.isEven ? 1 : .76);
+        final x1 = x + math.cos(a) * length;
+        final y1 = y + math.sin(a) * length + 6 * bloom * bloom;
+        dot(c, x1, y1, n.isEven ? 1 : .65, tone.withAlpha(alpha));
+        line(c, x1, y1, x1 - math.cos(a) * 3, y1 - math.sin(a) * 3,
+            tone.withAlpha(alpha ~/ 2), .65);
+      }
+      oval(c, x, 120 + shift * 12, radius * 1.7, 1.9,
+          tone.withAlpha(alpha ~/ 5));
+    }
+    fill(
+        c,
+        Path()
+          ..moveTo(0, 142)
+          ..quadraticBezierTo(148, 125, 300, 151)
+          ..lineTo(300, 162)
+          ..lineTo(0, 162)
+          ..close(),
+        const Color(0xff9a8877));
+  }
+
+  bool _drawPhotoAcademicEvent(Canvas c, double t) {
+    final key = const {'ballroomConference', 'cctTheaterTalk'}.contains(id)
+        ? id
+        : source;
+    if (key != 'ballroomConference' && key != 'cctTheaterTalk') return false;
+    final p = sceneAmbientPhase ?? t;
+    const paper = Color(0xfff7eee0), sea = Color(0xff809e99);
+    const ink = Color(0xff415260);
+    void people(double x, double y, int index,
+        {bool seated = true, bool peer = false}) {
+      runner(c, Offset(x, y), peer, x < 150, 0, false,
+          peer ? companion ?? character : character,
+          actorStyle: index < 2
+              ? null
+              : campusPersonStyle(null, 'npc:conference-$index'),
+          scale: (index < 2
+              ? .77
+              : y < 124
+                  ? .45
+                  : .60),
+          seated: seated,
+          lockPosition: true,
+          castFriend: peer,
+          frontHand: Offset(9, -17 - 2 * math.sin(p * math.pi * 2 + index)));
+    }
+
+    if (key == 'cctTheaterTalk') {
+      box(c, 0, 34, 300, 128, 0, const Color(0xff53515a));
+      box(c, 16, 43, 268, 51, 1, const Color(0xff91755f));
+      box(c, 78, 47, 143, 36, 1, paper);
+      for (var i = 0; i < 5; i++) {
+        box(c, 156 + i * 8.0, 77 - (i + 2) * 3.0, 5, (i + 2) * 3.0, .5, sea);
+      }
+      for (var i = 0; i < 3; i++) {
+        line(c, 93, 59.0 + i * 6.0, 140 - i * 3.0, 59.0 + i * 6.0, ink, .85);
+      }
+      box(c, 17, 86, 266, 15, 0, const Color(0xff49434a));
+      for (final px in [91.0, 118.0, 181.0, 206.0]) {
+        line(c, px, 94, px, 98, ink, 1);
+        oval(c, px, 93, 11, 3, const Color(0xffdfb878));
+      }
+      people(146, 99, 9, seated: false);
+      for (var row = 0; row < 4; row++) {
+        final y = 111 + row * 13.0;
+        box(c, 0, y - 4, 300, 7, 0, const Color(0xff77717a));
+        line(c, 0, y + 3, 300, y + 3, const Color(0xff403c4c), .8);
+        for (var col = 0; col < 10; col++) {
+          if (col == 4 || col == 5) continue;
+          final x = 17 + col * 29.0;
+          box(c, x - 6, y - 6, 14, 10, 1.7, const Color(0xff444e65));
+          if ((col + row) % 4 != 0) {
+            final first = row == 2 && col == 6;
+            final friend = row == 2 && col == 7;
+            people(
+                x,
+                y + 5,
+                first
+                    ? 0
+                    : friend
+                        ? 1
+                        : 10 + row * 10 + col,
+                peer: friend);
+          }
+        }
+      }
+      return true;
+    }
+    box(c, 0, 34, 300, 128, 0, const Color(0xffc6a273));
+    _drawInteriorFloor(c, 106, const Color(0xff8e9389), tiles: true);
+    for (var i = 0; i < 8; i++) {
+      final x = i * 39.0;
+      box(c, x, 40, 32, 49, .5,
+          i.isOdd ? const Color(0xffc29f70) : const Color(0xffaf926e));
+      line(c, x, 40, x + 32, 40, paper, 2);
+      line(c, x + 16, 41, x + 16, 89, paper, 1);
+    }
+    box(c, 74, 46, 152, 33, 1.4, const Color(0xff315f7f));
+    _sceneText(c, 'RESEARCH CONFERENCE', 92, 57, 8, paper);
+    for (var i = 0; i < 6; i++) {
+      final x = i < 3 ? 5 + i * 22.0 : 227 + (i - 3) * 23.0;
+      box(c, x, 78, 19, 26, .5, paper);
+      box(c, x + 2, 80, 15, 4, .5, sea);
+      for (var col = 0; col < 3; col++) {
+        for (var row = 0; row < 4; row++) {
+          box(c, x + 2 + col * 5, 88 + row * 3.0, 3.8, .55, .2, ink);
+        }
+      }
+      line(c, x + 2, 103, x + 1, 110, ink, 1);
+      line(c, x + 16, 103, x + 18, 110, ink, 1);
+    }
+    for (final (x, y, n) in [
+      (65.0, 125.0, 2),
+      (232.0, 128.0, 5),
+      (149.0, 146.0, 0)
+    ]) {
+      people(x - 12, y - 5, n);
+      people(x + 16, y - 7, n + 1, peer: n == 0);
+      oval(c, x, y + 8, 52, 5, const Color(0x50605748));
+      for (final dx in [-15.0, 15.0]) {
+        line(c, x + dx, y, x + dx, y + 8, ink, 1.5);
+      }
+      box(c, x - 24, y - 1, 48, 5, 1, const Color(0xff29495c));
+      oval(c, x, y, 54, 14, const Color(0xff365b6d));
+      for (final dx in [-14.0, 13.0]) {
+        box(c, x + dx, y - 3, 6, 4, .5, sea);
+      }
+      people(x - 30, y + 5, n + 9);
+      people(x + 33, y + 4, n + 15);
+    }
+    return true;
+  }
+
+  void _dkuPhotoCafeStage(Canvas c) {
+    box(c, 0, 34, 300, 128, 0, const Color(0xff313b43));
+    for (var i = 0; i < 9; i++) {
+      final x = 8.0 + i * 34;
+      box(c, x, 48, 29, 52, 0, const Color(0xff4c656a));
+      line(c, x + 1, 49, x + 1, 100, const Color(0xff78878a), 1.1);
+      line(c, x, 36, x + 5, 46, const Color(0xff938273), 1.3);
+      oval(c, x + 6, 48, 5, 2, const Color(0xffedcb8e));
+    }
+    box(c, 49, 106, 203, 27, 2, const Color(0xff35333b));
+    box(c, 48, 129, 206, 6, .5, const Color(0xff1d2530));
+    for (final x in [65.0, 239.0]) {
+      line(c, x, 92, x, 124, const Color(0xffc1b79e), 1.15);
+      line(c, x - 5, 124, x + 5, 124, const Color(0xffc1b79e), 1);
+      oval(c, x + 1, 92, 7, 2.5, const Color(0xffded0b0));
+    }
+  }
+
+  void _dkuPhotoCrossing(Canvas c, double t, {required bool southGate}) {
+    const sky = Rect.fromLTWH(0, 34, 300, 104);
+    final late = sceneLighting == CampusSceneLighting.evening;
+    c.drawRect(
+        sky,
+        Paint()
+          ..shader = ui.Gradient.linear(
+              sky.topLeft,
+              sky.bottomLeft,
+              late
+                  ? const [Color(0xff7b94b3), Color(0xffefd0a7)]
+                  : const [Color(0xffa8c9d9), Color(0xffe4e9dd)]));
+    box(c, 0, 105, 300, 57, 0, const Color(0xffa0a88a));
+    final (lx, rx) = southGate ? (83.0, 220.0) : (113.0, 190.0);
+    void facade(double x, double y, double w, double h, bool glass) {
+      box(c, x, y, w, h, .7, const Color(0xffd4d7cf));
+      box(c, x + 5, y + 5, w - 10, h - 9, .5,
+          glass ? const Color(0xff789ba5) : const Color(0xff8fa0a9));
+      for (var i = 1; i < 7; i++) {
+        line(c, x + i * w / 7, y + 5, x + i * w / 7, y + h - 4,
+            const Color(0xffc7d6d7), 1.15);
+      }
+      for (var i = 1; i < 4; i++) {
+        line(c, x + 4, y + i * h / 4, x + w - 4, y + i * h / 4,
+            const Color(0xffc7d6d7), 1.2);
+      }
+    }
+
+    facade(0, southGate ? 64 : 56, lx, southGate ? 40 : 55, true);
+    facade(rx, southGate ? 58 : 49, 300 - rx, southGate ? 47 : 61, false);
+    if (southGate) {
+      fill(
+          c,
+          Path()
+            ..moveTo(126, 108)
+            ..quadraticBezierTo(137, 102, 147, 50)
+            ..quadraticBezierTo(152, 43, 155, 55)
+            ..quadraticBezierTo(163, 102, 177, 108)
+            ..close(),
+          const Color(0xffe7e4d9));
+      line(c, 150, 53, 149, 105, const Color(0xff9ca9a1), 1.1);
+      line(c, 151, 60, 159, 105, const Color(0xffb9bdb3), 1.05);
+    }
+    fill(
+        c,
+        Path()
+          ..moveTo(119, 110)
+          ..lineTo(184, 110)
+          ..lineTo(300, 162)
+          ..lineTo(0, 162)
+          ..close(),
+        const Color(0xffcecac1));
+    for (var i = 0; i < 4; i++) {
+      final y = 118 + i * 11.0;
+      line(c, 95 - i * 31.0, y, 204 + i * 32.0, y, const Color(0xffaeaea5), .6);
+    }
+    for (final x in [30.0, 81.0, 237.0, 271.0]) {
+      line(c, x, 111, x, 98, const Color(0xff756f63), 1.1);
+      oval(c, x, 95, 24, 15, const Color(0xff66856d));
+    }
+  }
+
+  void _photoSparkles(Canvas c, Offset at, double p, {double power = 1}) {
+    const colors = [Color(0xffc9944f), Color(0xffe4b575), Color(0xff8eaa9f)];
+    for (var i = 0; i < 8; i++) {
+      final q = (p * 2 + i * .137) % 1;
+      final fade = math.sin(q * math.pi) * power;
+      final x = at.dx + math.cos(i * 2.4) * (7 + q * 12);
+      final y = at.dy - q * 17 + math.sin(i * 2.4) * 6;
+      final col = colors[i % colors.length].withValues(alpha: fade.clamp(0.0, 1.0));
+      final r = 1.0 + (i % 3) * .35;
+      if (i.isEven) {
+        line(c, x - r, y, x + r, y, col, 1);
+        line(c, x, y - r, x, y + r, col, 1);
+      } else {
+        dot(c, x, y, r * .55, col);
+      }
+    }
+  }
+
+  void _drawPhotoPaperCelebration(Canvas c, double t, double p) {
+    drawSetting(c, CampusSetting.readingWindows, t);
+    final phases = <(double, Offset)>[
+      (0, const Offset(80, 153)), (.16, const Offset(80, 153)),
+      (.32, const Offset(66, 137)), (.54, const Offset(149, 127)),
+      (.73, const Offset(160, 149)), (.87, const Offset(125, 154)),
+      (1, const Offset(80, 153)),
+    ];
+    final pos = _sceneMark(p, phases);
+    final sitting = p < .11;
+    final right = p < .18 || (p >= .32 && p < .72);
+    final bounce = sitting ? 0.0 : (math.sin(p * math.pi * 18).abs() * 1.45);
+    final stride = sitting ? 0.0 : math.sin(p * math.pi * 20) * .65;
+    final mood = p < .07 ? CampusSpriteExpression.calm : CampusSpriteExpression.grin;
+    void student() {
+      oval(c, pos.dx, pos.dy, 22, 4, const Color(0x337a6758));
+      runner(c, pos - Offset(0, bounce), false, right, stride, false, character,
+          seated: sitting, frontHand: Offset(10, p < .11 ? -18 : -25),
+          expression: mood, scale: .83, paintGroundShadow: false, lockPosition: true);
+    }
+    if (pos.dy < 137) student();
+    const wood = Color(0xffa38264), ink = Color(0xff47535b);
+    oval(c, 113, 152, 72, 4, const Color(0x396f5f4a));
+    for (final dx in [87.0, 142.0]) {
+      line(c, dx, 138, dx, 152, ink, 1.6);
+    }
+    box(c, 82, 134, 66, 5, 1, wood);
+    box(c, 108, 118, 24, 14, 1, ink);
+    box(c, 110, 120, 20, 10, .5, const Color(0xffdce8d6));
+    box(c, 106, 132, 28, 2, .6, ink);
+    line(c, 115, 125, 119, 127, const Color(0xff729772), 1.1);
+    line(c, 119, 127, 126, 122, const Color(0xff729772), 1.1);
+    if (pos.dy >= 137) student();
+    if (p >= .09) _photoSparkles(c, pos - const Offset(0, 35), p);
+  }
+}

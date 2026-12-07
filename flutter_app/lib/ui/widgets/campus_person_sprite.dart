@@ -165,8 +165,8 @@ mixin _CampusPersonSprite on _CampusBrushes {
             .toColor();
     final shirt = !isNpc
         ? baseShirt
-        : shirtTone.withSaturation(shirtTone.saturation.clamp(0.0, .32))
-            .withLightness(shirtTone.lightness.clamp(.37, .82)).toColor();
+        : shirtTone.withSaturation(shirtTone.saturation.clamp(0.0, .44))
+            .withLightness(shirtTone.lightness.clamp(.24, .82)).toColor();
     final collar = isNpc ? Color.lerp(shirt, baseCollar, .46)! : baseCollar;
     if (paintGroundShadow) {
       oval(c, at.dx, at.dy + scale, 37 * scale, 7 * scale,

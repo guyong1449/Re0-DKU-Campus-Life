@@ -17,15 +17,20 @@ CampusRun _run(int seed, {int weeks = 24}) {
 }
 
 void main() {
-  test('46 event scripts, 138 choices and 72 real workshop scenes', () {
+  test('49 event scripts, 144 choices and 72 real workshop scenes', () {
     final run = _run(7);
-    expect(approvedCampusEvents.length, 46);
-    expect(approvedCampusEvents.map((e) => e.id).toSet().length, 46);
+    expect(approvedCampusEvents.length, 49);
+    expect(approvedCampusEvents.map((e) => e.id).toSet().length, 49);
     final keys = <String>{};
     final han = RegExp(r'[㐀-鿿]');
     for (final event in approvedCampusEvents) {
       final scene = event.dialogueFor(run);
-      expect(scene.choices.length, 3, reason: event.id);
+      final observed = const {
+        'festival:baySpringFireworks',
+        'acad:ballroomConference',
+        'acad:cctTheaterTalk',
+      }.contains(event.id) ? 2 : 3;
+      expect(scene.choices.length, observed, reason: event.id);
       expect(scene.linesZh.single, event.body.$2);
       expect(scene.linesEn.single, isNot(matches(han)));
       for (final choice in scene.choices) {
@@ -198,7 +203,7 @@ void main() {
       }
     }
     debugPrint('APPROVED_COVERAGE runs=256 deadlocks=0 '
-        'events=${seen.length}/46 workshops=${variants.length}/72 completed=$total');
+        'events=${seen.length}/49 workshops=${variants.length}/72 completed=$total');
     expect(seen, approvedCampusEvents.map((e) => e.id).toSet());
     expect(variants.length, greaterThanOrEqualTo(64));
   });

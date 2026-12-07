@@ -73,7 +73,12 @@ void main() {
     expect(
         find.byKey(const ValueKey('onboarding-preview:f03')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('onboarding-next-0')));
-    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pump();
+    for (var clip = 0; clip < 6; clip++) {
+      await tester.tap(find.byKey(const ValueKey('orientation-next')));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
     await tester.pumpAndSettle();
 
     expect(majorPacks, hasLength(16));
@@ -113,6 +118,12 @@ void main() {
     )));
 
     await tester.tap(find.byKey(const ValueKey('onboarding-next-0')));
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pump();
+    for (var clip = 0; clip < 6; clip++) {
+      await tester.tap(find.byKey(const ValueKey('orientation-next')));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('major-undecided')));
     await tester.tap(find.byKey(const ValueKey('onboarding-next-1')));
@@ -168,6 +179,12 @@ void main() {
     ));
 
     await tester.tap(find.byKey(const ValueKey('onboarding-next-0')));
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pump();
+    for (var clip = 0; clip < 6; clip++) {
+      await tester.tap(find.byKey(const ValueKey('orientation-next')));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
     await tester.pumpAndSettle();
     final majorStep = find.byKey(const ValueKey('onboarding-major-step'));
     expect(majorStep, findsOneWidget);

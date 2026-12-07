@@ -312,11 +312,12 @@ void main() {
     await tester.pumpWidget(_app(Scaffold(
       body: CampusNetworkSheet(run: restored),
     )));
+    expect(find.text('Affinity 1'), findsOneWidget);
     await tester.tap(find.text('Xiao Lin'));
     await tester.pumpAndSettle();
     expect(find.text('Affinity 1'), findsOneWidget);
     expect(find.text('Dates 1'), findsOneWidget);
-    expect(find.text('Rejected 1'), findsOneWidget);
+    expect(find.text('Rejected 1'), findsNothing);
     expect(find.byKey(const ValueKey('contact-episode-encounter:date')),
         findsNothing);
     expect(find.byKey(const ValueKey('contact-episode-encounter:class')),

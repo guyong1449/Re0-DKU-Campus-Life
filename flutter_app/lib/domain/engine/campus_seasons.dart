@@ -168,7 +168,7 @@ const campusVisits = <String, CampusTask>{
       "life",
       1,
       3,
-      sceneSource: "gardenClub"),
+      sceneSource: "gradPhoto"),
 };
 
 const festivalTasks = <String, CampusTask>{

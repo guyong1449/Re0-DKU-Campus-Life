@@ -523,8 +523,7 @@ String campusItemEffectLabel(model.CampusItem item, bool isChinese) =>
 
 Color campusItemAccentColor(model.CampusItem item) {
   final modifiers = item.statModifiers;
-  if ((modifiers['weeklyActionPoints'] ?? 0) > 0 ||
-      (modifiers['energyMax'] ?? 0) > 0 ||
+  if ((modifiers['energyMax'] ?? 0) > 0 ||
       (modifiers['weeklyRestBonus'] ?? 0) > 0 ||
       (modifiers['energy'] ?? 0) > 0 ||
       (modifiers['restBonus'] ?? 0) > 0 ||

@@ -245,27 +245,7 @@ extension _CampusLearningSpaces on _EventPainter {
         rect(184, 100, 24, 2, linen, .7);
         plant(193, 94);
       case CampusSetting.stadiumStand:
-        outdoors();
-        rect(0, 71, 300, 34, forest);
-        for (var i = 0; i < 8; i++) {
-          rect(i * 39.0, 73, 20, 30, mint);
-        }
-        outline(
-            c, Path()..addRect(const Rect.fromLTWH(36, 75, 227, 24)), linen, 1);
-        oval(c, 149, 87, 24, 10, linen);
-        oval(c, 149, 87, 21, 7, forest);
-        line(c, 149, 75, 149, 99, linen, 1);
-        for (final x in [9.0, 280.0]) {
-          line(c, x, 49, x, 77, metal, 1.7);
-          rect(x - 7, 46, 14, 4, linen, 1);
-        }
-        for (var i = 0; i < 3; i++) {
-          rect(0, 102 + i * 3, 300, 2, const Color(0xffad7363));
-        }
-        rect(0, 114, 300, 48, const Color(0xffb7bbb6));
-        for (final x in [4.0, 35.0, 242.0, 273.0]) {
-          chair(x, 112, slate);
-        }
+        _dkuPhotoStadium(c);
       case CampusSetting.parcelDesk:
         indoor();
         for (var bay = 0; bay < 3; bay++) {
@@ -610,6 +590,11 @@ extension _CampusLearningSpaces on _EventPainter {
         rect(267, 82, 23, 2, linen, .7);
         rect(271, 99, 15, 1, metal, .3);
         plant(279, 76);
+        // Library B: a low tea table and a deep blue bench flank the aisle.
+        contact(245, 127, 43);
+        sofa(250, 105, 36, const Color(0xff66869e), const Color(0xff889dac));
+        roundTable(221, 116, 23, linen);
+        rect(228, 111, 6, 3, ochre, .5);
         // 绿灰几何地毯拼色方块（对照 04-03）。
         rect(20, 116, 40, 10, mint);
         rect(80, 116, 40, 10, carpet);
@@ -721,7 +706,11 @@ extension _CampusLearningSpaces on _EventPainter {
         for (final x in [74.0, 164.0, 272.0]) {
           oval(c, x, 104, 28, 7, forest);
         }
-        oval(c, 158, 146, 7, 2, ochre);
+        contact(115, 143, 66);
+        rect(116, 131, 65, 3.5, timber, .7);
+        rect(119, 135, 3, 8, edge, .4);
+        rect(175, 135, 3, 8, edge, .4);
+        line(c, 119, 132, 177, 132, linen, .55);
       case CampusSetting.treeAvenue:
         outdoors();
         // The clock is seen between the trees, beyond the running path.
@@ -804,10 +793,15 @@ extension _CampusLearningSpaces on _EventPainter {
           final x = 9.0 + i * 58;
           panel(x, 45, 47, 47, timber, linen);
           rect(x + 5, 50, 37, 5, [mint, ochre, rose][i % 3]);
-          for (var k = 0; k < 4; k++) {
-            rect(x + 6, 62 + k * 4, 15 - k * 1.7, 1, metal);
+          for (var col = 0; col < 3; col++) {
+            final xx = x + 5 + col * 12.4;
+            if (col == i % 3) {
+              rect(xx, 60, 10, 10, [rose, mint, ochre][i % 3]);
+            }
+            for (var k = 0; k < 5; k++) {
+              rect(xx, 73 + k * 2.6, 9 - ((col + k) % 3), .6, metal);
+            }
           }
-          rect(x + 26, 63, 13, 13, [rose, mint, ochre][i % 3]);
           rect(x + 21, 92, 3, 14, edge);
         }
       case CampusSetting.innovationStudio:
@@ -932,102 +926,7 @@ extension _CampusLearningSpaces on _EventPainter {
           rect(29 + i * 7, 84, 3, 6, glass, 1);
         }
       case CampusSetting.campusGate:
-        // 南门帆塔外景：中央收分白色帆塔 + 三旗杆蓝旗 + 前景校名砖墙，
-
-        const gateBlue = Color(0xff3f7fb0);
-        outdoors();
-        // 背景压低留白的现代玻璃/石材教学楼体（左右两侧）。
-        rect(8, 60, 66, 32, plaster);
-        rect(12, 64, 58, 24, glass);
-        for (final wx in [20.0, 32.0, 44.0, 56.0, 66.0]) {
-          line(c, wx, 64, wx, 88, metal, .8);
-        }
-        rect(226, 60, 66, 32, plaster);
-        rect(230, 64, 58, 24, glass);
-        for (final wx in [238.0, 250.0, 262.0, 274.0]) {
-          line(c, wx, 64, wx, 88, metal, .8);
-        }
-        tree(20, 104, .7);
-        tree(284, 104, .7);
-        // 塔脚低石台 + 接触阴影。
-        rect(126, 106, 48, 5, timber);
-        contact(126, 112, 48);
-        // 中央白色锥形帆塔：向上收分，竖向肋条自塔脚扇形展开。
-        fill(
-            c,
-            Path()
-              ..moveTo(132, 106)
-              ..lineTo(143, 40)
-              ..lineTo(157, 40)
-              ..lineTo(168, 106)
-              ..close(),
-            plaster);
-        line(c, 150, 40, 150, 106, metal, 1.2);
-        for (var i = 0; i < 5; i++) {
-          final bx = 134.0 + i * 8.0;
-          line(c, bx, 106, 150, 46, metal.withAlpha(90), 1);
-        }
-        // 塔底小玻璃拱门入口。
-        fill(
-            c,
-            Path()
-              ..moveTo(142, 106)
-              ..quadraticBezierTo(150, 94, 158, 106)
-              ..close(),
-            glass);
-        // 塔前三根旗杆：蓝色 DKU 旗面 + 简化三角标，杆脚落地。
-        for (final fx in [116.0, 137.0, 158.0]) {
-          line(c, fx, 62, fx, 108, metal, 1.4);
-          rect(fx + 1, 64, 18, 11, gateBlue, 1);
-          fill(
-              c,
-              Path()
-                ..moveTo(fx + 3, 66)
-                ..lineTo(fx + 10, 69.5)
-                ..lineTo(fx + 3, 73)
-                ..close(),
-              linen);
-        }
-        if (id.startsWith('fieldTrip') ||
-            id == 'rain_bus_breakdown' ||
-            id == 'shuttle') {
-          // 右侧停靠候车大巴：车身抬高落在绿地上，侧窗排座 + 腰线 + 两只
-          // 加大加深车轮接地；车身与背景楼体/草坪拉开明度差，中央站位留空。
-          oval(c, 241, 121, 92, 3, edge);
-          box(c, 196, 93, 90, 23, 3, linen);
-          line(c, 196, 93, 286, 93, metal, 1.4);
-          rect(201, 97, 80, 10, glass);
-          rect(201, 97, 80, 2, plaster);
-          for (final bx in [213.0, 225.0, 237.0, 249.0, 261.0, 273.0]) {
-            line(c, bx, 97, bx, 107, metal, .8);
-          }
-          rect(196, 112, 90, 5, mint);
-          line(c, 286, 95, 286, 116, metal, 1.4);
-          oval(c, 216, 119, 17, 8, slate);
-          dot(c, 216, 119, 3, linen);
-          oval(c, 268, 119, 17, 8, slate);
-          dot(c, 268, 119, 3, linen);
-        }
-        // 前景校名砖墙：压在大巴下半截之前，杂色砖贴面横墙 + 三角 logo
-        // 色块 + 简化校名色带（不写长串真实英文校名）。
-        rect(8, 125, 284, 13, edge);
-        for (var row = 0; row < 2; row++) {
-          final by = 126.0 + row * 6;
-          for (var i = 0; i < 10; i++) {
-            rect(11 + i * 28, by, 25, 4,
-                [timber, plaster, ochre, rose][(i + row) % 4]);
-          }
-        }
-        rect(18, 127, 17, 9, slate);
-        fill(
-            c,
-            Path()
-              ..moveTo(21, 135)
-              ..lineTo(26.5, 129)
-              ..lineTo(32, 135)
-              ..close(),
-            linen);
-        rect(43, 129, 235, 3, linen);
+        _dkuPhotoCrossing(c, progress, southGate: true);
       case CampusSetting.readingSteps:
         indoor(linen);
         glazing(7, 34, 286, 47, 8);

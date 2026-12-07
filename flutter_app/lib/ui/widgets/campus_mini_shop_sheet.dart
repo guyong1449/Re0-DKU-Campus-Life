@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_item_catalog.dart';
 import '../../domain/engine/campus_shop_engine.dart';
+import '../../domain/models/campus_item.dart';
 import '../../domain/models/campus_run.dart';
 import '../language.dart';
 import '../theme.dart';
@@ -127,6 +128,33 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
           Text('¥${widget.run.money}',
               style: const TextStyle(color: sand, fontWeight: FontWeight.w800)),
         ]),
+        const SizedBox(height: 6),
+        Row(
+          key: const ValueKey('mini-shop-rarity-legend'),
+          children: [
+            for (final rarity in CampusItemRarity.values) ...[
+              if (rarity != CampusItemRarity.values.first)
+                const SizedBox(width: 12),
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: campusItemRarityAccent(rarity),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                campusItemRarityLabel(rarity, context.isChinese),
+                style: TextStyle(
+                  color: campusItemRarityAccent(rarity),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ],
+        ),
         const SizedBox(height: 10),
         Column(
           key: const ValueKey('mini-shop-grid'),
@@ -247,7 +275,7 @@ class _ShopOfferCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
             child: Row(children: [
-              CampusProductIcon(item: item, neutralFrame: true),
+              CampusProductIcon(item: item),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(

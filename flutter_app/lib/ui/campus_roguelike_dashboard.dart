@@ -132,7 +132,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   CampusWeeklyClassSession? _activeWeeklyClass;
   bool _weeklyClassScheduled = false;
   bool _weeklyFestivalScheduled = false;
-  bool _energyGuideScheduled = false;
 
   Widget _energyGuideBullets(BuildContext context, {bool showHint = false}) {
     final cap = CampusRoguelikeEngine.energyMaxForRun(run);
@@ -239,7 +238,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             ),
           ],
         ),
-        content: _energyGuideBullets(dialog, showHint: true),
+        content: SingleChildScrollView(
+          child: _energyGuideBullets(dialog, showHint: true),
+        ),
         actions: [
           TextButton(
             key: const ValueKey('campus-energy-guide-dismiss'),
@@ -251,28 +252,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     );
   }
 
-  void _scheduleEnergyGuideDialog() {
-    if (_energyGuideScheduled) return;
-    final shouldShow = _selectedTab == CampusTab.campus &&
-        !_busy &&
-        !_weekendPromptScheduled &&
-        _activeTask == null &&
-        !_courseSelectionRequired &&
-        !CampusWeeklyClassEngine.needsClass(run) &&
-        _availableFestival == null &&
-        run.totalWeekPlayed == 1 &&
-        _actionSlot == 1 &&
-        (run.roguelikeCounters['energyGuideSeen'] ?? 0) == 0;
-    if (!shouldShow) return;
-    _energyGuideScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _energyGuideScheduled = false;
-      if (!mounted || (run.roguelikeCounters['energyGuideSeen'] ?? 0) != 0) {
-        return;
-      }
-      _showEnergyRulesDialog();
-    });
-  }
+
   Future<void> _quickSkipWeeklyClasses() async {
     if (_activeWeeklyClass == null || _settlingChoice || _eventSettled) return;
     setState(() => _settlingChoice = true);
@@ -1362,6 +1342,24 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         ifAbsent: () => 1,
       );
     }
+    if (actionId != 'meal' &&
+        (const {
+              'baySunset',
+              'dayuwan_sunset_bike',
+              'dayuwan_evening_ride',
+              'ev_dayuwan_new_spot',
+            }.contains(_pendingEventId ?? source) ||
+            const {
+              'outing:bayBoardGame',
+              'outing:mammamiaPizza',
+              'outing:goobneChicken',
+            }.contains(approved?.id))) {
+      draft.roguelikeCounters.update(
+        'mealOutingCount',
+        (value) => value + 1,
+        ifAbsent: () => 1,
+      );
+    }
     if (source == 'majorMixer' && approved == null) {
       draft.roguelikeCounters.update(
         'crossMajorCourseCount',
@@ -1481,7 +1479,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     final sparkCounters = settled.roguelikeCounters;
     final spark = inspired
         ? CampusTaskBoardEngine.sparkMultiplierLabel(
-            (sparkCounters['lastSparkMultiplier'] ?? 150) / 100)
+            (sparkCounters['lastSparkMultiplier'] ?? 115) / 100)
         : null;
     final surprise =
         drops.any((drop) => drop.$1 == settled.lastSurpriseDropItemId);
@@ -1670,7 +1668,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   Widget build(BuildContext context) {
     _scheduleWeeklyClass();
     _scheduleWeeklyFestival();
-    _scheduleEnergyGuideDialog();
     if (_activeTask == null &&
         run.phase == CampusPhase.finale &&
         widget.catalog != null) {
@@ -2069,20 +2066,22 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                 Expanded(
                   child: SizedBox(
                     height: 46,
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Semantics(
-                        button: true,
-                        label: context.choose('Wave', '打招呼'),
-                        child: InkWell(
-                          key: const ValueKey('campus-dashboard-player-stage'),
-                          onTap: () => setState(() => _activityAmbientCue++),
-                          child: CampusMiniWalk(
-                            key: const ValueKey('campus-activity-player'),
-                            appearance: widget.appearance,
-                            cue: _activityAmbientCue,
-                            portraitMode: true,
-                            roamWidth: 168,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Semantics(
+                          button: true,
+                          label: context.choose('Wave', '打招呼'),
+                          child: InkWell(
+                            key: const ValueKey('campus-dashboard-player-stage'),
+                            onTap: () => setState(() => _activityAmbientCue++),
+                            child: CampusMiniWalk(
+                              key: const ValueKey('campus-activity-player'),
+                              appearance: widget.appearance,
+                              cue: _activityAmbientCue,
+                              portraitMode: true,
+                              roamWidth: constraints.maxWidth.clamp(48.0, 168.0),
+                            ),
                           ),
                         ),
                       ),

@@ -8,6 +8,7 @@ import '../domain/models/campus_appearance.dart';
 import '../domain/models/campus_run.dart';
 import '../domain/models/major_pack.dart';
 import 'campus_tree.dart';
+import 'campus_orientation_week.dart';
 import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_portrait.dart';
@@ -153,6 +154,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   };
 
   var _step = 0;
+  bool _orientationOpen = false;
+  bool _orientationSeen = false;
   var _division = 'natural_applied';
   var _majorId = 'amcs';
   var _traitId = 'perfect_gpa';
@@ -291,7 +294,13 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
           if (mounted && _smilingLook == look) {
             setState(() {
               _smilingLook = null;
-              if (_step == 0) _step = 1;
+              if (_step == 0) {
+                if (_orientationSeen) {
+                  _step = 1;
+                } else {
+                  _orientationOpen = true;
+                }
+              }
             });
           }
         });
@@ -314,7 +323,17 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) => _orientationOpen
+      ? CampusOrientationWeek(
+          appearance: _appearance,
+          onBack: () => setState(() => _orientationOpen = false),
+          onComplete: () => setState(() {
+            _orientationOpen = false;
+            _orientationSeen = true;
+            _step = 1;
+          }),
+        )
+      : PopScope(
       canPop: _step == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _step > 0) {

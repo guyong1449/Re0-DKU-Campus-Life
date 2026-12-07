@@ -2270,4 +2270,6 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             {'social': 60},
             null),
       ]),
+  ..._photoAcademicEvents,
+  _baySpringFireworks,
 ];

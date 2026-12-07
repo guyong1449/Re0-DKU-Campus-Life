@@ -384,7 +384,7 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
     speaker: ("Someone special", "心动对象"),
     action: 'class',
     pool: CampusEventPool.opportunity,
-    route: 'lust',
+    route: 'meeting_you',
     choices: [
       DialogueChoice(
         choiceId: 'library_opposite_seat:a',
@@ -440,7 +440,7 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
     speaker: ("Someone special", "心动对象"),
     action: 'social',
     pool: CampusEventPool.turnaround,
-    route: 'lust',
+    route: 'meeting_you',
     choices: [
       DialogueChoice(
         choiceId: 'extra_iced_coffee:a',

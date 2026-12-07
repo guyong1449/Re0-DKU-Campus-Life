@@ -26,6 +26,7 @@ const _yearTwoEventIds = <String>{
   'shanghai_weekend_last_train',
   'crisis_rainy_door',
   'crisis_midnight_call',
+  'canteen_microwave_rewind',
 };
 
 const _yearThreeEventIds = <String>{
@@ -46,7 +47,6 @@ const _yearFourEventIds = <String>{
   'signature_topic_collision',
   'showcase_topic_clash',
   'encrypted_usb',
-  'canteen_microwave_rewind',
 };
 
 const _campusExperienceEventIds = <String>{
@@ -405,22 +405,33 @@ class CampusExtraEvent {
   }
 
   DialogueScene dialogueFor(CampusRun run) {
-    String resolve(String value) => _resolveNames(run, value, chinese: true)
+    String spanZh(String text) => run.campaignWeeks <= 7
+        ? text
+        : text
+            .replaceAll('第七周', '第二十四周')
+            .replaceAll('这七周', '这二十四周');
+    String spanEn(String text) => run.campaignWeeks <= 7
+        ? text
+        : text
+            .replaceAll('Seven weeks', 'Twenty-four weeks')
+            .replaceAll('seven weeks', 'twenty-four weeks')
+            .replaceAll('week seven', 'week twenty-four');
+    String resolve(String value) => spanZh(_resolveNames(run, value, chinese: true)
         .replaceAll('{对象名}', ' ${run.storyCompanionName} ')
         .replaceAll(
           '{周四赴约结果}',
           run.inRomanceRoute
               ? '冲出教学楼已经晚了半小时，对方拎着两杯热饮站在路灯下朝你挥手。'
               : '对方蹲在台阶上递来一瓶水说店还没关门。',
-        );
-    String resolveEn(String value) => _resolveNames(run, value)
+        ));
+    String resolveEn(String value) => spanEn(_resolveNames(run, value)
         .replaceAll('{对象名}', 'your companion')
         .replaceAll(
           '{周四赴约结果}',
           run.inRomanceRoute
               ? 'You arrive half an hour late. They are still under the streetlight with two warm drinks.'
               : 'They wait on the steps with a bottle of water and say the restaurant is still open.',
-        );
+        ));
     final delayed = pendingFor(run)?.delayed == true;
     DialogueChoice resolveChoice(DialogueChoice choice) {
       final json = choice.toJson();
@@ -3261,7 +3272,7 @@ Set<String> _activeAnchorRoutes(CampusRun run) => {
       if ((run.roguelikeCounters['esportsCount'] ?? 0) >= 1) 'esports',
       if ((run.roguelikeCounters['galaxyCount'] ?? 0) >= 1) 'galaxy_railway',
     if (run.inRomanceRoute || run.highestCrushLevel >= 2 ||
-        run.memories.contains('mem:lust_invitation')) 'lust',
+        run.memories.contains('mem:lust_invitation')) 'meeting_you',
     };
 
 String _leadingRegularAnchor(CampusRun run) {

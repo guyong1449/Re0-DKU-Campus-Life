@@ -3024,7 +3024,7 @@ class CampusEndingGallery extends StatelessWidget {
         _endingGrid([
           for (final ending in regularEndings)
             _endingCard(
-              context.choose(ending.titleEn, ending.titleZh),
+              context.choose(r101EndingFor(ending.id, run).titleEn, r101EndingFor(ending.id, run).titleZh),
               unlocked: finished && current.id == ending.id,
               progress: _regularEndingProgress(context, ending.id),
             ),
@@ -3093,7 +3093,7 @@ class CampusEndingGallery extends StatelessWidget {
         ),
       'this_war_of_mine' => (
           label: context.choose(
-              'Acad ${run.academic}/90', '学业 ${run.academic}/90'),
+              'Acad ${run.academic}/100', '学业 ${run.academic}/100'),
           active: run.academic >= 70,
         ),
       'dream_within_dream' => (

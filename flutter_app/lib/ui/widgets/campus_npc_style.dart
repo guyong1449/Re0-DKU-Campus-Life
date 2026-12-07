@@ -113,62 +113,45 @@ class CampusNpcStyle {
         0xffbb825e,
         0xffaa7157
       ][(_look ~/ 64) % 6]);
-  Color get shirt {
+  // Curated campus lookbook outfits: (shirt, collar, paired trousers A, paired trousers B).
+  // Built around forest/sage green, denim/slate blue, deep navy, burgundy/crimson,
+  // and grounded campus neutrals so every NPC looks distinct yet cohesive.
+  static const _outfits = <(int, int, int, int)>[
+    (0xff2f5d4a, 0xffe9e2d0, 0xff9b8b73, 0xff2f343a), // Forest pine + khaki / charcoal
+    (0xff4f6d5a, 0xffede7d8, 0xff464c54, 0xff4e3f35), // Sage olive + slate / espresso
+    (0xff3e6385, 0xffe8ecef, 0xff9b8b73, 0xff2f343a), // Classic denim blue + warm khaki / charcoal
+    (0xff56738c, 0xffefece4, 0xff263448, 0xff464c54), // Slate blue + deep indigo / slate grey
+    (0xff243b55, 0xfff1ece1, 0xff9b8b73, 0xff4b637a), // Deep navy + light khaki / washed denim
+    (0xff2e4765, 0xffcbd6e2, 0xff464c54, 0xff9b8b73), // Oxford navy + warm grey / khaki
+    (0xff7a2e3a, 0xffefe7db, 0xff263448, 0xff2f343a), // Burgundy + deep indigo / charcoal
+    (0xff8c3b3b, 0xffece2d2, 0xff4b637a, 0xff464c54), // Terracotta crimson + washed denim / slate
+    (0xff9e7452, 0xfff2ece0, 0xff263448, 0xff2f343a), // Camel tan + deep indigo / charcoal
+    (0xffcfc5b4, 0xff5c493c, 0xff263448, 0xff4e3f35), // Oatmeal stone + deep indigo / espresso
+    (0xff454b52, 0xffe6e8ea, 0xff4b637a, 0xff9b8b73), // Charcoal slate + washed denim / warm khaki
+    (0xff2c5b63, 0xffede8dc, 0xff9b8b73, 0xff2f343a), // Deep teal + warm khaki / charcoal
+  ];
+
+  static const _taOutfitIndices = <int>[4, 0, 6, 3, 10, 8];
+
+  (int, int, int, int) get _outfit {
+    final slot = _look ~/ 384;
     if (ta) {
-      // Tidy, slightly dressed-up casual shirts for the TA pool.
-      const taShirts = [
-        0xff7286a2,
-        0xff528b78,
-        0xff9b89b1,
-        0xff6f9488,
-        0xff5f7fa8,
-        0xff8b785d,
-      ];
-      return Color(taShirts[(_look ~/ 384) % taShirts.length]);
+      return _outfits[_taOutfitIndices[slot % _taOutfitIndices.length]];
     }
-    return Color(const [
-      0xff7fa587,
-      0xff9b89b1,
-      0xffdc937f,
-      0xff506e87,
-      0xffe88057,
-      0xff528b78,
-      0xffba744b,
-      0xff7286a2,
-      0xff8b785d,
-      0xffa06e7b,
-      0xff6f9488,
-      0xffc98f9a,
-      0xff8a7f6d,
-      0xff5f7fa8,
-    ][(_look ~/ 384) % 14]);
+    return _outfits[slot % _outfits.length];
   }
 
+  Color get shirt => Color(_outfit.$1);
+
   int get accessory => (_look ~/ 3840) % 4;
-  Color get collar => Color(const [
-        0xfff7df97,
-        0xffe8eadc,
-        0xff95b9c1,
-        0xffe8ada2,
-        0xffc7b1d4,
-        0xffa2c8a6,
-        0xffd9c9a8,
-        0xff7fa39b,
-        0xffb98aa0,
-      ][(_look ~/ 15360) % 9]);
+  Color get collar => Color(_outfit.$2);
   bool get tiedHair => hairShape == 1 || hairShape == 4 || hairShape == 7;
   bool get glasses => accessory == 1;
 
   // Derive the wardrobe independently without changing existing face identities.
   int get _wardrobe => (((code + 1) * 48271) % 2147483647 * 48271) % 2147483647;
-  Color get trousers => Color(const [
-        0xff384457,
-        0xff507493,
-        0xff79614f,
-        0xff5c6950,
-        0xff774e63,
-        0xffaaa086,
-      ][_wardrobe % 6]);
+  Color get trousers =>
+      Color(_wardrobe.isEven ? _outfit.$3 : _outfit.$4);
   bool get skirt => (_wardrobe ~/ 6) % 5 == 0;
   int get neckline => (_wardrobe ~/ 24) % 3;
   // No bag, backpack, or hand-carried bag.

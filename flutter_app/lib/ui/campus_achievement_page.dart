@@ -393,15 +393,17 @@ String _achievementCondition(
   final condition = switch (model.id) {
     'academic_evergreen' =>
       context.choose('Reach $target Academic', '单局学业达到 $target'),
-    'deadline_master' =>
-      context.choose('Complete $target actions at low energy', '低精力完成 $target 次行动'),
+    'deadline_master' => context.choose(
+        'Finish $target pressure or crisis events at the deadline or low energy',
+        '压线或低精力完成 $target 次压力/危机事件'),
     'code_sleepless' => context.choose('Reach $target Skill', '单局技能达到 $target'),
     'full_stack_generalist' =>
       context.choose('Take $target cross-major courses', '累计修读 $target 门跨专业课程'),
     'campus_popularity' =>
       context.choose('Reach $target Social', '单局人际达到 $target'),
-    'dayuwan_regular' =>
-      context.choose('Visit Dayuwan $target times', '累计去大渔湾 $target 次'),
+    'dayuwan_regular' => context.choose(
+        'Go out for meals or visit Dayu Bay $target times',
+        '累计外出用餐或逛大渔湾 $target 次'),
     'money_maker' => target == 1
         ? context.choose('Have money in your wallet', '钱包里有钱')
         : context.choose('Earn ¥$target across runs', '累计赚取 ¥$target'),

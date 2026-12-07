@@ -54,7 +54,7 @@ void main() {
       expect(run.roguelikeCounters['wellRestedActions'], isNull);
     });
 
-    test('zero or insufficient energy forces 55 percent recovery with floor 30',
+    test('zero or insufficient energy forces 50 percent of cap recovery with floor 30',
         () {
       final exhausted = CampusRun(3, campaignWeeks: 7)
         ..energy = CampusRoguelikeEngine.lightActionEnergyCost
@@ -63,16 +63,16 @@ void main() {
           CampusRoguelikeEngine.performAction(exhausted, 'social');
       expect(exhaustedResult.weekSettled, isTrue);
       expect(exhausted.totalWeekPlayed, 2);
-      expect(exhausted.energy, 55);
-      expect(exhausted.roguelikeCounters['weekStartEnergy'], 55);
+      expect(exhausted.energy, 50);
+      expect(exhausted.roguelikeCounters['weekStartEnergy'], 50);
       expect(exhausted.roguelikeCounters['lastWeekEndReason'], 3);
 
-      // Consecutive exhaustion from 55 hits the 42 floor instead of deadlocking.
+      // Consecutive exhaustion still recovers 50% of cap instead of deadlocking.
       exhausted.energy = 10;
       final secondExhaust =
           CampusRoguelikeEngine.performAction(exhausted, 'class');
       expect(secondExhaust.weekSettled, isTrue);
-      expect(exhausted.energy, 30);
+      expect(exhausted.energy, 50);
 
       final insufficient = CampusRun(4, campaignWeeks: 7)
         ..energy = 10
@@ -81,7 +81,7 @@ void main() {
       final forced = CampusRoguelikeEngine.performAction(insufficient, 'class');
       expect(forced.weekSettled, isTrue);
       expect(insufficient.academic, 60);
-      expect(insufficient.energy, 55);
+      expect(insufficient.energy, 50);
     });
 
     test('legacy AP upgrades now improve energy pacing with the same IDs', () {

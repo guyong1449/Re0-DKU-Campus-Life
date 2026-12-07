@@ -398,22 +398,7 @@ extension _EventSets on _EventPainter {
           _joggingPath(c, t);
           break;
         }
-        room(const Color(0xffcee3dd), const Color(0xffbd7767), horizon: 102);
-        box(c, 0, 85, 300, 17, 0, const Color(0xff82aa83));
-        for (final y in [111.0, 128.0, 148.0]) {
-          line(c, 2, y, 298, y - 3, paper, 1.6);
-        }
-        for (final x in [22.0, 253.0]) {
-          line(c, x, 102, x, 65, ink, 2);
-          fill(
-              c,
-              Path()
-                ..moveTo(x, 65)
-                ..lineTo(x + 15, 68 + beat)
-                ..lineTo(x, 75)
-                ..close(),
-              const Color(0xffd88c49));
-        }
+        _dkuPhotoTrack(c);
       case CampusSetting.nyuQiantan:
         _qiantanCourtyard(c);
       case CampusSetting.xjtluCentral:
@@ -423,7 +408,7 @@ extension _EventSets on _EventPainter {
       case CampusSetting.hangzhou:
         _westLake(c, t);
       case CampusSetting.courtyard:
-        courtyard(c);
+        _dkuPhotoCrossing(c, t, southGate: false);
       case CampusSetting.library:
         // 书架间自习区：两侧书架夹过道，中央长桌与座椅落地，桌面台灯/书本接地。
         room(const Color(0xffe1cdab), const Color(0xffc1ac8e));
@@ -999,95 +984,7 @@ extension _EventSets on _EventPainter {
           }
         }
       case CampusSetting.academicFront:
-        // 学术楼前外景：浅色石材长立面 + 右侧通高玻璃幕墙，前景跨塘睡莲水面，
-        // 左岸 I ❤ DKU 立体标识；中央站位留空，道具接地。
-        const navy = Color(0xff2b3f77),
-            signWhite = Color(0xfff4f1ea),
-            heartRed = Color(0xffc94f4f);
-        box(c, 0, 0, 300, 170, 0, const Color(0xffcfe3ea));
-        for (final cx in [40.0, 150.0, 250.0]) {
-          oval(c, cx, 46, 34, 7, paper.withAlpha(150));
-        }
-        // 石材长立面（左）+ 通高玻璃幕墙（右），细竖梃分格。
-        box(c, 14, 52, 118, 42, 1, const Color(0xffd9d6cb));
-        for (final sx in [38.0, 62.0, 86.0, 110.0]) {
-          line(c, sx, 54, sx, 92, const Color(0xffb9b4a6), .8);
-        }
-        box(c, 134, 48, 152, 46, 1, const Color(0xffa9c6cb));
-        for (final mx in [
-          150.0,
-          166.0,
-          182.0,
-          198.0,
-          214.0,
-          230.0,
-          246.0,
-          262.0,
-          278.0
-        ]) {
-          line(c, mx, 50, mx, 92, const Color(0xffeef1ec), 1);
-        }
-        line(c, 136, 70, 284, 70, const Color(0xffeef1ec), 1);
-        // 入口白色挑檐 + 两根斜撑。
-        fill(
-            c,
-            Path()
-              ..moveTo(150, 80)
-              ..lineTo(180, 73)
-              ..lineTo(210, 80)
-              ..lineTo(206, 84)
-              ..lineTo(154, 84)
-              ..close(),
-            signWhite);
-        line(c, 158, 84, 158, 94, signWhite, 1.6);
-        line(c, 202, 84, 202, 94, signWhite, 1.6);
-        // 楼前草坪与绿篱。
-        box(c, 0, 94, 300, 12, 0, const Color(0xff9cbf8d));
-        oval(c, 150, 96, 300, 8, const Color(0xff7fa677));
-        // 前景跨塘水面：睡莲、芦苇、建筑倒影。
-        box(c, 0, 106, 300, 22, 0, const Color(0xff8fbcc4));
-        for (final rx in [40.0, 90.0, 150.0, 200.0, 250.0]) {
-          line(c, rx, 108, rx, 124, const Color(0x33ffffff), 1.2);
-        }
-        for (final lx in [26.0, 70.0, 188.0, 232.0, 272.0]) {
-          oval(c, lx, 118 + (lx % 3), 9, 3.5, const Color(0xff6f9c74));
-        }
-        for (final rx in [6.0, 16.0, 286.0, 296.0]) {
-          line(c, rx, 122, rx + 2, 108, const Color(0xff547b59), 1.2);
-          oval(c, rx + 2, 107, 5, 3, const Color(0xff72915d));
-        }
-        // 石铺岸道：演员站位落在这条带上。
-        box(c, 0, 128, 300, 12, 0, const Color(0xffcdc6b4));
-        line(c, 0, 128, 300, 128, const Color(0xff9a948a), 1);
-        // I ❤ DKU 立体标识（左岸，不挡中央站位）：整幅白色招牌托底，藏蓝字母
-        // 与红色爱心在白底上保持对比，不被水面/同行角色压住；U 下小亭剪影。
-        oval(c, 65, 126, 86, 3, const Color(0x2b756659));
-        box(c, 20, 108, 90, 17, 1, signWhite);
-        box(c, 28, 111, 5, 11, 1, navy);
-        fill(
-            c,
-            Path()
-              ..moveTo(40, 114)
-              ..cubicTo(36, 109, 44, 107, 46, 113)
-              ..cubicTo(48, 107, 56, 109, 52, 114)
-              ..lineTo(46, 119)
-              ..close(),
-            heartRed);
-        box(c, 58, 111, 8, 11, 1, navy);
-        box(c, 60, 114, 4, 5, 1, signWhite);
-        line(c, 72, 111, 72, 122, navy, 2.4);
-        line(c, 72, 116, 79, 111, navy, 2.2);
-        line(c, 72, 116, 79, 122, navy, 2.2);
-        line(c, 85, 111, 85, 120, navy, 2.4);
-        line(c, 93, 111, 93, 120, navy, 2.4);
-        line(c, 85, 120, 93, 120, navy, 2.4);
-        outline(
-            c,
-            Path()
-              ..moveTo(86, 119)
-              ..quadraticBezierTo(89, 114, 92, 119),
-            signWhite,
-            1.2);
+        _dkuPhotoLotus(c);
       case CampusSetting.hackathon:
       case CampusSetting.lab:
         final hack = location == CampusSetting.hackathon;
@@ -1286,11 +1183,26 @@ extension _EventSets on _EventPainter {
         }
         // 两侧餐椅靠背，中央不挡人物；椅脚落地带接触阴影。
         for (final cx in [10.0, 276.0]) {
-          box(c, cx, 112, 14, 22, 2, const Color(0xffb9d3d6));
-          box(c, cx + 2, 115, 10, 5, 1, paper);
-          line(c, cx + 3, 134, cx + 3, 140, wood, 1.6);
-          line(c, cx + 11, 134, cx + 11, 140, wood, 1.6);
           oval(c, cx + 7, 140, 16, 2.4, const Color(0x2b756659));
+          for (final dx in [1.0, 12.0]) {
+            line(c, cx + dx, 123, cx + dx, 140, ink, .8);
+          }
+          box(c, cx, 120, 14, 5.4, 1, const Color(0xffbea177));
+          box(c, cx - .5, 131, 15, 2.5, .5, const Color(0xffd9bb8a));
+        }
+        if (id == 'newYearTable' || source == 'newYearTable') {
+          // Winter-only lobby decoration from the photo, not a year-round prop.
+          const green = Color(0xff456454);
+          const gold = Color(0xffe2bd74);
+          box(c, 276, 113, 9, 9, 1, const Color(0xffa8836e));
+          for (var i = 0; i < 5; i++) {
+            final w = 9 + 5 * i.toDouble();
+            fill(c, Path()..moveTo(280, 70 + 8.0*i)
+              ..lineTo(280 - w/2, 86 + 7.0*i)
+              ..lineTo(280 + w/2, 86 + 7.0*i)..close(),green);
+            dot(c, 276.0 + i % 3 * 3, 84 + i*6.6, 1.35, gold);
+          }
+          dot(c, 280, 69, 2.4, gold);
         }
         if (id.startsWith('dining:')) {
           final (symbol, accent) = switch (id) {

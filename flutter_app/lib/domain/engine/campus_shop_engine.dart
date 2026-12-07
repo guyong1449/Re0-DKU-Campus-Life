@@ -30,14 +30,11 @@ class CampusShopEngine {
     int? seed,
   }) {
     final random = Random(seed ?? (run.seed * 31 + run.totalWeekPlayed));
-    final consumablePool = List<CampusItem>.of(purchasableConsumableCampusItems);
-    final consumables = <CampusItem>[];
-    while (consumables.length < 3 && consumablePool.isNotEmpty) {
-      final selected = _drawWeighted(consumablePool, run, random);
-      if (selected == null) break;
-      consumables.add(selected);
-      consumablePool.removeWhere((item) => item.id == selected.id);
-    }
+    final consumable = _drawWeighted(
+      purchasableConsumableCampusItems,
+      run,
+      random,
+    );
     final passivePool = purchasablePermanentCampusItems
         .where((item) =>
             !run.ownedItemIds.contains(item.id) &&
@@ -57,14 +54,21 @@ class CampusShopEngine {
         (item) => item.id == pendingActionPointUpgrade.id,
       );
     }
-    while (passives.length < 3 && passivePool.isNotEmpty) {
-      final selected = _drawWeighted(passivePool, run, random);
+    while (passives.length < 2 && passivePool.isNotEmpty) {
+      final usedRarities = {for (final item in passives) item.rarity};
+      final diversePool = usedRarities.isEmpty
+          ? passivePool
+          : passivePool
+              .where((item) => !usedRarities.contains(item.rarity))
+              .toList();
+      final candidatePool = diversePool.isNotEmpty ? diversePool : passivePool;
+      final selected = _drawWeighted(candidatePool, run, random);
       if (selected == null) break;
       passives.add(selected);
       passivePool.removeWhere((item) => item.id == selected.id);
     }
     final offers = <CampusItem>[
-      ...consumables,
+      if (consumable != null) consumable,
       ...passives,
     ];
     run.weeklyShopOfferIds = [for (final item in offers) item.id];
@@ -375,7 +379,7 @@ class ItemModifierPipeline {
   double get sparkMultiplierBonus =>
       _sumModifier('sparkMultiplierPoints').clamp(0, 120) / 100;
 
-  double lowEnergySparkMultiplierBonus(int energy) => energy <= 30
+  double lowEnergySparkMultiplierBonus(int energy) => energy < 40
       ? _sumModifier('lowEnergySparkMultiplierPoints').clamp(0, 50) / 100
       : 0;
 

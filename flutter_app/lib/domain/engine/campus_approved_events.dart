@@ -30,6 +30,12 @@ class ApprovedCampusEvent {
             'Autumn night · Campus plaza',
             '秋夜 · 校园广场'
           ),
+        'acad:ballroomConference' => ('Academic Building Ballroom', '学术楼宴会厅'),
+        'acad:cctTheaterTalk' => ('CCT · Third-floor theater', 'CCT 三楼剧场'),
+        'festival:baySpringFireworks' => (
+            'Lunar New Year · Dayuwan waterfront',
+            '春节夜 · 大渔湾湖边'
+          ),
         'festival:winterReturn' => ('Outside the dorm', '宿舍楼下'),
         'festival:nationalDay' => ('Quiet campus', '安静的校园'),
         'outing:gardenWalk' => ('Afternoon · Campus garden', '午后 · 校园花园'),
@@ -172,8 +178,80 @@ ApprovedCampusEvent _legacyFestival(String id) {
   ]);
 }
 
+const _photoAcademicEvents = [
+  ApprovedCampusEvent(
+    'acad:ballroomConference',
+    ('Research Conference at the AB Ballroom', '去学术楼宴会厅听学术会议'),
+    (
+      'You squeeze into a seat at a round table. The talk is about to start; behind the last row, presenters are still pinning up their posters.',
+      '你在圆桌边找了个空位坐下。台上快开讲了，最后一排后面还有人在把海报往展板上贴。',
+    ),
+    ('Tablemate', '同桌'),
+    'ballroomConference',
+    [
+      ApprovedCampusChoice(
+        ('Listen and talk through one question with the table', '听完主讲，和同桌对一下刚才的疑问'),
+        ('Someone at the table sketches a quick example on the back of the program.', '同桌翻过会议日程，在背面随手画了个例子。'),
+        null, {'academic': 3, 'social': 1, 'energy': -4}, {}, null,
+      ),
+      ApprovedCampusChoice(
+        ('Walk the poster rows after the talk', '散场后去展板那边看看'),
+        ('A presenter shows you the raw figure behind the plot; it makes much more sense now.', '展板旁的人给你翻出图表背后的原图，你这才看明白。'),
+        null, {'tech': 3, 'social': 2, 'energy': -5}, {}, null,
+      ),
+    ],
+  ),
+  ApprovedCampusEvent(
+    'acad:cctTheaterTalk',
+    ('A Talk in the CCT Theater', '去 CCT 三楼剧场听讲座'),
+    (
+      'You head down the stepped aisle and take a seat halfway to the stage. During the talk, a figure on the screen makes you think of a problem you have been working on.',
+      '你顺着台阶往下走，在离舞台还有一半的地方坐下。听到一半，屏幕上一张图让你想起自己正在做的题。',
+    ),
+    ('Classmate', '同学'),
+    'cctTheaterTalk',
+    [
+      ApprovedCampusChoice(
+        ('Write down the connection before you forget', '趁没忘，把想到的联系记下来'),
+        ('Your note ends with one concrete thing to try tomorrow.', '你在笔记最后补了一条，打算明天就试试。'),
+        null, {'academic': 2, 'tech': 2, 'energy': -4}, {}, null,
+      ),
+      ApprovedCampusChoice(
+        ('Compare notes with your classmate on the way out', '散场时和同学对一对笔记'),
+        ('You each caught a different part of the answer.', '你们两个人正好各记下了回答的一半。'),
+        null, {'academic': 2, 'social': 2, 'energy': -4}, {}, null,
+      ),
+    ],
+  ),
+];
+
+const _baySpringFireworks = ApprovedCampusEvent(
+  'festival:baySpringFireworks',
+  ('Fireworks at Dayuwan', '大渔湾看春节烟花'),
+  (
+    'The trees across Dayuwan flash gold. A beat later the sound rolls across the water, and your friend tugs your sleeve: “Look, they’re starting again!”',
+    '大渔湾对岸的树突然亮了一下，过了一拍，响声才从水面传过来。朋友拽拽你的袖子：“看，又要放了！”',
+  ),
+  ('Friend', '朋友'),
+  'baySpringFireworks',
+  [
+    ApprovedCampusChoice(
+      ('Stay by the lake for one more round', '在湖边再站一会儿，看完这一轮'),
+      ('When the last sparks go out, you can hear the water again.', '最后几点火星落下去，湖边又能听见水声了。'),
+      null, {'energy': 2, 'social': 2}, {}, null,
+    ),
+    ApprovedCampusChoice(
+      ('Take a picture for the group chat', '拍一张发到群里'),
+      ('The photo comes out a little blurry. Everyone still asks which spot you found.', '照片有点糊，群里还是有人问你在哪儿找到的这个位置。'),
+      null, {'social': 3}, {}, null,
+    ),
+  ],
+);
+
 final approvedCampusEventsById = {
-  for (final e in [...approvedCampusEvents, ...approvedLegacyFestivalEvents])
+  for (final e in [
+    ...approvedCampusEvents, ...approvedLegacyFestivalEvents,
+  ])
     e.id: e,
 };
 
@@ -191,6 +269,8 @@ const _researchFlow = [
   'acad:algoRelay',
   'acad:mathModel',
   'acad:makerShow',
+  'acad:ballroomConference',
+  'acad:cctTheaterTalk',
 ];
 const _lifeFlow = [
   'workshop:film',
@@ -232,6 +312,7 @@ const approvedSeasonalEvents = {
   'festival:thanksgivingKitchen': (true, 5),
   'festival:newYearDumpling': (true, 6),
   'festival:winterReturn': (false, 1),
+  'festival:baySpringFireworks': (false, 1),
   'festival:springPicnic': (false, 2),
   'festival:earthDay': (false, 3),
   'festival:mayDayTrip': (false, 4),
@@ -286,6 +367,10 @@ ApprovedCampusEvent? autoFestivalForWeek(CampusRun run) {
   if (run.roguelikeCounters['autoFestivalShownWeek'] == run.totalWeekPlayed) {
     return null;
   }
+  final season = approvedFestivalsForWeek(run, 'life');
+  if (season.isNotEmpty) {
+    return approvedCampusEventsById[season.first];
+  }
   final legacy = campusSeasonalOutingId(run);
   if (legacy != null) {
     final event = approvedCampusEventsById['legacyFestival:$legacy'];
@@ -294,10 +379,6 @@ ApprovedCampusEvent? autoFestivalForWeek(CampusRun run) {
         run.sceneSeenCount(legacy) == 0) {
       return event;
     }
-  }
-  final season = approvedFestivalsForWeek(run, 'life');
-  if (season.isNotEmpty) {
-    return approvedCampusEventsById[season.first];
   }
   return null;
 }
@@ -443,6 +524,9 @@ void settleApprovedCampusOption(CampusRun run, ApprovedCampusEvent event,
     for (final entry in choice.counterDeltas.entries) {
       counters.update(entry.key, (n) => n + entry.value,
           ifAbsent: () => entry.value);
+    }
+    for (final tag in choice.storyTags) {
+      if (!run.memories.contains(tag)) run.memories.add(tag);
     }
     if (choice.requiredContactId case final id? when choice.contactDelta > 0) {
       run.socialNetwork

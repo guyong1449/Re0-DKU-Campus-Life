@@ -2078,7 +2078,7 @@ class CampusRoguelikeEngine {
             },
             exceptionalChance: (counters['lastInspirationBps'] ?? 0) / 10000,
             distractedChance: 0,
-            sparkMultiplier: (counters['lastSparkMultiplier'] ?? 150) / 100,
+            sparkMultiplier: (counters['lastSparkMultiplier'] ?? 115) / 100,
           )
         : prepareActionPerformance(run, actionId, rng: actionRandom);
     counters.remove('pendingSparkRoll');

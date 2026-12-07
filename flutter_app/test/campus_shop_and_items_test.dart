@@ -103,6 +103,8 @@ void main() {
       final passives = offers.where((item) => !item.isConsumable).toList();
       expect(passives, hasLength(2));
       expect(passives.first.id, 'time_block_planner');
+      expect({for (final item in passives) item.rarity}, hasLength(2));
+      expect({for (final item in offers) item.rarity}.length, greaterThan(1));
       expect(passives.every((item) => item.price > 0), isTrue);
       expect(passives.every((item) => !run.ownedItemIds.contains(item.id)),
           isTrue);

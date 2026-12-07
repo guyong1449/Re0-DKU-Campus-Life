@@ -7,6 +7,7 @@ import 'campus_item_catalog.dart';
 import '../models/campus_run.dart';
 import 'campus_if_catalog.dart';
 import 'campus_requirements.dart';
+import 'major_catalog.dart';
 
 class AchievementState {
   AchievementState({
@@ -519,11 +520,15 @@ List<AchievementUnlockToast> updateAchievements(
     'deadline_master',
     run.roguelikeCounters['extremeDeadlineCount'] ?? 0,
   );
+  final takenCrossMajor = crossMajorCourseCount(
+    run.majorId,
+    {...run.enrolledCourseIds, ...run.completedCourseIds},
+  );
   _accumulateSnapshot(
     state,
     snapshot,
     'full_stack_generalist',
-    run.roguelikeCounters['crossMajorCourseCount'] ?? 0,
+    (run.roguelikeCounters['crossMajorCourseCount'] ?? 0) + takenCrossMajor,
   );
   _accumulateSnapshot(
     state,

@@ -85,6 +85,12 @@ void main() {
     await tester.pumpAndSettle();
     _expectNoChinese(tester);
     await tester.tap(find.byKey(const ValueKey('onboarding-next-0')));
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pump();
+    for (var clip = 0; clip < 6; clip++) {
+      await tester.tap(find.byKey(const ValueKey('orientation-next')));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
     await tester.pumpAndSettle();
     _expectNoChinese(tester);
     await tester.tap(find.byKey(const ValueKey('onboarding-next-1')));

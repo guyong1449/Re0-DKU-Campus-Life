@@ -183,7 +183,6 @@ CampusStatMark? _shopStat(String key) => switch (key) {
       'sparkMoneyBonus' ||
       'shopDiscountPercent' =>
         CampusStatMark.money,
-      'weeklyActionPoints' => CampusStatMark.ap,
       'crossMajorEventWeightPercent' => CampusStatMark.crossMajor,
       'riskChancePercent' => CampusStatMark.chance,
       'inspirationPercent' ||

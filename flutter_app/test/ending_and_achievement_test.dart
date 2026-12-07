@@ -9,7 +9,7 @@ void main() {
     test('romance requires a real romantic choice and rejects friends-only',
         () {
       final run = _finishedRun()
-        ..academic = 90
+        ..academic = 100
         ..crushTargets['crush_1'] = CampusNetworkNode(level: 5)
         ..memories.add('mem:romantic_choice');
       expect(evaluateRoguelikeEnding(run).titleZh, '《和你的相遇》');
@@ -18,13 +18,13 @@ void main() {
       expect(evaluateRoguelikeEnding(run).titleZh, '《这是我的战争》');
     });
 
-    test('academic boundary is exactly 90', () {
-      final below = _finishedRun()..academic = 89;
+    test('academic boundary is exactly 100', () {
+      final below = _finishedRun()..academic = 99;
       expect(
         evaluateRoguelikeEnding(below).titleZh,
         isNot('《这是我的战争》'),
       );
-      final atBoundary = _finishedRun()..academic = 90;
+      final atBoundary = _finishedRun()..academic = 100;
       expect(evaluateRoguelikeEnding(atBoundary).titleZh, '《这是我的战争》');
     });
 

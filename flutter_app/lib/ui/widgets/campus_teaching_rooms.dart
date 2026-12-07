@@ -100,6 +100,24 @@ extension _TeachingRoom on _EventPainter {
   void _physicsLab(Canvas c, double time) {
     box(c, 0, 34, 300, 71, 0, const Color(0xffe1e6e7));
     box(c, 0, 105, 300, 57, 0, const Color(0xffb8b8ae));
+    // Black lab worktop over white drawers, with one upright sensor rig.
+    box(c, 18, 87, 263, 4, .6, const Color(0xff363e43));
+    box(c, 23, 91, 253, 17, .6, _roomDesk);
+    for (var i = 0; i < 8; i++) {
+      final x = 29 + i * 33.0;
+      line(c, x, 91, x, 107, _roomLeg, .65);
+      line(c, x + 4, 96, x + 14, 96, _roomLeg, .75);
+    }
+    line(c, 220, 86, 220, 46, _roomSteel, 1.8);
+    line(c, 233, 86, 233, 46, _roomSteel, 1.8);
+    line(c, 220, 46, 233, 46, _roomSteel, 1.8);
+    for (var i = 0; i < 3; i++) {
+      final y = 54 + i * 9.0;
+      line(c, 221, y, 233, y, _roomLeg, .8);
+      dot(c, 224, y, 2.6, _roomSteel);
+      dot(c, 230, y, 2.2, _roomLeg);
+      outline(c, Path()..moveTo(229, y+1)..quadraticBezierTo(239, y+4, 236, 85), _roomNavy, .65);
+    }
     // One long optical rail with a source, movable lens carriage and sensor.
     box(c, 28, 88, 240, 4, 1, const Color(0xff54636a));
     line(c, 34, 94, 263, 94, const Color(0xff77858a), 1);
@@ -607,33 +625,8 @@ extension _TeachingRoom on _EventPainter {
         }
       }
     } else if (room == CampusSetting.lecture) {
-      // Reference 01: flat-floor flexible lecture room. Paired rows of light
-      // lecture desks with dark mesh chairs and a clear central aisle; a
-      // whiteboard on the left wall and the projection screen on the back
-      // wall. Unlike the tiered hall there are no raised tier risers.
-      _roomPane(c, 236, 64);
-      // Whiteboard on the left wall with its marker tray.
-      box(c, 10, 47, 54, 26, 1, _roomSteel);
-      box(c, 12.5, 49.5, 49, 21, 0, const Color(0xfff7f8f4));
-      box(c, 10, 74, 54, 1.6, 0, _roomLeg);
-      line(c, 17, 56, 52, 56, const Color(0xff9fb3ad), .9);
-      line(c, 17, 61, 46, 61, const Color(0xff9fb3ad), .9);
-      line(c, 17, 66, 50, 66, _campusGreen, .9);
-      dot(c, 60, 53, 1.6, const Color(0xffd5a75f));
-      // Projection screen centered on the back wall.
-      _lectureSlide(c, room, time, 84, 46, 112, 38);
-      // Two paired desk rows flanking the central aisle; flat floor,
-      // grounded on the carpet without tier risers. The right block is
-      // shifted clear of the generic standing anchor (x≈181) so the
-      // near-row chairs/legs leave a usable footspace in the aisle.
-      for (var i = 0; i < 2; i++) {
-        final dy = 90 + i * 15.0;
-        for (final bx in [10.0, 196.0]) {
-          _roomTable(c, bx, dy, 62);
-          _roomChair(c, bx + 8, dy + 2, _roomNavy);
-          _roomChair(c, bx + 36, dy + 2, _roomNavy);
-        }
-      }
+      _dkuPhotoWhiteRoom(c);
+      return;
     } else if (dark) {
       _lectureSlide(c, room, time, 61, 45, 149, 48);
       for (final xx in [19.0, 255.0]) {
