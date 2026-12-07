@@ -189,8 +189,10 @@ mixin _CampusPersonSprite on _CampusBrushes {
             stride.abs() < .15
         ? ambientActor
         : null;
-    at += campusSpriteAmbientOffset(
-        phase: actorPhase, companion: false, actorPoint: actor?.point);
+    if (!(seated && lockPosition)) {
+      at += campusSpriteAmbientOffset(
+          phase: actorPhase, companion: false, actorPoint: actor?.point);
+    }
     if (actorPhase case final phase? when actor == null) {
       final wave = math.sin(phase * 2 * math.pi);
       gesture += .65 + wave * .52;
@@ -246,9 +248,13 @@ mixin _CampusPersonSprite on _CampusBrushes {
             ? settledCompanionFace
             : settledPlayerFace)
         : null;
-    final face = settledFace ??
+    final authoredFace = settledFace ??
         expression ??
         (joyful ? CampusSpriteExpression.grin : spriteExpression(friend));
+    final painter = this;
+    final face = painter is _EventPainter && settledFace == null && !wideSurprise
+        ? painter._expressionBeat(authoredFace, motionSlot)
+        : authoredFace;
     final baseHair = crowdStyle?.hair ?? plainStyle?.hair ?? palette.hair;
     // Named actors and their portraits share the same skin swatch. Background
     // extras have a stable separate pool; room/material styling never grades skin.
@@ -414,7 +420,6 @@ mixin _CampusPersonSprite on _CampusBrushes {
     if (carryingPlate) _roundHand(c, restingHand, skin, 2.45);
     if (food != null) _drawEatingHand(c, food, bite, restingHand, skin);
     c.restore();
-    final painter = this;
     if (painter is _EventPainter && crowdStyle == null) {
       painter._drawActorStoryCue(
           c, at - Offset(0, (reaction?.jump ?? 0) + stride.abs() * 1.7 * scale),

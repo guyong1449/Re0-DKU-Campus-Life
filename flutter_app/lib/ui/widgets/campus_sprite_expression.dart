@@ -38,6 +38,38 @@ CampusSpriteExpression spriteExpressionFor(CampusExpression expression) =>
         spriteExpressionForMood(CampusPortraitMood.fromExpression(expression)),
     };
 
+/// A short, readable change of both eyes and mouth using existing faces.
+CampusSpriteExpression campusSceneExpressionBeat(
+  CampusSpriteExpression face, {
+  required double seconds,
+  required int variant,
+  double? cutProgress,
+}) {
+  if (seconds < 0) return face;
+  final cycle = (seconds / 6.4).floor();
+  final phase = seconds % 6.4;
+  final inBeat = cutProgress != null
+      ? cutProgress >= .31 && cutProgress < .60
+      : phase >= .46 && phase < 1.36;
+  if (!inBeat) return face;
+
+  return switch (face) {
+    CampusSpriteExpression.stern ||
+    CampusSpriteExpression.sad ||
+    CampusSpriteExpression.squeeze => CampusSpriteExpression.tired,
+    CampusSpriteExpression.tired => CampusSpriteExpression.sad,
+    CampusSpriteExpression.smirk ||
+    CampusSpriteExpression.grin => CampusSpriteExpression.bright,
+    CampusSpriteExpression.bright ||
+    CampusSpriteExpression.smile ||
+    CampusSpriteExpression.talk ||
+    CampusSpriteExpression.surprise => CampusSpriteExpression.smirk,
+    _ => (variant + cycle).isEven
+        ? CampusSpriteExpression.smirk
+        : CampusSpriteExpression.bright,
+  };
+}
+
 /// Only a deliberately authored beat can widen the eyes. Surprise otherwise
 /// changes the mouth independently, with no eye-size jump or recovery.
 class CampusSpriteEyeMotion {

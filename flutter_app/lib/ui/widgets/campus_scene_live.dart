@@ -448,6 +448,23 @@ extension _ContextualSolo on _EventPainter {
     box(c, 114.5, y + 5.3, 2.8, 1.25, .5, const Color(0xffd6a66c));
   }
 
+  CampusSpriteExpression _expressionBeat(CampusSpriteExpression face, int slot) {
+    if (progress >= _resultStart) return face;
+    final ambient = sceneAmbientPhase;
+    if (ambient != null) {
+      final seconds = timelineMilliseconds / 1000 / spriteMotionSpeed -
+          slot * campusActorBeatGapSeconds;
+      return campusSceneExpressionBeat(face,
+          seconds: seconds, variant: reactionVariant + slot);
+    }
+    if (eyeSeconds == null || timelineMilliseconds <= 0) return face;
+    final offset = slot * campusActorBeatGapSeconds * 1000 / timelineMilliseconds;
+    return campusSceneExpressionBeat(face,
+        seconds: eyeSeconds!,
+        variant: reactionVariant + slot,
+        cutProgress: progress - offset);
+  }
+
   void _drawActorStoryCue(
     Canvas c,
     Offset feet,
@@ -515,24 +532,17 @@ extension _ContextualSolo on _EventPainter {
     final ink = const Color(0xff485863).withValues(alpha: opacity);
     c.save();
     c.translate(center.dx, center.dy);
+    c.save();
+    c.scale(tail, 1);
+    const round = Rect.fromLTWH(-10, -10, 20, 20);
     final shape = Path()
-      ..moveTo(-8, -8)
-      ..lineTo(8, -8)
-      ..quadraticBezierTo(13, -8, 13, -3)
-      ..lineTo(13, 3)
-      ..quadraticBezierTo(13, 8, 8, 8)
-      ..lineTo(5, 8);
-    if (tail > 0) shape.lineTo(8, 12);
-    shape.lineTo(-5, 8);
-    if (tail < 0) shape.lineTo(-8, 12);
-    shape
-      ..lineTo(-8, 8)
-      ..quadraticBezierTo(-13, 8, -13, 3)
-      ..lineTo(-13, -3)
-      ..quadraticBezierTo(-13, -8, -8, -8)
+      ..arcTo(round, 1.25, 2 * math.pi - .55, true)
+      ..quadraticBezierTo(8, 9.5, 8.5, 12)
+      ..quadraticBezierTo(5.7, 11.5, 10 * math.cos(1.25), 10 * math.sin(1.25))
       ..close();
     fill(c, shape, Colors.white.withValues(alpha: opacity));
     outline(c, shape, border, 1);
+    c.restore();
     switch (mark) {
       case '…':
         for (final x in [-3.8, 0.0, 3.8]) {

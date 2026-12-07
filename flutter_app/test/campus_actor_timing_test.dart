@@ -3,6 +3,25 @@ import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('theatre seating uses a one-shot walk and a recurring seated sway', () {
+    for (final speed in [1.0, 1.5, 2.0]) {
+      const period = 5.4;
+      motion(double time, int slot) =>
+          campusTheatreSeatMotion(time, slot, speed: speed, period: period);
+      expect(motion(.2, 0).entry, greaterThan(motion(.2, 1).entry));
+      for (var slot = 0; slot < 8; slot++) {
+        final seatedAt = slot * campusActorBeatGapSeconds * speed + 1.75;
+        expect(motion(seatedAt, slot).entry, 1);
+        expect(motion(seatedAt, slot).sway, 0);
+        final sway = motion(seatedAt + 1, slot).sway;
+        expect(sway, greaterThan(.5));
+        final later = motion(seatedAt + 1 + period * 3, slot);
+        expect(later.entry, 1);
+        expect(later.sway, closeTo(sway, 1e-10));
+      }
+    }
+  });
+
   test('actor beats are at least half a wall-clock second apart', () {
     for (final speed in [1.0, 1.5, 2.0]) {
       for (var slot = 1; slot < 8; slot++) {

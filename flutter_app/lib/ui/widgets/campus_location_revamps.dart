@@ -1,5 +1,19 @@
 part of 'campus_event_scene.dart';
 
+/// Use elapsed time for the one-shot walk, and only wrap the seated motion.
+@visibleForTesting
+({double entry, double sway}) campusTheatreSeatMotion(double? seconds,
+    int slot, {required double speed, required double period}) {
+  if (seconds == null) return (entry: 1.0, sway: 0.0);
+  final age = campusActorBeatSeconds(seconds, slot, speed: speed);
+  const entrance = 1.75;
+  final entry = Curves.easeInOut.transform((age / entrance).clamp(0.0, 1.0));
+  final seatedAge = math.max(0.0, age - entrance);
+  final sway = math.sin(seatedAge / period * 2 * math.pi) *
+      (seatedAge / .35).clamp(0.0, 1.0);
+  return (entry: entry, sway: sway);
+}
+
 extension _CampusLocationRevamps on _EventPainter {
   bool _drawLocationRevamp(Canvas c, double t) {
     final p = sceneAmbientPhase ?? .28;
@@ -301,7 +315,7 @@ extension _CampusLocationRevamps on _EventPainter {
   }
 
   void _drawSeatingEntrance(Canvas c, double phase) {
-    final animated = sceneAmbientPhase != null && progress < _resultStart;
+    final seconds = sceneAmbientPhase == null ? null : timelineMilliseconds / 1000;
     const padding = Color(0xff5e465e);
     const rim = Color(0xffae7982);
     // Redraw the audience area in layers: aisle, chair backs, figures, near seat lips.
@@ -319,14 +333,11 @@ extension _CampusLocationRevamps on _EventPainter {
         final player = i == 0 && row == 1;
         final partner = i == 2 && row == 1;
         final slot = player ? 0 : partner ? 1 : row == 0 ? 2 + i : i == 1 ? 6 : 7;
-        final u = !animated
-            ? 1.0
-            : Curves.easeInOut.transform(
-                (castSeconds(slot) / 1.75).clamp(0.0, 1.0));
+        final motion = campusTheatreSeatMotion(seconds, slot,
+            speed: spriteMotionSpeed, period: spriteLoopSeconds);
+        final u = progress >= _resultStart ? 1.0 : motion.entry;
         final seated = u >= 1;
-        final sway = seated && sceneAmbientPhase != null
-            ? math.sin(castPhase(phase, slot) * 2 * math.pi)
-            : 0.0;
+        final sway = motion.sway;
         final humming = seated && sway > .56 && (player || partner);
         if (!player && !hasScenePartner) continue;
         final side = i.isEven;
@@ -334,7 +345,7 @@ extension _CampusLocationRevamps on _EventPainter {
         final start = side ? -14.0 - row * 8 : 317.0 + row * 8;
         final x = start + (destination - start) * u;
         runner(c, Offset(x, y + 9), partner, side,
-            seated ? 0 : math.sin(u * 22), false,
+            seated ? 0 : campusActorTravelStride((x - start).abs(), row == 0 ? .44 : .56), false,
             partner ? companion ?? character : character,
             scale: row == 0 ? .44 : .56,
             seated: seated,
