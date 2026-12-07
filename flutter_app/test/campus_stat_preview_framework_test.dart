@@ -220,4 +220,18 @@ void main() {
       expect(asciiLetters.hasMatch(zh), isFalse, reason: 'Instructor ZH: $zh');
     }
   });
+
+  test('All routine, club, and invite scenes use structured bilingual setup + prompt copy',
+      () {
+    for (final id in CampusRoutineCopyCatalog.byId.keys) {
+      final scene = campusRegularDialogueScene(id);
+      expect(scene, isNotNull, reason: 'Missing regular scene for $id');
+      expect(scene!.linesZh.length, greaterThanOrEqualTo(2),
+          reason: '$id missing setup+prompt ZH');
+      expect(scene.linesEn.length, greaterThanOrEqualTo(2),
+          reason: '$id missing setup+prompt EN');
+      expect(scene.choices.length, greaterThanOrEqualTo(2),
+          reason: '$id missing choices');
+    }
+  });
 }
