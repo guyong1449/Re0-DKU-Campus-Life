@@ -48,7 +48,8 @@ class CampusShopEngine {
     run.roguelikeCounters[key] = 1;
     return true;
   }
-  static const riskInsightBonusPoints = 20;
+  static const riskInsightBonusPoints =
+      CampusBalanceConfig.riskInsightBonusPoints;
   // Kept under the old API name so saves and callers that know these IDs keep
   // working. They are now permanent energy upgrades, not AP upgrades.
   static const actionPointUpgradeIds = <String>[
@@ -306,8 +307,7 @@ class CampusShopEngine {
           ? max(run.energy, min(energyCap, run.energy + energyDelta))
           : run.energy + energyDelta
       ..tech += item.statModifiers['tech'] ?? 0
-      ..social += item.statModifiers['social'] ?? 0
-      ..academic += 0;
+      ..social += item.statModifiers['social'] ?? 0;
     CampusRoguelikeEngine.applyMoneyDelta(
       run,
       item.statModifiers['money'] ?? 0,

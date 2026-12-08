@@ -74,6 +74,7 @@ class CampusBalanceConfig {
   static const int sessionAllowance = 300;
   static const int sprintStartingMoneyBonus = 120;
   static const int shopLockPrice = 25;
+  static const int riskInsightBonusPoints = 20;
   static const int overflowItemCashValue = 10;
   static const int sprintCampaignWeeks = 7;
   static const int sprintTransitionStartWeek = 8;
@@ -404,7 +405,7 @@ class CampusModifierCaps {
   const CampusModifierCaps._();
 
   static const int maxEquippedItems = 3;
-  static const int statPercentCap = 100;
+  static const int statPercentCap = 150;
   static const int performanceChancePercentCap = 30;
   static const int riskChancePercentCap = 20;
   static const double totalRiskChanceBonusCap = 0.20;
@@ -414,7 +415,7 @@ class CampusModifierCaps {
   static const int socialCostReductionPercentCap = 75;
   static const int shopDiscountPercentCap = 50;
   static const int inspirationPercentCap = 45;
-  static const int sparkMultiplierPointsCap = 120;
+  static const int sparkMultiplierPointsCap = 150;
   static const int lowEnergySparkThreshold = 40;
   static const int lowEnergySparkMultiplierPointsCap = 50;
   static const int sparkEnergyRecoveryCap = 10;

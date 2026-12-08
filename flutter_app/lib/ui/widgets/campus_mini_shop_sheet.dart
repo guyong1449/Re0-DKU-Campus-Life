@@ -125,7 +125,7 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
   Widget build(BuildContext context) {
     final pipeline = ItemModifierPipeline.forRun(widget.run);
     final contents = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         if (!widget.embedded)
           Container(
@@ -136,7 +136,7 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
               borderRadius: BorderRadius.circular(10),
             ),
           ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Row(children: [
           Expanded(
             child: Text(context.choose('This week in the shop', '小卖部本周上新'),
@@ -190,29 +190,29 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
                 height: 1.3,
               ),
               children: context.isChinese
-                  ? [
-                      const TextSpan(text: '点锁图标可花 '),
+                  ? const [
+                      TextSpan(text: '点锁图标可花 '),
                       TextSpan(
                         text: '¥${CampusShopEngine.shopLockPrice}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: moneyAccent,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const TextSpan(text: ' 锁定商品到下周'),
+                      TextSpan(text: ' 锁定商品到下周'),
                     ]
-                  : [
-                      const TextSpan(
+                  : const [
+                      TextSpan(
                         text: 'Lock icon reserves an item for next week (',
                       ),
                       TextSpan(
                         text: '¥${CampusShopEngine.shopLockPrice}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: moneyAccent,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const TextSpan(text: ')'),
+                      TextSpan(text: ')'),
                     ],
             ),
           ),
@@ -224,7 +224,7 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
             for (final id in _offers)
               if (campusItemsById[id] case final item?)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 7),
+                  padding: const EdgeInsets.only(bottom: 5),
                   child: _ShopOfferCard(
                     run: widget.run,
                     onToggleLock:
@@ -311,13 +311,13 @@ class _ShopOfferCard extends StatelessWidget {
         onTap: onExpand,
         child: Stack(children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
+            padding: const EdgeInsets.fromLTRB(10, 6, 8, 7),
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(children: [
                     CampusProductIcon(item: item),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Row(
                         children: [
@@ -405,23 +405,70 @@ class _ShopOfferCard extends StatelessWidget {
                       ),
                     ),
                   ]),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 52),
+                    padding: const EdgeInsetsDirectional.only(start: 48),
                     child: CampusItemBonuses(
                       key: ValueKey('shop-item-bonuses-$itemId'),
                       item: item,
                     ),
                   ),
-                  if (expanded && flavor.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      flavor,
-                      key: ValueKey('shop-item-flavor-$itemId'),
-                      style: const TextStyle(
-                        color: softInk,
-                        fontSize: 11,
-                        height: 1.35,
+                  if (expanded) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      key: ValueKey('shop-item-detail-$itemId'),
+                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                      decoration: BoxDecoration(
+                        color: pageInk.withValues(alpha: .65),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: cardLine),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (flavor.isNotEmpty) ...[
+                            Text(
+                              flavor,
+                              key: ValueKey('shop-item-flavor-$itemId'),
+                              style: const TextStyle(
+                                color: eventInk,
+                                fontSize: 12,
+                                height: 1.4,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Divider(color: cardLine, height: 1),
+                            const SizedBox(height: 4),
+                          ],
+                          CampusItemBonuses(
+                            key: ValueKey('shop-item-detailed-bonuses-$itemId'),
+                            item: item,
+                            detailed: true,
+                          ),
+                          if (item.unlockedChoiceTag != null) ...[
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                const Icon(Icons.bolt_rounded,
+                                    size: 14, color: seafoam),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    context.choose(
+                                      'Unlocks a special event choice',
+                                      '可解锁专属事件选项',
+                                    ),
+                                    style: const TextStyle(
+                                      color: seafoam,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ],

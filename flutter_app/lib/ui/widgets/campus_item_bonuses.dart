@@ -159,8 +159,8 @@ List<Widget> _itemBonuses(BuildContext context, model.CampusItem item,
                     '事件冒险选项 · 消耗 1 件',
                   )
                 : context.choose(
-                    'Max. success boost when used in a risky choice',
-                    '冒险选项里使用，最多提高成功率',
+                    'Risky choice boost (uses 1)',
+                    '冒险选项 · 消耗 1 件',
                   ),
             detailed: detailed,
             compact: compact),
