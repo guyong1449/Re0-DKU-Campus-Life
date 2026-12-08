@@ -84,7 +84,7 @@ void main() {
     final run = CampusRun.fresh(44)
       ..ownedItemIds = [
         'ai_membership',
-        'ai_coding_assistant',
+        'custom_mechanical_keyboard',
         'literature_manager',
         'noise_cancelling_headphones',
       ];

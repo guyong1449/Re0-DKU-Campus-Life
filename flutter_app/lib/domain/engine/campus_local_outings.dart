@@ -282,7 +282,7 @@ const _weeklyOutingChoices = <String, CampusOutingChoice>{
     label: ('Cheer with the stands', '跟着看台一起加油'),
     result: (
       'The shot hits the post, and the whole row groans at exactly the same time.',
-      '一脚射门打在门柱上，整排人同时叹了口气，自己也忍不住笑了。'
+      '一脚射门打在门柱上，整排人同时叹了口气，自己也跟着笑了。'
     ),
     stats: {'energy': -1, 'social': 2},
     cost: 0,

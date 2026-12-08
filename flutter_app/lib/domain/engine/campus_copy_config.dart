@@ -632,7 +632,7 @@ class CampusRoutineCopyCatalog {
       category: 'academic',
       speakerZh: '同班同学',
       speakerEn: 'Classmate',
-      setupZh: '刚听完这周的核心课，你留在 AB 教室顺手整理笔记，发现作业最后还留着两道有意思的选做题。',
+      setupZh: '刚听完这周的核心课，你留在 AB 教室整理笔记，发现作业最后还留着两道有意思的选做题。',
       setupEn:
           'Right after this week’s core class, you stay in the AB classroom to review your notes and spot two optional challenge problems at the end of the sheet.',
       promptZh: '趁思路还热乎，是自己静下心把选做题啃下来，还是拉同桌对一遍步骤？',
@@ -679,7 +679,7 @@ class CampusRoutineCopyCatalog {
       setupZh: '离早八还有二十分钟，你独自快步走到食堂早餐窗口，刚出笼的包子和现磨咖啡香味正往外飘。',
       setupEn:
           'Twenty minutes before your 8 a.m. lecture, you walk solo to the breakfast counter where hot steamed buns and fresh coffee are ready.',
-      promptZh: '先坐下来踏实吃完热包子，还是顺手带一杯冰美式去教室提神？',
+      promptZh: '先坐下来把热包子吃完，还是带一杯冰美式去教室提神？',
       promptEn:
           'Sit down for hot buns first, or grab an iced Americano to wake up on the way to class?',
     ),
@@ -745,7 +745,7 @@ class CampusRoutineCopyCatalog {
       setupZh: '这周 DNAS、图书馆、人文研究中心和 Career Services 的 Student Worker 岗都很忙碌，临近下班还有最后一批材料整理与工时登记没收尾。',
       setupEn:
           'Student Worker shifts across DNAS, the Library, Humanities Research Center, and Career Services are busy today, with one last batch of filing left before closing.',
-      promptZh: '多留一会儿把收尾做完顺手补登工时，还是按点交接给下一班同学？',
+      promptZh: '多留一会儿把收尾做完补登工时，还是按点交接给下一班同学？',
       promptEn:
           'Stay a bit longer to finish and log extra hours, or hand over on time to the next student worker?',
     ),
@@ -854,7 +854,7 @@ class CampusRoutineCopyCatalog {
       setupZh: '下课后在 CCTE 咖啡吧和一位新认识的同学拼到同一张桌子，聊了三句话才发现你们选了同一门通识课，连周末想去的活动都撞上了。',
       setupEn:
           'After class you share a table at the CCTE coffee counter with a new classmate. Three sentences in, you realize you are in the same general-ed course and eyeing the same weekend event.',
-      promptZh: '趁聊得投机顺手交换联系方式约一次同组自习，还是先请对方喝杯咖啡多聊半小时？',
+      promptZh: '趁聊得投机交换联系方式约一次同组自习，还是先请对方喝杯咖啡多聊半小时？',
       promptEn:
           'Swap contacts and plan a study session while the chat flows, or grab a coffee together and talk for another half hour?',
     ),
@@ -1032,14 +1032,14 @@ class CampusAchievementCopyCatalog {
     'event_handler': (
       titleZh: '见招拆招',
       titleEn: 'Thinking on Your Feet',
-      storyZh: '计划总赶不上变化，好在突发状况你都顺手处理好了',
+      storyZh: '计划总赶不上变化，好在突发状况你都处理好了',
       storyEn:
           'Campus never runs strictly on schedule—and you learned to handle surprises in stride.',
     ),
     'first_equipment': (
       titleZh: '第一件装备',
       titleEn: 'First Loadout',
-      storyZh: '换上顺手的新装备，干活确实轻松一截。',
+      storyZh: '换上的新装备，干活确实轻松一截。',
       storyEn:
           'The right tool on your desk quietly saves an hour every single week.',
     ),

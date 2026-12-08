@@ -72,7 +72,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         fixedEffects: true,
         labelZh: '趁热把这顿饭安心吃完',
         labelEn: 'Take your time and finish the meal while it’s hot',
-        resultTextZh: '你吃完热饭又喝了两口汤，起身时感觉缓过来了。',
+        resultTextZh: '你吃完热饭又喝了两口汤，起身时精神好多了。',
         resultTextEn:
             'You finish the hot meal and sip your soup. You feel better when you get up.',
       ),
@@ -305,7 +305,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelEn: game ? 'Watch one match' : 'Take a walk on campus',
         statDeltas: const {'energy': 2},
         resultTextZh: game
-            ? '你搬过凳子在旁边给室友报点看了一局，顺手把桌上剩的半包薯片分着吃完了。'
+            ? '你搬过凳子在旁边给室友报点看了一局，把桌上剩的半包薯片分着吃完了。'
             : '你沿着湖边步道慢慢绕回宿舍楼下，吹了会儿晚风，脑子清醒了不少。',
         resultTextEn: game
             ? 'You pull up a chair to call out plays for a match and split the rest of the chips on the desk.'
@@ -321,7 +321,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '交换联系方式，约一次同组自习',
         labelEn: 'Swap contacts and plan a study session',
         statDeltas: {'social': 2, 'academic': 1},
-        resultTextZh: '你们互相加了好友，顺手把下周的复习时间敲定了。',
+        resultTextZh: '你们互相加了好友，把下周的复习时间敲定了。',
         resultTextEn:
             'You trade contact details and pencil in a study session for next week.',
       ),
@@ -364,7 +364,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
     return _authoredActivity(actionId, [
       DialogueChoice(
         choiceId: 'check_till:fair',
-        labelZh: '多留一会儿把收尾做完，顺手补登工时',
+        labelZh: '多留一会儿把收尾做完，补登工时',
         labelEn: 'Stay a bit longer to wrap up and log extra hours',
         moneyDelta: 15,
         resultTextZh: '材料全部归档完毕，负责人把这段额外工时一起记进了工资单。',
@@ -409,7 +409,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '举起相机给黑猫和湖面拍几张',
         labelEn: 'Take a few photos of the black cat and the water',
         statDeltas: {'energy': 5},
-        resultTextZh: '快门按下时黑猫刚好歪了下头，拍出来特别出片，心情也跟着松快了不少。',
+        resultTextZh: '快门按下时黑猫刚好歪了下头，拍出来特别出片，心情也好多了。',
         resultTextEn:
             'The black cat tilts its head right as the shutter clicks. You walk back feeling much lighter.',
       ),
@@ -436,7 +436,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelEn: 'Share the sunset and black cat photos in the group chat',
         requiredStats: {'social': 55},
         statDeltas: {'social': 3, 'energy': 3},
-        resultTextZh: '群里瞬间冒出一排“好可爱”，还有同学问周末要不要一起去大渔湾转转。',
+        resultTextZh: '群里立马冒出一排“好可爱”，还有同学问周末要不要一起去大渔湾转转。',
         resultTextEn:
             'The group chat lights up right away, and a few classmates suggest going together this weekend.',
       ),
@@ -467,7 +467,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         riskNearTextZh: '对方笑着说下周还有场 presentation 要排，等定下空档就第一时间发你消息。',
         riskNearTextEn:
             'They smile and mention a presentation next week, promising to text as soon as their slot opens up.',
-        riskMissTextZh: '对方停顿了一秒，礼貌地笑着说最近想先把课业稳住，平时一起吃个饭还是随时欢迎。',
+        riskMissTextZh: '对方顿了一下，笑着说最近作业太赶想先顾着上课，不过平时一起吃个饭还是随时叫我。',
         riskMissTextEn:
             'They pause with a polite smile, saying they want to focus on classes for now though casual meals are always welcome.',
       ),
@@ -510,7 +510,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '把下周待办和笔记理完再睡',
         labelEn: 'Organize notes and next week’s checklist',
         statDeltas: {'academic': 2},
-        resultTextZh: '把下周的 deadline 和课堂笔记逐条排进日程表，合上电脑时心里踏实多了。',
+        resultTextZh: '把下周的 deadline 和课堂笔记逐条排进日程表，合上电脑时心里有底多了。',
         resultTextEn:
             'With next week’s deadlines and lecture notes sorted into your schedule, you head to sleep with a clear mind.',
       ),
@@ -525,7 +525,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
       ),
       DialogueChoice(
         choiceId: 'rest_gig:rest',
-        labelZh: '顺手接个小单整理点外快再睡',
+        labelZh: '接个小单整理点外快再睡',
         labelEn: 'Wrap up a quick side gig before bed',
         moneyDelta: 30,
         resultTextZh: '花半小时把一份排版小活收尾发出去，对方爽快结了账，下周饭钱又宽裕了一点。',

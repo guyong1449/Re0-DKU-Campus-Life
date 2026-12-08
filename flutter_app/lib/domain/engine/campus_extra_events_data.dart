@@ -35,7 +35,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'extra_risk:piano_room_open_slot',
-          labelZh: '手痒顺手给它即兴续个结尾',
+          labelZh: '手痒给它即兴续个结尾',
           labelEn: 'Improvise an ending to the fragment',
           resultTextZh: '琴房门口有人听完了，还帮你哼出了下一句。',
           resultTextEn: 'Someone stops at the door and hums the next phrase.',
@@ -209,7 +209,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'extra_risk:bike_bell_repair_shift',
-          labelZh: '顺手把刹车线也重新调校紧实，骑起来比新车还顺滑',
+          labelZh: '把刹车线也重新调校紧实，骑起来比新车还顺滑',
           labelEn: 'Tune the brake cable while you’re at it',
           resultTextZh: '刹车线调完手感利落不少，骑起来比刚买时还顺。',
           resultTextEn: 'With the brake cable tuned, the bike rides smoother than new.',
@@ -363,7 +363,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
     group: 'major',
     titleZh: '培养皿好像不太对劲',
     titleEn: 'Something’s Off in the Culture Dish',
-    lineZh: '打开培养箱那一秒，皿里飘出一片不该有的奇怪颜色，整组围在实验台前瞬间鸦雀无声。',
+    lineZh: '打开培养箱那一秒，皿里飘出一片不该有的奇怪颜色，整组围在实验台前一下没了声。',
     lineEn: 'The moment you open the incubator, you see a color that shouldn’t be in the culture dish. Everyone around the bench goes quiet.',
     actionId: 'research',
     sceneSource: 'lab',
@@ -375,7 +375,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
       speakerNameZh: '实验组员',
       speakerNameEn: 'Lab group',
       expressionTag: 'extra_major',
-      linesZh: ['打开培养箱那一秒，皿里飘出一片不该有的奇怪颜色，整组围在实验台前瞬间鸦雀无声。'],
+      linesZh: ['打开培养箱那一秒，皿里飘出一片不该有的奇怪颜色，整组围在实验台前一下没了声。'],
       linesEn: ['The moment you open the incubator, you see a color that shouldn’t be in the culture dish. Everyone around the bench goes quiet.'],
       choices: [
         DialogueChoice(
@@ -394,7 +394,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
           choiceId: 'extra_risk:bio_culture_crash',
           labelZh: '在超净台紧急挑菌抢救剩余样本',
           labelEn: 'Try to rescue surviving colonies at the biosafety cabinet',
-          resultTextZh: '你稳住手挑出三株未污染菌落，保住了本周的实验进度。',
+          resultTextZh: '你放慢动作挑出三株没污染的菌落，总算没让这周的实验白做。',
           resultTextEn: 'You isolate three clean colonies and save this week’s run.',
           riskStat: 'tech',
           riskBaseChance: .55,
@@ -672,7 +672,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
     group: 'major',
     titleZh: '访谈变方言听力题',
     titleEn: 'A Dialect Listening Test',
-    lineZh: '田野访谈聊到兴头上，受访阿姨笑着切回了地道昆山方言，你的录音速记瞬间变成一排问号，旁边搭档也憋着笑。',
+    lineZh: '田野访谈聊到兴头上，受访阿姨笑着切回了地道昆山方言，你的录音速记直接变成一排问号，旁边搭档也憋着笑。',
     lineEn: 'Your fieldwork interviewee laughs and switches into her Kunshan dialect. Your notes turn into question marks and your partner can barely hold back a laugh.',
     actionId: 'research',
     sceneSource: 'projectInterview',
@@ -684,7 +684,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
       speakerNameZh: '受访者',
       speakerNameEn: 'Interviewee',
       expressionTag: 'extra_major',
-      linesZh: ['田野访谈聊到兴头上，受访阿姨笑着切回了地道昆山方言，你的录音速记瞬间变成一排问号，旁边搭档也憋着笑。'],
+      linesZh: ['田野访谈聊到兴头上，受访阿姨笑着切回了地道昆山方言，你的录音速记直接变成一排问号，旁边搭档也憋着笑。'],
       linesEn: ['Your fieldwork interviewee laughs and switches into her Kunshan dialect. Your notes turn into question marks and your partner can barely hold back a laugh.'],
       choices: [
         DialogueChoice(
@@ -912,7 +912,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'extra_rest:archive_manuscript',
-          labelZh: '填张馆内调阅申请先撤，顺手整理好其他笔记',
+          labelZh: '填张馆内调阅申请先撤，整理好其他笔记',
           labelEn: 'File a request and sort out the rest of your notes',
           resultTextZh: '申请留下清楚线索，你没有在闭馆前乱翻档案。',
           resultTextEn: 'The request preserves the lead without a rushed search before closing.',
@@ -1540,7 +1540,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'extra_rest:fieldwork_consent_rewrite',
-          labelZh: '先收起旧版改踏实了再来，礼貌约好下次时间',
+          labelZh: '先收起旧版改扎实了再来，约好下次时间',
           labelEn: 'Put away the old version and arrange a follow-up once it’s ready',
           resultTextZh: '你没有让进度压过知情同意。',
           resultTextEn: 'Schedule pressure does not override informed consent.',
@@ -1628,7 +1628,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'extra_rest:amcs_counterexample',
-          labelZh: '拍张白板留好证明缺口，顺手理清思路再去透透气',
+          labelZh: '拍张白板留好证明缺口，理清思路再去透透气',
           labelEn: 'Photograph the gap in the proof, sort out your thoughts, and take a breather',
           resultTextZh: '今天的发现被保存下来，不必假装证明已经完成。',
           resultTextEn: 'Today’s insight is preserved without pretending the proof is complete.',
@@ -1687,7 +1687,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
     group: 'major',
     titleZh: '缺失值反救模型一命',
     titleEn: 'The Missing Values Save the Model',
-    lineZh: '填缺失值前顺手画了张分布图，原本藏在均值后面的分组差异一下子全露了出来，差点就错过了最关键的发现。',
+    lineZh: '填缺失值前画了张分布图，原本藏在均值后面的分组差异一下子全露了出来，差点就错过了最关键的发现。',
     lineEn: 'Before filling in the missing values, you plot the data and uncover group differences the mean was hiding. You nearly missed the most important finding.',
     actionId: 'research',
     sceneSource: 'data',
@@ -1716,7 +1716,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'extra_rest:ds_missing_data_audit',
-          labelZh: '干脆只报完整样本结果，顺手写清偏差来源',
+          labelZh: '干脆只报完整样本结果，写清偏差来源',
           labelEn: 'Report complete cases only and explain the potential bias',
           resultTextZh: '结果暂时保守，但没有把补值当成魔法。',
           resultTextEn: 'The result stays conservative without treating imputation as magic.',
@@ -1898,7 +1898,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
       choices: [
         DialogueChoice(
           choiceId: 'extra_safe:china_place_name_bridge',
-          labelZh: '顺手整理一张新旧地名速查表',
+          labelZh: '整理一张新旧地名速查表',
           labelEn: 'Make a quick reference sheet for old and new names',
           resultTextZh: '不同年代的材料终于能按同一地点检索。',
           resultTextEn: 'Sources from different decades become searchable by the same place.',
@@ -2065,7 +2065,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
           choiceId: 'extra_safe:roommate_game_queue',
           labelZh: '立好 flag：说好只打一把就下线',
           labelEn: 'Set a one-match limit before you queue',
-          resultTextZh: '说好一把就真只打了一把，赢完顺手下线，室友过瘾了你也没熬到半夜',
+          resultTextZh: '说好一把就真只打了一把，赢完下线，室友过瘾了你也没熬到半夜',
           resultTextEn: 'You stuck to the one-match pact—clean win, happy roommate, and still in bed at a decent hour',
           requiredContactId: 'mentor_club',
           statDeltas: const {'social': 1, 'energy': 6},
@@ -2120,7 +2120,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'extra_risk:mahjong_fourth_seat',
-          labelZh: '干脆拉上隔壁寝一起凑大单，顺手解锁满减神券',
+          labelZh: '干脆拉上隔壁寝一起凑大单，解锁满减神券',
           labelEn: 'Invite the next room and put together a larger order for the discount',
           resultTextZh: '隔壁寝也凑了两份，满减刚好叠上，大家分完一桌夜宵。',
           resultTextEn: 'The room next door joins in. You hit the discount and split the order.',
@@ -2179,7 +2179,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'extra_risk:lawn_badminton_match',
-          labelZh: '顺手拽上室友组队，挑战连打两小时',
+          labelZh: '拽上室友组队，挑战连打两小时',
           labelEn: 'Take your roommate and try playing for two hours',
           resultTextZh: '你们连打几场还拿下关键分，配合一下熟了起来。',
           resultTextEn: 'Several games and a clutch point quickly build team chemistry.',
@@ -2303,7 +2303,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
           choiceId: 'if_stage1_hook:pride',
           labelZh: '互相较劲约着游满目标距离，痛快出趟汗',
           labelEn: 'Challenge each other to a target distance',
-          resultTextZh: '你稳住节奏完成整套，短时间也游出了质量。',
+          resultTextZh: '你按自己的呼吸配速游完这一组，时间虽短，游得挺痛快。',
           resultTextEn: 'You hold the pace and complete a quality set in limited time.',
           statDeltas: const {'social': 5, 'energy': 8},
           fixedEffects: true,
@@ -2467,7 +2467,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
     group: 'daily',
     titleZh: '深夜全家偶遇教授',
     titleEn: 'Running Into Your Professor at FamilyMart',
-    lineZh: '晚上十一点在全家刚热好一份盒饭一转身，正好和来买热美式的任课教授四目相对，俩人都忍不住笑出声。',
+    lineZh: '晚上十一点在全家刚热好一份盒饭一转身，正好和来买热美式的任课教授四目相对，俩人都没绷住笑出声。',
     lineEn: 'At eleven, you turn around with a freshly heated boxed dinner at FamilyMart and catch the eye of your course professor, who came for a hot Americano. You both laugh.',
     actionId: 'meal',
     sceneSource: 'profCoffee',
@@ -2478,7 +2478,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
       speakerNameZh: '教授',
       speakerNameEn: 'Professor',
       expressionTag: 'extra_daily',
-      linesZh: ['晚上十一点在全家刚热好一份盒饭一转身，正好和来买热美式的任课教授四目相对，俩人都忍不住笑出声。'],
+      linesZh: ['晚上十一点在全家刚热好一份盒饭一转身，正好和来买热美式的任课教授四目相对，俩人都没绷住笑出声。'],
       linesEn: ['At eleven, you turn around with a freshly heated boxed dinner at FamilyMart and catch the eye of your course professor, who came for a hot Americano. You both laugh.'],
       choices: [
         DialogueChoice(
@@ -2530,7 +2530,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
     group: 'daily',
     titleZh: '误入茶局',
     titleEn: 'An Unexpected Tea Tasting',
-    lineZh: '原本只是去三楼饮水机接杯热水续命，路过茶室却被朋友一把拉进品茶活动，满屋子茶香瞬间把困意赶跑一半。',
+    lineZh: '原本只是去三楼饮水机接杯热水续命，路过茶室却被朋友一把拉进品茶活动，满屋子茶香一下把困意赶跑了一半。',
     lineEn: 'You only meant to refill your hot water on the third floor. Someone you know pulls you into a tea tasting, and the smell of tea wakes you right up.',
     actionId: 'rest',
     sceneSource: 'guestLecture',
@@ -2541,7 +2541,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
       speakerNameZh: '学习搭档',
       speakerNameEn: 'Study partner',
       expressionTag: 'extra_daily',
-      linesZh: ['原本只是去三楼饮水机接杯热水续命，路过茶室却被朋友一把拉进品茶活动，满屋子茶香瞬间把困意赶跑一半。'],
+      linesZh: ['原本只是去三楼饮水机接杯热水续命，路过茶室却被朋友一把拉进品茶活动，满屋子茶香一下把困意赶跑了一半。'],
       linesEn: ['You only meant to refill your hot water on the third floor. Someone you know pulls you into a tea tasting, and the smell of tea wakes you right up.'],
       choices: [
         DialogueChoice(
@@ -2591,7 +2591,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
     group: 'daily',
     titleZh: '全家门口被校猫踩满键盘',
     titleEn: 'A Cat Takes Over Your Keyboard',
-    lineZh: '午后坐在全家门口的小长椅上边晒太阳边改代码，一只橘猫大摇大摆跳上腿，顺着你的键盘一路踩过去，屏幕瞬间多出十行神秘乱码。',
+    lineZh: '午后坐在全家门口的小长椅上边晒太阳边改代码，一只橘猫大摇大摆跳上腿，顺着你的键盘一路踩过去，屏幕一下多出十行乱码。',
     lineEn: 'You’re coding in the afternoon sun on the bench outside FamilyMart. An orange cat strolls onto your lap and marches across your keys, leaving ten lines of mysterious gibberish.',
     actionId: 'rest',
     sceneSource: 'friendPhoto',
@@ -2602,7 +2602,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
       speakerNameZh: '',
       speakerNameEn: '',
       expressionTag: 'extra_daily',
-      linesZh: ['午后坐在全家门口的小长椅上边晒太阳边改代码，一只橘猫大摇大摆跳上腿，顺着你的键盘一路踩过去，屏幕瞬间多出十行神秘乱码。'],
+      linesZh: ['午后坐在全家门口的小长椅上边晒太阳边改代码，一只橘猫大摇大摆跳上腿，顺着你的键盘一路踩过去，屏幕一下多出十行乱码。'],
       linesEn: ['You’re coding in the afternoon sun on the bench outside FamilyMart. An orange cat strolls onto your lap and marches across your keys, leaving ten lines of mysterious gibberish.'],
       choices: [
         DialogueChoice(
@@ -2622,7 +2622,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
           choiceId: 'if_stage1_hook:gluttony',
           labelZh: '笑出声顺着它踩出的快捷键研究了一下，意外发现个好用功能',
           labelEn: 'Laugh, investigate the shortcut it hit, and see what it does',
-          resultTextZh: '意外命令打开了一个新视图，你还顺手发现了旧 bug。',
+          resultTextZh: '意外命令打开了一个新视图，你还发现了旧 bug。',
           resultTextEn: 'The accidental command opens a useful view and exposes an old bug.',
           statDeltas: const {'tech': 5, 'energy': 7},
           fixedEffects: true,
@@ -2653,7 +2653,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
     group: 'side_hustle',
     titleZh: '家教被塞满三科错题',
     titleEn: 'Tutoring Three Subjects at Once',
-    lineZh: '周末兼职家教原本约好只讲一小时数学，坐下后家长顺手把语数英三大本错题本全推了过来。',
+    lineZh: '周末兼职家教原本约好只讲一小时数学，坐下后家长把语数英三大本错题本全推了过来。',
     lineEn: 'Your weekend tutoring session was supposed to be an hour of math. The parent sets down three thick error notebooks for Chinese, math, and English.',
     actionId: 'work',
     sceneSource: 'teachBack',
@@ -2664,7 +2664,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
       speakerNameZh: '同学',
       speakerNameEn: 'Classmate',
       expressionTag: 'extra_side_hustle',
-      linesZh: ['周末兼职家教原本约好只讲一小时数学，坐下后家长顺手把语数英三大本错题本全推了过来。'],
+      linesZh: ['周末兼职家教原本约好只讲一小时数学，坐下后家长把语数英三大本错题本全推了过来。'],
       linesEn: ['Your weekend tutoring session was supposed to be an hour of math. The parent sets down three thick error notebooks for Chinese, math, and English.'],
       choices: [
         DialogueChoice(
@@ -2888,7 +2888,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
     group: 'side_hustle',
     titleZh: '真实推荐还是拿回扣',
     titleEn: 'A Real Recommendation or a Kickback?',
-    lineZh: '校外新开的小店店主私信你，说只要你顺手帮着夸几句、拉朋友过来打卡，下次直接给你免单返现；可你上次自费去吃其实觉得味道很一般。',
+    lineZh: '校外新开的小店店主私信你，说只要你帮着夸几句、拉朋友过来打卡，下次直接给你免单返现；可你上次自费去吃其实觉得味道很一般。',
     lineEn: 'A new off-campus shop offers a free meal and cashback if you praise them and bring friends. You paid your own way last time and thought it was just okay.',
     actionId: 'work',
     sceneSource: 'speakerQuestion',
@@ -2899,7 +2899,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
       speakerNameZh: '小店店主',
       speakerNameEn: 'Shop owner',
       expressionTag: 'extra_side_hustle',
-      linesZh: ['校外新开的小店店主私信你，说只要你顺手帮着夸几句、拉朋友过来打卡，下次直接给你免单返现；可你上次自费去吃其实觉得味道很一般。'],
+      linesZh: ['校外新开的小店店主私信你，说只要你帮着夸几句、拉朋友过来打卡，下次直接给你免单返现；可你上次自费去吃其实觉得味道很一般。'],
       linesEn: ['A new off-campus shop offers a free meal and cashback if you praise them and bring friends. You paid your own way last time and thought it was just okay.'],
       choices: [
         DialogueChoice(
@@ -2988,7 +2988,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
       speakerNameZh: '',
       speakerNameEn: '',
       expressionTag: 'extra_tension',
-      linesZh: ['半夜听校园电台连麦，熟悉的声音突然一字不差念出了你白天随口吐槽的一句话，听着越听越像同班同学，对方还笑着邀你顺手客串聊十分钟。'],
+      linesZh: ['半夜听校园电台连麦，熟悉的声音突然一字不差念出了你白天随口吐槽的一句话，听着越听越像同班同学，对方还笑着邀你客串聊十分钟。'],
       linesEn: ['On a late-night campus radio call-in, a familiar voice repeats something you griped about earlier word for word. They sound more like your classmate by the minute, then invite you to come on for ten minutes.'],
       choices: [
         DialogueChoice(
@@ -3008,7 +3008,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
           choiceId: 'if_stage1_hook:galaxy_railway',
           labelZh: '顺着声音线索在线追问对方到底是谁，顺便互换播客灵感',
           labelEn: 'Follow the clues in their voice, ask who they are, and trade podcast ideas',
-          resultTextZh: '挂麦前你认出了同班同学，两人还顺手攒了几个下期能聊的点子。',
+          resultTextZh: '挂麦前你认出了同班同学，两人还攒了几个下期能聊的点子。',
           resultTextEn: 'You recognize your classmate before the call ends and trade ideas for the next episode.',
           statDeltas: const {'social': 6, 'energy': -2},
           fixedEffects: true,
@@ -3026,7 +3026,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'extra_rest:dayuwan_radio',
-          labelZh: '笑出声顺手录下这段语音，戴着耳机听完这期再去睡',
+          labelZh: '笑出声录下这段语音，戴着耳机听完这期再去睡',
           labelEn: 'Record the clip with a laugh, then finish the episode on headphones before bed',
           resultTextZh: '你把那段语音存好，戴着耳机把这期听完才去睡。',
           resultTextEn: 'You save the clip and leave the show on until the end.',
@@ -3106,7 +3106,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
     group: 'tension',
     titleZh: '多出来的一条待办',
     titleEn: 'An Auto-Synced To-Do',
-    lineZh: '早上打开待办列表，顶上多了一条半夜自动同步进来的日程——看着像是昨晚跟本地助手聊完研究思路后顺手生成的草稿，连截止时间都替你排好了。',
+    lineZh: '早上打开待办列表，顶上多了一条半夜自动同步进来的日程——看着像是昨晚跟本地助手聊完研究思路后生成的草稿，连截止时间都替你排好了。',
     lineEn: 'You open your to-do app in the morning and find an unfamiliar draft sitting at the top—it looks like a task auto-synced from last night’s late chat with your local assistant, deadline and all.',
     actionId: 'research',
     sceneSource: 'data',
@@ -3117,7 +3117,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
       speakerNameZh: '神秘的待办事务',
       speakerNameEn: 'An unfamiliar item on the to-do list',
       expressionTag: 'extra_tension',
-      linesZh: ['早上打开待办列表，顶上多了一条半夜自动同步进来的日程——看着像是昨晚跟本地助手聊完研究思路后顺手生成的草稿，连截止时间都替你排好了。'],
+      linesZh: ['早上打开待办列表，顶上多了一条半夜自动同步进来的日程——看着像是昨晚跟本地助手聊完研究思路后生成的草稿，连截止时间都替你排好了。'],
       linesEn: ['You open your to-do app in the morning and find an unfamiliar draft sitting at the top—it looks like a task auto-synced from last night’s late chat with your local assistant, deadline and all.'],
       choices: [
         DialogueChoice(

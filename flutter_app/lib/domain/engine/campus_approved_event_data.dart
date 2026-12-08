@@ -24,7 +24,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             null),
         ApprovedCampusChoice((
           "Refactor the loop on the spot and time it",
-          "现场重构循环并顺手测时间片"
+          "现场重构循环并测时间片"
         ), (
           "It runs faster and reliably. Your teammate asks for your test cases.",
           "跑得又快又稳，同组同学顺手要走了你的测试用例。"
@@ -98,7 +98,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       ("Interview and Oral History Workshop", "访谈与口述工作坊"),
       (
         "“I kept interrupting in the test recording. Want to ask the questions in the next take?”",
-        "“刚才试录了一段，我发现自己老忍不住打断对方，第二版要不要换你来问？”"
+        "“刚才试录了一段，我发现自己老爱打断对方，第二版要不要换你来问？”"
       ),
       ("Interview partner", "访谈搭档"),
       null,
@@ -283,7 +283,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
         ApprovedCampusChoice(
             (
               "Combine the two methods into one joint hypothesis",
-              "顺手把两种方法合并成一个联合假设"
+              "把两种方法合并成一个联合假设"
             ),
             (
               "Two unrelated projects turn into a new direction.",
@@ -322,7 +322,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "挤到前面把压轴灯谜揭了"
         ), (
           "The stallholder applauds when you get it and gives you a snack.",
-          "答对那一刻摊主直接鼓掌，顺手送了份小零食。"
+          "答对那一刻摊主直接鼓掌，送了份小零食。"
         ), (
           "You guess the wrong radical and laugh with the students beside you.",
           "猜偏了一个偏旁，和旁边同学一起笑场。"
@@ -370,7 +370,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             null),
         ApprovedCampusChoice((
           "Take a couple of pieces next door",
-          "顺手带两块去隔壁寝室串门"
+          "带两块去隔壁寝室串门"
         ), (
           "They’re already having a late snack, so you join the table.",
           "刚好碰上隔壁也在吃夜宵，直接拼成了一大桌。"
@@ -504,7 +504,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Fold carefully and boil a full tray", "老实捏褶子，包满一整盘下锅"),
             (
               "The dumplings come out just after midnight. Dipped in vinegar, they’re just right.",
-              "零点刚过端上热腾腾的饺子，蘸醋吃得特别踏实。"
+              "零点刚过端上热腾腾的饺子，蘸着醋吃得胃里暖暖的。"
             ),
             null,
             {'energy': 11, 'social': 3},
@@ -548,7 +548,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       "winterReturnDorm",
       [
         ApprovedCampusChoice(
-            ("Unpack and make a first-week to-do list", "把行李归置整齐，顺手列好第一周待办"),
+            ("Unpack and make a first-week to-do list", "把行李归置整齐，列好第一周待办"),
             (
               "With a clear desk, it’s easier to get back into the swing of term.",
               "桌面清爽了，进新学期状态快了不少。"
@@ -624,7 +624,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
         ApprovedCampusChoice(
             (
               "Help the club put together a quick tally of campus recycling",
-              "顺手帮社团整理校园垃圾分类小统计"
+              "帮社团整理校园垃圾分类小统计"
             ),
             (
               "People stop to read the simple charts on the display board.",
@@ -870,7 +870,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
         ApprovedCampusChoice(
             (
               "Note the references in the lyrics and look up some local Kunshan history",
-              "顺手记下唱词典故，回去查了段昆山本地史料"
+              "记下唱词典故，回去查了段昆山本地史料"
             ),
             (
               "Something you learned in a humanities class connects with the tradition right in front of you.",
@@ -968,7 +968,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
         ApprovedCampusChoice(
             (
               "Clean up the noise and adjust the tracks afterward",
-              "录完顺手帮他们降噪调了下音轨"
+              "录完帮他们降噪调了下音轨"
             ),
             (
               "The voices come through clearly. The host invites you back for the next episode.",
@@ -1043,7 +1043,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Taste a few snacks and fill your stamp card", "边逛边尝几家小吃，把集章卡盖满"),
             (
               "You’re full, you’ve seen the stalls, and you trade the stamps for a souvenir badge.",
-              "吃撑了也逛美了，顺手换了个纪念徽章。"
+              "吃撑了也逛美了，换了个纪念徽章。"
             ),
             null,
             {'energy': 11, 'social': 3},
@@ -1107,7 +1107,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "十来分钟全搬进活动室，大家赶紧递来冰水。"
         ), (
           "Your arms ache going up the stairs, so you take a two-minute break.",
-          "上楼梯时胳膊有点酸，歇了两分钟才缓过来。"
+          "上楼梯时胳膊有点酸，歇了两分钟才歇过劲。"
         ), {
           'social': 4,
           'energy': -11
@@ -1166,7 +1166,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
         ApprovedCampusChoice(
             (
               "Order some fried snacks for the table while you play",
-              "顺手请大家拼份炸物边吃边玩"
+              "请大家拼份炸物边吃边玩"
             ),
             (
               "It makes the evening. You agree to play again next week.",
@@ -1205,7 +1205,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "咬牙跟上前面配速冲一趟五公里"
         ), (
           "You beat your best pace and add a few of the runners afterward.",
-          "破了自己最好配速，跑完和夜跑社同学顺手加了好友。"
+          "破了自己最好配速，跑完和夜跑社同学加了好友。"
         ), (
           "You get a stitch halfway and walk back to the dorm instead.",
           "后半程岔了点气，改快走溜达回宿舍。"
@@ -1476,7 +1476,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You end up forming a team for next month’s fieldwork.",
-              "聊着聊着顺手敲定了下个月的实地调研小队。"
+              "聊着聊着敲定了下个月的实地调研小队。"
             ),
             null,
             {'social': 4, 'academic': 3, 'energy': -14},
@@ -1675,7 +1675,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
         ApprovedCampusChoice(
             (
               "Let visitors try the prototype and collect feedback",
-              "邀请围观同学亲手上手试玩，顺手收集改进反馈"
+              "邀请围观同学亲手上手试玩，收集改进反馈"
             ),
             (
               "You fill a page with useful ideas and recruit two new members.",
@@ -1753,7 +1753,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             null),
         ApprovedCampusChoice((
           "Redraw the last blurry figure as a sharp vector graphic",
-          "顺手把最后一张模糊的图重绘成高清矢量图"
+          "把最后一张模糊的图重绘成高清矢量图"
         ), (
           "The paper looks much better, and you submit with twenty minutes to spare.",
           "整篇论文质感立马上去了，卡点前二十分钟顺利提交。"
@@ -1845,7 +1845,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Accepted! You send a screenshot to the project chat and the messages pour in.",
-              "录用了！你把截屏发进项目群，群里瞬间刷屏。"
+              "录用了！你把截屏发进项目群，群里直接刷屏了。"
             ),
             null,
             {'academic': 5, 'tech': 5, 'energy': -12},
@@ -1856,7 +1856,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "立刻约上导师和搭档去咖啡厅庆祝一下"
         ), (
           "Over coffee, you settle on a direction to work on together for the next paper.",
-          "大家聊着聊着顺手定下了下一篇的合作方向。"
+          "大家聊着聊着定下了下一篇的合作方向。"
         ), (
           "Everyone has class. You move the celebration to the weekend, still thrilled.",
           "大家刚好都有课，改成周末再聚，但心情依然飞起。"
@@ -1868,7 +1868,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
         ApprovedCampusChoice(
             (
               "Organize the open-source repository and prepare for the conference talk",
-              "顺手整理开源代码仓库，准备后续会议报告"
+              "整理开源代码仓库，准备后续会议报告"
             ),
             (
               "Within two days of putting it on your site, a student elsewhere emails you about reproducing the work.",
@@ -1992,7 +1992,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ('Eat two big slices while they’re hot', '趁热先吃两大块把肚子填饱'),
             (
               'The crust is crisp and nicely charred. Two slices later, you feel human again.',
-              '刚出炉的饼边焦香酥脆，吃完整个人都踏实了。'
+              '刚出炉的饼边焦香酥脆，吃完胃里舒坦多了。'
             ),
             null,
             {'money': -28, 'energy': 12, 'social': 3},
@@ -2003,7 +2003,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           '拉着同桌聊起这周各自的离谱见闻'
         ), (
           'The stories keep getting better. By the last slice, you’ve already picked the next place to go.',
-          '越聊越起劲，一盘披萨分完还顺手约了下次去处。'
+          '越聊越起劲，一盘披萨分完还约了下次去处。'
         ), (
           'You talk so long the last slice goes cold, but everyone still has a good time.',
           '聊太嗨最后一块凉掉了，不过大家依然吃得很开心。'
@@ -2013,7 +2013,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           'energy': 9
         }, {}, 'social'),
         ApprovedCampusChoice(
-            ('Order a snack platter for the table', '顺手多加一份小食拼盘请大家分着吃'),
+            ('Order a snack platter for the table', '多加一份小食拼盘请大家分着吃'),
             (
               'Everyone perks up. Your friend insists on paying next time.',
               '一桌人聊得很热乎，饭搭子直说下回换他买单'
@@ -2028,7 +2028,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       ('Roast Chicken After the Midterm', '烤鸡约饭'),
       (
         'Right after a tough midterm, you all head to a roast chicken place. Honey-glazed chicken and iced drinks are already on the table.',
-        '期中刚考完一门硬课，几个人一拍即合杀到烤鸡店，桌上一盘蜂蜜烤鸡配冰饮刚摆齐。'
+        '期中刚考完一门硬课，几个人考完试直接杀到烤鸡店，蜂蜜烤鸡配冰饮刚端上桌。'
       ),
       ('Meal buddy', '饭搭子'),
       'goobneChicken',
@@ -2048,7 +2048,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           '边吃边复盘刚考完那道压轴题的奇葩解法'
         ), (
           'Hearing how the others solved it finally clears up a mistake you keep making.',
-          '听完大家的思路，顺手把一个易错点彻底搞明白了。'
+          '听完大家的思路，把一个易错点彻底搞明白了。'
         ), (
           'Checking answers, you realize you missed a minus sign. Two more bites of chicken help take the edge off.',
           '一对答案发现自己看漏了个负号，赶紧多啃两口烤鸡压压惊。'
@@ -2086,7 +2086,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ('Swim a few easy laps at your own pace', '按自己节奏慢游几个来回活动开'),
             (
               'Twenty minutes in the pool loosens up your neck and shoulders.',
-              '水里游完二十分钟，僵硬的肩颈一下松快了。'
+              '水里游完二十分钟，僵硬的肩颈一下舒展开了。'
             ),
             null,
             {'energy': 12, 'academic': 4},
@@ -2108,7 +2108,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
         ApprovedCampusChoice(
             (
               'Team up with the swimmer in the next lane for a relay set',
-              '顺手和隔壁泳道的同学约着游了组接力'
+              '和隔壁泳道的同学约着游了组接力'
             ),
             (
               'You pace each other and swim faster than usual, then head back to the dorm together.',

@@ -1077,7 +1077,7 @@ String? _networkRescueText(
   final en = name.$1;
   if (chinese) {
     return switch (normalized) {
-      'roommate' => '眼看要卡壳，$zh在旁边顺手帮你补了一句，气氛一下缓了过来',
+      'roommate' => '眼看要卡壳，$zh在旁边帮你补了一句，气氛一下缓了过来',
       'study_partner' => '$zh很快看出哪里出了岔子，低声提醒了你一句，总算没出错',
       'crush' => '$zh正好在旁边顺手帮了你一把，局面很快稳了下来',
       'senior' => '场面刚有点尴尬，$zh顺着你的话自然接了下去，帮你圆了回来',

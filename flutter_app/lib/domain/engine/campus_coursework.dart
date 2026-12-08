@@ -4,7 +4,7 @@ const campusCoursework = <String, ({CampusCopy first, CampusCopy second, CampusC
   'ARHU101': (
     first: ("Underline three words that back up one reading", "从句子里划出三个撑得起这种解读的词"),
     second: ("Sketch a second plausible reading of the passage", "给同一段文字再写一种说得通的读法"),
-    classroom: ("We only find out who wrote the letter at the very end; flipping back to the opening greeting, the polite phrasing hits completely differently.", "读到信尾才知道写信人是谁，翻回去重看开头那句客套话，味道瞬间全变了"),
+    classroom: ("We only find out who wrote the letter at the very end; flipping back to the opening greeting, the polite phrasing hits completely differently.", "读到信尾才知道写信人是谁，翻回去重看开头那句客套话，意思完全不一样了"),
   ),
   'ARHU102': (
     first: ("Spot three moments that easily invite misreading", "标出三处最容易让人误读的细节"),
@@ -94,7 +94,7 @@ const campusCoursework = <String, ({CampusCopy first, CampusCopy second, CampusC
   'CS310': (
     first: ("Define primary and foreign keys for a student table", "给学生选课表设计主键和外键"),
     second: ("Flag the redundant columns in two enrollment rows", "标出两行选课记录里的冗余字段"),
-    classroom: ("We join two lost-and-found tables and miss one condition—suddenly a single cafeteria umbrella has seventeen owners.", "拿失物招领表练 JOIN，漏写一个连接条件，食堂捡到的一把伞瞬间多出十七个主人"),
+    classroom: ("We join two lost-and-found tables and miss one condition—suddenly a single cafeteria umbrella has seventeen owners.", "拿失物招领表练 JOIN，漏写一个连接条件，食堂捡到的一把伞一下多出十七个主人"),
   ),
   'CS311': (
     first: ("Label the application-layer headers of an HTTP request", "标出一个 HTTP 请求里的应用层头部字段"),
@@ -362,7 +362,7 @@ const campusCoursework = <String, ({CampusCopy first, CampusCopy second, CampusC
     classroom: ("Right after my proposal pitch, the first question is: “If you started tomorrow, where would you look for your very first piece of evidence?”", "刚讲完选题，老师张口第一句就问：“要是明天就开工，你去哪儿找第一条证据？”"),
   ),
   'WRIT': (
-    first: ("Spot the main claim in a peer’s draft and flag one spot needing evidence", "找出同桌初稿的中心论点，顺手标出一处缺证据的地方"),
+    first: ("Spot the main claim in a peer’s draft and flag one spot needing evidence", "找出同桌初稿的中心论点，标出一处缺证据的地方"),
     second: ("Revise your opening so the guiding question is clear right away", "改一下开头第一段，让读者一眼看出你要回答什么问题"),
     classroom: ("My partner reads my opening about my grandmother and won’t stop asking about her kitchen radio—so draft two starts with that radio.", "让同桌看我的初稿，我本来想写外婆，她读完却一直追问厨房里那台老收音机，第二稿我干脆就从收音机写起"),
   ),

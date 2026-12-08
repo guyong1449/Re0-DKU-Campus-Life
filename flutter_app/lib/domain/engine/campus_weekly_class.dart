@@ -226,7 +226,7 @@ class CampusWeeklyClassEngine {
       1 => isQuant
           ? (
               'After walking through the syllabus and grading breakdown, the professor runs through a quick warm-up problem on the board.',
-              '过完 syllabus 和评分占比，教授顺手在白板上带大家热身了一道例题'
+              '过完 syllabus 和评分占比，教授在白板上带大家热身了一道例题'
             )
           : (venue == WeeklyClassVenue.computer || venue == WeeklyClassVenue.lab)
               ? (
@@ -235,7 +235,7 @@ class CampusWeeklyClassEngine {
                 )
               : (
                   'After going over the syllabus and reading list, everyone splits into discussion groups.',
-                  '过完 syllabus 和阅读清单，大家顺手分好了讨论小组'
+                  '过完 syllabus 和阅读清单，大家分好了讨论小组'
                 ),
       2 => (
           'The professor walks through the first core idea on the board, one example at a time.',
@@ -400,7 +400,7 @@ class CampusWeeklyClassEngine {
           'Skip class · cover a paid shift',
           '翘课代班赚外快',
           'You skipped class to cover a last-minute shift on campus—extra cash in hand, though you’ll need someone’s slides later.',
-          '翘掉这节课去顶了个临时兼职，顺手赚了笔外快，只是笔记得回头找同学借'
+          '翘掉这节课去顶了个临时兼职，赚了笔外快，只是笔记得回头找同学借'
         ),
       WeeklyClassBuff.skipSocial => (
           'Skip class · grab coffee & network',

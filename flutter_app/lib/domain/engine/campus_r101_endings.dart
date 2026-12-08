@@ -6,7 +6,7 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleZh: '和你的相遇',
     titleEn: 'The Day I Met You',
     monologueZh:
-        '第七周傍晚，大渔湾吹来的风有点凉，拉链拉到顶还是忍不住缩了缩脖子。\n\n最后一份作业点完提交，合上电脑慢吞吞走下教学楼，那个人正拎着两杯热饮站在路灯底下朝你挥手，呼出来的气白蒙蒙的。\n\n这七周该赶的 ddl 还是一个接一个，约好的晚饭也临时改过好几次，但好像从来没觉得多难熬。你小跑过去接过杯子，掌心一下子暖了起来。两个人并肩往回走，商量着待会儿去吃点什么。',
+        '第七周傍晚，大渔湾吹来的风有点凉，拉链拉到顶还是缩了缩脖子。\n\n最后一份作业点完提交，合上电脑慢吞吞走下教学楼，那个人正拎着两杯热饮站在路灯底下朝你挥手，呼出来的气白蒙蒙的。\n\n这七周该赶的 ddl 还是一个接一个，约好的晚饭也临时改过好几次，但好像从来没觉得多难熬。你小跑过去接过杯子，掌心一下子暖了起来。两个人并肩往回走，商量着待会儿去吃点什么。',
     monologueEn:
         'On the final evening, cold wind follows you down from the classroom. The last assignment is submitted, and under the streetlight someone waves with two warm drinks. Deadlines moved dinners more than once, yet the same message always arrived: “I am waiting at the old place.”',
   ),
@@ -15,7 +15,7 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleZh: '这是我的战争',
     titleEn: 'This War of Mine',
     monologueZh:
-        '成绩全出了，页面上是一整排 A。\n\n你靠在椅背上长长呼了口气，甚至懒得截图发朋友圈，只是把平板里塞满批注的复习资料一股脑拖进了归档，桌面那一堆改到第七版的文档也顺手清了个干净。这七周几乎天天在早八和返工里连轴转，眼下终于能松下来了。\n\n窗外天色慢慢暗下去，你摸过手机，把明早七点半的闹钟关掉了。',
+        '成绩全出了，页面上是一整排 A。\n\n你靠在椅背上长长呼了口气，甚至懒得截图发朋友圈，只是把平板里塞满批注的复习资料一股脑拖进了归档，桌面那一堆改到第七版的文档也清了个干净。这七周几乎天天在早八和返工里连轴转，眼下终于能松下来了。\n\n窗外天色慢慢暗下去，你摸过手机，把明早七点半的闹钟关掉了。',
     monologueEn:
         'The final grade page shows a clean row of As. You archive the annotated notes and delete the line of final_v7 files without taking a screenshot. Seven weeks of early classes and endless revisions straighten into one line; at dusk, you finally turn tomorrow\'s alarm off.',
   ),
@@ -42,7 +42,7 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleZh: 'Dance Hall',
     titleEn: 'Dance Hall',
     monologueZh:
-        '收拾东西的时候，从抽屉角落里翻出几张皱巴巴的活动手环，还有一张大渔湾夜骑后拍糊了的合照。\n\n这七周具体哪天上了什么课其实已经有点记串了，反而满脑子都是散场后一群人帮着收桌子的吵闹，还有在全家门口吹着冷风聊到半夜的那个晚上。\n\n你顺手把那张合照夹进了笔记本里，却盖不住脑海里热热闹闹的幸福。',
+        '收拾东西的时候，从抽屉角落里翻出几张皱巴巴的活动手环，还有一张大渔湾夜骑后拍糊了的合照。\n\n这七周具体哪天上了什么课其实已经有点记串了，反而满脑子都是散场后一群人帮着收桌子的吵闹，还有在全家门口吹着冷风聊到半夜的那个晚上。\n\n你把那张合照夹进了笔记本里，却盖不住脑海里热热闹闹的幸福。',
     monologueEn:
         'Cleaning the room turns up wristbands, wrinkled club stickers, and a blurred Dayuwan group photo. The order of classes is already mixed up, but you remember the tables carried after closing, the winning point in the gym, and one windy conversation outside FamilyMart.',
   ),
@@ -69,7 +69,7 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleZh: '我来买单',
     titleEn: 'It’s On Me',
     monologueZh:
-        '第七周考完，你在回寝的路上顺手翻了翻收支记录。家教试讲、校外商拍、摊位值班，加上几笔按时结清的副业尾款，一笔笔算下来，已经够覆盖下学期的生活费了。\n\n这阵子课都好好上完了，平时跟朋友约饭出门也不用老盯着余额算计。\n\n大渔湾晚风吹过来，你给家里发了条消息说下学期不用打生活费了，顺路在全家拿了两瓶平时不太舍得买的饮料，拎在手里很轻。',
+        '第七周考完，你在回寝的路上翻了翻收支记录。家教试讲、校外商拍、摊位值班，加上几笔按时结清的副业尾款，一笔笔算下来，已经够覆盖下学期的生活费了。\n\n这阵子课都好好上完了，平时跟朋友约饭出门也不用老盯着余额算计。\n\n大渔湾晚风吹过来，你给家里发了条消息说下学期不用打生活费了，顺路在全家拿了两瓶平时不太舍得买的饮料，拎在手里很轻。',
     monologueEn:
         'Walking back after the final exam, you glance through your ledger: tutoring trials, off-campus shoots, booth shifts, and settled side projects now cover next term’s living expenses. Every class passed, and you never had to skip an evening out over a tight budget. In the Dayu Bay breeze, you text home that you won’t need extra allowance next term, and pick up two drinks from FamilyMart without checking the price.',
   ),
@@ -78,7 +78,7 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleZh: '两位数余额',
     titleEn: 'Down to Two Digits',
     monologueZh:
-        '第七周收尾时，付款码上的余额只剩两位数。钱倒不是白花掉的，大渔湾新开的店、周末往返的车票、顺手升级的外设，还有好几顿没算清零头的夜宵，全换成了实在的记忆。你摸清了食堂哪个窗口最划算、全家便利店几点开始贴折价签，也练出了一套“兜里剩五十也能体面撑到下周”的分寸感。下学期的生活费还没到账，但合上电脑走出教学楼时，你心里一点也不慌。',
+        '第七周收尾时，付款码上的余额只剩两位数。钱倒不是白花掉的，大渔湾新开的店、周末往返的车票、升级的外设，还有好几顿没算清零头的夜宵，全换成了实在的记忆。你摸清了食堂哪个窗口最划算、全家便利店几点开始贴折价签，也练出了一套“兜里剩五十也能体面撑到下周”的分寸感。下学期的生活费还没到账，但合上电脑走出教学楼时，你心里一点也不慌。',
     monologueEn:
         'At the end of week seven, your account is down to two digits—not wasted, just traded for Dayu Bay dinners, weekend trains, upgraded gear, and late-night meals nobody bothered splitting to the yuan. You know the best-value canteen counter and when FamilyMart puts out discount stickers, calm in the quiet skill of making fifty yuan stretch cleanly to next week. The next allowance has not arrived yet, and you are not worried at all.',
   ),
@@ -98,7 +98,7 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleEn: 'Greed IF',
     isHiddenIf: true,
     monologueZh:
-        '第七周结束，你把备忘录里攒了一整季的待办一条条划掉。成绩、进组、项目进度，连假期的安排都已经排好了。室友收拾箱子时问你回家打算躺几天，你随口回了一句“先把那两篇论文看完”，说完两个人都笑了。\n\n这七周确实排得挺满，吃饭时顺手回消息，走路时耳机里还放着课程回放。别人看着觉得累，你自己反倒习惯了这个节奏，真闲下来倒有点不自在。\n\n深夜从图书馆出来，手机在口袋里震了一下，arXiv 推送的新论文刚发进邮箱。你站着看了一眼，顺手把它截图扔给了 GPT。',
+        '第七周结束，你把备忘录里攒了一整季的待办一条条划掉。成绩、进组、项目进度，连假期的安排都已经排好了。室友收拾箱子时问你回家打算躺几天，你随口回了一句“先把那两篇论文看完”，说完两个人都笑了。\n\n这七周确实排得挺满，吃饭时顺手回消息，走路时耳机里还放着课程回放。别人看着觉得累，你自己反倒习惯了这个节奏，真闲下来倒有点不自在。\n\n深夜从图书馆出来，手机在口袋里震了一下，arXiv 推送的新论文刚发进邮箱。你站着看了一眼，把它截图扔给了 GPT。',
     monologueEn:
         'Every box is checked: grades, lab entry, project records, and a holiday plan. While packing, your roommate asks how long you will sleep at home; you answer, “After those two preprints,” and both laugh. At the late-night library exit, the next session notification appears, and you place it on tomorrow\'s first line.',
   ),
@@ -118,7 +118,7 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleEn: 'Vainglory IF',
     isHiddenIf: true,
     monologueZh:
-        '朋友圈里的这七周很好看：上海的演出、新开的店、光线干净的下午茶，聚餐从来不计较零头，谁问近况都回一句“挺好的”。\n\n手机里的账单和分期提醒被拖进了最里层的文件夹，弹出来就顺手划掉。\n\n第七周收拾桌子，手机在旁边叮了一声。最新那条动态底下有人留言：“好羡慕你的生活。”你端着水杯看了一会儿，单手回了个笑脸。',
+        '朋友圈里的这七周很好看：上海的演出、新开的店、光线干净的下午茶，聚餐从来不计较零头，谁问近况都回一句“挺好的”。\n\n手机里的账单和分期提醒被拖进了最里层的文件夹，弹出来就划掉。\n\n第七周收拾桌子，手机在旁边叮了一声。最新那条动态底下有人留言：“好羡慕你的生活。”你端着水杯看了一会儿，单手回了个笑脸。',
     monologueEn:
         'The seven weeks look beautiful online: Shanghai shows, new restaurants, perfect afternoon light, and every group bill paid without counting. Repayment alerts live in the deepest folder. While cleaning the desk, you read a new comment—“I envy your life”—and reply with a smiling face.',
   ),
@@ -188,22 +188,22 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleEn: 'Wander',
     isHiddenIf: true,
     monologueZh:
-        '第七周考完，行李箱本来就没怎么拆，直接拉着打了辆车去虹桥。\n\n这七周，昆山南站的检票口走得比图书馆还熟。杭州的桂花、上海的特展、顺路飞去厦门晒的两天太阳，还有一家为了那碗面专门又跑了一趟的小店，该过的课也都顺利过了。\n\n候机厅响起登机广播，群里有人在问下个 Session 选什么课。你顺手回了一句“等我玩完这趟回来再看”，把手机塞回口袋，拉着箱子往登机口走去。',
+        '第七周考完，行李箱本来就没怎么拆，直接拉着打了辆车去虹桥。\n\n这七周，昆山南站的检票口走得比图书馆还熟。杭州的桂花、上海的特展、顺路飞去厦门晒的两天太阳，还有一家为了那碗面专门又跑了一趟的小店，该过的课也都顺利过了。\n\n候机厅响起登机广播，群里有人在问下个 Session 选什么课。你回了一句“等我玩完这趟回来再看”，把手机塞回口袋，拉着箱子往登机口走去。',
     monologueEn:
         'After the final exam, the suitcase is still half packed, so you take it straight to Hongqiao. In seven weeks, Kunshan South becomes more familiar than the library: Hangzhou blossoms, a Shanghai exhibition, two sunny days in Xiamen, and a return trip for one bowl of noodles. At the boarding call, you send the runway sunset to the group: “Ask me after this trip.”',
   ),
 };
 
 const _slothStreamMonologue =
-    '快十二点了。把支架上的手机扣过去，对着一直晾在后台的文档凑完几段点了提交。\n\n这七周大多是跟着屏幕里的声音过去的。吃饭的时候开着视频，睡前顺手挂个直播，本来说只看一会儿，一抬头外面已经暗下来了，日子就这样不紧不慢地滑了过去。\n\n学分勉强挂着。拖着箱子走出宿舍楼，外头阳光有点白，没有弹幕也没有进度条，你在台阶上多站了一会儿。';
+    '快十二点了。把支架上的手机扣过去，对着一直晾在后台的文档凑完几段点了提交。\n\n这七周大多是跟着屏幕里的声音过去的。吃饭的时候开着视频，睡前挂个直播，本来说只看一会儿，一抬头外面已经暗下来了，日子就这样不紧不慢地滑了过去。\n\n学分勉强挂着。拖着箱子走出宿舍楼，外头阳光有点白，没有弹幕也没有进度条，你在台阶上多站了一会儿。';
 const _slothSleepMonologue =
     '快十二点了。你从一场下午开始的午觉里醒来，揉了揉发沉的后颈，坐回桌前把剩下的几段草草写完交了上去。\n\n这七周好像一直在犯困，早八起不来，午觉一睡就到了天黑。好几次想着明天一定去图书馆，最后还是拉上床帘接着睡了。饭照吃，觉也睡得挺沉。\n\n把被子叠起来露出空床板的时候，阳光正好斜着落过来，屋里安静得像刚睡醒的某个周三下午。';
 const _vaingloryBMonologue =
-    '这七周的作业和汇报都很体面。图表干净，措辞老道，课堂上随口就能抛出一两句像样的判断，同组的人也都放心地把收尾交给你。\n\n桌面那个标着 final_revised 的文件夹一直没删：两篇没读过原文的文献、几个被悄悄抹掉的异常点，还有好几次靠摘要撑过去的发言。直到第七周结束，也没人开口戳破。\n\n分数拿到了，夸奖也收下了。只是下课后有人凑过来，兴冲冲问你“那个思路当初怎么想到的”，你笑了一下，顺手把水杯举到了嘴边。';
+    '这七周的作业和汇报都很体面。图表干净，措辞老道，课堂上随口就能抛出一两句像样的判断，同组的人也都放心地把收尾交给你。\n\n桌面那个标着 final_revised 的文件夹一直没删：两篇没读过原文的文献、几个被悄悄抹掉的异常点，还有好几次靠摘要撑过去的发言。直到第七周结束，也没人开口戳破。\n\n分数拿到了，夸奖也收下了。只是下课后有人凑过来，兴冲冲问你“那个思路当初怎么想到的”，你笑了一下，把水杯举到了嘴边。';
 const _galaxyStreamerMonologue =
     '第七周最后一份作业交完，电脑屏幕还亮着，在暗下来的寝室里投出一片冷蓝。你没点开推流软件，拿了件外套出了门。\n\n这七周晚上你对着麦说过不少话，念私信，扯几句课上的倒霉事，顺着弹幕笑一阵，下播前道晚安。回到白天，碰见认识的同学，点头、笑一下、说句这周好忙，到了路口各自拐进不同的楼。这样其实已经够好了，只是再往里走一步的距离，怎么都碰不到。\n\n走出校门时刚好日落。晚风吹得手指发僵，夕阳却红得浓烈。余光里高架桥上的路灯次第亮起，在暗下去的冷风里连成一道灼眼的线，像一列疾驰而过的列车。口袋里的手机震了两下，你没掏出来看，眯着眼，迎着那片快要烧尽的红光往前走去。';
 const _wandererLightMonologue =
-    '第七周考完，双肩包里塞了两件换洗衣服和充电宝，坐上公交去了昆山南站。\n\n这七周的钱几乎全花在了车票、门票和路边摊上。晚班慢车、热闹的青旅、临时起意下车的陌生小站，虽然余额见了底，但一路攒下来的见闻比什么都实在，歇不了两周就又想背上包出门。该交的作业都在车上连着热点传完了。\n\n站台起了一点风，你把车票塞进外套口袋，抬头看了眼大屏上的发车时间，心里踏实又轻快，转身排进了检票队。';
+    '第七周考完，双肩包里塞了两件换洗衣服和充电宝，坐上公交去了昆山南站。\n\n这七周的钱几乎全花在了车票、门票和路边摊上。晚班慢车、热闹的青旅、临时起意下车的陌生小站，虽然余额见了底，但一路攒下来的见闻比什么都实在，歇不了两周就又想背上包出门。该交的作业都在车上连着热点传完了。\n\n站台起了一点风，你把车票塞进外套口袋，抬头看了眼大屏上的发车时间，心里敞亮得很，转身排进了检票队。';
 
 const _slothStreamMonologueEn =
     'The final deadline is 11:59. At 11:40, you turn the phone face down on its stand, patch a few paragraphs into a nearly blank document, and hit submit. Seven weeks slipped past in front of a screen: clips with every meal, streams before bed, and five-minute videos that lasted until dusk. You know several streamers’ catchphrases better than any syllabus, and parcels sit unopened by the door for days. The credits barely hold. Wheeling your suitcase out of the dorm into blinding sunlight—with no live chat and no progress bar—you pause on the steps a few seconds longer.';

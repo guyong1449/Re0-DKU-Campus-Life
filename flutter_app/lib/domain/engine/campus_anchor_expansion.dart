@@ -119,7 +119,7 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
         labelZh: "认真写一段走心回复，顺口问对方下期想听什么话题",
         labelEn:
             "Write a thoughtful reply and ask what they’d like to hear next",
-        resultTextZh: "对方回了两个想听的话题，你顺手记进备忘录。",
+        resultTextZh: "对方回了两个想听的话题，你记进备忘录。",
         resultTextEn: "They send two ideas, and you add both to your notes.",
         fixedEffects: true,
         statDeltas: {'social': 4, 'energy': 4},
@@ -173,7 +173,7 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
     choices: [
       DialogueChoice(
         choiceId: 'campus_scrim_sub:a',
-        labelZh: "痛快顶上打完两局，顺手帮队伍稳住节奏拿了胜场",
+        labelZh: "痛快顶上打完两局，帮队伍把落后那波翻盘赢了下来",
         labelEn: "Sub in for two games and help steady the team",
         resultTextZh: "最后一局稳了下来，队友在语音里一起欢呼。",
         resultTextEn: "The team settles down and cheers together at the end.",
@@ -308,7 +308,7 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
       ),
       DialogueChoice(
         choiceId: 'top_student_notes_share:c',
-        labelZh: "把重点拍下来还回去，顺手请大佬喝杯咖啡请教两句",
+        labelZh: "把重点拍下来还回去，请大佬喝杯咖啡请教两句",
         labelEn:
             "Photograph the key pages, return the notes, and ask over coffee",
         resultTextZh: "对方慢慢讲了两处批注，你把自己漏掉的条件补上了。",
@@ -389,7 +389,7 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
     choices: [
       DialogueChoice(
         choiceId: 'library_opposite_seat:a',
-        labelZh: "轻轻点个头继续各自专心自习，顺手在草稿纸角落多写了半页笔记",
+        labelZh: "轻轻点个头继续各自专心自习，在草稿纸角落多写了半页笔记",
         labelEn: "Nod and study, adding half a page to your notes",
         resultTextZh: "草稿纸多了半页，抬头时对方也刚好翻到下一页。",
         resultTextEn: "You fill half a page just as they turn to the next one.",
@@ -398,7 +398,7 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
       ),
       DialogueChoice(
         choiceId: 'library_opposite_seat:b',
-        labelZh: "趁对方去接水的功夫，顺手递张小便签约下课后一起走去食堂",
+        labelZh: "趁对方去接水的功夫，递张小便签约下课后一起走去食堂",
         labelEn:
             "Leave a small note asking if they want to walk to the canteen after class",
         resultTextZh: "对方回来看到便签，提笔写了个好，往你的方向推了一下。",
@@ -445,7 +445,7 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
     choices: [
       DialogueChoice(
         choiceId: 'extra_iced_coffee:a',
-        labelZh: "顺手把多出来的那杯递过去，笑着说“刚好活动多买了一杯，分你喝”",
+        labelZh: "把多出来的那杯递过去，笑着说“刚好活动多买了一杯，分你喝”",
         labelEn: "Hand them the extra cup and explain the deal",
         resultTextZh: "对方腾出一只手接过热奶茶，笑着跟你道谢。",
         resultTextEn:
@@ -499,7 +499,7 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
     title: ("Local Small Model Finally Up", "本地小模型终于跑起来了"),
     body: (
       "After fighting dependency conflicts and VRAM errors all afternoon, the small local model on your laptop finally outputs a clean reply. It still hallucinates on hard proofs, but it is already handy for checking syntax, tidying scattered notes, and walking through code logic.",
-      "折腾了一下午环境依赖和显存报错，笔记本上挂的本地小模型总算吐出了第一行正常回复。复杂推导它还是会一本正经地胡说八道，但拿来查语法、理清零碎笔记和顺一遍代码逻辑已经够顺手了。"
+      "折腾了一下午环境依赖和显存报错，笔记本上挂的本地小模型总算吐出了第一行正常回复。复杂推导它还是会一本正经地胡说八道，但拿来查语法、理清零碎笔记和顺一遍代码逻辑已经够了。"
     ),
     speaker: ("", ""),
     action: 'research',
@@ -508,7 +508,7 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
     choices: [
       DialogueChoice(
         choiceId: 'local_model_breakthrough:a',
-        labelZh: "拿它把这周课程里的几个概念顺一遍，顺手挑出它答错的地方",
+        labelZh: "拿它把这周课程里的几个概念顺一遍，挑出它答错的地方",
         labelEn: "Review this week’s concepts with it and catch its mistakes",
         resultTextZh: "顺着它的回答逐条核对，反而把几个原本含糊的概念理清楚了。",
         resultTextEn:
@@ -519,7 +519,7 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
       ),
       DialogueChoice(
         choiceId: 'local_model_breakthrough:b',
-        labelZh: "顺手调一轮量化参数和提示词，摸清这台笔记本显存的承受边界",
+        labelZh: "调一轮量化参数和提示词，摸清这台笔记本显存的承受边界",
         labelEn: "Tune quantization and prompts to find your laptop’s VRAM limit",
         resultTextZh: "测完几组参数后，你摸清了速度和稳定性的平衡点。",
         resultTextEn:
@@ -607,7 +607,7 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
     title: ("The Japan Trip Adds Up", "日签实在太贵了..."),
     body: (
       "At night you find a tempting Japan itinerary on your phone. You have already explored Shanghai, Suzhou, and Hangzhou and want to go farther over break. Then you add up the visa, flight, and hotel.",
-      "晚上刷手机看到一篇超心动的日本自由行攻略，上海苏州杭州周边都逛遍了，真想趁假期飞远一点；结果一查签证费加机酒价格，钱包瞬间凉了半截。"
+      "晚上刷手机看到一篇超心动的日本自由行攻略，上海苏州杭州周边都逛遍了，真想趁假期飞远一点；结果一查签证费加机酒价格，钱包直接凉了半截。"
     ),
     speaker: ("", ""),
     action: 'life',
@@ -676,7 +676,7 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
       ),
       DialogueChoice(
         choiceId: 'station_waiting_homework:b',
-        labelZh: "写完刚好发车，顺手拍张站台夕阳发动态记录这趟小出走",
+        labelZh: "写完刚好发车，拍张站台夕阳发动态记录这趟小出走",
         labelEn:
             "Take a sunset photo on the platform just as the train is called",
         resultTextZh: "最后一笔写完刚好开始检票，站台夕阳也拍到了。",

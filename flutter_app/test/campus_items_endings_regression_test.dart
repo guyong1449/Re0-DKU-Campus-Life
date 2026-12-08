@@ -200,12 +200,12 @@ void main() {
     final run = CampusRun.fresh(19)
       ..ownedItemIds = [
         'ai_membership',
-        'ai_coding_assistant',
+        'custom_mechanical_keyboard',
         'literature_manager'
       ]
       ..equippedItemIds = [
         'ai_membership',
-        'ai_coding_assistant',
+        'custom_mechanical_keyboard',
         'literature_manager'
       ];
     final scene = resolvePostAnimationDialogue(run, 'gcc', rng: Random(7));

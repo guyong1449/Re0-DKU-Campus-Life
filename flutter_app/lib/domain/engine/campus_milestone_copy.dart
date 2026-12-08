@@ -9,7 +9,7 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
       ),
       line: (
         'I saw yours at the pickup counter and brought it up.',
-        '我取快递看见你的也到了，就顺手拿上来了。'
+        '我取快递看见你的也到了，就拿上来了。'
       ),
       reply: ('Offer to collect both parcels next time', '说下次换你一起取'),
       replyResult: (
@@ -464,7 +464,7 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
       reply: ('Meet their eyes and admit you were looking forward to it too', '迎着对方的目光点头，说自己其实也一直在等'),
       replyResult: (
         'Their ears tint slightly pink as they tilt most of the umbrella over you: “Then I won’t pretend it’s a coincidence anymore.”',
-        '对方耳尖微微发红，顺手把伞撑开往你这边斜了大半：“那以后就不用装作顺路了。”'
+        '对方耳尖微微发红，把伞撑开往你这边斜了大半：“那以后就不用装作顺路了。”'
       ),
       keep: ('Tug their sleeve lightly and suggest walking back together', '轻轻拉住对方衣袖，说先一起走回宿舍'),
       keepResult: (
@@ -489,7 +489,7 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
       keep: ('Squeeze their hand gently and smile', '轻轻捏了捏对方的手，笑着应了一声好'),
       keepResult: (
         'You linger for another half-lap by the water and agree to grab warm drinks together before tomorrow’s morning class.',
-        '你们在湖边又多绕了半圈，临回宿舍前顺手约好了明天早八前一起买热饮。'
+        '你们在湖边又多绕了半圈，临回宿舍前约好了明天早八前一起买热饮。'
       ),
     ),
   ],
@@ -508,7 +508,7 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
         'On the walk back, you hit play on the first track right as their text arrives asking how you like it.',
         '回去路上戴上耳机点开第一首，屏幕里很快弹出对方问你喜不喜欢的消息。'
       ),
-      keep: ('Thank them with a smile and save both tracks', '笑着道谢，把那两首歌顺手存进收藏夹'),
+      keep: ('Thank them with a smile and save both tracks', '笑着道谢，把那两首歌存进收藏夹'),
       keepResult: (
         'They wave goodbye with a “same time next week,” glancing back once through the café glass.',
         '对方冲你挥手说下周同一时间见，推门出去时还隔着玻璃回头看了一眼。'
@@ -548,7 +548,7 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
         'They let out a warm laugh and brush the back of your hand: “Then tonight officially counts as a date.”',
         '对方松了口气似的笑出声，伸手轻轻碰了碰你的手背：“那从今天起算正式约会。”'
       ),
-      keep: ('Hand over the last bite and tell them to ask earlier next time', '嘴角扬起来，把最后一块白萝卜递过去说下次早点约'),
+      keep: ('Hand over the last bite and tell them to ask earlier next time', '笑着把最后一块白萝卜递过去，说下次早点约'),
       keepResult: (
         'They take it with an unmistakable grin and lock in dinner and a walk for this weekend.',
         '对方接过去笑得藏不住得意，当场定下了这周末的晚饭和散步。'
@@ -568,7 +568,7 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
         'They squeeze your hand tighter, and even the distant campus lights feel warmer in the evening air.',
         '对方笑着捏紧了你的手，晚风里连远处教学楼的灯光都显得格外温柔。'
       ),
-      keep: ('Say yes and snap a photo of the sunset together', '笑着应下来，顺手拍下湖面和牵在一起的手'),
+      keep: ('Say yes and snap a photo of the sunset together', '笑着应下来，拍下湖面和牵在一起的手'),
       keepResult: (
         'They lean over to check the screen and murmur that it’s going straight to their lock screen.',
         '对方凑过来看着屏幕里的照片，小声说这张要直接设成锁屏壁纸。'
@@ -579,7 +579,7 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
     (
       setup: (
         'Leaving the study room at 10:30 p.m. in a drizzle, they spot you without an umbrella and quietly raise theirs over your head.',
-        '晚上十点半从自习室出来外面下着小雨，对方看到你没带伞，顺手就把伞撑到了你头顶。'
+        '晚上十点半从自习室出来外面下着小雨，对方看到你没带伞，就把伞撑到了你头顶。'
       ),
       line: (
         'One of my shoulders is fine—get something warm to drink upstairs, and I’ll see you tomorrow.',
@@ -588,7 +588,7 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
       reply: ('Hand over a tissue for their damp shoulder and promise to return the favor', '递上纸巾帮对方擦掉肩上的雨滴，说下次换我送你'),
       replyResult: (
         'They pause for a beat, then smile softly as they take it: “Alright, I’ll remember that.”',
-        '对方微愣了一下，接过纸巾时嘴角弯起很温柔的弧度：“好，我记着了。”'
+        '对方愣了一下，接过纸巾笑起来：“好，我记着了。”'
       ),
       keep: ('Thank them warmly and text once you’re upstairs', '轻声道谢，回寝后立刻发消息问对方到了没'),
       keepResult: (
@@ -613,7 +613,7 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
       keep: ('Take a bite and send back a heartfelt thank-you', '咬了一口酥脆的牛角包，心里暖暖地回了一句谢谢'),
       keepResult: (
         'After class, they are waiting at the end of the hall with a warm lemon tea.',
-        '下午下课时对方刚好在走廊尽头等你，顺手递来一瓶温热柠檬茶。'
+        '下午下课时对方刚好在走廊尽头等你，递来一瓶温热柠檬茶。'
       ),
     ),
     (

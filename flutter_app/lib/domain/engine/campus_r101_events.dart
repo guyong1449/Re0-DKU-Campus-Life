@@ -211,7 +211,7 @@ final campusR101Events = <CampusExtraEvent>[
     group: 'r101',
     titleZh: '食堂微波炉的“叮”',
     titleEn: 'The Canteen Microwave’s Chime',
-    lineZh: '晚上十点半，三楼食堂空荡荡的，只剩角落那台微波炉亮着闪着微光的数字。你把打包没来得及吃的晚饭塞进去，看着倒计时忍不住把转盘狠狠转了几圈，心里默念着“反方向的钟”，惊讶地看着转盘转过最后三秒，“叮”的一声响了。',
+    lineZh: '晚上十点半，三楼食堂空荡荡的，只剩角落那台微波炉亮着闪着微光的数字。你把打包没来得及吃的晚饭塞进去，看着倒计时鬼使神差把转盘转了几圈，心里默念着“反方向的钟”，惊讶地看着转盘转过最后三秒，“叮”的一声响了。',
     lineEn: 'At 10:30 p.m. the third-floor canteen is empty except for the dim digits on a microwave in the corner. You put in the dinner you missed and spin the turntable a few times, thinking of “Counterclockwise Clock.” It counts down three seconds and chimes.',
     actionId: 'meal',
     sceneSource: 'canteenMicrowaveRewind',
@@ -225,7 +225,7 @@ final campusR101Events = <CampusExtraEvent>[
       speakerNameZh: '',
       speakerNameEn: '',
       expressionTag: 'r101',
-      linesZh: ['晚上十点半，三楼食堂空荡荡的，只剩角落那台微波炉亮着闪着微光的数字。你把打包没来得及吃的晚饭塞进去，看着倒计时忍不住把转盘狠狠转了几圈，心里默念着“反方向的钟”，惊讶地看着转盘转过最后三秒，“叮”的一声响了。'],
+      linesZh: ['晚上十点半，三楼食堂空荡荡的，只剩角落那台微波炉亮着闪着微光的数字。你把打包没来得及吃的晚饭塞进去，看着倒计时鬼使神差把转盘转了几圈，心里默念着“反方向的钟”，惊讶地看着转盘转过最后三秒，“叮”的一声响了。'],
       linesEn: ['At 10:30 p.m. the third-floor canteen is empty except for the dim digits on a microwave in the corner. You put in the dinner you missed and spin the turntable a few times, thinking of “Counterclockwise Clock.” It counts down three seconds and chimes.'],
       choices: [
         DialogueChoice(
@@ -278,7 +278,7 @@ final campusR101Events = <CampusExtraEvent>[
           choiceId: 'ev_outlier:a',
           labelZh: '干脆红框标出来，明天组会照实跟大家讨论',
           labelEn: 'Mark the outliers in red and bring them up honestly at the meeting',
-          resultTextZh: '你把离群值标了出来，明天组会直接拿出来讨论，心里踏实多了。',
+          resultTextZh: '你把离群值标了出来，明天组会直接拿出来讨论，心里有底多了。',
           resultTextEn: 'You mark the outliers clearly to bring up at tomorrow’s lab meeting, feeling much steadier about it.',
           statDeltas: const {'academic': 2, 'tech': 1},
           fixedEffects: true,
@@ -302,7 +302,7 @@ final campusR101Events = <CampusExtraEvent>[
           choiceId: 'ev_outlier:c',
           labelZh: '心一横顺手把这几个离群值从图里删掉',
           labelEn: 'Give in and delete those points from the plot',
-          resultTextZh: '图瞬间干净得像论文配图，汇报一路绿灯。',
+          resultTextZh: '图立马干净得像论文配图，汇报一路绿灯。',
           resultTextEn: 'The plot looks ready for publication, and the presentation goes smoothly.',
           statDeltas: const {'academic': 4},
           fixedEffects: true,
@@ -363,7 +363,7 @@ final campusR101Events = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'ev_presentation_2am:b',
-          labelZh: '懒得等了，清干净自己通宵重写并顺手锁了编辑权限',
+          labelZh: '懒得等了，清干净自己通宵重写并锁了编辑权限',
           labelEn: 'Rewrite the slides overnight yourself and lock editing',
           resultTextZh: '按自己的思路敲到凌晨三点，发了句“我改完了，你们看一下”。',
           resultTextEn: 'You rewrite it your way until 3 a.m. and drop a message in the group: “Finished my edits, take a look.”',
@@ -461,7 +461,7 @@ final campusR101Events = <CampusExtraEvent>[
           choiceId: 'ev_825_morning:d',
           labelZh: '弹射起步冲刺进教室，凭平时底子当场稳切小测和下午作业',
           labelEn: 'Sprint to class and rely on what you know to handle both deadlines',
-          resultTextZh: '冲进教室还剩十五分钟，你脑子异常清醒，一口气写完小测还顺手把下午作业收了尾。',
+          resultTextZh: '冲进教室还剩十五分钟，你脑子异常清醒，一口气写完小测还把下午作业收了尾。',
           resultTextEn: 'You arrive with fifteen minutes left, breeze through the quiz, and finish the afternoon submission early.',
           requiredStats: const {'energy': 65},
           statDeltas: const {'academic': 3},
@@ -579,7 +579,7 @@ final campusR101Events = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'ev_midnight_dm:d',
-          labelZh: '半小时清完批注顺手修掉原型 bug，两边一起搞定',
+          labelZh: '半小时清完批注修掉原型 bug，两边一起搞定',
           labelEn: 'Clear the comments and fix the prototype in half an hour',
           resultTextZh: '思路全开时效率高得惊人，十二点半前你把满格修改稿和可运行第二版一并推了上去，还能按时睡觉。',
           resultTextEn: 'In peak flow, you submit the polished draft and push the v2 fix before 12:30 a.m.',
@@ -742,7 +742,7 @@ final campusR101Events = <CampusExtraEvent>[
           choiceId: 'ev_dayuwan_new_spot:b',
           labelZh: '正常 AA 吃好晚饭，饭后沿湖散步聊会儿就回',
           labelEn: 'Split dinner and take a brief walk by the lake before heading back',
-          resultTextZh: '你们各自付了晚饭钱，沿着大渔湾走了一段。吹过湖风回校时，你觉得人也松快了些。',
+          resultTextZh: '你们各自付了晚饭钱，沿着大渔湾走了一段。吹过湖风回校时，你觉得整个人轻松了不少。',
           resultTextEn: 'Everyone pays their share. A walk along the lake leaves you feeling refreshed by the time you head back.',
           statDeltas: const {'social': 2, 'energy': 4},
           moneyDelta: -85,
@@ -841,7 +841,7 @@ final campusR101Events = <CampusExtraEvent>[
       choices: [
         DialogueChoice(
           choiceId: 'ev_album_full:a',
-          labelZh: '越翻越上头，几百张出片一张都舍不得删，还顺手挑了几张发动态',
+          labelZh: '越翻越上头，几百张出片一张都舍不得删，还挑了几张发动态',
           labelEn: 'Keep your edited photos and post a few favorites',
           resultTextZh: '看着满屏自己精心拍下的画面有点沉醉，心底却隐隐有点乱，又补发了一条动态。',
           resultTextEn: 'Scrolling through your carefully framed shots feels strangely intoxicating, yet a quiet restlessness makes you post one more update.',
@@ -862,7 +862,7 @@ final campusR101Events = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'ev_album_full:c',
-          labelZh: '翻着翻着发现外地定位比教学楼还多，顺手又搜起下周车票',
+          labelZh: '翻着翻着发现外地定位比教学楼还多，又搜起下周车票',
           labelEn: 'Notice you shoot more places away from campus and look for next week’s tickets',
           resultTextZh: '地图上昆山以外的红点亮了一大片，又开始盘算下周五往哪儿坐两小时车。',
           resultTextEn: 'Pins outside Kunshan light up across your map, and you are already planning which two-hour train to catch next Friday.',
@@ -960,9 +960,9 @@ final campusR101Events = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'anonymous_treehole:b',
-          labelZh: '直接去评论区大方自嘲玩梗化解尴尬，顺手贴出完整版资料',
+          labelZh: '直接去评论区大方自嘲玩梗化解尴尬，贴出完整版资料',
           labelEn: 'Make a joke at your own expense in the comments and link the full material',
-          resultTextZh: '顺手自嘲把场子圆回来了，评论区风向一转，反而多了几个来问项目招不招人的私信',
+          resultTextZh: '自嘲把场子圆回来了，评论区风向一转，反而多了几个来问项目招不招人的私信',
           resultTextEn: 'Your joke turns the comments around, and a few people message you about joining the project.',
           requiredContactId: 'mentor_club',
           statDeltas: const {'tech': 2, 'social': 5},
@@ -971,7 +971,7 @@ final campusR101Events = <CampusExtraEvent>[
           riskStat: 'social',
           riskBaseChance: 0.5,
           riskSupportNodeId: 'mentor_club',
-          riskNearTextZh: '风波是压下去了，但你一整晚忍不住每隔十分钟刷一次点赞数。',
+          riskNearTextZh: '风波是压下去了，但你一整晚还是每隔十分钟就切回来看一眼点赞数。',
           riskNearTextEn: 'The uproar dies down, but you keep checking the like count every ten minutes.',
           riskMissTextZh: '解释越写越长，被截进第二条匿名帖当成了“急了”样本。',
           riskMissTextEn: 'Your explanation gets screenshotted into a second anonymous post as an example of taking the bait.',
@@ -1099,7 +1099,7 @@ final campusR101Events = <CampusExtraEvent>[
           riskStat: 'tech',
           riskBaseChance: 0.52,
           riskSupportNodeId: 'rival',
-          riskNearTextZh: '对方同意各做一块，但顺手点出你图表里一个统计口径漏洞，让你当晚重跑了三遍。',
+          riskNearTextZh: '对方同意各做一块，但点出你图表里一个统计口径漏洞，让你当晚重跑了三遍。',
           riskNearTextEn: 'They agree to split the work but spot a statistical flaw in your chart; you rerun it three times that night.',
           riskMissTextZh: '对方礼貌回绝说“我们这边已经定稿了”。排在他们后面上台时，你听着台下掌声手心发凉。',
           riskMissTextEn: 'They politely say their version is already final. Your palms go cold as you hear the applause right before your turn.',
@@ -1142,7 +1142,7 @@ final campusR101Events = <CampusExtraEvent>[
       choices: [
         DialogueChoice(
           choiceId: 'encrypted_usb:a',
-          labelZh: '翻出几份公共课笔记认真参考，顺手整理进自己的文件夹',
+          labelZh: '翻出几份公共课笔记认真参考，整理进自己的文件夹',
           labelEn: 'Read the shared course notes and file what’s useful',
           resultTextZh: '你拿到了真正省事的参考，也没打乱自己原本的选课节奏。',
           resultTextEn: 'You get genuinely useful tips without letting them derail your own course plan.',
@@ -1163,7 +1163,7 @@ final campusR101Events = <CampusExtraEvent>[
           riskStat: 'academic',
           riskBaseChance: 0.56,
           riskSupportNodeId: 'senior',
-          riskNearTextZh: '照搬到第三天就有点水土不服，你一边删掉不适用的条目，一边还是忍不住翻看“如果换作他会怎么选”。',
+          riskNearTextZh: '照搬到第三天就有点水土不服，你一边删掉不适用的条目，一边还是会翻开看一眼“换作他会怎么选”。',
           riskNearTextEn: 'The routine stops fitting by day three. Even while deleting entries, you still wonder what they would have chosen.',
           riskMissTextZh: '别人的时间表根本套不进你的课表，周中直接乱了套。',
           riskMissTextEn: 'Their routine does not fit your schedule, and your week falls apart by Wednesday.',
@@ -1177,7 +1177,7 @@ final campusR101Events = <CampusExtraEvent>[
           choiceId: 'encrypted_usb:c',
           labelZh: '道谢后把 U 盘收进抽屉，还是按自己舒服的步调慢慢来',
           labelEn: 'Thank them, file away the drive, and keep your own pace',
-          resultTextZh: '顺手的办法多得是，还是按自己的节奏来舒服。',
+          resultTextZh: '的办法多得是，还是按自己的节奏来舒服。',
           resultTextEn: 'Plenty of paths work—sticking to your own pace feels much better.',
           statDeltas: const {'energy': 6, 'tech': 1},
           fixedEffects: true,
@@ -1269,7 +1269,7 @@ final campusR101Events = <CampusExtraEvent>[
       choices: [
         DialogueChoice(
           choiceId: 'concert_ticket_scam:a',
-          labelZh: '稳住不冲动，老实回官方平台蹲退票回流',
+          labelZh: '忍住没上头，老实回官方平台刷退票',
           labelEn: 'Wait for returns on the official ticket platform',
           resultTextZh: '你关掉私聊，把提醒只留给官方平台。半夜放出一张回流看台票，虽是看台位，总算顺利抢到手了',
           resultTextEn: 'A legitimate seat returns after midnight. The view is not perfect, but both the order and your pulse are secure.',
@@ -1584,7 +1584,7 @@ final campusR101Events = <CampusExtraEvent>[
       choices: [
         DialogueChoice(
           choiceId: 'gym_badminton_deuce:a',
-          labelZh: '稳住心态拉高远球磨耐心，等对面先失误',
+          labelZh: '不急着杀球，拉几拍高远球磨对面先失误',
           labelEn: 'Stay patient and hit high clears until they make a mistake',
           resultTextZh: '第六拍终于逼出一记出界。场边的欢呼不算炸裂，却让你们把最后五分钟打得从容不少',
           resultTextEn: 'The sixth rally finally forces an out-of-bounds shot. The cheers are modest, yet you close out the last five minutes cleanly.',
@@ -1645,7 +1645,7 @@ final campusR101Events = <CampusExtraEvent>[
       choices: [
         DialogueChoice(
           choiceId: 'campus_livehouse_encore:a',
-          labelZh: '飞奔去器材室搬备用麦架，顺手帮忙把地胶贴牢',
+          labelZh: '飞奔去器材室搬备用麦架，帮忙把地胶贴牢',
           labelEn: 'Get a spare stand and tape down the cables',
           resultTextZh: '备用麦架在开场前三分钟立稳。第一声鼓点砸下来时， 小王 从控台后朝你比了个大拇指。',
           resultTextEn: 'The spare mic stand locks in three minutes before curtain. As the first drumbeat hits, Xiao Wang flashes a thumbs-up from the booth.',
@@ -1947,7 +1947,7 @@ final campusR101Events = <CampusExtraEvent>[
       choices: [
         DialogueChoice(
           choiceId: 'senior_group_meeting_invite:a',
-          labelZh: '带好笔记本坐后排安静听，散会请学长顺手引荐一下',
+          labelZh: '带好笔记本坐后排安静听，散会请学长引荐一下',
           labelEn: 'Bring a notebook, listen from the back, and ask for an introduction afterward',
           resultTextZh: '你在后排记满两页。散会后学长把你介绍给报告人，对方把附录数据和下周开放的小任务一起发了过来。',
           resultTextEn: 'You fill two pages from the back row. Afterward, the senior introduces you to the speaker, who sends over the appendix data and a starter task for next week.',
@@ -2038,7 +2038,7 @@ final campusR101Events = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'kunshan_parent_tutoring:c',
-          labelZh: '把单子转推给身边更缺钱的同学，顺手攒个人情',
+          labelZh: '把单子转推给身边更缺钱的同学，攒个人情',
           labelEn: 'Pass the job to another student who needs the money more',
           resultTextZh: '同学接单后发来一长串感谢。你没赚到这笔课时费，却在家长群和同学那里都留下了靠谱的名字。',
           resultTextEn: 'Your classmate sends a long thank-you after taking the gig. You skip the fee, but leave a reliable reputation with both the parent and your friend.',
@@ -2116,7 +2116,7 @@ final campusR101Events = <CampusExtraEvent>[
     group: 'r101',
     titleZh: '外卖柜里的外卖不是我的！',
     titleEn: 'That’s Not My Takeout!',
-    lineZh: '晚上七点外卖柜前排长队，你凭取餐尾号拉开格口拎回寝室。撕开封口贴瞬间愣住了，里面是一碗红油扑鼻的特辣冒菜，根本不是你点的番茄肥牛，也不知道是商家装错了还是被哪位同学拿串了。',
+    lineZh: '晚上七点外卖柜前排长队，你凭取餐尾号拉开格口拎回寝室。撕开封口贴直接愣住了，里面是一碗红油扑鼻的特辣冒菜，根本不是你点的番茄肥牛，也不知道是商家装错了还是被哪位同学拿串了。',
     lineEn: 'At seven there’s a line at the takeout lockers. Your pickup code opens a cubby, but back in your dorm you find extra-spicy malatang instead of tomato beef. Did the shop pack it wrong, or did somebody grab the wrong order?',
     actionId: 'life',
     sceneSource: 'noodlePickup',
@@ -2129,7 +2129,7 @@ final campusR101Events = <CampusExtraEvent>[
       speakerNameZh: '',
       speakerNameEn: '',
       expressionTag: 'r101',
-      linesZh: ['晚上七点外卖柜前排长队，你凭取餐尾号拉开格口拎回寝室。撕开封口贴瞬间愣住了，里面是一碗红油扑鼻的特辣冒菜，根本不是你点的番茄肥牛，也不知道是商家装错了还是被哪位同学拿串了。'],
+      linesZh: ['晚上七点外卖柜前排长队，你凭取餐尾号拉开格口拎回寝室。撕开封口贴直接愣住了，里面是一碗红油扑鼻的特辣冒菜，根本不是你点的番茄肥牛，也不知道是商家装错了还是被哪位同学拿串了。'],
       linesEn: ['At seven there’s a line at the takeout lockers. Your pickup code opens a cubby, but back in your dorm you find extra-spicy malatang instead of tomato beef. Did the shop pack it wrong, or did somebody grab the wrong order?'],
       choices: [
         DialogueChoice(
@@ -2254,7 +2254,7 @@ final campusR101Events = <CampusExtraEvent>[
       choices: [
         DialogueChoice(
           choiceId: 'roommate_late_lamp:a',
-          labelZh: '戴上耳机挂着常听的深夜电台道声晚安，顺手把空调调高一度',
+          labelZh: '戴上耳机挂着常听的深夜电台道声晚安，把空调调高一度',
           labelEn: 'Put on your usual late-night radio, say goodnight, and raise the thermostat a degree',
           resultTextZh: '室友把台灯又压低一档。你戴上耳塞翻身睡去，键盘声被毛巾和空调风一起揉成了很轻的背景。',
           resultTextEn: 'Your roommate dims the desk lamp another notch. Earplugs in, the muffled keyboard clicks blend softly into the AC hum.',

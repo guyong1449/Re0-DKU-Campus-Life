@@ -144,7 +144,7 @@ void main() {
         ..roguelikeCounters['extremeDeadlineCount'] = 2
         ..ownedItemIds = [
           'ai_membership',
-          'ai_coding_assistant',
+          'custom_mechanical_keyboard',
           'literature_manager',
         ];
       final firstToasts = updateAchievements(

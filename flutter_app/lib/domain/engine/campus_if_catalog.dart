@@ -77,7 +77,7 @@ const campusIfStoryCopies = <String, CampusIfStoryCopy>{
   ),
   'sloth': (
     nameEn: 'Sloth IF',
-    stage1Zh: '录播课停在加载圈里转，你顺手切了出去。再抬头看窗外，天已经黑了。',
+    stage1Zh: '录播课停在加载圈里转，你切了出去。再抬头看窗外，天已经黑了。',
     stage1En:
         'The recorded lecture stalls on a loading ring. You switch away, and by the time you look up, the window is dark.',
     stage2Zh: '下午开始下雨。在心里数了三秒，把原本要去自习室的念头划掉了。',
@@ -107,7 +107,7 @@ const campusIfStoryCopies = <String, CampusIfStoryCopy>{
     stage2Zh: '上个月垫的账还没平，这周聚餐你还是先一步扫了码。回寝路上打开账单算了一遍下周的伙食费，很快又按黑了屏幕。',
     stage2En:
         'Last month\'s balance is still unpaid, yet you scan the dinner bill first. On the walk home, you calculate next week\'s food money and lock the screen.',
-    stage3Zh: '还款提醒和周末新店的邀约前后脚弹出来。把提醒划掉，顺手回了一句：“去，算我一个。”',
+    stage3Zh: '还款提醒和周末新店的邀约前后脚弹出来。把提醒划掉，回了一句：“去，算我一个。”',
     stage3En:
         'A repayment alert and a weekend invitation arrive together. You dismiss the first and reply to the second: “I\'m in.”',
     promptZh: '还要继续往后垫吗？',
@@ -130,7 +130,7 @@ const campusIfStoryCopies = <String, CampusIfStoryCopy>{
     stage1En:
         'On the senior\'s old drive, a problem that trapped you for three days ends in a few clean lines. That night, you copy their schedule and move your alarm two hours earlier.',
     stage2Zh:
-        '选过的硬课、读过的书单、连文件夹的编号方式都原样留着。上午困得发飘，揉着太阳穴翻开下一页，忍不住去想对方当年写下这些批注时，看到的究竟是什么。',
+        '选过的硬课、读过的书单、连文件夹的编号方式都原样留着。上午困得发飘，揉着太阳穴翻开下一页，总在想对方当年写下这些批注时，看到的究竟是什么。',
     stage2En:
         'The hard courses, reading lists, and even folder numbers remain intact. Dizzy with fatigue, you turn another page and wonder what the senior once saw there.',
     stage3Zh:
@@ -257,7 +257,7 @@ const campusIfStoryCopies = <String, CampusIfStoryCopy>{
   ),
   'esports': (
     nameEn: 'Queue Up',
-    stage1Zh: '期中刚考完，开了两把排位解压，顺手把对面一个青训五排打穿了。结算界面跳出好友申请：“兄弟大几，练过吗？”',
+    stage1Zh: '期中刚考完，开了两把排位解压，把对面一个青训五排打穿了。结算界面跳出好友申请：“兄弟大几，练过吗？”',
     stage1En:
         'After midterms, you queue for two games and dismantle a youth squad. A friend request appears: “What year are you? Ever trained?”',
     stage2Zh: '讲义翻两页就犯困，晚上跟固定车队打训练赛却格外清醒。室友拉来的圈外朋友把你拽进一个小群，群主备注是某家俱乐部的赛训经理。',
@@ -380,7 +380,7 @@ const _ifActionCopies = <String, CampusIfActionCopy>{
   'wrath': (
     hookZh: '把分工记录直接发进大群',
     hookEn: 'Post the task log to the whole group',
-    hookResultZh: '群聊瞬间安静。至少这一次，装死的人没法再假装没人看见。',
+    hookResultZh: '群聊一下静了下来。至少这一次，装死的人没法再假装没人看见。',
     hookResultEn:
         'The chat goes silent. This time, nobody can pretend the missing work is invisible.',
     followZh: '继续把不公平的地方当面说开',
@@ -404,7 +404,7 @@ const _ifActionCopies = <String, CampusIfActionCopy>{
   'advent': (
     hookZh: '顺着那句多出来的话继续追问',
     hookEn: 'Follow the extra sentence with another question',
-    hookResultZh: '回复几乎瞬间抵达，像有什么东西已经站在你的下一步等着。',
+    hookResultZh: '回复几乎秒回，像有什么东西已经站在你的下一步等着。',
     hookResultEn:
         'The reply arrives instantly, as if something is already waiting at your next step.',
     followZh: '把半成型的想法继续交给它推演',
@@ -618,7 +618,7 @@ class CampusIfRoute {
     if (id == 'vainglory' &&
         run != null &&
         _counter(run, 'vaingloryBCount') > _counter(run, 'vaingloryACount')) {
-      stage1Zh = '那几个解释不通的离群点被你顺手删掉了。图表瞬间干净得像论文配图，组会上没人追问。';
+      stage1Zh = '那几个解释不通的离群点被你删掉了。图表立马干净得像论文配图，组会上没人追问。';
       stage1En =
           'You quietly drop the stubborn outliers. The chart looks publication-ready, and nobody questions it in the meeting.';
       stage2Zh =
