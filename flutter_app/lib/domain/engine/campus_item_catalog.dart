@@ -194,7 +194,7 @@ final campusItems = List<CampusItem>.unmodifiable([
   ),
   CampusItem(
     id: 'bike_monthly_pass',
-    nameZh: '大保温杯',
+    nameZh: '保温杯',
     nameEn: 'Insulated Tumbler',
     category: 'life_endurance',
     rarity: CampusItemRarity.common,

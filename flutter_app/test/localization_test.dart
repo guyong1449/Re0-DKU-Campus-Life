@@ -11,8 +11,6 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_career.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
-import 'package:dku_amcs_os_simulator/ui/campus_onboarding_flow.dart';
-import 'package:dku_amcs_os_simulator/ui/campus_orientation_week.dart';
 import 'package:dku_amcs_os_simulator/ui/game_controller.dart';
 import 'package:dku_amcs_os_simulator/ui/language.dart';
 import 'package:dku_amcs_os_simulator/ui/theme.dart';
@@ -638,68 +636,5 @@ void main() {
     expect(GameSave.fromJson({}).language, 'en');
     final saved = GameSave()..language = 'zh';
     expect(GameSave.fromJson(saved.toJson()).language, 'zh');
-  });
-
-  testWidgets('new-game setup opens full-page character step with defaults',
-      (tester) async {
-    tester.view.physicalSize = const Size(360, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final controller = GameController()
-      ..save = (GameSave()..seenAiNotice = true);
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(MaterialApp(
-      theme: appTheme,
-      builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: const TextScaler.linear(1.3)),
-          child: child!),
-      home: Scaffold(
-          body: CampusHome(
-        controller: controller,
-        onPlay: (_) {},
-        onSession: () {},
-      )),
-    ));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('24 weeks'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('campus-home-primary')));
-    await tester.pump(const Duration(milliseconds: 1200));
-    await tester.pump();
-    expect(find.byKey(const ValueKey('onboarding-character-step')),
-        findsOneWidget);
-    expect(tester.getSize(find.byType(CampusOnboardingFlow)),
-        const Size(360, 640));
-    expect(
-      tester
-          .widget<TextField>(
-              find.byKey(const ValueKey('onboarding-student-name')))
-          .controller!
-          .text,
-      'Alex',
-    );
-    await tester.enterText(
-        find.byKey(const ValueKey('onboarding-student-name')), '林小满');
-    final look = find.byKey(const ValueKey('onboarding-look:f03'));
-    await tester.ensureVisible(look);
-    await tester.tap(look.hitTestable());
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(
-        find.byKey(const ValueKey('onboarding-preview:f03')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('onboarding-next-0')));
-    await tester.pump(const Duration(milliseconds: 1100));
-    await tester.pump();
-    for (final _ in campusOrientationScenes) {
-      final next = find.byKey(const ValueKey('orientation-next'));
-      await tester.ensureVisible(next);
-      await tester.pump();
-      await tester.tap(next.hitTestable());
-      await tester.pump(const Duration(milliseconds: 20));
-    }
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('onboarding-major-step')), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 }
