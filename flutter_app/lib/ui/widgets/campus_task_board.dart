@@ -94,11 +94,6 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
   final pipeline = ItemModifierPipeline.forRun(run);
   int percent(double value) => (value * 100).round();
   final chance = spark.chance;
-  final rawChance = CampusSparkEngine.rawInspirationChance(run);
-  final overflowBonus =
-      (rawChance - 1.0).clamp(0.0, 99.0) *
-      CampusSparkAndTaskBalance.overflowChanceToMultiplierRatio;
-  final flowMultBonus = CampusSparkEngine.flowComboMultiplierBonus(run);
   final chancePercent = percent(chance);
   final base = percent(spark.base);
   final combo = percent(spark.combo);
@@ -114,17 +109,13 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
 
   final currentCombo =
       run.flowCombo.clamp(0, CampusSparkAndTaskBalance.maxFlowCombo);
-  final comboStepPct =
-      (CampusSparkAndTaskBalance.comboInspirationBonus * 100).round();
-  final hitMultiplierStep = CampusSparkEngine.sparkMultiplierLabel(
-    CampusSparkAndTaskBalance.flowComboMultiplierPerStack,
-  );
-  final pityStepPct =
-      (CampusSparkAndTaskBalance.sparkMissStreakBonus * 100).round();
-  final pityMaxPct = pityStepPct * CampusSparkAndTaskBalance.maxSparkMissStreak;
-  final clutchPct =
-      (CampusSparkAndTaskBalance.lowEnergyAdrenalineBonus * 100).round();
+  const hardPity = CampusSparkAndTaskBalance.sparkHardPityStreak;
   const clutchThreshold = CampusSparkAndTaskBalance.lowEnergyAdrenalineThreshold;
+  final clutchPct = percent(CampusSparkAndTaskBalance.lowEnergyAdrenalineBonus);
+  const clutchEnergy = CampusSparkAndTaskBalance.lowEnergySparkRecoveryBonus;
+  const cashOutMin = CampusSparkAndTaskBalance.flowComboCashOutMinStacks;
+  const dropMin = CampusSparkAndTaskBalance.flowComboCashOutDropThreshold;
+  const boostMin = CampusSparkAndTaskBalance.flowComboMultiplierThreshold;
   final overflowRatioLabel = CampusSparkEngine.sparkMultiplierLabel(
     CampusSparkAndTaskBalance.overflowChanceToMultiplierRatio,
   );
@@ -132,17 +123,17 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
     'Base $base%',
     if (combo > 0) '${CampusTerms.hit} +$combo%',
     if (early > 0) 'Early rest +$early%',
-    if (miss > 0) 'Pity +$miss%',
+    if (spark.hardPity) 'Hard pity 100%' else if (miss > 0) 'Pity +$miss%',
     if (gear > 0) 'Gear +$gear%',
-    if (low > 0) 'Clutch +$low%',
+    if (low > 0) '${CampusTerms.sparkBounceBackEn} +$low%',
   ];
   final chancePartsZh = <String>[
     '基础 $base%',
     if (combo > 0) '${CampusTerms.hit} +$combo%',
     if (early > 0) '早休 +$early%',
-    if (miss > 0) '保底 +$miss%',
+    if (spark.hardPity) '保底必亮 100%' else if (miss > 0) '保底 +$miss%',
     if (gear > 0) '装备/饮品 +$gear%',
-    if (low > 0) '绝地反击 +$low%',
+    if (low > 0) '${CampusTerms.sparkBounceBackZh} +$low%',
   ];
 
   Widget metricCard({
@@ -331,8 +322,12 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
                   const SizedBox(height: 5),
                   Text(
                     context.choose(
-                      'Chain task board cards (+$comboStepPct% each, max ${CampusSparkAndTaskBalance.maxFlowCombo}). From ×${CampusSparkAndTaskBalance.flowComboMultiplierThreshold}: +$hitMultiplierStep× multiplier per stack${flowMultBonus > 0 ? ' (now +${flowMultBonus.toStringAsFixed(2)}×)' : ''} & +${CampusSparkAndTaskBalance.flowComboEnergyRecoveryBonus} Spark Energy.\nClutch Comeback (<$clutchThreshold Energy): +$clutchPct% Spark chance & +${CampusSparkAndTaskBalance.lowEnergySparkRecoveryBonus} Spark Energy.\nMiss Pity: +$pityStepPct% per miss (up to +$pityMaxPct%), resets on Spark.',
-                      '顺着任务板连做叠层（每层 +$comboStepPct%，上限 ${CampusSparkAndTaskBalance.maxFlowCombo} 层）；满 ${CampusSparkAndTaskBalance.flowComboMultiplierThreshold} 层起每层额外 +$hitMultiplierStep× 倍率${flowMultBonus > 0 ? '（当前 +${flowMultBonus.toStringAsFixed(2)}×）' : ''}，触发多返 +${CampusSparkAndTaskBalance.flowComboEnergyRecoveryBonus} 精力。\n绝地反击（精力低于 $clutchThreshold）：火花概率 +$clutchPct%，触发额外返 +${CampusSparkAndTaskBalance.lowEnergySparkRecoveryBonus} 精力。\n未触发保底：每次未触发 +$pityStepPct%（最高 +$pityMaxPct%），触发后重置。',
+                      '1. Actions roll for Spark, guaranteed after $hardPity misses in a row. Below $clutchThreshold Energy, ${CampusTerms.sparkBounceBackEn} adds +$clutchPct% chance and +$clutchEnergy Spark Energy.\n'
+                      '2. Chaining task board cards scales rewards linearly and boosts Spark multiplier & Energy from ×$boostMin. Cash out at ×$cashOutMin+ for extra Money & Energy (×$dropMin+ drops 1 item).\n'
+                      '3. Spark chance over 100% converts 1:$overflowRatioLabel into extra multiplier.',
+                      '1. 行动都会概率触发火花，最多连续 $hardPity 次未触发后下次必亮；精力低于 $clutchThreshold 进入${CampusTerms.sparkBounceBackZh}可多拿 +$clutchPct% 概率与 +$clutchEnergy 回精。\n'
+                      '2. 跟着任务板连做叠 Hit 会线性加奖励，$boostMin 层起还会加火花倍率与回精；叠满 $cashOutMin 层以上随时可以结算 Hit 换金钱与精力（满 $dropMin 层额外掉 1 件道具）。\n'
+                      '3. 概率超过 100% 不会浪费，超出部分按 1:$overflowRatioLabel 自动转为倍率。',
                     ),
                     style: const TextStyle(
                       color: softInk,
@@ -364,8 +359,8 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
                   Expanded(
                     child: Text(
                       context.choose(
-                        'Boosts gains by current multiplier & guarantees 1 drop\nChance over 100% converts at 1:$overflowRatioLabel to multiplier${overflowBonus > 0 ? ' (+${overflowBonus.toStringAsFixed(2)}×)' : ''}',
-                        '本次收益按当前倍率放大，并保底掉 1 件道具\n概率超 100% 按 1:$overflowRatioLabel 转为倍率${overflowBonus > 0 ? '（当前 +${overflowBonus.toStringAsFixed(2)}×）' : ''}',
+                        'Boosts gains by current multiplier & guarantees 1 drop',
+                        '本次收益按当前倍率放大，并保底掉 1 件道具',
                       ),
                       style: const TextStyle(
                         color: sparkAccent,
@@ -449,7 +444,7 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(),
-          child: Text(context.choose('Got it', '知道了')),
+          child: const Text('Got it'),
         ),
       ],
     ),
@@ -463,6 +458,7 @@ class CampusTaskBoard extends StatefulWidget {
     required this.onTask,
     required this.onRefresh,
     required this.onUnlock,
+    this.onCashOut,
     this.costLabelForAction,
     this.beforeCards = const SizedBox.shrink(),
     this.showDailyCards = true,
@@ -475,6 +471,7 @@ class CampusTaskBoard extends StatefulWidget {
   final int disarmToken;
   final ValueChanged<CampusTaskCard> onTask;
   final Future<bool> Function() onRefresh;
+  final Future<bool> Function()? onCashOut;
   final Future<bool> Function(String itemId) onUnlock;
   final String Function(String actionId)? costLabelForAction;
 
@@ -537,6 +534,21 @@ class _CampusTaskBoardState extends State<CampusTaskBoard> {
     }
   }
 
+  Future<void> _cashOut() async {
+    final action = widget.onCashOut;
+    if (_busy || action == null) return;
+    setState(() {
+      _busy = true;
+      _armedTaskId = null;
+      _armedAt = null;
+    });
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final run = widget.run;
@@ -546,6 +558,17 @@ class _CampusTaskBoardState extends State<CampusTaskBoard> {
     final combo = run.flowCombo.clamp(0, CampusSparkAndTaskBalance.maxFlowCombo);
     final sparkEnergy = CampusSparkEngine.sparkEnergyRecoveryForRun(run, pipeline: pipeline);
     final sparkMoney = pipeline.sparkMoneyBonus;
+    final canCashOut = combo >= CampusSparkAndTaskBalance.flowComboCashOutMinStacks &&
+        widget.onCashOut != null;
+    Widget cashOutButton() => OutlinedButton(
+          key: const ValueKey('campus-hit-cashout-button'),
+          onPressed: _busy ? null : _cashOut,
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            minimumSize: const Size(44, 36),
+          ),
+          child: Text(context.choose('Cash out', '结算 Hit')),
+        );
     return Column(
       key: const ValueKey('campus-task-board'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -564,6 +587,7 @@ class _CampusTaskBoardState extends State<CampusTaskBoard> {
                         key: const ValueKey('campus-flow-combo-badge'),
                         combo: combo,
                       ),
+                    if (canCashOut) cashOutButton(),
                     if (sparkEnergy > 0 || sparkMoney > 0)
                       Container(
                         key: const ValueKey('campus-spark-refund-badge'),
@@ -625,6 +649,12 @@ class _CampusTaskBoardState extends State<CampusTaskBoard> {
           ),
           const SizedBox(height: 8),
         ],
+        if (!widget.showDailyCards && canCashOut)
+          Wrap(
+            spacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [CampusFlowComboBadge(combo: combo), cashOutButton()],
+          ),
         widget.beforeCards,
         if (widget.showDailyCards)
           for (final card in run.taskBoard)

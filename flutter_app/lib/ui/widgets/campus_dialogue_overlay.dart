@@ -52,6 +52,7 @@ class CampusDialogueSettlement {
     this.expression = CampusExpression.neutral,
     this.choiceChanges = const {},
     this.choiceRecovery = 0,
+    this.exhaustedBeforeAction = false,
     this.actionChanges = const {},
     this.weekChanges = const {},
     this.drops = const [],
@@ -73,6 +74,7 @@ class CampusDialogueSettlement {
   final CampusExpression expression;
   final Map<String, int> choiceChanges, actionChanges, weekChanges;
   final int choiceRecovery;
+  final bool exhaustedBeforeAction;
   final List<(String, int)> drops;
   final DialogueRiskResolution? risk;
   final String? spark;
@@ -106,6 +108,7 @@ class CampusDialogueOverlay extends StatefulWidget {
     this.canChoose,
     this.settlement,
     this.onUseItem,
+    this.sparkSuppliesAvailable = false,
   });
 
   final DialogueScene scene;
@@ -120,6 +123,7 @@ class CampusDialogueOverlay extends StatefulWidget {
   final bool Function(DialogueChoice)? canChoose;
   final CampusDialogueSettlement? settlement;
   final Future<bool> Function(String)? onUseItem;
+  final bool sparkSuppliesAvailable;
   final Future<CampusDialogueSettlement?> Function(
     DialogueChoice choice,
   ) onChoice;
@@ -139,7 +143,10 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
   Set<String> _unlockPulseChoices = const {};
 
   Future<void> _useItem(String id) async {
-    if (_usingItem || _settlement != null) return;
+    if (_usingItem || _submitting || _settlement != null ||
+        !CampusShopEngine.canUseConsumable(widget.run, id)) {
+      return;
+    }
     final lockedBefore = {
       for (final choice in widget.scene.choices)
         if (!choiceMeetsStatRequirements(widget.run, choice)) choice.choiceId,
@@ -149,8 +156,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
     try {
       changed = await widget.onUseItem!(id);
     } catch (_) {
-      if (mounted) setState(() => _usingItem = false);
-      rethrow;
+      changed = false;
     }
     if (!mounted) return;
     final unlocked = changed
@@ -187,7 +193,10 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
 
   Widget _supply(BuildContext context, CampusItem item,
       {required bool helpful}) {
+    final energyDelta = item.statModifiers['energy'] ?? 0;
+    final canUse = CampusShopEngine.canUseConsumable(widget.run, item.id);
     final labels = [
+      if (energyDelta < 0) context.choose('$energyDelta Energy', '$energyDelta 精力'),
       for (final (stat, en, zh) in const [
         ('energy', 'Energy', '精力'),
         ('academic', 'Academic', '学业'),
@@ -215,7 +224,8 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
           key: ValueKey('campus-event-use-${item.id}'),
           avatar: CampusProductIcon(item: item, size: 18),
           label: Text(summary),
-          onPressed: _usingItem || _submitting ? null : () => _useItem(item.id),
+          onPressed: _usingItem || _submitting || !canUse
+              ? null : () => _useItem(item.id),
         ),
       ),
     );
@@ -343,10 +353,15 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
       final risk = settlement.risk;
       return _DialogueOutcome(
         key: _outcomeAnchor,
-        message: context.choose(
-          risk?.feedbackEn ?? choice.resultTextEn,
-          risk?.feedbackZh ?? choice.resultTextZh,
-        ),
+        message: settlement.exhaustedBeforeAction
+            ? context.choose(
+                'Not enough energy to finish. The week ends here.',
+                '精力不够完成这次行动，本周到此结束。',
+              )
+            : context.choose(
+                risk?.feedbackEn ?? choice.resultTextEn,
+                risk?.feedbackZh ?? choice.resultTextZh,
+              ),
         settlement: settlement,
         contact: contact,
         contactRun: widget.run,
@@ -379,6 +394,10 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
       for (final item in supplies)
         if (_itemUnlocksChoice(item)) item.id
     };
+    final visibleSupplies = supplies.where((item) =>
+        helpful.contains(item.id) || (widget.sparkSuppliesAvailable &&
+        ((item.statModifiers['sparkIgnitionPercent'] ?? 0) > 0 ||
+         (item.statModifiers['sparkIgnitionMultiplierPoints'] ?? 0) > 0)));
     final dialogueBody = Column(mainAxisSize: MainAxisSize.min, children: [
       if (showIntro)
         Padding(
@@ -514,15 +533,14 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                 : 0,
           ),
         ),
-      if (widget.onUseItem != null && helpful.isNotEmpty) ...[
+      if (widget.onUseItem != null && visibleSupplies.isNotEmpty) ...[
         const SizedBox(height: 8),
         Wrap(
           spacing: 6,
           runSpacing: 5,
           children: [
-            for (final item in supplies)
-              if (helpful.contains(item.id))
-                _supply(context, item, helpful: true),
+            for (final item in visibleSupplies)
+              _supply(context, item, helpful: helpful.contains(item.id)),
           ],
         ),
       ],

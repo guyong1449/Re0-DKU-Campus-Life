@@ -358,6 +358,11 @@ class CampusEngine {
             run, _requireStringArg(args, 'itemId'))) {
           throw const FormatException('当前无法使用这件物品');
         }
+      case 'cashOutFlowCombo':
+        _requirePlayableRun(run);
+        if (CampusTaskBoardEngine.cashOutFlowCombo(run) == null) {
+          throw const FormatException('Hit 满 3 层才能结算');
+        }
       case 'roguelikeTaskBoardRefresh':
         _requirePlayableRun(run);
         if (!CampusTaskBoardEngine.refreshBoard(run)) {
@@ -429,7 +434,7 @@ class CampusEngine {
       final unlocks = syncAchievementState(save, run, catalog);
       if (action == 'roguelikeAction' || action == 'roguelikeWeeklyClass' ||
           action == 'roguelikePurchase' || action == 'roguelikeUseItem' ||
-          action == 'roguelikeEquip') {
+          action == 'roguelikeEquip' || action == 'cashOutFlowCombo') {
         recordWeeklyAchievementUnlocks(run, unlocks);
       }
       save.syncActiveCampusSlot();

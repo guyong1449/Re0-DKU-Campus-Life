@@ -227,7 +227,7 @@ void main() {
     expect(run.consumables['energy_drink'], 1);
     run.energy = 65;
     expect(CampusShopEngine.useConsumable(run, 'energy_drink'), isTrue);
-    expect(run.energy, 90);
+    expect(run.energy, 83);
     expect(run.consumables.containsKey('energy_drink'), isFalse);
   });
 

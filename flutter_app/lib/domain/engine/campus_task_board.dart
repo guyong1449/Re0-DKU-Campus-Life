@@ -168,6 +168,20 @@ class CampusSurpriseDropResult {
   bool get dropped => itemId != null;
 }
 
+class CampusFlowComboCashOutResult {
+  const CampusFlowComboCashOutResult({
+    required this.bankedStacks,
+    required this.moneyGained,
+    required this.energyGained,
+    this.droppedItemId,
+  });
+
+  final int bankedStacks;
+  final int moneyGained;
+  final int energyGained;
+  final String? droppedItemId;
+}
+
 class CampusTaskCompletionResult {
   const CampusTaskCompletionResult({
     required this.card,
@@ -431,6 +445,45 @@ class CampusTaskBoardEngine {
       comboAfter: run.flowCombo,
       rewardStat: template.rewardStat,
       rewardAmount: rewardAmount,
+    );
+  }
+
+  static CampusFlowComboCashOutResult? cashOutFlowCombo(
+    CampusRun run, {
+    Random? rng,
+  }) {
+    if (run.flowCombo < CampusSparkAndTaskBalance.flowComboCashOutMinStacks) {
+      return null;
+    }
+    final banked = run.flowCombo.clamp(0, CampusSparkAndTaskBalance.maxFlowCombo);
+    run.flowCombo = 0;
+    final moneyGained = banked * CampusSparkAndTaskBalance.flowComboCashOutMoneyPerStack;
+    CampusRoguelikeEngine.applyMoneyDelta(run, moneyGained);
+    final beforeEnergy = run.energy;
+    final energyCap = CampusRoguelikeEngine.energyMaxForRun(run);
+    run.energy = max(beforeEnergy, min(energyCap, beforeEnergy + banked));
+
+    String? droppedItemId;
+    if (banked >= CampusSparkAndTaskBalance.flowComboCashOutDropThreshold) {
+      final rare = campusSurpriseDropPool.where((id) {
+        final item = campusItemsById[id];
+        return item != null && item.rarity != CampusItemRarity.common &&
+            !run.ownedItemIds.contains(id) && (run.consumables[id] ?? 0) == 0;
+      }).toList();
+      final candidates = rare.isNotEmpty ? rare : campusSurpriseDropPool
+          .where((id) => campusItemsById[id]?.rarity == CampusItemRarity.common)
+          .toList();
+      if (candidates.isNotEmpty) {
+        final random = rng ?? _surpriseRandom(run, 'cashOutFlowCombo');
+        droppedItemId = candidates[random.nextInt(candidates.length)];
+        CampusShopEngine.grantItem(run, droppedItemId);
+      }
+    }
+    return CampusFlowComboCashOutResult(
+      bankedStacks: banked,
+      moneyGained: moneyGained,
+      energyGained: run.energy - beforeEnergy,
+      droppedItemId: droppedItemId,
     );
   }
 

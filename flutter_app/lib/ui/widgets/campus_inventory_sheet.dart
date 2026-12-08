@@ -303,7 +303,7 @@ class CampusConsumableGrid extends StatelessWidget {
             itemId: entry.key,
             count: entry.value,
             actionLabel: 'USE',
-            onTap: () async {
+            onTap: !CampusShopEngine.canUseConsumable(run, entry.key) ? null : () async {
               final changed = onUse == null
                   ? CampusShopEngine.useConsumable(run, entry.key)
                   : await onUse!(entry.key);

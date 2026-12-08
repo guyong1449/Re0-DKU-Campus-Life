@@ -62,7 +62,7 @@ void main() {
         find.byKey(const ValueKey('campus-spark-help-lead')), findsOneWidget);
     expect(find.byKey(const ValueKey('campus-spark-help-chance')), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('知道了'));
+    await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
 
     final scrollable = find
@@ -133,6 +133,51 @@ void main() {
     await tester.pumpAndSettle();
     final guide = find.byType(AlertDialog);
     expect(guide, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hard pity and Hit cash-out are visible on the live dashboard',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final run = CampusRun.fresh(71)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..energy = 29
+      ..flowCombo = 3;
+    run.counters
+      ..sparkMissStreak = 4
+      ..courseSelectionRequired = false
+      ..actionSlot = 2;
+    run.roguelikeCounters['autoFestivalShownWeek'] = run.totalWeekPlayed;
+    run.roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed;
+    final beforeMoney = run.money;
+    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+      run: run,
+      appearance: const CampusAppearance(),
+      onHome: () {},
+      onAction: (_) async => true,
+    )));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('campus-spark-stat')));
+    await tester.pumpAndSettle();
+    expect(find.text('保底必亮 100%'), findsOneWidget);
+    expect(find.text('触底反弹 +8%'), findsOneWidget);
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    final cashOut = find.byKey(const ValueKey('campus-hit-cashout-button'));
+    await tester.scrollUntilVisible(cashOut, 90,
+        scrollable: find.descendant(
+          of: find.byKey(const ValueKey('campus-daily-page')),
+          matching: find.byType(Scrollable),
+        ).first);
+    await tester.ensureVisible(cashOut);
+    await tester.tap(cashOut);
+    await tester.pumpAndSettle();
+    expect(run.flowCombo, 0);
+    expect(run.money, beforeMoney + 45);
+    expect(run.energy, 32);
+    expect(cashOut, findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

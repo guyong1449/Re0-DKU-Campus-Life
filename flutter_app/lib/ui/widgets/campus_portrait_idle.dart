@@ -50,6 +50,9 @@ class _CampusHalfPortraitState extends State<CampusHalfPortrait>
 
   int get _idleElapsedMs => _clock.lastElapsedDuration?.inMilliseconds ?? 0;
 
+  static const _happyTapHold = Duration(milliseconds: 1500);
+  static const _angryTapHold = Duration(milliseconds: 2200);
+
   final List<DateTime> _recentTaps = [];
   CampusPortraitFrame? _tapFrame;
   _PortraitTapEffect? _tapEffect;
@@ -96,8 +99,13 @@ class _CampusHalfPortraitState extends State<CampusHalfPortrait>
       _tapEffect = nextEffect;
       _displayed = nextFrame;
     });
-    if (_animated) _fxClock.forward(from: 0);
-    _tapResetTimer = Timer(Duration(milliseconds: angry ? 2200 : 1500), () {
+    final hold = angry ? _angryTapHold : _happyTapHold;
+    if (_animated) {
+      _fxClock
+        ..duration = hold
+        ..forward(from: 0);
+    }
+    _tapResetTimer = Timer(hold, () {
       if (!mounted) return;
       setState(() {
         _tapFrame = null;
@@ -375,8 +383,8 @@ class _PortraitIdleBackdropPainter extends CustomPainter {
     if (window == null) return null;
     final start = window.start.toDouble();
     final slot = _idleLooksWithoutBlink.containsKey(look) ? window.beat % 2 : 1;
-    return eval(ms.toDouble(), start, start + (slot == 0 ? 1250 : 1350),
-        slot + 1, slot == 0 ? .75 : 1.0);
+    return eval(ms.toDouble(), start, window.end.toDouble(), slot + 1,
+        slot == 0 ? .75 : 1.0);
   }
 
   @override
@@ -448,7 +456,7 @@ class _PortraitIdleBackdropPainter extends CustomPainter {
       );
 
       ({double u, double fade})? stagger(int i, int total) {
-        final start = total <= 1 ? 0.08 : 0.06 + (i / (total - 1)) * 0.24;
+        final start = total <= 1 ? 0.06 : 0.04 + (i / (total - 1)) * 0.28;
         const span = 0.64;
         final raw = (u - start) / span;
         if (raw <= 0.0 || raw >= 1.0) return null;
@@ -463,38 +471,59 @@ class _PortraitIdleBackdropPainter extends CustomPainter {
 
       switch (win.variant) {
         case 0:
-          const count = 5;
+          // Larger, staggered stars mixed with soft music notes & sparkle dots
+          const count = 8;
           for (var i = 0; i < count; i++) {
-            final angle = -math.pi * 1.02 +
-                i * (math.pi * 1.10 / (count - 1)) +
-                (rng.nextDouble() - 0.5) * 0.22;
-            final distExtra = 0.24 + rng.nextDouble() * 0.16;
-            final starBase = 5.4 + rng.nextDouble() * 3.0;
+            final angle = -math.pi * 1.04 +
+                i * (math.pi * 1.14 / (count - 1)) +
+                (rng.nextDouble() - 0.5) * 0.20;
+            final distExtra = 0.22 + rng.nextDouble() * 0.20;
+            final starBase = 7.0 + rng.nextDouble() * 4.2;
             final c = colors[(i + rng.nextInt(3)) % colors.length];
             final item = stagger(i, count);
             if (item == null) continue;
             final drift = Curves.easeOutCubic.transform(item.u);
-            final dist = size.width * (0.30 + distExtra * drift);
+            final dist = size.width * (0.29 + distExtra * drift);
             final pos = center +
                 Offset(
                   math.cos(angle) * dist,
-                  math.sin(angle) * dist * 0.88 - drift * 8,
+                  math.sin(angle) * dist * 0.88 - drift * 10,
                 );
-            drawCampusFxStar(
-              canvas,
-              pos,
-              starBase * (0.84 + 0.20 * item.fade),
-              Paint()..color = c.withValues(alpha: 0.56 * item.fade),
-            );
+            if (i == 2 || i == 6) {
+              drawCampusFxNote(
+                canvas,
+                pos,
+                8.2 + (i % 2) * 1.6,
+                c.withValues(alpha: 0.60 * item.fade),
+              );
+            } else if (i == 4) {
+              canvas.drawCircle(
+                pos,
+                4.2 + drift * 1.4,
+                Paint()
+                  ..color = c.withValues(alpha: 0.50 * item.fade)
+                  ..style = PaintingStyle.stroke
+                  ..strokeWidth = 1.6,
+              );
+            } else {
+              drawCampusFxStar(
+                canvas,
+                pos,
+                starBase * (0.86 + 0.22 * item.fade),
+                Paint()..color = c.withValues(alpha: 0.64 * item.fade),
+              );
+            }
           }
         case 1:
-          const count = 5;
+          // Drifting varied petals interleaved with twinkling stars & bubbles
+          const count = 8;
           for (var i = 0; i < count; i++) {
             final side = i.isEven ? -1.0 : 1.0;
-            final spreadBase = 0.24 + rng.nextDouble() * 0.28;
-            final yStart = -0.32 + rng.nextDouble() * 0.24;
-            final yFall = 14 + rng.nextDouble() * 10;
+            final spreadBase = 0.24 + rng.nextDouble() * 0.30;
+            final yStart = -0.34 + rng.nextDouble() * 0.28;
+            final yFall = 15 + rng.nextDouble() * 12;
             final rotSpeed = 1.4 + rng.nextDouble() * 1.0;
+            final petalScale = 0.88 + rng.nextDouble() * 0.36;
             final c = colors[(i + 1) % colors.length];
             final item = stagger(i, count);
             if (item == null) continue;
@@ -502,26 +531,47 @@ class _PortraitIdleBackdropPainter extends CustomPainter {
             final pos = center +
                 Offset(
                   side * size.width * spreadBase * drift +
-                      math.sin(item.u * math.pi * 2 + i) * 4.0,
+                      math.sin(item.u * math.pi * 2 + i) * 4.5,
                   size.height * yStart + drift * yFall,
                 );
-            canvas.save();
-            canvas.translate(pos.dx, pos.dy);
-            canvas.rotate(item.u * rotSpeed * side + i);
-            canvas.drawOval(
-              const Rect.fromLTWH(-5.2, -2.7, 10.4, 5.4),
-              Paint()..color = c.withValues(alpha: 0.54 * item.fade),
-            );
-            canvas.restore();
+            if (i == 1 || i == 5) {
+              drawCampusFxStar(
+                canvas,
+                pos,
+                6.8 + (i % 2) * 2.2,
+                Paint()..color = c.withValues(alpha: 0.62 * item.fade),
+              );
+            } else if (i == 6) {
+              drawCampusFxNote(
+                canvas,
+                pos,
+                8.4,
+                c.withValues(alpha: 0.56 * item.fade),
+              );
+            } else {
+              canvas.save();
+              canvas.translate(pos.dx, pos.dy);
+              canvas.rotate(item.u * rotSpeed * side + i);
+              canvas.drawOval(
+                Rect.fromCenter(
+                  center: Offset.zero,
+                  width: 13.0 * petalScale,
+                  height: 6.6 * petalScale,
+                ),
+                Paint()..color = c.withValues(alpha: 0.60 * item.fade),
+              );
+              canvas.restore();
+            }
           }
         case 2:
-          const count = 5;
+          // Layered bubbles mixed with bright stars & floating hearts
+          const count = 8;
           for (var i = 0; i < count; i++) {
-            final angle = -math.pi * 1.00 +
-                i * (math.pi * 1.06 / (count - 1)) +
-                (rng.nextDouble() - 0.5) * 0.24;
-            final distExtra = 0.26 + rng.nextDouble() * 0.16;
-            final rBase = 3.2 + rng.nextDouble() * 3.0;
+            final angle = -math.pi * 1.02 +
+                i * (math.pi * 1.10 / (count - 1)) +
+                (rng.nextDouble() - 0.5) * 0.22;
+            final distExtra = 0.24 + rng.nextDouble() * 0.18;
+            final rBase = 4.2 + rng.nextDouble() * 3.8;
             final c = colors[i % colors.length];
             final item = stagger(i, count);
             if (item == null) continue;
@@ -530,58 +580,91 @@ class _PortraitIdleBackdropPainter extends CustomPainter {
             final pos = center +
                 Offset(
                   math.cos(angle) * dist,
-                  math.sin(angle) * dist * 0.86 - drift * (10 + i * 1.4),
+                  math.sin(angle) * dist * 0.86 - drift * (11 + i * 1.4),
                 );
-            final r = rBase * (0.80 + 0.26 * drift);
-            if (i == 2) {
+            final r = rBase * (0.82 + 0.26 * drift);
+            if (i == 1 || i == 6) {
+              drawCampusFxStar(
+                canvas,
+                pos,
+                7.2 + (i % 2) * 2.0,
+                Paint()..color = c.withValues(alpha: 0.62 * item.fade),
+              );
+            } else if (i == 4) {
+              drawCampusFxHeart(
+                canvas,
+                pos,
+                6.2,
+                Paint()..color = c.withValues(alpha: 0.58 * item.fade),
+              );
+            } else if (i == 2 || i == 5) {
               canvas.drawCircle(
                 pos,
                 r,
                 Paint()
-                  ..color = c.withValues(alpha: 0.44 * item.fade)
+                  ..color = c.withValues(alpha: 0.52 * item.fade)
                   ..style = PaintingStyle.stroke
-                  ..strokeWidth = 1.4,
+                  ..strokeWidth = 1.6,
               );
             } else {
               canvas.drawCircle(
                 pos,
                 r,
-                Paint()..color = c.withValues(alpha: 0.42 * item.fade),
+                Paint()..color = c.withValues(alpha: 0.48 * item.fade),
               );
             }
           }
         default:
-          // Single subtle expanding ring (not multiple stacked thin rings)
+          // Expanding ring + staggered larger music notes interleaved with stars & petals
           final ringT = Curves.easeOutCubic.transform(u);
           canvas.drawCircle(
             center,
-            size.width * (0.34 + 0.24 * ringT),
+            size.width * (0.34 + 0.25 * ringT),
             Paint()
               ..color =
-                  colors[1].withValues(alpha: 0.24 * fade * (1 - ringT * 0.45))
+                  colors[1].withValues(alpha: 0.26 * fade * (1 - ringT * 0.45))
               ..style = PaintingStyle.stroke
-              ..strokeWidth = 1.3,
+              ..strokeWidth = 1.5,
           );
-          // Only 2 softly staggered music notes so it stays calm and uncluttered
-          const noteCount = 2;
-          for (var i = 0; i < noteCount; i++) {
-            final item = stagger(i, noteCount);
+          const count = 7;
+          for (var i = 0; i < count; i++) {
+            final item = stagger(i, count);
             if (item == null) continue;
             final drift = Curves.easeOutCubic.transform(item.u);
             final side = i.isEven ? -1.0 : 1.0;
+            final spread = 0.28 + (i % 3) * 0.08 + 0.16 * drift;
+            final yBase = -0.28 + (i % 4) * 0.11;
             final pos = center +
                 Offset(
-                  side * size.width * (0.30 + 0.16 * drift) +
-                      math.sin(item.u * math.pi * 1.5 + i) * 2.5,
-                  size.height * (-0.22 + i * 0.12) - drift * (12 + i * 3),
+                  side * size.width * spread +
+                      math.sin(item.u * math.pi * 1.6 + i) * 3.5,
+                  size.height * yBase - drift * (13 + (i % 3) * 4),
                 );
-            drawCampusFxNote(
-              canvas,
-              pos,
-              6.4 + (i % 2) * 1.2,
-              colors[(i + 1) % colors.length]
-                  .withValues(alpha: 0.52 * item.fade),
-            );
+            final c = colors[(i + 1) % colors.length];
+            if (i == 1 || i == 4) {
+              drawCampusFxStar(
+                canvas,
+                pos,
+                7.6 + (i % 2) * 2.2,
+                Paint()..color = c.withValues(alpha: 0.64 * item.fade),
+              );
+            } else if (i == 5) {
+              canvas.save();
+              canvas.translate(pos.dx, pos.dy);
+              canvas.rotate(item.u * 1.8 * side + i);
+              canvas.drawOval(
+                const Rect.fromLTWH(-6.4, -3.2, 12.8, 6.4),
+                Paint()..color = c.withValues(alpha: 0.56 * item.fade),
+              );
+              canvas.restore();
+            } else {
+              drawCampusFxNote(
+                canvas,
+                pos,
+                8.4 + (i % 3) * 1.4,
+                c.withValues(alpha: 0.64 * item.fade),
+              );
+            }
           }
       }
     } finally {

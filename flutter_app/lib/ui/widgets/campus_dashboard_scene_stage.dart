@@ -27,8 +27,6 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
   void _applyWeeklyPreEventState(ApprovedCampusEvent festival) {
     final sceneKey = festival.sceneKeyFor(run);
     final dialogue = festival.dialogueFor(run);
-    run.roguelikeCounters['autoFestivalShownWeek'] = run.totalWeekPlayed;
-    recordApprovedCampusVisit(run, festival, 'life', sceneKey);
     _busy = true;
     _showingRoutineIntro = false;
     _inWeeklyPreEvent = true;
@@ -38,8 +36,12 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
     _pendingActionId = 'life';
     _pendingEventId = null;
     _pendingTaskCardId = null;
-    _pendingStoryEffect = null;
-    _activeSceneOccurrence = run.sceneSeenCount(festival.id).clamp(1, 1 << 30);
+    // Mark as shown only with the committed approved-event settlement.
+    // Entering a scene or using a supply must not make a dropped session skip it.
+    _pendingStoryEffect = (draft, _, __) {
+      draft.roguelikeCounters['autoFestivalShownWeek'] = draft.totalWeekPlayed;
+    };
+    _activeSceneOccurrence = (run.sceneSeenCount(festival.id) + 1).clamp(1, 1 << 30);
     _dialogue = dialogue;
     _activeTask = CampusTask(
       sceneKey,
@@ -200,30 +202,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
       if (!mounted || !_canOpenWeeklyFestival) return;
       final festival = _availableFestival;
       if (festival == null) return;
-      final sceneKey = festival.sceneKeyFor(run);
-      final dialogue = festival.dialogueFor(run);
-      run.roguelikeCounters['autoFestivalShownWeek'] = run.totalWeekPlayed;
-      _inWeeklyPreEvent = true;
-      recordApprovedCampusVisit(run, festival, 'life', sceneKey);
-      _updateDashboard(() {
-        _busy = true;
-        _pendingActionId = 'life';
-        _pendingEventId = null;
-        _pendingTaskCardId = null;
-        _pendingStoryEffect = null;
-        _activeSceneOccurrence =
-            run.sceneSeenCount(festival.id).clamp(1, 1 << 30);
-        _dialogue = dialogue;
-        _activeTask = CampusTask(
-          sceneKey,
-          festival.title,
-          festival.body,
-          'life',
-          1,
-          1,
-          sceneSource: sceneKey,
-        );
-      });
+      _updateDashboard(() => _applyWeeklyPreEventState(festival));
     });
   }
 
@@ -554,10 +533,12 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
     final risk = receipt.risk;
     final unlocks = _settledAchievementUnlocks(achievementsBefore, settled);
     final settlement = CampusDialogueSettlement(
+      exhaustedBeforeAction: prepared.exhaustedBeforeAction,
       expression: campusReactionFace(
         scene.sceneId,
         scene.expressionTag,
         switch (risk?.outcome) {
+          _ when prepared.exhaustedBeforeAction => CampusFaceBeat.miss,
           DialogueRiskOutcome.nearMiss => CampusFaceBeat.nearMiss,
           DialogueRiskOutcome.miss => CampusFaceBeat.miss,
           _ => CampusFaceBeat.success,
@@ -604,7 +585,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
       CampusAudio.playCheckResult(
         success: risk.outcome == DialogueRiskOutcome.success,
       );
-    } else if (drops.isEmpty) {
+    } else if (drops.isEmpty && !prepared.exhaustedBeforeAction) {
       if (receipt.inspired) {
         CampusAudio.feedbackForSparkBurst();
       } else {
@@ -940,6 +921,9 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
           intro: context.choose(task.detail.$1, task.detail.$2),
           previewForChoice: _choicePreview,
           canChoose: _canAffordMealChoice,
+          sparkSuppliesAvailable: _activeWeeklyClass == null &&
+              (_pendingActionId != null &&
+               CampusSparkEngine.canRollSpark(_pendingActionId!)),
           onUseItem: (id) =>
               _shopAction('roguelikeUseItem', id, itemFeedback: false),
           onChoice: _applyChoice,

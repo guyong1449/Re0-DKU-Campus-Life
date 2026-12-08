@@ -32,6 +32,7 @@ class GameController extends ChangeNotifier {
   String? actionError;
   bool clockRunning = false;
   bool _disposed = false;
+  bool _writingSave = false;
   int _pendingCampusPlaySeconds = 0;
 
   int get campusPlaySeconds =>
@@ -39,6 +40,7 @@ class GameController extends ChangeNotifier {
       _pendingCampusPlaySeconds;
 
   Future<void> boot() async {
+    if (_disposed || busy) return;
     busy = true;
     loadError = null;
     notifyListeners();
@@ -63,7 +65,7 @@ class GameController extends ChangeNotifier {
       storageCalls++;
       try {
         await _irq.start(_tick);
-        clockRunning = true;
+        if (!_disposed) clockRunning = true;
       } catch (_) {
         // A clock worker failure is visible in the monitor. Normal play still works.
         clockRunning = false;
@@ -111,6 +113,7 @@ class GameController extends ChangeNotifier {
     busy = true;
     actionError = null;
     notifyListeners();
+    var playSecondsInSnapshot = 0;
     try {
       final timer = Stopwatch()..start();
       final input =
@@ -134,6 +137,17 @@ class GameController extends ChangeNotifier {
       schedulerMs = timer.elapsedMicroseconds / 1000;
       schedulerCalls++;
       timer.reset();
+      playSecondsInSnapshot = _pendingCampusPlaySeconds;
+      _pendingCampusPlaySeconds = 0;
+      final oldSlot = committed.activeCampusSlot;
+      final isFreshStart = action == GameAction.campus && args['action'] == 'start';
+      final countedRun = next.activeCampusSlot != oldSlot
+          ? next.campusSlots[oldSlot]
+          : (isFreshStart ? null : next.campus);
+      if (countedRun != null) _addPlaySeconds(countedRun, playSecondsInSnapshot);
+      // Saving is a blocking transition, not player time. Include ticks from
+      // scheduling in this write, then suspend counting until it completes.
+      _writingSave = true;
       await _repository.save(next);
       storageMs = timer.elapsedMicroseconds / 1000;
       storageCalls++;
@@ -144,31 +158,28 @@ class GameController extends ChangeNotifier {
       if (sparkContext != null && settledSpark != null) {
         sparkContext.acceptSettlement(settledSpark);
       }
-      final pending = _pendingCampusPlaySeconds;
-      _pendingCampusPlaySeconds = 0;
-      final isFreshStart =
-          action == GameAction.campus && args['action'] == 'start';
-      final nextCampus = next.campus;
-      if (!isFreshStart &&
-          pending > 0 &&
-          nextCampus != null &&
-          !nextCampus.demo &&
-          nextCampus.phase != CampusPhase.finale &&
-          nextCampus.roguelikeCounters['campaignComplete'] != 1) {
-        nextCampus.roguelikeCounters['playSeconds'] =
-            (nextCampus.roguelikeCounters['playSeconds'] ?? 0) + pending;
-      }
       return (
         actionEnergyCost: result.actionEnergyCost,
         actionGain: result.actionGain
       );
     } catch (e) {
+      if (committed.campus case final run?) {
+        _addPlaySeconds(run, playSecondsInSnapshot + _pendingCampusPlaySeconds);
+      }
+      _pendingCampusPlaySeconds = 0;
       actionError = e is FormatException ? e.message : '操作未保存，请重试。';
       return null;
     } finally {
+      _writingSave = false;
       busy = false;
       if (!_disposed) notifyListeners();
     }
+  }
+
+  static void _addPlaySeconds(CampusRun run, int seconds) {
+    if (seconds <= 0 || run.demo) return;
+    run.roguelikeCounters.update('playSeconds', (v) => v + seconds,
+        ifAbsent: () => seconds);
   }
 
   @visibleForTesting
@@ -181,6 +192,7 @@ class GameController extends ChangeNotifier {
     final campus = save?.campus;
     if (playVisible &&
         foreground &&
+        !_writingSave &&
         campus != null &&
         !campus.demo &&
         campus.phase != CampusPhase.finale &&
@@ -188,8 +200,7 @@ class GameController extends ChangeNotifier {
       if (busy) {
         _pendingCampusPlaySeconds++;
       } else {
-        campus.roguelikeCounters['playSeconds'] =
-            (campus.roguelikeCounters['playSeconds'] ?? 0) + 1;
+        _addPlaySeconds(campus, 1);
       }
     }
   }

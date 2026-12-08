@@ -7,6 +7,8 @@ class CampusTerms {
   const CampusTerms._();
 
   static const String spark = 'Spark';
+  static const String sparkBounceBackZh = '触底反弹';
+  static const String sparkBounceBackEn = 'Bounce Back';
   static const String hit = 'Hit';
   static const String study = 'Study';
   static const String research = 'Research';

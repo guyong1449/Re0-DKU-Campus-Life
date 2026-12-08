@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/models/campus_item.dart' as model;
 import '../theme.dart';
 
@@ -565,7 +566,7 @@ String _effectEntry(String key, int value, bool isChinese) {
       key == 'sparkIgnitionMultiplierPoints') {
     final (labelZh, labelEn) = switch (key) {
       'sparkMultiplierPoints' => ('火花倍率', 'Spark multiplier'),
-      'lowEnergySparkMultiplierPoints' => ('绝地反击火花倍率', 'Clutch spark multiplier'),
+      'lowEnergySparkMultiplierPoints' => ('${CampusTerms.sparkBounceBackZh}火花倍率', '${CampusTerms.sparkBounceBackEn} spark multiplier'),
       'sparkIgnitionMultiplierPoints' => ('下次火花倍率', 'Next spark multiplier'),
       _ => ('', ''),
     };
@@ -597,13 +598,13 @@ String _effectEntry(String key, int value, bool isChinese) {
     'academic' => ('立刻加学业', 'Academic now', false, false),
     'tech' => ('立刻加技能', 'Skill now', false, false),
     'social' => ('立刻加人际', 'Social now', false, false),
-    'energy' => ('立刻回精力', 'Energy now', false, false),
+    'energy' => value < 0 ? ('消耗精力', 'Energy', false, false) : ('立刻回精力', 'Energy now', false, false),
     'money' => ('立刻得金钱', 'Money now', false, false),
     _ => ('', '', false, false),
   };
   if (labelZh.isEmpty) return '';
-  final sign = isReduction ? '-' : '+';
-  return '${isChinese ? labelZh : labelEn} $sign$value${isPercent ? '%' : ''}';
+  final sign = (isReduction || value < 0) ? '-' : '+';
+  return '${isChinese ? labelZh : labelEn} $sign${value.abs()}${isPercent ? '%' : ''}';
 }
 
 class _CampusFoodMark extends CustomPainter {

@@ -78,7 +78,7 @@ void main() {
       expect(shopCard.elevation, 0);
       expect(
         find.byTooltip(
-            chinese ? '下一次行动：火花概率 +30%' : 'Next action: spark chance +30%'),
+            chinese ? '下一次行动：火花概率 +15%' : 'Next action: spark chance +15%'),
         findsOneWidget,
       );
       final slot = find.byKey(const ValueKey('inventory-slot-0'));

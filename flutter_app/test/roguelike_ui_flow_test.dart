@@ -515,7 +515,7 @@ void main() {
         findsOneWidget);
     expect(
         find.byKey(const ValueKey('campus-spark-help-chance')), findsOneWidget);
-    await tester.tap(find.text('知道了'));
+    await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('campus-weekly-special-section')),

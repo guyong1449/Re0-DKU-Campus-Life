@@ -294,22 +294,31 @@ class CampusShopEngine {
     return true;
   }
 
-  static bool useConsumable(CampusRun run, String itemId) {
+  static bool canUseConsumable(CampusRun run, String itemId) {
     final item = campusItemsById[itemId];
     final count = run.consumables[itemId] ?? 0;
     if (item == null || !item.isConsumable || count <= 0) return false;
     final bonuses = item.statModifiers;
-    final useful = (bonuses['academic'] ?? 0) != 0 && run.academic < 999 ||
+    final energyDelta = bonuses['energy'] ?? 0;
+    if (energyDelta < 0 && run.energy < -energyDelta) return false;
+    return (bonuses['academic'] ?? 0) != 0 && run.academic < 999 ||
         (bonuses['tech'] ?? 0) != 0 && run.tech < 999 ||
         (bonuses['social'] ?? 0) != 0 && run.social < 999 ||
-        (bonuses['energy'] ?? 0) != 0 &&
+        energyDelta > 0 &&
             run.energy < CampusRoguelikeEngine.energyMaxForRun(run) ||
         (bonuses['money'] ?? 0) != 0 ||
         (bonuses['sparkIgnitionPercent'] ?? 0) >
             run.counters.sparkIgnitionPercent ||
         (bonuses['sparkIgnitionMultiplierPoints'] ?? 0) >
             run.counters.sparkIgnitionMultiplierPoints;
-    if (!useful) return false;
+  }
+
+  static bool useConsumable(CampusRun run, String itemId) {
+    if (!canUseConsumable(run, itemId)) return false;
+    final item = campusItemsById[itemId]!;
+    final count = run.consumables[itemId]!;
+    final bonuses = item.statModifiers;
+    final energyDelta = bonuses['energy'] ?? 0;
     if (count == 1) {
       run.consumables.remove(itemId);
     } else {
@@ -323,13 +332,12 @@ class CampusShopEngine {
     if (ignitionPoints > run.counters.sparkIgnitionMultiplierPoints) {
       run.counters.sparkIgnitionMultiplierPoints = ignitionPoints;
     }
-    final energyDelta = item.statModifiers['energy'] ?? 0;
     final energyCap = CampusRoguelikeEngine.energyMaxForRun(run);
     run
       ..academic += item.statModifiers['academic'] ?? 0
       ..energy = energyDelta > 0
           ? max(run.energy, min(energyCap, run.energy + energyDelta))
-          : run.energy + energyDelta
+          : max(0, run.energy + energyDelta)
       ..tech += item.statModifiers['tech'] ?? 0
       ..social += item.statModifiers['social'] ?? 0;
     CampusRoguelikeEngine.applyMoneyDelta(

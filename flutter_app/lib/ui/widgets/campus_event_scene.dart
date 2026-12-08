@@ -678,7 +678,12 @@ class _SceneResult extends StatelessWidget {
                             width: portraitSize,
                             child: Align(
                               alignment: Alignment.bottomCenter,
-                              child: CampusHalfPortrait(
+                              child: MediaQuery(
+                                data: MediaQuery.of(context).copyWith(
+                                  disableAnimations: reduced ||
+                                      MediaQuery.disableAnimationsOf(context),
+                                ),
+                                child: CampusHalfPortrait(
                                   size: portraitSize,
                                   resultHeight: portraitSize,
                                   appearance: appearance,
@@ -689,6 +694,7 @@ class _SceneResult extends StatelessWidget {
                                       CampusPortraitMood.fromExpression(resultFace),
                                     ),
                                   ]),
+                              ),
                             ),
                           ),
                           Positioned(

@@ -60,6 +60,7 @@ class CampusPreparedAction {
     required this.episode,
     required this.addedEpisode,
     required this.firstMeeting,
+    required this.exhaustedBeforeAction,
     required this.previousWeek,
     required CampusPhase previousPhase,
     required List<int> before,
@@ -86,7 +87,7 @@ class CampusPreparedAction {
   final CampusActionSettlement settlement;
   final DialogueRiskResolution? risk;
   final CampusRelationshipEpisode? episode;
-  final bool addedEpisode, firstMeeting;
+  final bool addedEpisode, firstMeeting, exhaustedBeforeAction;
   final int previousWeek;
   final CampusPhase _previousPhase;
   final List<int> _before, _beforeChoice, _afterChoice;
@@ -149,6 +150,7 @@ class CampusActionCoordinator {
       :storyEffect,
       :rng,
     ) = request;
+    if (!choiceMeetsStatRequirements(previousRun, choice)) return null;
     final before = _stats(previousRun);
     final previousWeek = previousRun.totalWeekPlayed;
     final previousPhase = previousRun.phase;
@@ -158,6 +160,37 @@ class CampusActionCoordinator {
         previousRun.roguelikeCounters['performanceexceptional'] ?? 0;
     final draft = CampusRun.fromJson(previousRun.toJson());
     final approved = approvedCampusEventsById[scene.sceneId];
+    final meal = CampusRecoveryMeal.forSource(source);
+    final exhaustedBeforeAction = approved == null &&
+        actionId != 'rest' &&
+        draft.energy <
+            CampusRoguelikeEngine.actionEnergyCost(draft, actionId, meal: meal);
+    if (exhaustedBeforeAction) {
+      return CampusPreparedAction._(
+        draft: draft,
+        settlement: CampusActionSettlement(
+          taskCardId: pendingTaskCardId,
+          meal: meal,
+          energyBeforeChoice: draft.energy,
+        ),
+        risk: null,
+        episode: null,
+        addedEpisode: false,
+        firstMeeting: false,
+        exhaustedBeforeAction: true,
+        previousWeek: previousWeek,
+        previousPhase: previousPhase,
+        before: before,
+        beforeChoice: before,
+        afterChoice: before,
+        ownedBefore: ownedBefore,
+        stacksBefore: stacksBefore,
+        sparksBefore: sparksBefore,
+        actionId: actionId,
+        choice: choice,
+        hasContact: false,
+      );
+    }
     if (approved == null) draft.markSceneSeen(source);
     if (pendingEventId case final eventId? when eventId != source) {
       draft.markSceneSeen(eventId);
@@ -172,6 +205,8 @@ class CampusActionCoordinator {
         performance?.tier == RoguelikePerformanceTier.exceptional
             ? performance!.gainMultiplier
             : 1.0;
+    // Use the same pre-reward stats shown in the choice preview.
+    final risk = resolveDialogueRisk(previousRun, choice, rng: rng);
     recordCampusPlannerExtraApUse(draft, actionId);
     storyEffect?.call(draft, sparkMultiplier, sparkContext);
     int linkedAffinity() {
@@ -187,10 +222,6 @@ class CampusActionCoordinator {
     }
 
     final affinityBefore = linkedAffinity();
-    if (approved != null && !choiceMeetsStatRequirements(draft, choice)) {
-      return null;
-    }
-    final risk = resolveDialogueRisk(draft, choice, rng: rng);
     if (approved != null) {
       settleApprovedCampusOption(draft, approved, actionId, source, choice,
           earnedRewards:
@@ -286,7 +317,7 @@ class CampusActionCoordinator {
       settlement: CampusActionSettlement(
         taskCardId: pendingTaskCardId,
         actionFlipped: risk?.outcome == DialogueRiskOutcome.miss,
-        meal: CampusRecoveryMeal.forSource(source),
+        meal: meal,
         approvedChoiceApplied: approved != null,
         energyBeforeChoice: energyBeforeChoice,
         performance: performance,
@@ -295,6 +326,7 @@ class CampusActionCoordinator {
       episode: episode,
       addedEpisode: added,
       firstMeeting: firstMeeting,
+      exhaustedBeforeAction: false,
       previousWeek: previousWeek,
       previousPhase: previousPhase,
       before: before,

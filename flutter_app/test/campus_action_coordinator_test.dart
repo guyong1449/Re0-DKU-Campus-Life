@@ -84,6 +84,7 @@ CampusPreparedAction? _prepare(
   DialogueScene? scene,
   String source = 'fixture',
   Random? rng,
+  CampusStoryEffect? storyEffect,
 }) =>
     CampusActionCoordinator.prepareChoice(CampusActionRequest(
       previousRun: run,
@@ -98,6 +99,7 @@ CampusPreparedAction? _prepare(
           ),
       choice: choice,
       contact: contact,
+      storyEffect: storyEffect,
       rng: rng,
     ));
 
@@ -111,6 +113,49 @@ CampusRun _settle(CampusPreparedAction prepared, String actionId) {
 }
 
 void main() {
+  test('locked ordinary choice cannot spend a roll or grant an award', () {
+    final run = _run()..tech = 20;
+    final roll = _FixedRoll(0);
+    final prepared = _prepare(
+      run,
+      _choice(requirements: {'tech': 50}, risk: 'tech'),
+      rng: roll,
+    );
+    expect(prepared, isNull);
+    expect(roll.calls, 0);
+    expect(run.sceneSeenCount('fixture'), 0);
+  });
+
+  test('unaffordable action ends the week without paying choice rewards', () {
+    final run = _run()..energy = 1;
+    final roll = _FixedRoll(0);
+    final prepared = _prepare(
+      run,
+      _choice(stats: {'tech': 20}, risk: 'tech'),
+      rng: roll,
+      contact: _contact,
+    )!;
+    expect(prepared.exhaustedBeforeAction, isTrue);
+    expect(prepared.draft.tech, run.tech);
+    expect(prepared.draft.sceneSeenCount('fixture'), 0);
+    expect(prepared.episode, isNull);
+    expect(roll.calls, 0);
+    expect(_settle(prepared, 'research').totalWeekPlayed,
+        run.totalWeekPlayed + 1);
+  });
+
+  test('story rewards cannot change the odds shown before choosing', () {
+    final run = _run()..tech = 30;
+    final choice = _choice(risk: 'tech');
+    final odds = dialogueRiskSuccessChance(run, choice);
+    final prepared = _prepare(
+      run,
+      choice,
+      rng: _FixedRoll(.99),
+      storyEffect: (draft, _, __) => draft.tech = 150,
+    )!;
+    expect(prepared.risk!.successChance, odds);
+  });
   test('meal outing counts use authored tags, not ID matching', () {
     final run = _run();
     final tagged = _choice(tags: {CampusContentTag.mealOuting});

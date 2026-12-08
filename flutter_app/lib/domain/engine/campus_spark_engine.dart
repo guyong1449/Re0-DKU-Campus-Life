@@ -37,6 +37,7 @@ abstract final class CampusSparkEngine {
       CampusSparkAndTaskBalance.comboInspirationBonus;
   static const sparkMissStreakBonus =
       CampusSparkAndTaskBalance.sparkMissStreakBonus;
+  static const sparkHardPityStreak = CampusSparkAndTaskBalance.sparkHardPityStreak;
   static const baseSparkMultiplier =
       CampusSparkAndTaskBalance.baseSparkMultiplier;
   static const maxSparkMultiplier =
@@ -76,8 +77,9 @@ abstract final class CampusSparkEngine {
           actionSlot: slot,
           actionId: actionId,
         ));
-    final rawChance = rawInspirationChance(run, isStudy: actionId == 'class');
-    final chance = rawChance.clamp(0.0, 1.0);
+    final parts = inspirationBreakdown(run, isStudy: actionId == 'class');
+    final rawChance = parts.rawChance;
+    final chance = parts.chance;
     final breakdown = sparkBreakdown(run, chance,
         isStudy: actionId == 'class', rawChance: rawChance);
     run.counters
@@ -139,6 +141,8 @@ abstract final class CampusSparkEngine {
 
   static ({
     double chance,
+    double rawChance,
+    bool hardPity,
     double base,
     double earlyRest,
     double lowEnergy,
@@ -166,14 +170,13 @@ abstract final class CampusSparkEngine {
     final missStreak = run.counters.sparkMissStreak
             .clamp(0, CampusSparkAndTaskBalance.maxSparkMissStreak) *
         sparkMissStreakBonus;
+    final hardPity = run.counters.sparkMissStreak >= sparkHardPityStreak;
+    final rawChance =
+        max(0.0, baseInspirationChance + earlyRest + lowEnergy + combo + gearAndDrink + missStreak);
     return (
-      chance: (baseInspirationChance +
-              earlyRest +
-              lowEnergy +
-              combo +
-              gearAndDrink +
-              missStreak)
-          .clamp(0.0, 1.0),
+      chance: hardPity ? 1.0 : rawChance.clamp(0.0, 1.0),
+      rawChance: rawChance,
+      hardPity: hardPity,
       base: baseInspirationChance,
       earlyRest: earlyRest,
       lowEnergy: lowEnergy,
@@ -209,17 +212,8 @@ abstract final class CampusSparkEngine {
 
   static double rawInspirationChance(CampusRun run,
       {double? equipmentBonus, bool isStudy = false}) {
-    final parts = inspirationBreakdown(run,
-        equipmentBonus: equipmentBonus, isStudy: isStudy);
-    return max(
-      0.0,
-      parts.base +
-          parts.earlyRest +
-          parts.lowEnergy +
-          parts.combo +
-          parts.gearAndDrink +
-          parts.missStreak,
-    );
+    return inspirationBreakdown(run,
+        equipmentBonus: equipmentBonus, isStudy: isStudy).rawChance;
   }
 
   static double totalSparkMultiplier(
@@ -273,10 +267,15 @@ abstract final class CampusSparkEngine {
   }) {
     final gear =
         (pipeline ?? ItemModifierPipeline.forRun(run)).sparkEnergyRecoveryBonus;
-    final comboBonus = run.flowCombo >=
-            CampusSparkAndTaskBalance.flowComboEnergyRecoveryThreshold
-        ? CampusSparkAndTaskBalance.flowComboEnergyRecoveryBonus
-        : 0;
+    final comboBonus = switch (run.flowCombo) {
+      >= CampusSparkAndTaskBalance.flowComboEnergyRecoveryTier3Threshold =>
+        CampusSparkAndTaskBalance.flowComboEnergyRecoveryTier3Bonus,
+      >= CampusSparkAndTaskBalance.flowComboEnergyRecoveryTier2Threshold =>
+        CampusSparkAndTaskBalance.flowComboEnergyRecoveryTier2Bonus,
+      >= CampusSparkAndTaskBalance.flowComboEnergyRecoveryTier1Threshold =>
+        CampusSparkAndTaskBalance.flowComboEnergyRecoveryTier1Bonus,
+      _ => 0,
+    };
     final lowEnergyBonus = (energyBeforeAction ?? run.energy) <
             CampusModifierCaps.lowEnergySparkThreshold
         ? CampusSparkAndTaskBalance.lowEnergySparkRecoveryBonus

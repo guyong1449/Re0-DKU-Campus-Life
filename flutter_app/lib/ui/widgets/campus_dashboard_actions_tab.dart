@@ -1121,6 +1121,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
               onTask: _startTaskCard,
               costLabelForAction: (id) => _listEnergyLabel(context, id),
               onRefresh: () => _shopAction('roguelikeTaskBoardRefresh', ''),
+              onCashOut: _cashOutHit,
               onUnlock: (itemId) => _shopAction('roguelikeTaskUnlock', itemId),
               beforeCards: specials.isEmpty
                   ? Padding(

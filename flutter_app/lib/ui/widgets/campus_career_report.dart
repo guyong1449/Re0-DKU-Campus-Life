@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/amcs_courses.dart';
 import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_catalog.dart';
-import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/engine/campus_engine.dart';
 import '../../domain/engine/campus_expression.dart';
 import '../../domain/engine/major_catalog.dart';
@@ -352,6 +351,10 @@ class CampusCareerReport extends StatelessWidget {
     final earnedCredits = passedTranscript.fold<int>(
         0, (sum, entry) => sum + _courseCredits(entry.key));
     final transcriptCount = run.transcript.length;
+    final completedCredits = currentEnding == null
+        ? earnedCredits
+        : run.completedCourseIds.fold<int>(
+            0, (sum, id) => sum + _courseCredits(id));
 
     // Parse professor encounters with exact rounds vs. legacy undated entries.
     final profByRoundEvent = <(int, String), RelationshipCopy>{};
@@ -696,26 +699,19 @@ class CampusCareerReport extends StatelessWidget {
                     for (final item in highlights) _buildHighlightRow(item),
                   ],
                   const SizedBox(height: 18),
-                  if (currentEnding != null) ...[
-                    _sectionBanner(tr('Run results', '本局成绩')),
-                    const SizedBox(height: 10),
-                    _buildCurrentRunResults(context),
-                    const SizedBox(height: 18),
-                    _sectionBanner(tr('Run activity', '本局行动统计')),
-                    const SizedBox(height: 10),
-                    _buildCurrentRunActivity(context),
-                  ] else ...[
-                    _sectionBanner(tr('Academic record', '学业成绩')),
-                    const SizedBox(height: 10),
-                    _buildAcademicCard(
-                      context,
-                      summary: summary,
-                      earnedCredits: earnedCredits,
-                      passedCount: passedTranscript.length,
-                      transcriptCount: transcriptCount,
-                      bestGrades: bestGrades,
-                    ),
-                  ],
+                  _sectionBanner(tr('Academic record', '学业成绩')),
+                  const SizedBox(height: 10),
+                  _buildAcademicCard(
+                    context,
+                    summary: summary,
+                    earnedCredits: completedCredits,
+                    passedCount: currentEnding == null
+                        ? passedTranscript.length
+                        : run.completedCourseIds.length,
+                    transcriptCount: transcriptCount,
+                    bestGrades: bestGrades,
+                    currentRun: currentEnding != null,
+                  ),
                 ],
               ),
             ),
@@ -1145,6 +1141,7 @@ class CampusCareerReport extends StatelessWidget {
     required int passedCount,
     required int transcriptCount,
     required List<MapEntry<String, int>> bestGrades,
+    required bool currentRun,
   }) {
     final tr = context.choose;
     String label(CampusCopy copy) => tr(copy.$1, copy.$2);
@@ -1158,6 +1155,7 @@ class CampusCareerReport extends StatelessWidget {
 
     return _paperCard(
       child: Column(
+        key: const ValueKey('campus-report-academic-record'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Wrap(
@@ -1165,8 +1163,11 @@ class CampusCareerReport extends StatelessWidget {
             runSpacing: 10,
             children: [
               _statTile(
-                summary.gpa?.toStringAsFixed(2) ?? '—',
-                'GPA',
+                currentRun
+                    ? CampusRoguelikeEngine.gpaForAcademic(run.academic)
+                        .toStringAsFixed(2)
+                    : summary.gpa?.toStringAsFixed(2) ?? '—',
+                currentRun ? tr('Estimated GPA', '折算 GPA') : 'GPA',
                 accent: _ink,
               ),
               _statTile(
@@ -1176,10 +1177,12 @@ class CampusCareerReport extends StatelessWidget {
               ),
               _statTile(
                 '$passedCount',
-                transcriptCount > passedCount
-                    ? tr('Passed / $transcriptCount',
-                        '通过 / 共 $transcriptCount 门')
-                    : tr('Courses passed', '通过课程'),
+                currentRun
+                    ? tr('Courses completed', '已修完课程')
+                    : transcriptCount > passedCount
+                        ? tr('Passed / $transcriptCount',
+                            '通过 / 共 $transcriptCount 门')
+                        : tr('Courses passed', '通过课程'),
                 accent: _studyBlue,
               ),
             ],
@@ -1289,66 +1292,6 @@ class CampusCareerReport extends StatelessWidget {
               ],
             ),
           ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCurrentRunResults(BuildContext context) {
-    final tr = context.choose;
-    final entries = [
-      ('academic', run.academic, _studyBlue),
-      ('tech', run.tech, _teal),
-      ('social', run.social, _romanceRose),
-      ('money', run.money, _amber),
-      ('energy', run.energy, _restSage),
-    ];
-    return _paperCard(
-      child: Wrap(
-        key: const ValueKey('campus-report-run-results'),
-        spacing: 12,
-        runSpacing: 10,
-        children: [
-          for (final (id, value, color) in entries)
-            _statTile(
-              id == 'money' ? '¥$value' : '$value',
-              tr(CampusSharedCopy.statNames[id]!.$1,
-                  CampusSharedCopy.statNames[id]!.$2),
-              accent: color,
-            ),
-          _statTile(
-            CampusRoguelikeEngine.gpaForAcademic(run.academic).toStringAsFixed(2),
-            tr('Estimated GPA', '折算 GPA'),
-            accent: _ink,
-          ),
-          _statTile(
-            '${run.completedCourseIds.length}',
-            tr('Courses completed', '已修完课程'),
-            accent: _studyBlue,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCurrentRunActivity(BuildContext context) {
-    final tr = context.choose;
-    final counters = run.counters;
-    final entries = [
-      (tr('Study actions', '学习行动'), counters.studyActionCount, _studyBlue),
-      (tr('Research actions', '科研行动'), counters.researchActionCount, _teal),
-      (tr('Social & campus life', '社交与校园活动'), counters.campusLifeActionCount, _lifeTerra),
-      (tr('Random events handled', '已处理随机事件'), counters.randomEventHandledCount, _amber),
-      (tr('${CampusTerms.spark} triggers', '${CampusTerms.spark} 触发'), run.roguelikeCounters['performanceexceptional'] ?? 0, _studyBlue),
-    ];
-    return _paperCard(
-      child: Wrap(
-        key: const ValueKey('campus-report-run-activity'),
-        spacing: 12,
-        runSpacing: 10,
-        children: [
-          for (final (name, value, color) in entries)
-            _statTile('$value', name, accent: color),
         ],
       ),
     );

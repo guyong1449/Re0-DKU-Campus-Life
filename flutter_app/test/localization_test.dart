@@ -528,7 +528,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 480));
           expect(find.byKey(const ValueKey('event-completion')), findsNothing);
           await tester.pump(const Duration(milliseconds: 40));
-          final portrait = find.byType(CampusPortrait);
+          final portrait = find.byType(CampusHalfPortrait);
           final label = find.text('Handled');
           final overlay = find.byKey(const ValueKey('event-completion'));
           final openingPortrait = tester.getBottomLeft(portrait);

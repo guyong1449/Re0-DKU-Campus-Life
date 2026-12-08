@@ -91,7 +91,7 @@ class CampusBalanceConfig {
   // Campaign Pacing & Economy (周期节奏与经济)
   // ---------------------------------------------------------------------------
   static const int defaultStartingMoney = 300;
-  static const int sessionAllowance = 100;
+  static const int sessionAllowance = 200;
   static const int sprintStartingMoneyBonus = 120;
   static const int shopLockPrice = 25;
   static const int overflowItemCashValue = 10;
@@ -399,19 +399,20 @@ class CampusSparkAndTaskBalance {
   static const double surpriseRareChance = 0.10;
   static const int dailyDropPityMisses = 2;
 
-  static const double baseInspirationChance = 0.18;
+  static const double baseInspirationChance = 0.20;
   static const double wellRestedInspirationBonus = 0.15;
-  /// 绝地反击（Clutch Comeback）精力阈值与加成
-  static const int lowEnergyAdrenalineThreshold = 40;
-  static const double lowEnergyAdrenalineBonus = 0.10;
-  static const double comboInspirationBonus = 0.05;
+  /// 触底反弹（Bounce Back）精力阈值与加成
+  static const int lowEnergyAdrenalineThreshold = 30;
+  static const double lowEnergyAdrenalineBonus = 0.08;
+  static const double comboInspirationBonus = 0.03;
   static const int maxFlowCombo = 8;
-  static const int flowComboMultiplierThreshold = 4;
+  static const int flowComboMultiplierThreshold = 2;
   static const double flowComboMultiplierPerStack = 0.05;
-  static const double sparkMissStreakBonus = 0.05;
+  static const double sparkMissStreakBonus = 0.07;
   static const int maxSparkMissStreak = 4;
+  static const int sparkHardPityStreak = 4;
   static const double baseSparkMultiplier = 1.50;
-  static const double overflowChanceToMultiplierRatio = 1.50;
+  static const double overflowChanceToMultiplierRatio = 1.00;
   static const double maxSparkMultiplier = double.infinity;
 
   static const int commonLockedTaskReward = 4;
@@ -419,10 +420,17 @@ class CampusSparkAndTaskBalance {
   static const int taskComboStatPerStack = 2;
   static const int taskComboMoneyPerStack = 5;
   static const int taskMoneyRewardUnit = 10;
-  static const int baseSparkEnergyRecovery = 3;
-  static const int flowComboEnergyRecoveryThreshold = 4;
-  static const int flowComboEnergyRecoveryBonus = 3;
-  static const int lowEnergySparkRecoveryBonus = 2;
+  static const int baseSparkEnergyRecovery = 2;
+  static const int flowComboEnergyRecoveryTier1Threshold = 2;
+  static const int flowComboEnergyRecoveryTier1Bonus = 1;
+  static const int flowComboEnergyRecoveryTier2Threshold = 4;
+  static const int flowComboEnergyRecoveryTier2Bonus = 2;
+  static const int flowComboEnergyRecoveryTier3Threshold = 6;
+  static const int flowComboEnergyRecoveryTier3Bonus = 3;
+  static const int flowComboCashOutMinStacks = 3;
+  static const int flowComboCashOutMoneyPerStack = 15;
+  static const int flowComboCashOutDropThreshold = 6;
+  static const int lowEnergySparkRecoveryBonus = 1;
 }
 
 /// Equipment & Item Modifier Caps (装备词条与商店修饰上限)

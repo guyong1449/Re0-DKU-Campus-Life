@@ -10,7 +10,7 @@ final _pocketMintTin = CampusItem(
     price: 20,
     flavorTextZh: '早课听着发困时含一颗挺提神，还能分同桌一颗',
     flavorTextEn: 'Pop one when an early lecture drags, and pass one to the classmate beside you.',
-    statModifiers: const {'academic': 4, 'energy': 6, 'sparkIgnitionPercent': 15},
+    statModifiers: const {'academic': 4, 'energy': 4, 'sparkIgnitionPercent': 10},
   );
 
 final campusItems = List<CampusItem>.unmodifiable([
@@ -56,10 +56,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 120,
     flavorTextZh: '课表、笔记和作业模板都现成摆着，新开文档直接往里填就行',
     flavorTextEn: 'Ready-made templates for notes and assignments so you can start writing right away.',
-    statModifiers: const {
-      'academicPercent': 15,
-      'energyCostReductionPercent': 8,
-    },
+    statModifiers: const {'academicPercent': 15, 'energyCostReductionPercent': 8, 'sparkMultiplierPoints': 12},
   ),
   CampusItem(
     id: 'cross_major_timetable',
@@ -70,10 +67,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 0,
     flavorTextZh: '下课回寝手冲一壶热咖啡，给室友也倒上一杯，快哉快哉',
     flavorTextEn: 'Pour yourself a fresh cup after class and share one with friends dropping by—good ideas always come up over coffee.',
-    statModifiers: const {
-      'restBonus': 5,
-      'crossMajorEventWeightPercent': 20,
-    },
+    statModifiers: const {'restBonus': 5, 'crossMajorEventWeightPercent': 20, 'inspirationPercent': 7},
     unlockedChoiceTag: 'audit_cross_major_class',
     choiceLabelZh: '冲一壶手冲咖啡，聊聊跨专业怎么看这事',
     choiceLabelEn: 'Brew a pour-over and trade cross-major perspectives',
@@ -89,7 +83,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 150,
     flavorTextZh: '按天把这周的 DDL 和活动排清楚，不怕忘事',
     flavorTextEn: 'Laying out deadlines day by day keeps the week from sneaking up on you.',
-    statModifiers: const {'energyMax': 15},
+    statModifiers: const {'energyMax': 15, 'sparkMultiplierPoints': 18, 'sparkEnergyRecovery': 2},
   ),
   CampusItem(
     id: 'dual_core_schedule',
@@ -190,7 +184,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 120,
     flavorTextZh: '常去那家店的店员早就记住你喝什么了，赶早八路过就能直接拿走一杯',
     flavorTextEn: 'The campus barista already knows your order, making 8 a.m. pickups effortless.',
-    statModifiers: const {'restBonus': 10},
+    statModifiers: const {'restBonus': 10, 'inspirationPercent': 5, 'sparkEnergyRecovery': 1},
   ),
   CampusItem(
     id: 'bike_monthly_pass',
@@ -431,10 +425,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 280,
     flavorTextZh: '把手机扣过去拧上二十五分钟，发呆的工夫少了一大半',
     flavorTextEn: 'Flip your phone over, wind it for twenty-five minutes, and get through a clean block of work.',
-    statModifiers: const {
-      'sparkMultiplierPoints': 55,
-      'inspirationPercent': 10,
-    },
+    statModifiers: const {'academicPercent': 38, 'sparkMultiplierPoints': 25},
   ),
   CampusItem(
     id: 'neck_massager',
@@ -445,11 +436,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 380,
     flavorTextZh: '盯了一晚上屏幕脖子发僵的时候套上热敷一会儿，舒服很多',
     flavorTextEn: 'Wrap it around stiff shoulders after a long night at the desk to unwind.',
-    statModifiers: const {
-      'sparkMultiplierPoints': 40,
-      'lowEnergySparkMultiplierPoints': 25,
-      'sparkEnergyRecovery': 8,
-    },
+    statModifiers: const {'sparkMultiplierPoints': 35, 'lowEnergySparkMultiplierPoints': 20, 'sparkEnergyRecovery': 8},
   ),
   CampusItem(
     id: 'gan_fast_charger',
@@ -460,11 +447,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 480,
     flavorTextZh: '一根线能同时给电脑和手机充电，去图书馆只带这一个头就够了',
     flavorTextEn: 'Charges your laptop and phone at once—the only brick you need in your library bag.',
-    statModifiers: const {
-      'sparkMultiplierPoints': 65,
-      'inspirationPercent': 12,
-      'sparkMoneyBonus': 20,
-    },
+    statModifiers: const {'moneyGainPercent': 45, 'inspirationPercent': 8, 'sparkMoneyBonus': 20},
   ),
   CampusItem(
     id: 'iced_americano',
@@ -476,7 +459,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 25,
     flavorTextZh: '第一口确实苦，不过喝完半杯，下一节课就能听进去了',
     flavorTextEn: 'Bitter at first sip, but half a cup later the next lecture actually clicks.',
-    statModifiers: const {'energy': 18, 'sparkIgnitionPercent': 30},
+    statModifiers: const {'energy': 8, 'sparkIgnitionPercent': 15},
   ),
   CampusItem(
     id: 'dayuwan_takoyaki',
@@ -488,7 +471,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 30,
     flavorTextZh: '刚出炉还烫嘴的章鱼小丸子，洒满木鱼花，边走边分着吃最香',
     flavorTextEn: 'Piping-hot takoyaki topped with bonito flakes—best shared on the walk back.',
-    statModifiers: const {'energy': 12, 'social': 2},
+    statModifiers: const {'energy': 8, 'social': 2},
   ),
   CampusItem(
     id: 'energy_drink',
@@ -500,7 +483,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 35,
     flavorTextZh: '从冰柜里拿出来拉开拉环，留给真要赶作业的晚上喝',
     flavorTextEn: 'Cold from the fridge, saved for the night you really have to push through a deadline.',
-    statModifiers: const {'energy': 25},
+    statModifiers: const {'energy': 18},
   ),
   CampusItem(
     id: 'blind_box_figure',
@@ -542,7 +525,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 0,
     flavorTextZh: '下自习路过全家买一杯，捧在手里一路走回宿舍刚好暖手',
     flavorTextEn: 'Grabbed from FamilyMart after evening study—keeps both hands warm on the walk back.',
-    statModifiers: const {'energy': 12, 'social': 3},
+    statModifiers: const {'energy': 8, 'social': 3},
   ),
   CampusItem(
     id: 'milk_tea_coupon',
@@ -551,14 +534,10 @@ final campusItems = List<CampusItem>.unmodifiable([
     category: 'consumable',
     rarity: CampusItemRarity.common,
     isConsumable: true,
-    price: 25,
+    price: 35,
     flavorTextZh: '吃完饭顺路点一杯七分糖少冰，点亮一个下午',
     flavorTextEn: 'Grab a cup from the canteen milk tea counter right after lunch—brightens up the whole afternoon.',
-    statModifiers: const {
-      'social': 5,
-      'energy': 12,
-      'sparkIgnitionMultiplierPoints': 60,
-    },
+    statModifiers: const {'social': 5, 'sparkIgnitionMultiplierPoints': 45},
   ),
   CampusItem(
     id: 'free_coffee_stamp',
@@ -570,7 +549,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 0,
     flavorTextZh: '志愿服务拿到的校内咖啡券，犯困的时候刚好去换一杯',
     flavorTextEn: 'A campus coffee voucher earned from volunteering—perfect for a free cup whenever you get sleepy.',
-    statModifiers: const {'energy': 16, 'sparkIgnitionPercent': 20},
+    statModifiers: const {'energy': 8, 'sparkIgnitionPercent': 12},
   ),
   CampusItem(
     id: 'delivery_coupon',
@@ -582,7 +561,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 0,
     flavorTextZh: '刚好够抵掉配送费再减一点，晚上点夜宵不用肉疼了',
     flavorTextEn: 'Covers delivery and knocks a bit off the bill for a late-night order.',
-    statModifiers: const {'energy': 12, 'money': 20},
+    statModifiers: const {'energy': 8, 'money': 20},
   ),
   CampusItem(
     id: 'butter_croissant',
@@ -594,7 +573,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 22,
     flavorTextZh: '刚烤好的牛角包咬下去直掉渣，课间垫肚子正好',
     flavorTextEn: 'Warm, flaky croissant—just right for a quick bite between classes.',
-    statModifiers: const {'energy': 10, 'academic': 3},
+    statModifiers: const {'energy': 7, 'academic': 3},
   ),
   CampusItem(
     id: 'fresh_sandwich',
@@ -606,7 +585,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 28,
     flavorTextZh: '夹得满满当当的三明治，中午来不及坐食堂时边走边吃也能管饱',
     flavorTextEn: 'Hearty enough to keep you full when there is no time to sit down for lunch.',
-    statModifiers: const {'energy': 22},
+    statModifiers: const {'energy': 16},
   ),
   CampusItem(
     id: 'iced_lemon_tea',
@@ -618,7 +597,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 18,
     flavorTextZh: '酸酸凉凉一大杯，下午犯困的时候喝两口特别解腻提神',
     flavorTextEn: 'Cold, tart, and refreshing—just the thing for a sleepy afternoon.',
-    statModifiers: const {'energy': 10, 'tech': 3},
+    statModifiers: const {'energy': 7, 'tech': 3},
   ),
   CampusItem(
     id: 'convenience_onigiri',
@@ -630,7 +609,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 16,
     flavorTextZh: '微波炉叮三十秒，撕开海苔两口吃完就能接着干活',
     flavorTextEn: 'Thirty seconds in the microwave and you have quick fuel to get back to work.',
-    statModifiers: const {'energy': 12},
+    statModifiers: const {'energy': 8},
   ),
   CampusItem(
     id: 'drip_coffee_bag',
@@ -642,7 +621,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 32,
     flavorTextZh: '在宿舍烧壶热水自己冲一杯，比速溶香得多',
     flavorTextEn: 'Brew a cup with the dorm kettle—way better than instant.',
-    statModifiers: const {'energy': 24},
+    statModifiers: const {'energy': 16},
   ),
   CampusItem(
     id: 'usbc_adapter',
@@ -687,10 +666,10 @@ final campusItems = List<CampusItem>.unmodifiable([
     category: 'consumable',
     rarity: CampusItemRarity.common,
     isConsumable: true,
-    price: 18,
+    price: 30,
     flavorTextZh: '冬天口袋里揣一片暖呼呼的，去教学楼的路上舒展多了',
     flavorTextEn: 'Kunshan winter wind cuts right through—keep one in your pocket and the walk to class feels much warmer.',
-    statModifiers: const {'energy': 10, 'sparkIgnitionPercent': 20},
+    statModifiers: const {'energy': -5, 'sparkIgnitionPercent': 18},
   ),
   CampusItem(
     id: 'steam_eye_mask',
@@ -702,7 +681,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 0,
     flavorTextZh: '睡前戴上热敷一刻钟，看了一整天屏幕发涩的眼睛舒服很多',
     flavorTextEn: 'Fifteen minutes of warm steam before bed eases a full day of screen strain.',
-    statModifiers: const {'energy': 14, 'sparkIgnitionMultiplierPoints': 35},
+    statModifiers: const {'energy': 8, 'sparkIgnitionMultiplierPoints': 25},
   ),
   CampusItem(
     id: 'club_free_sticker_pack',
@@ -726,7 +705,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 0,
     flavorTextZh: '室友塞过来一大袋薯片和饼干，熄灯前分着吃能聊到挺晚',
     flavorTextEn: 'A stash of chips and cookies from your roommate—easy excuse to stay up chatting.',
-    statModifiers: const {'energy': 12, 'social': 4},
+    statModifiers: const {'energy': 8, 'social': 4},
   ),
 ]);
 
