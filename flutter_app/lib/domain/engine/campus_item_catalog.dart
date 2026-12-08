@@ -40,7 +40,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 200,
     flavorTextZh: '补全代码很快，真正的设计仍要自己拿主意。',
     flavorTextEn: 'Autocompletes code in a flash, though the real architecture is still up to you.',
-    statModifiers: const {'techPercent': 12},
+    statModifiers: const {'techPercent': 32},
     unlockedChoiceTag: 'pair_program_with_ai',
     choiceLabelZh: '开 AI 编程助手一起核对边界用例',
     choiceLabelEn: 'Check edge cases with AI Coding Assistant',
@@ -73,8 +73,8 @@ final campusItems = List<CampusItem>.unmodifiable([
     flavorTextZh: '模板不能替你思考，但能把思考留下来。',
     flavorTextEn: 'Templates cannot think for you, but they keep every good thought organized.',
     statModifiers: const {
-      'academicPercent': 5,
-      'energyCostReductionPercent': 5,
+      'academicPercent': 15,
+      'energyCostReductionPercent': 8,
     },
   ),
   CampusItem(
@@ -109,7 +109,7 @@ final campusItems = List<CampusItem>.unmodifiable([
   ),
   CampusItem(
     id: 'dual_core_schedule',
-    nameZh: '双核排程表',
+    nameZh: '双核日程表',
     nameEn: 'Dual-Core Schedule',
     category: 'ai_efficiency',
     rarity: CampusItemRarity.epic,
@@ -201,7 +201,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 0,
     flavorTextZh: '实验室暂时没人用的 GPU 机时，够把这轮实验完整跑完。',
     flavorTextEn: 'Spare lab GPU hours—just enough to run this round of experiments to completion.',
-    statModifiers: const {'techPercent': 12},
+    statModifiers: const {'techPercent': 25},
     unlockedChoiceTag: 'offline_ai_demo',
     choiceLabelZh: '调出闲置显卡配额上的离线模型现场演示',
     choiceLabelEn: 'Run an offline demo using Idle Lab GPU Quota',
@@ -217,7 +217,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 120,
     flavorTextZh: '店员已经记住你的杯型，也记住你赶早课的表情。',
     flavorTextEn: 'The barista already knows your cup size and your 8 a.m. expression.',
-    statModifiers: const {'restBonus': 4},
+    statModifiers: const {'restBonus': 10},
   ),
   CampusItem(
     id: 'bike_monthly_pass',
@@ -228,7 +228,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 80,
     flavorTextZh: '从宿舍到教学楼，风比闹钟更能让人清醒。',
     flavorTextEn: 'From dorm to classroom, the breeze wakes you up faster than any alarm.',
-    statModifiers: const {'energyCostReductionPercent': 5},
+    statModifiers: const {'energyCostReductionPercent': 10},
   ),
   CampusItem(
     id: 'delivery_saver_pass',
@@ -253,7 +253,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 110,
     flavorTextZh: '手机有电，校园码、消息和回程导航就都还在。',
     flavorTextEn: 'As long as your phone has battery, your campus pass, chats, and map stay alive.',
-    statModifiers: const {'energyCostReductionPercent': 6},
+    statModifiers: const {'energyCostReductionPercent': 12},
   ),
   CampusItem(
     id: 'retro_ccd_camera',
@@ -264,7 +264,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 260,
     flavorTextZh: '像素不算高，但黄昏和笑脸都刚好有一点旧。',
     flavorTextEn: 'Not the sharpest pixels, yet sunsets and smiles always carry a warm nostalgic tint.',
-    statModifiers: const {'socialPercent': 8},
+    statModifiers: const {'socialPercent': 45},
     unlockedChoiceTag: 'take_retro_photo',
     choiceLabelZh: '举起复古 CCD 相机抓拍一张现场瞬间',
     choiceLabelEn: 'Capture the moment with Retro CCD Camera',
@@ -281,7 +281,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 240,
     flavorTextZh: '跑着拍也不晃，社团短片终于有了顺滑的开场。',
     flavorTextEn: 'Steady shots even on the run—your club short film finally has a smooth opener.',
-    statModifiers: const {'socialPercent': 8},
+    statModifiers: const {'socialPercent': 35},
     unlockedChoiceTag: 'shoot_campus_reel',
     choiceLabelZh: '架上手持稳定云台顺手录一段花絮',
     choiceLabelEn: 'Film a smooth behind-the-scenes clip with Handheld Gimbal',
@@ -328,7 +328,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 95,
     flavorTextZh: '现实没有存档点，笔记最后一页只写着认真听。',
     flavorTextEn: 'Real life has no save slots; the final page simply reads: listen carefully.',
-    statModifiers: const {'socialPercent': 5},
+    statModifiers: const {'socialPercent': 18},
     unlockedChoiceTag: 'listen_before_answering',
     choiceLabelZh: '照着攻略笔记最后一页，先认真听完再接话',
     choiceLabelEn: 'Follow the final page of the notes: listen closely first',
@@ -345,7 +345,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 0,
     flavorTextZh: '旧项目、踩坑记录和一句“别照抄，先看懂”。',
     flavorTextEn: 'Old projects, debugging notes, and a sticky note saying: understand it before copying.',
-    statModifiers: const {'techPercent': 5},
+    statModifiers: const {'techPercent': 18},
     unlockedChoiceTag: 'inspect_old_project',
     choiceLabelZh: '翻开旧 U 盘里的踩坑笔记对照排查',
     choiceLabelEn: 'Check the debugging notes on the Senior Student USB Drive',
@@ -394,7 +394,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     statModifiers: const {
       'inspirationPercent': 8,
       'sparkMultiplierPoints': 40,
-      'socialPercent': 5,
+      'socialPercent': 15,
     },
   ),
   CampusItem(
@@ -406,7 +406,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 150,
     flavorTextZh: '踩着滑板穿过校园广场，赶去下一场活动轻松不少。',
     flavorTextEn: 'Glide across the campus plaza and reach your next activity with energy to spare.',
-    statModifiers: const {'energyCostReductionPercent': 6},
+    statModifiers: const {'energyCostReductionPercent': 14},
     ifAffinityRouteId: 'wanderer',
   ),
   CampusItem(
@@ -431,8 +431,8 @@ final campusItems = List<CampusItem>.unmodifiable([
     flavorTextZh: '厚实又百搭的 Duke 卫衣，降温天出门体面又省心。',
     flavorTextEn: 'Thick, versatile Duke hoodie for chilly mornings when you want warmth without overthinking.',
     statModifiers: const {
-      'socialPercent': 6,
-      'energyCostReductionPercent': 4,
+      'socialPercent': 20,
+      'energyCostReductionPercent': 8,
     },
   ),
   CampusItem(
@@ -444,7 +444,7 @@ final campusItems = List<CampusItem>.unmodifiable([
     price: 280,
     flavorTextZh: '数据集、代码和剪辑工程全装得下，拷贝大文件再也不用干等。',
     flavorTextEn: 'Room for datasets, repos, and video projects—never wait on slow file copies again.',
-    statModifiers: const {'techPercent': 12},
+    statModifiers: const {'techPercent': 42},
   ),
   CampusItem(
     id: 'pomodoro_timer',
