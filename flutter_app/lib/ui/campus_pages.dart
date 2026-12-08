@@ -58,6 +58,7 @@ import 'widgets/campus_task_board.dart';
 import 'widgets/campus_weekly_rewards_toast.dart';
 import 'widgets/campus_weekly_routine_intro.dart';
 import 'widgets/campus_save_slots_card.dart';
+import 'widgets/campus_isolate_monitor_card.dart';
 
 part 'campus_home_page.dart';
 part 'campus_roguelike_dashboard.dart';

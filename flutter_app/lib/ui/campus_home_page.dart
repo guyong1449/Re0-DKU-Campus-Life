@@ -257,6 +257,8 @@ class _CampusHomeState extends State<CampusHome> {
           }
         },
       ),
+      const SizedBox(height: 12),
+      CampusIsolateMonitorCard(controller: controller),
       if (widget.onToggleLanguage != null) ...[
         const SizedBox(height: 16),
         Center(
