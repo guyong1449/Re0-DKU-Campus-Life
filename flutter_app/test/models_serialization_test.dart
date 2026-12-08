@@ -91,8 +91,17 @@ void main() {
         ..totalMoneyEarned = 950
         ..traitId = 'late_bloomer'
         ..currentSeasonPlan = 'research_sprint'
-        ..equippedItemIds = ['laptop', 'coffee_card', 'running_shoes']
-        ..ownedItemIds = ['laptop', 'coffee_card', 'running_shoes', 'camera']
+        ..equippedItemIds = [
+          'ai_membership',
+          'coffee_monthly_pass',
+          'campus_skateboard',
+        ]
+        ..ownedItemIds = [
+          'ai_membership',
+          'coffee_monthly_pass',
+          'campus_skateboard',
+          'retro_ccd_camera',
+        ]
         ..consumables = {'coffee': 2, 'meal_coupon': 1}
         ..weeklyShopOfferIds = ['camera', 'notebook', 'tea']
         ..scheduledRandomEventWeek = 16
@@ -163,8 +172,18 @@ void main() {
       expect(run.equippedItemIds, ['one', 'three', 'four']);
 
       final json = run.toJson()
-        ..['equippedItemIds'] = ['a', 'b', 'c', 'd', 'e'];
-      expect(CampusRun.fromJson(json).equippedItemIds, ['a', 'b', 'c']);
+        ..['equippedItemIds'] = [
+          'ai_membership',
+          'coffee_monthly_pass',
+          'campus_skateboard',
+          'retro_ccd_camera',
+          'literature_manager',
+        ];
+      expect(CampusRun.fromJson(json).equippedItemIds, [
+        'ai_membership',
+        'coffee_monthly_pass',
+        'campus_skateboard',
+      ]);
     });
 
     test('IF progress clamps stage and pity count', () {
