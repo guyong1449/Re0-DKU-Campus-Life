@@ -64,6 +64,11 @@ import 'widgets/campus_isolate_monitor_card.dart';
 
 part 'campus_home_page.dart';
 part 'campus_roguelike_dashboard.dart';
+part 'campus_dashboard_nav_fx.dart';
+part 'campus_dashboard_shop_actions.dart';
+part 'campus_dashboard_people.dart';
+part 'campus_dashboard_backpack.dart';
+part 'campus_dashboard_tabs.dart';
 part 'widgets/campus_dashboard_actions_tab.dart';
 part 'widgets/campus_dashboard_courses_tab.dart';
 part 'widgets/campus_dashboard_notices.dart';
