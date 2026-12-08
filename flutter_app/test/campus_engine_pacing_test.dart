@@ -197,7 +197,7 @@ void main() {
       expect(session, 10);
       expect(totalWeek, 24);
       expect(seasonTransitions, 9);
-      expect(allowance, 9 * 300);
+      expect(allowance, 9 * CampusRoguelikeEngine.sessionAllowance);
     });
 
     test('the base fifth action slot settles the week', () {

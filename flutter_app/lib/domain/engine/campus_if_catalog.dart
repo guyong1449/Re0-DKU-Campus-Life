@@ -68,12 +68,12 @@ const campusIfStoryCopies = <String, CampusIfStoryCopy>{
     enterEn: 'I never stopped. I kept running.',
     declineZh: '今晚先停在这里。',
     declineEn: 'Stop here for tonight.',
-    enterResultZh: '镜片架回鼻梁，手指重新落回键盘。',
+    enterResultZh: '你把镜片架回鼻梁，重新拉开刚标好页码的文献，手指敲在键盘上一直没再停过。',
     enterResultEn:
-        'You put your glasses back on and return your fingers to the keyboard.',
-    declineResultZh: '合上电脑，背起包走出自习室。',
+        'You slide your glasses back on, pull up the flagged paper, and keep typing long after the floor goes quiet.',
+    declineResultZh: '你合上电脑把充电器卷进包里，推开图书馆的玻璃门，迎面吹进来的晚风总算让你松了口气。',
     declineResultEn:
-        'You close the laptop, shoulder your bag, and leave the study room.',
+        'You close the laptop, pack the charger, and step through the library glass doors into the cool night air.',
   ),
   'sloth': (
     nameEn: 'Sloth IF',
@@ -194,12 +194,12 @@ const campusIfStoryCopies = <String, CampusIfStoryCopy>{
     enterEn: 'Yes. This time, nobody is left behind.',
     declineZh: '算了，带着遗憾往前走吧。',
     declineEn: 'Let time move on, regrets included.',
-    enterResultZh: '食堂灯光微晃，你转身走向还在等你的同伴。',
+    enterResultZh: '食堂灯光轻轻晃了一下，你端起温热的餐盒转身走向靠窗那桌还在冲你招手的同伴。',
     enterResultEn:
-        'The canteen lights tremble as you turn toward the companions still waiting for you.',
-    declineResultZh: '微波炉恢复成一台普通的电器，时间继续向前走去。',
+        'The canteen lights flicker once; you pick up your warm tray and walk over to the window table where your friends are waving.',
+    declineResultZh: '微波炉停下转盘，恢复成一台普通的电器。你拿好餐盒推门走出食堂，让时间照常往前走去。',
     declineResultEn:
-        'The microwave becomes ordinary again, and time resumes its forward course.',
+        'The microwave turntable stops and becomes ordinary again. You pick up your tray and step outside as time moves forward.',
   ),
   'advent': (
     nameEn: 'Advent',
@@ -221,11 +221,12 @@ const campusIfStoryCopies = <String, CampusIfStoryCopy>{
     enterEn: 'No. I want to see how far it goes.',
     declineZh: '合上电脑，先回到人群里。',
     declineEn: 'Close the laptop and return to the crowd.',
-    enterResultZh: '你坐直了些，目光没有移开屏幕。',
-    enterResultEn: 'You sit straighter and keep your eyes on the screen.',
-    declineResultZh: '屏幕暗下去，走廊里传来室友走过的脚步声。',
+    enterResultZh: '你把椅子往前拉了半步，在空白输入框里敲下第一行问题，目光再没移开过屏幕。',
+    enterResultEn:
+        'You pull your chair closer, type your first question into the blank prompt, and keep your eyes fixed on the screen.',
+    declineResultZh: '你按下电源键合上屏幕，门外走廊刚好传来室友拎着夜宵回来的脚步声和说话声。',
     declineResultEn:
-        'The screen goes dark, and your roommate\'s footsteps pass in the hall.',
+        'You close the lid as the room dims, and your roommate’s footsteps and chatter echo down the hall outside.',
   ),
   'galaxy_railway': (
     nameEn: 'Galaxy Railway',
@@ -534,15 +535,13 @@ class CampusIfRoute {
 
   DialogueScene stage3SceneFor(CampusRun? run, {bool showHintTag = true}) {
     final copy = _variantStageCopy(run);
-    final ctxZh = _ifStageContextZh[id]?[3];
-    final ctxEn = _ifStageContextEn[id]?[3];
     return DialogueScene(
       sceneId: 'if_${id}_stage3',
-      speakerNameZh: showHintTag ? displayNameZh : '校园一隅',
-      speakerNameEn: showHintTag ? story.nameEn : 'A corner of campus',
+      speakerNameZh: _ifSceneTitleZh[id] ?? '校园一隅',
+      speakerNameEn: _ifSceneTitleEn[id] ?? 'A corner of campus',
       expressionTag: showHintTag ? 'route_gate' : 'normal',
-      linesZh: [if (ctxZh != null) ctxZh, copy.stage3Zh, copy.promptZh],
-      linesEn: [if (ctxEn != null) ctxEn, copy.stage3En, copy.promptEn],
+      linesZh: [copy.stage3Zh, copy.promptZh],
+      linesEn: [copy.stage3En, copy.promptEn],
       choices: [
         DialogueChoice(
           choiceId: 'if_stage3_enter:$id',
@@ -746,141 +745,51 @@ class CampusIfRoute {
     String lineEn,
     List<DialogueChoice> choices,
   ) {
-    final ctxZh = _ifStageContextZh[id]?[stage];
-    final ctxEn = _ifStageContextEn[id]?[stage];
     return DialogueScene(
       sceneId: 'if_${id}_stage$stage',
-      speakerNameZh: displayNameZh,
-      speakerNameEn: story.nameEn,
+      speakerNameZh: _ifSceneTitleZh[id] ?? '校园一隅',
+      speakerNameEn: _ifSceneTitleEn[id] ?? 'A corner of campus',
       expressionTag: stage == 1 ? 'glitch_hint' : 'glitch_active',
-      linesZh: [if (ctxZh != null) ctxZh, lineZh],
-      linesEn: [if (ctxEn != null) ctxEn, lineEn],
+      linesZh: [lineZh],
+      linesEn: [lineEn],
       choices: choices,
     );
   }
 }
 
-const _ifStageContextZh = <String, Map<int, String>>{
-  'pride': {
-    1: '你在课业汇报上拿到了高分，但你心里清楚第 7 页的推导其实跳了一步，只是没人当场追问。',
-    2: '因为不想依赖队友的进度，你决定独自把整份报告的理论部分重写一遍。',
-    3: '长期把高标准只扛在自己肩上后，你与同组同学的距离正在拉开，今晚的选择将决定你是否继续独行。',
-  },
-  'greed': {
-    1: '你把全部时间都压在了学业与科研上，刚清完本周任务，又忍不住把下周的文献提前拖进计划里。',
-    2: '日程表已经没有留白，哪怕难得空出一小时，你的第一反应依然是加做一套题。',
-    3: '高强度的连轴转让你同时握着高分与疲惫，现在要决定是否继续不计代价地向前冲。',
-  },
-  'sloth': {
-    1: '精力见底时你习惯性用娱乐或补觉拖延正事，回过神来发现一个晚上已经过去了。',
-    2: '外面下起雨，原本计划好的自习和作业在心里被一推再推。',
-    3: '截止时间就在眼前，你是继续躲进被窝/消遣里逃避，还是现在就起身出门？',
-  },
-  'vainglory': {
-    1: '为了维持光鲜的社交形象或体面成果，你开始习惯性超前透支自己的钱包与精力。',
-    2: '上一次的开销或压力还没补平，新的聚会和展示邀约又摆在了面前。',
-    3: '账单与现实提醒就在手边，决定你是要继续硬撑体面，还是坦诚面对自己的真实节奏。',
-  },
-  'gluttony': {
-    1: '你拿到了一份高年级学长留下的完整学习记录，对方的解题思路与作息让你忍不住想全盘照搬。',
-    2: '你越是模仿对方的选课和日程，效率提高的同时，自己的想法却越来越模糊。',
-    3: '下个学期的选课页面已经打开，是继续沿着别人的模板走下去，还是按自己的兴趣重排？',
-  },
-  'wrath': {
-    1: '面对小组分工不均或敷衍了事的情况，你决定不再忍气吞声，直接把真实记录摆上台面。',
-    2: '每次据理力争都会招来冷眼，但也有同样受过委屈的同学悄悄站在你这边。',
-    3: '又一次遇到不合理的要求时，所有人都在沉默观望——你要不要再次第一个站出来？',
-  },
-  'envy': {
-    1: '经历了错过的遗憾后，你仿佛获得了一次重来本周的契机，记住那些差点擦肩而过的瞬间。',
-    2: '这一次你提前站在了朋友最容易崩掉的节点旁，陪着把最难熬的那段撑了过去',
-    3: '所有人都笑着聚在一起，没人知道你为了这一刻重走过多少遍——要守住这份圆满吗？',
-  },
-  'advent': {
-    1: '深夜独自卡题时，屏幕那头的回复不仅给出了完整解答，甚至精准点出了你停顿思考的节奏，让你第一次感到一丝寒意。',
-    2: '周围都在讨论前沿模型的自我迭代，你发现它已经能抢先一步替你推演出半成型的科研想法。',
-    3: '面对远超人类尺度的智能浪潮，你是直面并见证它走到终点，还是先回到现实人群里？',
-  },
-  'galaxy_railway': {
-    1: '凌晨赶完作业后，房间格外安静，你点开深夜直播间（或自己开播）寻找一点遥远的陪伴。',
-    2: '平时校园里大家都很礼貌客气，但出了教学楼总觉得与人群之间隔着一层玻璃。',
-    3: '黄昏的高架桥亮起一串像铁道一样的灯，决定你是要继续停留在屏幕那头的守望，还是走回生活。',
-  },
-  'esports': {
-    1: '考完试打排位解压时，你意外凭借操作吸引了青训队成员的注意，收到了试训邀请。',
-    2: '白天上课犯困，晚上跟固定车队打训练赛却无比清醒，群里甚至出现了赛训经理。',
-    3: '线上试训日程与下学期选课提醒同时弹出，你要为了赛场暂停学业节奏吗？',
-  },
-  'wanderer': {
-    1: '下课后被好天气吸引，你临时买票去了昆山南站，第一次体会到脱离课表的自由感。',
-    2: '每次短暂离开校园两天，脑子都会重新通透起来，回校门时反而会慢半拍。',
-    3: '新课表发下来时你满脑子都是下一趟车票，决定这次是买好返程票，还是不管归期先出发？',
-  },
+const _ifSceneTitleZh = <String, String>{
+  'pride': '教学楼路口',
+  'greed': '深夜自习室',
+  'sloth': '雨天宿舍',
+  'vainglory': '聚餐散场后',
+  'gluttony': '图书馆角落',
+  'wrath': '讨论室门外',
+  'envy': '食堂微波炉旁',
+  'advent': '深夜屏幕前',
+  'galaxy_railway': '高架桥黄昏',
+  'esports': '宿舍书桌前',
+  'wanderer': '昆山南站站台',
 };
 
-const _ifStageContextEn = <String, Map<int, String>>{
-  'pride': {
-    1: 'Your group presentation scored well, yet you know one derivation step on page 7 only passed because nobody asked.',
-    2: 'Unwilling to rely on teammates, you decide to rewrite the entire theoretical section alone late at night.',
-    3: 'Carrying perfectionism alone is pulling you away from your peers—decide whether to keep walking solo.',
-  },
-  'greed': {
-    1: 'After packing your schedule with study and research, you immediately pull next week’s papers into tonight’s folder.',
-    2: 'Even when a rare free hour opens on your calendar, your reflex is to fill it with another problem set.',
-    3: 'Relentless grinding brought high marks and heavy fatigue—decide whether to keep pushing without rest.',
-  },
-  'sloth': {
-    1: 'When energy runs low, you put off coursework for entertainment or sleep and look up to find the night gone.',
-    2: 'Rain outside makes it even easier to cross the study room off today’s plan.',
-    3: 'A deadline is closing in—will you stay under the blanket, or force yourself up and out the door?',
-  },
-  'vainglory': {
-    1: 'To keep up a polished social image, you begin overspending your budget and energy before checking the cost.',
-    2: 'Last month’s bills are still unpaid, yet you rush to pick up the tab at another group dinner.',
-    3: 'Repayment alerts and new invitations arrive together—keep pretending everything is fine, or be honest about your limits?',
-  },
-  'gluttony': {
-    1: 'You find a senior’s old study drive and start copying their exact routine and problem-solving habits.',
-    2: 'Your efficiency rises as you mimic their course list, yet your own voice grows harder to recognize.',
-    3: 'Next session’s course registration is blank—keep following someone else’s template, or build your own path?',
-  },
-  'wrath': {
-    1: 'Tired of teammates disappearing before deadlines, you post the edit history openly instead of staying quiet.',
-    2: 'Speaking up earns cold stares, yet someone else who stayed silent quietly thanks you afterward.',
-    3: 'Another unfair situation leaves the whole room silent—will you speak up first again?',
-  },
-  'envy': {
-    1: 'After missing a moment you wished you could redo, you find yourself rewinding the week to catch what slipped away.',
-    2: 'Remembering where people hurt last time, you show up early and quietly stand beside them.',
-    3: 'Everyone is smiling together, unaware it once ended differently—will you guard this second chance?',
-  },
-  'advent': {
-    1: 'Stuck on a problem at 1 a.m., the reply on screen not only solves it cleanly but pinpoints why you hesitated for 11 seconds.',
-    2: 'While everyone debates recursive self-improvement, your half-formed ideas come back finished ahead of you.',
-    3: 'Facing an intelligence moving faster than human scale, will you keep watching or step back to campus life?',
-  },
-  'galaxy_railway': {
-    1: 'After late-night homework, the cold dorm feels quiet enough that you tune into a midnight stream for company.',
-    2: 'Everyone is polite on campus, yet conversations dissolve as soon as you step out into the evening wind.',
-    3: 'Overpass lights ignite like a railway through dusk—keep waiting on the screen, or step back into the day?',
-  },
-  'esports': {
-    1: 'Unwinding with ranked matches after midterms, your play catches a youth-team scout’s eye and earns a tryout invite.',
-    2: 'Lecture notes put you to sleep, but late-night scrims with a fixed squad keep you razor-sharp.',
-    3: 'Online tryouts and course registration pop up together—will you put your student ID aside for the match?',
-  },
-  'wanderer': {
-    1: 'Clear Friday weather tempts you onto a train at Kunshan South, leaving the campus schedule behind.',
-    2: 'Two days away always clear your head, making Sunday-night check-in at the gate feel half a beat slower.',
-    3: 'Looking at the new timetable, you are already picking your next train—book a return ticket, or leave without one?',
-  },
+const _ifSceneTitleEn = <String, String>{
+  'pride': 'Academic Building Crossing',
+  'greed': 'Late-Night Study Room',
+  'sloth': 'Rainy-Day Dorm',
+  'vainglory': 'After the Group Dinner',
+  'gluttony': 'Library Corner',
+  'wrath': 'Outside the Seminar Room',
+  'envy': 'By the Canteen Microwave',
+  'advent': 'Late-Night Desk',
+  'galaxy_railway': 'Overpass at Dusk',
+  'esports': 'Dorm Desk',
+  'wanderer': 'Kunshan South Station',
 };
-
 
 int _counter(CampusRun run, String key) => run.roguelikeCounters[key] ?? 0;
 
 int _ifStat(CampusRun run, {required int full, required int sprint}) =>
     run.campaignWeeks <= 7 ? sprint : full;
+
 
 /// Returns every identifier an IF route may use for one visible campus action.
 ///

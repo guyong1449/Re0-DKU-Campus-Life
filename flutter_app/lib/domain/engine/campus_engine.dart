@@ -2264,7 +2264,9 @@ class CampusRoguelikeEngine {
         );
         break;
       case 'club' || 'social' || 'life' || 'meal':
-        final simpleCanteenMeal = mealPrice > 0 && meal == CampusRecoveryMeal.canteen;
+        final simpleCanteenMeal = mealPrice > 0 &&
+            (meal == CampusRecoveryMeal.canteen ||
+                meal == CampusRecoveryMeal.breakfast);
         if (!approved && !simpleCanteenMeal) {
         actionGain = pipeline.positiveStatGain(
           stat: 'social',

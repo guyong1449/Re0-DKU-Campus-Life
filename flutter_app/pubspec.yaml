@@ -1,7 +1,7 @@
 name: dku_amcs_os_simulator
 description: "DKU AMCS Life from Zero — A DKU AMCS Life Simulator (CS-306 Final Project, Multithreaded Flutter App)"
 publish_to: 'none'
-version: 2.4.4+51
+version: 2.4.4+52
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

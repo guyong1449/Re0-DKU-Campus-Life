@@ -202,7 +202,9 @@ class CampusStatPreviewEngine {
         _add(totals, 'tech', gain);
       case 'club' || 'social' || 'life' || 'meal':
         final simpleCanteenMeal =
-            mealPrice > 0 && meal == CampusRecoveryMeal.canteen;
+            mealPrice > 0 &&
+            (meal == CampusRecoveryMeal.canteen ||
+                meal == CampusRecoveryMeal.breakfast);
         if (!simpleCanteenMeal) {
           final gain = pipeline.positiveStatGain(
             stat: 'social',

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_item_catalog.dart';
 import '../../domain/engine/campus_shop_engine.dart';
+import '../../domain/models/campus_item.dart';
 import '../../domain/models/campus_run.dart';
 import '../language.dart';
 import '../theme.dart';
@@ -354,6 +355,8 @@ class _EquippedSlotCardState extends State<_EquippedSlotCard>
     final onTap = guardInventoryAction(widget.onTap);
     final item = itemId == null ? null : campusItemsById[itemId];
     final name = context.isChinese ? item?.nameZh : item?.nameEn;
+    final rarityAccent = item == null ? null : campusItemRarityAccent(item.rarity);
+    final isEpic = item?.rarity == CampusItemRarity.epic;
     final slot = widget.slot;
     return Semantics(
       container: true,
@@ -366,10 +369,17 @@ class _EquippedSlotCardState extends State<_EquippedSlotCard>
       button: item != null,
       enabled: item == null ? null : onTap != null,
       child: Material(
-        color: panelInk,
+        color: rarityAccent == null
+            ? panelInk
+            : Color.lerp(panelInk, rarityAccent, isEpic ? .09 : .05),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: cardLine),
+          side: BorderSide(
+            color: rarityAccent == null
+                ? cardLine
+                : rarityAccent.withValues(alpha: isEpic ? .65 : .48),
+            width: isEpic ? 1.4 : 1.1,
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -385,13 +395,12 @@ class _EquippedSlotCardState extends State<_EquippedSlotCard>
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Stack(clipBehavior: Clip.none, children: [
-                          CampusProductIcon(
-                              item: item, size: 34, neutralFrame: true),
-                          const PositionedDirectional(
+                          CampusProductIcon(item: item, size: 34),
+                          PositionedDirectional(
                             top: -3,
                             end: -8,
                             child: Icon(Icons.check_circle_rounded,
-                                size: 15, color: seafoam),
+                                size: 15, color: rarityAccent ?? seafoam),
                           ),
                         ]),
                         const SizedBox(height: 4),
@@ -469,7 +478,7 @@ class _InventoryItemCardState extends State<_InventoryItemCard>
                 key: ValueKey('owned-expand-$itemId'),
                 tilePadding: const EdgeInsets.symmetric(horizontal: 10),
                 leading:
-                    CampusProductIcon(item: item, size: 36, neutralFrame: true),
+                    CampusProductIcon(item: item, size: 36),
                 shape: const Border(),
                 collapsedShape: const Border(),
                 title: Text(name,

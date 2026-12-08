@@ -95,10 +95,9 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         choiceId: 'eat:campusBreakfast',
         labelZh: '坐下来吃完热包子',
         labelEn: 'Sit down and finish the hot buns',
-        statDeltas: {'energy': 2},
-        resultTextZh: '你吃完早饭，踩着铃声前几分钟进了教室。',
+        resultTextZh: '趁热啃完两个肉包再喝完豆浆，踩着上课铃前几分钟稳稳进了教室。',
         resultTextEn:
-            'You finish breakfast and get to class a few minutes before it starts.',
+            'You finish the hot buns and warm soy milk, walking into class a few minutes before the bell.',
       ),
       DialogueChoice(
         choiceId: 'buy_coffee:campusBreakfast',
@@ -293,20 +292,24 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         statDeltas: const {'social': 2},
         counterDeltas:
             game ? const {'gameCount': 1} : const {'wandererCount': 1},
-        resultTextZh: game ? '这一局打完，室友约了下次。' : '你坐到终点，下车在陌生街区走了一圈。',
+        resultTextZh: game
+            ? '你们配合着把最后一波团战打赢，室友摘下耳机拍桌笑了一声，顺口约好周末再开一局。'
+            : '你坐到终点站下车，顺着陌生街区慢悠悠走了一圈，在路边小店买了杯热饮才返程。',
         resultTextEn: game
-            ? 'After the match, your roommate asks to play again.'
-            : 'You ride to the last stop and wander through an unfamiliar neighborhood.',
+            ? 'You pull off the final team fight together; your roommate laughs, pulls off their headset, and calls dibs on a rematch this weekend.'
+            : 'You ride to the last stop, wander through an unfamiliar neighborhood, and grab a warm drink before heading back.',
       ),
       DialogueChoice(
         choiceId: 'stay:$actionId',
         labelZh: game ? '在旁边看一局' : '留在校园里走走',
         labelEn: game ? 'Watch one match' : 'Take a walk on campus',
         statDeltas: const {'energy': 2},
-        resultTextZh: game ? '你靠在椅子上看完了一局。' : '你沿着湖边慢慢走回宿舍。',
+        resultTextZh: game
+            ? '你搬过凳子在旁边给室友报点看了一局，顺手把桌上剩的半包薯片分着吃完了。'
+            : '你沿着湖边步道慢慢绕回宿舍楼下，吹了会儿晚风，脑子清醒了不少。',
         resultTextEn: game
-            ? 'You lean back and watch the match.'
-            : 'You follow the lakeside path back to your dorm.',
+            ? 'You pull up a chair to call out plays for a match and split the rest of the chips on the desk.'
+            : 'You take the slow lakeside loop back to your dorm and let the evening breeze clear your head.',
       ),
     ]);
   }
@@ -342,16 +345,18 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '收下饮料，说声谢谢',
         labelEn: 'Take the drink and say thanks',
         grantItemId: 'energy_drink',
-        resultTextZh: '你笑着道谢，把饮料放进了书包里。',
-        resultTextEn: 'You thank them with a smile and tuck the drink into your bag.',
+        resultTextZh: '你笑着接过饮料塞进书包，顺口跟对方约好下回换你请客。',
+        resultTextEn:
+            'You smile, tuck the drink into your bag, and promise the next round is on you.',
       ),
       DialogueChoice(
         choiceId: 'catch_up:peerMeal',
         labelZh: '把饮料留给对方，再聊一会儿',
         labelEn: 'Let them keep it and stay to chat',
         statDeltas: {'social': 2},
-        resultTextZh: '你们在门口聊到快上课才各自挥手回教学楼。',
-        resultTextEn: 'You chat until it is nearly time for class before heading your separate ways.',
+        resultTextZh: '你们在 CCTW 门口吐槽完这周的作业量，聊到快上课才各自挥手回教学楼。',
+        resultTextEn:
+            'You trade stories about this week’s workload outside CCTW until it is nearly time for class.',
       ),
     ]);
   }
@@ -444,8 +449,9 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '聊聊这周过得怎么样',
         labelEn: 'Catch up on the past week',
         statDeltas: {'social': 1},
-        resultTextZh: '你们聊到快要关门才回宿舍。',
-        resultTextEn: 'You talk until the gates are about to close.',
+        resultTextZh: '你们端着热饮从大渔湾一路聊回校门，快到门禁点才笑着各自回宿舍。',
+        resultTextEn:
+            'You walk back from Dayu Bay with warm drinks, talking all the way until the gates are nearly closing.',
       ),
       DialogueChoice(
         choiceId: 'date_ask:dateMeet',
@@ -455,13 +461,15 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         riskStat: 'social',
         riskBaseChance: .52,
         riskSuccessStoryTags: ['mem:romantic_choice'],
-        resultTextZh: '对方答应下周再见，你们约好了时间。',
-        resultTextEn: 'They say yes, and you pick a time for next week.',
-        riskNearTextZh: '对方还没确定时间，说过两天再回复。',
+        resultTextZh: '对方眼睛亮了一下，当场翻出手机和你敲定了下周六傍晚在湖边碰面。',
+        resultTextEn:
+            'Their eyes light up as they pull out their phone and lock in Saturday evening by the lake.',
+        riskNearTextZh: '对方笑着说下周还有场 presentation 要排，等定下空档就第一时间发你消息。',
         riskNearTextEn:
-            'They are not sure about their schedule and ask for a couple of days.',
-        riskMissTextZh: '对方说还是想做朋友。',
-        riskMissTextEn: 'They say they would rather stay friends.',
+            'They smile and mention a presentation next week, promising to text as soon as their slot opens up.',
+        riskMissTextZh: '对方停顿了一秒，礼貌地笑着说最近想先把课业稳住，平时一起吃个饭还是随时欢迎。',
+        riskMissTextEn:
+            'They pause with a polite smile, saying they want to focus on classes for now though casual meals are always welcome.',
       ),
     ]);
   }
@@ -493,36 +501,36 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '洗个热水澡直接早睡',
         labelEn: 'Take a hot shower and turn in early',
         statDeltas: {'energy': 8},
-        resultTextZh: '关灯躺下没几分钟就睡着了，额外多攒回了不少精力。',
+        resultTextZh: '洗完热水澡钻进被窝，关灯没几分钟就睡沉了，一觉睡到天亮。',
         resultTextEn:
-            'You fall asleep minutes after lights out and recover extra energy for next week.',
+            'After a hot shower, you fall fast asleep minutes after lights out and wake up well rested.',
       ),
       DialogueChoice(
         choiceId: 'rest_plan:rest',
         labelZh: '把下周待办和笔记理完再睡',
         labelEn: 'Organize notes and next week’s checklist',
         statDeltas: {'academic': 2},
-        resultTextZh: '死线和重点笔记理清楚了，虽然晚睡了片刻，但心里踏实得多。',
+        resultTextZh: '把下周的 deadline 和课堂笔记逐条排进日程表，合上电脑时心里踏实多了。',
         resultTextEn:
-            'With notes and deadlines sorted, you head to sleep with a clear mind.',
+            'With next week’s deadlines and lecture notes sorted into your schedule, you head to sleep with a clear mind.',
       ),
       DialogueChoice(
         choiceId: 'rest_chat:rest',
         labelZh: '和室友或朋友聊会儿天再睡',
         labelEn: 'Chat with friends or roommates before bed',
         statDeltas: {'social': 2},
-        resultTextZh: '吐槽完这周的趣事，气氛轻松了不少，感情也更熟络了。',
+        resultTextZh: '熄灯前和室友互相吐槽这周的离谱小事，笑着笑着一整周的紧绷都散开了。',
         resultTextEn:
-            'Swapping stories from the week leaves everyone in a lighter mood.',
+            'Trading funny stories from the week with your roommate before lights out melts the tension away.',
       ),
       DialogueChoice(
         choiceId: 'rest_gig:rest',
         labelZh: '顺手接个小单整理点外快再睡',
         labelEn: 'Wrap up a quick side gig before bed',
         moneyDelta: 30,
-        resultTextZh: '花半小时把一个小活收尾交付，顺手多赚了点下周的零花钱。',
+        resultTextZh: '花半小时把一份排版小活收尾发出去，对方爽快结了账，下周饭钱又宽裕了一点。',
         resultTextEn:
-            'You wrap up a quick commission before bed and pocket some extra cash for next week.',
+            'You finish a quick formatting gig in half an hour and pocket some extra cash for next week.',
       ),
     ]);
   }

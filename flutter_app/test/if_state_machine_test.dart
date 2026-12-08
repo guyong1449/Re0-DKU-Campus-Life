@@ -53,6 +53,12 @@ void main() {
           rng: const _FixedRandom(0),
         );
         expect(stage3.sceneId, 'if_${route.id}_stage3');
+        expect(stage1.speakerNameZh, isNot(contains('IF')));
+        expect(stage2.speakerNameZh, isNot(contains('IF')));
+        expect(stage3.speakerNameZh, isNot(contains('IF')));
+        expect(stage1.speakerNameEn, isNot(contains('IF')));
+        expect(stage2.speakerNameEn, isNot(contains('IF')));
+        expect(stage3.speakerNameEn, isNot(contains('IF')));
         expect(stage3.choices.map((choice) => choice.labelZh),
             [route.story.enterZh, route.story.declineZh]);
         applyDialogueChoice(run, stage3, stage3.choices.first);

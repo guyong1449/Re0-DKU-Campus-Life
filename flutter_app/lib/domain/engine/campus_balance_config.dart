@@ -57,7 +57,7 @@ class CampusBalanceConfig {
   static const int breakfastMealPrice = 10;
   static const int canteenMealPrice = 15;
   static const int friendsMealPrice = 25;
-  static const int mealRecoveryEnergy = 15;
+  static const int mealRecoveryEnergy = 10;
   static const int mealRecoveryHintThreshold = 45;
   static const int weeklyRecoveryMeals = 2;
 
@@ -71,7 +71,7 @@ class CampusBalanceConfig {
   // Campaign Pacing & Economy (周期节奏与经济)
   // ---------------------------------------------------------------------------
   static const int defaultStartingMoney = 300;
-  static const int sessionAllowance = 300;
+  static const int sessionAllowance = 0;
   static const int sprintStartingMoneyBonus = 120;
   static const int shopLockPrice = 25;
   static const int overflowItemCashValue = 10;
