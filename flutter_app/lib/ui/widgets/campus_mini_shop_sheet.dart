@@ -6,6 +6,7 @@ import '../../domain/engine/campus_item_catalog.dart';
 import '../../domain/engine/campus_shop_engine.dart';
 import '../../domain/models/campus_item.dart';
 import '../../domain/models/campus_run.dart';
+import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_item_icon.dart';
@@ -99,7 +100,10 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
       final changed = widget.onBuy == null
           ? CampusShopEngine.purchase(widget.run, id)
           : await widget.onBuy!(id);
-      if (changed && mounted) widget.onChanged?.call();
+      if (changed && mounted) {
+        CampusAudio.feedbackForShopPurchase();
+        widget.onChanged?.call();
+      }
     } finally {
       if (mounted) setState(() => _buying = false);
     }
@@ -448,14 +452,10 @@ class _ShopOfferCard extends StatelessWidget {
                   ),
                   if (expanded) ...[
                     const SizedBox(height: 8),
-                    Container(
+                    const Divider(color: borderSubtle, height: 1),
+                    Padding(
                       key: ValueKey('shop-item-detail-$itemId'),
-                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                      decoration: BoxDecoration(
-                        color: pageInk.withValues(alpha: .65),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: cardLine),
-                      ),
+                      padding: const EdgeInsets.only(top: 7),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -469,9 +469,7 @@ class _ShopOfferCard extends StatelessWidget {
                                 height: 1.4,
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            const Divider(color: cardLine, height: 1),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 5),
                           ],
                           CampusItemBonuses(
                             key: ValueKey('shop-item-detailed-bonuses-$itemId'),

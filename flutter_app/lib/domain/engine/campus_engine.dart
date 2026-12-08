@@ -2464,7 +2464,7 @@ class CampusRoguelikeEngine {
       baseRecovery: normalRestBaseRecovery, traitId: run.traitId,
       currentSeasonPlan: run.currentSeasonPlan, isWeekend: true);
     final ratio = cap > 0 ? (run.energy / cap).clamp(0.0, 1.0) : 0.0;
-    final linearGain = max(base, (base * (0.90 + 0.30 * (1.0 - ratio))).round());
+    final linearGain = (base * (0.65 + 0.55 * ratio)).round();
     return min(cap, run.energy + linearGain +
         CampusShopEngine.ownedPacingUpgradeModifier(run, 'weeklyRestBonus'));
   }

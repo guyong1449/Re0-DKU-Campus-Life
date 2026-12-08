@@ -71,7 +71,7 @@ class CampusBalanceConfig {
   // Campaign Pacing & Economy (周期节奏与经济)
   // ---------------------------------------------------------------------------
   static const int defaultStartingMoney = 300;
-  static const int sessionAllowance = 0;
+  static const int sessionAllowance = 200;
   static const int sprintStartingMoneyBonus = 120;
   static const int shopLockPrice = 25;
   static const int overflowItemCashValue = 10;

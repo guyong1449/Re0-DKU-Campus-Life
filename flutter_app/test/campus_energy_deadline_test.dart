@@ -96,7 +96,8 @@ void main() {
       final rested = CampusRoguelikeEngine.performAction(run, 'rest');
       expect(rested.weekSettled, isTrue);
       expect(run.energy, expectedRecovery);
-      expect(run.energy, 70);
+      expect(run.energy, lessThan(70));
+      expect(run.energy, greaterThan(45));
       expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 5);
     });
 

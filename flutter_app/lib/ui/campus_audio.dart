@@ -223,6 +223,13 @@ class CampusAudio {
   static void feedbackForShopPurchase() {
     if (muted) return;
     HapticFeedback.lightImpact();
+    _cue(CampusSoundCue.rarePickup);
+  }
+
+  static void feedbackForEquip() {
+    if (muted) return;
+    HapticFeedback.selectionClick();
+    _cue(CampusSoundCue.softTap);
   }
 
   static void playAchievementUnlock() {

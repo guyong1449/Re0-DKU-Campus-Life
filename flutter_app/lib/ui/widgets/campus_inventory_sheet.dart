@@ -4,6 +4,7 @@ import '../../domain/engine/campus_item_catalog.dart';
 import '../../domain/engine/campus_shop_engine.dart';
 import '../../domain/models/campus_item.dart';
 import '../../domain/models/campus_run.dart';
+import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_item_icon.dart';
@@ -187,6 +188,7 @@ class CampusEquippedSlots extends StatelessWidget {
                             : await onUnequip!(id);
                         if (!context.mounted) return;
                         if (changed) {
+                          CampusAudio.feedbackForEquip();
                           onChanged?.call();
                         } else {
                           _showLoadoutMessage(context, slotFull: false);
@@ -247,6 +249,7 @@ class CampusOwnedItemGrid extends StatelessWidget {
                         : await onEquip!(id);
                     if (!context.mounted) return;
                     if (changed) {
+                      CampusAudio.feedbackForEquip();
                       onChanged?.call();
                     } else {
                       _showLoadoutMessage(context,
@@ -299,13 +302,14 @@ class CampusConsumableGrid extends StatelessWidget {
             key: ValueKey('$keyPrefix-${entry.key}'),
             itemId: entry.key,
             count: entry.value,
-            actionLabel: context.choose('Use', '使用'),
+            actionLabel: 'USE',
             onTap: () async {
               final changed = onUse == null
                   ? CampusShopEngine.useConsumable(run, entry.key)
                   : await onUse!(entry.key);
               if (!context.mounted) return;
               if (changed) {
+                CampusAudio.feedbackForEquip();
                 onChanged?.call();
               }
             },
@@ -539,7 +543,7 @@ class _InventoryItemCardState extends State<_InventoryItemCard>
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                   child: Row(children: [
-                    CampusProductIcon(item: item, size: 38, neutralFrame: true),
+                    CampusProductIcon(item: item, size: 38),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -563,9 +567,23 @@ class _InventoryItemCardState extends State<_InventoryItemCard>
                     ],
                     if (actionLabel case final label?) ...[
                       const SizedBox(width: 8),
-                      Text(label,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: seafoam,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          label,
                           style: const TextStyle(
-                              color: seafoam, fontWeight: FontWeight.w700)),
+                            color: surfaceCard,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ),
                     ],
                   ]),
                 ),

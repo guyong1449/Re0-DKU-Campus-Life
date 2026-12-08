@@ -1561,8 +1561,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     final meal = CampusRecoveryMeal.forSource(option.sceneSource);
     final mealsUsed = CampusRoguelikeEngine.recoveryMealsUsed(run);
     const mealLimit = CampusRoguelikeEngine.weeklyRecoveryMeals;
-    final recoveryQuotaUsed =
-        !isRest && meal != CampusRecoveryMeal.other && mealsUsed >= mealLimit;
     final mealLimitReached = mealsUsed < 0 &&
         !isRest &&
         meal != CampusRecoveryMeal.other &&
@@ -1644,14 +1642,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                             color: moneyAccent,
                             fontSize: 12,
                             fontWeight: FontWeight.w800)),
-                  if (recoveryQuotaUsed)
-                    Text(
-                      context.choose(
-                        'Weekly recovery used ($mealsUsed/$mealLimit) · no recovery',
-                        '本周补给已用完（$mealsUsed/$mealLimit）· 不回精力',
-                      ),
-                      style: const TextStyle(color: softInk, fontSize: 11.5),
-                    ),
                   if (earlyRestEligible)
                     Semantics(
                       label: context.choose(
