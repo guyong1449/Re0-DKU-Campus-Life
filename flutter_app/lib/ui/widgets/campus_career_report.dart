@@ -181,6 +181,29 @@ class _WeekBucket {
   int get switches => week?.switches ?? 0;
 }
 
+String formatCampusPlayDuration(int totalSeconds, {required bool chinese}) {
+  final clamped = totalSeconds < 0 ? 0 : totalSeconds;
+  final hours = clamped ~/ 3600;
+  final minutes = (clamped % 3600) ~/ 60;
+  final seconds = clamped % 60;
+  if (chinese) {
+    if (hours > 0) {
+      return '$hours小时${minutes.toString().padLeft(2, '0')}分${seconds.toString().padLeft(2, '0')}秒';
+    }
+    if (minutes > 0) {
+      return '$minutes分${seconds.toString().padLeft(2, '0')}秒';
+    }
+    return '$seconds秒';
+  }
+  if (hours > 0) {
+    return '${hours}h ${minutes.toString().padLeft(2, '0')}m ${seconds.toString().padLeft(2, '0')}s';
+  }
+  if (minutes > 0) {
+    return '${minutes}m ${seconds.toString().padLeft(2, '0')}s';
+  }
+  return '${seconds}s';
+}
+
 class CampusCareerReport extends StatelessWidget {
   const CampusCareerReport({
     super.key,
@@ -854,6 +877,7 @@ class CampusCareerReport extends StatelessWidget {
     final goalLabel = label(_goalNames[run.goal] ?? _goalNames['open']!);
     final major = majorPack(run.majorId);
     final careerTag = tr(major.nameEn, major.nameZh);
+    final playSeconds = run.roguelikeCounters['playSeconds'] ?? 0;
 
     final statusPill = run.goal == 'open'
         ? goalLabel
@@ -934,6 +958,19 @@ class CampusCareerReport extends StatelessWidget {
                                     ? _gold
                                     : _paper.withAlpha(220),
                               ),
+                              if (playSeconds > 0)
+                                KeyedSubtree(
+                                  key: const ValueKey('career-report-play-duration'),
+                                  child: _heroTag(
+                                    tr(
+                                      'Play time ${formatCampusPlayDuration(playSeconds, chinese: false)}',
+                                      '本局用时 ${formatCampusPlayDuration(playSeconds, chinese: true)}',
+                                    ),
+                                    bg: _inkSurface,
+                                    border: _paper.withAlpha(70),
+                                    fg: _paper.withAlpha(220),
+                                  ),
+                                ),
                             ],
                           ),
                         ],

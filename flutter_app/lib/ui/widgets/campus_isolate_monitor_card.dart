@@ -23,6 +23,16 @@ class _CampusIsolateMonitorCardState extends State<CampusIsolateMonitorCard> {
 
   GameController get _controller => widget.controller;
 
+  String _formatShortDuration(int totalSeconds) {
+    final hours = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    if (hours > 0) {
+      return '$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+    }
+    return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final activeCount = _controller.clockRunning ? 4 : 3;
@@ -181,14 +191,19 @@ class _CampusIsolateMonitorCardState extends State<CampusIsolateMonitorCard> {
                       tint: energyMist,
                       title: 'Clock IRQ Isolate',
                       subtitle: context.choose(
-                        'Resident · 1 Hz heartbeat timer',
-                        'Resident · 1 Hz 系统心跳计时',
+                        'Resident · 1 Hz heartbeat & run timer',
+                        'Resident · 1 Hz 系统心跳与对局计时',
                       ),
                       metric: _controller.clockRunning
-                          ? context.choose(
-                              '${_controller.irqCalls} ticks',
-                              '${_controller.irqCalls} 次心跳',
-                            )
+                          ? (_controller.campusPlaySeconds > 0
+                              ? context.choose(
+                                  '${_controller.irqCalls} ticks · ${_formatShortDuration(_controller.campusPlaySeconds)}',
+                                  '${_controller.irqCalls} 次 · ${_formatShortDuration(_controller.campusPlaySeconds)}',
+                                )
+                              : context.choose(
+                                  '${_controller.irqCalls} ticks',
+                                  '${_controller.irqCalls} 次心跳',
+                                ))
                           : context.choose('Waiting', '等待启动'),
                     ),
                   ],

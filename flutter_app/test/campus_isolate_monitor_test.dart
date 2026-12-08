@@ -1,4 +1,9 @@
+import 'dart:io';
+
+import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
+import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/game_controller.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_career_report.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_isolate_monitor_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -49,5 +54,63 @@ void main() {
     controller.clock.value = controller.clock.value + 1000;
     await tester.pump();
     expect(find.text('13 次心跳'), findsOneWidget);
+  });
+
+  test('clock IRQ ticks track active campus play time and stop at finale', () {
+    final run = CampusRun.fresh(306);
+    final controller = GameController()
+      ..save = (GameSave()..campus = run)
+      ..foreground = true
+      ..playVisible = false;
+    addTearDown(controller.dispose);
+
+    // Home screen should not count as active run play time.
+    controller.handleClockTick(1000);
+    expect(controller.campusPlaySeconds, 0);
+
+    // Active play in foreground increments once per tick.
+    controller.playVisible = true;
+    controller.handleClockTick(2000);
+    controller.handleClockTick(3000);
+    expect(controller.campusPlaySeconds, 2);
+    expect(run.roguelikeCounters['playSeconds'], 2);
+
+    // Background pauses timing.
+    controller.foreground = false;
+    controller.handleClockTick(4000);
+    expect(controller.campusPlaySeconds, 2);
+
+    // Finale stops timing.
+    controller.foreground = true;
+    run.phase = CampusPhase.finale;
+    controller.handleClockTick(5000);
+    expect(controller.campusPlaySeconds, 2);
+  });
+
+  testWidgets('career report displays total play duration in finale banner',
+      (tester) async {
+    final catalog = GameCatalog(
+      File('assets/curriculum.json').readAsStringSync(),
+      File('assets/events.json').readAsStringSync(),
+    );
+    final run = CampusRun.fresh(306)
+      ..studentName = '林知远'
+      ..phase = CampusPhase.finale
+      ..roguelikeCounters['playSeconds'] = 754;
+
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: const [Locale('en'), Locale('zh')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: CampusCareerReport(run: run, catalog: catalog),
+        ),
+      ),
+    ));
+
+    expect(find.byKey(const ValueKey('career-report-play-duration')),
+        findsOneWidget);
+    expect(find.text('本局用时 12分34秒'), findsOneWidget);
   });
 }

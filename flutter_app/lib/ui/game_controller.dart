@@ -34,6 +34,11 @@ class GameController extends ChangeNotifier {
   bool clockRunning = false;
   bool _disposed = false;
   String? _expiredRound;
+  int _pendingCampusPlaySeconds = 0;
+
+  int get campusPlaySeconds =>
+      (save?.campus?.roguelikeCounters['playSeconds'] ?? 0) +
+      _pendingCampusPlaySeconds;
 
   Future<void> boot() async {
     busy = true;
@@ -109,6 +114,12 @@ class GameController extends ChangeNotifier {
         if (draft.demo) {
           input.campusDemo = draft;
         } else {
+          final committedSeconds =
+              committed.campus?.roguelikeCounters['playSeconds'] ?? 0;
+          final draftSeconds = draft.roguelikeCounters['playSeconds'] ?? 0;
+          if (committedSeconds > draftSeconds) {
+            draft.roguelikeCounters['playSeconds'] = committedSeconds;
+          }
           input.campus = draft;
         }
       }
@@ -121,6 +132,20 @@ class GameController extends ChangeNotifier {
       storageMs = timer.elapsedMicroseconds / 1000;
       storageCalls++;
       save = next;
+      final pending = _pendingCampusPlaySeconds;
+      _pendingCampusPlaySeconds = 0;
+      final isFreshStart =
+          action == GameAction.campus && args['action'] == 'start';
+      final nextCampus = next.campus;
+      if (!isFreshStart &&
+          pending > 0 &&
+          nextCampus != null &&
+          !nextCampus.demo &&
+          nextCampus.phase != CampusPhase.finale &&
+          nextCampus.roguelikeCounters['campaignComplete'] != 1) {
+        nextCampus.roguelikeCounters['playSeconds'] =
+            (nextCampus.roguelikeCounters['playSeconds'] ?? 0) + pending;
+      }
       return true;
     } catch (e) {
       actionError = e is FormatException ? e.message : '操作未保存，请重试。';
@@ -134,10 +159,27 @@ class GameController extends ChangeNotifier {
   int secondsLeft(int deadline, int now) =>
       max(0, ((deadline - now) / 1000).ceil());
 
+  @visibleForTesting
+  void handleClockTick(int now) => _tick(now);
+
   void _tick(int now) {
     if (_disposed) return;
     irqCalls++;
     clock.value = now;
+    final campus = save?.campus;
+    if (playVisible &&
+        foreground &&
+        campus != null &&
+        !campus.demo &&
+        campus.phase != CampusPhase.finale &&
+        campus.roguelikeCounters['campaignComplete'] != 1) {
+      if (busy) {
+        _pendingCampusPlaySeconds++;
+      } else {
+        campus.roguelikeCounters['playSeconds'] =
+            (campus.roguelikeCounters['playSeconds'] ?? 0) + 1;
+      }
+    }
     final run = save?.run;
     final deadline = run?.deadline;
     if (!playVisible ||
