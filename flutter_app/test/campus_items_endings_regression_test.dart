@@ -20,6 +20,28 @@ import 'package:dku_amcs_os_simulator/workers/scheduler_isolate.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('save loads clamp negative funds and keep only three valid equipment IDs',
+      () {
+    final json = CampusRun.fresh(13).toJson()
+      ..['money'] = -10
+      ..['equippedItemIds'] = [
+        'retired_item',
+        'hand_warmer_pack',
+        'ai_membership',
+        'ai_membership',
+        'literature_manager',
+        'noise_cancelling_headphones',
+        'retro_ccd_camera',
+      ];
+    final restored = CampusRun.fromJson(json);
+    expect(restored.money, 0);
+    expect(restored.equippedItemIds, [
+      'ai_membership',
+      'literature_manager',
+      'noise_cancelling_headphones',
+    ]);
+  });
+
   test(
       'each advertised daily reward matches its action and refreshes next week',
       () {

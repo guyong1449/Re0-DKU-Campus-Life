@@ -1,6 +1,7 @@
 import 'campus_run_counters.dart';
 import '../engine/campus_balance_config.dart';
 import '../engine/campus_copy_config.dart';
+import '../engine/campus_item_catalog.dart';
 import 'campus_appearance.dart';
 import 'campus_relationship.dart';
 import 'campus_career.dart';
@@ -889,6 +890,8 @@ class CampusRun {
     ..traitId = json['traitId'] as String? ?? 'perfect_gpa'
     ..currentSeasonPlan = json['currentSeasonPlan'] as String?
     ..equippedItemIds = _restoredStringList(json['equippedItemIds'])
+        .where((id) => campusItemsById[id]?.isConsumable == false)
+        .toSet()
     ..ownedItemIds = _restoredStringList(json['ownedItemIds'])
     ..consumables = _restoredStringIntMap(json['consumables'])
     ..weeklyShopOfferIds = _restoredStringList(json['weeklyShopOfferIds'])

@@ -4,6 +4,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import 'campus_achievement_icon.dart';
+
 import '../../domain/engine/campus_weekly_rewards.dart';
 import '../../domain/engine/campus_achievement_engine.dart';
 import '../../domain/models/campus_run.dart';
@@ -88,7 +90,7 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
         : AchievementBonusSnapshot.fromRun(run).points(kind);
     final bonus = kind?.label(total);
     return (
-      icon: _achievementIcon(unlock.trackId),
+      icon: campusAchievementIcon(unlock.trackId, domainFallback: false),
       color: _achievementColor(unlock.trackId),
       detail: total == 0 || bonus == null
           ? _achievementTarget(context, unlock)
@@ -545,29 +547,6 @@ Color _achievementFill(String id) {
   };
 }
 
-IconData _achievementIcon(String id) => switch (id) {
-      'academic_evergreen' => Icons.school_rounded,
-      'deadline_master' => Icons.timer_rounded,
-      'code_sleepless' => Icons.terminal_rounded,
-      'full_stack_generalist' => Icons.hub_rounded,
-      'campus_popularity' => Icons.groups_rounded,
-      'dayuwan_regular' => Icons.ramen_dining_rounded,
-      'money_maker' => Icons.savings_rounded,
-      'shop_regular' => Icons.shopping_bag_rounded,
-      'dorm_mushroom' => Icons.night_shelter_rounded,
-      'treasure_bag' => Icons.backpack_rounded,
-      'parallel_self' => Icons.alt_route_rounded,
-      'study_checkin' => Icons.menu_book_rounded,
-      'research_progress' => Icons.science_rounded,
-      'campus_life_regular' => Icons.park_rounded,
-      'event_handler' => Icons.bolt_rounded,
-      'first_equipment' => Icons.checkroom_rounded,
-      'inspiration_combo' => Icons.auto_awesome_rounded,
-      'hidden_spark' => Icons.visibility_rounded,
-      'route_walker' => Icons.alt_route_rounded,
-      _ => Icons.workspace_premium_rounded,
-    };
-
 String? _achievementTarget(
     BuildContext context, AchievementUnlockToast unlock) {
   final tier = campusAchievementTracksById[unlock.trackId]
@@ -851,7 +830,7 @@ class _AchievementMedallion extends StatelessWidget {
             ),
           ),
           child: Icon(
-            _achievementIcon(trackId),
+            campusAchievementIcon(trackId, domainFallback: false),
             size: _size * .56,
             color: accent,
           ),

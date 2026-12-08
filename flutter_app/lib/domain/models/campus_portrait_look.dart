@@ -321,7 +321,6 @@ enum CampusPortraitLook {
     return <CampusPortraitFrame>{
       this == m14 ? welcomeSmileFrame : openLaughFrame,
       frameForMood(CampusPortraitMood.surprised),
-      frameForMood(CampusPortraitMood.surprised),
       frameForMood(CampusPortraitMood.joy),
       frameForMood(CampusPortraitMood.smile),
       openSmileFrame,

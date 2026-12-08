@@ -36,11 +36,6 @@ import 'campus_portrait.dart';
 import 'campus_event_contact.dart';
 import 'campus_option_card.dart';
 
-String _sparkFactor(int points) => (points / 100)
-    .toStringAsFixed(2)
-    .replaceFirst(RegExp(r'0$'), '')
-    .replaceFirst(RegExp(r'\.0$'), '');
-
 String _sparkStat(BuildContext context, String stat) {
   final pair = CampusSharedCopy.statNames[stat];
   if (pair != null) return context.choose(pair.$1, pair.$2);
@@ -195,31 +190,19 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
       {required bool helpful}) {
     final energyDelta = item.statModifiers['energy'] ?? 0;
     final canUse = CampusShopEngine.canUseConsumable(widget.run, item.id);
-    final labels = [
-      if (energyDelta < 0) context.choose('$energyDelta Energy', '$energyDelta 精力'),
-      for (final (stat, en, zh) in const [
-        ('energy', 'Energy', '精力'),
-        ('academic', 'Academic', '学业'),
-        ('tech', 'Skill', '技能'),
-        ('social', 'Social', '人际'),
-        ('money', 'Money', '金钱'),
-        ('sparkIgnitionPercent', 'Spark', '火花'),
-      ])
-        if ((item.statModifiers[stat] ?? 0) > 0)
-          context.choose(
-              '$en +${item.statModifiers[stat]}${stat == 'sparkIgnitionPercent' ? '%' : ''}',
-              '$zh +${item.statModifiers[stat]}${stat == 'sparkIgnitionPercent' ? '%' : ''}'),
-      if ((item.statModifiers['sparkIgnitionMultiplierPoints'] ?? 0) > 0)
-        context.choose(
-            'Spark +${_sparkFactor(item.statModifiers['sparkIgnitionMultiplierPoints']!)}×',
-            '火花 +${_sparkFactor(item.statModifiers['sparkIgnitionMultiplierPoints']!)}×'),
-    ];
+    final labels = formatConsumableModifierLabels(context, item);
     final name = context.choose(item.nameEn, item.nameZh);
     final summary = labels.isEmpty ? name : '$name · ${labels.first}';
+    final lowEnergy = energyDelta < 0 && widget.run.energy < -energyDelta;
+    final tooltip = [
+      name,
+      ...labels,
+      if (lowEnergy) context.choose('Not enough energy', '精力不足'),
+    ].join(' · ');
     return _UsefulSupplyGlow(
       active: helpful,
       child: Tooltip(
-        message: labels.isEmpty ? name : '$name (${labels.join(' · ')})',
+        message: tooltip,
         child: ActionChip(
           key: ValueKey('campus-event-use-${item.id}'),
           avatar: CampusProductIcon(item: item, size: 18),

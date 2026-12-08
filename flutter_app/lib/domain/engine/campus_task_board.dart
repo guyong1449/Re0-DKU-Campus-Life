@@ -465,19 +465,14 @@ class CampusTaskBoardEngine {
 
     String? droppedItemId;
     if (banked >= CampusSparkAndTaskBalance.flowComboCashOutDropThreshold) {
-      final rare = campusSurpriseDropPool.where((id) {
-        final item = campusItemsById[id];
-        return item != null && item.rarity != CampusItemRarity.common &&
-            !run.ownedItemIds.contains(id) && (run.consumables[id] ?? 0) == 0;
-      }).toList();
-      final candidates = rare.isNotEmpty ? rare : campusSurpriseDropPool
-          .where((id) => campusItemsById[id]?.rarity == CampusItemRarity.common)
-          .toList();
-      if (candidates.isNotEmpty) {
-        final random = rng ?? _surpriseRandom(run, 'cashOutFlowCombo');
-        droppedItemId = candidates[random.nextInt(candidates.length)];
-        CampusShopEngine.grantItem(run, droppedItemId);
-      }
+      droppedItemId = _pickPoolDrop(
+        run,
+        campusSurpriseDropPool,
+        1,
+        rng ?? _surpriseRandom(run, 'cashOutFlowCombo'),
+        guaranteedRare: true,
+      );
+      if (droppedItemId != null) CampusShopEngine.grantItem(run, droppedItemId);
     }
     return CampusFlowComboCashOutResult(
       bankedStacks: banked,
@@ -508,25 +503,8 @@ class CampusTaskBoardEngine {
         ..lastDailyDropGuaranteed = false;
       return const CampusDailyDropResult();
     }
-    final common = [
-      for (final id in pool)
-        if (campusItemsById[id]?.rarity == CampusItemRarity.common) id,
-    ];
-    final rare = [
-      for (final id in pool)
-        if (campusItemsById[id]?.rarity != null &&
-            campusItemsById[id]?.rarity != CampusItemRarity.common &&
-            !run.ownedItemIds.contains(id))
-          id,
-    ];
-    final useRare = rare.isNotEmpty &&
-        random.nextDouble() <
-            rareDropChance +
-                AchievementBonusSnapshot.fromRun(run)
-                    .fraction(AchievementBonusKind.rareDrop);
-    final candidates = useRare ? rare : common;
-    if (candidates.isEmpty) return const CampusDailyDropResult();
-    final itemId = candidates[random.nextInt(candidates.length)];
+    final itemId = _pickPoolDrop(run, pool, rareDropChance, random);
+    if (itemId == null) return const CampusDailyDropResult();
     CampusShopEngine.grantItem(run, itemId);
     run
       ..dailyDropMisses = 0
@@ -552,28 +530,37 @@ class CampusTaskBoardEngine {
     if (random.nextDouble() >= surpriseDropChance) {
       return const CampusSurpriseDropResult();
     }
-    final common = [
-      for (final id in campusSurpriseDropPool)
-        if (campusItemsById[id]?.rarity == CampusItemRarity.common) id,
-    ];
-    final rare = [
-      for (final id in campusSurpriseDropPool)
-        if (campusItemsById[id]?.rarity != null &&
-            campusItemsById[id]?.rarity != CampusItemRarity.common &&
-            !run.ownedItemIds.contains(id))
-          id,
-    ];
-    final useRare = rare.isNotEmpty &&
-        random.nextDouble() <
-            surpriseRareChance +
-                AchievementBonusSnapshot.fromRun(run)
-                    .fraction(AchievementBonusKind.rareDrop);
-    final candidates = useRare ? rare : common;
-    if (candidates.isEmpty) return const CampusSurpriseDropResult();
-    final itemId = candidates[random.nextInt(candidates.length)];
+    final itemId = _pickPoolDrop(run, campusSurpriseDropPool, surpriseRareChance, random);
+    if (itemId == null) return const CampusSurpriseDropResult();
     CampusShopEngine.grantItem(run, itemId);
     run.lastSurpriseDropItemId = itemId;
     return CampusSurpriseDropResult(itemId: itemId);
+  }
+
+  static String? _pickPoolDrop(
+    CampusRun run, Iterable<String> pool, double rareChance, Random rng, {
+    bool guaranteedRare = false,
+  }) {
+    final common = <String>[];
+    final rare = <String>[];
+    for (final id in pool) {
+      final item = campusItemsById[id];
+      if (item == null) continue;
+      if (item.rarity == CampusItemRarity.common) {
+        common.add(id);
+      } else if (!run.ownedItemIds.contains(id) &&
+          (!guaranteedRare || (run.consumables[id] ?? 0) == 0)) {
+        rare.add(id);
+      }
+    }
+    final useRare = rare.isNotEmpty &&
+        (guaranteedRare ||
+            rng.nextDouble() <
+                rareChance +
+                    AchievementBonusSnapshot.fromRun(run)
+                        .fraction(AchievementBonusKind.rareDrop));
+    final candidates = useRare ? rare : common;
+    return candidates.isEmpty ? null : candidates[rng.nextInt(candidates.length)];
   }
 
   static bool isResearchTaskUnlocked(CampusRun run) => run.totalWeekPlayed >= 3;

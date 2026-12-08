@@ -178,3 +178,29 @@ CampusStatMark? _shopStat(String key) => switch (key) {
         CampusStatMark.spark,
       _ => null,
     };
+
+/// Compact, signed labels for an immediately usable supply.
+List<String> formatConsumableModifierLabels(
+  BuildContext context,
+  model.CampusItem item,
+) {
+  String signed(int value) => value > 0 ? '+$value' : '$value';
+  final modifiers = item.statModifiers;
+  return [
+    for (final (key, en, zh, suffix) in const [
+      ('energy', 'Energy', '精力', ''),
+      ('academic', 'Academic', '学业', ''),
+      ('tech', 'Skill', '技能', ''),
+      ('social', 'Social', '人际', ''),
+      ('money', 'Money', '金钱', ''),
+      ('riskChancePercent', 'Success chance', '成功率', '%'),
+      ('sparkIgnitionPercent', 'Spark', '火花', '%'),
+    ])
+      if (modifiers[key] case final int value when value != 0)
+        '${signed(value)}$suffix ${context.choose(en, zh)}',
+    if (modifiers['sparkIgnitionMultiplierPoints']
+        case final int value when value != 0)
+      '${value > 0 ? '+' : ''}${(value / 100).toStringAsFixed(2)}× '
+      '${context.choose('Spark multiplier', '火花倍率')}',
+  ];
+}
