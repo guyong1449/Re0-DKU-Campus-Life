@@ -402,7 +402,8 @@ const englishContent = <String, String>{
       'This save was created by a newer version. Open it with that version.',
   '余额不足或商品不可购买': 'Not enough funds or this item is unavailable',
   '余额不足，暂时不能换一批': 'Not enough funds to refresh right now',
-  '候补课的前置条件变了，请保留备选': 'Prerequisites for the waitlist course changed—keep a backup',
+  '候补课的前置条件变了，请保留备选':
+      'Prerequisites for the waitlist course changed—keep a backup',
   '候补选课窗口已经关闭': 'The waitlist registration window has closed',
   '只能从本轮实际抢到的席位中选课': 'You can only enroll in seats captured this round',
   '场景已刷新，请重新选择': 'The scene refreshed—please choose again',
@@ -437,7 +438,8 @@ const englishContent = <String, String>{
   '请在正式生涯设置校园关系': 'Set campus relationships in a regular run',
   '请在选课或安排本周时预约。': 'Book this during course selection or weekly planning',
   '请填写有效的自定义事件': 'Enter a valid custom event',
-  '请填写研究方向并选择已修或在修的课程': 'Enter a research topic and select a completed or enrolled course',
+  '请填写研究方向并选择已修或在修的课程':
+      'Enter a research topic and select a completed or enrolled course',
   '请安排本周时间': 'Plan your schedule for this week',
   '请输入 1 到 24 个字符的名字': 'Enter a name between 1 and 24 characters',
   '请输入 1 到 24 个字符的姓名': 'Enter a name between 1 and 24 characters',

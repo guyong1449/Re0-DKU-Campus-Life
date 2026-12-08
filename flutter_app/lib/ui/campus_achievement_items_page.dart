@@ -6,7 +6,6 @@ import '../domain/engine/campus_achievement_engine.dart';
 import '../domain/engine/campus_weekly_rewards.dart';
 import '../domain/models/campus_run.dart';
 import 'campus_achievement_page.dart';
-import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_career_report.dart';
 import 'widgets/campus_inventory_sheet.dart';
@@ -86,7 +85,6 @@ class _CampusAchievementItemsPageState
         sections: sections,
         active: section,
         unreadAchievements: widget.unreadAchievements,
-        label: (item) => _sectionLabel(context, item),
         onSelected: (item) {
           if (_section != item) {
             setState(() {
@@ -143,22 +141,13 @@ class _CampusAchievementItemsPageState
     );
   }
 
-  String _sectionLabel(BuildContext context, _CollectionSection section) =>
-      switch (section) {
-        _CollectionSection.items => context.choose('Items', '道具'),
-        _CollectionSection.people => context.choose('People', '人际'),
-        _CollectionSection.badges => context.choose('Badges', '成就'),
-        _CollectionSection.endings => context.choose('Endings', '结局'),
-        _CollectionSection.footprints => context.choose('Footprints', '校园足迹'),
-      };
-
   List<Widget> _sectionChildren(
     BuildContext context,
     _CollectionSection section,
   ) =>
       switch (section) {
         _CollectionSection.items => [
-            Text(context.choose('Equipment', '装备'), style: campusHeading),
+            const Text('Equipment', style: campusHeading),
             const SizedBox(height: 9),
             CampusEquippedSlots(
               run: widget.run,
@@ -169,8 +158,7 @@ class _CampusAchievementItemsPageState
                   : (id) => widget.onShopAction!('roguelikeUnequip', id),
             ),
             const SizedBox(height: 14),
-            Text(context.choose('Owned equipment', '已拥有装备'),
-                style: campusHeading),
+            const Text('Owned Equipment', style: campusHeading),
             CampusOwnedItemGrid(
               run: widget.run,
               keyPrefix: 'achievement-item',
@@ -181,7 +169,7 @@ class _CampusAchievementItemsPageState
                   : (id) => widget.onShopAction!('roguelikeEquip', id),
             ),
             const SizedBox(height: 16),
-            Text(context.choose('Consumables', '消耗品'), style: campusHeading),
+            const Text('Consumables', style: campusHeading),
             CampusConsumableGrid(
               run: widget.run,
               keyPrefix: 'achievement-consumable',
@@ -193,7 +181,7 @@ class _CampusAchievementItemsPageState
             ),
           ],
         _CollectionSection.people => [
-            Text(context.choose('Relationships', '人际关系'), style: campusHeading),
+            const Text('Relationships', style: campusHeading),
             const SizedBox(height: 8),
             CampusNetworkSheet(
               run: widget.run,
@@ -203,8 +191,7 @@ class _CampusAchievementItemsPageState
             ),
           ],
         _CollectionSection.badges => [
-            Text(context.choose('Campus achievements', '校园成就'),
-                style: campusHeading),
+            const Text('Achievements', style: campusHeading),
             const SizedBox(height: 8),
             CampusAchievementGrid(
               models: buildVisibleAchievements(widget.achievementState),
@@ -215,8 +202,7 @@ class _CampusAchievementItemsPageState
         _CollectionSection.footprints => [CampusFootprints(run: widget.run,
             appearance: widget.footprintsAppearance!)],
         _CollectionSection.endings => [
-            Text(context.choose('Ending collection', '结局收集图鉴'),
-                style: campusHeading),
+            const Text('Ending Collection', style: campusHeading),
             const SizedBox(height: 8),
             CampusEndingGallery(run: widget.run),
           ],
@@ -228,20 +214,28 @@ class _CampusAchievementItemsPageState
   }
 }
 
-enum _CollectionSection { items, people, badges, endings, footprints }
+enum _CollectionSection {
+  items('Items'),
+  people('People'),
+  badges('Badges'),
+  endings('Endings'),
+  footprints('Visits');
+
+  const _CollectionSection(this.label);
+
+  final String label;
+}
 
 class _CollectionNavigation extends StatelessWidget {
   const _CollectionNavigation({
     required this.sections,
     required this.active,
-    required this.label,
     required this.onSelected,
     required this.unreadAchievements,
   });
 
   final List<_CollectionSection> sections;
   final _CollectionSection active;
-  final String Function(_CollectionSection) label;
   final ValueChanged<_CollectionSection> onSelected;
   final int unreadAchievements;
 
@@ -275,7 +269,7 @@ class _CollectionNavigation extends StatelessWidget {
                           backgroundColor: newDotAccent,
                           textColor: Colors.white,
                           child: Text(
-                          label(item),
+                          item.label,
                           key: ValueKey('collection-section-${item.name}'),
                           textAlign: TextAlign.center,
                           style: TextStyle(

@@ -3002,21 +3002,8 @@ class CampusEndingGallery extends StatelessWidget {
           const SizedBox(height: 7),
           Text(
             context.choose(current.monologueEn, current.monologueZh),
-            style: const TextStyle(color: _ink, height: 1.55),
+            style: const TextStyle(color: _ink, fontSize: 13.5, height: 1.72),
           ),
-          if (context
-              .choose(current.posterQuoteEn, current.posterQuoteZh)
-              .trim()
-              .isNotEmpty) ...[
-            const SizedBox(height: 7),
-            Text(
-              '“${context.choose(current.posterQuoteEn, current.posterQuoteZh)}”',
-              style: const TextStyle(
-                color: _amber,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
           const SizedBox(height: 18),
         ],
         Text(context.choose(

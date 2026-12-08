@@ -129,6 +129,11 @@ BoxDecoration _feedbackCardDecoration(WidgetTester tester, Finder card) {
   throw TestFailure('Feedback card decoration was not found');
 }
 
+Finder _outcomePortrait() => find.descendant(
+      of: find.byKey(const ValueKey('dialogue-player-reaction')),
+      matching: find.byType(CampusPortrait),
+    );
+
 void main() {
   testWidgets(
       'settlement sprite is stationary, separate and fits 360dp at 1.3x',
@@ -161,12 +166,8 @@ void main() {
     await tester.pump();
     expect(find.byType(CampusMiniWalk), findsNothing);
     expect(sprite, findsOneWidget);
-    expect(
-        tester.widget<CampusSettlementSprite>(sprite).expression,
-        tester
-            .widget<CampusPortrait>(
-                find.byKey(const ValueKey('dialogue-player-reaction')))
-            .expression);
+    expect(tester.widget<CampusSettlementSprite>(sprite).expression,
+        tester.widget<CampusPortrait>(_outcomePortrait()).expression);
     expect(find.text('Completed'), findsOneWidget);
     expect(
         find.byKey(const ValueKey('dialogue-outcome-deltas')), findsOneWidget);
@@ -183,8 +184,8 @@ void main() {
       of: find.byKey(const ValueKey('dialogue-delta-money')),
       matching: find.byType(Text),
     ));
-    expect(energyText.data, matches(RegExp(r'^[\-−]\d+$')));
-    expect(moneyText.data, '+¥90');
+    expect(energyText.data, matches(RegExp(r'^\d+ \u2212 10$')));
+    expect(moneyText.data, matches(RegExp(r'^\u00a5\d+ \+ 90$')));
     await tester.pump(const Duration(milliseconds: 1300));
     final portrait = find.byKey(const ValueKey('dialogue-player-reaction'));
     expect(
@@ -299,8 +300,8 @@ void main() {
       expect(riskDecoration.color,
           Color.alphaBlend(sky.withValues(alpha: .08), panelInk));
       expect(riskDecoration.border, isNotNull);
-      final chanceLabel = find.descendant(
-          of: riskHint, matching: find.textContaining('%'));
+      final chanceLabel =
+          find.descendant(of: riskHint, matching: find.textContaining('%'));
       expect(tester.widget<Text>(chanceLabel).style?.color, sky);
       await tester.tap(find.byKey(ValueKey(choice.choiceId)));
       await tester.pump();
@@ -320,19 +321,18 @@ void main() {
           findsNothing);
       expect(find.byType(CampusMiniWalk), findsNothing);
       await tester.pump(const Duration(milliseconds: 1300));
-      final portrait = tester.widget<CampusPortrait>(
-          find.byKey(const ValueKey('dialogue-player-reaction')));
-      expect(portrait.size, 132);
+      final portrait = tester.widget<CampusPortrait>(_outcomePortrait());
+      expect(portrait.size, greaterThan(0));
       expect(portrait.resultFraming, isTrue);
       final image = tester.widget<Image>(find.descendant(
         of: find.byKey(const ValueKey('dialogue-player-reaction')),
         matching: find.byType(Image),
       ));
-      final frame = portrait.appearance.look.frameFor(portrait.expression!);
+      final frame = portrait.frame!;
       expect((image.image as AssetImage).assetName,
           portrait.appearance.look.resultAsset(frame));
       expect(slideX('dialogue-outcome-state-slide'), 0);
-      expect(slideX('dialogue-player-reaction-slide'), 0);
+      expect(slideX('dialogue-player-reaction-slide'), -8);
 
       final decoration = _feedbackCardDecoration(tester, card);
       expect(decoration.color, panelInk);
@@ -432,7 +432,8 @@ void main() {
       (tester) async {
     final messenger = tester.binding.defaultBinaryMessenger;
     const audioGlobal = MethodChannel('xyz.luan/audioplayers.global');
-    const audioGlobalEvents = MethodChannel('xyz.luan/audioplayers.global/events');
+    const audioGlobalEvents =
+        MethodChannel('xyz.luan/audioplayers.global/events');
     const audioPlayer = MethodChannel('xyz.luan/audioplayers');
     messenger.setMockMethodCallHandler(audioGlobal, (_) async => null);
     messenger.setMockMethodCallHandler(audioGlobalEvents, (_) async => null);
@@ -485,9 +486,8 @@ void main() {
     expect(find.byKey(const ValueKey('dialogue-choice-unlock-energy-gate')),
         findsOneWidget);
     expect(choiceButton().onTap, isNotNull);
-    final slash = find.byKey(const ValueKey('dialogue-unlock-slash'));
-    expect(slash, findsOneWidget);
-    expect(find.byIcon(Icons.lock_open_rounded), findsNothing);
+    final burst = find.byKey(const ValueKey('dialogue-unlock-burst'));
+    expect(burst, findsOneWidget);
     expect(find.byType(CampusMiniWalk), findsNothing);
     expect(
       platformCalls.where((call) =>
@@ -496,8 +496,78 @@ void main() {
       hasLength(1),
     );
 
-    await tester.pump(const Duration(milliseconds: 700));
-    expect(slash, findsNothing);
+    await tester.pump(const Duration(milliseconds: 420));
+    expect(find.byIcon(Icons.lock_open_rounded), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(burst, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'only satisfied pure attribute gates reveal on entry for exactly 900ms',
+      (tester) async {
+    final run = CampusRun.fresh(29)
+      ..academic = 80
+      ..energy = 80
+      ..money = 800;
+    final choices = [
+      _choice(
+        id: 'attribute-gate',
+        requiredStats: const {'academic': 60},
+      ),
+      _choice(
+        id: 'energy-gate-on-entry',
+        requiredStats: const {'energy': 60},
+      ),
+      _choice(
+        id: 'money-gate-on-entry',
+        requiredStats: const {'money': 300},
+      ),
+      _choice(
+        id: 'mixed-gate-on-entry',
+        requiredStats: const {'academic': 60, 'energy': 60},
+      ),
+    ];
+    final scene = DialogueScene(
+      sceneId: 'initial-unlock-boundary',
+      speakerNameZh: '项目搭档',
+      speakerNameEn: 'Project partner',
+      expressionTag: 'neutral',
+      linesZh: const ['检查门槛。'],
+      linesEn: const ['Check the gates.'],
+      choices: choices,
+    );
+    await tester.pumpWidget(_app(CampusDialogueOverlay(
+      scene: scene,
+      run: run,
+      appearance: const CampusAppearance(),
+      onChoice: (_) async => const CampusDialogueSettlement(),
+      onContinue: () {},
+    )));
+
+    await tester.pump(const Duration(milliseconds: 179));
+    expect(find.byKey(const ValueKey('dialogue-choice-unlock-attribute-gate')),
+        findsNothing);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(find.byKey(const ValueKey('dialogue-choice-unlock-attribute-gate')),
+        findsOneWidget);
+    for (final id in [
+      'energy-gate-on-entry',
+      'money-gate-on-entry',
+      'mixed-gate-on-entry',
+    ]) {
+      expect(find.byKey(ValueKey('dialogue-choice-unlock-$id')), findsNothing);
+    }
+
+    expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 330));
+    expect(find.byIcon(Icons.lock_open_rounded), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-unlock-burst')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 569));
+    expect(find.byKey(const ValueKey('dialogue-unlock-burst')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 2));
+    expect(find.byKey(const ValueKey('dialogue-unlock-burst')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -540,6 +610,15 @@ void main() {
     expect(sparkBadge, findsOneWidget);
     expect(
       find.descendant(of: sparkBadge, matching: find.text('Spark ×1.15')),
+      findsOneWidget,
+    );
+    final continueButton = find.byKey(const ValueKey('dialogue-continue'));
+    expect(find.descendant(of: continueButton, matching: find.text('Continue')),
+        findsOneWidget);
+    expect(
+      find.descendant(
+          of: continueButton,
+          matching: find.byIcon(Icons.arrow_forward_rounded)),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

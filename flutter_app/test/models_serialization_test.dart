@@ -126,7 +126,8 @@ void main() {
       expect(restored.ifProgress['if_romance']!.declinedStage3, isTrue);
     });
 
-    test('new-mode energy defaults and numeric fields are clamped', () {
+    test('new-mode energy defaults and expanded numeric fields are clamped',
+        () {
       final json = CampusRun.fresh(23).toJson()
         ..remove('energy')
         ..['academic'] = 140
@@ -139,9 +140,9 @@ void main() {
       final restored = CampusRun.fromJson(json);
 
       expect(restored.energy, 80);
-      expect(restored.academic, 100);
+      expect(restored.academic, 140);
       expect(restored.tech, 0);
-      expect(restored.social, 100);
+      expect(restored.social, 101);
       expect(restored.money, 0);
       expect(restored.sessionIndex, 10);
       expect(restored.totalWeekPlayed, 1);

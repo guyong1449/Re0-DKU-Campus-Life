@@ -49,7 +49,7 @@ void main() {
   });
 
   for (final lang in ['zh', 'en']) {
-    testWidgets('expanded $lang card shows the new-run reward, not a badge',
+    testWidgets('$lang achievement filters and starting cash use English',
         (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
@@ -66,6 +66,8 @@ void main() {
         ),
         home: CampusAchievementPage(state: AchievementState()),
       ));
+      expect(find.text('Academic'), findsOneWidget);
+      expect(find.text('Wealth'), findsOneWidget);
       await tester
           .tap(find.byKey(const ValueKey('achievement-domain-academic')));
       await tester.pumpAndSettle();
@@ -82,8 +84,7 @@ void main() {
       expect(
         find.descendant(
           of: detail,
-          matching: find.textContaining(
-              lang == 'zh' ? '新局初始生活费 +¥25' : 'New-run allowance +¥25'),
+          matching: find.textContaining('Starting Cash +¥25'),
         ),
         findsWidgets,
       );

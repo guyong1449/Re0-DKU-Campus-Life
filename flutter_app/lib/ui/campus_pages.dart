@@ -1,6 +1,6 @@
 import '../domain/engine/campus_approved_events.dart';
 import '../domain/engine/campus_balance_config.dart';
-import '../domain/engine/campus_copy_config.dart';
+import '../domain/engine/campus_copy_config.dart' show CampusClassmateRoster;
 import '../domain/engine/campus_stat_preview.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -37,7 +37,6 @@ import 'campus_audio.dart';
 import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_portrait.dart';
-import 'widgets/campus_character_fx_palette.dart';
 import 'widgets/campus_item_bonuses.dart';
 import 'widgets/campus_stat_value.dart';
 import 'widgets/campus_home_profile.dart';
@@ -48,6 +47,8 @@ import 'widgets/campus_title_mark.dart';
 import 'widgets/campus_event_scene.dart';
 import '../domain/engine/campus_item_catalog.dart';
 import 'widgets/campus_dialogue_overlay.dart';
+import 'widgets/campus_character_fx_palette.dart'
+    show campusCharacterFxTriad, drawCampusFxStar;
 import 'widgets/campus_option_card.dart';
 import 'widgets/campus_event_contact.dart';
 import 'widgets/campus_item_icon.dart';

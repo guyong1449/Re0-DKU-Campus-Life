@@ -78,7 +78,7 @@ void main() {
       expect(shopCard.elevation, 0);
       expect(
         find.byTooltip(
-            chinese ? '下一次行动：火花概率 +30点' : 'Next action: spark chance +30 pp'),
+            chinese ? '下一次行动：火花概率 +30%' : 'Next action: spark chance +30%'),
         findsOneWidget,
       );
       final slot = find.byKey(const ValueKey('inventory-slot-0'));
@@ -96,10 +96,7 @@ void main() {
       await tester.tap(owned);
       await tester.pumpAndSettle();
       final equip = find.byKey(const ValueKey('equip-$replacement'));
-      await tester.drag(
-        find.byKey(const ValueKey('shop-loadout-test-scroll')),
-        const Offset(0, -240),
-      );
+      await tester.ensureVisible(equip);
       await tester.pumpAndSettle();
       await tester.tap(equip.hitTestable());
       await tester.pumpAndSettle();

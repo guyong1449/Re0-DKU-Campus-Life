@@ -7,6 +7,7 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_footprints.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 CampusRun _run(int seed, {int weeks = 24}) {
@@ -220,12 +221,15 @@ void main() {
     expect(variants.length, greaterThanOrEqualTo(64));
   });
 
-  testWidgets('footprints and preview fit at 360dp and 1.3x in English',
+  testWidgets('visits and preview stay English at 360dp in Chinese mode',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 720));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final run = _run(19)..markSceneSeen('outing:mammamiaPizza');
     await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: const [Locale('en'), Locale('zh')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(
             textScaler: const TextScaler.linear(1.3), disableAnimations: true),
@@ -236,12 +240,16 @@ void main() {
         CampusFootprints(run: run, appearance: const CampusAppearance()),
       ])),
     ));
-    await tester.tap(find.text('Campus life'));
+    expect(find.text('Major & Workshops'), findsOneWidget);
+    expect(find.text('Cross-Major Events'), findsOneWidget);
+    expect(find.text('Seasons & Festivals'), findsOneWidget);
+    await tester.tap(find.text('Campus Life'));
     await tester.pumpAndSettle();
     expect(find.text('Dayu Bay Pizza Night'), findsOneWidget);
     await tester.tap(find.text('Dayu Bay Pizza Night'));
     await tester.pumpAndSettle();
     expect(find.byType(CampusEventScene), findsOneWidget);
+    expect(find.text('Close'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

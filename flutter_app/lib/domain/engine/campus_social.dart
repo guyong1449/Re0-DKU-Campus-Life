@@ -204,9 +204,6 @@ CampusClassmateProfile? campusClassmateProfileFor(String id) =>
 
 CampusCopy campusPeerName(CampusRun run, String id) => run.classmateName(id);
 
-CampusCopy campusRecurringContactName(CampusRun run, String id) =>
-    run.classmateName(id);
-
 typedef PeerMeeting = ({List<String> people, CampusCopy greeting});
 const _meetings = <String, PeerMeeting>{
   'homeMatch': (

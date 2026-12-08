@@ -57,12 +57,21 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(CampusItemIcon), findsNWidgets(3));
 
-    await tester.tap(
-      find.byKey(const ValueKey('shop-item-latex_notion_library')),
+    final card = find.byKey(const ValueKey('shop-item-latex_notion_library'));
+    final details = find.byKey(
+      const ValueKey('shop-item-detail-latex_notion_library'),
     );
+    expect(details, findsNothing);
+    await tester.tap(card.hitTestable());
     await tester.pumpAndSettle();
+    expect(details, findsOneWidget);
     expect(
-      find.byKey(const ValueKey('shop-detail-latex_notion_library')),
+      find.descendant(
+        of: details,
+        matching: find.byKey(
+          const ValueKey('shop-item-detailed-bonuses-latex_notion_library'),
+        ),
+      ),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -98,7 +107,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(expand.hitTestable());
     await tester.pumpAndSettle();
-    final equip = find.byKey(const ValueKey('equip-noise_cancelling_headphones'));
+    final equip =
+        find.byKey(const ValueKey('equip-noise_cancelling_headphones'));
     await Scrollable.ensureVisible(tester.element(equip), alignment: .5);
     await tester.pumpAndSettle();
     await tester.tap(equip.hitTestable());
@@ -131,12 +141,12 @@ void main() {
     final card = find.byKey(const ValueKey('achievement-deadline_master'));
     final level =
         find.byKey(const ValueKey('achievement-level-deadline_master'));
-    expect(tester.widget<Text>(level).data, 'Lv.2/3');
+    expect(tester.widget<Text>(level).data, 'Lv.1/5');
     expect(
         find.descendant(
             of: card, matching: find.byType(LinearProgressIndicator)),
         findsOneWidget);
-    expect(find.descendant(of: card, matching: find.text('3 / 8')),
+    expect(find.descendant(of: card, matching: find.text('3 / 5')),
         findsOneWidget);
     expect(
         find.byKey(const ValueKey('achievement-tier-total')), findsOneWidget);
@@ -147,11 +157,11 @@ void main() {
         find.byKey(const ValueKey('achievement-detail-deadline_master'));
     expect(
       find.descendant(of: details, matching: find.byIcon(Icons.check_circle)),
-      findsNWidgets(2),
+      findsOneWidget,
     );
     expect(
       find.descendant(of: details, matching: find.byIcon(Icons.lock_outline)),
-      findsOneWidget,
+      findsNWidgets(4),
     );
     expect(tester.takeException(), isNull);
   });

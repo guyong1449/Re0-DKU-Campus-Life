@@ -175,8 +175,8 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
         key: const ValueKey('campus-new-run-mode-dialog'),
         title: Text(context.choose('Start a new run', '开启新局')),
         content: Text(context.choose(
-          'Choose the length for your new run in this save slot. 7-week sprint is a quick trial and may not reach a formal ending.',
-          '选择本档位的新局模式。7 周为快速试玩，不一定能打出正式结局；24 周为完整体验。',
+          'Choose the length for your new run in this save slot. 7-week sprint is a quick run; 24 weeks plays through the full story.',
+          '选一下这档的节奏：7 周轻快体验一学期，24 周完整走完多条主线和隐藏线。',
         )),
         actions: [
           TextButton(
@@ -186,7 +186,7 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
           OutlinedButton(
             key: const ValueKey('campus-new-run-7w'),
             onPressed: () => Navigator.pop(dialog, 7),
-            child: Text(context.choose('7-Week Trial', '7 周试玩')),
+            child: Text(context.choose('7-Week Sprint', '7 周快局')),
           ),
           FilledButton(
             key: const ValueKey('campus-new-run-24w'),
@@ -197,28 +197,28 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
       ),
     );
     if (targetWeeks == null || !mounted) return;
-    final selection = await Navigator.of(context)
-        .push<CampusOnboardingSelection>(MaterialPageRoute(
-      builder: (_) => CampusOnboardingFlow(
+    await Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (routeContext) => CampusOnboardingFlow(
         initialStudentName: save.studentName,
         initialAppearance: save.appearance,
-        onComplete: (value) => Navigator.pop(context, value),
+        onComplete: (selection) async {
+          final saved = await _campusAction('start', {
+            'goal': 'open',
+            'campaignWeeks': targetWeeks,
+            'majorId': selection.majorId,
+            'traitId': selection.traitId,
+            'courseIds': selection.courseIds,
+            'studentName': selection.studentName,
+            'gender': 'unspecified',
+            'pronouns': 'name',
+            'appearance': selection.appearance.toJson(),
+            'endingHintsEnabled': selection.endingHintsEnabled,
+          });
+          if (saved && mounted) _showGame();
+          if (routeContext.mounted) Navigator.pop(routeContext);
+        },
       ),
     ));
-    if (selection == null || !mounted) return;
-    final saved = await _campusAction('start', {
-      'goal': 'open',
-      'campaignWeeks': targetWeeks,
-      'majorId': selection.majorId,
-      'traitId': selection.traitId,
-      'courseIds': selection.courseIds,
-      'studentName': selection.studentName,
-      'gender': 'unspecified',
-      'pronouns': 'name',
-      'appearance': selection.appearance.toJson(),
-      'endingHintsEnabled': selection.endingHintsEnabled,
-    });
-    if (saved && mounted) _showGame();
   }
 
   Future<bool> _campusAction(
@@ -324,30 +324,16 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
                                 },
                         ),
               body: SafeArea(
-                child: Stack(children: [
-                  Positioned.fill(
-                    top: 52,
-                    child: CampusHome(
-                      controller: _controller,
-                      onPlay: (_) => _showGame(),
-                      onEditProfile: _editActiveProfile,
-                      onEditCourses: () => _showGame(
-                        tab: CampusTab.courses,
-                        editCourses: true,
-                      ),
-                    ),
+                child: CampusHome(
+                  controller: _controller,
+                  onPlay: (_) => _showGame(),
+                  onEditProfile: _editActiveProfile,
+                  onEditCourses: () => _showGame(
+                    tab: CampusTab.courses,
+                    editCourses: true,
                   ),
-                  Positioned(
-                    top: 4,
-                    right: 12,
-                    child: OutlinedButton.icon(
-                      key: const ValueKey('campus-language-toggle'),
-                      onPressed: _controller.busy ? null : _toggleLanguage,
-                      icon: const Icon(Icons.language_rounded, size: 19),
-                      label: Text(widget.language == 'en' ? '中文' : 'EN'),
-                    ),
-                  ),
-                ]),
+                  onToggleLanguage: _toggleLanguage,
+                ),
               ),
             ),
     );

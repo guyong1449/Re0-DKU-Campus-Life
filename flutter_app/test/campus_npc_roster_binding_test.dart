@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
@@ -32,7 +33,7 @@ void main() {
           intlCount++;
           expect(
             campusContactDisplayName((name.$1, name.$1), true),
-            name.$2,
+            name.$1,
           );
           expect(
             campusContactDisplayName((name.$2, name.$2), false),
@@ -47,6 +48,18 @@ void main() {
       expect(intlCount, inInclusiveRange(4, 5), reason: 'seed $seed');
       expect(zhCount, inInclusiveRange(6, 7), reason: 'seed $seed');
     }
+  });
+
+  test('international faculty names use original spelling in Chinese UI', () {
+    expect(
+      campusContactDisplayName(('Amelia Patel', '阿米莉亚·帕特尔'), true),
+      'Amelia Patel',
+    );
+    expect(
+      campusContactDisplayName(('阿米莉亚·帕特尔', '阿米莉亚·帕特尔'), true),
+      'Amelia Patel',
+    );
+    expect(campusContactDisplayName(('Zhou Yi’an', '周以安'), true), '周以安');
   });
 
   test('NPC gender, portrait, and international heritage palette stay strictly synced', () {
@@ -211,7 +224,7 @@ void main() {
     expect(contact.name, freshRun.classmateName(contact.id));
 
     // Even ad-hoc role:... keys stay synced with gender & heritage.
-    final roleKey = 'role:custom_scene:Student from another major';
+    const roleKey = 'role:custom_scene:Student from another major';
     final expected = CampusClassmateRoster.assignSlot(freshRun.seed, roleKey);
     final roleStyle = campusPersonStyle(freshRun, roleKey);
     expect(roleStyle.isWoman, expected.isWoman);
@@ -235,5 +248,38 @@ void main() {
       expect(intlW, greaterThanOrEqualTo(2), reason: 'seed $s');
       expect(intlM, greaterThanOrEqualTo(2), reason: 'seed $s');
     }
+  });
+
+  test('roommate always matches player gender across 50 seeds (same-gender dorm rule)', () {
+    for (final playerGender in const ['woman', 'man']) {
+      final expectedWoman = playerGender == 'woman';
+      for (var seed = 1; seed <= 50; seed++) {
+        final run = CampusRun.fresh(seed)..gender = playerGender;
+        expect(run.playerIsWoman, expectedWoman);
+        expect(
+          run.classmateIsWoman('roommate'),
+          expectedWoman,
+          reason: 'roommate gender mismatch for $playerGender on seed $seed',
+        );
+        final style = campusPersonStyle(run, 'contact-roommate');
+        expect(style.isWoman, expectedWoman);
+        expect(style.portrait.isWoman, expectedWoman);
+
+        final names = <String>{};
+        var intlCount = 0;
+        for (final slot in CampusClassmateRoster.canonicalSlots) {
+          final id = run.classmateIdentity(slot);
+          expect(names.add(id.en), isTrue, reason: 'duplicate on seed $seed');
+          if (id.heritage.isInternational) intlCount++;
+        }
+        expect(intlCount, inInclusiveRange(4, 5));
+      }
+    }
+  });
+
+  test('CampusRun.fromJson clamps flowCombo to CampusSparkAndTaskBalance.maxFlowCombo', () {
+    final run = CampusRun.fresh(9)..flowCombo = CampusSparkAndTaskBalance.maxFlowCombo + 5;
+    final restored = CampusRun.fromJson(run.toJson());
+    expect(restored.flowCombo, CampusSparkAndTaskBalance.maxFlowCombo);
   });
 }

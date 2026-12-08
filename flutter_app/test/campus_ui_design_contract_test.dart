@@ -18,7 +18,8 @@ void main() {
   test('five core stats share a single canonical icon and color table', () {
     expect(CampusStatMark.academic.icon, Icons.school_outlined);
     expect(CampusStatMark.tech.icon, Icons.code_rounded);
-    expect(CampusStatMark.social.icon, Icons.favorite_rounded);
+    expect(CampusStatMark.social.icon, Icons.volunteer_activism_rounded);
+    expect(CampusStatMark.affinity.icon, Icons.favorite_rounded);
     expect(CampusStatMark.energy.icon, Icons.bolt_rounded);
     expect(CampusStatMark.money.icon, Icons.payments_outlined);
     expect(CampusStatMark.forKey('energy'), CampusStatMark.energy);
@@ -47,7 +48,8 @@ void main() {
     expect(campusSceneLighting(task), CampusSceneLighting.daylight);
   });
 
-  test('every campus extra event has non-empty core Chinese and English copy', () {
+  test('every campus extra event has non-empty core Chinese and English copy',
+      () {
     for (final event in campusExtraEvents) {
       expect(event.lineZh.trim(), isNotEmpty, reason: '${event.id} lineZh');
       expect(event.lineEn.trim(), isNotEmpty, reason: '${event.id} lineEn');
@@ -66,7 +68,9 @@ void main() {
   testWidgets(
       'settlement merges action and choice energy deltas and decouples achievements',
       (tester) async {
-    final run = CampusRun.fresh(99);
+    final run = CampusRun.fresh(99)
+      ..energy = 67
+      ..academic = 12;
     final choice = DialogueChoice(
       choiceId: 'merge-check',
       labelZh: '推进',
@@ -114,11 +118,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('merge-check')));
     await tester.pumpAndSettle();
 
-    // Energy -17 and +4 must merge into a single -13 pill.
+    // Energy -17 and +4 must merge into a single -13 pill while retaining
+    // the before-value presentation.
     final energyPill = find.byKey(const ValueKey('dialogue-delta-energy'));
     expect(energyPill, findsOneWidget);
     expect(
-      find.descendant(of: energyPill, matching: find.text('−13')),
+      find.descendant(of: energyPill, matching: find.text('80 − 13')),
       findsOneWidget,
     );
     // Spark badge displays unified text.

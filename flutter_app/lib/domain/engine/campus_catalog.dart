@@ -682,7 +682,7 @@ const _messageSeeds = <(String, CampusCopy, CampusCopy, String)>[
   (
     'exhibit',
     ('A friend’s photography show', '去看朋友的摄影展'),
-    ("My friend has photos up in the Academic Building. She says she'll be there this afternoon and wants to show me her favorite one in person.", "朋友的照片挂进了学术楼展厅，她说下午会在那儿，想当面给我看她最喜欢的那张"),
+    ("My friend has photos up in AB. She says she'll be there this afternoon and wants to show me her favorite one in person.", "朋友的照片挂进了 AB 展厅，她说下午会在那儿，想当面给我看她最喜欢的那张"),
     'life'
   ),
   (

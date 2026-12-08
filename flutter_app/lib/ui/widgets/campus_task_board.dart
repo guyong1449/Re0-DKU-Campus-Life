@@ -337,19 +337,19 @@ class _TaskCard extends StatelessWidget {
                           color: actionColor,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Row(
+                        child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
                               campusEnterLabel,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
-                            const SizedBox(width: 3),
-                            const Icon(Icons.arrow_forward_rounded,
+                            SizedBox(width: 3),
+                            Icon(Icons.arrow_forward_rounded,
                                 size: 13, color: Colors.white),
                           ],
                         ),
@@ -625,24 +625,6 @@ class _LockedTaskCardState extends State<_LockedTaskCard> {
     );
   }
 }
-
-Color _actionColor(String actionId) => switch (actionId) {
-      'research' => const Color(0xff3879ad),
-      'social' => const Color(0xffc05e65),
-      'meal' || 'rest' => const Color(0xffc38627),
-      'life' => const Color(0xffd4832a),
-      'work' => const Color(0xff825aab),
-      _ => const Color(0xff39845c),
-    };
-
-Color _actionInk(String actionId) => switch (actionId) {
-      'research' => const Color(0xff345775),
-      'social' => const Color(0xff943d42),
-      'meal' || 'rest' => const Color(0xff805410),
-      'life' => const Color(0xff9c5a18),
-      'work' => const Color(0xff614779),
-      _ => const Color(0xff2d5e43),
-    };
 
 IconData _actionIcon(String actionId) => switch (actionId) {
       'class' => Icons.menu_book_outlined,

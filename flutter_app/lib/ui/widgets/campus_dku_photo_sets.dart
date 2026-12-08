@@ -303,16 +303,35 @@ extension _DkuReferenceSets on _EventPainter {
     if (!id.startsWith('orientation:')) return false;
     final p = sceneAmbientPhase ?? t;
     final wave = math.sin(p * 2 * math.pi);
+    final travel = orientationTravel ?? 0.0;
+    final playerWalking = travel.abs() > 0.001;
     const paper = Color(0xfff7f0df), ink = Color(0xff405262);
     void actor(double x, double y,
         {bool peer = false, int? member, Offset? hand, double stride = 0,
         bool? facingRight}) {
-      runner(c, Offset(x, y), peer, facingRight ?? !peer, stride, false,
+      var drawX = x;
+      var drawStride = stride;
+      var drawFacingRight = facingRight ?? !peer;
+      var drawHand = hand;
+      if (!peer && member == null && playerWalking) {
+        if (travel < 0) {
+          final u = (1.0 + travel).clamp(0.0, 1.0);
+          drawX = ui.lerpDouble(-22.0, x, Curves.easeOutCubic.transform(u))!;
+          drawStride = math.sin(u * math.pi * 6) * 0.95;
+        } else {
+          final u = travel.clamp(0.0, 1.0);
+          drawX = ui.lerpDouble(x, 324.0, Curves.easeInCubic.transform(u))!;
+          drawStride = math.sin(u * math.pi * 6) * 0.95;
+        }
+        drawFacingRight = true;
+        drawHand = null;
+      }
+      runner(c, Offset(drawX, y), peer, drawFacingRight, drawStride, false,
           peer ? companion ?? character : character,
           actorStyle: member == null
               ? null
               : campusPersonStyle(null, 'peer:orientation-member-$member'),
-          frontHand: hand,
+          frontHand: drawHand,
           castFriend: peer,
           scale: .8,
           lockPosition: true,
@@ -336,26 +355,24 @@ extension _DkuReferenceSets on _EventPainter {
 
     switch (id) {
       case 'orientation:key':
-        if (p < .30) {
-          _dkuPhotoWhiteRoom(c, lockers: true);
-        } else {
-          drawSetting(c, CampusSetting.garden, t);
-        }
-        actor(92 + wave * 3, 150, hand: const Offset(11, -20));
+        drawSetting(c, CampusSetting.garden, t);
+        actor(92 + (playerWalking ? 0 : wave * 2), 150,
+            hand: const Offset(11, -20));
         actor(125, 150, peer: true, hand: const Offset(11, -23));
         actor(188, 150, member: 2, hand: Offset(11, -19 + wave * 2));
-        final mapX = 100 + wave * 3;
-        box(c, mapX, 124, 16, 12, .65, paper);
-        line(c, mapX + 7, 125, mapX + 7, 135, const Color(0xffbaab93), .7);
-        line(c, mapX + 3, 132, mapX + 12, 128, const Color(0xff6a8c77), .8);
-        dot(c, mapX + 4, 131, 1, const Color(0xffbc866d));
-        dot(c, mapX + 12, 128, 1, const Color(0xffbc866d));
-        if (p < .30) break;
+        if (!playerWalking) {
+          final mapX = 100 + wave * 2;
+          box(c, mapX, 124, 16, 12, .65, paper);
+          line(c, mapX + 7, 125, mapX + 7, 135, const Color(0xffbaab93), .7);
+          line(c, mapX + 3, 132, mapX + 12, 128, const Color(0xff6a8c77), .8);
+          dot(c, mapX + 4, 131, 1, const Color(0xffbc866d));
+          dot(c, mapX + 12, 128, 1, const Color(0xffbc866d));
+        }
         box(c, 146, 110, 18, 18, 1, const Color(0xff657e72));
         box(c, 148, 112, 14, 11, .6, paper);
         dot(c, 155, 117, 2.5, const Color(0xffc18e66));
         line(c, 154, 128, 154, 142, ink, 1.1);
-        if (p > .4) _photoSparkles(c, const Offset(156, 107), p, power: .5);
+        _photoSparkles(c, const Offset(156, 107), p, power: .5);
       case 'orientation:class':
         _dkuPhotoWhiteRoom(c);
         actor(131, 150, peer: true, hand: Offset(10 + 2 * wave, -22));
@@ -367,13 +384,19 @@ extension _DkuReferenceSets on _EventPainter {
         }
       case 'orientation:walk':
         _dkuPhotoLotus(c);
-        for (var slot = 0; slot < (hasScenePartner ? 3 : 1); slot++) {
-          final x = 74 + slot * 43.0;
-          final walk = campusWalkingLoopPose(castPhase(p, slot),
-              from: x, to: x + 27);
-          actor(walk.x, 151, peer: slot == 1, member: slot == 2 ? 2 : null,
-              stride: sceneAmbientPhase == null ? 0 : walk.stride,
-              facingRight: walk.right);
+        final sway = sceneAmbientPhase == null ? 0.0 : wave * 4.0;
+        actor(86 + sway, 151,
+            stride: sceneAmbientPhase == null ? 0 : wave * 0.45,
+            facingRight: true);
+        if (hasScenePartner) {
+          actor(132 + sway, 151,
+              peer: true,
+              stride: sceneAmbientPhase == null ? 0 : -wave * 0.45,
+              facingRight: true);
+          actor(178 + sway, 151,
+              member: 2,
+              stride: sceneAmbientPhase == null ? 0 : wave * 0.4,
+              facingRight: true);
         }
       case 'orientation:poster':
         drawSetting(c, CampusSetting.atrium, t);

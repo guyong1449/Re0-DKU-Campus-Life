@@ -211,8 +211,9 @@ void main() {
       final itemChoice = scene.choices.singleWhere(
         (choice) => choice.requiredItemId == 'ai_membership',
       );
-      expect(itemChoice.labelZh, contains('AI 会员订阅'));
-      expect(scene.choices.where((c) => c.requiredItemId != null), hasLength(1));
+      expect(itemChoice.labelZh, contains('AI 会员'));
+      expect(
+          scene.choices.where((c) => c.requiredItemId != null), hasLength(1));
       expect(
         () => resolvePostAnimationDialogue(run, 'ordinaryAction'),
         throwsStateError,

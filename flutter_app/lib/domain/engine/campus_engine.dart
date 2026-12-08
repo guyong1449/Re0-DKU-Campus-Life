@@ -2463,15 +2463,6 @@ class CampusRoguelikeEngine {
   static bool isDeepRestEligible(CampusRun run) =>
       actionsTakenThisWeek(run) <= deepRestMaxActions;
 
-  static int weekStartEnergyForRun(CampusRun run) {
-    final cap = energyMaxForRun(run);
-    final stored = run.roguelikeCounters['weekStartEnergy'] ??
-        run.roguelikeCounters['lastWeekRestoredEnergy'];
-    final baseline =
-        stored ?? max(run.energy, initialStatsForTrait(run.traitId).energy);
-    return baseline.clamp(1, cap);
-  }
-
   static int exhaustedRecoveryPreview(CampusRun run) {
     final cap = energyMaxForRun(run);
     final recovered = (cap * exhaustedRecoveryRatio).round();

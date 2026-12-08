@@ -26,8 +26,9 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
     final reduced = MediaQuery.disableAnimationsOf(context);
     return Center(
       key: const ValueKey('campus-weekly-routine-intro'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: SingleChildScrollView(
+        primary: false,
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: reduced ? 1 : 0, end: 1),
           duration: reduced ? Duration.zero : const Duration(milliseconds: 380),
@@ -62,31 +63,12 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.choose(
-                              'Week $week · Weekly Routine',
-                              'Week $week · 本周例行事务',
-                            ),
-                            style: campusHeading.copyWith(
-                              fontSize: 17,
-                              color: eventInk,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            context.choose(
-                              'Wrap up this week’s routine before free-choice activities',
-                              '先完成本周固定安排，再进入自由活动时间',
-                            ),
-                            style: const TextStyle(
-                              color: softInk,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        'Week $week',
+                        style: campusHeading.copyWith(
+                          fontSize: 17,
+                          color: eventInk,
+                        ),
                       ),
                     ),
                   ],
@@ -107,7 +89,7 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
                           child: Text(
                             context.choose(
                               'Core class · $courseCodes',
-                              '本周例行主课 · $courseCodes',
+                              '本周主课 · $courseCodes',
                             ),
                             style: const TextStyle(
                               color: gameInk,
@@ -134,7 +116,7 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
                           child: Text(
                             context.choose(
                               'Weekly event · $preEventTitle',
-                              '本周固定触发 · $preEventTitle',
+                              '本周触发 · $preEventTitle',
                             ),
                             style: const TextStyle(
                               color: gameInk,
@@ -150,9 +132,7 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
                 FilledButton(
                   key: const ValueKey('weekly-routine-enter'),
                   onPressed: onEnter,
-                  child: Text(
-                    context.choose('Start weekly routine', '进入本周例行'),
-                  ),
+                  child: const Text('Start'),
                 ),
               ],
             ),

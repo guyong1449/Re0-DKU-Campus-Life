@@ -149,19 +149,20 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('wardrobe-look:m03')));
     await tester.pumpAndSettle();
     final wardrobe = find.byKey(const ValueKey('wardrobe-page'));
-    final save = find.descendant(of: wardrobe, matching: find.byType(FilledButton));
+    final save =
+        find.descendant(of: wardrobe, matching: find.byType(FilledButton));
     await tester.tap(save);
     await tester.pump();
     expect(saved, isNull);
     final greeting = find.descendant(
       of: find.byKey(const ValueKey('wardrobe-greeting')),
-      matching: find.byKey(const ValueKey('wata-face:m03:g')),
+      matching: find.byKey(const ValueKey('wata-result:m03')),
     );
     expect(
       (tester.widget<Image>(greeting).image as AssetImage).assetName,
-      'assets/ui/wataokiba/m03-g.png',
+      'assets/ui/wataokiba/result/m03-g.png',
     );
-    await tester.pump(const Duration(milliseconds: 520));
+    await tester.pump(const Duration(milliseconds: 1100));
     await tester.pumpAndSettle();
     expect(saved!.portraitLook, CampusPortraitLook.m03);
     expect(saved!.portraitFrame, CampusPortraitFrame.a);

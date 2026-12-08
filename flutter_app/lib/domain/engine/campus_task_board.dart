@@ -269,9 +269,6 @@ class CampusTaskBoardEngine {
 
   static double sparkRewardMultiplier(double chance) => baseSparkMultiplier;
 
-  static String sparkRewardLabel(double chance) =>
-      sparkMultiplierLabel(sparkRewardMultiplier(chance));
-
   static String sparkMultiplierLabel(double value) => value
       .toStringAsFixed(2)
       .replaceFirst(RegExp(r'0$'), '')
@@ -368,12 +365,6 @@ class CampusTaskBoardEngine {
     run
       ..taskBoardRefreshWeek = run.totalWeekPlayed
       ..taskBoardRefreshCount = 0;
-  }
-
-  static void freeRefreshBoard(CampusRun run, {Random? rng}) {
-    ensureBoard(run, rng: rng);
-    run.taskBoard = [];
-    _refillNormalCards(run, rng: rng);
   }
 
   static bool refreshBoard(CampusRun run, {Random? rng}) {

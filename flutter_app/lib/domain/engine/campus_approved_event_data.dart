@@ -746,7 +746,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
         ApprovedCampusChoice(
             (
               "Grab a library window seat and make the most of the quiet",
-              "趁清静去图书馆占个窗边好座稳稳自习"
+              "趁清静去图书馆占个窗边座位安心自习"
             ),
             (
               "Nobody interrupts you all afternoon, and you finish two weeks’ worth of reading.",
@@ -894,7 +894,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
         ApprovedCampusChoice(
             (
               "Hold the script in the wings and track two scenes",
-              "拿着台本在侧幕稳稳盯完两场"
+              "拿着台本在侧幕盯完两场"
             ),
             (
               "The scene changes are flawless, and everyone high-fives backstage at curtain call.",
@@ -1089,7 +1089,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
         ApprovedCampusChoice(
             (
               "Borrow tape, seal the box, and carry it back together",
-              "借来胶带封好箱口，两人一起稳稳抬回去"
+              "借来胶带封好箱口，两人一起抬回去"
             ),
             (
               "Nothing falls out, and you chat the whole way.",
@@ -1170,7 +1170,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "It makes the evening. You agree to play again next week.",
-              "气氛直接拉满，散场约好了下周再战。"
+              "全场玩得很嗨，散场约好了下周再战"
             ),
             null,
             {'social': 5, 'energy': 9, 'money': -20},
@@ -1551,7 +1551,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You hold your ranking instead of breaking earlier answers while chasing the last one.",
-              "稳稳保住排名，没因为贪最后一道把前面弄乱。"
+              "保住了排名，没因为贪最后一道把前面弄乱"
             ),
             null,
             {'tech': 3, 'energy': -12},
@@ -1609,7 +1609,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             null),
         ApprovedCampusChoice((
           "Stay up to run an extra sensitivity comparison and strengthen the conclusion",
-          "通宵补跑一组灵敏度对照，把结论拉满"
+          "通宵补跑一组灵敏度对照，把结论坐实"
         ), (
           "The new chart makes the paper considerably more convincing.",
           "图表一放上去，整篇论文说服力直接升了一档。"
@@ -1648,7 +1648,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
         ApprovedCampusChoice(
             (
               "Switch to the recorded demo and explain how it works",
-              "先切到录好的演示视频稳稳讲解原理"
+              "先切到录好的演示视频把原理讲清楚"
             ),
             (
               "The audience follows along and nobody notices the hiccup.",
@@ -1806,7 +1806,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "连夜补跑审稿人点名的那组对照实验"
         ), (
           "The new results comfortably beat the baseline, so you can answer with confidence.",
-          "新数据稳稳压过对方提到的基线，底气十足。"
+          "新数据明显压过对方提到的基线，底气十足"
         ), (
           "The results only tie, so you make the analysis more careful and detailed.",
           "数据只持平没拉开差距，只好把分析写得更细致些。"
@@ -2016,7 +2016,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ('Order a snack platter for the table', '顺手多加一份小食拼盘请大家分着吃'),
             (
               'Everyone perks up. Your friend insists on paying next time.',
-              '全桌气氛直接拉满，饭搭子直说下回换他买单。'
+              '一桌人聊得很热乎，饭搭子直说下回换他买单'
             ),
             null,
             {'money': -40, 'social': 5, 'energy': 10},
@@ -2197,7 +2197,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           '上音游机挑战一首高难谱面冲全连'
         ), (
           'You’re locked in from start to finish. A few people watching nearby start clapping.',
-          '手感爆棚一路稳稳打完，旁边围观的路人都在鼓掌。'
+          '手感在线一路顺畅打完，旁边围观的路人都在鼓掌'
         ), (
           'You slip in the last ten seconds and break the combo. You and your roommate laugh in frustration.',
           '最后十秒手一滑断了连击，和室友一起扼腕大笑。'

@@ -5,15 +5,18 @@ import '../../domain/engine/campus_approved_events.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_run.dart';
 import '../../domain/engine/campus_catalog.dart';
-import '../language.dart';
 import '../theme.dart';
 import 'campus_event_scene.dart';
 
-const _groups = <(String, String, IconData, Color)>[
-  ('Major & workshops', '专业与工坊', Icons.school_outlined, seafoam),
-  ('Cross-major', '跨专业活动', Icons.hub_outlined, sky),
-  ('Seasons & festivals', '季节与风物', Icons.local_florist_outlined, alert),
-  ('Campus life', '校园日常', Icons.park_outlined, actionLifeAccent),
+const _groups = <({String title, IconData icon, Color accent})>[
+  (title: 'Major & Workshops', icon: Icons.school_outlined, accent: seafoam),
+  (title: 'Cross-Major Events', icon: Icons.hub_outlined, accent: sky),
+  (
+    title: 'Seasons & Festivals',
+    icon: Icons.local_florist_outlined,
+    accent: alert
+  ),
+  (title: 'Campus Life', icon: Icons.park_outlined, accent: actionLifeAccent),
 ];
 
 int _group(String id) {
@@ -98,7 +101,6 @@ class _CampusFootprintsState extends State<CampusFootprints> {
   Widget build(BuildContext context) {
     if (_selectedGroup case final idx?) {
       final group = _groups[idx];
-      final label = context.choose(group.$1, group.$2);
       final data = _groupData(idx);
       return Column(
         key: ValueKey('campus-footprints-page-$idx'),
@@ -117,12 +119,12 @@ class _CampusFootprintsState extends State<CampusFootprints> {
                   minimumSize: const Size(0, 34),
                 ),
                 icon: const Icon(Icons.arrow_back_rounded, size: 17),
-                label: Text(context.choose('Back', '返回')),
+                label: const Text('Back'),
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  label,
+                  group.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: campusHeading,
@@ -140,11 +142,11 @@ class _CampusFootprintsState extends State<CampusFootprints> {
           ),
           const SizedBox(height: 10),
           if (data.seen.isEmpty && data.seenCourses.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
               child: Text(
-                context.choose('No scenes yet', '还没有点亮场景'),
-                style: const TextStyle(color: softInk),
+                'No visits yet',
+                style: TextStyle(color: softInk),
               ),
             ),
           for (final (event, key) in data.seen) _card(context, event, key),
@@ -153,14 +155,14 @@ class _CampusFootprintsState extends State<CampusFootprints> {
               context,
               CampusTask(
                 'classroom:$course',
-                ('Weekly class · $course', '每周开场课 · $course'),
+                ('Weekly class · $course', 'Weekly class · $course'),
                 ('', ''),
                 'academic',
                 1,
                 1,
                 course: course,
               ),
-              context.choose('Weekly class · $course', '每周开场课 · $course'),
+              'Weekly class · $course',
               'footprint:weekly_class:$course',
             ),
         ],
@@ -172,12 +174,10 @@ class _CampusFootprintsState extends State<CampusFootprints> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 6),
-        Text(context.choose('Campus Footprints', '校园足迹'),
-            style: campusHeading),
+        const Text('Campus Visits', style: campusHeading),
         const SizedBox(height: 10),
         for (final (index, group) in _groups.indexed)
           Builder(builder: (context) {
-            final label = context.choose(group.$1, group.$2);
             final data = _groupData(index);
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -195,20 +195,20 @@ class _CampusFootprintsState extends State<CampusFootprints> {
                   child: Container(
                     decoration: BoxDecoration(
                       border: Border(
-                        left: BorderSide(color: group.$4, width: 3.5),
+                        left: BorderSide(color: group.accent, width: 3.5),
                       ),
                     ),
                     padding: const EdgeInsets.symmetric(
                         horizontal: 12, vertical: 12),
                     child: Row(
                       children: [
-                        Icon(group.$3, color: group.$4, size: 22),
+                        Icon(group.icon, color: group.accent, size: 22),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(label, style: campusHeading),
+                              Text(group.title, style: campusHeading),
                               const SizedBox(height: 2),
                               Text(
                                 '${data.seen.length + data.seenCourses.length} / ${data.totalCount}',
@@ -218,8 +218,7 @@ class _CampusFootprintsState extends State<CampusFootprints> {
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right_rounded,
-                            color: softInk),
+                        const Icon(Icons.chevron_right_rounded, color: softInk),
                       ],
                     ),
                   ),
@@ -230,11 +229,12 @@ class _CampusFootprintsState extends State<CampusFootprints> {
       ],
     );
   }
+
   Widget _card(BuildContext context, ApprovedCampusEvent event, String key) {
-    final (nameEn, nameZh) = event.title;
-    final task = CampusTask(key, (nameEn, nameZh), event.bodyFor(run), 'life', 1, 1,
+    final title = event.title.$1;
+    final task = CampusTask(
+        key, (title, title), event.bodyFor(run), 'life', 1, 1,
         sceneSource: key);
-    final title = context.choose(nameEn, nameZh);
     final caption =
         event.workshop ? '$title · ${event.sceneKeys.indexOf(key) + 1}' : title;
     return _sceneCard(context, task, caption, 'footprint:${event.id}:$key');
@@ -255,34 +255,38 @@ class _CampusFootprintsState extends State<CampusFootprints> {
         borderRadius: BorderRadius.circular(12),
         onTap: () => showDialog<void>(
           context: context,
-          builder: (context) => AlertDialog(
-            insetPadding:
-                const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
-            title: Text(caption),
-            content: SingleChildScrollView(
-                child: SizedBox(
-              width: 380,
-              child: CampusEventScene(
-                task: task,
-                title: caption,
-                reward: '',
-                appearance: appearance,
-                spec: spec,
-                npc: speaker,
-                requirePairedCast: !spec.isSolo,
-                index: 0,
-                total: 0,
-                live: true,
-                reduced: MediaQuery.disableAnimationsOf(context),
-                onEnd: () {},
-                onSkip: () {},
-              ),
-            )),
-            actions: [
-              TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(context.choose('Close', '关闭'))),
-            ],
+          builder: (context) => Localizations.override(
+            context: context,
+            locale: const Locale('en'),
+            child: AlertDialog(
+              insetPadding:
+                  const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+              title: Text(caption),
+              content: SingleChildScrollView(
+                  child: SizedBox(
+                width: 380,
+                child: CampusEventScene(
+                  task: task,
+                  title: caption,
+                  reward: '',
+                  appearance: appearance,
+                  spec: spec,
+                  npc: speaker,
+                  requirePairedCast: !spec.isSolo,
+                  index: 0,
+                  total: 0,
+                  live: true,
+                  reduced: MediaQuery.disableAnimationsOf(context),
+                  onEnd: () {},
+                  onSkip: () {},
+                ),
+              )),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Close')),
+              ],
+            ),
           ),
         ),
         child:

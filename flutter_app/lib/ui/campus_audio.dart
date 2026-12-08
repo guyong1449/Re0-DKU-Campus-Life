@@ -19,7 +19,7 @@ class CampusAudio {
   static final ValueNotifier<bool> mutedNotifier = ValueNotifier<bool>(false);
   static bool get muted => mutedNotifier.value;
 
-  static AudioPlayer? _bgmPlayer;
+  static _CampusBgmPlayer? _bgmPlayer;
   static final List<AudioPlayer> _sfxPool = [];
   static int _sfxSlot = 0;
   static bool _bgmRequested = false;
@@ -32,6 +32,9 @@ class CampusAudio {
   static bool _bgmPaused = true;
   static int _bgmRevision = 0;
   static Future<void> _bgmCommands = Future<void>.value();
+  static const _fadeStep = Duration(milliseconds: 25);
+  static const _fadeOutSteps = 4;
+  static const _fadeInSteps = 6;
 
   static void setScene(CampusBgmScene scene) {
     if (_scene == scene) return;
@@ -103,24 +106,16 @@ class CampusAudio {
       return;
     }
 
-    if (_bgmPlayer == null) {
-      final player = AudioPlayer();
-      try {
-        await player.setAudioContext(_bgmContext);
-        await player.setReleaseMode(ReleaseMode.loop);
-        _bgmPlayer = player;
-      } catch (_) {
-        unawaited(player.dispose().catchError((Object _) {}));
-        rethrow;
-      }
-    }
+    _bgmPlayer ??= await _CampusBgmPlayer.open(_bgmContext);
     if (revision != _bgmRevision) return;
 
     final player = _bgmPlayer!;
     final next = _scene;
     if (_loadedScene != next) {
       if (_loadedScene != null) {
-        if (!_bgmPaused) await _fadeBgm(player, 0, 7, revision);
+        if (!_bgmPaused) {
+          await _fadeBgm(player, 0, _fadeOutSteps, revision);
+        }
         if (revision != _bgmRevision) return;
         if (_loadedScene == CampusBgmScene.daily) {
           _dailyPosition = await player.getCurrentPosition();
@@ -132,7 +127,7 @@ class CampusAudio {
         if (revision != _bgmRevision) return;
       }
       await player.play(
-        AssetSource('$campusAudioAssetDirectory${next.file}'),
+        '$campusAudioAssetDirectory${next.file}',
         volume: 0,
         position: next == CampusBgmScene.daily ? _dailyPosition : null,
       );
@@ -145,11 +140,12 @@ class CampusAudio {
       await player.resume();
       _bgmPaused = false;
     }
-    await _fadeBgm(player, campusPlaybackVolume(next.volume), 12, revision);
+    await _fadeBgm(
+        player, campusPlaybackVolume(next.volume), _fadeInSteps, revision);
   }
 
   static Future<void> _fadeBgm(
-    AudioPlayer player,
+    _CampusBgmPlayer player,
     double target,
     int steps,
     int revision,
@@ -157,9 +153,11 @@ class CampusAudio {
     final start = _bgmVolume;
     if (start == target) return;
     for (var step = 1; step <= steps; step++) {
-      await Future<void>.delayed(const Duration(milliseconds: 45));
+      await Future<void>.delayed(_fadeStep);
       if (revision != _bgmRevision) return;
-      final volume = start + (target - start) * step / steps;
+      final t = step / steps;
+      final eased = t * t * (3 - 2 * t);
+      final volume = start + (target - start) * eased;
       await player.setVolume(volume);
       _bgmVolume = volume;
     }
@@ -196,7 +194,7 @@ class CampusAudio {
     _cue(CampusSoundCue.softTap);
   }
 
-  static void playChoiceTap() => _cue(CampusSoundCue.choiceTap);
+  static void playChoiceTap() => _cue(CampusSoundCue.softTap);
 
   static void playLockedChoiceTap() => _cue(CampusSoundCue.lockedChoiceTap);
 
@@ -295,5 +293,65 @@ class CampusAudio {
         debugPrint('CampusAudio SFX skipped ($assetPath): $e');
       }
     }
+  }
+}
+
+class _CampusBgmPlayer {
+  const _CampusBgmPlayer(this._fallback);
+
+  static const _android = MethodChannel('edu.dku.cs306/bgm');
+  final AudioPlayer? _fallback;
+
+  static Future<_CampusBgmPlayer> open(AudioContext context) async {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        if (await _android.invokeMethod<bool>('available') == true) {
+          return const _CampusBgmPlayer(null);
+        }
+      } on MissingPluginException {
+        // Desktop widget tests and hosts without the Android channel.
+      }
+    }
+    final player = AudioPlayer();
+    try {
+      await player.setAudioContext(context);
+      await player.setReleaseMode(ReleaseMode.loop);
+      return _CampusBgmPlayer(player);
+    } catch (_) {
+      unawaited(player.dispose().catchError((Object _) {}));
+      rethrow;
+    }
+  }
+
+  Future<void> play(String file,
+      {required double volume, Duration? position}) async {
+    if (_fallback case final player?) {
+      await player.play(AssetSource(file), volume: volume, position: position);
+      return;
+    }
+    await setVolume(volume);
+    await _android.invokeMethod<void>('play', {
+      'asset': 'assets/$file',
+      'positionMs': position?.inMilliseconds,
+    });
+  }
+
+  Future<void> setVolume(double volume) =>
+      _fallback?.setVolume(volume) ??
+      _android.invokeMethod<void>('volume', {'value': volume});
+
+  Future<void> pause() =>
+      _fallback?.pause() ?? _android.invokeMethod<void>('pause');
+
+  Future<void> resume() =>
+      _fallback?.resume() ?? _android.invokeMethod<void>('resume');
+
+  Future<void> stop() =>
+      _fallback?.stop() ?? _android.invokeMethod<void>('stop');
+
+  Future<Duration?> getCurrentPosition() async {
+    if (_fallback case final player?) return player.getCurrentPosition();
+    final milliseconds = await _android.invokeMethod<int>('position');
+    return milliseconds == null ? null : Duration(milliseconds: milliseconds);
   }
 }

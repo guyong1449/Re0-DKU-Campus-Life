@@ -39,6 +39,7 @@ class CampusHomeProfile extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = run;
     final inGame = activityRoute != null;
+    final chineseLabels = context.isChinese;
     final session = state.sessionIndex;
     final year = state.campusActivityYear;
     final fall = state.campusActivityFall;
@@ -54,8 +55,11 @@ class CampusHomeProfile extends StatelessWidget {
     final charTertiary = triad.length > 2 ? triad[2] : charSecondary;
     final charHighlight = triad.length > 3 ? triad[3] : charSecondary;
     final charAccent = Color.lerp(charColor, gameInk, 0.22)!;
-    final chipBg = Color.lerp(const Color(0xfffaf7f0), charColor, 0.09)!;
-    final chipBorder = Color.lerp(cardLine, charColor, 0.34)!;
+    const progressStyle = TextStyle(
+      fontSize: 12.5,
+      color: gameInk,
+      fontWeight: FontWeight.w500,
+    );
     return Card(
       key: ValueKey(inGame
           ? 'campus-avatar-status-summary'
@@ -118,7 +122,7 @@ class CampusHomeProfile extends StatelessWidget {
                                   ? 'campus-status-edit-profile'
                                   : 'campus-home-edit-profile'),
                               tooltip:
-                                  context.choose('Edit profile', '编辑人物档案'),
+                                  chineseLabels ? '编辑人物档案' : 'Edit profile',
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 4),
                               constraints: const BoxConstraints(
@@ -126,8 +130,8 @@ class CampusHomeProfile extends StatelessWidget {
                               visualDensity: VisualDensity.compact,
                               iconSize: 15,
                               onPressed: onEdit,
-                              icon:
-                                  Icon(Icons.edit_outlined, color: charAccent),
+                              icon: Icon(Icons.edit_outlined,
+                                  color: charAccent),
                             ),
                         ]),
                         Container(
@@ -141,8 +145,9 @@ class CampusHomeProfile extends StatelessWidget {
                         ),
                         if (inGame) ...[
                           Text(
-                            context.choose(majorPack(state.majorId).nameEn,
-                                majorPack(state.majorId).nameZh),
+                            chineseLabels
+                                ? majorPack(state.majorId).nameZh
+                                : majorPack(state.majorId).nameEn,
                             key: const ValueKey('campus-status-major'),
                             style: const TextStyle(
                                 color: gameInk, fontSize: 12.5,
@@ -155,28 +160,12 @@ class CampusHomeProfile extends StatelessWidget {
                                 color: softInk, fontSize: 11.5),
                           ),
                         ] else ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: chipBg,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: chipBorder.withValues(alpha: 0.72),
-                                width: 0.9,
-                              ),
+                          Text(
+                            context.choose(
+                              'Year $year · ${fall ? 'Fall' : 'Spring'} · S$session',
+                              '大$yearZh · ${fall ? '秋季' : '春季'} · S$session',
                             ),
-                            child: Text(
-                              context.choose(
-                                'Year $year · ${fall ? 'Fall' : 'Spring'} · S$session',
-                                '大$yearZh · ${fall ? '秋季' : '春季'} · S$session',
-                              ),
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: charAccent,
-                              ),
-                            ),
+                            style: progressStyle,
                           ),
                           const SizedBox(height: 6),
                           Text(
@@ -184,11 +173,7 @@ class CampusHomeProfile extends StatelessWidget {
                               'Week $week · GPA ${gpa?.toStringAsFixed(2) ?? '—'}',
                               '第 $week 周 · GPA ${gpa?.toStringAsFixed(2) ?? '—'}',
                             ),
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: gameInk,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            style: progressStyle,
                           ),
                         ],
                         const SizedBox(height: 8),
@@ -204,8 +189,9 @@ class CampusHomeProfile extends StatelessWidget {
                           ),
                           Flexible(
                             child: Text(
-                              context.choose('Current courses · $credits cr',
-                                  '在读课程 · $credits 学分'),
+                              chineseLabels
+                                  ? '在读课程 · $credits 学分'
+                                  : 'Current courses · $credits cr',
                               key: ValueKey(inGame
                                   ? 'campus-status-courses'
                                   : 'campus-home-course-heading'),
@@ -221,22 +207,24 @@ class CampusHomeProfile extends StatelessWidget {
                               key: ValueKey(inGame
                                   ? 'campus-status-edit-courses'
                                   : 'campus-home-edit-courses'),
-                              tooltip: context.choose('Edit courses', '编辑在读课程'),
+                              enableFeedback: false,
+                              tooltip:
+                                  chineseLabels ? '编辑在读课程' : 'Edit courses',
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints.tightFor(
                                   width: 26, height: 26),
                               visualDensity: VisualDensity.compact,
                               iconSize: 14,
                               onPressed: onEditCourses,
-                              icon: Icon(Icons.edit_outlined, color: charAccent),
+                              icon: Icon(Icons.edit_outlined,
+                                  color: charAccent),
                             ),
                         ]),
                         const SizedBox(height: 4),
                         if (courses.isEmpty)
-                          Text(context.choose(
-                            'No courses selected yet',
-                            '还没有选课',
-                          )),
+                          Text(chineseLabels
+                              ? '还没有选课'
+                              : 'No courses selected yet'),
                         if (courses.isNotEmpty)
                           Wrap(
                             spacing: 8,
@@ -258,30 +246,33 @@ class CampusHomeProfile extends StatelessWidget {
                     ),
                   ),
                 ),
-                Stack(
-                  alignment: AlignmentDirectional.bottomEnd,
-                  clipBehavior: Clip.none,
-                  children: [
-                    CampusHalfPortrait(
-                      key: inGame ? const ValueKey('campus-status-portrait') : null,
-                      size: portraitSize,
-                      appearance: appearance,
-                    ),
-                    if (!inGame) PositionedDirectional(
-                      start: -56,
-                      top: 24,
-                      child: IgnorePointer(
-                        child: CampusMiniWalk(
-                          key: const ValueKey('campus-home-profile-sprite'),
-                          appearance: appearance,
-                          cue: state.seed,
-                          portraitMode: true,
-                          triangularRoam: true,
-                          roamWidth: 68,
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 10),
+                  child: Stack(
+                    alignment: AlignmentDirectional.bottomEnd,
+                    clipBehavior: Clip.none,
+                    children: [
+                      CampusHalfPortrait(
+                        key: inGame ? const ValueKey('campus-status-portrait') : null,
+                        size: portraitSize,
+                        appearance: appearance,
+                      ),
+                      if (!inGame) PositionedDirectional(
+                        start: -56,
+                        top: 24,
+                        child: IgnorePointer(
+                          child: CampusMiniWalk(
+                            key: const ValueKey('campus-home-profile-sprite'),
+                            appearance: appearance,
+                            cue: state.seed,
+                            portraitMode: true,
+                            triangularRoam: true,
+                            roamWidth: 68,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -294,11 +285,16 @@ class CampusHomeProfile extends StatelessWidget {
 }
 
 class CampusHalfPortrait extends StatefulWidget {
-  const CampusHalfPortrait(
-      {super.key, required this.size, required this.appearance});
+  const CampusHalfPortrait({
+    super.key,
+    required this.size,
+    required this.appearance,
+    this.headshot = false,
+  });
 
   final double size;
   final CampusAppearance appearance;
+  final bool headshot;
 
   @override
   State<CampusHalfPortrait> createState() => _CampusHalfPortraitState();
@@ -390,7 +386,9 @@ class _CampusHalfPortraitState extends State<CampusHalfPortrait>
     final cycleTime = ms % _blinkCycleMs;
     final elapsed = _clock.lastElapsedDuration?.inMilliseconds ?? 0;
     final freshVisit = _animated && elapsed < _blinkCycleMs;
-    final isGreeting = !_animated || freshVisit && elapsed < _greetingEndMs;
+    final isGreeting = !widget.headshot &&
+        widget.appearance.idleFaceFrame == null &&
+        (!_animated || freshVisit && elapsed < _greetingEndMs);
     final isBlinking = _animated &&
         _blinkStarts.any((start) {
           if (freshVisit && start == _blinkStarts.first) {
@@ -402,6 +400,8 @@ class _CampusHalfPortraitState extends State<CampusHalfPortrait>
     final normal = widget.appearance.preferredIdleFace;
     final expressionStart = _blinkStarts[_expressionBlinkIndex] + 48;
     final isVariation = _animated &&
+        !isBlinking &&
+        !look.isClosedEyeFrame(normal) &&
         cycleTime >= expressionStart &&
         cycleTime < expressionStart + 1710;
     final frames = isVariation
@@ -417,9 +417,9 @@ class _CampusHalfPortraitState extends State<CampusHalfPortrait>
         : frames.isEmpty
             ? normal
             : frames[cycle % frames.length];
-    final blinkFrame = look.idleBlinkFrame;
     if (!isBlinking) return current;
-    if (blinkFrame != null) return blinkFrame;
+    final blinkPartner = look.idleBlinkPartner(current);
+    if (blinkPartner != null) return blinkPartner;
     final fallbackPool = <CampusPortraitFrame>{
       look.openSmileFrame,
       look.openLaughFrame,
@@ -474,6 +474,16 @@ class _CampusHalfPortraitState extends State<CampusHalfPortrait>
   void didUpdateWidget(CampusHalfPortrait oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.appearance != widget.appearance) {
+      if (widget.headshot) {
+        _tapResetTimer?.cancel();
+        _tapFrame = null;
+        _tapEffect = null;
+        if (_animated) {
+          _clock
+            ..reset()
+            ..repeat();
+        }
+      }
       _displayed = _computeFrame();
     }
   }
@@ -492,15 +502,15 @@ class _CampusHalfPortraitState extends State<CampusHalfPortrait>
   Widget build(BuildContext context) {
     final look = widget.appearance.look;
     final size = widget.size;
+    final totalHeight = widget.headshot ? size : size * 1.10;
     final activeFrame = _tapFrame ?? _displayed ?? _computeFrame();
     Widget sprite(CampusPortraitFrame frame) => CampusPortrait(
           size: size,
-          resultHeight: size * 1.10,
+          resultHeight: totalHeight,
           appearance: widget.appearance,
           frame: frame,
-          resultFraming: true,
+          resultFraming: !widget.headshot,
         );
-    final totalHeight = size * 1.10;
     return SizedBox(
       key: const ValueKey('campus-half-portrait'),
       width: size,
@@ -593,7 +603,7 @@ class _CampusHalfPortraitState extends State<CampusHalfPortrait>
             ),
           Positioned(
             left: size * 0.24,
-            top: totalHeight * 0.14,
+            top: totalHeight * (widget.headshot ? 0.26 : 0.14),
             width: size * 0.52,
             height: totalHeight * 0.44,
             child: GestureDetector(

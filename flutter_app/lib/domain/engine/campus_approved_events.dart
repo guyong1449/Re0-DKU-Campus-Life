@@ -44,7 +44,7 @@ class ApprovedCampusEvent {
             'Autumn night · Campus plaza',
             '秋夜 · 校园广场'
           ),
-        'acad:ballroomConference' => ('Academic Building Ballroom', '学术楼宴会厅'),
+        'acad:ballroomConference' => ('AB Ballroom', 'AB 宴会厅'),
         'acad:srsPoster' => ('Student research poster session', 'SRS 学生研究海报展'),
         'acad:cctTheaterTalk' => ('CCT · Third-floor theater', 'CCT 三楼剧场'),
         'festival:baySpringFireworks' => (

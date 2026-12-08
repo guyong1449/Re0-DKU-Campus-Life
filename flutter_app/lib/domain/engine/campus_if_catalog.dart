@@ -396,7 +396,7 @@ const _ifActionCopies = <String, CampusIfActionCopy>{
         'The date resumes, but you remember exactly where the fractures will begin.',
     followZh: '在他们最难熬的夜里提前出现',
     followEn: 'Arrive before their hardest night begins',
-    followResultZh: '你没有替任何人解决人生，只把原本会落空的那一刻稳稳接住。',
+    followResultZh: '你提前出现，刚好把原本要散掉的那一刻接了回来',
     followResultEn:
         'You solve nobody\'s life; you simply catch the moment that once fell through.',
   ),
@@ -638,7 +638,7 @@ class CampusIfRoute {
           'The report sails through, and nobody asks about the missing points on the right.';
       followZh = '继续用漂亮的措辞把漏洞盖过去';
       followEn = 'Cover the gap with smoother phrasing again';
-      followResultZh = '分数稳稳落袋，只是你越来越不敢点开原始数据文件夹。';
+      followResultZh = '分数如愿到手，只是你越来越不敢点开原始数据文件夹';
       followResultEn =
           'The grade lands safely, though you avoid opening the raw data folder.';
       enterZh = '演下去，反正没人戳破。';
@@ -793,7 +793,7 @@ const _ifStageContextZh = <String, Map<int, String>>{
   },
   'envy': {
     1: '经历了错过的遗憾后，你仿佛获得了一次重来本周的契机，记住那些差点擦肩而过的瞬间。',
-    2: '这一次你提前站在了朋友最容易崩溃的节点旁，默默接住那些原本会落空的情绪。',
+    2: '这一次你提前站在了朋友最容易崩掉的节点旁，陪着把最难熬的那段撑了过去',
     3: '所有人都笑着聚在一起，没人知道你为了这一刻重走过多少遍——要守住这份圆满吗？',
   },
   'advent': {

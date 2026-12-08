@@ -67,7 +67,8 @@ class CampusNetworkNode {
           for (final value in pendingMilestoneLevels)
             if (const {1, 2, 3, 4}.contains(value)) value,
         }.toList() {
-    _level = _levelForPoints(_familiarityPoints).clamp(_level, CampusNetworkBalance.maxLevel);
+    _level = _levelForPoints(_familiarityPoints)
+        .clamp(_level, CampusNetworkBalance.maxLevel);
   }
 
   factory CampusNetworkNode.fromJson(Object? value) {
@@ -363,7 +364,6 @@ class CampusRun {
         roommateIsWoman: playerIsWoman,
       );
 
-
   /// Resolved display name for a classmate slot (respecting manual renames).
   RelationshipCopy classmateName(String id) {
     final identity = classmateIdentity(id);
@@ -530,7 +530,9 @@ class CampusRun {
       return relationships.contact(bond);
     }
     if (!memories.contains('lab:joined')) return visitingProfessor;
-    if (mentorName case final String name) return CampusFacultyRoster.bilingualName(name);
+    if (mentorName case final String name) {
+      return CampusFacultyRoster.bilingualName(name);
+    }
     if (mentorCourse case final String course) {
       return instructor(course);
     }
@@ -553,7 +555,10 @@ class CampusRun {
   SchedulingStrategy strategy = SchedulingStrategy.fcfs;
   int _energy = maxEnergy;
   int get energy => _energy;
-  set energy(int value) => _energy = value.clamp(0, CampusBalanceConfig.energyCapMaxBeforeAchievements + CampusAchievementBalance.energyMaxCap);
+  set energy(int value) => _energy = value.clamp(
+      0,
+      CampusBalanceConfig.energyCapMaxBeforeAchievements +
+          CampusAchievementBalance.energyMaxCap);
 
   List<String> get equippedItemIds => List.unmodifiable(_equippedItemIds);
   set equippedItemIds(Iterable<String> value) {
@@ -646,10 +651,37 @@ class CampusRun {
         (highest, node) => node.level > highest ? node.level : highest,
       );
 
+  bool get _hasTargetedRomanticChoice =>
+      memories.any((memory) => memory.startsWith('mem:romantic_choice:')) ||
+      studentHistory.entries.any((entry) => entry.value.any((event) =>
+          event.romanticOutcome == 'date' || event.id.endsWith(':dating')));
+
+  bool hasRomanticChoiceFor(String contactId) =>
+      memories.contains('mem:romantic_choice:$contactId') ||
+      (studentHistory[contactId]?.any((event) =>
+              event.romanticOutcome == 'date' ||
+              event.id.endsWith(':dating')) ??
+          false) ||
+      (!_hasTargetedRomanticChoice &&
+          contactId == CampusClassmateRoster.primaryCrushSlot &&
+          memories.contains('mem:romantic_choice'));
+
+  bool stayedFriendsWith(String contactId) =>
+      memories.contains('mem:stayed_friends:$contactId') ||
+      (contactId == CampusClassmateRoster.primaryCrushSlot &&
+          memories.contains('mem:stayed_friends')) ||
+      (!hasRomanticChoiceFor(contactId) &&
+          (studentHistory[contactId]?.any((event) =>
+                  event.romanticOutcome == 'rejection' ||
+                  event.id.endsWith(':friends')) ??
+              false));
+
   bool get hasRomanticChoice =>
       memories.contains('mem:romantic_choice') ||
+      memories.any((memory) => memory.startsWith('mem:romantic_choice:')) ||
       studentHistory.values.expand((events) => events).any(
-            (event) => event.id.endsWith(':dating'),
+            (event) =>
+                event.romanticOutcome == 'date' || event.id.endsWith(':dating'),
           );
 
   bool get stayedFriends =>
@@ -659,8 +691,25 @@ class CampusRun {
                 (event) => event.id.endsWith(':friends'),
               ));
 
-  bool get inRomanceRoute =>
-      highestCrushLevel >= 3 && hasRomanticChoice && !stayedFriends;
+  String? get romanceRouteContactId {
+    String? bestId;
+    var bestPoints = -1;
+    for (final entry in crushTargets.entries) {
+      final node = entry.value;
+      if (node.level < 3 ||
+          !hasRomanticChoiceFor(entry.key) ||
+          stayedFriendsWith(entry.key)) {
+        continue;
+      }
+      if (node.familiarityPoints > bestPoints) {
+        bestId = entry.key;
+        bestPoints = node.familiarityPoints;
+      }
+    }
+    return bestId;
+  }
+
+  bool get inRomanceRoute => romanceRouteContactId != null;
 
   int get lv2ContactCount =>
       socialNetwork.values.where((node) => node.level >= 2).length;
@@ -672,7 +721,7 @@ class CampusRun {
     if (inRomanceRoute) {
       final manual = relationships.contacts[CampusBond.romance];
       if (manual != null && manual.trim().isNotEmpty) return (manual, manual);
-      return classmateName('crush');
+      return classmateName(romanceRouteContactId!);
     }
     String? bestId;
     var bestScore = -1;

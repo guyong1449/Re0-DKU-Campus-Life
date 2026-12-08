@@ -14,14 +14,17 @@ enum CampusStatMark {
   chance(Icons.casino_outlined, Color(0xff625077), 'Risky odds', '高风险胜率'),
   crossMajor(Icons.hub_outlined, sky, 'Cross-major events', '跨专业事件'),
   eventCap(Icons.event_available_rounded, seafoam, 'Weekly special events', '每周特殊事件上限'),
-  spark(Icons.auto_awesome_rounded, sparkAccent, 'Spark chance', '火花概率');
+  spark(Icons.auto_awesome_rounded, sparkAccent, 'Spark chance', '火花概率', 'Spark');
 
-  const CampusStatMark(this.icon, this.color, this.en, this.zh);
+  const CampusStatMark(this.icon, this.color, this.en, this.zh, [this._hudEn]);
 
   final IconData icon;
   final Color color;
   final String en;
   final String zh;
+  final String? _hudEn;
+
+  String get hudEn => _hudEn ?? en;
 
   static CampusStatMark? forKey(String key) => switch (key) {
         'academic' => academic,

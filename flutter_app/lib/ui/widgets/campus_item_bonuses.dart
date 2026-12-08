@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/models/campus_item.dart' as model;
 import '../language.dart';
 import 'campus_stat_value.dart';
@@ -121,7 +122,8 @@ List<Widget> _itemBonuses(BuildContext context, model.CampusItem item,
               'sparkMultiplierPoints' =>
                 context.choose('Spark multiplier when equipped', '装备后火花倍率'),
               'lowEnergySparkMultiplierPoints' => context.choose(
-                  'Extra spark multiplier below 40 energy', '精力低于 40 额外火花倍率'),
+                  'Extra spark multiplier below ${CampusModifierCaps.lowEnergySparkThreshold} energy',
+                  '精力低于 ${CampusModifierCaps.lowEnergySparkThreshold} 额外火花倍率'),
               'sparkEnergyRecovery' =>
                 context.choose('Energy recovered on spark', '触发火花回复精力'),
               'sparkMoneyBonus' =>

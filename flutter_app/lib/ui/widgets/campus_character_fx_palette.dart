@@ -1041,6 +1041,8 @@ class _CampusSettlementMoodState extends State<CampusSettlementMoodLayer>
     });
 
   final ValueNotifier<int> _cycle = ValueNotifier<int>(0);
+  late final int _randomPresetOffset =
+      math.Random().nextInt(CampusFailFxPreset.values.length);
 
   @override
   void didChangeDependencies() {
@@ -1068,7 +1070,7 @@ class _CampusSettlementMoodState extends State<CampusSettlementMoodLayer>
           clock: _clock,
           cycle: _cycle,
           miss: widget.miss,
-          seed: widget.seed,
+          seed: widget.seed + _randomPresetOffset,
           look: widget.look,
           failPreset: widget.failPreset,
         ),

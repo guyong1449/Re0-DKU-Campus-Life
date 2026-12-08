@@ -31,6 +31,11 @@ android {
         jvmTarget = JavaVersion.VERSION_11.toString()
     }
 
+    androidResources {
+        // The native BGM player opens the already-compressed FLAC assets as file descriptors.
+        noCompress += "flac"
+    }
+
     defaultConfig {
         applicationId = "edu.dku.cs306.dku_amcs_os_simulator"
         minSdk = 26

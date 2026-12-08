@@ -11,7 +11,9 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('campaign progress maps to three ordered academic years through junior fall', () {
+  test(
+      'campaign progress maps to three ordered academic years through junior fall',
+      () {
     for (final (week, year) in [(1, 1), (3, 2), (5, 3), (6, 3)]) {
       final run = CampusRun.fresh(71, campaignWeeks: 7)..totalWeekPlayed = week;
       expect(run.campusActivityYear, year, reason: 'sprint week $week');
@@ -182,6 +184,15 @@ void main() {
         hasLength(3));
     expect(campusExtraEvents.where((event) => event.group == 'r101'),
         hasLength(38));
+    final waterSample = campusExtraEventsById['dayuwan_water_sample']!;
+    expect(
+        waterSample.dialogue.choices.any((choice) => choice.isRisky), isFalse);
+    expect(
+      campusExtraEvents.where((event) =>
+          event.group != 'r101' &&
+          event.dialogue.choices.any((choice) => choice.isRisky)),
+      isNotEmpty,
+    );
 
     for (final event in campusExtraEvents) {
       expect(event.lineZh, isNotEmpty, reason: event.id);
@@ -197,8 +208,6 @@ void main() {
           hasLength(event.dialogue.choices.length),
           reason: event.id);
       if (event.group != 'r101') {
-        expect(event.dialogue.choices.any((choice) => choice.isRisky), isTrue,
-            reason: '${event.id} needs a high-risk choice');
         expect(event.dialogue.speakerNameZh, isNot('现场同学'),
             reason: '${event.id} must have a deliberate narrator or speaker');
         expect(event.dialogue.speakerNameEn, isNot('Student on site'),
@@ -222,7 +231,8 @@ void main() {
 
   test('ordinary random pool stays slim and excludes retired filler', () {
     expect(campusOrdinaryRandomEventIds.length, inInclusiveRange(25, 30));
-    expect(campusOrdinaryRandomEventIds, hasLength(27));
+    expect(campusOrdinaryRandomEventIds, hasLength(26));
+    expect(campusOrdinaryRandomEventIds, isNot(contains('course_reg_freeze')));
     expect(
       campusOrdinaryRandomEventIds,
       isNot(containsAll({
@@ -564,6 +574,54 @@ void main() {
         greaterThan(campusEventDrawWeight(baseline, target)));
     expect(campusEventDrawWeight(equipped, unrelated),
         campusEventDrawWeight(baseline, unrelated));
+  });
+
+  test('course registration only appears in the scheduled week of each pair',
+      () {
+    const id = 'course_reg_freeze';
+    final chosenPatterns = <String>{};
+    for (final seed in [12, 31, 67]) {
+      var run = CampusRun.fresh(seed);
+      final weeks = <int>[];
+      for (var week = 1; week <= 24; week++) {
+        run.totalWeekPlayed = week;
+        final scheduled = ensureWeeklyExtraEventsScheduled(run);
+        if (!scheduled.any((event) => event.id == id)) continue;
+        weeks.add(week);
+        expect(
+            run.pendingExtraEvents.singleWhere((e) => e.eventId == id).dueWeek,
+            week);
+        completeCampusExtraEvent(run, id);
+        run = CampusRun.fromJson(run.toJson());
+        expect(
+            peekCampusExtraEventsForWeek(run).any((e) => e.id == id), isFalse);
+      }
+      expect(weeks.take(2), [3, 7]);
+      expect(weeks, hasLength(6));
+      for (var pair = 0; pair < 4; pair++) {
+        expect([10 + pair * 4, 12 + pair * 4], contains(weeks[pair + 2]));
+      }
+      chosenPatterns.add(weeks.skip(2).join(','));
+    }
+    expect(chosenPatterns.length, greaterThan(1));
+
+    final legacy = CampusRun.fresh(12)
+      ..scheduledRandomEventWeek = 1
+      ..scheduledRandomEventIds = [id]
+      ..pendingExtraEvents.add(CampusPendingExtraEvent(
+        eventId: id,
+        offeredWeek: 1,
+        dueWeek: 2,
+      ));
+    expect(ensureWeeklyExtraEventsScheduled(legacy).any((e) => e.id == id),
+        isFalse);
+    expect(legacy.pendingExtraEvents.any((e) => e.eventId == id), isFalse);
+    legacy
+      ..totalWeekPlayed = 3
+      ..scheduledRandomEventWeek = 3
+      ..scheduledRandomEventIds = ['wifi_ddl'];
+    expect(ensureWeeklyExtraEventsScheduled(legacy).any((e) => e.id == id),
+        isTrue);
   });
 
   test('the weekly schedule is read only and never refills after completion',

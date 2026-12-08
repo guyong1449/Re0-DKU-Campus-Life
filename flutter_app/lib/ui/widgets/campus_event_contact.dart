@@ -193,23 +193,29 @@ RelationshipCopy campusEncounterActionTitle(String action) => switch (action) {
     };
 
 String campusContactDisplayName(RelationshipCopy name, bool chinese) {
-  final raw = (chinese ? name.$2 : name.$1).trim();
+  var raw = (chinese ? name.$2 : name.$1).trim();
   final split = raw.split(RegExp(r'\s*[/|／]\s*'));
   if (split.length == 2 && split[0].isNotEmpty && split[1].isNotEmpty) {
     final firstIsZh = RegExp(r'[\u4e00-\u9fff]').hasMatch(split[0]);
     final secondIsZh = RegExp(r'[\u4e00-\u9fff]').hasMatch(split[1]);
     if (firstIsZh != secondIsZh) {
-      return chinese
+      raw = chinese
           ? (firstIsZh ? split[0] : split[1])
           : (firstIsZh ? split[1] : split[0]);
     }
   }
   final facultyResolved = CampusFacultyRoster.bilingualName(raw);
   if (facultyResolved.$1 != raw || facultyResolved.$2 != raw) {
-    return chinese ? facultyResolved.$2 : facultyResolved.$1;
+    final international =
+        CampusFacultyRoster.heritageFor(facultyResolved.$1)?.isInternational ==
+            true;
+    return chinese && !international ? facultyResolved.$2 : facultyResolved.$1;
   }
-  final classmateResolved = CampusClassmateRoster.bilingualName(raw);
-  return chinese ? classmateResolved.$2 : classmateResolved.$1;
+  final classmate = CampusClassmateRoster.lookup(raw);
+  if (classmate == null) return raw;
+  return chinese && !classmate.heritage.isInternational
+      ? classmate.zh
+      : classmate.en;
 }
 
 /// Visual cast only. Gameplay may still assign encounters for relationship bookkeeping.
@@ -251,7 +257,8 @@ CampusEventContact? campusAuthoredEventContact(
     (_, '学习搭档' || '实验搭档') =>
       'study_partner',
     ('research partner', _) || (_, '科研搭档') => 'rival',
-    ('senior' || 'senior student', _) || (_, '学长' || '学姐' || '学长 / 学姐') =>
+    ('senior' || 'senior student', _) ||
+    (_, '学长' || '学姐' || '学长 / 学姐') =>
       'senior',
     _ => null,
   };
@@ -333,11 +340,11 @@ CampusEventContact? _ordinaryEventContact(
   final en = name.$1.trim().toLowerCase();
   final zh = name.$2.trim();
   final key = switch ((en, zh)) {
-    ('clerk' || 'store clerk' || 'shop clerk', _) || (_, '店员') =>
-      'npc:clerk',
+    ('clerk' || 'store clerk' || 'shop clerk', _) || (_, '店员') => 'npc:clerk',
     ('security guard' || 'guard', _) || (_, '保安') => 'npc:guard',
     ('familiar face' || 'acquaintance', _) || (_, '熟人') => 'npc:familiar',
-    ('passerby' || 'passer-by' || 'bystander', _) || (_, '路人') =>
+    ('passerby' || 'passer-by' || 'bystander', _) ||
+    (_, '路人') =>
       'npc:passerby',
     ('seller', _) || (_, '卖家') => 'npc:seller',
     ('interviewer', _) || (_, '面试官') => 'professor:mock-interviewer',
@@ -354,13 +361,11 @@ CampusEventContact? _ordinaryEventContact(
           'lecturer',
       _
     ) ||
-    (
-      _,
-      '教授' || '老师' || '任课老师' || '科研导师' || '主持老师' || '主讲人' || '导师'
-    ) =>
+    (_, '教授' || '老师' || '任课老师' || '科研导师' || '主持老师' || '主讲人' || '导师') =>
       'professor:${zh.isNotEmpty ? zh : en}',
-    _ when RegExp(r'^(teaching assistant|ta\b)').hasMatch(en) ||
-        zh.contains('助教') =>
+    _
+        when RegExp(r'^(teaching assistant|ta\b)').hasMatch(en) ||
+            zh.contains('助教') =>
       'ta:${scene.sceneId}',
     _ => null,
   };
@@ -370,6 +375,8 @@ CampusEventContact? _ordinaryEventContact(
     id: id,
     styleKey: key,
     name: run.contactDisplayName(id, name),
-    bond: key.startsWith('professor:') ? CampusBond.mentor : CampusBond.friendship,
+    bond: key.startsWith('professor:')
+        ? CampusBond.mentor
+        : CampusBond.friendship,
   );
 }

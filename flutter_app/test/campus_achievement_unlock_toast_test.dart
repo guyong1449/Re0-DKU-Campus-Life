@@ -59,15 +59,20 @@ void main() {
         of: strip,
         matching: find.byIcon(Icons.shopping_bag_rounded),
       ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+          of: strip, matching: find.byIcon(Icons.checkroom_rounded)),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: strip, matching: find.byIcon(Icons.checkroom_rounded)),
+      find.descendant(of: strip, matching: find.textContaining('第一件装备 Lv.1')),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: strip, matching: find.textContaining('Lv.1')),
-      findsAtLeastNWidgets(2),
+      find.descendant(of: strip, matching: find.textContaining('勤工俭学 Lv.1')),
+      findsOneWidget,
     );
     expect(run.ownedItemIds, contains(item.id));
     expect(run.equippedItemIds, contains(item.id));

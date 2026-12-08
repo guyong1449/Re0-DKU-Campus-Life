@@ -54,16 +54,19 @@ void main() {
       expect(style.portrait, isNot(CampusPortraitLook.f20));
     }
     expect(campusPersonStyle(null, 'peer:he').featuredPeer, isFalse);
-    expect(campusPersonStyle(null, 'npc:clerk').portrait, CampusPortraitLook.m14);
+    expect(
+        campusPersonStyle(null, 'npc:clerk').portrait, CampusPortraitLook.m14);
     expect(const CampusNpcStyle(1, false, staffRole: 'clerk'),
         isNot(const CampusNpcStyle(1, false, staffRole: 'guard')));
     expect(const CampusNpcStyle(1, false),
         isNot(const CampusNpcStyle(1, false, featuredPeer: true)));
     for (var code = 0; code < 60; code++) {
-      expect(CampusNpcStyle(code, false).portrait, isNot(CampusPortraitLook.f04));
+      expect(
+          CampusNpcStyle(code, false).portrait, isNot(CampusPortraitLook.f04));
       expect(CampusNpcStyle(code, false, ta: true).portrait,
           isNot(CampusPortraitLook.f04));
-      expect(CampusNpcStyle(code, true).portrait, isNot(CampusPortraitLook.m14));
+      expect(
+          CampusNpcStyle(code, true).portrait, isNot(CampusPortraitLook.m14));
     }
   });
 
@@ -167,15 +170,15 @@ void main() {
           ),
         ),
       ));
-      final avatar = find.byKey(const ValueKey('campus-dialogue-contact-avatar'));
-      expect(
-        tester.widget<CampusPortrait>(find.descendant(
-          of: avatar,
-          matching: find.byType(CampusPortrait),
-        )).appearance.look,
-        look,
+      final avatar =
+          find.byKey(const ValueKey('campus-dialogue-contact-avatar'));
+      final contactAvatar = find.descendant(
+        of: avatar,
+        matching: find.byType(CampusContactAvatar),
       );
-      expect(find.byType(CampusContactAvatar), findsNothing);
+      expect(tester.widget<CampusContactAvatar>(contactAvatar).npc!.portrait,
+          look);
+      expect(find.byType(CampusPortrait), findsNothing);
     }
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

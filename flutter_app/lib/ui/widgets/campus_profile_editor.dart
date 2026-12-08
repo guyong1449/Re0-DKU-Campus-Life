@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_run.dart';
 import '../language.dart';
+import 'campus_idle_face_picker.dart';
 import 'campus_portrait.dart';
 
 typedef CampusProfileEdit = ({
@@ -105,25 +106,11 @@ class _ProfileEditorState extends State<_ProfileEditor> {
                 ),
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<CampusPortraitFrame>(
-                key: ValueKey(('campus-profile-idle-face', _appearance.look)),
-                value: _appearance.preferredIdleFace,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: context.choose('Default expression', '默认表情'),
-                ),
-                items: [
-                  for (final entry in _appearance.look.idleFaceChoices.entries)
-                    DropdownMenuItem(
-                      value: entry.key,
-                      child: Text(context.choose(entry.value.$1, entry.value.$2)),
-                    ),
-                ],
-                onChanged: (frame) {
-                  if (frame != null) {
-                    setState(
-                        () => _appearance = _appearance.withIdleFace(frame));
-                  }
+              CampusIdleFacePicker(
+                appearance: _appearance,
+                keyPrefix: 'campus-profile-idle-face',
+                onSelected: (frame) {
+                  setState(() => _appearance = _appearance.withIdleFace(frame));
                 },
               ),
             ],

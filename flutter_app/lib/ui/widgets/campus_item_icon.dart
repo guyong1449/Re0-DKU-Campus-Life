@@ -521,9 +521,6 @@ List<String> campusItemEffectLines(model.CampusItem item, bool isChinese) {
   ];
 }
 
-String campusItemEffectLabel(model.CampusItem item, bool isChinese) =>
-    campusItemEffectLines(item, isChinese).join('\n');
-
 Color campusItemAccentColor(model.CampusItem item) {
   final modifiers = item.statModifiers;
   if ((modifiers['energyMax'] ?? 0) > 0 ||

@@ -11,11 +11,13 @@ import '../domain/models/major_pack.dart';
 import 'campus_tree.dart';
 import 'campus_audio.dart';
 import 'campus_orientation_week.dart';
-import 'widgets/campus_character_fx_palette.dart';
+import 'widgets/campus_home_profile.dart' show CampusHalfPortrait;
+import 'widgets/campus_idle_face_picker.dart';
 import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_portrait.dart';
 import 'widgets/campus_stat_value.dart';
+import 'widgets/campus_step_progress.dart';
 
 const _courseFilterIds = <String>[
   'all',
@@ -50,12 +52,12 @@ ButtonStyle? _courseToolbarStyle(BuildContext context) =>
 
 String _courseFilterLabel(BuildContext context, String filterId) =>
     switch (filterId) {
-      'major' => context.choose('Major', '专业'),
-      'general' => context.choose('General', '通识'),
-      'natural_applied' => context.choose('Natural & Applied', '自然与应用'),
-      'social_sciences' => context.choose('Social Sciences', '社会科学'),
-      'arts_humanities' => context.choose('Arts & Humanities', '艺术与人文'),
-      _ => context.choose('All', '全部'),
+      'major' => 'Major',
+      'general' => 'General',
+      'natural_applied' => 'Natural & Applied',
+      'social_sciences' => 'Social Sciences',
+      'arts_humanities' => 'Arts & Humanities',
+      _ => 'All',
     };
 
 List<String> _courseMapIds(String majorId) {
@@ -91,10 +93,9 @@ String _courseGateSummary(BuildContext context, List<CourseGate> gates) {
   return [
     if (before.isNotEmpty) 'Pre: $before',
     if (together.isNotEmpty) 'Pre/Co: $together',
-    if (excluded.isNotEmpty)
-      context.choose('Credit conflict: $excluded', '学分互斥 $excluded'),
+    if (excluded.isNotEmpty) 'Credit conflict: $excluded',
     for (final gate in gates.where((gate) => gate.kind == GateKind.year))
-      context.choose('Year ${gate.year}+', '第 ${gate.year} 学年开放'),
+      'Year ${gate.year}+',
   ].join(' · ');
 }
 
@@ -124,7 +125,7 @@ class CampusOnboardingFlow extends StatefulWidget {
     this.initialAppearance = const CampusAppearance(),
   });
 
-  final ValueChanged<CampusOnboardingSelection> onComplete;
+  final FutureOr<void> Function(CampusOnboardingSelection) onComplete;
   final String initialStudentName;
   final CampusAppearance initialAppearance;
 
@@ -169,13 +170,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         ? 'Alex'
         : widget.initialStudentName.trim(),
   );
-  CampusPortraitLook? _smilingLook;
-  CampusPortraitLook? _lookReactionLook;
-  Timer? _lookReactionTimer;
-  int _lookPickPulseToken = 0;
-  bool _greetingSmiling = false;
-  Timer? _greetingSmileTimer;
-  Timer? _smileTimer;
+  bool _showingCharacterGreeting = false;
+  Timer? _greetingTimer;
 
   @override
   void initState() {
@@ -190,9 +186,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
 
   @override
   void dispose() {
-    _smileTimer?.cancel();
-    _greetingSmileTimer?.cancel();
-    _lookReactionTimer?.cancel();
+    _greetingTimer?.cancel();
     _nameController.dispose();
     super.dispose();
   }
@@ -237,29 +231,12 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
 
   void _selectLook(CampusPortraitLook look) {
     FocusScope.of(context).unfocus();
-    _smileTimer?.cancel();
     CampusAudio.playHeadPat();
+    if (_appearance.look == look) return;
     setState(() {
       _appearance = _appearance
           .withPortrait(look)
           .withIdleFace(look.welcomeSmileFrame);
-      _lookPickPulseToken++;
-      _lookReactionLook = look;
-      _lookReactionTimer?.cancel();
-      _lookReactionTimer = Timer(const Duration(milliseconds: 900), () {
-        if (mounted && _lookReactionLook == look) {
-          setState(() => _lookReactionLook = null);
-        }
-      });
-      _smilingLook = null;
-    });
-    _smileTimer = Timer(const Duration(milliseconds: 500), () {
-      if (mounted && _smilingLook == look) {
-        setState(() {
-          _smilingLook = null;
-          // Advance only when Next is tapped.
-        });
-      }
     });
   }
 
@@ -293,34 +270,20 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   bool _submitted = false;
 
   void _next() {
-    if (_submitted || _smilingLook != null) return;
+    if (_submitted || _showingCharacterGreeting) return;
     if (_step < 3) {
       if (_step == 0) {
-        _smileTimer?.cancel();
-        final look = _appearance.look;
-        _greetingSmileTimer?.cancel();
-        setState(() {
-          _smilingLook = look;
-          _greetingSmiling = false;
-        });
-        _greetingSmileTimer = Timer(const Duration(milliseconds: 280), () {
-          if (mounted && _smilingLook == look) {
-            setState(() => _greetingSmiling = true);
-          }
-        });
-        _smileTimer = Timer(const Duration(milliseconds: 1100), () {
-          if (mounted && _smilingLook == look) {
-            setState(() {
-              _smilingLook = null;
-              if (_step == 0) {
-                if (_orientationSeen) {
-                  _step = 1;
-                } else {
-                  _orientationOpen = true;
-                }
-              }
-            });
-          }
+        setState(() => _showingCharacterGreeting = true);
+        _greetingTimer = Timer(const Duration(milliseconds: 1100), () {
+          if (!mounted) return;
+          setState(() {
+            _showingCharacterGreeting = false;
+            if (_orientationSeen) {
+              _step = 1;
+            } else {
+              _orientationOpen = true;
+            }
+          });
         });
         return;
       }
@@ -377,9 +340,9 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
           title: Text(
             switch (_step) {
               0 => context.choose('Character', '选角色'),
-              1 => context.choose('Major', '选专业'),
-              2 => context.choose('Trait', '选性格'),
-              _ => context.choose('Courses', '选课'),
+              1 => 'Major',
+              2 => context.choose('Route', '选路线'),
+              _ => 'Courses',
             },
             style: campusHeading,
           ),
@@ -394,22 +357,11 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
           child: Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Row(children: [
-                for (var index = 0; index < 4; index++) ...[
-                  Expanded(
-                    child: AnimatedContainer(
-                      key: ValueKey('onboarding-progress-$index'),
-                      duration: const Duration(milliseconds: 180),
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: index <= _step ? seafoam : cardLine,
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                    ),
-                  ),
-                  if (index < 3) const SizedBox(width: 7),
-                ],
-              ]),
+              child: CampusStepProgress(
+                key: const ValueKey('onboarding-progress'),
+                steps: 4,
+                current: _step,
+              ),
             ),
             Expanded(
               child: switch (_step) {
@@ -425,10 +377,11 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                 width: double.infinity,
                 child: FilledButton(
                   key: ValueKey('onboarding-next-$_step'),
-                  onPressed: _smilingLook != null || (_step == 3 && !_validCourses) ? null : _next,
-                  child: Text(_step == 3
-                      ? context.choose('Start', '开始游戏')
-                      : context.choose('Next', '下一步')),
+                  onPressed:
+                      _showingCharacterGreeting || (_step == 3 && !_validCourses)
+                          ? null
+                          : _next,
+                  child: Text(_step == 3 ? 'Start' : 'Next'),
                 ),
               ),
             ),
@@ -440,126 +393,11 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         final compact = bounds.maxWidth < 520;
         final previewHeight =
             compact ? (bounds.maxHeight * .36).clamp(112.0, 184.0) : 210.0;
-        final fxTriad = campusCharacterFxTriad(_appearance.look);
-        final fxPrimary = fxTriad[0];
-        final fxAccent = fxTriad[1];
-        final preview = TweenAnimationBuilder<double>(
-          key: ValueKey('onboarding-preview-fx:$_lookPickPulseToken'),
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 560),
-          curve: Curves.easeOutCubic,
-          tween: Tween(begin: _lookPickPulseToken == 0 ? 1.0 : 0.0, end: 1.0),
-          builder: (_, p, child) {
-            final pulse = (1.0 - (2.0 * p - 1.0).abs()).clamp(0.0, 1.0);
-            final discSize = previewHeight * (0.72 + 0.16 * p);
-            return Stack(
-              alignment: Alignment.center,
-              children: [
-                if (pulse > 0.02) ...[
-                  Container(
-                    width: discSize * 1.14,
-                    height: discSize * 1.14,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: fxAccent.withValues(alpha: 0.45 * pulse),
-                        width: 1.8,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    width: discSize,
-                    height: discSize,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color.lerp(Colors.white, fxPrimary, 0.55)!
-                          .withValues(alpha: 0.48 * pulse),
-                      border: Border.all(
-                        color: fxPrimary.withValues(alpha: 0.62 * pulse),
-                        width: 2.0,
-                      ),
-                    ),
-                  ),
-                ],
-                Transform.scale(
-                  scale: 1.0 + 0.065 * pulse,
-                  child: child,
-                ),
-              ],
-            );
-          },
-          child: CampusPortrait(
-            key: ValueKey('onboarding-preview:${_appearance.look.name}'),
-            appearance: _appearance,
-            frame: (_smilingLook == _appearance.look ||
-                    _lookReactionLook == _appearance.look)
-                ? _appearance.look.welcomeSmileFrame
-                : _appearance.preferredIdleFace,
-            size: previewHeight,
-            fullBody: true,
-            resultHeight: previewHeight,
-          ),
-        );
-        final faceEntries = _appearance.look.idleFaceChoices.entries.toList();
-        final facePicker = Padding(
-          key: const ValueKey('onboarding-idle-face-picker'),
-          padding: const EdgeInsets.only(top: 2, bottom: 2),
-          child: Row(
-            children: [
-              for (var i = 0; i < faceEntries.length; i++) ...[
-                if (i > 0) const SizedBox(width: 5),
-                Expanded(
-                  child: Builder(builder: (context) {
-                    final entry = faceEntries[i];
-                    final selected = _appearance.preferredIdleFace == entry.key;
-                    return Material(
-                      color: selected
-                          ? Color.lerp(panelInk, seafoam, .20)
-                          : surfaceCard,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        side: BorderSide(
-                          color: selected ? seafoam : cardLine,
-                          width: selected ? 1.5 : 1.0,
-                        ),
-                      ),
-                      child: InkWell(
-                        key: ValueKey('onboarding-idle-face:${entry.key.name}'),
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () {
-                          CampusAudio.playSoftTap();
-                          setState(() {
-                            _appearance = _appearance.withIdleFace(entry.key);
-                            _lookReactionLook = null;
-                            _lookPickPulseToken++;
-                          });
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 4, vertical: 7),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              context.choose(entry.value.$1, entry.value.$2),
-                              maxLines: 1,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: selected
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                                color: selected ? seafoam : gameInk,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              ],
-            ],
-          ),
+        final preview = CampusHalfPortrait(
+          key: ValueKey('onboarding-preview:${_appearance.look.name}'),
+          appearance: _appearance,
+          size: previewHeight,
+          headshot: true,
         );
         final name = TextField(
           key: const ValueKey('onboarding-student-name'),
@@ -571,7 +409,22 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
             hintText: context.choose('Alex (default)', 'Alex（默认）'),
           ),
         );
-        if (_smilingLook != null) {
+        final characterControls = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            name,
+            const SizedBox(height: 16),
+            CampusIdleFacePicker(
+              appearance: _appearance,
+              keyPrefix: 'onboarding-idle-face',
+              onSelected: (frame) {
+                setState(() => _appearance = _appearance.withIdleFace(frame));
+              },
+            ),
+          ],
+        );
+        if (_showingCharacterGreeting) {
+          final greetingHeight = (bounds.maxHeight - 44).clamp(0.0, 300.0);
           final studentName =
               CampusRun.validStudentName(_nameController.text) ?? 'Alex';
           return Center(
@@ -579,14 +432,22 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CampusPortrait(
-                  appearance: _appearance,
-                  frame: _greetingSmiling
-                      ? _appearance.look.welcomeSmileFrame
-                      : _appearance.preferredIdleFace,
-                  size: 300,
-                  fullBody: true,
-                  resultHeight: 300,
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 1.0, end: 0.0),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, progress, child) => Transform.translate(
+                    offset: Offset(0, 12 * progress),
+                    child: child,
+                  ),
+                  child: CampusPortrait(
+                    appearance: _appearance,
+                    frame: _appearance.look.welcomeSmileFrame,
+                    size: greetingHeight,
+                    fullBody: true,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -603,11 +464,15 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
               child: compact && bounds.maxHeight >= 340
-                  ? Column(children: [preview, name, facePicker])
+                   ? Column(children: [
+                       preview,
+                       const SizedBox(height: 12),
+                       characterControls,
+                     ])
                   : Row(children: [
                       preview,
                       const SizedBox(width: 12),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [name, facePicker])),
+                       Expanded(child: characterControls),
                     ]),
             ),
             Expanded(
@@ -639,9 +504,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                       child: LayoutBuilder(
                         builder: (context, bounds) => CampusPortrait(
                           appearance: CampusAppearance(portraitLook: look),
-                          expression: _smilingLook == look
-                              ? CampusExpression.smile
-                              : CampusExpression.neutral,
+                          expression: CampusExpression.neutral,
                           size: bounds.maxHeight,
                         ),
                       ),
@@ -670,7 +533,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                 key: ValueKey('division-${entry.key}'),
                 showCheckmark: false,
                 label: CampusChipLabel(
-                  context.choose(entry.value.$1, entry.value.$2),
+                  entry.value.$1,
                   selected: _division == entry.key,
                 ),
                 selected: _division == entry.key,
@@ -708,9 +571,6 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         key: const ValueKey('onboarding-trait-step'),
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
-          Text(context.choose('Choose a starting trait', '再定开局性格'),
-              style: campusHeading),
-          const SizedBox(height: 14),
           for (final trait in _traits)
             Card(
               color: _traitId == trait.id ? panelLift : panelInk,
@@ -719,9 +579,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                 value: trait.id,
                 groupValue: _traitId,
                 onChanged: (value) => setState(() => _traitId = value!),
-                title: Text(
-                    context.choose(trait.nameEn, trait.nameZh),
-                    style: campusHeading),
+                title: Text(trait.nameEn, style: campusHeading),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -782,14 +640,12 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
           Row(children: [
-            Expanded(
-              child: Text(context.choose('Choose courses', '选择课程'),
-                  style: campusHeading),
+            const Expanded(
+              child: Text('Choose courses', style: campusHeading),
             ),
             Text(
                 '${formatCourseCredits(_selectedCredits)} / '
-                '${formatCourseCredits(_creditLimit)} '
-                '${context.choose('credits', '学分')}',
+                '${formatCourseCredits(_creditLimit)} credits',
                 style: const TextStyle(
                     color: seafoam, fontWeight: FontWeight.w800)),
           ]),
@@ -801,7 +657,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
 
                 style: _courseToolbarStyle(context),
                 onPressed: _majorId == 'undecided' ? null : _usePreset,
-                child: Text(context.choose('Preset', '用预设')),
+                child: const Text('Preset'),
               ),
             ),
             const SizedBox(width: 6),
@@ -811,7 +667,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
 
                 style: _courseToolbarStyle(context),
                 onPressed: _openCourseTree,
-                child: Text(context.choose('Prereqs', '先修图')),
+                child: const Text('Prereqs'),
               ),
             ),
             const SizedBox(width: 6),
@@ -822,7 +678,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                 style: _courseToolbarStyle(context),
                 onPressed: () =>
                     setState(() => _showCourseFilters = !_showCourseFilters),
-                child: Text(context.choose('Search', '搜课筛选')),
+                child: const Text('Search'),
               ),
             ),
           ]),
@@ -832,9 +688,9 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
               key: const ValueKey('onboarding-course-search'),
               onChanged: (value) => setState(() => _courseQuery = value),
               textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: context.choose('Course code or title', '搜课程代码或中英文名'),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Course code or title',
               ),
             ),
             const SizedBox(height: 10),
@@ -860,7 +716,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
           ],
           const SizedBox(height: 10),
           if (_visibleCourses.isEmpty)
-            Text(context.choose('No matching courses', '没有找到课程')),
+            const Text('No matching courses'),
           for (final id in _visibleCourses)
             Builder(builder: (context) {
               final gates = _courseGates(id);
@@ -876,13 +732,12 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                 enabled: enabled,
                 onTap: enabled ? select : null,
                 title: Text(
-                  context.isChinese ? courseTitleZh(id) : courseTitleEn(id),
+                  courseTitleEn(id),
                   style: campusHeading,
                 ),
                 subtitle: Text([
                   '${courseCode(id)} · '
-                      '${formatCourseCredits(courseCredits(id))} '
-                      '${context.choose('credits', '学分')}',
+                      '${formatCourseCredits(courseCredits(id))} credits',
                   if (locked) _courseGateSummary(context, gates),
                 ].join('\n')),
                 trailing: locked
@@ -1005,17 +860,11 @@ class _CampusCourseSelectionPanelState
                   runSpacing: 4,
                   children: [
                     Text(
-                        context.choose(
-                          'Session ${widget.sessionIndex} courses',
-                          _editable
-                              ? '第 ${widget.sessionIndex} 段选课'
-                              : '第 ${widget.sessionIndex} 段课表',
-                        ),
+                        'Session ${widget.sessionIndex} courses',
                         style: campusHeading),
                     Text(
                       '${formatCourseCredits(_credits)} / '
-                      '${formatCourseCredits(_limit)} '
-                      '${context.choose('credits', '学分')}',
+                      '${formatCourseCredits(_limit)} credits',
                       key: const ValueKey('session-course-credit-total'),
                       style: const TextStyle(
                           color: seafoam, fontWeight: FontWeight.w800),
@@ -1024,9 +873,6 @@ class _CampusCourseSelectionPanelState
                 ),
                 const SizedBox(height: 10),
                 if (_selected.isNotEmpty) ...[
-                  if (false)
-                  Text(context.choose('Selected courses', '已选课程'),
-                      style: campusHeading.copyWith(fontSize: 14)),
                   const SizedBox(height: 3),
                   Text(_selected.map(courseCode).join(' · '),
                       key: const ValueKey('session-selected-course-list')),
@@ -1039,7 +885,7 @@ class _CampusCourseSelectionPanelState
 
                       style: _courseToolbarStyle(context),
                       onPressed: _openCourseTree,
-                      child: Text(context.choose('Prereqs', '先修图')),
+                      child: const Text('Prereqs'),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -1050,7 +896,7 @@ class _CampusCourseSelectionPanelState
                       style: _courseToolbarStyle(context),
                       onPressed: () =>
                           setState(() => _showFilters = !_showFilters),
-                      child: Text(context.choose('Search', '搜课筛选')),
+                      child: const Text('Search'),
                     ),
                   ),
                 ]),
@@ -1060,10 +906,9 @@ class _CampusCourseSelectionPanelState
                     key: const ValueKey('session-course-search'),
                     onChanged: (value) => setState(() => _query = value),
                     textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.search),
-                      hintText:
-                          context.choose('Course code or title', '搜课程代码或中英文名'),
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search),
+                      hintText: 'Course code or title',
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -1090,7 +935,7 @@ class _CampusCourseSelectionPanelState
                 ],
                 const SizedBox(height: 10),
                 if (_visibleCourses.isEmpty)
-                  Text(context.choose('No matching courses', '没有找到课程')),
+                  const Text('No matching courses'),
                 for (final id in _visibleCourses)
                   Builder(builder: (context) {
                     final gates = _courseGates(id);
@@ -1128,15 +973,12 @@ class _CampusCourseSelectionPanelState
                                 ? () => _openCourseTree(focus: id)
                                 : null,
                         title: Text(
-                          context.isChinese
-                              ? courseTitleZh(id)
-                              : courseTitleEn(id),
+                          courseTitleEn(id),
                           style: campusHeading,
                         ),
                         subtitle: Text([
                           '${courseCode(id)} · '
-                              '${formatCourseCredits(courseCredits(id))} '
-                              '${context.choose('credits', '学分')}',
+                              '${formatCourseCredits(courseCredits(id))} credits',
                           if (locked) _courseGateSummary(context, gates),
                         ].join('\n')),
                         trailing: locked
@@ -1151,13 +993,10 @@ class _CampusCourseSelectionPanelState
                                   ),
                                 ),
                               )
-                            : (false ? const Icon(Icons.lock_outline_rounded,
-                                color: courseLockedInk)
                             : Row(mainAxisSize: MainAxisSize.min, children: [
                                 IconButton(
                                   onPressed: () => _openCourseTree(focus: id),
-                                  tooltip:
-                                      context.choose('Course details', '课程详情'),
+                                  tooltip: 'Course details',
                                   icon: const Icon(Icons.info_outline_rounded,
                                       size: 19),
                                 ),
@@ -1166,7 +1005,7 @@ class _CampusCourseSelectionPanelState
                                     value: selected,
                                     onChanged: enabled ? (_) => select() : null,
                                   ),
-                              ])),
+                              ]),
                       ),
                     );
                   }),
@@ -1207,8 +1046,8 @@ class _CampusCourseSelectionPanelState
                               }
                             },
                       child: Text(widget.allowEdits && !widget.run.courseSelectionOpen
-                          ? context.choose('Save courses', '保存课程')
-                          : context.choose('Start session', '开始本期')),
+                          ? 'Save courses'
+                          : 'Start session'),
                     ),
                   ),
                 ),
@@ -1246,12 +1085,9 @@ class _MajorCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(context.isChinese ? pack.nameZh : pack.nameEn,
-                    style: campusHeading),
+                Text(pack.nameEn, style: campusHeading),
                 const SizedBox(height: 5),
-                Text(
-                  context.isChinese ? pack.starterHintZh : pack.starterHintEn,
-                ),
+                Text(pack.starterHintEn),
               ],
             ),
           ),

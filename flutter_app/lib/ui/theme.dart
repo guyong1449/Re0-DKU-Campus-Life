@@ -41,6 +41,8 @@ const actionResearchAccent = Color(0xff3879ad);
 const actionResearchInk = Color(0xff345775);
 const actionSocialAccent = Color(0xffc05e65);
 const actionSocialInk = Color(0xff943d42);
+const actionClubAccent = Color(0xff168a78);
+const actionClubInk = Color(0xff0f6b5c);
 const actionMealAccent = Color(0xffc38627);
 const actionMealInk = Color(0xff805410);
 const actionLifeAccent = Color(0xffd4832a);
@@ -53,7 +55,8 @@ Color campusActionAccent(String action, {bool highlight = false}) => highlight
     ? actionHighlightAccent
     : switch (action) {
         'research' || 'research-academic' => actionResearchAccent,
-        'social' || 'club' || 'social-friends' || 'clubs' => actionSocialAccent,
+        'social' || 'social-friends' => actionSocialAccent,
+        'club' || 'clubs' => actionClubAccent,
         'meal' || 'rest' => actionMealAccent,
         'life' || 'weekly-campus-outings' || 'around-campus' =>
           actionLifeAccent,
@@ -65,7 +68,8 @@ Color campusActionInk(String action, {bool highlight = false}) => highlight
     ? actionMealInk
     : switch (action) {
         'research' || 'research-academic' => actionResearchInk,
-        'social' || 'club' || 'social-friends' || 'clubs' => actionSocialInk,
+        'social' || 'social-friends' => actionSocialInk,
+        'club' || 'clubs' => actionClubInk,
         'meal' || 'rest' => actionMealInk,
         'life' || 'weekly-campus-outings' || 'around-campus' => actionLifeInk,
         'work' => actionWorkInk,

@@ -1,21 +1,23 @@
+// Centralized bilingual copy configuration and roster table for DKU Campus Life.
+//
+// This file serves two roles:
+// 1. Single source of truth for shared bilingual names (all 200 built-in faculty
+//    names with 1-to-1 EN/ZH forms, shared campus roles, and stat display names)
+//    so English UI never leaks Chinese characters and Chinese UI never leaks
+//    untranslated English names.
+// 2. Central registry index documenting every narrative/event copy catalog:
+//    - Regular & weekly approved events: `campus_approved_event_data.dart`
+//    - R10.1 frozen story events & endings: `campus_r101_events.dart`, `campus_r101_endings.dart`
+//    - Flattened regular extra events: `campus_extra_events.dart`, `campus_extra_events_data.dart`
+//    - Anchor expansion & outings: `campus_anchor_expansion.dart`, `campus_local_outings.dart`
+//    - Dialogue templates & IF routes: `campus_dialogue_catalog.dart`, `campus_if_catalog.dart`
+//    - Items & shop copy: `campus_item_catalog.dart`
+//    - Achievement titles & story copy: `CampusAchievementCopyCatalog` (in this file)
+
 import 'campus_balance_config.dart';
 
 part 'campus_milestone_copy.dart';
 
-/// Centralized bilingual copy configuration and roster table for DKU Campus Life.
-///
-/// This file serves two roles:
-/// 1. Single source of truth for shared bilingual names (all 200 built-in faculty
-///    names with 1-to-1 EN/ZH forms, shared campus roles, and stat display names)
-///    so English UI never leaks Chinese characters and Chinese UI never leaks
-///    untranslated English names.
-/// 2. Central registry index documenting every narrative/event copy catalog:
-///    - Regular & weekly approved events: `campus_approved_event_data.dart`
-///    - R10.1 frozen story events & endings: `campus_r101_events.dart`, `campus_r101_endings.dart`
-///    - Extra events & V3 review overrides: `campus_extra_events.dart`, `campus_extra_event_review_v3.dart`
-///    - Anchor expansion & outings: `campus_anchor_expansion.dart`, `campus_local_outings.dart`
-///    - Dialogue templates & IF routes: `campus_dialogue_catalog.dart`, `campus_if_catalog.dart`
-///    - Items & shop copy: `campus_item_catalog.dart`
 class CampusFacultyRoster {
   const CampusFacultyRoster._();
 
@@ -685,9 +687,9 @@ class CampusRoutineCopyCatalog {
       category: 'social',
       speakerZh: '饭搭子',
       speakerEn: 'Classmate',
-      setupZh: '刚和同学在 CCTW 吃完午饭，顺路经过 FamilyMart 准备回教学楼，对方从冷柜多拿了一罐功能饮料递给你：“刚才多买了一罐，下午满课你要不要带着？”',
+      setupZh: '傍晚和同学在大渔湾小馆吃完晚饭，回校路上顺手经过 FamilyMart，对方从冷柜多拿了一罐功能饮料递给你：“刚才多买了一罐，明天满课你要不要带着？”',
       setupEn:
-          'After grabbing lunch at CCTW, you stop by FamilyMart on the way back to class. Your classmate holds out an extra energy drink: “Picked up an extra one—want it for afternoon classes?”',
+          'After dinner with a classmate at a Dayu Bay bistro, you stop by FamilyMart on the way back to campus. They hold out an extra energy drink: “Picked up an extra one—want it for tomorrow’s classes?”',
       promptZh: '你是道谢收下放进包里，还是把饮料留给对方、顺便在门口多聊一会儿？',
       promptEn:
           'Take the drink with thanks, or let them keep it and stay to chat a bit longer?',
@@ -716,14 +718,14 @@ class CampusRoutineCopyCatalog {
     ),
     'dateMeet': (
       category: 'social',
-      speakerZh: '你有好感的同学',
+      speakerZh: '约你出来的同学',
       speakerEn: 'Classmate',
-      setupZh: '和你有好感的同学刚吃完晚饭，两人顺着湖心亭水边步道慢慢散步，晚风吹过水面，气氛比平时安静又自在。',
+      setupZh: '傍晚收到对方发来的消息，问你要不要一起去湖心亭水边走走。晚风吹过水面，两个人并肩沿着步道慢慢散步，气氛比平时安静又自在。',
       setupEn:
-          'After dinner with someone you like, you stroll along the Water Pavilion walkway as an evening breeze skims the water.',
-      promptZh: '趁着气氛正好，是先自然聊聊这周的日常，还是鼓起勇气约对方下周单独出来？',
+          'Earlier this evening they texted to ask if you wanted to take a walk by the Water Pavilion. As a cool breeze skims the water, the two of you stroll side by side in an easy, unhurried quiet.',
+      promptZh: '趁着气氛正好，是先自然聊聊这周的日常，还是顺势约对方下周再单独出来？',
       promptEn:
-          'Keep things relaxed and catch up on the week, or ask them out one-on-one next week?',
+          'Keep things relaxed and catch up on the week, or ask if they want to hang out one-on-one again next week?',
     ),
     'expo': (
       category: 'social',
@@ -794,9 +796,9 @@ class CampusRoutineCopyCatalog {
       category: 'club',
       speakerZh: '音乐与戏剧社',
       speakerEn: 'Music & Drama Society',
-      setupZh: '音乐与戏剧社正在 theater 为校园 Open Mic 排练，舞台灯光刚调好，社长招呼大家准备走一遍完整流程。',
+      setupZh: '音乐与戏剧社正在 Theater 为校园 Open Mic 排练，舞台灯光刚调好，社长招呼大家准备走一遍完整流程。',
       setupEn:
-          'The Music & Drama Society is rehearsing at the theater for campus Open Mic, and the stage lights are set for a full run-through.',
+          'The Music & Drama Society is rehearsing at the Theater for campus Open Mic, and the stage lights are set for a full run-through.',
       promptZh: '直接上台跟着大家合练一段，还是留在后台帮忙调音控光顺便聊聊天？',
       promptEn:
           'Step onstage for a rehearsal run, or help with sound and lighting backstage while chatting?',
@@ -859,7 +861,7 @@ class CampusRoutineCopyCatalog {
   };
 }
 
-/// Structured bilingual copy for relationship level-up milestone dialogues.
+/// Each relationship track has its own bilingual scene for every milestone.
 typedef CampusMilestoneSceneCopy = ({
   (String en, String zh) setup,
   (String en, String zh) line,
@@ -907,4 +909,238 @@ class CampusMilestoneCopyCatalog {
     }
     return track[index];
   }
+}
+
+typedef CampusAchievementCopy = ({
+  String titleZh,
+  String titleEn,
+  String storyZh,
+  String storyEn,
+});
+
+/// Single source of truth for achievement titles and colloquial story copy.
+class CampusAchievementCopyCatalog {
+  const CampusAchievementCopyCatalog._();
+
+  static const CampusAchievementCopy fallbackStory = (
+    titleZh: '校园里程碑',
+    titleEn: 'Campus Milestone',
+    storyZh: '这学期又多了一个值得记住的瞬间。',
+    storyEn: 'Another campus moment worth remembering.',
+  );
+
+  static const Map<String, CampusAchievementCopy> byId =
+      <String, CampusAchievementCopy>{
+    'academic_evergreen': (
+      titleZh: '稳拿高分',
+      titleEn: 'Academic Evergreen',
+      storyZh: '早八没翘、笔记没落，再硬的课也让你啃下来了。',
+      storyEn:
+          'Early lectures, clean notes, and steady revisions turned tough courses into familiar ground.',
+    ),
+    'deadline_master': (
+      titleZh: '压线交卷',
+      titleEn: 'Just in Time',
+      storyZh: '11:58 压线提交，手都在抖但文件总算传上去了。',
+      storyEn:
+          'Even at 11:58 with low energy, you still got the final file across the line.',
+    ),
+    'code_sleepless': (
+      titleZh: '代码不眠夜',
+      titleEn: 'Sleepless Code',
+      storyZh: '改到半夜的报错终于消了，曲线跑通那一刻比喝咖啡还清醒。',
+      storyEn:
+          'Late-night terminals, stubborn bugs, and the quiet thrill when the curve finally converges.',
+    ),
+    'full_stack_generalist': (
+      titleZh: '全栈多面手',
+      titleEn: 'Full-Stack Generalist',
+      storyZh: '跨专业蹭课蹭多了，聊啥方向都能接上两句。',
+      storyEn:
+          'Crossing majors taught you to hear how different fields ask the same questions.',
+    ),
+    'campus_popularity': (
+      titleZh: '人缘拉满',
+      titleEn: 'Bring Friends Along',
+      storyZh: '走哪儿都能撞见熟人，连食堂拼桌都不用提前约。',
+      storyEn:
+          'Hallway waves, shared tables, and people who remember your order without asking.',
+    ),
+    'dayuwan_regular': (
+      titleZh: '大渔湾常客',
+      titleEn: 'Dayu Bay Regular',
+      storyZh: '食堂窗口和大渔湾新店，你比点评软件还熟。',
+      storyEn:
+          'From canteen counters to Dayu Bay breeze, half of campus memory tastes like warm food.',
+    ),
+    'money_maker': (
+      titleZh: '勤工俭学',
+      titleEn: 'Work-Study',
+      storyZh: '值班、家教加副业，生活费自己就能赚个七七八八。',
+      storyEn:
+          'Shifts, tutoring, and side projects turned tight budgets into breathing room.',
+    ),
+    'shop_regular': (
+      titleZh: '小卖部常客',
+      titleEn: 'Campus Store Regular',
+      storyZh: '一进小卖部，店员都知道你要拿哪一排的东西了。',
+      storyEn:
+          'The campus shop clerk already knows which shelf you walk straight toward.',
+    ),
+    'dorm_mushroom': (
+      titleZh: '宿舍长蘑菇',
+      titleEn: 'Dorm Hermit',
+      storyZh: '实在撑不住就拉上床帘睡一觉，天塌下来明天再说。',
+      storyEn:
+          'When energy hits zero, pulling the curtain shut and sleeping it off works wonders.',
+    ),
+    'treasure_bag': (
+      titleZh: '百宝袋',
+      titleEn: 'Treasure Bag',
+      storyZh: '包里越塞越满，每件小东西背后都有一段这学期的事。',
+      storyEn:
+          'Every small gadget and keepsake in your bag marks a week you actually lived through.',
+    ),
+    'parallel_self': (
+      titleZh: '平行世界的我',
+      titleEn: 'Parallel Selves',
+      storyZh: '重开过这么多次，也算把大学的各种活法都试了一遍。',
+      storyEn:
+          'Across different choices and sessions, you met many versions of who you could become.',
+    ),
+    'study_checkin': (
+      titleZh: '课堂打卡',
+      titleEn: 'Study Check-in',
+      storyZh: '平时老老实实去上课，期末真能少掉一半头发。',
+      storyEn:
+          'Showing up to class week after week beats any last-minute cram.',
+    ),
+    'research_progress': (
+      titleZh: '泡在科研里',
+      titleEn: 'Research Progress',
+      storyZh: '跑完基线跑对照，白板刚擦干净又写满了新点子。',
+      storyEn:
+          'One baseline, one ablation, one more question waiting on tomorrow’s whiteboard.',
+    ),
+    'campus_life_regular': (
+      titleZh: '校园生活家',
+      titleEn: 'Campus Life Regular',
+      storyZh: '社团、草坪、傍晚散步，日子没全耗在课表里。',
+      storyEn:
+          'Clubs, lawns, and windy evening walks kept the timetable from swallowing the week.',
+    ),
+    'event_handler': (
+      titleZh: '见招拆招',
+      titleEn: 'Thinking on Your Feet',
+      storyZh: '计划总赶不上变化，好在突发状况你都顺手处理好了',
+      storyEn:
+          'Campus never runs strictly on schedule—and you learned to handle surprises in stride.',
+    ),
+    'first_equipment': (
+      titleZh: '第一件装备',
+      titleEn: 'First Loadout',
+      storyZh: '换上顺手的新装备，干活确实轻松一截。',
+      storyEn:
+          'The right tool on your desk quietly saves an hour every single week.',
+    ),
+    'inspiration_combo': (
+      titleZh: '火花迸发',
+      titleEn: 'Spark Burst',
+      storyZh: '手感来了挡都挡不住，一下午能干完平时的活。',
+      storyEn:
+          'When focus clicks into place, one good afternoon carries the whole week forward.',
+    ),
+    'hidden_spark': (
+      titleZh: '发现隐藏线',
+      titleEn: 'Hidden Spark',
+      storyZh: '平时容易滑过去的小细节，偏偏让你撞进了隐藏线。',
+      storyEn:
+          'You noticed the quiet cracks off the main path and dared to step through.',
+    ),
+    'route_walker': (
+      titleZh: '隐藏线常客',
+      titleEn: 'Route Walker',
+      storyZh: '平时容易滑过去的小细节，偏偏让你撞进了好几条隐藏线。',
+      storyEn:
+          'You noticed the quiet cracks off the main path and walked through more than one.',
+    ),
+    'attendance_streak': (
+      titleZh: '准点出勤',
+      titleEn: 'On Time',
+      storyZh: '课一节没翘、DDL 一个没拖，全勤记录一路守到底',
+      storyEn: 'No missed classes, no missed deadlines—a clean streak.',
+    ),
+    'credit_collector': (
+      titleZh: '什么课都想听',
+      titleEn: 'Wide-Ranging Coursework',
+      storyZh: '成绩单拉下来老长一串，想听的课基本都选了个遍。',
+      storyEn:
+          'Your transcript reads like a map of everything you were curious enough to try.',
+    ),
+    'lab_marathon': (
+      titleZh: '实验室常客',
+      titleEn: 'Lab Regular',
+      storyZh: '连着几周泡实验室，数据一出来你就能一眼看出门道。',
+      storyEn:
+          'Week after week in the lab turned scattered ideas into real experimental instincts.',
+    ),
+    'gpu_hunter': (
+      titleZh: '夜间算力',
+      titleEn: 'After-Hours Compute',
+      storyZh: '半夜蹲到一张空闲显卡把实验跑完，这波血赚。',
+      storyEn:
+          'Catching idle GPUs past midnight and finishing the run feels like a real win.',
+    ),
+    'social_circle': (
+      titleZh: '校园熟面孔',
+      titleEn: 'Familiar Face',
+      storyZh: '宿舍、课堂、社团各自认识几个，朋友圈一下就铺开了。',
+      storyEn:
+          'Different dorms, majors, and clubs slowly wove together into your own campus circle.',
+    ),
+    'heartbeats': (
+      titleZh: '心动时刻',
+      titleEn: 'Heartbeats',
+      storyZh: '晚课出来手机一亮，看到那条消息心情一下就好了。',
+      storyEn:
+          'Under the streetlight after evening class, some messages make the whole week warmer.',
+    ),
+    'savvy_shopper': (
+      titleZh: '会过日子',
+      titleEn: 'Smart Spending',
+      storyZh: '满减凑单、蹲折扣，每一块钱都没白花。',
+      storyEn:
+          'Full discounts, timed offers, and knowing exactly when to buy without regret.',
+    ),
+    'energy_manager': (
+      titleZh: '规律作息',
+      titleEn: 'A Steady Routine',
+      storyZh: '见好就收早点回寝，下周精力条直接回满。',
+      storyEn:
+          'Stopping while you still have energy left is the secret to starting next week sharp.',
+    ),
+    'rare_collector': (
+      titleZh: '稀有图鉴',
+      titleEn: 'Rare Collector',
+      storyZh: '各种少见的宝贝都让你攒齐了不少。',
+      storyEn:
+          'Rare finds from events and late-night drops give every run its own signature.',
+    ),
+    'gear_catalog': (
+      titleZh: '装备图鉴',
+      titleEn: 'Gear Catalog',
+      storyZh: '桌上装备摆了一排，赶什么 DDL 心里都有底。',
+      storyEn:
+          'A full shelf of tested gear—ready for any syllabus or sudden deadline.',
+    ),
+    'seven_week_explorer': (
+      titleZh: '七周老玩家',
+      titleEn: 'Short-Session Traveler',
+      storyZh: '别看只有短短七周，你已经刷出好几个不同结局了。',
+      storyEn:
+          'Even in a compact seven-week sprint, you have uncovered several different endings.',
+    ),
+  };
+
+  static CampusAchievementCopy of(String id) => byId[id] ?? fallbackStory;
 }

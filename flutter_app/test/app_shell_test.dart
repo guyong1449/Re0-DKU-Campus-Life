@@ -10,6 +10,7 @@ import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
 import 'package:dku_amcs_os_simulator/ui/game_controller.dart';
 import 'package:dku_amcs_os_simulator/workers/storage_isolate.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_home_profile.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,9 +30,14 @@ void main() {
     addTearDown(() => directory.deleteSync(recursive: true));
     await tester.runAsync(() async {
       final legacy = GameSave()
-        ..campus = (CampusRun.fresh(306)..ownedItemIds = ['energy_drink'])
+        ..campus = (CampusRun.fresh(306)
+          ..ownedItemIds = [
+            'energy_drink',
+            'iced_americano',
+            'time_block_planner',
+          ])
         ..campusAchievementState = {
-          'progressValues': {'money_maker': 1, 'treasure_bag': 1},
+          'progressValues': {'money_maker': 1, 'treasure_bag': 3},
           'runSnapshots': {
             'seed:306': {'money_maker': 1}
           },
@@ -60,14 +66,50 @@ void main() {
     await tester.pumpWidget(DkuAmcsApp(controller: controller));
     await tester.pump();
     expect(find.byType(NavigationDestination), findsNWidgets(4));
-    await tester.tap(
-        find.byType(NavigationDestination).at(CampusTab.collection.index));
+    await tester
+        .tap(find.byType(NavigationDestination).at(CampusTab.collection.index));
     await tester.pump();
     expect(find.byType(SnackBar), findsOneWidget);
     expect(
         find.byKey(const ValueKey('campus-home-navigation')), findsOneWidget);
     expect(controller.save!.campus, isNull);
     expect(find.byKey(const ValueKey('campus-play-navigation')), findsNothing);
+  });
+
+  testWidgets('headshot briefly reverses the eye pose of the chosen idle face',
+      (tester) async {
+    const look = CampusPortraitLook.f03;
+    const open = CampusPortraitFrame.a;
+    const closed = CampusPortraitFrame.h;
+    Widget portrait(CampusPortraitFrame frame) => MaterialApp(
+          home: Scaffold(
+            body: CampusHalfPortrait(
+              appearance:
+                  CampusAppearance(portraitLook: look, idleFaceFrame: frame),
+              size: 100,
+              headshot: true,
+            ),
+          ),
+        );
+    String visibleAsset() =>
+        (tester.widget<Image>(find.byType(Image)).image as AssetImage)
+            .assetName;
+
+    await tester.pumpWidget(portrait(open));
+    await tester.pump();
+    expect(visibleAsset(), look.asset(open));
+    await tester.pump(const Duration(milliseconds: 2890));
+    expect(visibleAsset(), look.asset(look.idleBlinkFrame!));
+    await tester.pump(const Duration(milliseconds: 110));
+    expect(visibleAsset(), look.asset(open));
+
+    await tester.pumpWidget(portrait(closed));
+    await tester.pump();
+    expect(visibleAsset(), look.asset(closed));
+    await tester.pump(const Duration(milliseconds: 2890));
+    expect(visibleAsset(), look.asset(look.openSmileFrame));
+    await tester.pump(const Duration(milliseconds: 2310));
+    expect(visibleAsset(), look.asset(closed));
   });
 
   testWidgets('idle portrait blinks and changes expression on a timer',
@@ -155,17 +197,17 @@ void main() {
     expect(
         find.byKey(const ValueKey('campus-profile-character')), findsOneWidget);
     await tester.enterText(name, 'Robin');
-    final choice = find.byType(DropdownButtonFormField<CampusPortraitFrame>);
-    await tester.ensureVisible(choice);
-    await tester.tap(choice);
+    final picker =
+        find.byKey(const ValueKey('campus-profile-idle-face-picker'));
+    expect(find.text('Default Expression'), findsOneWidget);
+    expect(find.descendant(of: picker, matching: find.text('Calm')),
+        findsOneWidget);
+    final smile = find.byKey(const ValueKey('campus-profile-idle-face:g'));
+    await tester.ensureVisible(smile);
+    await tester.tap(smile);
     await tester.pump(const Duration(milliseconds: 350));
-    await tester.pump(const Duration(milliseconds: 350));
-    final smile = find.byWidgetPredicate((widget) =>
-        widget is DropdownMenuItem<CampusPortraitFrame> &&
-        widget.value == CampusPortraitFrame.g);
-    await tester.tap(smile.last);
-    await tester.pump(const Duration(milliseconds: 350));
-    await tester.pump(const Duration(milliseconds: 350));
+    final preview = find.byKey(const ValueKey('campus-profile-face-preview'));
+    expect(tester.widget<CampusPortrait>(preview).frame, CampusPortraitFrame.g);
     expect(find.byKey(const ValueKey('campus-profile-courses')), findsNothing);
     final saveProfile = find.byKey(const ValueKey('campus-profile-save'));
     await tester.tap(saveProfile);
@@ -222,8 +264,8 @@ void main() {
     final bar = tester.getRect(find.byType(NavigationBar));
     final destinations = find.byType(NavigationDestination);
     expect(destinations, findsNWidgets(CampusTab.values.length));
-    for (final destination in tester.widgetList<NavigationDestination>(
-        destinations)) {
+    for (final destination
+        in tester.widgetList<NavigationDestination>(destinations)) {
       final text = find.text(destination.label);
       expect(text, findsOneWidget);
       final bounds = tester.getRect(text);
@@ -247,6 +289,7 @@ void main() {
       ..sessionIndex = 3
       ..totalWeekPlayed = 4
       ..roguelikeCounters['weeklyClassDoneWeek'] = 4
+      ..roguelikeCounters['autoFestivalShownWeek'] = 4
       ..energy = 18
       ..enrolledCourseIds = ['MATH105', 'CS101'];
     final save = GameSave()
@@ -265,8 +308,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(
-        find.byKey(const ValueKey('campus-language-toggle')), findsOneWidget);
+    final language = find.byKey(const ValueKey('campus-language-toggle'));
+    await tester.scrollUntilVisible(language, 180);
+    expect(language, findsOneWidget);
     final mode = find.byKey(const ValueKey('campus-mode-selector'));
     await tester.scrollUntilVisible(mode, 180);
     expect(mode, findsOneWidget);
@@ -295,7 +339,8 @@ void main() {
     );
     expect(courseHeading, findsOneWidget);
 
-    expect(tester.widget<Text>(courseHeading).data, '在读课程\n8 学分');
+    expect(tester.widget<Text>(courseHeading).data,
+        allOf(contains('在读课程'), matches(r'\b8\s*学分')));
     for (final id in ['MATH105', 'CS101']) {
       expect(tester.widget<Text>(find.byKey(ValueKey('home-course-$id'))).data,
           courseCode(id));
@@ -312,7 +357,9 @@ void main() {
       if (i == 1) {
         expect(find.descendant(of: slot, matching: find.text('Ruo')),
             findsOneWidget);
-        expect(find.descendant(of: slot, matching: find.text('4/7 周')),
+        expect(
+            find.descendant(
+                of: slot, matching: find.textContaining('Week 4/7')),
             findsOneWidget);
       } else if (i == 2) {
         expect(

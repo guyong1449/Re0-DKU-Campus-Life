@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_run.dart';
 import '../../domain/models/game.dart';
-import '../language.dart';
 import '../theme.dart';
+import 'campus_stat_value.dart';
 
 class CampusSaveSlotsCard extends StatefulWidget {
   const CampusSaveSlotsCard({
@@ -75,20 +75,19 @@ class _CampusSaveSlotsCardState extends State<CampusSaveSlotsCard> {
         children: [
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 8, end: 2),
-            child: Row(
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
               children: [
                 Text(
-                  context.choose(
-                    'Save slots (${slotIds.length})',
-                    '存档（${slotIds.length} 档）',
-                  ),
+                  'Save slots (${slotIds.length})',
                   style: const TextStyle(
                     color: gameInk,
                     fontWeight: FontWeight.w800,
                     fontSize: 13.5,
                   ),
                 ),
-                const Spacer(),
                 TextButton.icon(
                   key: const ValueKey('campus-add-save-slot'),
                   onPressed: widget.busy ? null : _addEmptySlot,
@@ -98,9 +97,9 @@ class _CampusSaveSlotsCardState extends State<CampusSaveSlotsCard> {
                     foregroundColor: seafoam,
                   ),
                   icon: const Icon(Icons.add_rounded, size: 16),
-                  label: Text(
-                    context.choose('New slot', '新建档位'),
-                    style: const TextStyle(
+                  label: const Text(
+                    'New slot',
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
@@ -112,29 +111,23 @@ class _CampusSaveSlotsCardState extends State<CampusSaveSlotsCard> {
           const SizedBox(height: 4),
           for (final (i, slotId) in slotIds.indexed) ...[
             if (i > 0) const SizedBox(height: 3),
-            _slotRow(context, slotId),
+            _slotRow(slotId),
           ],
         ],
       ),
     );
   }
 
-  Widget _slotRow(BuildContext context, String slotId) {
+  Widget _slotRow(String slotId) {
     final slotRun = widget.save.campusSlots[slotId];
     final selected = widget.save.activeCampusSlot == slotId;
     final expanded = _expandedSlotId == slotId && slotRun != null;
     final slotNumber = GameSave.campusSlotNumber(slotId);
     final statusText = slotRun == null
-        ? context.choose('Empty', '空档')
+        ? 'Empty'
         : slotRun.phase == CampusPhase.finale
-            ? context.choose(
-                'S${slotRun.sessionIndex} · ${slotRun.campaignWeeks}w · Finished',
-                '第 ${slotRun.sessionIndex} 季 · ${slotRun.campaignWeeks} 周 · 已结算',
-              )
-            : context.choose(
-                'S${slotRun.sessionIndex} · Week ${slotRun.totalWeekPlayed}/${slotRun.campaignWeeks}',
-                '第 ${slotRun.sessionIndex} 季 · ${slotRun.totalWeekPlayed}/${slotRun.campaignWeeks} 周',
-              );
+            ? 'S${slotRun.sessionIndex} · ${slotRun.campaignWeeks}w · Finished'
+            : 'S${slotRun.sessionIndex} · Week ${slotRun.totalWeekPlayed}/${slotRun.campaignWeeks}';
     final name = slotRun?.studentName.trim() ?? '';
     final nameSuffix = name.isEmpty ? '' : ' · $name';
     final activeIfCount = slotRun == null
@@ -189,10 +182,7 @@ class _CampusSaveSlotsCardState extends State<CampusSaveSlotsCard> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 7),
                       child: Semantics(
-                        label: context.choose(
-                          'Slot $slotNumber$nameSuffix, $statusText',
-                          '档 $slotNumber$nameSuffix，$statusText',
-                        ),
+                        label: 'Slot $slotNumber$nameSuffix, $statusText',
                         excludeSemantics: true,
                         child: Wrap(
                           spacing: 9,
@@ -235,7 +225,7 @@ class _CampusSaveSlotsCardState extends State<CampusSaveSlotsCard> {
                     ),
                     IconButton(
                       key: ValueKey('campus-restart-slot-$slotId'),
-                      tooltip: context.choose('Restart this save', '重开此档'),
+                      tooltip: 'Restart this save',
                       onPressed: widget.busy
                           ? null
                           : () => widget.onRestartSlot(slotId),
@@ -250,7 +240,7 @@ class _CampusSaveSlotsCardState extends State<CampusSaveSlotsCard> {
                     ),
                     IconButton(
                       key: ValueKey('campus-delete-slot-$slotId'),
-                      tooltip: context.choose('Delete save', '删除此档'),
+                      tooltip: 'Delete save',
                       onPressed: widget.busy
                           ? null
                           : () => widget.onDeleteSlot(slotId),
@@ -268,15 +258,15 @@ class _CampusSaveSlotsCardState extends State<CampusSaveSlotsCard> {
           if (expanded)
             Container(
               key: ValueKey('campus-slot-summary-$slotId'),
-              padding: const EdgeInsets.fromLTRB(12, 6, 10, 9),
-              decoration: BoxDecoration(
-                color: const Color(0xfff5f8f1),
-                borderRadius: const BorderRadius.vertical(
+              padding: const EdgeInsets.fromLTRB(12, 8, 10, 9),
+              decoration: const BoxDecoration(
+                color: surfaceCard,
+                borderRadius: BorderRadius.vertical(
                   bottom: Radius.circular(11),
                 ),
                 border: Border(
                   top: BorderSide(
-                    color: seafoam.withValues(alpha: .25),
+                    color: borderSubtle,
                     width: 1,
                   ),
                 ),
@@ -286,32 +276,35 @@ class _CampusSaveSlotsCardState extends State<CampusSaveSlotsCard> {
                 children: [
                   Wrap(
                     spacing: 10,
-                    runSpacing: 4,
+                    runSpacing: 5,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text(
-                        context.choose(
-                          'Acad ${slotRun.academic} · Tech ${slotRun.tech} · Social ${slotRun.social}',
-                          '学业 ${slotRun.academic} · 科研 ${slotRun.tech} · 社交 ${slotRun.social}',
-                        ),
-                        style: const TextStyle(
-                          color: gameInk,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        context.choose(
-                          'Energy ${slotRun.energy} · ¥${slotRun.money}',
-                          '精力 ${slotRun.energy} · ¥${slotRun.money}',
-                        ),
-                        style: const TextStyle(color: softInk, fontSize: 12),
-                      ),
+                      for (final stat in [
+                        ('academic', '${slotRun.academic}'),
+                        ('tech', '${slotRun.tech}'),
+                        ('social', '${slotRun.social}'),
+                        ('energy', '${slotRun.energy}'),
+                        ('money', '¥${slotRun.money}'),
+                      ])
+                        if (CampusStatMark.forKey(stat.$1) case final mark?)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(mark.icon, size: 14, color: mark.color),
+                              const SizedBox(width: 3),
+                              Text(
+                                stat.$2,
+                                style: TextStyle(
+                                  color: mark.color,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
                       if (activeIfCount > 0)
                         Text(
-                          context.choose(
-                            'IF routes: $activeIfCount',
-                            'IF 线进度：$activeIfCount 条',
-                          ),
+                          'IF routes: $activeIfCount',
                           style: const TextStyle(
                             color: seafoam,
                             fontSize: 12,
@@ -337,9 +330,9 @@ class _CampusSaveSlotsCardState extends State<CampusSaveSlotsCard> {
                           ),
                         ),
                         icon: const Icon(Icons.copy_all_rounded, size: 15),
-                        label: Text(
-                          context.choose('Save branch copy', '另存分支新档'),
-                          style: const TextStyle(fontSize: 12),
+                        label: const Text(
+                          'Duplicate save',
+                          style: TextStyle(fontSize: 12),
                         ),
                       ),
                     ),

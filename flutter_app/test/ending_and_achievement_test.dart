@@ -1,4 +1,5 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
@@ -9,33 +10,35 @@ void main() {
     test('romance requires a real romantic choice and rejects friends-only',
         () {
       final run = _finishedRun()
-        ..academic = 260
+        ..academic = CampusEndingBalance.academicPeakFull
         ..crushTargets['crush_1'] = CampusNetworkNode(level: 5)
         ..memories.add('mem:romantic_choice');
-      expect(evaluateRoguelikeEnding(run).titleZh, '《和你的相遇》');
+      expect(evaluateRoguelikeEnding(run).titleZh, '和你的相遇');
 
       run.memories.add('mem:stayed_friends');
-      expect(evaluateRoguelikeEnding(run).titleZh, '《这是我的战争》');
+      expect(evaluateRoguelikeEnding(run).titleZh, '这是我的战争');
     });
 
-    test('academic boundary is exactly 260', () {
-      final below = _finishedRun()..academic = 259;
+    test('academic boundary follows the current full-campaign peak', () {
+      final below = _finishedRun()
+        ..academic = CampusEndingBalance.academicPeakFull - 1;
       expect(
         evaluateRoguelikeEnding(below).titleZh,
-        isNot('《这是我的战争》'),
+        isNot('这是我的战争'),
       );
-      final atBoundary = _finishedRun()..academic = 260;
-      expect(evaluateRoguelikeEnding(atBoundary).titleZh, '《这是我的战争》');
+      final atBoundary = _finishedRun()
+        ..academic = CampusEndingBalance.academicPeakFull;
+      expect(evaluateRoguelikeEnding(atBoundary).titleZh, '这是我的战争');
     });
 
-    test('research ending requires tech 220 and a core event', () {
+    test('research ending requires the current tech peak and a core event', () {
       final run = _finishedRun()
-        ..tech = 220
+        ..tech = CampusEndingBalance.techPeakFull
         ..roguelikeCounters['researchPosterCoreEvents'] = 1;
-      expect(evaluateRoguelikeEnding(run).titleZh, '《梦我梦中》');
+      expect(evaluateRoguelikeEnding(run).titleZh, '梦我梦中');
 
-      run.tech = 219;
-      expect(evaluateRoguelikeEnding(run).titleZh, isNot('《梦我梦中》'));
+      run.tech = CampusEndingBalance.techPeakFull - 1;
+      expect(evaluateRoguelikeEnding(run).titleZh, isNot('梦我梦中'));
     });
 
     test('career ending accepts its exact 165/150 boundaries', () {
@@ -45,44 +48,47 @@ void main() {
         ..roguelikeCounters['careerShowcaseEvents'] = 1;
       expect(
         evaluateRoguelikeEnding(run).titleZh,
-        '《用我的时间交换这个世界》',
+        '用我的时间交换这个世界',
       );
     });
 
-    test('Dance Hall requires eight life actions and academic 110', () {
+    test('Dance Hall requires eight life actions and the current social peak',
+        () {
       final run = _finishedRun()
-        ..academic = 110
-        ..social = 200
+        ..academic = CampusEndingBalance.academicMinFull
+        ..social = CampusEndingBalance.socialPeakFull
         ..roguelikeCounters['lifeTravelClubActions'] = 8;
-      expect(evaluateRoguelikeEnding(run).titleZh, '《Dance Hall》');
+      expect(evaluateRoguelikeEnding(run).titleZh, 'Dance Hall');
     });
 
-    test('unresolvable covers low-academic non-mainstream path without punishing emergency recoveries', () {
+    test(
+        'unresolvable covers low-academic non-mainstream path without punishing emergency recoveries',
+        () {
       for (final academic in [40, 90]) {
         final run = _finishedRun()..academic = academic;
-        expect(evaluateRoguelikeEnding(run).titleZh, '《不可解》');
+        expect(evaluateRoguelikeEnding(run).titleZh, '不可解');
       }
       final recovered = _finishedRun()
         ..academic = 110
         ..roguelikeCounters['emergencyRecoveryCount'] = 3;
-      expect(evaluateRoguelikeEnding(recovered).titleZh, isNot('《不可解》'));
+      expect(evaluateRoguelikeEnding(recovered).titleZh, isNot('不可解'));
 
       final outside = _finishedRun()..academic = 91;
-      expect(evaluateRoguelikeEnding(outside).titleZh, isNot('《不可解》'));
+      expect(evaluateRoguelikeEnding(outside).titleZh, isNot('不可解'));
     });
 
     test('balanced fallback title follows the saved gender', () {
       expect(
         evaluateRoguelikeEnding(_finishedRun()..gender = 'man').titleZh,
-        '《男子大学生的日常》',
+        '男子大学生的日常',
       );
       expect(
         evaluateRoguelikeEnding(_finishedRun()..gender = 'woman').titleZh,
-        '《女子大学生的日常》',
+        '女子大学生的日常',
       );
       expect(
         evaluateRoguelikeEnding(_finishedRun()..gender = 'other').titleZh,
-        '《男子/女子大学生的日常》',
+        '男子/女子大学生的日常',
       );
     });
 
@@ -175,7 +181,8 @@ void main() {
         secondToasts.map((toast) => '${toast.trackId}:${toast.level}'),
         contains('money_maker:3'),
       );
-      expect(state.unlockedLevels['treasure_bag'], 2);
+      expect(state.progressValues['treasure_bag'], 6);
+      expect(state.unlockedLevels['treasure_bag'], 1);
 
       final restored = AchievementState.fromJson(state.toJson());
       expect(restored.progressValues, state.progressValues);
@@ -238,24 +245,29 @@ void main() {
       final revealed = buildVisibleAchievements(
         AchievementState(triggeredIfRouteIds: const {'pride'}),
       ).singleWhere((view) => view.id == 'hidden_spark');
-      expect(revealed.titleZh, '初窥异象');
+      expect(revealed.titleZh, '发现隐藏线');
       expect(revealed.nextTier?.level, 1);
       expect(revealed.isHidden, isFalse);
     });
 
-    test('daily campus achievements unlock on the first matching action', () {
+    test('daily campus achievements unlock at their current first-tier targets',
+        () {
       final state = AchievementState();
       final run = _finishedRun()
         ..roguelikeCounters.addAll({
-          'studyActionCount': 1,
-          'researchActionCount': 1,
-          'campusLifeActionCount': 1,
-          'randomEventHandledCount': 1,
+          'studyActionCount': 3,
+          'researchActionCount': 2,
+          'campusLifeActionCount': 3,
+          'randomEventHandledCount': 3,
           'equipmentEquipCount': 1,
-          'inspirationOrComboCount': 1,
-          'shopPurchaseCount': 1,
+          'inspirationOrComboCount': 2,
+          'shopPurchaseCount': 2,
         })
-        ..ownedItemIds = ['energy_drink'];
+        ..ownedItemIds = [
+          'energy_drink',
+          'iced_americano',
+          'time_block_planner',
+        ];
 
       final unlocked = updateAchievements(state, run)
           .map((toast) => '${toast.trackId}:${toast.level}')
@@ -273,6 +285,57 @@ void main() {
           'treasure_bag:1',
         }),
       );
+    });
+
+    test('one matching action records progress without premature unlocks', () {
+      final state = AchievementState();
+      final run = _finishedRun()
+        ..roguelikeCounters.addAll({
+          'studyActionCount': 1,
+          'researchActionCount': 1,
+          'campusLifeActionCount': 1,
+          'randomEventHandledCount': 1,
+          'inspirationOrComboCount': 1,
+          'shopPurchaseCount': 1,
+        })
+        ..ownedItemIds = ['energy_drink'];
+
+      updateAchievements(state, run);
+
+      for (final id in const [
+        'study_checkin',
+        'research_progress',
+        'campus_life_regular',
+        'event_handler',
+        'inspiration_combo',
+        'shop_regular',
+        'treasure_bag',
+      ]) {
+        expect(state.progressValues[id], 1, reason: id);
+        expect(state.unlockedLevels[id], isNull, reason: id);
+      }
+    });
+
+    test('one finale sync counts every newly unlocked sprint ending', () {
+      final state = AchievementState();
+      final run = CampusRun.fresh(404, campaignWeeks: 7)
+        ..phase = CampusPhase.finale
+        ..totalWeekPlayed = 7
+        ..enrolledCourseIds = ['MATH105', 'CS101']
+        ..academic = CampusEndingBalance.academicPeakSprint
+        ..tech = CampusEndingBalance.techPeakSprint
+        ..roguelikeCounters['researchPosterCoreEvents'] = 1;
+
+      updateAchievements(
+        state,
+        run,
+        unlockedEndingId: evaluateRoguelikeEnding(run).id,
+      );
+
+      final sprintEndings =
+          state.unlockedEndingIds.where((id) => id.startsWith('sprint:'));
+      expect(sprintEndings.length, greaterThanOrEqualTo(2));
+      expect(state.progressValues['seven_week_explorer'], sprintEndings.length);
     });
   });
 }

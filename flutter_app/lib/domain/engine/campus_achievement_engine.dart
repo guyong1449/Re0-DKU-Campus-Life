@@ -4,6 +4,7 @@ import '../models/campus_achievement.dart';
 import '../models/campus_item.dart';
 import '../models/game.dart';
 import 'campus_balance_config.dart';
+import 'campus_copy_config.dart';
 import 'campus_item_catalog.dart';
 import '../models/campus_run.dart';
 import 'campus_if_catalog.dart';
@@ -67,8 +68,7 @@ enum AchievementBonusKind {
       CampusAchievementBalance.academicSparkPerTier,
       CampusAchievementBalance.academicSparkCap,
       {'academic_evergreen', 'attendance_streak', 'study_checkin'}),
-  researchSpark(
-      CampusAchievementBalance.researchSparkPerTier,
+  researchSpark(CampusAchievementBalance.researchSparkPerTier,
       CampusAchievementBalance.researchSparkCap, {
     'code_sleepless',
     'lab_marathon',
@@ -91,8 +91,7 @@ enum AchievementBonusKind {
       CampusAchievementBalance.rareDropPerTier,
       CampusAchievementBalance.rareDropCap,
       {'treasure_bag', 'rare_collector', 'parallel_self'}),
-  startingMoney(
-      CampusAchievementBalance.startingMoneyPerTier,
+  startingMoney(CampusAchievementBalance.startingMoneyPerTier,
       CampusAchievementBalance.startingMoneyCap, {
     'deadline_master',
     'event_handler',
@@ -102,8 +101,7 @@ enum AchievementBonusKind {
       CampusAchievementBalance.restRecoveryPerTier,
       CampusAchievementBalance.restRecoveryCap,
       {'dorm_mushroom', 'seven_week_explorer'}),
-  workAndTaskBonus(
-      CampusAchievementBalance.workAndTaskBonusPerTier,
+  workAndTaskBonus(CampusAchievementBalance.workAndTaskBonusPerTier,
       CampusAchievementBalance.workAndTaskBonusCap, {
     'full_stack_generalist',
     'first_equipment',
@@ -124,24 +122,15 @@ enum AchievementBonusKind {
       values.where((kind) => kind.trackIds.contains(id)).firstOrNull;
 
   (String, String) label(int points) => switch (this) {
-        academicSpark => ('Study spark +$points%', '学业火花率 +$points%'),
-        researchSpark => (
-            'Spark multiplier +$points%',
-            '火花倍率 +$points%'
-          ),
-        socialRisk => ('Risk success +$points%', '风险胜率 +$points%'),
-        shopDiscount => (
-            'Permanent shop discount +$points%',
-            '小卖部永久折扣 +$points%'
-          ),
-        energyMax => ('Max energy +$points', '精力上限 +$points'),
-        rareDrop => ('Rare drop rate +$points%', '稀有掉落率 +$points%'),
-        startingMoney => ('New-run allowance +¥$points', '新局初始生活费 +¥$points'),
-        restRecovery => ('Rest recovery +$points energy', '休整恢复 +$points 精力'),
-        workAndTaskBonus => (
-            'Work and task rewards +$points%',
-            '副业与任务收益 +$points%'
-          ),
+        academicSpark => ('Study Spark +$points%', '学业火花率 +$points%'),
+        researchSpark => ('Spark Multiplier +$points%', '火花倍率 +$points%'),
+        socialRisk => ('Risk Chance +$points%', '风险胜率 +$points%'),
+        shopDiscount => ('Shop Discount +$points%', '小卖部折扣 +$points%'),
+        energyMax => ('Max Energy +$points', '精力上限 +$points'),
+        rareDrop => ('Rare Drops +$points%', '稀有掉落率 +$points%'),
+        startingMoney => ('Starting Cash +¥$points', '开局资金 +¥$points'),
+        restRecovery => ('Rest Energy +$points', '休整恢复 +$points 精力'),
+        workAndTaskBonus => ('Work & Task Pay +$points%', '副业与任务收益 +$points%'),
       };
 }
 
@@ -340,7 +329,8 @@ final _achievementTracksWithTargets = <AchievementTrack>[
   _fiveTierTrack('energy_manager', 'life', '作息有度', [2, 5, 10, 16, 24]),
   _fiveTierTrack('rare_collector', 'collection', '稀有图鉴', [2, 5, 9, 14, 20]),
   _fiveTierTrack('gear_catalog', 'collection', '装备图鉴', [2, 5, 9, 14, 20]),
-  _fiveTierTrack('seven_week_explorer', 'endings', 'Session 旅人', [1, 2, 3, 5, 7]),
+  _fiveTierTrack(
+      'seven_week_explorer', 'endings', 'Session 旅人', [1, 2, 3, 5, 7]),
 ];
 
 AchievementTrack _fiveTierTrack(
@@ -369,10 +359,12 @@ final campusAchievementTracks = List<AchievementTrack>.unmodifiable([
 AchievementTrack _withRealRewards(AchievementTrack track) {
   final kind = AchievementBonusKind.forTrack(track.id)!;
   final (en, zh) = kind.label(kind.perTier);
+  final titleZh =
+      CampusAchievementCopyCatalog.byId[track.id]?.titleZh ?? track.titleZh;
   return AchievementTrack(
     id: track.id,
     domain: track.domain,
-    titleZh: track.titleZh,
+    titleZh: titleZh,
     isHiddenUntilTriggered: track.isHiddenUntilTriggered,
     tiers: [
       for (final tier in track.tiers)
@@ -387,44 +379,14 @@ AchievementTrack _withRealRewards(AchievementTrack track) {
   );
 }
 
-String campusAchievementTitleEn(String id) => switch (id) {
-      'academic_evergreen' => 'Academic Evergreen',
-      'code_sleepless' => 'Sleepless Code',
-      'full_stack_generalist' => 'Full-Stack Generalist',
-      'dayuwan_regular' => 'Dayu Bay Regular',
-      'shop_regular' => 'Campus Store Regular',
-      'dorm_mushroom' => 'Dorm Hermit',
-      'treasure_bag' => 'Treasure Bag',
-      'parallel_self' => 'Parallel Selves',
-      'rare_collector' => 'Rare Collector',
-      'gear_catalog' => 'Gear Catalog',
-      'heartbeats' => 'Heartbeats',
-      'attendance_streak' => 'On Time',
-      'credit_collector' => 'Wide-Ranging Coursework',
-      'lab_marathon' => 'Lab Regular',
-      'gpu_hunter' => 'After-Hours Compute',
-      'social_circle' => 'Familiar Face',
-      'energy_manager' => 'A Steady Routine',
-      'money_maker' => 'Work-Study',
-      'deadline_master' => 'Just in Time',
-      'campus_popularity' => 'Bring Friends Along',
-      'savvy_shopper' => 'Smart Spending',
-      'seven_week_explorer' => 'Short-Session Traveler',
-      'study_checkin' => 'Study Check-in',
-      'research_progress' => 'Research Progress',
-      'campus_life_regular' => 'Campus Life Regular',
-      'event_handler' => 'Thinking on Your Feet',
-      'first_equipment' => 'First Loadout',
-      'inspiration_combo' => 'Spark Burst',
-      'hidden_spark' => 'Hidden Spark',
-      'route_walker' => 'Route Walker',
-      _ => id
-          .split('_')
-          .map((word) => word.isEmpty
-              ? word
-              : '${word[0].toUpperCase()}${word.substring(1)}')
-          .join(' '),
-    };
+String campusAchievementTitleEn(String id) =>
+    CampusAchievementCopyCatalog.byId[id]?.titleEn ??
+    id
+        .split('_')
+        .map((word) => word.isEmpty
+            ? word
+            : '${word[0].toUpperCase()}${word.substring(1)}')
+        .join(' ');
 
 final campusAchievementTracksById = Map<String, AchievementTrack>.unmodifiable({
   for (final track in campusAchievementTracks) track.id: track,
@@ -530,12 +492,10 @@ List<AchievementUnlockToast> updateAchievements(
   }
   _setMax(state, 'attendance_streak', counters['attendanceStreak'] ?? 0);
   _setMax(state, 'credit_collector', run.completedCourseIds.length);
-  _setMax(
-      state,
-      'social_circle',
+  _setMax(state, 'social_circle',
       run.socialNetwork.values.where((node) => node.level >= 1).length);
-  final highestCrushPoints = run.crushTargets.values.fold<int>(
-      0, (best, node) => max(best, node.familiarityPoints));
+  final highestCrushPoints = run.crushTargets.values
+      .fold<int>(0, (best, node) => max(best, node.familiarityPoints));
   _setMax(state, 'heartbeats', max(run.romanceScore, highestCrushPoints));
   state.collectedItemIds
     ..addAll(run.ownedItemIds)
@@ -561,8 +521,6 @@ List<AchievementUnlockToast> updateAchievements(
       state.collectedItemIds
           .where((id) => campusItemsById[id]?.isConsumable == false)
           .length);
-  _setMax(state, 'seven_week_explorer',
-      state.unlockedEndingIds.where((id) => id.startsWith('sprint:')).length);
   _setMax(state, 'treasure_bag', state.collectedItemIds.length);
   if (unlockedEndingId != null) {
     state.unlockedEndingIds.add(unlockedEndingId);
@@ -578,6 +536,8 @@ List<AchievementUnlockToast> updateAchievements(
   }
   _setMax(state, 'parallel_self',
       state.unlockedEndingIds.where((id) => !id.startsWith('sprint:')).length);
+  _setMax(state, 'seven_week_explorer',
+      state.unlockedEndingIds.where((id) => id.startsWith('sprint:')).length);
 
   for (final entry in run.ifProgress.entries) {
     if (entry.value.stage >= 1 && campusIfRoutesById.containsKey(entry.key)) {

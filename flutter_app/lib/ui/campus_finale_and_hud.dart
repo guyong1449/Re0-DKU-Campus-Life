@@ -24,18 +24,6 @@ class _RoguelikeFinalePage extends StatefulWidget {
 }
 
 class _RoguelikeFinalePageState extends State<_RoguelikeFinalePage> {
-  final Set<String> _expandedArcIds = {};
-
-  void _selectPrimary(String endingId) {
-    setState(() {
-      widget.run.primaryEndingOverrideId = endingId;
-    });
-    final persist = widget.onSelectPrimaryEnding;
-    if (persist != null) {
-      unawaited(persist(endingId));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final run = widget.run;
@@ -72,126 +60,6 @@ class _RoguelikeFinalePageState extends State<_RoguelikeFinalePage> {
                 },
               ),
             ),
-            if (composite.secondaryArcs.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Container(
-                key: const ValueKey('campus-composite-endings-panel'),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: panelInk,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: cardLine),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.choose(
-                        'Parallel Chapters · ${composite.allAchievedEndings.length} Endings Reached',
-                        '并行章回 · 本局复合达成 ${composite.allAchievedEndings.length} 条结局',
-                      ),
-                      style: campusHeading.copyWith(fontSize: 15),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      context.choose(
-                        'Auto-selected main cover above. Tap any chapter below to read or switch it to the main cover.',
-                        '上方已自动选定主封面；下方保留本局其余达成的 IF 与主线，可展开阅读或一键切换为主视角。',
-                      ),
-                      style: const TextStyle(color: softInk, fontSize: 12),
-                    ),
-                    const SizedBox(height: 10),
-                    for (final arc in composite.secondaryArcs) ...[
-                      Builder(builder: (context) {
-                        final expanded = _expandedArcIds.contains(arc.id);
-                        return Container(
-                          key: ValueKey('composite-arc-${arc.id}'),
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: pageInk,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: cardLine),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      context.choose(arc.titleEn, arc.titleZh),
-                                      style: campusHeading.copyWith(
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                  ),
-                                  TextButton(
-                                    key: ValueKey('switch-primary-${arc.id}'),
-                                    onPressed: () => _selectPrimary(arc.id),
-                                    child: Text(
-                                      context.choose(
-                                        'Set as cover',
-                                        '设为主视角',
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (arc.posterQuoteZh.isNotEmpty ||
-                                  arc.posterQuoteEn.isNotEmpty)
-                                Text(
-                                  context.choose(
-                                    arc.posterQuoteEn,
-                                    arc.posterQuoteZh,
-                                  ),
-                                  style: const TextStyle(
-                                    color: softInk,
-                                    fontSize: 12,
-                                    fontStyle: FontStyle.italic,
-                                  ),
-                                ),
-                              if (expanded) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  context.choose(
-                                    arc.monologueEn,
-                                    arc.monologueZh,
-                                  ),
-                                  style: const TextStyle(
-                                    color: gameInk,
-                                    fontSize: 12.5,
-                                    height: 1.5,
-                                  ),
-                                ),
-                              ],
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton(
-                                  onPressed: () => setState(() {
-                                    if (expanded) {
-                                      _expandedArcIds.remove(arc.id);
-                                    } else {
-                                      _expandedArcIds.add(arc.id);
-                                    }
-                                  }),
-                                  child: Text(
-                                    expanded
-                                        ? context.choose('Collapse', '收起独白')
-                                        : context.choose(
-                                            'Read epilogue', '展开尾声'),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }),
-                    ],
-                  ],
-                ),
-              ),
-            ],
           ],
         ),
       ),
@@ -232,12 +100,23 @@ class _RoguelikeFinalePageState extends State<_RoguelikeFinalePage> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: FilledButton.icon(
-                      key: const ValueKey('campus-finale-new-run'),
-                      onPressed: widget.onNewRun,
-                      icon: const Icon(Icons.replay_rounded),
-                      label: Text(context.choose('Start a new run', '开启新局')),
-                    ),
+                    child: canExtendSprint
+                        ? OutlinedButton.icon(
+                            key: const ValueKey('campus-finale-new-run'),
+                            onPressed: widget.onNewRun,
+                            icon: const Icon(Icons.replay_rounded),
+                            label: Text(
+                              context.choose('Start a new run', '开启新局'),
+                            ),
+                          )
+                        : FilledButton.icon(
+                            key: const ValueKey('campus-finale-new-run'),
+                            onPressed: widget.onNewRun,
+                            icon: const Icon(Icons.replay_rounded),
+                            label: Text(
+                              context.choose('Start a new run', '开启新局'),
+                            ),
+                          ),
                   ),
                 ]),
               ],
@@ -279,20 +158,14 @@ class _RoguelikeHud extends StatelessWidget {
         (
           id: 'hot-streak',
           icon: Icons.local_fire_department_rounded,
-          label: context.choose(
-            'Hot streak · next study/research +${((CampusBalanceConfig.hotStreakMultiplier - 1) * 100).round()}%',
-            '手感火热 · 下次学业/科研 +${((CampusBalanceConfig.hotStreakMultiplier - 1) * 100).round()}%',
-          ),
+          label: 'Hot Streak · Next study/research +${((CampusBalanceConfig.hotStreakMultiplier - 1) * 100).round()}%',
           color: alert,
         ),
       if ((run.roguelikeCounters['steadyMindWeek'] ?? 0) > 0)
         (
           id: 'steady-mind',
           icon: Icons.shield_outlined,
-          label: context.choose(
-            'Steady mind · energy cost −${CampusBalanceConfig.steadyMindEnergyDiscount} this week',
-            '稳住心态 · 本周精力消耗 −${CampusBalanceConfig.steadyMindEnergyDiscount}',
-          ),
+          label: 'Steady Mind · Energy cost −${CampusBalanceConfig.steadyMindEnergyDiscount} this week',
           color: energyMint,
         ),
       for (final (buff, id, icon) in [
@@ -304,17 +177,14 @@ class _RoguelikeHud extends StatelessWidget {
           (
             id: id,
             icon: icon,
-            label: context.choose(buff.label(run).$1, buff.label(run).$2),
+            label: buff.label(run).$1,
             color: CampusStatMark.academic.color,
           ),
       if ((run.roguelikeCounters['tailwindRiskChecks'] ?? 0) > 0)
         (
           id: 'tailwind',
           icon: Icons.air_rounded,
-          label: context.choose(
-            'Tailwind · next risky choice +${CampusBalanceConfig.tailwindRiskBonusPercent}%',
-            '顺风局 · 下次高风险胜率 +${CampusBalanceConfig.tailwindRiskBonusPercent}%',
-          ),
+          label: 'Tailwind · Next check +${CampusBalanceConfig.tailwindRiskBonusPercent}%',
           color: sky,
         ),
     ];
@@ -343,10 +213,7 @@ class _RoguelikeHud extends StatelessWidget {
                       style: campusHeading.copyWith(fontSize: 12.5)),
                   if (wellRested > 0)
                     Text(
-                      context.choose(
-                        'Well Rested · $wellRested spark-boosted',
-                        '精神饱满 · 剩 $wellRested 次火花加成',
-                      ),
+                      'Rested · $wellRested left',
                       key: const ValueKey('campus-well-rested-status'),
                       style: const TextStyle(
                         color: softInk,
@@ -381,9 +248,9 @@ class _RoguelikeHud extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            context.choose('Stats', '数值'),
-                            style: const TextStyle(
+                          const Text(
+                            'Stats',
+                            style: TextStyle(
                               color: seafoam,
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
@@ -483,9 +350,9 @@ class _RoguelikeHud extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            context.choose('Stats', '数值'),
-                            style: const TextStyle(
+                          const Text(
+                            'Stats',
+                            style: TextStyle(
                               color: seafoam,
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
@@ -537,42 +404,30 @@ class _RoguelikeHud extends StatelessWidget {
             final energyCostMult =
                 profile.energyCostMultiplier * pipeline.energyCostMultiplier;
             final stats = <Widget>[
-              _GrowthStat(CampusStatMark.academic.icon,
-                  context.choose('Academic', '学业'), run.academic, academicMist,
-                  accent: CampusStatMark.academic.color,
+              _GrowthStat(CampusStatMark.academic, run.academic, academicMist,
                   multiplier: _formatHudMult(academicMult)),
-              _GrowthStat(CampusStatMark.tech.icon,
-                  context.choose('Skill', '技能'), run.tech, professionalMist,
-                  accent: CampusStatMark.tech.color,
+              _GrowthStat(CampusStatMark.tech, run.tech, professionalMist,
                   multiplier: _formatHudMult(techMult)),
-              _GrowthStat(CampusStatMark.social.icon,
-                  context.choose('Social', '人际'), run.social, socialClayMist,
-                  accent: CampusStatMark.social.color,
+              _GrowthStat(CampusStatMark.social, run.social, socialClayMist,
                   multiplier: _formatHudMult(socialMult)),
-              _GrowthStat(CampusStatMark.money.icon,
-                  context.choose('Money', '金钱'), run.money, moneyMist,
+              _GrowthStat(CampusStatMark.money, run.money, moneyMist,
                   key: const ValueKey('campus-money-stat'),
-                  accent: CampusStatMark.money.color,
                   prefix: '¥',
                   multiplier: _formatHudMult(moneyMult)),
               _GrowthStat(
-                CampusStatMark.energy.icon,
-                context.choose('Energy', '精力'),
+                CampusStatMark.energy,
                 run.energy,
                 energyMist,
                 key: const ValueKey('campus-energy-stat'),
-                accent: CampusStatMark.energy.color,
                 suffix: ' / $energyMax',
                 multiplier: _formatHudMult(energyCostMult),
                 pulseWarning: run.energy < 30,
               ),
               _GrowthStat(
-                CampusStatMark.spark.icon,
-                context.choose('Spark', '火花'),
+                CampusStatMark.spark,
                 sparkPercent,
                 sparkMist,
                 key: const ValueKey('campus-spark-stat'),
-                accent: CampusStatMark.spark.color,
                 suffix: '% · ×$sparkMult',
                 onTap: onSparkTap,
                 semanticActionLabel: context.choose(
@@ -649,7 +504,7 @@ class _CampusBuffChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(
           color: Color.lerp(surfaceCard, color, .09),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: color.withValues(alpha: .40)),
         ),
         child: Row(
@@ -692,9 +547,8 @@ String _rollingHudText(String? from, String to, double progress) {
 }
 
 class _GrowthStat extends StatefulWidget {
-  const _GrowthStat(this.icon, this.label, this.value, this.fill,
+  const _GrowthStat(this.stat, this.value, this.fill,
       {super.key,
-      this.accent = gameInk,
       this.prefix = '',
       this.suffix = '',
       this.multiplier,
@@ -703,11 +557,11 @@ class _GrowthStat extends StatefulWidget {
       this.showInfo = false,
       this.pulseWarning = false});
 
-  final IconData icon;
-  final String label;
+  final CampusStatMark stat;
   final int value;
   final Color fill;
-  final Color accent;
+  Color get accent => stat.color;
+  String get label => stat.hudEn;
   final String prefix;
   final String suffix;
   final String? multiplier;
@@ -828,7 +682,7 @@ class _GrowthStatState extends State<_GrowthStat>
           ),
         ),
         child: Row(children: [
-          Icon(widget.icon, size: 15, color: widget.accent),
+          Icon(widget.stat.icon, size: 15, color: widget.accent),
           const SizedBox(width: 5),
           Expanded(
             flex: 7,
@@ -976,19 +830,19 @@ class _EnterActionHint extends StatelessWidget {
           color: color,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Row(
+        child: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               campusEnterLabel,
-              style: const TextStyle(
+              style: TextStyle(
                 color: Colors.white,
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(width: 3),
-            const Icon(Icons.arrow_forward_rounded,
+            SizedBox(width: 3),
+            Icon(Icons.arrow_forward_rounded,
                 size: 13, color: Colors.white),
           ],
         ),
@@ -1034,9 +888,7 @@ class _WeeklyActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isArmed = enabled && armed;
     final armedFill = Color.lerp(panelInk, _cardColor, .14)!;
-    final stripeColor = option.sceneSource == 'dormCoop'
-        ? const Color(0xffc05e65)
-        : _cardColor;
+    final stripeColor = _cardColor;
     if (flat) {
       return Material(
         key: ValueKey(_cardKey),
@@ -1099,9 +951,7 @@ class _WeeklyActionCard extends StatelessWidget {
         child: _ActionStripe(
           action: option.actionId,
           highlight: mealRecoveryHint,
-          stripeColor: option.sceneSource == 'dormCoop'
-              ? const Color(0xffc05e65)
-              : null,
+          stripeColor: mealRecoveryHint ? null : _cardColor,
           backgroundColor: isArmed ? armedFill : panelInk,
           width: isArmed ? 5.0 : 3.5,
           child: DecoratedBox(
@@ -1154,39 +1004,46 @@ class _WeeklyActionCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (deadlineLabel case final label?) ...[
-                  Container(
-                    key: ValueKey('weekly-deadline-${option.eventId}'),
-                    margin: const EdgeInsets.only(bottom: 3),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: option.color.withValues(alpha: .10),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                          color: option.color.withValues(alpha: .55)),
-                    ),
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        color: option.color,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _description.title(context.isChinese),
+                        style: campusAction,
                       ),
                     ),
-                  ),
-                ],
-                Text(
-                  _description.title(context.isChinese),
-                  style: campusAction,
+                    if (deadlineLabel case final label?) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        key: ValueKey('weekly-deadline-${option.eventId}'),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: _cardColor.withValues(alpha: .10),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                              color: _cardColor.withValues(alpha: .55)),
+                        ),
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            color: _cardColor,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 if (canForceFinish)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       context.choose(
-                        'Low energy · Can force-finish (ends week)',
-                        '精力不足 · 仍可强行完成（完成后结束本周）',
+                        'Low energy · Ends week if forced',
+                        'Low energy · 强行完成后结束本周',
                       ),
                       style: const TextStyle(
                         color: energyAccent,
@@ -1302,8 +1159,8 @@ Color _brightStripeColor(String action, {bool highlight = false}) => highlight
     ? const Color(0xffd49a2a)
     : switch (action) {
         'research' || 'research-academic' => const Color(0xff3879ad),
-        'social' || 'club' || 'social-friends' || 'clubs' =>
-          const Color(0xffc05e65),
+        'social' || 'social-friends' => const Color(0xffc05e65),
+        'club' || 'clubs' => actionClubAccent,
         'meal' || 'rest' => const Color(0xffc38627),
         'life' ||
         'weekly-campus-outings' ||
@@ -1313,40 +1170,21 @@ Color _brightStripeColor(String action, {bool highlight = false}) => highlight
         _ => const Color(0xff39845c),
       };
 
-Color _deepActionInk(String action, {bool highlight = false}) => highlight
-    ? const Color(0xff805410)
-    : switch (action) {
-        'research' || 'research-academic' => const Color(0xff345775),
-        'social' || 'club' || 'social-friends' || 'clubs' =>
-          const Color(0xff943d42),
-        'meal' || 'rest' => const Color(0xff805410),
-        'life' ||
-        'weekly-campus-outings' ||
-        'around-campus' =>
-          const Color(0xff9c5a18),
-        'work' => const Color(0xff614779),
-        _ => const Color(0xff2d5e43),
-      };
-
 class _ActionStripe extends StatelessWidget {
   const _ActionStripe({
     required this.action,
     required this.child,
-    this.short = false,
     this.highlight = false,
     this.stripeColor,
     this.backgroundColor = panelInk,
     this.width = 3.5,
-    this.headerHeight = 25,
   });
 
   final String action;
-  final bool short;
   final bool highlight;
   final Color? stripeColor;
   final Color backgroundColor;
   final double width;
-  final double headerHeight;
   final Widget child;
 
   @override
@@ -1368,8 +1206,7 @@ class _ActionStripe extends StatelessWidget {
         PositionedDirectional(
           start: 0,
           top: 0,
-          bottom: short ? null : 0,
-          height: short ? 52 : null,
+          bottom: 0,
           width: width,
           child: IgnorePointer(
             child: DecoratedBox(

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_achievement_engine.dart';
+import '../domain/engine/campus_copy_config.dart';
 import '../domain/models/campus_achievement.dart';
 import 'language.dart';
 import 'theme.dart';
+import 'widgets/campus_stat_value.dart';
 
 class CampusAchievementPage extends StatefulWidget {
   const CampusAchievementPage({
@@ -25,7 +27,7 @@ class _CampusAchievementPageState extends State<CampusAchievementPage> {
     return Scaffold(
       appBar: AppBar(
         title:
-            Text(context.choose('Achievements', '成就墙'), style: campusHeading),
+            const Text('Achievements', style: campusHeading),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -72,15 +74,15 @@ class CampusAchievementGrid extends StatefulWidget {
 }
 
 class _CampusAchievementGridState extends State<CampusAchievementGrid> {
-  static const _domains = <String, (String, String)>{
-    'all': ('All', '全部'),
-    'academic': ('Academic', '学业'),
-    'tech': ('Skill', '技能'),
-    'social': ('Social', '人际'),
-    'wealth': ('Wealth', '财富'),
-    'life': ('Life', '生活'),
-    'collection': ('Collection', '收藏'),
-    'endings': ('Endings', '结局'),
+  static const _domains = <String, String>{
+    'all': 'All',
+    'academic': 'Academic',
+    'tech': 'Skill',
+    'social': 'Social',
+    'wealth': 'Wealth',
+    'life': 'Life',
+    'collection': 'Collection',
+    'endings': 'Endings',
   };
   String _domain = 'all';
   String? _selectedId;
@@ -104,8 +106,7 @@ class _CampusAchievementGridState extends State<CampusAchievementGrid> {
         children: [
           Expanded(
             child: Text(
-              context.choose(
-                  '$unlocked / $total unlocked', '已解锁 $unlocked / $total'),
+              'Unlocked $unlocked / $total',
               key: const ValueKey('achievement-tier-total'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
@@ -125,10 +126,7 @@ class _CampusAchievementGridState extends State<CampusAchievementGrid> {
                       size: 13, color: seafoam),
                   const SizedBox(width: 4),
                   Text(
-                    context.choose(
-                      'Bonuses (${activeBonuses.length})',
-                      '永久加成 (${activeBonuses.length})',
-                    ),
+                    'Bonuses (${activeBonuses.length})',
                     style: const TextStyle(
                       color: seafoam,
                       fontSize: 11.5,
@@ -169,14 +167,12 @@ class _CampusAchievementGridState extends State<CampusAchievementGrid> {
                   _ActiveBonusChip(
                     icon: _bonusKindIcon(kind),
                     accent: _bonusKindAccent(kind),
-                    label: context.isChinese
-                        ? kind.label(bonuses.points(kind)).$2
-                        : kind.label(bonuses.points(kind)).$1,
+                    label: kind.label(bonuses.points(kind)).$1,
                   ),
                 if (activeBonuses.isEmpty)
-                  Text(
-                    context.choose('No bonuses unlocked yet', '尚未解锁加成'),
-                    style: const TextStyle(fontSize: 12, color: softInk),
+                  const Text(
+                    'No bonuses yet',
+                    style: TextStyle(fontSize: 12, color: softInk),
                   ),
               ],
             ),
@@ -193,6 +189,9 @@ class _CampusAchievementGridState extends State<CampusAchievementGrid> {
               showCheckmark: false,
               visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
               backgroundColor: panelInk,
               selectedColor: _achievementDomainFill(entry.key),
               side: BorderSide(
@@ -209,7 +208,7 @@ class _CampusAchievementGridState extends State<CampusAchievementGrid> {
                 fontWeight:
                     _domain == entry.key ? FontWeight.w800 : FontWeight.w600,
               ),
-              label: Text(context.choose(entry.value.$1, entry.value.$2)),
+              label: Text(entry.value),
               selected: _domain == entry.key,
               onSelected: (_) => setState(() => _domain = entry.key),
             ),
@@ -266,8 +265,8 @@ class _AchievementCard extends StatelessWidget {
     final tiers = campusAchievementTracksById[model.id]!.tiers;
     final kind = AchievementBonusKind.forTrack(model.id)!;
     final earnedPoints = unlocked * kind.perTier;
-    final (earnedEn, earnedZh) = kind.label(earnedPoints);
-    final (capEn, capZh) = kind.label(kind.cap);
+    final earned = kind.label(earnedPoints).$1;
+    final cap = kind.label(kind.cap).$1;
     final target = model.nextTier?.targetValue ?? tiers.last.targetValue;
     final domainAccent = _achievementDomainAccent(model.domain);
     final accent = unlocked == 0
@@ -332,7 +331,7 @@ class _AchievementCard extends StatelessWidget {
             if (!model.isHidden && earnedPoints > 0) ...[
               const SizedBox(height: 5),
               _AchievementBonusPill(
-                label: context.isChinese ? earnedZh : earnedEn,
+                label: earned,
                 accent: accent,
               ),
             ],
@@ -387,7 +386,7 @@ class _AchievementCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    context.choose('Shared cap: $capEn', '同类奖励上限：$capZh'),
+                    'Shared cap: $cap',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   for (final tier in tiers)
@@ -406,7 +405,7 @@ class _AchievementCard extends StatelessWidget {
                             Expanded(
                                 child: Text(
                               'Lv.${tier.level} · ${_achievementCondition(context, model, tier)}\n'
-                              '${context.choose(tier.rewardDescEn, tier.rewardDescZh)}',
+                              '${tier.rewardDescEn}',
                             )),
                           ]),
                     ),
@@ -445,20 +444,16 @@ class _AchievementBonusPill extends StatelessWidget {
 }
 
 Color _achievementDomainAccent(String domain) => switch (domain) {
-      'academic' => const Color(0xff2f7d57),
-      'tech' => const Color(0xff2f6fa3),
-      'social' => const Color(0xffc0535a),
-      'wealth' => const Color(0xff784fa3),
-      'life' => const Color(0xff2c7f7a),
+      'academic' || 'tech' || 'social' => campusStatInk(domain),
+      'wealth' => moneyAccent,
+      'life' => actionClubAccent,
       'collection' => const Color(0xffb57418),
       'endings' => const Color(0xffa85b28),
       _ => achievementGoldInk,
     };
 
 Color _achievementDomainFill(String domain) => switch (domain) {
-      'academic' => academicMist,
-      'tech' => professionalMist,
-      'social' => socialClayMist,
+      'academic' || 'tech' || 'social' => campusStatFill(domain),
       'wealth' => moneyMist,
       'life' => const Color(0xffe1f2ef),
       'collection' => achievementGoldFill,
@@ -535,12 +530,12 @@ String _achievementCondition(
         'Go out for meals or visit Dayu Bay $target times',
         '累计外出用餐或逛大渔湾 $target 次'),
     'money_maker' => target == 1
-        ? context.choose('Have money in your wallet', '钱包里有钱')
+        ? context.choose('Hold cash in your wallet', '钱包里有钱')
         : context.choose('Earn ¥$target across runs', '累计赚取 ¥$target'),
     'shop_regular' =>
       context.choose('Buy $target shop items', '累计购买 $target 件小卖部商品'),
     'dorm_mushroom' =>
-      context.choose('Rest after running out of energy $target times', '精疲力尽休整 $target 次'),
+      context.choose('Run out of energy $target times', '精疲力尽休整 $target 次'),
     'treasure_bag' =>
       context.choose('Collect $target different items', '累计收集 $target 种不同道具'),
     'parallel_self' =>
@@ -589,98 +584,10 @@ String _achievementCondition(
   return condition;
 }
 
-String _achievementStoryCopy(BuildContext context, String id) => switch (id) {
-      'academic_evergreen' => context.choose(
-          'Early lectures, clean notes, and steady revisions turned tough courses into familiar ground.',
-          '早八、批注和一次次返工，慢慢把最硬的课也走成了熟路。'),
-      'deadline_master' => context.choose(
-          'Even at 11:58 with low energy, you still got the final file across the line.',
-          '就算卡在十一点五十八分、精力见底，你还是稳稳把定稿交了上去。'),
-      'code_sleepless' => context.choose(
-          'Late-night terminals, stubborn bugs, and the quiet thrill when the curve finally converges.',
-          '深夜的终端、倔强的报错，还有曲线终于收敛那一刻的安静雀跃。'),
-      'full_stack_generalist' => context.choose(
-          'Crossing majors taught you to hear how different fields ask the same questions.',
-          '跨过专业边界后，你开始听懂不同学科各自提问的方式。'),
-      'campus_popularity' => context.choose(
-          'Hallway waves, shared tables, and people who remember your order without asking.',
-          '走廊里的招手、拼过的餐桌，还有不用开口就记得你口味的朋友。'),
-      'dayuwan_regular' => context.choose(
-          'From canteen counters to Dayu Bay breeze, half of campus memory tastes like warm food.',
-          '从食堂窗口到大渔湾晚风，半部校园记忆都带着热饭的香气。'),
-      'money_maker' => context.choose(
-          'Shifts, tutoring, and side projects turned tight budgets into breathing room.',
-          '值班、家教和副业尾款，一点点把紧巴巴的预算攒成了底气。'),
-      'shop_regular' => context.choose(
-          'The campus shop clerk already knows which shelf you walk straight toward.',
-          '小卖部店员早就记住了你进门后会径直走向哪一排货架。'),
-      'dorm_mushroom' => context.choose(
-          'When energy hits zero, pulling the curtain shut and sleeping it off is also survival.',
-          '精力见底的时候，拉严床帘痛快睡一觉，本身也是一种生存智慧。'),
-      'treasure_bag' => context.choose(
-          'Every small gadget and keepsake in your bag marks a week you actually lived through.',
-          '背包里的每件小物和纪念品，都替你记着真正过完的那一周。'),
-      'parallel_self' => context.choose(
-          'Across different choices and sessions, you met many versions of who you could become.',
-          '在不同的选择和学期里，你遇见了许多种可能成为的自己。'),
-      'study_checkin' => context.choose(
-          'Showing up to class week after week builds momentum faster than any last-minute cram.',
-          '一周一周按时坐进教室，比任何考前突击都更有后劲。'),
-      'research_progress' => context.choose(
-          'One baseline, one ablation, one more question waiting on tomorrow’s whiteboard.',
-          '一条基线、一次对照，白板上永远还留着明天想试的新问题。'),
-      'campus_life_regular' => context.choose(
-          'Clubs, lawns, and windy evening walks kept the timetable from swallowing the week.',
-          '社团、草坪和迎着风的散步，没让课表吞掉整段生活。'),
-      'event_handler' => context.choose(
-          'Campus never runs strictly on schedule—and you learned to handle surprises in stride.',
-          '校园从来不会完全按计划运转，而你学会了把意外接得漂亮。'),
-      'first_equipment' => context.choose(
-          'The right tool on your desk quietly saves an hour every single week.',
-          '顺手的一件装备，每周都能悄悄替你省下整整一个小时。'),
-      'inspiration_combo' => context.choose(
-          'When focus clicks into place, one good afternoon carries the whole week forward.',
-          '状态突然接通的那一刻，一个好下午就能推着整周往前走。'),
-      'hidden_spark' || 'route_walker' => context.choose(
-          'You noticed the quiet cracks off the main path and dared to step through.',
-          '你注意到了日常之外那些安静的岔口，并真的迈出了那一步。'),
-      'attendance_streak' => context.choose(
-          'No missed classes, no missed deadlines—a quiet streak of self-discipline.',
-          '不缺课、不拖延，一段安静却扎实的自律连胜。'),
-      'credit_collector' => context.choose(
-          'Your transcript reads like a map of everything you were curious enough to try.',
-          '成绩单摊开来，像一张记录着你所有好奇心的地图。'),
-      'lab_marathon' => context.choose(
-          'Week after week in the lab turned scattered ideas into real experimental muscle.',
-          '连续几周泡在实验室里，零散念头终于长成了真正的科研手感。'),
-      'gpu_hunter' => context.choose(
-          'Catching idle GPUs past midnight is an unofficial campus rite of passage.',
-          '深夜抢到空闲显卡跑完实验，算得上校园里的非正式成人礼。'),
-      'social_circle' => context.choose(
-          'Different dorms, majors, and clubs slowly wove together into your own campus circle.',
-          '不同宿舍、专业和社团的人，慢慢织成了属于你的校园圈子。'),
-      'heartbeats' => context.choose(
-          'Under the streetlight after evening class, some messages make the whole week warmer.',
-          '晚课后的路灯底下，有些消息一亮起来，整周都跟着暖了。'),
-      'savvy_shopper' => context.choose(
-          'Full discounts, timed offers, and knowing exactly when to buy without regret.',
-          '算准满减与折扣时机，把每一笔开销都花在刀刃上。'),
-      'energy_manager' => context.choose(
-          'Stopping while you still have energy left is the secret to starting next week sharp.',
-          '留有余力时主动收手休整，才是下周状态拉满的秘诀。'),
-      'rare_collector' => context.choose(
-          'Rare finds from events and late-night drops give every run its own signature.',
-          '从事件与深夜掉落里攒下的稀有好物，让每一局都有独特印记。'),
-      'gear_catalog' => context.choose(
-          'A full shelf of tested gear—ready for any syllabus or sudden deadline.',
-          '一整架亲手试过的装备，无论什么课纲和急单都能从容接住。'),
-      'seven_week_explorer' => context.choose(
-          'Even in a compact seven-week sprint, every ending leaves a distinct aftertaste.',
-          '哪怕只是紧凑的七周试玩，每一条收口都留下了不同的余味。'),
-      _ => context.choose(
-          'A milestone quietly recorded in your campus memory.',
-          '一段被认真记进校园档案里的里程碑。'),
-    };
+String _achievementStoryCopy(BuildContext context, String id) {
+  final copy = CampusAchievementCopyCatalog.of(id);
+  return context.choose(copy.storyEn, copy.storyZh);
+}
 IconData _bonusKindIcon(AchievementBonusKind kind) => switch (kind) {
       AchievementBonusKind.academicSpark => Icons.school_outlined,
       AchievementBonusKind.researchSpark => Icons.auto_awesome_rounded,
@@ -688,9 +595,9 @@ IconData _bonusKindIcon(AchievementBonusKind kind) => switch (kind) {
       AchievementBonusKind.shopDiscount => Icons.local_offer_outlined,
       AchievementBonusKind.energyMax => Icons.bolt_rounded,
       AchievementBonusKind.rareDrop => Icons.card_giftcard_outlined,
-      AchievementBonusKind.startingMoney => Icons.payments_outlined,
+      AchievementBonusKind.startingMoney => CampusStatMark.money.icon,
       AchievementBonusKind.restRecovery => Icons.bedtime_outlined,
-      AchievementBonusKind.workAndTaskBonus => Icons.work_outline_rounded,
+      AchievementBonusKind.workAndTaskBonus => CampusStatMark.money.icon,
     };
 
 Color _bonusKindAccent(AchievementBonusKind kind) => switch (kind) {
@@ -700,9 +607,9 @@ Color _bonusKindAccent(AchievementBonusKind kind) => switch (kind) {
       AchievementBonusKind.shopDiscount => moneyAccent,
       AchievementBonusKind.energyMax => energyAccent,
       AchievementBonusKind.rareDrop => sky,
-      AchievementBonusKind.startingMoney => moneyAccent,
+      AchievementBonusKind.startingMoney => CampusStatMark.money.color,
       AchievementBonusKind.restRecovery => seafoam,
-      AchievementBonusKind.workAndTaskBonus => energyAccent,
+      AchievementBonusKind.workAndTaskBonus => CampusStatMark.money.color,
     };
 
 class _ActiveBonusChip extends StatelessWidget {

@@ -124,14 +124,15 @@ void main() {
     expect(backToMain.sceneId, isNot(startsWith('if_')));
   });
 
-  test('composite endings auto-pick primary, keep secondary arcs, and allow switching',
+  test(
+      'composite endings auto-pick primary, keep secondary arcs, and allow switching',
       () {
     final run = CampusRun(404)
       ..totalWeekPlayed = 24
       ..phase = CampusPhase.finale
       ..enrolledCourseIds = ['CS101']
-      ..academic = 265
-      ..tech = 225
+      ..academic = 360
+      ..tech = 320
       ..social = 110
       ..memories.add('roguelike:lab')
       ..ifProgress = {
@@ -162,7 +163,8 @@ void main() {
     updateAchievements(achievements, run);
     expect(
       achievements.unlockedEndingIds,
-      containsAll(['advent', 'if_pride', 'this_war_of_mine', 'dream_within_dream']),
+      containsAll(
+          ['advent', 'if_pride', 'this_war_of_mine', 'dream_within_dream']),
     );
   });
 
@@ -187,7 +189,8 @@ void main() {
     expect(gain, greaterThanOrEqualTo(1));
   });
 
-  test('single action completes multiple matching active task cards at once', () {
+  test('single action completes multiple matching active task cards at once',
+      () {
     final run = CampusRun.fresh(606)
       ..energy = 80
       ..taskBoardWeek = 1

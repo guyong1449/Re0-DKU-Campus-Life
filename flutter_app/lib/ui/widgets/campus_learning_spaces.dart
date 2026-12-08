@@ -925,8 +925,9 @@ extension _CampusLearningSpaces on _EventPainter {
           rect(29 + i * 7, 84, 3, 6, glass, 1);
         }
       case CampusSetting.campusGate:
-        if (!id.startsWith('fieldTrip') && id != 'rain_bus_breakdown' &&
-            id != 'shuttle' && !(source?.startsWith('fieldTrip') ?? false)) {
+        if (!id.startsWith('fieldTrip') &&
+            id != 'shuttle' &&
+            !(source?.startsWith('fieldTrip') ?? false)) {
           _dkuPhotoCrossing(c, progress, southGate: true);
           break;
         }
@@ -986,8 +987,8 @@ extension _CampusLearningSpaces on _EventPainter {
                 ..close(),
               linen);
         }
-        if (id.startsWith('fieldTrip') || (source?.startsWith('fieldTrip') ?? false) ||
-            id == 'rain_bus_breakdown' ||
+        if (id.startsWith('fieldTrip') ||
+            (source?.startsWith('fieldTrip') ?? false) ||
             id == 'shuttle') {
           // 右侧停靠候车大巴：车身抬高落在绿地上，侧窗排座 + 腰线 + 两只
           // 加大加深车轮接地；车身与背景楼体/草坪拉开明度差，中央站位留空。

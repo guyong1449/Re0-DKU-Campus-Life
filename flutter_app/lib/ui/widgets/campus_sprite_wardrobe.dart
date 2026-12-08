@@ -22,30 +22,6 @@ const _studentManSelectableLooks = <CampusPortraitLook>[
   CampusPortraitLook.m09,
 ];
 
-/// Deterministically picks 3 distinct player-selectable looks for the 3
-/// featured classmates in each run, always excluding the player's own look.
-Map<String, CampusPortraitLook> campusFeaturedPeerPortraits(
-  int seed, {
-  CampusPortraitLook? playerLook,
-}) {
-  final excluded = playerLook ?? _activePlayerLook;
-  final women = [
-    for (final look in _studentWomanSelectableLooks)
-      if (look != excluded) look,
-  ];
-  final men = [
-    for (final look in _studentManSelectableLooks)
-      if (look != excluded) look,
-  ];
-  final wStart = seed.abs() % women.length;
-  final mStart = (seed.abs() ~/ 7) % men.length;
-  return {
-    'peer:maya': women[wStart],
-    'peer:yan': women[(wStart + 1) % women.length],
-    'peer:che': men[mStart],
-  };
-}
-
 CampusPortraitLook? _resolveNamedPortrait(
   String key,
   int seed, {

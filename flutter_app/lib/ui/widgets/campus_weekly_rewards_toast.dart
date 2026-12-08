@@ -10,6 +10,7 @@ import '../../domain/models/campus_run.dart';
 import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
+import 'campus_stat_value.dart';
 
 class CampusWeekNotices extends ValueNotifier<Widget?> {
   CampusWeekNotices() : super(null);
@@ -92,7 +93,7 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
       detail: total == 0 || bonus == null
           ? _achievementTarget(context, unlock)
           : kind == AchievementBonusKind.startingMoney
-              ? context.choose('${bonus.$1} · next new run', '${bonus.$2} · 新开局生效')
+              ? context.choose('${bonus.$1} · next run', '${bonus.$2} · 下局生效')
               : context.choose('${bonus.$1} · active now', '${bonus.$2} · 已生效'),
       text: context.choose(
         'Achievement unlocked · ${campusAchievementTitleEn(unlock.trackId)} Lv.${unlock.level}',
@@ -117,19 +118,18 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
       _lastStartedWeek = week;
       CampusAudio.playWeekStart();
     }
+    if (!interSchoolUnlocked) return Future.value();
     return _show('campus-next-week-strip', [
-        (
-          icon: Icons.arrow_forward_rounded,
-          color: seafoam,
-          detail: interSchoolUnlocked
-              ? context.choose(
-                  'Inter-school exchange activities are now open',
-                  '外校交流活动已开放',
-                )
-              : context.choose('Next week begins', '进入下一周'),
-          text: context.choose('Week $week', '第 $week 周'),
+      (
+        icon: Icons.public_rounded,
+        color: seafoam,
+        detail: null,
+        text: context.choose(
+          'Inter-school exchange unlocked',
+          '外校交流活动已开放',
         ),
-      ]);
+      ),
+    ]);
   }
 
   Future<void> dailyEventsPhase(BuildContext context, int week) =>
@@ -137,13 +137,10 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
         (
           icon: Icons.wb_sunny_rounded,
           color: seafoam,
-          detail: context.choose(
-            'Weekly routine done · Free actions & weekly events are open',
-            '本周例行已完成 · 自由安排与随机事件已开启',
-          ),
+          detail: null,
           text: context.choose(
-            'Week $week · Weekly Events',
-            'Week $week · 本周事件',
+            'Week $week · Free Time',
+            'Week $week · 自由安排',
           ),
         ),
       ]);
@@ -507,31 +504,23 @@ String _breakthroughLabel(
       '精力充沛 · ${breakthrough.threshold}',
     );
   }
-  final label = switch (breakthrough.stat) {
-    'academic' => context.choose('Academic', '学业'),
-    'tech' => context.choose('Skill', '技能'),
-    'social' => context.choose('Social', '人际'),
-    _ => breakthrough.stat,
-  };
+  final mark = CampusStatMark.forKey(breakthrough.stat);
+  final label = mark == null
+      ? breakthrough.stat
+      : context.choose(mark.en, mark.zh);
   return context.choose(
     '$label breakthrough · ${breakthrough.threshold}',
     '$label突破 · ${breakthrough.threshold}',
   );
 }
 
-Color _statColor(String stat) => switch (stat) {
-      'academic' => seafoam,
-      'social' => alert,
-      'tech' => sky,
-      _ => energyAccent,
-    };
+Color _statColor(String stat) =>
+    CampusStatMark.forKey(stat)?.color ?? energyAccent;
 
 Color _achievementColor(String id) {
   final domain = campusAchievementTracksById[id]?.domain;
   return switch (domain) {
-    'academic' => seafoam,
-    'tech' => sky,
-    'social' => alert,
+    'academic' || 'tech' || 'social' => campusStatInk(domain!),
     'wealth' => moneyAccent,
     'life' => seafoam,
     'collection' => achievementGoldInk,
@@ -543,9 +532,7 @@ Color _achievementColor(String id) {
 Color _achievementFill(String id) {
   final domain = campusAchievementTracksById[id]?.domain;
   return switch (domain) {
-    'academic' => academicMist,
-    'tech' => professionalMist,
-    'social' => socialClayMist,
+    'academic' || 'tech' || 'social' => campusStatFill(domain!),
     'wealth' => moneyMist,
     'life' => academicMist,
     'collection' => achievementGoldFill,

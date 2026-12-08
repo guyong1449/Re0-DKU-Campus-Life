@@ -10,7 +10,6 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-
   test('all expanded items are present in directed or surprise sources', () {
     final directed =
         campusDirectedDropPools.values.expand((ids) => ids).toSet();
@@ -145,6 +144,7 @@ void main() {
       isFalse,
     );
     run.totalWeekPlayed = 3;
+    run.flowCombo = 0;
     CampusTaskBoardEngine.ensureBoard(run, rng: const _FixedRandom());
     CampusTaskBoardEngine.completeTask(
       run,
@@ -162,7 +162,7 @@ void main() {
       flipped: false,
       rng: const _FixedRandom(),
     );
-    expect(run.tech, techBefore + 1);
+    expect(run.tech, techBefore + 2);
     expect(run.flowCombo, 2);
 
     final flipped = run.taskBoard.first;

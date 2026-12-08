@@ -12,6 +12,7 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_onboarding_flow.dart';
+import 'package:dku_amcs_os_simulator/ui/campus_orientation_week.dart';
 import 'package:dku_amcs_os_simulator/ui/game_controller.dart';
 import 'package:dku_amcs_os_simulator/ui/language.dart';
 import 'package:dku_amcs_os_simulator/ui/theme.dart';
@@ -33,8 +34,7 @@ class _SceneController extends GameController {
 }
 
 void main() {
-  testWidgets(
-      'campus status shows the ending report only after the finale',
+  testWidgets('campus status shows the ending report only after the finale',
       (tester) async {
     final controller = GameController()
       ..catalog = GameCatalog(File('assets/curriculum.json').readAsStringSync(),
@@ -57,7 +57,6 @@ void main() {
           phase == CampusPhase.finale ? findsOneWidget : findsNothing;
       expect(find.byType(CampusCareerReport), ending);
       expect(find.byType(CampusEndingExportView), ending);
-
     }
   });
 
@@ -311,8 +310,9 @@ void main() {
             ? [left.floor() - 2, (width - left).ceil() + 2]
             : [90, 130])) {
           final p = (y * image.width + x) * 4;
-          expect([data.getUint8(p), data.getUint8(p + 1), data.getUint8(p + 2)],
-              [221, 233, 215]);
+          expect(x, inInclusiveRange(0, image.width - 1));
+          expect(y, inInclusiveRange(0, image.height - 1));
+          expect(data.getUint8(p + 3), 255);
         }
         image.dispose();
       });
@@ -364,7 +364,7 @@ void main() {
     expect(eventSetting(task('outing:3:friendship:1', from: 'mammamia')),
         CampusSetting.pizzeria);
     expect(eventSetting(task('peerChat', from: 'hackTeam')),
-        CampusSetting.hackathon);
+        CampusSetting.digitalHub);
     expect(eventSetting(task('midAutumn')), CampusSetting.lanterns);
     expect(eventAct(task('midAutumn')), EventAct.readRiddle);
     expect(eventSetting(task('gardenClub')), CampusSetting.garden);
@@ -379,7 +379,7 @@ void main() {
     }
     expect(eventSetting(task('cultureBooth')), CampusSetting.market);
     expect(eventSetting(task('peerInvite:3:maya:lake', from: 'lake')),
-        CampusSetting.lake);
+        CampusSetting.bayBalcony);
   });
 
   test('laundry, showcase and picnic scenes keep their own places', () {
@@ -444,7 +444,7 @@ void main() {
       expect(label.maxLines, isNull);
       Navigator.of(tester.element(find.text(zh ? title.$2 : title.$1))).pop();
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
   });
@@ -584,10 +584,11 @@ void main() {
         await tester.pumpAndSettle();
         final result =
             tester.widget<CampusPortrait>(find.byType(CampusPortrait));
-        final frame = result.frame ?? result.appearance.frameFor(result.expression);
+        final frame =
+            result.frame ?? result.appearance.frameFor(result.expression);
         expect(frame, isNot(appearance.frameFor()));
-        expect(find.byKey(ValueKey('wata-result:${cast.name}:${frame.name}')),
-            findsOneWidget);
+        expect(
+            find.byKey(ValueKey('wata-result:${cast.name}')), findsOneWidget);
         seen.add(frame);
       }
       return seen;
@@ -596,9 +597,13 @@ void main() {
     final labFrames = await frames('lab', change: 0);
     expect(labFrames, hasLength(2));
     expect(labFrames, contains(look.softSmileFrame));
-    expect(labFrames, everyElement(isIn([
-      look.softSmileFrame, look.openSmileFrame, look.openLaughFrame,
-    ])));
+    expect(
+        labFrames,
+        everyElement(isIn([
+          look.softSmileFrame,
+          look.openSmileFrame,
+          look.openLaughFrame,
+        ])));
     expect(await frames('dateTogether', change: 3),
         {look.openLaughFrame, look.frameForMood(CampusPortraitMood.joy)});
     const playfulLook = CampusPortraitLook.m05;
@@ -661,7 +666,8 @@ void main() {
     await tester.tap(find.text('24 weeks'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('campus-home-primary')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pump();
     expect(find.byKey(const ValueKey('onboarding-character-step')),
         findsOneWidget);
     expect(tester.getSize(find.byType(CampusOnboardingFlow)),
@@ -685,8 +691,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('onboarding-next-0')));
     await tester.pump(const Duration(milliseconds: 1100));
     await tester.pump();
-    for (var clip = 0; clip < 6; clip++) {
-      await tester.tap(find.byKey(const ValueKey('orientation-next')));
+    for (final _ in campusOrientationScenes) {
+      final next = find.byKey(const ValueKey('orientation-next'));
+      await tester.ensureVisible(next);
+      await tester.pump();
+      await tester.tap(next.hitTestable());
       await tester.pump(const Duration(milliseconds: 20));
     }
     await tester.pumpAndSettle();

@@ -54,7 +54,8 @@ void main() {
       expect(run.roguelikeCounters['wellRestedActions'], isNull);
     });
 
-    test('zero or insufficient energy forces 50 percent of cap recovery with floor 30',
+    test(
+        'zero or insufficient energy forces 50 percent of cap recovery with floor 30',
         () {
       final exhausted = CampusRun(3, campaignWeeks: 7)
         ..energy = CampusRoguelikeEngine.lightActionEnergyCost
@@ -80,7 +81,7 @@ void main() {
         ..academic = 60;
       final forced = CampusRoguelikeEngine.performAction(insufficient, 'class');
       expect(forced.weekSettled, isTrue);
-      expect(insufficient.academic, 60);
+      expect(insufficient.academic, 56);
       expect(insufficient.energy, 50);
     });
 
@@ -91,9 +92,11 @@ void main() {
         ..energy = 10;
 
       expect(CampusRoguelikeEngine.energyMaxForRun(run), 115);
+      final expectedRecovery = CampusRoguelikeEngine.restEnergyPreview(run);
       final rested = CampusRoguelikeEngine.performAction(run, 'rest');
       expect(rested.weekSettled, isTrue);
-      expect(run.energy, 63);
+      expect(run.energy, expectedRecovery);
+      expect(run.energy, 70);
       expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 5);
     });
 
@@ -167,7 +170,8 @@ void main() {
       final event = campusExtraEventsById['ev_presentation_2am']!;
       expect(offers.map((item) => item.id), contains(event.id));
       expect(event.pendingFor(run)?.delayed, isTrue);
-      expect(event.deadlineLabelZh(run), '已拖延 · 赶工');
+      expect(event.deadlineLabelZh(run), '本周截止');
+      expect(event.deadlineLabelEn(run), 'Due this week');
       expect(event.deadlineLabelZh(run), isNot(contains('遗憾')));
 
       completeCampusExtraEvent(run, event.id);

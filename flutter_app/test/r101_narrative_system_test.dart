@@ -25,7 +25,7 @@ class _FixedRandom implements Random {
 
 CampusRun _finishedRun() => CampusRun(101, campaignWeeks: 24)
   ..totalWeekPlayed = 24
-  ..academic = 60
+  ..academic = 100
   ..tech = 20
   ..social = 30;
 
@@ -74,37 +74,43 @@ void main() {
       });
     });
 
-    test('all 18 endings are reachable at the end of a full run', () {
+    test('all 20 endings are reachable at the end of a full run', () {
       final reached = <String>{};
 
       reached.add(evaluateRoguelikeEnding(
         _finishedRun()
-          ..academic = 55
+          ..academic = 100
           ..crushTargets['crush_1'] =
               CampusNetworkNode(level: 3, familiarityPoints: 30)
-          ..memories.add('mem:romantic_choice'),
+          ..memories.add('mem:romantic_choice:crush_1'),
       ).id);
-      reached.add(evaluateRoguelikeEnding(_finishedRun()..academic = 100).id);
+      reached.add(evaluateRoguelikeEnding(_finishedRun()..academic = 360).id);
       reached.add(evaluateRoguelikeEnding(
         _finishedRun()
-          ..tech = 85
+          ..tech = 320
           ..roguelikeCounters['researchPosterCoreEvents'] = 1,
       ).id);
       reached.add(evaluateRoguelikeEnding(
         _finishedRun()
-          ..tech = 70
-          ..social = 60
+          ..tech = 165
+          ..social = 150
           ..roguelikeCounters['careerShowcaseEvents'] = 1,
       ).id);
       reached.add(evaluateRoguelikeEnding(
         _finishedRun()
-          ..academic = 55
-          ..social = 70
+          ..social = 320
           ..roguelikeCounters['lifeTravelClubActions'] = 8,
       ).id);
       reached.add(evaluateRoguelikeEnding(_finishedRun()..academic = 50).id);
-      reached.add(evaluateRoguelikeEnding(_finishedRun()..money = 3500..totalMoneyEarned = 4500).id);
-      reached.add(evaluateRoguelikeEnding(_finishedRun()..money = 50..totalMoneyEarned = 1000).id);
+      reached.add(evaluateRoguelikeEnding(
+        _finishedRun()
+          ..money = 4200
+          ..totalMoneyEarned = 5500,
+      ).id);
+      reached.add(evaluateRoguelikeEnding(_finishedRun()
+            ..money = 50
+            ..totalMoneyEarned = 1000)
+          .id);
       reached.add(evaluateRoguelikeEnding(_finishedRun()).id);
 
       for (final route in campusIfRoutes) {
@@ -119,13 +125,13 @@ void main() {
 
     test('romance ending requires a real romantic choice', () {
       final run = _finishedRun()
-        ..academic = 55
+        ..academic = 100
         ..crushTargets['crush_1'] =
             CampusNetworkNode(level: 5, familiarityPoints: 70);
       expect(evaluateRoguelikeEnding(run).id, isNot('meeting_you'));
-      run.memories.add('mem:romantic_choice');
+      run.memories.add('mem:romantic_choice:crush_1');
       expect(evaluateRoguelikeEnding(run).id, 'meeting_you');
-      run.memories.add('mem:stayed_friends');
+      run.memories.add('mem:stayed_friends:crush_1');
       expect(evaluateRoguelikeEnding(run).id, isNot('meeting_you'));
     });
   });
@@ -396,12 +402,19 @@ void main() {
 
   test('R101 art sources are registered without borrowed scenes', () {
     for (final id in [
-      'canteenMicrowaveRewind', 'rainyHallwayDoor', 'midnightCallScreen',
-      'autumnCrossroad', 'adventGlowingScreen', 'dormCurtainMorning',
-      'phoneStorageAlbum', 'lateNightMicStream',
+      'canteenMicrowaveRewind',
+      'rainyHallwayDoor',
+      'midnightCallScreen',
+      'autumnCrossroad',
+      'adventGlowingScreen',
+      'dormCurtainMorning',
+      'phoneStorageAlbum',
+      'lateNightMicStream',
     ]) {
-      expect(campusSceneRegistry[id]?.isSolo, id != 'rainyHallwayDoor', reason: id);
-      expect(campusSceneRegistry[id]?.activity, isNot(CampusSceneActivity.idle), reason: id);
+      expect(campusSceneRegistry[id]?.isSolo, id != 'rainyHallwayDoor',
+          reason: id);
+      expect(campusSceneRegistry[id]?.activity, isNot(CampusSceneActivity.idle),
+          reason: id);
     }
   });
 

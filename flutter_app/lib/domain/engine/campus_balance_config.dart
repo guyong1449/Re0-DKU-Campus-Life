@@ -259,7 +259,7 @@ class CampusTraitConfig {
 const campusTraitConfigs = <String, CampusTraitConfig>{
   'perfect_gpa': CampusTraitConfig(
     id: 'perfect_gpa',
-    nameEn: 'GPA focused',
+    nameEn: 'GPA Focused',
     nameZh: '满绩梦',
     initialAcademic: 70,
     initialEnergy: 60,
@@ -270,7 +270,7 @@ const campusTraitConfigs = <String, CampusTraitConfig>{
   ),
   'tech_lover': CampusTraitConfig(
     id: 'tech_lover',
-    nameEn: 'Tech enthusiast',
+    nameEn: 'Tech Enthusiast',
     nameZh: '技术党',
     initialAcademic: 60,
     initialEnergy: 64,
@@ -281,7 +281,7 @@ const campusTraitConfigs = <String, CampusTraitConfig>{
   ),
   'have_fun': CampusTraitConfig(
     id: 'have_fun',
-    nameEn: 'Enjoy campus life',
+    nameEn: 'Enjoy Campus Life',
     nameZh: '耍起耍起',
     initialAcademic: 55,
     initialEnergy: 78,
@@ -293,7 +293,7 @@ const campusTraitConfigs = <String, CampusTraitConfig>{
   ),
   'popular_maybe': CampusTraitConfig(
     id: 'popular_maybe',
-    nameEn: 'People person',
+    nameEn: 'People Person',
     nameZh: '好像很受欢迎？',
     initialAcademic: 60,
     initialEnergy: 70,

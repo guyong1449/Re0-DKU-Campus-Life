@@ -1,4 +1,5 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_weekly_class.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
@@ -34,6 +35,7 @@ void main() {
       ..majorId = 'amcs'
       ..enrolledCourseIds = ['MATH105', 'CS101'];
     run.roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed;
+    run.roguelikeCounters[WeeklyClassBuff.ask.key] = WeeklyClassBuff.ask.uses;
 
     await tester.pumpWidget(_app(CampusRoguelikeDashboard(
       run: run,
@@ -45,6 +47,15 @@ void main() {
 
     expect(find.byKey(const ValueKey('campus-task-spark-help')), findsNothing);
     expect(find.byKey(const ValueKey('campus-inspiration-rate')), findsNothing);
+    final facultyBuff = find.byKey(const ValueKey('campus-buff-class-faculty'));
+    final oddsBonus = (WeeklyClassBuff.facultyRiskBonus * 100).round();
+    expect(
+      find.descendant(
+        of: facultyBuff,
+        matching: find.text('Study / Research · Success +$oddsBonus%'),
+      ),
+      findsOneWidget,
+    );
     final spark = find.byKey(const ValueKey('campus-spark-stat'));
     expect(spark, findsOneWidget);
     expect(tester.getSemantics(spark).hasFlag(SemanticsFlag.isButton), isTrue);
@@ -73,6 +84,9 @@ void main() {
         )
         .first;
     Future<double> contentY(Finder finder) async {
+      final position = tester.state<ScrollableState>(scrollable).position;
+      position.jumpTo(position.minScrollExtent);
+      await tester.pump();
       await tester.scrollUntilVisible(finder, 120, scrollable: scrollable);
       await tester.pumpAndSettle();
       final offset = tester.state<ScrollableState>(scrollable).position.pixels;
@@ -87,14 +101,40 @@ void main() {
         await contentY(find.byKey(const ValueKey('campus-recovery-panel')));
     final academicsTab =
         find.byKey(const ValueKey('activity-area-tab-research-academic'));
-    await contentY(academicsTab);
+    final academicsTabY = await contentY(academicsTab);
+    final badges = find.byKey(const ValueKey('campus-activity-area-bar'));
+    for (final label in [
+      'Food / Rest',
+      'Study / Research',
+      'Social / Friends',
+      'Clubs',
+      'Campus / Outings',
+      'Work',
+    ]) {
+      expect(find.descendant(of: badges, matching: find.text(label)),
+          findsOneWidget);
+    }
     await tester.tap(academicsTab);
     await tester.pumpAndSettle();
-    final academicsY = await contentY(
-        find.byKey(const ValueKey('campus-action-group-research-academic')));
+    final academics = find.byKey(
+        const ValueKey('campus-action-group-research-academic'));
+    final academicsY = await contentY(academics);
+    final decoration = tester.widget<Container>(academics).decoration
+        as BoxDecoration;
+    expect(decoration.border, Border.all(color: cardLine));
     expect(activitiesY, lessThan(specialY));
     expect(specialY, lessThan(recoveryY));
-    expect(recoveryY, closeTo(academicsY, 1));
+    expect(academicsY, greaterThan(academicsTabY));
+    expect(find.byKey(const ValueKey('campus-recovery-panel')), findsNothing);
+
+    final socialTab = find.byKey(const ValueKey('activity-area-tab-social-friends'));
+    await contentY(socialTab);
+    await tester.tap(socialTab);
+    await tester.pumpAndSettle();
+    final hangOut = find.byKey(const ValueKey('weekly-action-card-life-dormCoop'));
+    await contentY(hangOut);
+    expect(find.descendant(of: hangOut, matching: find.text('约朋友开黑或放松')),
+        findsOneWidget);
 
     tester.state<ScrollableState>(scrollable).position.jumpTo(0);
     await tester.pumpAndSettle();
@@ -104,7 +144,11 @@ void main() {
     await tester.tap(energyGuide.hitTestable());
     await tester.pumpAndSettle();
     expect(find.text('精力 / 火花小贴士'), findsOneWidget);
-    expect(find.textContaining('近期任务 / 早休 / 连续未触发'), findsOneWidget);
+    final guide = find.byType(AlertDialog);
+    for (final topic in ['行动消耗', '回宿舍休整', '火花']) {
+      expect(find.descendant(of: guide, matching: find.text(topic)),
+          findsOneWidget);
+    }
     expect(tester.takeException(), isNull);
   });
 }

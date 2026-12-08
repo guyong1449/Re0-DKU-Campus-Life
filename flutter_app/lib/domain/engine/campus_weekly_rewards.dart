@@ -194,10 +194,6 @@ List<WeeklyBreakthrough> pendingWeeklyBreakthroughs(CampusRun run) {
   return List.unmodifiable(breakthroughs);
 }
 
-bool hasPendingWeeklyRewards(CampusRun run) =>
-    pendingWeeklyAchievementUnlocks(run).isNotEmpty ||
-    pendingWeeklyBreakthroughs(run).isNotEmpty;
-
 void acknowledgeWeeklyRewards(CampusRun run) {
   run.roguelikeCounters.removeWhere(
     (key, _) =>

@@ -18,9 +18,6 @@ extension _SpecificStoryProps on _EventPainter {
         _storyGlassEntry(c, ambient);
       case 'ai_bluff_report':
         _storyAiAssignment(c, ambient);
-      case 'roommate_game_queue':
-      case 'esports_scrim_invite':
-        _storyNightStudyRoom(c, ambient);
       default:
         return false;
     }
@@ -255,76 +252,6 @@ extension _SpecificStoryProps on _EventPainter {
       }
       c.restore();
     }
-  }
-
-  void _storyNightStudyRoom(Canvas c, double ambient) {
-    _storyFloor(c, const Color(0xffc6c4cc), const Color(0xff9696a3),
-        horizon: 128);
-    box(c, 117, 36, 174, 93, 1, const Color(0xff6e758b));
-    box(c, 120, 39, 168, 89, 0, const Color(0xff183059));
-    final moon = Paint()..color = const Color(0xffd8e3ec);
-    c.drawCircle(const Offset(258, 57), 5, moon);
-    for (var i = 0; i < 12; i++) {
-      final x = 124 + i * 14.0;
-      final h = 6 + (i * 9) % 14.0;
-      box(c, x, 121 - h, 11, h, 0, const Color(0xff2b4163));
-      if (i % 3 != 1) {
-        dot(c, x + 3, 126 - h, .85, const Color(0xffe7b771));
-      }
-    }
-    line(c, 203, 39, 203, 128, const Color(0xff526382), 2);
-    // Continuous translucent fabric, with no opening between the panels.
-    box(c, 120, 41, 168, 87, 0, const Color(0x94f3f2ea));
-    for (var i = 0; i < 21; i++) {
-      final x = 120.5 + i * 8;
-      final fold = Path()
-        ..moveTo(x, 42)
-        ..quadraticBezierTo(x + 3, 78, x + .4, 126)
-        ..lineTo(x + 3.3, 126)
-        ..quadraticBezierTo(x + 5.7, 81, x + 2, 42)
-        ..close();
-      fill(c, fold,
-          i.isEven ? const Color(0xaef7f6f0) : const Color(0x44f3f1ed));
-    }
-    line(c, 118, 40, 290, 40, const Color(0xffe4ded5), 2);
-    line(c, 122, 127, 287, 127, const Color(0xb5eff2f8), 1);
-    fill(
-        c,
-        _storyPolygon(const [
-          Offset(37, 47),
-          Offset(73, 47),
-          Offset(117, 151),
-          Offset(2, 151),
-        ]),
-        const Color(0x16fff0c8));
-    box(c, 36, 42, 39, 5, 2, const Color(0xfff8eccf));
-    _storyWorktop(c, 13, 106, 79, const Color(0xffeeece7));
-    _storyStudyChair(c, 42, 121);
-    _storyStudyChair(c, 91, 139);
-    if (hasScenePartner) {
-      _storyStudyChair(c, 238, 132);
-      runner(c, const Offset(236, 144), hasScenePartner, false, 0, false,
-          companion ?? character,
-          bond: bond,
-          seated: true,
-          scale: .77,
-            expression: spriteExpression(true));
-    }
-    runner(c, const Offset(98, 148), false, true, 0, false, character,
-        seated: true,
-        scale: .87,
-        expression: CampusSpriteExpression.stern,
-        gesture: 2 + 2 * math.sin(ambient * math.pi * 6));
-    _storyWorktop(c, 105, 123, 121, const Color(0xfff4f0eb));
-    box(c, 146, 95, 40, 24, 2, const Color(0xff677086));
-    box(c, 148, 97, 36, 19, 1, const Color(0xff293e62));
-    line(c, 150, 113, 180, 101, const Color(0xff6a8da0), 1.0);
-    line(c, 150, 103, 180, 114, const Color(0xff5e728d), 1.0);
-    dot(c, 157 + 19 * ambient, 107 - 3 * math.sin(ambient * math.pi), 1.45,
-        const Color(0xffe7bf78));
-    box(c, 164, 118, 4, 6, 0, const Color(0xff626879));
-    box(c, 158, 122, 16, 2, 1, const Color(0xff73798a));
-    box(c, 135, 126, 20, 3, 1, const Color(0xff8b8c99));
   }
 
   void _storyStudyChair(Canvas c, double x, double y) {

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Build
 import java.io.File
+import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterShellArgs
@@ -12,6 +13,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val exportRequest = 3061
     private var pendingExport: Pair<File, MethodChannel.Result>? = null
+    private var bgmChannel: CampusBgmChannel? = null
 
     override fun getFlutterShellArgs(): FlutterShellArgs =
         super.getFlutterShellArgs().apply {
@@ -24,6 +26,9 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        bgmChannel = CampusBgmChannel(this, flutterEngine.dartExecutor.binaryMessenger) { asset ->
+            FlutterInjector.instance().flutterLoader().getLookupKeyForAsset(asset)
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "edu.dku.cs306/ending-export")
             .setMethodCallHandler { call, result ->
                 if (call.method != "savePng") {
@@ -60,6 +65,12 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        bgmChannel?.close()
+        bgmChannel = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

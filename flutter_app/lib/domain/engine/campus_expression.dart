@@ -216,12 +216,6 @@ const campusReactionFaces = [
   _Face.moved,
 ];
 
-CampusExpression campusPortraitFace(
-        CampusCharacter character, CampusExpression expression) =>
-    campusReactionFaces.contains(expression)
-        ? expression
-        : _supportedFace(character, expression);
-
 /// Uses signed changes on their own scales. A tiring week can still be a win
 /// as long as energy and sanity have not fallen into their low bands.
 CampusExpression campusDeltaExpression(

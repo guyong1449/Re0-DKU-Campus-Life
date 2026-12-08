@@ -4,6 +4,7 @@ import '../../domain/models/campus_run.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_catalog.dart';
+import '../../domain/engine/campus_copy_config.dart';
 import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
@@ -34,9 +35,10 @@ const campusNetworkInteractionLabels = <String, (String, String)>{
 };
 
 String campusNetworkInteractionLabel(String id, {required bool isChinese}) {
-  final milestone = RegExp(r'^network_milestone:[^:]+:(\d+)$').firstMatch(id);
+  final sceneId = id.replaceFirst(RegExp(r'^encounter:\d+:\d+:'), '');
+  final milestone = CampusMilestoneCopyCatalog.parseSceneId(sceneId);
   if (milestone != null) {
-    final level = milestone.group(1)!;
+    final level = milestone.level;
     return isChinese ? '熟络度升至 Lv$level' : 'Reached Lv$level';
   }
   if (id.startsWith('peerMeal:')) {
@@ -55,6 +57,11 @@ String campusNetworkInteractionLabel(String id, {required bool isChinese}) {
   if (label != null) return isChinese ? label.$2 : label.$1;
   return isChinese ? '一起经历校园日常' : 'Shared a campus moment';
 }
+
+String _interactionCount(BuildContext context, int count) => context.choose(
+      count == 1 ? '1 interaction' : '$count interactions',
+      '$count 次互动',
+    );
 
 class CampusNetworkSheet extends StatefulWidget {
   const CampusNetworkSheet({
@@ -102,12 +109,12 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
     widget.onInvite?.call(id, name, isProfessor);
     final msg = isProfessor
         ? context.choose(
-            'Email invitation sent to $name · Visit Campus to meet',
-            '已向 $name 发送邮件邀约 · 可前往校园安排见面',
+            'Emailed $name · See Campus',
+            '已邮件邀约 $name · 见校园活动',
           )
         : context.choose(
-            'Invitation sent to $name · Available in Campus activities',
-            '已向 $name 发起邀约 · 可在校园活动中响应',
+            'Invited $name · See Campus',
+            '已邀约 $name · 见校园活动',
           );
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
@@ -131,6 +138,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
         ...run.studentHistory.keys.where(isNamedClassmate),
         ...campusPeers.keys,
         ...campusRecurringContacts.keys,
+        ...run.crushTargets.keys,
       })
         if (hasMetPeer(id)) id,
     };
@@ -159,7 +167,8 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
       final name = run.contact(CampusBond.mentor);
       instructors.putIfAbsent(name.$2, () => (name: name, courses: {}));
     }
-    String local((String, String) name) =>
+    String displayContact(String id, RelationshipCopy name) =>
+        run.contactNames[id] ??
         campusContactDisplayName(name, context.isChinese);
 
     int peerScore(String id) {
@@ -204,32 +213,32 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
     }
 
     final filteredPeerIds = sortedPeerIds.where(matchesTag).toList();
-    final tags = <(String, String, String)>[
-      ('all', 'All', '全部'),
-      ('roommate', 'Roommate', '室友'),
-      ('club', 'Club', '社团'),
-      ('classmate', 'Classmate', '同学'),
-      ('dating', 'Dating', '心动'),
+    const tags = [
+      ('all', 'All'),
+      ('roommate', 'Roommate'),
+      ('club', 'Club'),
+      ('classmate', 'Peers'),
+      ('dating', 'Crush'),
     ];
 
     final children = <Widget>[
       if (!embedded) ...[
-        Text(context.choose('People', '校园人物簿'), style: campusHeading),
+        const Text('People', style: campusHeading),
         const SizedBox(height: 10),
       ],
       SegmentedButton<bool>(
         key: const ValueKey('campus-network-section-toggle'),
         showSelectedIcon: false,
-        segments: [
+        segments: const [
           ButtonSegment(
             value: false,
-            icon: const Icon(Icons.people_outline_rounded, size: 16),
-            label: Text(context.choose('Classmates', '同学')),
+            icon: Icon(Icons.people_outline_rounded, size: 16),
+            label: Text('Classmates'),
           ),
           ButtonSegment(
             value: true,
-            icon: const Icon(Icons.school_outlined, size: 16),
-            label: Text(context.choose('Professors', '教授')),
+            icon: Icon(Icons.school_outlined, size: 16),
+            label: Text('Faculty'),
           ),
         ],
         selected: {_showProfessors},
@@ -245,10 +254,9 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
           spacing: 6,
           runSpacing: 6,
           children: [
-            for (final (tagId, en, zh) in tags)
+            for (final (tagId, label) in tags)
               ChoiceChip(
-                label: Text(context.choose(en, zh),
-                    style: const TextStyle(fontSize: 11.5)),
+                label: Text(label, style: const TextStyle(fontSize: 11.5)),
                 selected: _classmateTag == tagId,
                 visualDensity: VisualDensity.compact,
                 onSelected: (_) {
@@ -265,13 +273,14 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
             child: Text(
               metPeerIds.isEmpty
                   ? context.choose('No classmate records yet', '暂无同学记录')
-                  : context.choose('No classmates in this view', '这一分类下暂时没有同学'),
+                  : context.choose('No classmates here', '此分类暂无同学'),
               style: const TextStyle(color: softInk, fontSize: 12.5),
             ),
           ),
         for (final (idx, id) in filteredPeerIds.indexed)
           if (campusPeers[id]?.name ??
                   campusRecurringContacts[id] ??
+                  (isNamedClassmate(id) ? run.classmateName(id) : null) ??
                   run.studentHistory[id]?.firstOrNull?.contact
               case final rawName?)
             Builder(builder: (context) {
@@ -284,15 +293,15 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                           'student from another major'
                       ? run.classmateName('zhou')
                       : rawName;
-              final displayName = local(run.contactDisplayName(id, safeName));
+              final displayName = displayContact(id, safeName);
               final profile = campusClassmateProfileFor(id);
               final history = run.studentHistory[id] ?? const [];
               final rel = campusPeerRelationship(run, id);
               final roleBadge = switch (rel) {
-                PeerRelationship.dating => context.choose('Dating', '交往中'),
-                PeerRelationship.friends => context.choose('Friend', '朋友'),
-                _ when id == 'roommate' => context.choose('Roommate', '室友'),
-                _ => context.choose('Classmate', '同学'),
+                PeerRelationship.dating => 'Dating',
+                PeerRelationship.friends => 'Friend',
+                _ when id == 'roommate' => 'Roommate',
+                _ => 'Classmate',
               };
               final attr = profile == null
                   ? ''
@@ -300,15 +309,14 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                       '${profile.major.$1} · ${profile.club.$1}',
                       '${profile.major.$2} · ${profile.club.$2}',
                     );
-              final count = context.choose(
-                  '${history.length} encounters', '${history.length} 条互动记录');
+              final count = _interactionCount(context, history.length);
               final subtitleDetail = attr.isEmpty ? count : '$attr · $count';
               final avatarBg = avatarPastels[
                   (id.hashCode.abs() + idx) % avatarPastels.length];
               final npcStyle = campusPersonStyle(
                 run,
-                id == 'crush' || id.startsWith('crush_')
-                    ? 'contact-crush'
+                CampusMilestoneCopyCatalog.roleForNode(id) == 'crush'
+                    ? 'contact-$id'
                     : campusRecurringContacts.containsKey(id)
                         ? 'contact-$id'
                         : 'peer:$id',
@@ -347,19 +355,18 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
             }),
       ] else ...[
         if (instructors.isEmpty)
-          Text(context.choose('No professors met yet', '还没有认识教授')),
+          Text(context.choose('No faculty records yet', '暂无教授记录')),
         for (final (idx, entry) in instructors.entries.indexed)
           Builder(builder: (context) {
             final profId = 'professor:${entry.key}';
-            final displayName =
-                local(run.contactDisplayName(profId, entry.value.name));
+            final displayName = displayContact(profId, entry.value.name);
             final avatarBg = avatarPastels[
                 (profId.hashCode.abs() + idx) % avatarPastels.length];
             final profStyle = campusPersonStyle(run, profId);
             return _PersonRow(
               key: ValueKey('campus-professor-${entry.key}'),
               id: profId,
-              roleBadge: context.choose('Professor', '教授'),
+              roleBadge: 'Professor',
               isWoman: profStyle.isWoman,
               avatar: Container(
                 width: 48,
@@ -446,6 +453,7 @@ class _PersonRow extends StatelessWidget {
   final bool classmate;
 
   static const _levelThresholds = CampusNetworkBalance.levelThresholds;
+  static const _cardPadding = EdgeInsets.symmetric(horizontal: 12, vertical: 8);
 
   int _levelFor(int score) {
     var lv = 0;
@@ -460,7 +468,7 @@ class _PersonRow extends StatelessWidget {
     final titleRow = Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 6,
-      runSpacing: 4,
+      runSpacing: 5,
       children: [
         if (isWoman != null)
           Tooltip(
@@ -480,9 +488,9 @@ class _PersonRow extends StatelessWidget {
             ),
           ),
         Text(name,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: campusHeading.copyWith(fontSize: 16)),
+            style: campusHeading.copyWith(fontSize: 16, height: 1.42)),
         if (roleBadge != null)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
@@ -495,7 +503,8 @@ class _PersonRow extends StatelessWidget {
               roleBadge!,
               style: const TextStyle(
                 color: seafoam,
-                fontSize: 10,
+                fontSize: 10.5,
+                height: 1.3,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -512,7 +521,7 @@ class _PersonRow extends StatelessWidget {
                 child: titleRow,
               ),
               PositionedDirectional(
-                top: -4,
+                top: 0,
                 end: -4,
                 child: IconButton(
                   key: ValueKey('campus-rename-$id'),
@@ -538,16 +547,19 @@ class _PersonRow extends StatelessWidget {
     final detailText = detail.isNotEmpty
         ? detail
         : classmate || history.isNotEmpty
-            ? context.choose(
-                '${history.length} encounters', '${history.length} 条互动记录')
+            ? _interactionCount(context, history.length)
             : null;
     final subtitle = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (detailText != null)
-          Text(detailText, style: const TextStyle(color: softInk)),
-        if (detailText != null) const SizedBox(height: 4),
+        if (detailText != null) ...[
+          const SizedBox(height: 3),
+          Text(detailText,
+              style:
+                  const TextStyle(color: softInk, fontSize: 14, height: 1.55)),
+          const SizedBox(height: 6),
+        ],
         Builder(builder: (context) {
           final rawPoints = networkNode?.familiarityPoints ?? 0;
           final effectiveScore = rawPoints > affinity ? rawPoints : affinity;
@@ -570,12 +582,11 @@ class _PersonRow extends StatelessWidget {
             children: [
               Tooltip(
                 message: isMax
-                    ? context.choose(
-                        'Affinity $effectiveScore (Max Lv.$level)',
-                        '好感度 $effectiveScore（已满级 Lv.$level）')
+                    ? context.choose('Affinity $effectiveScore (Max Lv.$level)',
+                        '好感度 $effectiveScore · Lv.$level 已满')
                     : context.choose(
                         'Affinity $effectiveScore / $ceil (Lv.$level → Lv.${level + 1})',
-                        '好感度 $effectiveScore / $ceil（Lv.$level → Lv.${level + 1}）'),
+                        '好感度 $effectiveScore/$ceil · Lv.$level → Lv.${level + 1}'),
                 child: Row(
                   key: ValueKey('contact-affinity-$id'),
                   mainAxisSize: MainAxisSize.min,
@@ -594,61 +605,60 @@ class _PersonRow extends StatelessWidget {
                       isMax ? ' MAX' : '/$ceil',
                       style: const TextStyle(
                         color: softInk,
-                        fontSize: 10.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
                 ),
               ),
-                      const SizedBox(width: 8),
-                      Container(
-                        key: ValueKey('contact-level-$id'),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 1.5),
-                        decoration: BoxDecoration(
-                          color: lvColor.withValues(alpha: .14),
-                          borderRadius: BorderRadius.circular(8),
-                          border:
-                              Border.all(color: lvColor.withValues(alpha: .42)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              level >= 4
-                                  ? Icons.auto_awesome_rounded
-                                  : Icons.star_rounded,
-                              size: 11,
-                              color: lvColor,
-                            ),
-                            const SizedBox(width: 2.5),
-                            Text(
-                              'Lv.$level',
-                              style: TextStyle(
-                                color: lvColor,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
+              const SizedBox(width: 8),
+              Container(
+                key: ValueKey('contact-level-$id'),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                decoration: BoxDecoration(
+                  color: lvColor.withValues(alpha: .14),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: lvColor.withValues(alpha: .42)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      level >= 4
+                          ? Icons.auto_awesome_rounded
+                          : Icons.star_rounded,
+                      size: 11,
+                      color: lvColor,
+                    ),
+                    const SizedBox(width: 2.5),
+                    Text(
+                      'Lv.$level',
+                      style: TextStyle(
+                        color: lvColor,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 4,
-                            backgroundColor: cardLine.withValues(alpha: .55),
-                            valueColor: AlwaysStoppedAnimation<Color>(lvColor),
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                }),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 4,
+                    backgroundColor: cardLine.withValues(alpha: .55),
+                    valueColor: AlwaysStoppedAnimation<Color>(lvColor),
+                  ),
+                ),
+              ),
+            ],
+          );
+        }),
       ],
     );
     final coreHistory = history.where((e) =>
@@ -681,7 +691,7 @@ class _PersonRow extends StatelessWidget {
                 leading: avatar,
                 title: title,
                 subtitle: subtitle,
-                tilePadding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                tilePadding: _cardPadding,
                 childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 children: [
                   const Divider(height: 1, color: borderSubtle),
@@ -719,7 +729,7 @@ class _PersonRow extends StatelessWidget {
                         ),
                       if (!classmate && history.isEmpty)
                         Text(
-                          context.choose('No office-hour events yet', '暂无互动事件'),
+                          context.choose('No interactions yet', '暂无互动'),
                           style: const TextStyle(color: softInk, fontSize: 12),
                         ),
                       const Spacer(),
@@ -829,8 +839,8 @@ class _PersonRow extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 2),
                         child: Text(
                           context.choose(
-                            '${history.length} encounters · showing ${recent.length} key moments',
-                            '共 ${history.length} 次互动 · 仅展示最近 ${recent.length} 条核心事件',
+                            '${_interactionCount(context, history.length)} · ${recent.length} highlights',
+                            '${_interactionCount(context, history.length)} · 精选 ${recent.length} 条',
                           ),
                           style: const TextStyle(
                             color: softInk,
@@ -842,7 +852,12 @@ class _PersonRow extends StatelessWidget {
                 ],
               ),
             )
-          : ListTile(leading: avatar, title: title, subtitle: subtitle),
+          : ListTile(
+              contentPadding: _cardPadding,
+              leading: avatar,
+              title: title,
+              subtitle: subtitle,
+            ),
     );
   }
 

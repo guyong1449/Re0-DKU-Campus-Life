@@ -39,15 +39,16 @@ int _choiceRequirementValue(CampusRun run, DialogueChoice choice, String stat) {
 List<({String stat, int current, int required, bool met})> choiceStatChecks(
   CampusRun run,
   DialogueChoice choice,
-) => [
-  for (final entry in choice.requiredStats.entries)
-    (
-      stat: entry.key,
-      current: _choiceRequirementValue(run, choice, entry.key),
-      required: entry.value,
-      met: _choiceRequirementValue(run, choice, entry.key) >= entry.value,
-    ),
-];
+) =>
+    [
+      for (final entry in choice.requiredStats.entries)
+        (
+          stat: entry.key,
+          current: _choiceRequirementValue(run, choice, entry.key),
+          required: entry.value,
+          met: _choiceRequirementValue(run, choice, entry.key) >= entry.value,
+        ),
+    ];
 
 bool choiceMeetsStatRequirements(CampusRun run, DialogueChoice choice) =>
     choice.requiredStats.entries.every((entry) =>
@@ -82,9 +83,15 @@ double dialogueRiskSuccessChance(
     'money' => (run.money ~/ 10).clamp(0, 100),
     _ => 50,
   };
-  var chance = choice.riskBaseChance + (coreValue - CampusBalanceConfig.riskStatMidpoint) * CampusBalanceConfig.riskStatSlope;
-  if (run.energy >= CampusBalanceConfig.riskHighEnergyThreshold) chance += CampusBalanceConfig.riskHighEnergyBonus;
-  if (run.energy <= CampusBalanceConfig.riskLowEnergyThreshold) chance += CampusBalanceConfig.riskLowEnergyPenalty;
+  var chance = choice.riskBaseChance +
+      (coreValue - CampusBalanceConfig.riskStatMidpoint) *
+          CampusBalanceConfig.riskStatSlope;
+  if (run.energy >= CampusBalanceConfig.riskHighEnergyThreshold) {
+    chance += CampusBalanceConfig.riskHighEnergyBonus;
+  }
+  if (run.energy <= CampusBalanceConfig.riskLowEnergyThreshold) {
+    chance += CampusBalanceConfig.riskLowEnergyPenalty;
+  }
   final supportNodeId = choice.riskSupportNodeId;
   if (supportNodeId != null &&
       (run.socialNetwork[supportNodeId]?.level ?? 0) >=
@@ -107,7 +114,8 @@ double dialogueRiskSuccessChance(
     chance += WeeklyClassBuff.facultyRiskBonus;
   }
   return chance.clamp(
-    CampusBalanceConfig.riskChanceMin, CampusBalanceConfig.riskChanceMax,
+    CampusBalanceConfig.riskChanceMin,
+    CampusBalanceConfig.riskChanceMax,
   );
 }
 
@@ -194,9 +202,8 @@ DialogueScene resolvePostAnimationDialogue(
       rng ?? Random(_stableChoiceSeed(run, 'dialogue:$actionId:$source'));
   recordCampusPlannerExtraApUse(run, actionId);
 
-  final stage3Route = suppressStoryMilestone
-      ? null
-      : _eligibleStage3Route(run, actionId);
+  final stage3Route =
+      suppressStoryMilestone ? null : _eligibleStage3Route(run, actionId);
   if (stage3Route != null) {
     return stage3Route.stage3SceneFor(
       run,
@@ -211,7 +218,9 @@ DialogueScene resolvePostAnimationDialogue(
     final chance = campusPlannerIfBoost(run, stage2Route.id)
         ? 0.97
         : run.currentSeasonPlan == 'bored_of_routine'
-            ? (campusSeasonPlanConfigs['bored_of_routine']?.activeIfStage2Chance ?? 0.95)
+            ? (campusSeasonPlanConfigs['bored_of_routine']
+                    ?.activeIfStage2Chance ??
+                0.95)
             : 0.85;
     if (forceIfOpportunity || random.nextDouble() < chance) {
       final progress = run.ifProgress[stage2Route.id] ?? IfRouteProgress();
@@ -287,8 +296,9 @@ DialogueScene resolvePostAnimationDialogue(
 
 /// Fixed authored options still participate in the shared risk counters and
 /// consume the same one-use risk buffs as ordinary dialogue.
-void recordApprovedDialogueRisk(CampusRun run, DialogueChoice choice,
-    DialogueRiskResolution risk, {required bool researchAction}) {
+void recordApprovedDialogueRisk(
+    CampusRun run, DialogueChoice choice, DialogueRiskResolution risk,
+    {required bool researchAction}) {
   if (!researchAction && choice.riskStat == 'tech') {
     WeeklyClassBuff.practice.consume(run);
   }
@@ -308,7 +318,8 @@ void recordApprovedDialogueRisk(CampusRun run, DialogueChoice choice,
   };
   counters.update(counter, (n) => n + 1, ifAbsent: () => 1);
   if (risk.outcome == DialogueRiskOutcome.miss) {
-    counters.update('consecutiveNegativeEvents', (n) => n + 1, ifAbsent: () => 1);
+    counters.update('consecutiveNegativeEvents', (n) => n + 1,
+        ifAbsent: () => 1);
   } else if (risk.outcome == DialogueRiskOutcome.success) {
     counters['consecutiveNegativeEvents'] = 0;
   }
@@ -321,19 +332,23 @@ void applyDialogueChoice(
   DialogueRiskResolution? riskResolution,
   double sparkMultiplier = 1,
   bool labMomentumConsumedByAction = false,
+  String? targetContactId,
 }) {
   if (scene.sceneId.startsWith('regular:')) {
     final actionId = scene.sceneId.substring('regular:'.length);
     recordCampusNetworkInteraction(
       run,
       actionId,
+      contactId: targetContactId,
     );
     run.memories.add('roguelikeScene:$actionId');
   }
   final risk = choice.isRisky
       ? riskResolution ?? resolveDialogueRisk(run, choice)
       : null;
-  if (risk != null && choice.riskStat == 'tech' && !labMomentumConsumedByAction) {
+  if (risk != null &&
+      choice.riskStat == 'tech' &&
+      !labMomentumConsumedByAction) {
     WeeklyClassBuff.practice.consume(run);
   }
   final tags = <String>{
@@ -346,6 +361,10 @@ void applyDialogueChoice(
   };
   for (final tag in tags) {
     if (!run.memories.contains(tag)) run.memories.add(tag);
+  }
+  if (targetContactId != null && tags.contains('mem:romantic_choice')) {
+    final targetedTag = 'mem:romantic_choice:$targetContactId';
+    if (!run.memories.contains(targetedTag)) run.memories.add(targetedTag);
   }
   _applyR101RewindState(run, choice);
   final consumeTailwind =
@@ -414,7 +433,10 @@ void applyDialogueChoice(
       'energy' => run.energy,
       _ => 0,
     };
-    var baseDelta = !choice.fixedEffects && riskSucceeded && entry.value > 0 && entry.key != 'energy'
+    var baseDelta = !choice.fixedEffects &&
+            riskSucceeded &&
+            entry.value > 0 &&
+            entry.key != 'energy'
         ? (entry.value * CampusBalanceConfig.riskSuccessGainMultiplier)
             .round()
             .clamp(CampusBalanceConfig.riskSuccessClampMin,
@@ -466,9 +488,8 @@ void applyDialogueChoice(
         : choice.moneyDelta;
     if (!choice.fixedEffects &&
         run.campaignWeeks == CampusRoguelikeEngine.sprintCampaignWeeks) {
-      baseMoney =
-          (baseMoney * CampusBalanceConfig.sprintDialogueGainMultiplier)
-              .round();
+      baseMoney = (baseMoney * CampusBalanceConfig.sprintDialogueGainMultiplier)
+          .round();
     } else if (!choice.fixedEffects &&
         CampusRoguelikeEngine.isSprintTransitionWeek(run)) {
       baseMoney = max(
@@ -477,11 +498,13 @@ void applyDialogueChoice(
             .round(),
       );
     }
-    final baseGain = choice.fixedEffects ? baseMoney : pipeline.moneyGain(
-      baseGain: baseMoney,
-      traitId: run.traitId,
-      currentSeasonPlan: run.currentSeasonPlan,
-    );
+    final baseGain = choice.fixedEffects
+        ? baseMoney
+        : pipeline.moneyGain(
+            baseGain: baseMoney,
+            traitId: run.traitId,
+            currentSeasonPlan: run.currentSeasonPlan,
+          );
     final gain = CampusTaskBoardEngine.boostPositiveReward(
         run, 'money', baseGain, sparkMultiplier);
     CampusRoguelikeEngine.applyMoneyDelta(run, gain);
@@ -501,9 +524,7 @@ void applyDialogueChoice(
 
   final authoredAnchor = isCampusAnchorExpansionScene(scene.sceneId);
   final resolvedContactId = choice.requiredContactId ?? scene.contactId;
-  if (choice.contactDelta > 0 &&
-      resolvedContactId != null &&
-      !riskMissed) {
+  if (choice.contactDelta > 0 && resolvedContactId != null && !riskMissed) {
     _applyContactDelta(
       run,
       resolvedContactId,
@@ -540,7 +561,9 @@ void applyDialogueChoice(
       countAsEarned: false,
     );
   } else if (riskMissed) {
-    if (!authoredAnchor) run.energy += CampusBalanceConfig.riskMissEnergyPenalty;
+    if (!authoredAnchor) {
+      run.energy += CampusBalanceConfig.riskMissEnergyPenalty;
+    }
     run.roguelikeCounters['lastRiskMissWeek'] = run.totalWeekPlayed;
   }
 
@@ -761,8 +784,7 @@ CampusIfRoute? _eligibleStage1Route(
   final pool = boosted.isNotEmpty ? boosted : candidates;
   if (pool.length == 1) return pool.first;
   final weights = [
-    for (final route in pool)
-      max(1, 1 + ifRouteProgressScore(run, route) * 2),
+    for (final route in pool) max(1, 1 + ifRouteProgressScore(run, route) * 2),
   ];
   var roll = random.nextInt(weights.fold(0, (sum, value) => sum + value));
   for (var i = 0; i < pool.length; i++) {
@@ -811,9 +833,13 @@ DialogueScene _regularScene(CampusRun run, String actionId) {
           choiceId: 'outing_leave:$actionId',
           fixedEffects: true,
           labelZh: actionId.startsWith('fieldTrip') ? '先回集合点' : '逛到这里，早点回去休息',
-          labelEn: actionId.startsWith('fieldTrip') ? 'Head back to the meeting point' : 'Call it a day and head back early',
+          labelEn: actionId.startsWith('fieldTrip')
+              ? 'Head back to the meeting point'
+              : 'Call it a day and head back early',
           statDeltas: const {'energy': 2},
-          resultTextZh: actionId.startsWith('fieldTrip') ? '你先回集合点，在返程车上歇了一会儿。' : '你慢慢走回宿舍，给自己留了一点休息时间。',
+          resultTextZh: actionId.startsWith('fieldTrip')
+              ? '你先回集合点，在返程车上歇了一会儿。'
+              : '你慢慢走回宿舍，给自己留了一点休息时间。',
           resultTextEn: actionId.startsWith('fieldTrip')
               ? 'You head back to the meeting point and get some rest on the bus.'
               : 'You take your time heading back to the dorm and get a little rest.',
@@ -932,7 +958,8 @@ String _networkName(CampusRun run, String id) {
     'roommate' => '室友 · $person',
     'study_partner' => '学习搭子 · $person',
     'crush' => '心动对象 · $person',
-    'senior' => '${run.classmateIsWoman('senior') == true ? '学姐' : '学长'} · $person',
+    'senior' =>
+      '${run.classmateIsWoman('senior') == true ? '学姐' : '学长'} · $person',
     'rival' => '科研搭子 · $person',
     'mentor_club' => '社团朋友 · $person',
     _ => '校园朋友',
@@ -966,7 +993,10 @@ void _applyContactDelta(
       nodeId.startsWith('professor:')) {
     final previousLevel = node?.level ?? 0;
     final target = recordCampusContactInteraction(
-      run.socialNetwork, nodeId, actionId, points,
+      run.socialNetwork,
+      nodeId,
+      actionId,
+      points,
     );
     scheduleCampusNetworkReferral(run, nodeId, previousLevel, target.level);
     if (nodeId == 'crush') {
@@ -974,14 +1004,20 @@ void _applyContactDelta(
           ? run.crushTargets.keys.first
           : CampusClassmateRoster.primaryCrushSlot;
       recordCampusContactInteraction(
-        run.crushTargets, targetId, actionId, points,
+        run.crushTargets,
+        targetId,
+        actionId,
+        points,
       );
     }
     return;
   }
   if (CampusClassmateRoster.crushSlots.contains(nodeId)) {
     recordCampusContactInteraction(
-      run.crushTargets, nodeId, actionId, points,
+      run.crushTargets,
+      nodeId,
+      actionId,
+      points,
     );
   }
 }

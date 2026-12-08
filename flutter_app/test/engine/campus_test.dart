@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_career.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_expression.dart';
@@ -364,8 +365,11 @@ void main() {
     final run = CampusRun.fresh(35)..courses = ['MATH105', 'EAP101A', 'WRIT'];
     final names = run.courses.map(run.instructor).toList();
     expect(names.toSet(), hasLength(3));
-    expect(names.any((n) => RegExp('[A-Za-z]').hasMatch(n.$2)), isTrue);
-    expect(names.any((n) => !RegExp('[A-Za-z]').hasMatch(n.$2)), isTrue);
+    expect(names.any((n) => CampusFacultyRoster.heritageFor(n.$1) != null),
+        isTrue);
+    expect(names.any((n) => CampusFacultyRoster.heritageFor(n.$1) == null),
+        isTrue);
+    expect(names.every((n) => !RegExp('[A-Za-z]').hasMatch(n.$2)), isTrue);
     final old = run.toJson()
       ..['professorEncounters'] = {
         'legacy/profCoffee': ['MATH105 instructor', 'MATH105 任课老师']
@@ -932,6 +936,7 @@ void main() {
       run
         ..session = turn ~/ 2
         ..week = turn % 2
+        ..totalWeekPlayed = turn + 1
         ..phase = CampusPhase.plan;
       final visits = campusVisitPlans(run).toList();
       seen.addAll(visits.map((task) => task.id));
@@ -1221,16 +1226,16 @@ void main() {
     final run = CampusRun(43, demo: true)
       ..phase = CampusPhase.plan
       ..courses = ['CS101'];
-    final plan =
-        CampusEngine.fitSelections(run, {'social': 2, 'course:CS101': 3})!;
+    final plan = CampusEngine.fitSelections(
+        run, {'artExhibition': 2, 'course:CS101': 3})!;
     expect(plan.schedule, [
       'course:CS101',
       'course:CS101',
       'course:CS101',
       'rest',
-      'switch:social',
-      'social',
-      'social',
+      'switch:artExhibition',
+      'artExhibition',
+      'artExhibition',
       'rest',
     ]);
     run
@@ -1239,7 +1244,7 @@ void main() {
       ..schedule = plan.schedule;
     expect(
         CampusEngine.fitSelections(
-            run, {'social': 2, 'demoLab': 2, 'course:CS101': 3}),
+            run, {'artExhibition': 2, 'demoLab': 2, 'course:CS101': 3}),
         isNull);
     final sample =
         CampusEngine.fitSelections(run, {'course:CS101': 3, 'demoLab': 1})!;
@@ -1924,7 +1929,9 @@ void main() {
     final updated = replay(first);
     expect(updated.appearance.toJson(),
         {'character': 'bubblegum', 'hoodie': 'blue', 'scarf': 'black'});
-    expect(updated.campus!.toJson(), before);
+    expect(before['gender'], 'man');
+    expect(updated.campus!.gender, 'woman');
+    expect(updated.campus!.toJson(), {...before, 'gender': 'woman'});
     final legacy = GameSave.fromJson(updated.toJson()..remove('appearance'));
     expect(legacy.appearance.toJson(),
         {'character': 'brunet', 'hoodie': 'cocoa', 'scarf': 'none'});

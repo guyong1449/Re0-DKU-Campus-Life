@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../domain/engine/campus_catalog.dart';
-import '../language.dart';
 import 'campus_event_scene.dart';
 
 IconData campusActivityIcon(CampusTask task) {
@@ -182,44 +181,4 @@ IconData campusActivityIcon(CampusTask task) {
         CampusSetting.courtyard => Icons.park_outlined
       }
   };
-}
-
-void showCampusActivityIndex(BuildContext context) {
-  final groups = <CampusCopy, List<CampusTask>>{};
-  for (final (group, task) in campusActivityIndex()) {
-    groups.putIfAbsent(group, () => []).add(task);
-  }
-  showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheet) => FractionallySizedBox(
-          heightFactor: .82,
-          child: Column(children: [
-            Text(sheet.choose('Activity icons', '活动图鉴'),
-                style: Theme.of(sheet).textTheme.titleLarge),
-            Expanded(
-                child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                    children: [
-                  for (final group in groups.entries) ...[
-                    Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Text(sheet.choose(group.key.$1, group.key.$2),
-                            style: Theme.of(sheet).textTheme.titleMedium)),
-                    for (final task in group.value)
-                      Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 5),
-                          child: Row(children: [
-                            Icon(campusActivityIcon(task),
-                                size: 20, color: const Color(0xff536f62)),
-                            const SizedBox(width: 12),
-                            Expanded(
-                                child: Text(
-                                    sheet.choose(task.title.$1, task.title.$2)))
-                          ]))
-                  ]
-                ]))
-          ])));
 }

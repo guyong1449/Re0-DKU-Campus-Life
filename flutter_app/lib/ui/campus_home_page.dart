@@ -9,11 +9,13 @@ class CampusHome extends StatefulWidget {
       required this.onPlay,
       this.onEditProfile,
       this.onEditCourses,
+      this.onToggleLanguage,
       VoidCallback? onSession});
   final GameController controller;
   final ValueChanged<CampusStart?> onPlay;
   final VoidCallback? onEditProfile;
   final VoidCallback? onEditCourses;
+  final VoidCallback? onToggleLanguage;
 
   @override
   State<CampusHome> createState() => _CampusHomeState();
@@ -37,30 +39,30 @@ class _CampusHomeState extends State<CampusHome> {
   }) async {
     if (!await _showAiNotice()) return;
     if (!context.mounted) return;
-    final selection = await Navigator.of(context)
-        .push<CampusOnboardingSelection>(MaterialPageRoute(
-      builder: (_) => CampusOnboardingFlow(
+    await Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (routeContext) => CampusOnboardingFlow(
         initialStudentName: controller.save!.studentName,
         initialAppearance: controller.save!.appearance,
-        onComplete: (value) => Navigator.pop(context, value),
+        onComplete: (selection) async {
+          final saved = await controller.dispatch(GameAction.campus, {
+            'action': 'start',
+            if (slotId != null) 'slotId': slotId,
+            'goal': 'open',
+            'campaignWeeks': campaignWeeks,
+            'majorId': selection.majorId,
+            'traitId': selection.traitId,
+            'courseIds': selection.courseIds,
+            'studentName': selection.studentName,
+            'gender': selection.appearance.look.isWoman ? 'woman' : 'man',
+            'pronouns': 'name',
+            'appearance': selection.appearance.toJson(),
+            'endingHintsEnabled': selection.endingHintsEnabled,
+          });
+          if (saved && mounted) widget.onPlay(null);
+          if (routeContext.mounted) Navigator.pop(routeContext);
+        },
       ),
     ));
-    if (selection == null || !context.mounted) return;
-    final saved = await controller.dispatch(GameAction.campus, {
-      'action': 'start',
-      if (slotId != null) 'slotId': slotId,
-      'goal': 'open',
-      'campaignWeeks': campaignWeeks,
-      'majorId': selection.majorId,
-      'traitId': selection.traitId,
-      'courseIds': selection.courseIds,
-      'studentName': selection.studentName,
-      'gender': selection.appearance.look.isWoman ? 'woman' : 'man',
-      'pronouns': 'name',
-      'appearance': selection.appearance.toJson(),
-      'endingHintsEnabled': selection.endingHintsEnabled,
-    });
-    if (saved && context.mounted) widget.onPlay(null);
   }
 
   Future<void> _restartSlot(String slotId) async {
@@ -71,19 +73,18 @@ class _CampusHomeState extends State<CampusHome> {
       context: context,
       builder: (dialog) => AlertDialog(
         key: const ValueKey('campus-restart-slot-confirmation'),
-        title: Text(context.choose('Restart Slot $index?', '重开档位 $index？')),
-        content: Text(context.choose(
+        title: Text('Restart slot $index?'),
+        content: const Text(
           'Starting a new run will overwrite this save.',
-          '开新局将覆盖当前存档。',
-        )),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog, false),
-            child: Text(context.choose('Cancel', '取消')),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: Text(context.choose('Restart', '重开')),
+            child: const Text('Restart'),
           ),
         ],
       ),
@@ -104,7 +105,6 @@ class _CampusHomeState extends State<CampusHome> {
     if (controller.save!.seenAiNotice) return true;
     return controller.dispatch(GameAction.aiNotice);
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -178,7 +178,7 @@ class _CampusHomeState extends State<CampusHome> {
         Text(
           context.choose(
             '10 Sessions (4 wks × 2, then 2 wks × 8) · Freshman to Junior Fall',
-            '共 10 个 Session（前 2 期各 4 周，后 8 期各 2 周），模拟大一至大三上',
+            '10 个 Session（前 2 期各 4 周，后 8 期各 2 周），从大一到大三上',
           ),
           key: const ValueKey('campus-career-calendar-note'),
           textAlign: TextAlign.center,
@@ -223,29 +223,28 @@ class _CampusHomeState extends State<CampusHome> {
         },
         onRestartSlot: _restartSlot,
         onSaveAsNewSlot: (sourceSlotId) async {
-          await controller.dispatch(
-            GameAction.campus,
-            {'action': 'saveAsNewSlot', 'sourceSlotId': sourceSlotId},
-          );
+          await controller.dispatch(
+            GameAction.campus,
+            {'action': 'saveAsNewSlot', 'sourceSlotId': sourceSlotId},
+          );
         },
         onDeleteSlot: (slotId) async {
           final idx = GameSave.campusSlotNumber(slotId);
           final ok = await showDialog<bool>(
             context: context,
             builder: (d) => AlertDialog(
-              title: Text(context.choose('Delete Slot $idx?', '删除档位 $idx？')),
-              content: Text(context.choose(
-                'Clear this save slot (achievements & collection stay saved).',
-                '清空本档进度（保留成就 / 图鉴）。',
-              )),
+              title: Text('Delete slot $idx?'),
+              content: const Text(
+                'This clears the run in this slot. Achievements and collection data are kept.',
+              ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(d, false),
-                  child: Text(context.choose('Cancel', '取消')),
+                  child: const Text('Cancel'),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(d, true),
-                  child: Text(context.choose('Delete', '确认删档')),
+                  child: const Text('Delete'),
                 ),
               ],
             ),
@@ -258,7 +257,24 @@ class _CampusHomeState extends State<CampusHome> {
           }
         },
       ),
+      if (widget.onToggleLanguage != null) ...[
+        const SizedBox(height: 16),
+        Center(
+          child: TextButton.icon(
+            key: const ValueKey('campus-language-toggle'),
+            onPressed: controller.busy ? null : widget.onToggleLanguage,
+            style: TextButton.styleFrom(
+              foregroundColor: softInk,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            ),
+            icon: const Icon(Icons.language_rounded, size: 17),
+            label: const Text(
+              'EN / ZH',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+      ],
     ]);
   }
 }
-

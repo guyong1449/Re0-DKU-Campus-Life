@@ -11,6 +11,21 @@ part 'campus_anchor_expansion.dart';
 
 enum CampusEventPool { opportunity, pressure, turnaround }
 
+const _courseRegistrationEventId = 'course_reg_freeze';
+
+bool _isCourseRegistrationWeek(CampusRun run, int week) {
+  if (run.campaignWeeks != 24 || week < 1 || week > run.campaignWeeks) {
+    return false;
+  }
+  // Sessions 1 and 2 each have four played weeks.
+  if (week <= 8) return week == 3 || week == 7;
+  // Each later pair of two-week sessions has two possible second weeks.
+  final pair = (week - 9) ~/ 4;
+  final secondWeekOfFirstSession = 10 + pair * 4;
+  final random = Random(run.seed ^ 0x4c21 ^ (pair * 104729));
+  return week == secondWeekOfFirstSession + (random.nextBool() ? 2 : 0);
+}
+
 const _yearTwoEventIds = <String>{
   'behavior_subject',
   'dayuwan_water_sample',
@@ -70,7 +85,6 @@ const _advancedResearchEventIds = <String>{
   'fieldwork_consent_rewrite',
   'design_user_misclick',
   'health_question_translation',
-  'summer_research_rival',
   'ev_outlier',
   'api_quota_midnight',
   'ai_fake_library',
@@ -167,9 +181,16 @@ bool _matchesEventPrerequisite(String id, CampusRun run) {
 }
 
 bool _hasEventRelevanceBoost(String id, CampusRun run) {
-  const cycling = {'bike_bell_repair_shift', 'dayuwan_sunset_bike', 'dayuwan_evening_ride'};
-  if (cycling.contains(id) && cycling.any((other) => other != id &&
-      (run.memories.contains('extraEvent:$other') || run.sceneSeenCount(other) > 0))) {
+  const cycling = {
+    'bike_bell_repair_shift',
+    'dayuwan_sunset_bike',
+    'dayuwan_evening_ride'
+  };
+  if (cycling.contains(id) &&
+      cycling.any((other) =>
+          other != id &&
+          (run.memories.contains('extraEvent:$other') ||
+              run.sceneSeenCount(other) > 0))) {
     return true;
   }
   if (_seniorCollaborativeProjects.contains(id)) {
@@ -191,7 +212,6 @@ bool _hasEventRelevanceBoost(String id, CampusRun run) {
 /// for saved pending events, route anchors, relationship invitations and IFs.
 const campusOrdinaryRandomEventIds = <String>{
   'ev_825_morning',
-  'course_reg_freeze',
   'wifi_ddl',
   'lib_security_eleven_pm',
   'library_tea_room',
@@ -260,9 +280,9 @@ class CampusExtraEvent {
   final List<String> majorIds;
   final Set<String> anchorRouteIds;
   Set<String> get _weightedAnchorRoutes => {
-    ...anchorRouteIds,
-    ...?_reviewedRouteAnchors[id],
-  };
+        ...anchorRouteIds,
+        ...?_reviewedRouteAnchors[id],
+      };
   final bool oneShot;
   final bool Function(CampusRun run)? _specificEligibility;
   final int deadlineWeeks;
@@ -309,7 +329,9 @@ class CampusExtraEvent {
   bool get hasEligibilityRequirements =>
       _hasEventPrerequisite(id) || _specificEligibility != null;
 
-  bool isEligible(CampusRun run) =>
+  bool isEligible(CampusRun run, {int? week}) =>
+      (id != _courseRegistrationEventId ||
+          _isCourseRegistrationWeek(run, week ?? run.totalWeekPlayed)) &&
       (actionId != 'research' || run.totalWeekPlayed >= 3) &&
       matchesMajor(run) &&
       matchesAcademicYear(run) &&
@@ -338,29 +360,13 @@ class CampusExtraEvent {
 
   String deadlineLabelZh(CampusRun run) {
     final pending = pendingFor(run);
-    if (pending?.delayed == true) {
-      return switch (delayStrategy) {
-        CampusDelayStrategy.coolingInterest => '已拖延 · 省精力',
-        CampusDelayStrategy.rollingDeadline => '已拖延 · 赶工',
-        CampusDelayStrategy.waitForThreshold => '已拖延 · 再争取',
-        _ => '已拖延 · 本周完成',
-      };
-    }
     final remaining =
         pending?.remainingWeeks(run.totalWeekPlayed) ?? deadlineWeeks;
-    return remaining >= 2 ? '剩 2 周' : '本周完成';
+    return remaining >= 2 ? '下周截止' : '本周截止';
   }
 
   String deadlineLabelEn(CampusRun run) {
     final pending = pendingFor(run);
-    if (pending?.delayed == true) {
-      return switch (delayStrategy) {
-        CampusDelayStrategy.coolingInterest => 'Delayed · Lower effort',
-        CampusDelayStrategy.rollingDeadline => 'Delayed · Crunch time',
-        CampusDelayStrategy.waitForThreshold => 'Delayed · Try again',
-        _ => 'Delayed · Due this week',
-      };
-    }
     final remaining =
         pending?.remainingWeeks(run.totalWeekPlayed) ?? deadlineWeeks;
     return remaining >= 2 ? 'Due next week' : 'Due this week';
@@ -372,7 +378,8 @@ class CampusExtraEvent {
       );
 
   CampusCopy introFor(CampusRun run) => (
-        _resolveNames(run, lineEn).replaceAll('{对象名}', run.storyCompanionNameEn),
+        _resolveNames(run, lineEn)
+            .replaceAll('{对象名}', run.storyCompanionNameEn),
         _resolveNames(run, lineZh, chinese: true)
             .replaceAll('{对象名}', run.storyCompanionName),
       );
@@ -402,27 +409,26 @@ class CampusExtraEvent {
   DialogueScene dialogueFor(CampusRun run) {
     String spanZh(String text) => run.campaignWeeks <= 7
         ? text
-        : text
-            .replaceAll('第七周', '第二十四周')
-            .replaceAll('这七周', '这二十四周');
+        : text.replaceAll('第七周', '第二十四周').replaceAll('这七周', '这二十四周');
     String spanEn(String text) => run.campaignWeeks <= 7
         ? text
         : text
             .replaceAll('Seven weeks', 'Twenty-four weeks')
             .replaceAll('seven weeks', 'twenty-four weeks')
             .replaceAll('week seven', 'week twenty-four');
-    String resolve(String value) => spanZh(_resolveNames(run, value, chinese: true)
-        .replaceAll('{对象名}', ' ${run.storyCompanionName} ')
-        .replaceAll(
-          '{周四赴约结果}',
-          run.inRomanceRoute
-              ? '冲出教学楼已经晚了半小时，对方拎着两杯热饮站在路灯下朝你挥手。'
-              : '对方蹲在台阶上递来一瓶水说店还没关门。',
-        ));
+    String resolve(String value) =>
+        spanZh(_resolveNames(run, value, chinese: true)
+            .replaceAll('{对象名}', ' ${run.storyCompanionName} ')
+            .replaceAll(
+              '{周四赴约结果}',
+              run.inRomanceRoute
+                  ? '冲出教学楼已经晚了半小时，对方拎着两杯热饮站在路灯下朝你挥手。'
+                  : '对方蹲在台阶上递来一瓶水说店还没关门。',
+            ));
     String resolveEn(String value) => spanEn(_resolveNames(run, value)
         .replaceAll('{对象名}', run.storyCompanionNameEn)
         .replaceAll(
-          '{周四赴约结果}',
+          '{thursdayDinnerResult}',
           run.inRomanceRoute
               ? 'You arrive half an hour late. They are still under the streetlight with two warm drinks.'
               : 'They wait on the steps with a bottle of water and say the restaurant is still open.',
@@ -439,7 +445,8 @@ class CampusExtraEvent {
       if (run.inRomanceRoute &&
           const {'dayuwan_sunset_bike:a', 'familymart_oden_midnight:b'}
               .contains(choice.choiceId)) {
-        json['storyTags'] = {...choice.storyTags, 'mem:lust_invitation'}.toList();
+        json['storyTags'] =
+            {...choice.storyTags, 'mem:lust_invitation'}.toList();
       }
       for (final key in const [
         'labelZh',
@@ -548,26 +555,29 @@ final campusExtraEventsById = Map<String, CampusExtraEvent>.unmodifiable({
   for (final event in campusExtraEvents) event.id: event,
 });
 
-CampusExtraEvent? campusExtraEventFor(CampusRun run, {int? week}) =>
-    campusExtraEventsForWeek(run, week: week).firstOrNull;
-
 /// Visible degree-related projects for an action direction. Unscheduled
 /// story anchors stay in the narrative rather than appearing in this menu.
 List<CampusExtraEvent> campusMajorProjectsForDirection(
     CampusRun run, String actionId) {
   String direction(String id) => id == 'meal' ? 'social' : id;
+  final currentWeek = run.totalWeekPlayed;
   return [
     for (final event in campusExtraEvents)
       if (event.matchesMajorAffinity(run) &&
           event.anchorRouteIds.isEmpty &&
           direction(event.actionId) == direction(actionId) &&
-          event.isEligible(run))
+          event.isEligible(run) &&
+          !run.memories
+              .contains('completedWeeklyEvent:$currentWeek:${event.id}'))
         event,
   ];
 }
 
 void completeCampusExtraEvent(CampusRun run, String eventId,
     {bool successful = true}) {
+  if (run.scheduledRandomEventWeek != run.totalWeekPlayed) {
+    ensureWeeklyExtraEventsScheduled(run);
+  }
   final event = campusExtraEventsById[eventId];
   final pending = event?.pendingFor(run);
   if (successful &&
@@ -595,9 +605,12 @@ void reconcileCampusExtraEventDeadlines(
   final retained = <CampusPendingExtraEvent>[];
   for (final pending in run.pendingExtraEvents) {
     final event = campusExtraEventsById[pending.eventId];
-    if (event == null ||
-        (run.memories.contains('extraEvent:${pending.eventId}') &&
-            !event._isRewindRevisit(run))) {
+    if (event == null || _previousCompletionBlocksPending(run, event)) {
+      continue;
+    }
+    if (event.id == _courseRegistrationEventId &&
+        (pending.offeredWeek != currentWeek ||
+            !_isCourseRegistrationWeek(run, currentWeek))) {
       continue;
     }
     if (currentWeek > pending.dueWeek) {
@@ -616,14 +629,18 @@ void reconcileCampusExtraEventDeadlines(
   run.pendingExtraEvents = retained;
 }
 
+bool _previousCompletionBlocksPending(CampusRun run, CampusExtraEvent event) =>
+    event.id != _courseRegistrationEventId &&
+    run.memories.contains('extraEvent:${event.id}') &&
+    !event._isRewindRevisit(run);
+
 void _ensurePendingExtraEvent(
   CampusRun run,
   CampusExtraEvent event,
   int currentWeek,
 ) {
   if (run.pendingExtraEvents.any((pending) => pending.eventId == event.id) ||
-      (run.memories.contains('extraEvent:${event.id}') &&
-          !event._isRewindRevisit(run))) {
+      _previousCompletionBlocksPending(run, event)) {
     return;
   }
   run.pendingExtraEvents.add(
@@ -638,12 +655,13 @@ void _ensurePendingExtraEvent(
 /// Fixed semester-node extra events guaranteed to surface on key term weeks.
 CampusExtraEvent? scheduledExtraMilestoneForWeek(CampusRun run, {int? week}) {
   final currentWeek = week ?? run.totalWeekPlayed;
+  final registration = _scheduledCourseRegistration(run, currentWeek);
+  if (registration != null) return registration;
   final term = CampusRun.termForCampaignWeek(currentWeek);
   final sprint = run.campaignWeeks <= 7;
   final first = sprint ? 1 : CampusRun.campaignTermWeeks(term).$1;
   final termWeek = currentWeek - first + 1;
   final candidateIds = switch (termWeek) {
-    1 => const ['course_reg_freeze'],
     3 => ((run.seed + term).isEven)
         ? const ['ev_presentation_2am', 'showcase_topic_clash']
         : const ['showcase_topic_clash', 'ev_presentation_2am'],
@@ -654,10 +672,21 @@ CampusExtraEvent? scheduledExtraMilestoneForWeek(CampusRun run, {int? week}) {
     final event = campusExtraEventsById[id];
     if (event == null) continue;
     if (!event.isEligible(run)) continue;
-    if (run.memories.contains('completedWeeklyEvent:$currentWeek:$id')) continue;
+    if (run.memories.contains('completedWeeklyEvent:$currentWeek:$id')) {
+      continue;
+    }
     return event;
   }
   return null;
+}
+
+CampusExtraEvent? _scheduledCourseRegistration(CampusRun run, int week) {
+  if (!_isCourseRegistrationWeek(run, week) ||
+      run.memories
+          .contains('completedWeeklyEvent:$week:$_courseRegistrationEventId')) {
+    return null;
+  }
+  return campusExtraEventsById[_courseRegistrationEventId];
 }
 
 List<CampusExtraEvent> peekCampusExtraEventsForWeek(CampusRun run,
@@ -688,17 +717,28 @@ List<CampusExtraEvent> _weeklyExtraEvents(
   required bool commit,
 }) {
   final currentWeek = week ?? run.totalWeekPlayed;
+  final registration = _scheduledCourseRegistration(run, currentWeek);
   if (commit) reconcileCampusExtraEventDeadlines(run, week: currentWeek);
   if (run.scheduledRandomEventWeek == currentWeek) {
     final restored = [
       for (final id in run.scheduledRandomEventIds)
         if (campusExtraEventsById[id] case final event?)
-          if ((event.isEligible(run) ||
+          if ((event.isEligible(run, week: currentWeek) ||
                   _isCrossMajorPoolEligible(run, event)) &&
               !run.memories.contains('completedWeeklyEvent:$currentWeek:$id'))
             event,
     ];
+    final addRegistration = registration != null &&
+        !restored.any((event) => event.id == registration.id);
+    if (addRegistration) {
+      restored.insert(0, registration);
+      final cap = weeklyExtraEventCap(run);
+      if (restored.length > cap) restored.removeLast();
+    }
     if (commit) {
+      if (addRegistration) {
+        run.scheduledRandomEventIds = [for (final event in restored) event.id];
+      }
       for (final event in restored) {
         _ensurePendingExtraEvent(run, event, currentWeek);
       }
@@ -716,6 +756,7 @@ List<CampusExtraEvent> _weeklyExtraEvents(
       max(2, cap - 1) + (random.nextDouble() < fullCapChance ? 1 : 0);
   final carriedPending = run.pendingExtraEvents
       .where((pending) =>
+          pending.eventId != _courseRegistrationEventId &&
           pending.offeredWeek < currentWeek &&
           pending.dueWeek >= currentWeek &&
           (!run.memories.contains('extraEvent:${pending.eventId}') ||
@@ -723,16 +764,22 @@ List<CampusExtraEvent> _weeklyExtraEvents(
                   true))
       .toList();
   carriedPending.sort((a, b) => a.dueWeek.compareTo(b.dueWeek));
-  final selected = <CampusExtraEvent>[
+  final carried = <CampusExtraEvent>[
     for (final pending in carriedPending.take(cap))
       if (campusExtraEventsById[pending.eventId] case final event?) event,
   ];
-  final carriedCount = selected.length;
+  final carriedCount =
+      registration == null ? carried.length : min(carried.length, cap - 1);
+  final selected = <CampusExtraEvent>[
+    if (registration != null) registration,
+    ...carried.take(carriedCount),
+  ];
   final localRecent = [...run.recentRandomEventIds];
   final pity = Map<String, int>.of(run.randomEventPity);
-  final targetCount = min(cap, max(eventCount, carriedCount));
-  final fixedMilestone =
-      rng == null ? scheduledExtraMilestoneForWeek(run, week: currentWeek) : null;
+  final targetCount = min(cap, max(eventCount, selected.length));
+  final fixedMilestone = rng == null
+      ? scheduledExtraMilestoneForWeek(run, week: currentWeek)
+      : null;
   if (fixedMilestone != null &&
       selected.length < targetCount &&
       !selected.any((event) => event.id == fixedMilestone.id)) {
@@ -824,7 +871,7 @@ CampusExtraEvent? _drawRouteAnchor(
       'senior' => 'senior_group_meeting_invite',
       'mentor_club' => 'campus_livehouse_encore',
       'roommate' => 'esports_scrim_invite',
-      'study_partner' => 'course_reg_freeze',
+      'study_partner' => 'library_tea_room',
       'crush' => 'dayuwan_sunset_bike',
       'rival' => 'showcase_topic_clash',
       _ => null,
@@ -843,6 +890,7 @@ CampusExtraEvent? _drawRouteAnchor(
   final anchors = campusExtraEvents
       .where((event) =>
           event._weightedAnchorRoutes.isNotEmpty &&
+          event.id != _courseRegistrationEventId &&
           !excluded.contains(event.id) &&
           event.isEligible(run) &&
           !recentIds.contains(event.id) &&
@@ -890,8 +938,9 @@ Set<String> _activeAnchorRoutes(CampusRun run) => {
       if ((run.roguelikeCounters['wandererCount'] ?? 0) >= 1) 'wanderer',
       if ((run.roguelikeCounters['esportsCount'] ?? 0) >= 1) 'esports',
       if ((run.roguelikeCounters['galaxyCount'] ?? 0) >= 1) 'galaxy_railway',
-    if (run.inRomanceRoute || run.highestCrushLevel >= 2 ||
-        run.memories.contains('mem:lust_invitation')) ...{'meeting_you'},
+      if (run.inRomanceRoute ||
+          run.highestCrushLevel >= 2 ||
+          run.memories.contains('mem:lust_invitation')) ...{'meeting_you'},
     };
 
 String _leadingRegularAnchor(CampusRun run) {
@@ -991,6 +1040,8 @@ List<CampusExtraEvent> _cooldownCandidates(
           event.anchorRouteIds.isEmpty &&
           event.id != 'canteen_microwave_rewind' &&
           (event.isEligible(run) || _isCrossMajorPoolEligible(run, event)) &&
+          !run.memories.contains(
+              'completedWeeklyEvent:${run.totalWeekPlayed}:${event.id}') &&
           !selectedIds.contains(event.id))
       .toList();
   final recentIds = recent.toSet();
@@ -1023,22 +1074,34 @@ int campusEventDrawWeight(CampusRun run, CampusExtraEvent event) {
       1,
       (100 *
               noveltyMultiplier *
-            (majorMatched ? 2.5 : 1) *
-            (_hasEventRelevanceBoost(event.id, run) ? 1.8 : 1) *
-            (event.majorIds.length > 1
-                ? pipeline.crossMajorEventWeightMultiplier
-                : 1) *
-            (event._weightedAnchorRoutes.any(_activeAnchorRoutes(run).contains)
-                ? 3
-                : 1) *
-            (event._isRewindRevisit(run) ? 8 : 1) *
-            (event.pool == CampusEventPool.opportunity
-                ? pipeline
-                    .opportunityWeightMultiplier(_primaryStat(event.actionId))
-                : 1))
-        .round(),
+              (majorMatched ? 2.5 : 1) *
+              (_hasEventRelevanceBoost(event.id, run) ? 1.8 : 1) *
+              (event.majorIds.length > 1
+                  ? pipeline.crossMajorEventWeightMultiplier
+                  : 1) *
+              (event._weightedAnchorRoutes
+                      .any(_activeAnchorRoutes(run).contains)
+                  ? 3
+                  : 1) *
+              (event._isRewindRevisit(run) ? 8 : 1) *
+              (event.pool == CampusEventPool.opportunity
+                  ? pipeline.opportunityWeightMultiplier(
+                      _opportunityWeightStat(event))
+                  : 1))
+          .round(),
     ),
   );
+}
+
+String _opportunityWeightStat(CampusExtraEvent event) {
+  final riskStats = event.dialogue.choices
+      .where((choice) => choice.isRisky)
+      .map((choice) => choice.riskStat)
+      .whereType<String>()
+      .toSet();
+  return riskStats.length == 1
+      ? riskStats.single
+      : _primaryStat(event.actionId);
 }
 
 CampusExtraEvent _drawEvent(
@@ -1085,9 +1148,11 @@ String? campusExtraEventContactId(String id) => switch (id) {
       'gym_badminton_deuce' ||
       'roommate_late_lamp' =>
         'roommate',
-      'teammate_missing' || 'crisis_rainy_door' || 'library_tea_room' =>
+      'teammate_missing' ||
+      'crisis_rainy_door' ||
+      'library_tea_room' =>
         'study_partner',
-      'summer_research_rival' || 'showcase_topic_clash' => 'rival',
+      'showcase_topic_clash' => 'rival',
       'encrypted_usb' ||
       'sem_grid_drop' ||
       'senior_group_meeting_invite' =>

@@ -5,24 +5,6 @@ import '../models/course.dart';
 enum SchedulingStrategy { fcfs, sjf, rr, mlfq }
 
 class CourseScheduler {
-  static Map<String, int> allocate({
-    required List<CourseProcess> courses,
-    required SchedulingStrategy strategy,
-    int totalAp = 8,
-    Map<String, int> caps = const {},
-  }) {
-    final result = {for (final course in courses) course.id: 0};
-    for (final id in timeline(
-      courses: courses,
-      strategy: strategy,
-      totalAp: totalAp,
-      caps: caps,
-    )) {
-      result[id] = result[id]! + 1;
-    }
-    return result;
-  }
-
   static List<String> timeline({
     required List<CourseProcess> courses,
     required SchedulingStrategy strategy,

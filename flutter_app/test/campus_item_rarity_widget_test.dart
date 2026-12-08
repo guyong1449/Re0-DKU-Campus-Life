@@ -73,15 +73,22 @@ void main() {
         find.byKey(const ValueKey('shop-item-iced_americano')), findsOneWidget);
     expect(
         find.byKey(const ValueKey('shop-item-ai_membership')), findsOneWidget);
-    expect(find.byKey(const ValueKey('shop-rarity-stripe-iced_americano')), findsOneWidget);
+    final rarityShadow =
+        find.byKey(const ValueKey('shop-rarity-stripe-iced_americano'));
+    expect(rarityShadow, findsOneWidget);
+    final rarityDecoration =
+        tester.widget<DecoratedBox>(rarityShadow).decoration as BoxDecoration;
+    expect(rarityDecoration.gradient, isNotNull);
+    expect(rarityDecoration.boxShadow, isNotEmpty);
+    expect(rarityDecoration.boxShadow!.single.blurRadius, greaterThan(0));
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('shop-item-iced_americano')),
         matching: find.byWidgetPredicate(
           (widget) =>
               widget is CampusStatValue &&
-              widget.stat == CampusStatMark.chance &&
-              widget.value == 20 &&
+              widget.stat == CampusStatMark.spark &&
+              widget.value == 30 &&
               widget.suffix == '%',
         ),
       ),
@@ -196,8 +203,10 @@ void main() {
     ));
     await tester.pump();
 
-    expect(find.byType(CampusProductIcon), findsNWidgets(expandedItemIds.length));
-    expect(find.byType(CampusItemRarityBadge), findsNWidgets(expandedItemIds.length));
+    expect(
+        find.byType(CampusProductIcon), findsNWidgets(expandedItemIds.length));
+    expect(find.byType(CampusItemRarityBadge),
+        findsNWidgets(expandedItemIds.length));
     expect(tester.takeException(), isNull);
   });
 }

@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_dialogue_engine.dart';
-import '../../domain/engine/campus_approved_events.dart' show approvedCampusEventsById;
+import '../../domain/engine/campus_approved_events.dart'
+    show approvedCampusEventsById;
 import '../../domain/engine/campus_stat_preview.dart';
 import '../../domain/engine/campus_achievement_engine.dart';
 import 'campus_character_fx_palette.dart';
@@ -225,17 +226,23 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
   final _outcomeAnchor = GlobalKey();
   Timer? _entryUnlockTimer;
 
+  bool _isAttributeUnlockGate(DialogueChoice choice) {
+    const attributes = {'academic', 'tech', 'social', 'affinity'};
+    return choice.requiredStats.isNotEmpty &&
+        choice.requiredStats.keys.every(attributes.contains);
+  }
+
   void _scheduleInitialUnlockReveal() {
     _entryUnlockTimer?.cancel();
     if (_effectiveSettlement != null) return;
     final unlocked = {
       for (final choice in widget.scene.choices)
-        if (choice.hasStatRequirements &&
+        if (_isAttributeUnlockGate(choice) &&
             choiceMeetsStatRequirements(widget.run, choice))
           choice.choiceId,
     };
     if (unlocked.isEmpty) return;
-    _entryUnlockTimer = Timer(const Duration(milliseconds: 260), () {
+    _entryUnlockTimer = Timer(const Duration(milliseconds: 180), () {
       if (!mounted || _effectiveSettlement != null) return;
       setState(() {
         _unlockPulseChoices = unlocked;
@@ -258,6 +265,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
     _entryUnlockTimer?.cancel();
     super.dispose();
   }
+
   CampusDialogueSettlement? get _effectiveSettlement =>
       widget.settlement ?? _settlement;
 
@@ -388,12 +396,13 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
               if (widget.scene.sceneId.startsWith('if_') ||
                   (contact == null &&
                       (widget.scene.sceneId.startsWith('extra:') ||
-                          approvedCampusEventsById.containsKey(widget.scene.sceneId)))) ...[
+                          approvedCampusEventsById
+                              .containsKey(widget.scene.sceneId)))) ...[
                 Container(
                   key: const ValueKey('campus-important-solo-badge'),
                   margin: const EdgeInsets.only(bottom: 7),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
                     color: widget.scene.sceneId.startsWith('if_')
                         ? const Color(0xfff1eaf8)
@@ -451,16 +460,16 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                   children: [
                     Builder(builder: (context) {
                       final roleLabel = isRoommate
-                              ? context.choose('Roommate', '室友')
-                              : context.choose(
-                                  contact.bond.label.$1 == 'Friendship'
-                                      ? 'Friend'
-                                      : contact.bond.label.$1,
-                                  contact.bond.label.$2,
-                                );
+                          ? context.choose('Roommate', '室友')
+                          : context.choose(
+                              contact.bond.label.$1 == 'Friendship'
+                                  ? 'Friend'
+                                  : contact.bond.label.$1,
+                              contact.bond.label.$2,
+                            );
                       final showNamedRole = speaker.trim().isNotEmpty &&
-                              speaker.trim().toLowerCase() !=
-                                  roleLabel.trim().toLowerCase();
+                          speaker.trim().toLowerCase() !=
+                              roleLabel.trim().toLowerCase();
                       return Wrap(
                         spacing: 9,
                         runSpacing: 4,
@@ -523,12 +532,12 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
             ),
             clipBehavior: Clip.antiAlias,
             child: CampusContactAvatar(
-                    contact.bond,
-                    size: 68,
-                    npc: contactStyle,
-                    facingLeft: true,
-                    expressionTag: widget.scene.expressionTag,
-                  ),
+              contact.bond,
+              size: 68,
+              npc: contactStyle,
+              facingLeft: true,
+              expressionTag: widget.scene.expressionTag,
+            ),
           ),
         ],
       ]),
@@ -716,7 +725,8 @@ class _DialogueOutcome extends StatelessWidget {
                             Align(
                               alignment: AlignmentDirectional.bottomCenter,
                               child: Padding(
-                                padding: const EdgeInsets.only(top: 2, bottom: 2),
+                                padding:
+                                    const EdgeInsets.only(top: 2, bottom: 2),
                                 child: IgnorePointer(
                                   child: CampusSettlementSprite(
                                     key: const ValueKey(
@@ -736,12 +746,12 @@ class _DialogueOutcome extends StatelessWidget {
                         opacity: glide,
                         child: Transform.translate(
                           key: const ValueKey('dialogue-player-reaction-slide'),
-                          offset: Offset(28 * (1 - glide), 0),
+                          offset: Offset(28 * (1 - glide) - 8, 0),
                           child: Stack(
                             clipBehavior: Clip.none,
                             alignment: Alignment.bottomCenter,
                             children: [
-                              if (outcome != DialogueRiskOutcome.miss)
+                              if (!_isFailureMood(outcome, face))
                                 Positioned(
                                   left: -8,
                                   right: -6,
@@ -749,10 +759,12 @@ class _DialogueOutcome extends StatelessWidget {
                                   bottom: 4,
                                   child: ClipRect(
                                     child: CampusSettlementMoodLayer(
-                                      key: const ValueKey('dialogue-portrait-stars'),
+                                      key: const ValueKey(
+                                          'dialogue-portrait-stars'),
                                       miss: false,
                                       look: appearance.look,
-                                      seed: appearance.look.index * 37 + face.index * 13,
+                                      seed: appearance.look.index * 37 +
+                                          face.index * 13,
                                     ),
                                   ),
                                 ),
@@ -763,13 +775,14 @@ class _DialogueOutcome extends StatelessWidget {
                                 expression: face,
                                 outcome: outcome,
                               ),
-                              if (outcome == DialogueRiskOutcome.miss)
+                              if (_isFailureMood(outcome, face))
                                 Positioned.fill(
                                   child: CampusSettlementMoodLayer(
                                     key: const ValueKey('dialogue-miss-mood'),
                                     miss: true,
                                     look: appearance.look,
-                                    seed: appearance.look.index * 37 + face.index * 13,
+                                    seed: appearance.look.index * 37 +
+                                        face.index * 13,
                                   ),
                                 ),
                             ],
@@ -781,9 +794,7 @@ class _DialogueOutcome extends StatelessWidget {
                 },
               ),
               _SettlementDetails(
-                  settlement: settlement,
-                  contact: contact,
-                  run: contactRun),
+                  settlement: settlement, contact: contact, run: contactRun),
               ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 48),
                 child: Padding(
@@ -794,7 +805,7 @@ class _DialogueOutcome extends StatelessWidget {
                       key: const ValueKey('dialogue-continue'),
                       onPressed: onContinue,
                       icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                      label: Text(context.choose('Continue', '继续')),
+                      label: const Text('Continue'),
                     ),
                   ),
                 ),
@@ -809,6 +820,43 @@ class _DialogueOutcome extends StatelessWidget {
     );
     return card;
   }
+}
+
+bool _isFailureMood(DialogueRiskOutcome? outcome, CampusExpression face) {
+  if (outcome == DialogueRiskOutcome.miss ||
+      outcome == DialogueRiskOutcome.nearMiss) {
+    return true;
+  }
+  return switch (face) {
+    CampusExpression.sad ||
+    CampusExpression.sadTalk ||
+    CampusExpression.angry ||
+    CampusExpression.angryTalk ||
+    CampusExpression.flustered ||
+    CampusExpression.flusteredLaugh ||
+    CampusExpression.flusteredSmile ||
+    CampusExpression.flusteredTalk ||
+    CampusExpression.scared ||
+    CampusExpression.scaredLaugh ||
+    CampusExpression.scaredSmile ||
+    CampusExpression.scaredTalk ||
+    CampusExpression.sweat ||
+    CampusExpression.sweatLaugh ||
+    CampusExpression.sweatSmile ||
+    CampusExpression.sweatTalk ||
+    CampusExpression.furious ||
+    CampusExpression.furiousTalk ||
+    CampusExpression.furiousLaugh ||
+    CampusExpression.furiousLaughClosed ||
+    CampusExpression.furiousSmile ||
+    CampusExpression.furiousSmileClosed ||
+    CampusExpression.furiousPoliteLaugh ||
+    CampusExpression.furiousPoliteSmile ||
+    CampusExpression.embarrassedLaughClosed ||
+    CampusExpression.embarrassedSmileClosed =>
+      true,
+    _ => false,
+  };
 }
 
 class _SettlementDetails extends StatelessWidget {
@@ -878,295 +926,295 @@ class _SettlementDetails extends StatelessWidget {
         settlement.spark != null ||
         settlement.sparkGains.isNotEmpty;
     return Column(
-        key: const ValueKey('campus-action-delta'),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (hasAnyDelta)
-            Padding(
-              padding: const EdgeInsets.only(top: 10, bottom: 10),
-              child: Wrap(
-                key: const ValueKey('dialogue-outcome-deltas'),
-                spacing: 6,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (settlement.spark case final spark?)
-                    _SparkBurstBadge(
-                      key: const ValueKey('campus-inspired-result'),
-                      label: context.choose('Spark ×$spark', '火花 ×$spark'),
-                      accent: sparkAccent,
-                    ),
-                  if (settlement.spark != null &&
-                      settlement.sparkGains.isNotEmpty)
-                    for (final entry in settlement.sparkGains.entries)
-                      Builder(builder: (_) {
-                        final before = _statBefore(entry.key, entry.value.$2);
-                        final text = before != null
-                            ? (entry.key == 'money'
-                                ? '¥$before + ${entry.value.$2}'
-                                : '$before + ${entry.value.$2}')
-                            : '+${entry.value.$2}';
-                        return _OutcomeDeltaPill(
-                          key: ValueKey('dialogue-delta-${entry.key}'),
-                          label:
-                              '${_sparkStat(context, entry.key)} +${entry.value.$2}',
-                          displayText: text,
-                          stat: entry.key,
-                          value: entry.value.$2,
-                        );
-                      }),
-                  for (final (i, entry) in mergedChanges.entries.indexed)
-                    _StaggeredSettlementReveal(
-                      delayMs: i * 55,
-                      child: _OutcomeDeltaPill(
+      key: const ValueKey('campus-action-delta'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (hasAnyDelta)
+          Padding(
+            padding: const EdgeInsets.only(top: 10, bottom: 10),
+            child: Wrap(
+              key: const ValueKey('dialogue-outcome-deltas'),
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (settlement.spark case final spark?)
+                  _SparkBurstBadge(
+                    key: const ValueKey('campus-inspired-result'),
+                    label: context.choose('Spark ×$spark', '火花 ×$spark'),
+                    accent: sparkAccent,
+                  ),
+                if (settlement.spark != null &&
+                    settlement.sparkGains.isNotEmpty)
+                  for (final entry in settlement.sparkGains.entries)
+                    Builder(builder: (_) {
+                      final before = _statBefore(entry.key, entry.value.$2);
+                      final text = before != null
+                          ? (entry.key == 'money'
+                              ? '¥$before + ${entry.value.$2}'
+                              : '$before + ${entry.value.$2}')
+                          : '+${entry.value.$2}';
+                      return _OutcomeDeltaPill(
                         key: ValueKey('dialogue-delta-${entry.key}'),
-                        label: _OutcomeDeltaPills.statLabel(
-                            context, entry.key, entry.value),
+                        label:
+                            '${_sparkStat(context, entry.key)} +${entry.value.$2}',
+                        displayText: text,
                         stat: entry.key,
-                        value: entry.value,
-                        beforeValue: _statBefore(entry.key, entry.value),
-                      ),
-                    ),
-                  if (hasContactAffinity)
-                    _StaggeredSettlementReveal(
-                      delayMs: mergedChanges.length * 55,
-                      child: _SettlementTag(
-                        key: const ValueKey('campus-event-affinity'),
-                        fill: socialClayMist.withValues(alpha: .85),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              campusContactDisplayName(
-                                  contact!.name, context.isChinese),
-                              style: const TextStyle(
-                                color: eventInk,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Icon(CampusStatMark.affinity.icon,
-                                size: 13.5, color: CampusStatMark.affinity.color),
-                            const SizedBox(width: 3),
-                            Text(
-                              '${settlement.affinityChange > 0 ? '+' : ''}${settlement.affinityChange}',
-                              style: TextStyle(
-                                color: CampusStatMark.affinity.color,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          if (settlement.weekChanges.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.choose('Week settlement', '本周结算'),
-                    style: const TextStyle(
-                      color: softInk,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
+                        value: entry.value.$2,
+                      );
+                    }),
+                for (final (i, entry) in mergedChanges.entries.indexed)
+                  _StaggeredSettlementReveal(
+                    delayMs: i * 55,
+                    child: _OutcomeDeltaPill(
+                      key: ValueKey('dialogue-delta-${entry.key}'),
+                      label: _OutcomeDeltaPills.statLabel(
+                          context, entry.key, entry.value),
+                      stat: entry.key,
+                      value: entry.value,
+                      beforeValue: _statBefore(entry.key, entry.value),
                     ),
                   ),
-                  const SizedBox(height: 5),
-                  _OutcomeDeltaPills(
-                    changes: settlement.weekChanges,
-                    includeWrapperKey: false,
-                  ),
-                ],
-              ),
-            ),
-          if (!hasAnyDelta &&
-              settlement.weekChanges.isEmpty &&
-              settlement.drops.isEmpty)
-            Text(context.choose('No stat change', '本次数值无变化')),
-          if (settlement.weeklyClassBuff case final buff?)
-            _StaggeredSettlementReveal(
-              delayMs: 140,
-              child: _SettlementTag(
-                key: const ValueKey('weekly-class-settlement-buff'),
-                margin: const EdgeInsets.only(bottom: 6),
-                fill: academicMist.withValues(alpha: .85),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: seafoam.withValues(alpha: .16),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
+                if (hasContactAffinity)
+                  _StaggeredSettlementReveal(
+                    delayMs: mergedChanges.length * 55,
+                    child: _SettlementTag(
+                      key: const ValueKey('campus-event-affinity'),
+                      fill: socialClayMist.withValues(alpha: .85),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.trending_up_rounded,
-                              size: 12, color: seafoam),
-                          const SizedBox(width: 3),
                           Text(
-                            context.choose('Buff', '增益'),
-                            style: const TextStyle(
-                              color: seafoam,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Flexible(
-                      child: Text(
-                        context.choose(buff.$1, buff.$2),
-                        style: const TextStyle(
-                          color: eventInk,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          height: 1.25,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          if (settlement.wellRestedBuff)
-            _StaggeredSettlementReveal(
-              delayMs: 140,
-              child: _SettlementTag(
-                key: const ValueKey('well-rested-settlement-buff'),
-                margin: const EdgeInsets.only(bottom: 6),
-                fill: const Color(0xfff1eaf8).withValues(alpha: .92),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: moneyAccent.withValues(alpha: .12),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.trending_up_rounded,
-                              size: 12, color: moneyAccent),
-                          const SizedBox(width: 3),
-                          Text(
-                            context.choose('Buff', '增益'),
-                            style: const TextStyle(
-                              color: moneyAccent,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.choose(
-                              'Well Rested · Next ${CampusBalanceConfig.wellRestedActionCount} actions Spark +${(CampusSparkAndTaskBalance.wellRestedInspirationBonus * 100).round()}%',
-                              '精神饱满 · 下周前 ${CampusBalanceConfig.wellRestedActionCount} 次行动火花 +${(CampusSparkAndTaskBalance.wellRestedInspirationBonus * 100).round()}%',
-                            ),
+                            campusContactDisplayName(
+                                contact!.name, context.isChinese),
                             style: const TextStyle(
                               color: eventInk,
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
-                              height: 1.25,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(width: 4),
+                          Icon(CampusStatMark.affinity.icon,
+                              size: 13.5, color: CampusStatMark.affinity.color),
+                          const SizedBox(width: 3),
                           Text(
-                            context.choose(
-                              'Rested after at most ${CampusBalanceConfig.deepRestMaxActions} action(s)',
-                              '本周行动不超过 ${CampusBalanceConfig.deepRestMaxActions} 次时早休触发',
-                            ),
-                            style: const TextStyle(
-                              color: softInk,
-                              fontSize: 10.5,
-                              height: 1.25,
+                            '${settlement.affinityChange > 0 ? '+' : ''}${settlement.affinityChange}',
+                            style: TextStyle(
+                              color: CampusStatMark.affinity.color,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ],
+                  ),
+              ],
+            ),
+          ),
+        if (settlement.weekChanges.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.choose('Week settlement', '本周结算'),
+                  style: const TextStyle(
+                    color: softInk,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
+                const SizedBox(height: 5),
+                _OutcomeDeltaPills(
+                  changes: settlement.weekChanges,
+                  includeWrapperKey: false,
+                ),
+              ],
+            ),
+          ),
+        if (!hasAnyDelta &&
+            settlement.weekChanges.isEmpty &&
+            settlement.drops.isEmpty)
+          Text(context.choose('No stat change', '本次数值无变化')),
+        if (settlement.weeklyClassBuff case final buff?)
+          _StaggeredSettlementReveal(
+            delayMs: 140,
+            child: _SettlementTag(
+              key: const ValueKey('weekly-class-settlement-buff'),
+              margin: const EdgeInsets.only(bottom: 6),
+              fill: academicMist.withValues(alpha: .85),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: seafoam.withValues(alpha: .16),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.trending_up_rounded,
+                            size: 12, color: seafoam),
+                        const SizedBox(width: 3),
+                        Text(
+                          context.choose('Buff', '增益'),
+                          style: const TextStyle(
+                            color: seafoam,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      context.choose(buff.$1, buff.$2),
+                      style: const TextStyle(
+                        color: eventInk,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        height: 1.25,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          if (settlement.drops.isNotEmpty)
-            _StaggeredSettlementReveal(
-              delayMs: settlement.weeklyClassBuff != null ? 210 : 140,
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    context.choose('Obtained', '本次获得'),
-                    style: const TextStyle(
-                      color: softInk,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
+          ),
+        if (settlement.wellRestedBuff)
+          _StaggeredSettlementReveal(
+            delayMs: 140,
+            child: _SettlementTag(
+              key: const ValueKey('well-rested-settlement-buff'),
+              margin: const EdgeInsets.only(bottom: 6),
+              fill: const Color(0xfff1eaf8).withValues(alpha: .92),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: moneyAccent.withValues(alpha: .12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.trending_up_rounded,
+                            size: 12, color: moneyAccent),
+                        const SizedBox(width: 3),
+                        Text(
+                          context.choose('Buff', '增益'),
+                          style: const TextStyle(
+                            color: moneyAccent,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.choose(
+                            'Well Rested · Next ${CampusBalanceConfig.wellRestedActionCount} actions Spark +${(CampusSparkAndTaskBalance.wellRestedInspirationBonus * 100).round()}%',
+                            '精神饱满 · 下周前 ${CampusBalanceConfig.wellRestedActionCount} 次行动火花 +${(CampusSparkAndTaskBalance.wellRestedInspirationBonus * 100).round()}%',
+                          ),
+                          style: const TextStyle(
+                            color: eventInk,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            height: 1.25,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          context.choose(
+                            'Rested after at most ${CampusBalanceConfig.deepRestMaxActions} action(s)',
+                            '本周行动不超过 ${CampusBalanceConfig.deepRestMaxActions} 次时早休触发',
+                          ),
+                          style: const TextStyle(
+                            color: softInk,
+                            fontSize: 10.5,
+                            height: 1.25,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        if (settlement.drops.isNotEmpty)
+          _StaggeredSettlementReveal(
+            delayMs: settlement.weeklyClassBuff != null ? 210 : 140,
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  context.choose('Obtained', '本次获得'),
+                  style: const TextStyle(
+                    color: softInk,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
             ),
-          Column(
-            key: settlement.surprise
-                ? const ValueKey('campus-surprise-drop')
-                : null,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (index, (id, amount)) in settlement.drops.indexed)
-                if (campusItemsById[id] case final item?)
-                  _StaggeredSettlementReveal(
-                    delayMs: (settlement.weeklyClassBuff != null ? 260 : 180) +
-                        index * 130,
-                    child: _LootDropJuiceCard(
-                      rarity: item.rarity,
-                      surprise: settlement.surprise,
-                      seed: index * 31 + id.hashCode,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(11),
-                        onTap: () => showCampusDroppedItemsDialog(
-                            context, [(id, amount)],
-                            contact: contact),
-                        child: Container(
-                          key: ValueKey('campus-event-drop-$id'),
-                          margin: const EdgeInsets.only(bottom: 6),
-                          padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
-                          decoration: BoxDecoration(
-                            color: Color.lerp(
-                              panelInk,
-                              campusItemRarityAccent(item.rarity),
-                              item.rarity == CampusItemRarity.common ? .09 : .15,
-                            ),
-                            borderRadius: BorderRadius.circular(11),
-                            border: Border.all(
-                              color: campusItemRarityAccent(item.rarity)
-                                  .withValues(alpha: .72),
-                              width: item.rarity == CampusItemRarity.common
-                                  ? 1.15
-                                  : 1.5,
-                            ),
+          ),
+        Column(
+          key: settlement.surprise
+              ? const ValueKey('campus-surprise-drop')
+              : null,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (index, (id, amount)) in settlement.drops.indexed)
+              if (campusItemsById[id] case final item?)
+                _StaggeredSettlementReveal(
+                  delayMs: (settlement.weeklyClassBuff != null ? 260 : 180) +
+                      index * 130,
+                  child: _LootDropJuiceCard(
+                    rarity: item.rarity,
+                    surprise: settlement.surprise,
+                    seed: index * 31 + id.hashCode,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(11),
+                      onTap: () => showCampusDroppedItemsDialog(
+                          context, [(id, amount)],
+                          contact: contact),
+                      child: Container(
+                        key: ValueKey('campus-event-drop-$id'),
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
+                        decoration: BoxDecoration(
+                          color: Color.lerp(
+                            panelInk,
+                            campusItemRarityAccent(item.rarity),
+                            item.rarity == CampusItemRarity.common ? .09 : .15,
                           ),
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(
+                            color: campusItemRarityAccent(item.rarity)
+                                .withValues(alpha: .72),
+                            width: item.rarity == CampusItemRarity.common
+                                ? 1.15
+                                : 1.5,
+                          ),
+                        ),
                         child: Row(
                           children: [
                             CampusProductIcon(item: item, size: 18),
@@ -1223,10 +1271,10 @@ class _SettlementDetails extends StatelessWidget {
                     ),
                   ),
                 ),
-            ],
-          ),
-        ],
-      );
+          ],
+        ),
+      ],
+    );
   }
 }
 
@@ -1344,14 +1392,12 @@ class _OutcomeDeltaPills extends StatelessWidget {
   static String statLabel(BuildContext context, String stat, int value) {
     final amount = value > 0 ? '+$value' : '$value';
     if (stat == 'money') return value > 0 ? '+¥$value' : '-¥${value.abs()}';
-    final name = switch (stat) {
-      'academic' => context.choose('Academic', '学业'),
-      'tech' => context.choose('Skill', '技能'),
-      'social' => context.choose('Social', '人际'),
-      'energy' => context.choose('Energy', '精力'),
-      'affinity' => context.choose('Affinity', '好感'),
-      _ => stat,
-    };
+    final mark = CampusStatMark.forKey(stat);
+    final name = mark != null
+        ? context.choose(mark.en, mark.zh)
+        : stat == 'affinity'
+            ? context.choose('Affinity', '好感')
+            : stat;
     return '$amount $name';
   }
 
@@ -1491,13 +1537,9 @@ class _DialogueChoiceButton extends StatelessWidget {
   final int unlockPulse;
 
   String _statName(BuildContext context, String stat) => switch (stat) {
-        'academic' => context.choose('Academic', '学业'),
-        'tech' => context.choose('Skill', '技能'),
-        'social' => context.choose('Social', '人际'),
-        'energy' => context.choose('Energy', '精力'),
-        'money' => context.choose('Funds', '资金'),
-        'affinity' => context.choose('Affinity', '好感'),
-        _ => stat,
+        'money' => 'Funds',
+        'affinity' => 'Affinity',
+        _ => CampusStatMark.forKey(stat)?.en ?? stat,
       };
 
   Widget _withDailyDrop(BuildContext context, Widget title) {
@@ -1595,31 +1637,28 @@ class _DialogueChoiceButton extends StatelessWidget {
       return null;
     }
 
-    CampusStatDeltaItem iconDelta(String stat, int value) {
+    CampusStatDeltaItem iconDelta(
+      String stat,
+      int value, {
+      bool drainsEnergy = false,
+    }) {
       final amount = stat == 'money'
           ? (value > 0 ? '+¥$value' : '−¥${value.abs()}')
           : (value > 0 ? '+$value' : '−${value.abs()}');
       return (
         label: 'ICON:$stat:$amount',
-        color: campusStatInk(stat),
+        color: stat == 'energy' && value < 0 && drainsEnergy
+            ? const Color(0xffd94b2b)
+            : campusStatInk(stat),
         isBolt: false,
       );
     }
 
-    final effectivePreview = preview ??
-        CampusStatPreviewEngine.previewChoice(run, scene, choice);
+    final effectivePreview =
+        preview ?? CampusStatPreviewEngine.previewChoice(run, scene, choice);
     final guaranteedTotals = <String, int>{...effectivePreview.guaranteed};
     final probabilisticTotals = <String, int>{...effectivePreview.onSuccess};
     final extraTextItems = <CampusStatDeltaItem>[
-      if (effectivePreview.drainsEnergy)
-        (
-          label: context.choose(
-            'Drains energy · ends week',
-            '精力耗尽自动结束本周',
-          ),
-          color: softInk,
-          isBolt: false,
-        ),
       for (final note in effectivePreview.extraNotes)
         (
           label: context.choose(note.$1, note.$2),
@@ -1647,17 +1686,26 @@ class _DialogueChoiceButton extends StatelessWidget {
       }
     }
 
-    List<CampusStatDeltaItem> buildOrdered(Map<String, int> totals) => [
+    List<CampusStatDeltaItem> buildOrdered(
+      Map<String, int> totals, {
+      bool drainsEnergy = false,
+    }) =>
+        [
           for (final stat in campusStatDisplayOrder)
-            if ((totals[stat] ?? 0) != 0) iconDelta(stat, totals[stat]!),
+            if ((totals[stat] ?? 0) != 0)
+              iconDelta(stat, totals[stat]!, drainsEnergy: drainsEnergy),
         ];
 
     final guaranteedItems = [
-      ...buildOrdered(guaranteedTotals),
+      ...buildOrdered(
+        guaranteedTotals,
+        drainsEnergy: effectivePreview.drainsEnergy,
+      ),
       ...extraTextItems,
     ];
-    final probabilisticItems =
-        choice.isRisky ? buildOrdered(probabilisticTotals) : const <CampusStatDeltaItem>[];
+    final probabilisticItems = choice.isRisky
+        ? buildOrdered(probabilisticTotals)
+        : const <CampusStatDeltaItem>[];
 
     final choiceAccent = statLocked
         ? softInk
@@ -1758,8 +1806,8 @@ class _DialogueChoiceButton extends StatelessWidget {
                       probabilisticItems.isNotEmpty)
                     const SizedBox(height: 4),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 7, vertical: 2.5),
                     decoration: BoxDecoration(
                       color: panelLift,
                       borderRadius: BorderRadius.circular(14),
@@ -1818,42 +1866,162 @@ class _UnlockedChoiceReveal extends StatelessWidget {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       key: ValueKey(('unlock-choice', token)),
-      duration: const Duration(milliseconds: 650),
+      duration: const Duration(milliseconds: 900),
       tween: Tween(begin: 0, end: 1),
       child: child,
       builder: (context, progress, button) {
-        final opacity = (progress < .18
-                ? progress / .18
-                : progress < .55
-                    ? 1.0
-                    : 1.0 - (progress - .55) / .45)
-            .clamp(0.0, 1.0);
-        return Stack(children: [
-          button!,
-          if (progress < 1)
-            PositionedDirectional(
-              end: 10,
-              top: 4,
+        if (progress >= 1) return button!;
+        // 0.00..0.36: locked gray wash + lock wiggle
+        // 0.36..0.68: lock opens + 4-point stars pop + gray -> green wash
+        // 0.68..1.00: green wash fades smoothly to normal paper-white card
+        final opened = progress >= 0.36;
+        final grayColor = Color.lerp(panelLift, softInk, .10)!;
+        final greenColor = Color.lerp(academicMist, seafoam, .24)!;
+        Color washColor;
+        if (progress < 0.32) {
+          washColor = grayColor.withValues(alpha: 0.42);
+        } else if (progress < 0.52) {
+          final t = Curves.easeOutCubic.transform((progress - 0.32) / 0.20);
+          washColor = Color.lerp(
+            grayColor.withValues(alpha: 0.42),
+            greenColor.withValues(alpha: 0.50),
+            t,
+          )!;
+        } else {
+          final t = Curves.easeOutCubic.transform((progress - 0.52) / 0.48);
+          washColor = greenColor.withValues(alpha: 0.50 * (1.0 - t));
+        }
+
+        final shakeAngle =
+            !opened ? math.sin((progress / 0.36) * math.pi * 5) * 0.24 : 0.0;
+        final lockScale = opened && progress < 0.52
+            ? 1.0 + 0.22 * math.sin(((progress - 0.36) / 0.16) * math.pi)
+            : 1.0;
+        final lockOpacity = progress < 0.66
+            ? 1.0
+            : (1.0 - (progress - 0.66) / 0.34).clamp(0.0, 1.0);
+        final starT = opened ? ((progress - 0.36) / 0.56).clamp(0.0, 1.0) : 0.0;
+
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            button!,
+            Positioned.fill(
               child: IgnorePointer(
                 child: ExcludeSemantics(
-                  child: Transform.rotate(
-                    angle: .55,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: washColor,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            PositionedDirectional(
+              end: 10,
+              top: 0,
+              bottom: 0,
+              child: IgnorePointer(
+                child: ExcludeSemantics(
+                  child: Center(
                     child: SizedBox(
-                      key: const ValueKey('dialogue-unlock-slash'),
-                      width: 2,
-                      height: 11,
-                      child: ColoredBox(
-                        color: color.withValues(alpha: opacity * .68),
+                      key: const ValueKey('dialogue-unlock-burst'),
+                      width: 28,
+                      height: 28,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.center,
+                        children: [
+                          if (starT > 0 && starT < 1)
+                            Positioned.fill(
+                              child: CustomPaint(
+                                painter: _UnlockStarsPainter(
+                                  progress: starT,
+                                  accent: color,
+                                ),
+                              ),
+                            ),
+                          Opacity(
+                            opacity: lockOpacity,
+                            child: Transform.rotate(
+                              angle: shakeAngle,
+                              child: Transform.scale(
+                                scale: lockScale,
+                                child: Container(
+                                  width: 24,
+                                  height: 24,
+                                  decoration: BoxDecoration(
+                                    color: opened ? academicMist : panelInk,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: (opened ? seafoam : softInk)
+                                          .withValues(alpha: .55),
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    opened
+                                        ? Icons.lock_open_rounded
+                                        : Icons.lock_rounded,
+                                    size: 13.5,
+                                    color: opened ? seafoam : softInk,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-        ]);
+          ],
+        );
       },
     );
   }
+}
+
+class _UnlockStarsPainter extends CustomPainter {
+  const _UnlockStarsPainter({required this.progress, required this.accent});
+
+  final double progress;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final burst = Curves.easeOutCubic.transform(progress);
+    final fade = (1.0 - Curves.easeInQuad.transform(progress)).clamp(0.0, 1.0);
+    if (fade <= 0) return;
+    final center = Offset(size.width / 2, size.height / 2);
+    final colors = [seafoam, eventGold, accent];
+    const angles = [-2.55, -1.75, -0.75, 0.35, 1.45, 2.55];
+    for (var i = 0; i < angles.length; i++) {
+      final angle = angles[i];
+      final dist = (10.0 + (i.isEven ? 11.0 : 7.5)) * burst;
+      final pos =
+          center + Offset(math.cos(angle) * dist, math.sin(angle) * dist);
+      final r = (i.isEven ? 4.4 : 3.2) * (0.75 + 0.35 * (1.0 - progress));
+      final star = Path()
+        ..moveTo(pos.dx, pos.dy - r)
+        ..quadraticBezierTo(pos.dx, pos.dy, pos.dx + r, pos.dy)
+        ..quadraticBezierTo(pos.dx, pos.dy, pos.dx, pos.dy + r)
+        ..quadraticBezierTo(pos.dx, pos.dy, pos.dx - r, pos.dy)
+        ..quadraticBezierTo(pos.dx, pos.dy, pos.dx, pos.dy - r)
+        ..close();
+      canvas.drawPath(
+        star,
+        Paint()
+          ..color = colors[i % colors.length].withValues(alpha: fade * 0.92),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _UnlockStarsPainter old) =>
+      old.progress != progress || old.accent != accent;
 }
 
 Color _riskStatColor(String? stat) => campusStatInk(stat ?? '');
@@ -1902,65 +2070,24 @@ class _RiskChancePill extends StatelessWidget {
   }
 }
 
-class _UsefulSupplyGlow extends StatefulWidget {
+class _UsefulSupplyGlow extends StatelessWidget {
   const _UsefulSupplyGlow({required this.active, required this.child});
   final bool active;
   final Widget child;
 
   @override
-  State<_UsefulSupplyGlow> createState() => _UsefulSupplyGlowState();
-}
-
-class _UsefulSupplyGlowState extends State<_UsefulSupplyGlow>
-    with SingleTickerProviderStateMixin {
-  late final _breath = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1550));
-
-  void _sync() {
-    final moving = widget.active && !MediaQuery.disableAnimationsOf(context);
-    if (moving && !_breath.isAnimating) {
-      _breath.repeat(reverse: true);
-    } else if (!moving && _breath.isAnimating) {
-      _breath.stop();
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(_UsefulSupplyGlow oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _sync();
-  }
-
-  @override
-  void dispose() {
-    _breath.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (!widget.active) return widget.child;
-    return AnimatedBuilder(
-      animation: _breath,
-      child: widget.child,
-      builder: (context, child) => Container(
-        key: const ValueKey('useful-supply-glow'),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-              color: sand.withValues(
-                  alpha: MediaQuery.disableAnimationsOf(context)
-                      ? .7
-                      : .38 + .53 * Curves.easeInOut.transform(_breath.value))),
+    if (!active) return child;
+    return Container(
+      key: const ValueKey('useful-supply-glow'),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: seafoam.withValues(alpha: .62),
+          width: 1.15,
         ),
-        child: child,
       ),
+      child: child,
     );
   }
 }
@@ -2172,14 +2299,14 @@ class _LootDropJuiceCardState extends State<_LootDropJuiceCard>
                   child: RepaintBoundary(
                     child: CustomPaint(
                       painter: _LootBurstPainter(
-                      clock: _fx,
-                      rarity: widget.rarity,
-                      surprise: widget.surprise,
-                      seed: widget.seed,
+                        clock: _fx,
+                        rarity: widget.rarity,
+                        surprise: widget.surprise,
+                        seed: widget.seed,
+                      ),
                     ),
                   ),
                 ),
-              ),
               ),
             ],
           ),
@@ -2232,21 +2359,15 @@ class _LootBurstPainter extends CustomPainter {
     for (var i = 0; i < count; i++) {
       final angle = (i / count) * math.pi * 2 + (rng.nextDouble() - 0.5) * 0.3;
       final dist = (16.0 + rng.nextDouble() * 26.0) * burst;
-      final pos = origin + Offset(math.cos(angle) * dist * 1.45, math.sin(angle) * dist);
+      final pos = origin +
+          Offset(math.cos(angle) * dist * 1.45, math.sin(angle) * dist);
       final c = (surprise && i % 3 == 0)
           ? const Color(0xffffd166)
           : colors[i % colors.length];
       final paint = Paint()..color = c.withValues(alpha: fade * 0.96);
       if (i.isEven) {
         final r = (3.4 + (i % 3) * 1.1) * (0.7 + 0.35 * (1 - t));
-        final star = Path()
-          ..moveTo(pos.dx, pos.dy - r)
-          ..quadraticBezierTo(pos.dx, pos.dy, pos.dx + r, pos.dy)
-          ..quadraticBezierTo(pos.dx, pos.dy, pos.dx, pos.dy + r)
-          ..quadraticBezierTo(pos.dx, pos.dy, pos.dx - r, pos.dy)
-          ..quadraticBezierTo(pos.dx, pos.dy, pos.dx, pos.dy - r)
-          ..close();
-        canvas.drawPath(star, paint);
+        drawCampusFxStar(canvas, pos, r, paint);
       } else {
         canvas.drawCircle(pos, 2.3 + (i % 2) * 0.9, paint);
       }
@@ -2259,7 +2380,8 @@ class _LootBurstPainter extends CustomPainter {
 }
 
 class _SparkBurstBadge extends StatefulWidget {
-  const _SparkBurstBadge({super.key, required this.label, required this.accent});
+  const _SparkBurstBadge(
+      {super.key, required this.label, required this.accent});
 
   final String label;
   final Color accent;
@@ -2358,8 +2480,10 @@ class _SparkRaysPainter extends CustomPainter {
       final angle = (i / 10) * math.pi * 2;
       final r1 = (size.width * 0.34 + 6) * burst;
       final r2 = r1 + 7.5 * (1.0 - t * 0.4);
-      final p1 = center + Offset(math.cos(angle) * r1, math.sin(angle) * (r1 * 0.45));
-      final p2 = center + Offset(math.cos(angle) * r2, math.sin(angle) * (r2 * 0.45));
+      final p1 =
+          center + Offset(math.cos(angle) * r1, math.sin(angle) * (r1 * 0.45));
+      final p2 =
+          center + Offset(math.cos(angle) * r2, math.sin(angle) * (r2 * 0.45));
       canvas.drawLine(
         p1,
         p2,
@@ -2372,7 +2496,8 @@ class _SparkRaysPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SparkRaysPainter old) => old.clock != clock || old.accent != accent;
+  bool shouldRepaint(covariant _SparkRaysPainter old) =>
+      old.clock != clock || old.accent != accent;
 }
 
 /// Uses the same star glyph and color mixing as the portrait tap effect.
@@ -2478,4 +2603,3 @@ class _AnimatedOutcomePortraitState extends State<_AnimatedOutcomePortrait>
     );
   }
 }
-

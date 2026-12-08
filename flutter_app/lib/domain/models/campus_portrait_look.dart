@@ -203,7 +203,7 @@ enum CampusPortraitLook {
 
   CampusPortraitFrame get welcomeSmileFrame => softSmileFrame;
 
-  // Only the daily portrait card uses this timed idle cycle.
+  // Used by the live portrait preview and campus profile.
   CampusPortraitFrame? get idleBlinkFrame => switch (this) {
         f04 || m03 => null,
         f11 => CampusPortraitFrame.d,
@@ -219,6 +219,23 @@ enum CampusPortraitLook {
           CampusPortraitFrame.h,
         _ => CampusPortraitFrame.g,
       };
+
+  bool isClosedEyeFrame(CampusPortraitFrame frame) {
+    if (frame == idleBlinkFrame) return true;
+    return switch (this) {
+      f01 || f03 || f05 || f06 || f07 || f20 || m01 || m04 || m14 =>
+        frame == CampusPortraitFrame.h,
+      m15 || m16 => frame == CampusPortraitFrame.g,
+      _ => false,
+    };
+  }
+
+  CampusPortraitFrame? idleBlinkPartner(CampusPortraitFrame current) {
+    if (!isClosedEyeFrame(current)) return idleBlinkFrame;
+    return [openSmileFrame, welcomeSmileFrame, idleNeutralFrame]
+        .where((frame) => !isClosedEyeFrame(frame))
+        .firstOrNull;
+  }
 
   CampusPortraitFrame get idleBrightFrame => switch (this) {
         m14 => welcomeSmileFrame,

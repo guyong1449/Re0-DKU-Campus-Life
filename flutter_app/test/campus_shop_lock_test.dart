@@ -68,8 +68,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<CampusItemBonuses>(effects).detailed, isFalse);
     expect(tester.widget<CampusItemBonuses>(detailedEffects).detailed, isTrue);
-    final riskValue = find.descendant(of: effects, matching: find.text('+20%'));
-    expect(tester.getCenter(energyValue).dy, tester.getCenter(riskValue).dy);
+    final socialValue = find.descendant(of: effects, matching: find.text('+2'));
+    expect(tester.getCenter(energyValue).dy, tester.getCenter(socialValue).dy);
     expect(find.descendant(of: detailedEffects, matching: find.text('Energy')),
         findsOneWidget);
     expect(tester.getBottomLeft(effects).dy,

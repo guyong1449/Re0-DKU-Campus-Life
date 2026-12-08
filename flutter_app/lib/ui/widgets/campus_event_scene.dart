@@ -145,6 +145,7 @@ class CampusLiveEventViewport extends StatelessWidget {
     this.requirePairedCast = false,
     this.occurrence = 1,
     this.reduced = false,
+    this.orientationTravel,
   });
 
   final CampusTask task;
@@ -159,6 +160,7 @@ class CampusLiveEventViewport extends StatelessWidget {
   final CampusExpression? resultExpression;
   final CampusFaceBeat? resultBeat;
   final CampusSceneSpec? spec;
+  final double? orientationTravel;
 
   bool get settled => resultExpression != null || resultBeat != null;
 
@@ -179,7 +181,7 @@ class CampusLiveEventViewport extends StatelessWidget {
       child: SizedBox(
         key: ValueKey(
             hasPartner ? 'campus-scene-cast-pair' : 'campus-scene-cast-solo'),
-        height: _sceneHeight,
+        height: orientationTravel == null ? _sceneHeight : double.infinity,
         width: double.infinity,
         child: _SceneAmbient(
           key: ValueKey((task.id, occurrence, appearance.look)),
@@ -197,8 +199,10 @@ class CampusLiveEventViewport extends StatelessWidget {
                         spec.activity == CampusSceneActivity.wakeRush)
                 ? _resultStart
                 : phase != null && spec.playback == CampusScenePlayback.forward
-                    ? campusEntranceEnd + .01 +
-                        campusLiveForwardProgress(spec.ambientLoop, seconds ?? 0) *
+                    ? campusEntranceEnd +
+                        .01 +
+                        campusLiveForwardProgress(
+                                spec.ambientLoop, seconds ?? 0) *
                             (_resultStart - campusEntranceEnd - .02)
                     : campusLiveScenePose(spec.playback, phase);
             Widget draw([_ActorReaction? reaction]) => _SceneDrawing(
@@ -221,6 +225,7 @@ class CampusLiveEventViewport extends StatelessWidget {
                   resultBeat: resultBeat,
                   ambientActor: actor,
                   actorReaction: reaction,
+                  orientationTravel: orientationTravel,
                 );
             if (settled) {
               final beat = resultBeat;
@@ -259,6 +264,7 @@ class CampusEventScene extends StatelessWidget {
       this.solo = false,
       this.requirePairedCast = false,
       this.occurrence = 1,
+      this.orientationTravel,
       required this.index,
       required this.total,
       required this.reduced,
@@ -272,6 +278,7 @@ class CampusEventScene extends StatelessWidget {
   final CampusEntrance? motion;
   final int index, total;
   final int occurrence;
+  final double? orientationTravel;
   final CampusNpcStyle? npc;
   final bool reduced, live, active, solo;
   final bool requirePairedCast;
@@ -299,6 +306,7 @@ class CampusEventScene extends StatelessWidget {
         requirePairedCast: requirePairedCast,
         occurrence: occurrence,
         reduced: reduced,
+        orientationTravel: orientationTravel,
       );
     }
     final spec = this.spec ?? campusSceneSpec(task);
@@ -438,15 +446,15 @@ class CampusEventScene extends StatelessWidget {
                                     )
                                   : RepaintBoundary(
                                       child: sceneDrawing(
-                                        sceneProgress,
-                                        null,
-                                        reactionVariant,
-                                        baseUs / 1000,
-                                        null,
-                                        null,
-                                        eyes,
-                                        elapsedUs / 1000000,
-                                      )))),
+                                      sceneProgress,
+                                      null,
+                                      reactionVariant,
+                                      baseUs / 1000,
+                                      null,
+                                      null,
+                                      eyes,
+                                      elapsedUs / 1000000,
+                                    )))),
                       if (finished && showResult)
                         _SceneResult(
                             key: const ValueKey('event-completion'),
@@ -771,6 +779,7 @@ class _SceneDrawing extends StatefulWidget {
       this.eyeSeconds,
       this.ambientActor,
       this.actorReaction,
+      this.orientationTravel,
       required this.progress});
   final CampusTask task;
   final CampusAmbientCatCoat? catCoat;
@@ -784,6 +793,7 @@ class _SceneDrawing extends StatefulWidget {
   final double? eyeSeconds;
   final CampusActorPose? ambientActor;
   final _ActorReaction? actorReaction;
+  final double? orientationTravel;
   final CampusNpcStyle? npc;
   final CampusCharacter? companion;
   final int? scoreChange;
@@ -838,6 +848,7 @@ class _SceneDrawingState extends State<_SceneDrawing> {
         widget.resultBeat,
         widget.eyeTracks,
         widget.eyeSeconds,
+        widget.orientationTravel,
       ),
     );
   }
@@ -855,13 +866,28 @@ CampusNpcStyle campusDialogueSpeakerStyle(
       return campusPersonStyle(run, 'peer:$id');
     }
   }
+  // Every identity assigned in this run must win before authored catalog
+  // names. Otherwise a renamed roommate or crush can collide with a canonical
+  // peer name and silently render the wrong actor.
   for (final id in campusRecurringContacts.keys) {
+    if (matches(run.classmateName(id))) {
+      return campusPersonStyle(run, 'contact-$id');
+    }
+  }
+  for (final id in run.crushTargets.keys) {
     if (matches(run.classmateName(id))) {
       return campusPersonStyle(run, 'contact-$id');
     }
   }
   if (matches(run.classmateName('crush'))) {
     return campusPersonStyle(run, 'contact-crush');
+  }
+  // Authored dialogue may retain the catalog name even when this run assigns
+  // the peer a localized or seed-specific display name.
+  for (final entry in campusPeers.entries) {
+    if (matches(entry.value.name)) {
+      return campusPersonStyle(run, 'peer:${entry.key}');
+    }
   }
   for (final course in <String>{...run.enrolledCourseIds, ...run.courses}) {
     final name = run.instructor(course);
@@ -1088,14 +1114,17 @@ class _EventPainter extends CustomPainter
     this.resultBeat,
     this.eyeTracks,
     this.eyeSeconds,
+    this.orientationTravel,
   ]);
   @override
   final _SpriteEyeTracks? eyeTracks;
 
   final double? eyeSeconds;
+  final double? orientationTravel;
 
   @override
-  double? get eyeTime => eyeSeconds ??
+  double? get eyeTime =>
+      eyeSeconds ??
       (sceneAmbientPhase == null ? null : timelineMilliseconds / 1000);
 
   final CampusFaceBeat? resultBeat;
@@ -1158,16 +1187,20 @@ class _EventPainter extends CustomPainter
   @override
   double get spriteLoopSeconds => spec.ambientLoop.milliseconds / 1000;
   @override
-  double? get spriteMotionSeconds => sceneAmbientPhase != null
-      ? timelineMilliseconds / 1000
-      : eyeSeconds;
+  double? get spriteMotionSeconds =>
+      sceneAmbientPhase != null ? timelineMilliseconds / 1000 : eyeSeconds;
 
-  double castSeconds(int slot) => campusActorBeatSeconds(
-      timelineMilliseconds / 1000, slot, speed: spriteMotionSpeed);
+  double castSeconds(int slot) =>
+      campusActorBeatSeconds(timelineMilliseconds / 1000, slot,
+          speed: spriteMotionSpeed);
 
   double castPhase(double phase, int slot) =>
-      (phase - slot * campusActorBeatGapSeconds * spriteMotionSpeed /
-          spriteLoopSeconds) % 1;
+      (phase -
+          slot *
+              campusActorBeatGapSeconds *
+              spriteMotionSpeed /
+              spriteLoopSeconds) %
+      1;
 
   final CampusSceneSpec spec;
   EventAct get act => spec.act;
@@ -1264,8 +1297,8 @@ class _EventPainter extends CustomPainter
       if (progress >= _resultStart) return finishFace(companion);
       final age = castSeconds(companion ? 1 : 0);
       if (age < 0) return CampusSpriteExpression.calm;
-      return campusLiveSceneFace(spec.activity,
-          castPhase(ambient, companion ? 1 : 0),
+      return campusLiveSceneFace(
+          spec.activity, castPhase(ambient, companion ? 1 : 0),
           variant: reactionVariant,
           companion: companion,
           timelineMilliseconds: age * 1000,
@@ -1417,7 +1450,9 @@ class _EventPainter extends CustomPainter
       final moving = sceneAmbientPhase != null && t < _resultStart;
       final x = moving
           ? campusSwimLaneX(timelineMilliseconds / 1000,
-              period: spriteLoopSeconds, right: right, companion: friend,
+              period: spriteLoopSeconds,
+              right: right,
+              companion: friend,
               speed: spriteMotionSpeed)
           : (right ? 174.0 : 122.0);
       final y = friend ? 99.0 : 119.0;
@@ -1425,8 +1460,8 @@ class _EventPainter extends CustomPainter
       final stroke = moving ? math.sin(seconds * 8) : 0.0;
       c.save();
       c.clipRect(Rect.fromLTRB(0, y - 43, 300, y + .25));
-      runner(c, Offset(x, y + 25 + stroke), friend, right, 0,
-          false, friend ? companion ?? character : character,
+      runner(c, Offset(x, y + 25 + stroke), friend, right, 0, false,
+          friend ? companion ?? character : character,
           bond: bond,
           castFriend: friend && companion != null,
           lockPosition: true,
@@ -1447,12 +1482,14 @@ class _EventPainter extends CustomPainter
   late Matrix4 _bubbleSceneInverse;
 
   Rect _bubbleBounds(Canvas c, Rect local) => MatrixUtils.transformRect(
-    _bubbleSceneInverse.clone()..multiply(Matrix4.fromFloat64List(c.getTransform())),
-    local,
-  );
+        _bubbleSceneInverse.clone()
+          ..multiply(Matrix4.fromFloat64List(c.getTransform())),
+        local,
+      );
 
   @override
   void paint(Canvas c, Size size) {
+    if (size.isEmpty) return;
     _bubbleActors.clear();
     _sceneBubbles.clear();
     _paintScene(c, size);
@@ -1460,7 +1497,8 @@ class _EventPainter extends CustomPainter
     final scale = math.min(size.width / 300, size.height / 128);
     c.save();
     c.clipRect(Offset.zero & size);
-    c.translate((size.width - 300 * scale) / 2, (size.height - 128 * scale) / 2);
+    c.translate(
+        (size.width - 300 * scale) / 2, (size.height - 128 * scale) / 2);
     c.scale(scale);
     c.translate(0, -34);
     c.clipRect(const Rect.fromLTWH(0, 34, 300, 128));
@@ -1497,7 +1535,8 @@ class _EventPainter extends CustomPainter
         (size.width - 300 * scale) / 2, (size.height - 128 * scale) / 2);
     c.scale(scale);
     c.translate(0, -34);
-    _bubbleSceneInverse = Matrix4.inverted(Matrix4.fromFloat64List(c.getTransform()));
+    _bubbleSceneInverse =
+        Matrix4.inverted(Matrix4.fromFloat64List(c.getTransform()));
     if (_drawEndingBackdrop(c)) {
       c.restore();
       return;
@@ -1508,7 +1547,9 @@ class _EventPainter extends CustomPainter
       c.restore();
       return;
     }
-    if (_drawDkuOrientation(c, t) || _drawDkuPhotoEvent(c, t) || _drawPhotoAcademicEvent(c, t)) {
+    if (_drawDkuOrientation(c, t) ||
+        _drawDkuPhotoEvent(c, t) ||
+        _drawPhotoAcademicEvent(c, t)) {
       c.restore();
       return;
     }
@@ -1531,7 +1572,8 @@ class _EventPainter extends CustomPainter
       c.restore();
       return;
     }
-    if (id == 'ev_sleepless_friday' || id == 'lateNightMicStream' ||
+    if (id == 'ev_sleepless_friday' ||
+        id == 'lateNightMicStream' ||
         source == 'lateNightMicStream') {
       _drawLateNightDm(c);
       // Park the unused mic at the desk corner; the phone is the scene beat.
@@ -1580,7 +1622,8 @@ class _EventPainter extends CustomPainter
         case CampusSetting.deliveryLocker:
           _drawPickupCabinetWithInset(c, t);
         default:
-          throw StateError('Pickup scene "$id" has incompatible setting $setting');
+          throw StateError(
+              'Pickup scene "$id" has incompatible setting $setting');
       }
       _drawAmbientCat(c);
       c.restore();
@@ -1592,7 +1635,8 @@ class _EventPainter extends CustomPainter
       return;
     }
     if (spec.activity == CampusSceneActivity.viewPhoto &&
-        (setting == CampusSetting.gallery || _isPhotographyWorkshop(id, source))) {
+        (setting == CampusSetting.gallery ||
+            _isPhotographyWorkshop(id, source))) {
       _drawFoldingGalleryVisit(c);
       _drawAmbientCat(c);
       c.restore();
@@ -1778,8 +1822,15 @@ class _EventPainter extends CustomPainter
                   ..lineTo(182, 105)
                   ..close(),
                 const Color(0xffc1d9db));
-            box(c, 180, 110, 9, 2, 1,
-                Color.lerp(const Color(0xffc3d9da), const Color(0xffdf99ab), t)!);
+            box(
+                c,
+                180,
+                110,
+                9,
+                2,
+                1,
+                Color.lerp(
+                    const Color(0xffc3d9da), const Color(0xffdf99ab), t)!);
           }
         }
         // A short slide clicker stays in the lecturer's hand.
@@ -1874,5 +1925,6 @@ class _EventPainter extends CustomPainter
       scoreChange != old.scoreChange ||
       resultExpression != old.resultExpression ||
       resultBeat != old.resultBeat ||
+      orientationTravel != old.orientationTravel ||
       id != old.id;
 }

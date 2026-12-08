@@ -13,41 +13,20 @@ typedef CampusStatDeltaItem = ({
 
 /// Converts a single stat key + signed integer delta into a canonical
 /// [CampusStatDeltaItem] rendered by [CampusStatDeltaRow].
-CampusStatDeltaItem campusStatDeltaItem(String stat, int value) => (
-      label: 'ICON:$stat:${CampusStatRange.exact(value).format(stat)}',
-      color: campusStatInk(stat),
-      isBolt: false,
-    );
+const _drainEnergyInk = Color(0xffd94b2b);
 
-/// Converts a [CampusStatRange] into a canonical [CampusStatDeltaItem].
-CampusStatDeltaItem campusStatRangeItem(String stat, CampusStatRange range) => (
-      label: 'ICON:$stat:${range.format(stat)}',
-      color: campusStatInk(stat),
-      isBolt: false,
-    );
-
-/// Converts a [CampusActionCardPreview] into the flat preview items shown on
-/// dashboard action/event cards.
-List<({String label, Color color})> campusActionPreviewItems(
-  CampusActionCardPreview preview, {
-  bool hideMealRecovery = false,
+CampusStatDeltaItem campusStatDeltaItem(
+  String stat,
+  int value, {
+  bool drainsEnergy = false,
 }) =>
-    [
-      for (final stat in campusStatDisplayOrder)
-        if (preview.deltas[stat] case final range?)
-          if (!(hideMealRecovery && stat == 'energy' && range.min > 0))
-            (
-              label: stat == 'energy'
-                  ? 'BOLT:${range.format(stat)}'
-                  : 'ICON:$stat:${range.format(stat)}',
-              color: campusStatInk(stat),
-            ),
-      if (preview.hasRisk)
-        (
-          label: 'ICON:chance:',
-          color: softInk,
-        ),
-    ];
+    (
+      label: 'ICON:$stat:${CampusStatRange.exact(value).format(stat)}',
+      color: stat == 'energy' && value < 0 && drainsEnergy
+          ? _drainEnergyInk
+          : campusStatInk(stat),
+      isBolt: false,
+    );
 
 /// Converts a [CampusChoicePreview] into guaranteed and probabilistic rows for
 /// [CampusStatDeltaRow].
@@ -61,15 +40,10 @@ List<({String label, Color color})> campusActionPreviewItems(
     (
       guaranteed: [
         for (final entry in preview.guaranteed.entries)
-          campusStatDeltaItem(entry.key, entry.value),
-        if (preview.drainsEnergy)
-          (
-            label: context.choose(
-              'Drains energy · ends week',
-              '精力耗尽自动结束本周',
-            ),
-            color: energyAccent,
-            isBolt: false,
+          campusStatDeltaItem(
+            entry.key,
+            entry.value,
+            drainsEnergy: preview.drainsEnergy,
           ),
         for (final note in preview.extraNotes)
           (
@@ -227,14 +201,14 @@ class CampusStatDeltaRow extends StatelessWidget {
             context: context,
             items: guaranteed,
             tagEn: hasBoth ? 'Cost' : null,
-            tagZh: hasBoth ? '必耗' : null,
+            tagZh: hasBoth ? 'Cost' : null,
             tagColor: hasBoth ? softInk : null,
           ),
         _segment(
           context: context,
           items: probabilistic,
-          tagEn: 'On success',
-          tagZh: '成功',
+          tagEn: 'Success',
+          tagZh: 'Success',
           tagColor: softInk,
         ),
       ],
@@ -302,35 +276,56 @@ class CampusOptionCard extends StatelessWidget {
           ),
           child: Padding(
             padding: padding,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                if (leading != null) ...[
-                  leading!,
-                  const SizedBox(width: 9),
-                ],
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      title,
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 3),
-                        subtitle!,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final scaledWidth =
+                    constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1);
+                final placeTrailingBelow = trailing != null && scaledWidth < 300;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        if (leading != null) ...[
+                          leading!,
+                          const SizedBox(width: 9),
+                        ],
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              title,
+                              if (subtitle != null) ...[
+                                const SizedBox(height: 3),
+                                subtitle!,
+                              ],
+                              if (meta != null && !placeTrailingBelow) ...[
+                                const SizedBox(height: 5),
+                                meta!,
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (trailing != null && !placeTrailingBelow) ...[
+                          const SizedBox(width: 10),
+                          trailing!,
+                        ],
                       ],
-                      if (meta != null) ...[
-                        const SizedBox(height: 5),
-                        meta!,
-                      ],
+                    ),
+                    if (placeTrailingBelow) ...[
+                      const SizedBox(height: 5),
+                      if (meta != null) meta!,
+                      if (meta != null) const SizedBox(height: 5),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: trailing!,
+                      ),
                     ],
-                  ),
-                ),
-                if (trailing != null) ...[
-                  const SizedBox(width: 10),
-                  trailing!,
-                ],
-              ],
+                  ],
+                );
+              },
             ),
           ),
         ),

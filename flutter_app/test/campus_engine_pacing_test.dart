@@ -108,8 +108,8 @@ void main() {
       );
       for (final majorId in majorPacks.keys.where((id) => id != 'undecided')) {
         final preset = presetCourseIdsForMajor(majorId, sessionIndex: 1);
-        expect(isValidCourseSelection(majorId, preset, sessionIndex: 1),
-            isTrue, reason: majorId);
+        expect(isValidCourseSelection(majorId, preset, sessionIndex: 1), isTrue,
+            reason: majorId);
         expect(selectedCourseCredits(preset), 8, reason: majorId);
         expect(preset.where((id) => courseCredits(id) == 4), hasLength(1),
             reason: majorId);
@@ -301,11 +301,10 @@ void main() {
       );
     });
 
-    test('a legacy sixth-slot save finishes safely before adopting five AP',
-        () {
+    test('a legacy sixth-slot save settles safely under energy pacing', () {
       final run = CampusRun.fresh(94)..enrolledCourseIds = ['MATH105', 'CS101'];
       run.roguelikeCounters['actionSlot'] = 6;
-      expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 6);
+      expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 5);
       final result = CampusRoguelikeEngine.performAction(run, 'rest');
       expect(result.weekSettled, isTrue);
       expect(CampusRoguelikeEngine.weeklyActionPointLimit(run), 5);
@@ -349,47 +348,48 @@ void main() {
       expect(safe.energy, 12);
     });
 
-    test('70 and 85 mark the two regular-growth bottlenecks', () {
+    test('regular growth no longer stalls at the old bottlenecks', () {
       expect(
         CampusRoguelikeEngine.regularGrowthChance(
           currentValue: 70,
           energyBeforeAction: 80,
         ),
-        closeTo(.63, .0001),
+        1.0,
       );
       expect(
         CampusRoguelikeEngine.regularGrowthChance(
           currentValue: 85,
           energyBeforeAction: 80,
         ),
-        closeTo(.30, .0001),
+        1.0,
       );
       expect(
         CampusRoguelikeEngine.regularGrowthChance(
           currentValue: 99,
           energyBeforeAction: 20,
         ),
-        closeTo(.12, .0001),
+        1.0,
       );
     });
 
     test('low energy raises only the three IF hook weights', () {
-      expect(CampusRoguelikeEngine.dialogueHookWeightMultipliers(25), {
+      expect(CampusRoguelikeEngine.dialogueHookWeightMultipliers(30), {
         'sloth': 1.20,
         'galaxy_railway': 1.20,
         'wrath': 1.20,
       });
       expect(
-        CampusRoguelikeEngine.dialogueHookWeightMultipliers(26).values,
+        CampusRoguelikeEngine.dialogueHookWeightMultipliers(31).values,
         everyElement(1.0),
       );
     });
 
     test('academic maps linearly to a capped GPA', () {
       expect(CampusRoguelikeEngine.gpaForAcademic(0), 2.0);
-      expect(CampusRoguelikeEngine.gpaForAcademic(50), 3.0);
-      expect(CampusRoguelikeEngine.gpaForAcademic(100), 4.0);
-      expect(CampusRoguelikeEngine.gpaForAcademic(140), 4.0);
+      expect(CampusRoguelikeEngine.gpaForAcademic(90), 2.5);
+      expect(CampusRoguelikeEngine.gpaForAcademic(180), 3.0);
+      expect(CampusRoguelikeEngine.gpaForAcademic(360), 4.0);
+      expect(CampusRoguelikeEngine.gpaForAcademic(500), 4.0);
     });
   });
 

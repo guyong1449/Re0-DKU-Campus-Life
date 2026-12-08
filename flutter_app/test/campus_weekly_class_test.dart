@@ -7,6 +7,7 @@ import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart'
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_sources.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_stat_preview.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_weekly_class.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/major_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
@@ -172,15 +173,14 @@ void main() {
         expect(
             CampusWeeklyClassEngine.settle(run, buff, rng: _FixedRandom(rolls)),
             isTrue);
-        final expectedDrops =
-            buff == WeeklyClassBuff.skip || week == 1 ? 0 : 1;
+        final expectedDrops = buff.isSkip || week == 1 ? 0 : 1;
         expect(
             run.consumables.values.fold(0, (a, b) => a + b), expectedDrops);
       }
       final run = _run();
       expect(CampusWeeklyClassEngine.settle(run, buff, rng: _FixedRandom(.59)),
           isTrue);
-      if (buff == WeeklyClassBuff.skip) {
+      if (buff.isSkip) {
         expect(run.consumables, isEmpty);
         continue;
       }
@@ -190,7 +190,10 @@ void main() {
             WeeklyClassBuff.notes => 'pocket_mint_tin',
             WeeklyClassBuff.practice => 'iced_lemon_tea',
             WeeklyClassBuff.ask => 'free_coffee_stamp',
-            WeeklyClassBuff.skip => '',
+            WeeklyClassBuff.skip ||
+            WeeklyClassBuff.skipWork ||
+            WeeklyClassBuff.skipSocial =>
+              '',
           });
     }
     final run = _run();
@@ -236,6 +239,8 @@ void main() {
       () {
     final run = _run();
     final teacher = run.instructor('CS101').$2;
+    run.socialNetwork['professor:$teacher'] =
+        CampusNetworkNode(familiarityPoints: 9);
     final choice = DialogueChoice(
         choiceId: 'academic-check',
         labelZh: '答题',
@@ -254,7 +259,9 @@ void main() {
         closeTo(dialogueRiskSuccessChance(plain, choice) + .08, .0001));
     final affinity = run.socialNetwork['professor:$teacher']!;
     expect(affinity.familiarityPoints,
-        CampusBalanceConfig.weeklyClassAskAffinityGain);
+        9 + CampusBalanceConfig.weeklyClassAskAffinityGain);
+    expect(affinity.level, 1);
+    expect(affinity.pendingMilestoneLevels, isEmpty);
     for (final buff in WeeklyClassBuff.values) {
       run.roguelikeCounters[buff.key] = buff.uses;
     }
@@ -310,5 +317,64 @@ void main() {
       'sparkIgnitionPercent': 15,
     });
     expect(campusItemsById['fresh_sandwich']!.statModifiers['energy'], 22);
+  });
+
+  test('ask uses restrained affinity and skipWork/skipSocial settle & preview accurately', () {
+    final askRun = _run(energy: 60);
+    final session = CampusWeeklyClassEngine.buildSession(askRun);
+    final ids = session.dialogue.choices.map((c) => c.choiceId).toList();
+    expect(ids, [
+      WeeklyClassBuff.notes.choiceId,
+      WeeklyClassBuff.practice.choiceId,
+      WeeklyClassBuff.ask.choiceId,
+      WeeklyClassBuff.skipWork.choiceId,
+      WeeklyClassBuff.skipSocial.choiceId,
+      WeeklyClassBuff.skip.choiceId,
+    ]);
+    final askDrop = CampusWeeklyClassEngine.dropPreview(askRun, WeeklyClassBuff.ask);
+    expect(askDrop.$1, contains('+${CampusBalanceConfig.weeklyClassAskAffinityGain}'));
+    expect(askDrop.$2, contains('+${CampusBalanceConfig.weeklyClassAskAffinityGain}'));
+    expect(CampusBalanceConfig.weeklyClassAskAffinityGain, lessThanOrEqualTo(4));
+
+    final workRun = _run(energy: 60);
+    final workChoice = session.dialogue.choices
+        .firstWhere((c) => c.choiceId == WeeklyClassBuff.skipWork.choiceId);
+    final workPreview = CampusStatPreviewEngine.previewChoice(
+      workRun,
+      session.dialogue,
+      workChoice,
+      weeklyClassBuff: WeeklyClassBuff.skipWork,
+    );
+    expect(workPreview.guaranteed['money'],
+        CampusBalanceConfig.weeklyClassSkipWorkMoneyGain);
+    expect(workPreview.guaranteed['academic'],
+        CampusBalanceConfig.weeklyClassSkipAcademicPenalty);
+    final moneyBefore = workRun.money;
+    final acadBefore = workRun.academic;
+    expect(CampusWeeklyClassEngine.settle(workRun, WeeklyClassBuff.skipWork), isTrue);
+    expect(workRun.money, moneyBefore + CampusBalanceConfig.weeklyClassSkipWorkMoneyGain);
+    expect(workRun.academic, acadBefore + CampusBalanceConfig.weeklyClassSkipAcademicPenalty);
+    expect(workRun.consumables, isEmpty);
+
+    final socialRun = _run(energy: 60);
+    final socialChoice = session.dialogue.choices
+        .firstWhere((c) => c.choiceId == WeeklyClassBuff.skipSocial.choiceId);
+    final socialPreview = CampusStatPreviewEngine.previewChoice(
+      socialRun,
+      session.dialogue,
+      socialChoice,
+      weeklyClassBuff: WeeklyClassBuff.skipSocial,
+    );
+    expect(socialPreview.guaranteed['social'],
+        CampusBalanceConfig.weeklyClassSkipSocialGain);
+    expect(socialPreview.guaranteed['affinity'],
+        CampusBalanceConfig.weeklyClassSkipSocialAffinityGain);
+    final socialBefore = socialRun.social;
+    expect(CampusWeeklyClassEngine.settle(socialRun, WeeklyClassBuff.skipSocial), isTrue);
+    expect(socialRun.social, socialBefore + CampusBalanceConfig.weeklyClassSkipSocialGain);
+    expect(socialRun.socialNetwork['mentor_club']?.familiarityPoints,
+        CampusBalanceConfig.weeklyClassSkipSocialAffinityGain);
+    expect(socialRun.studentHistory['mentor_club'], isNotEmpty);
+    expect(socialRun.consumables, isEmpty);
   });
 }

@@ -8,6 +8,7 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_sources.dart';
@@ -131,7 +132,8 @@ void main() {
     final ask = date.choices.singleWhere(
       (choice) => choice.choiceId == 'date_ask:dateMeet',
     );
-    final run = CampusRun.fresh(46)..academic = 60;
+    final run = CampusRun.fresh(46)
+      ..academic = CampusEndingBalance.academicMinFull;
     for (var i = 0; i < 2; i++) {
       applyDialogueChoice(run, date, date.choices.first);
     }
@@ -154,6 +156,44 @@ void main() {
     run.phase = CampusPhase.finale;
     expect(run.highestCrushLevel, greaterThanOrEqualTo(3));
     expect(evaluateRoguelikeEnding(run).id, 'meeting_you');
+  });
+
+  test('normal dates credit and qualify the selected crush only', () {
+    final date = campusRegularDialogueScene('dateMeet')!;
+    final ask = date.choices.singleWhere(
+      (choice) => choice.choiceId == 'date_ask:dateMeet',
+    );
+    final run = CampusRun.fresh(47)
+      ..academic = CampusEndingBalance.academicMinFull
+      ..crushTargets['crush_1'] = CampusNetworkNode(level: 3);
+    for (var i = 0; i < 2; i++) {
+      applyDialogueChoice(
+        run,
+        date,
+        date.choices.first,
+        targetContactId: 'crush_2',
+      );
+    }
+    applyDialogueChoice(
+      run,
+      date,
+      ask,
+      targetContactId: 'crush_2',
+      riskResolution: const DialogueRiskResolution(
+        outcome: DialogueRiskOutcome.success,
+        successChance: 1,
+        feedbackZh: '约好了',
+        feedbackEn: 'It is a date',
+      ),
+    );
+
+    expect(run.crushTargets['crush_1']?.familiarityPoints, 0);
+    expect(run.crushTargets['crush_2']?.familiarityPoints, 30);
+    expect(run.memories, contains('mem:romantic_choice:crush_2'));
+    expect(run.hasRomanticChoiceFor('crush_1'), isFalse);
+    expect(run.hasRomanticChoiceFor('crush_2'), isTrue);
+    expect(run.romanceRouteContactId, 'crush_2');
+    expect(CampusRun.fromJson(run.toJson()).romanceRouteContactId, 'crush_2');
   });
 
   test('every equipped item contributes a linked choice', () {
@@ -215,7 +255,8 @@ void main() {
         },
         1001,
       ),
-      throwsA(isA<FormatException>().having((e) => e.message, 'message', '未知的校园操作')),
+      throwsA(isA<FormatException>()
+          .having((e) => e.message, 'message', '未知的校园操作')),
     );
     expect(save.campus!.consumables['energy_drink'], 2);
   });
