@@ -433,8 +433,6 @@ Iterable<CampusTask> campusVisitPlans(CampusRun run) sync* {
     if (month == 3 && week >= interSchoolWeek) 'wuhanVisit',
     if (month == 5) 'gradPhoto',
     if (run.week == 1 && run.courses.isNotEmpty) 'courseShowcase',
-    if (run.phase == CampusPhase.message)
-      ...run.schedule.where(campusVisits.containsKey),
   };
   for (final id in ids) {
     yield campusVisits[id]!;

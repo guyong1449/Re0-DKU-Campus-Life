@@ -1,6 +1,8 @@
+import '../domain/engine/campus_action_coordinator.dart';
 import '../domain/engine/campus_approved_events.dart';
 import '../domain/engine/campus_balance_config.dart';
-import '../domain/engine/campus_copy_config.dart' show CampusClassmateRoster;
+import '../domain/engine/campus_copy_config.dart'
+    show CampusClassmateRoster, CampusTerms;
 import '../domain/engine/campus_stat_preview.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -15,7 +17,6 @@ import '../domain/engine/campus_dialogue_engine.dart';
 import '../domain/engine/campus_expression.dart';
 import '../domain/engine/campus_extra_events.dart';
 import '../domain/engine/campus_shop_engine.dart';
-import '../domain/engine/campus_item_sources.dart';
 import '../domain/engine/campus_weekly_class.dart';
 import '../domain/engine/campus_task_board.dart';
 import '../domain/engine/major_catalog.dart';
@@ -57,11 +58,16 @@ import 'widgets/campus_mini_shop_sheet.dart';
 import 'widgets/campus_task_board.dart';
 import 'widgets/campus_weekly_rewards_toast.dart';
 import 'widgets/campus_weekly_routine_intro.dart';
+import 'widgets/campus_network_sheet.dart' show showCampusContactEditor;
 import 'widgets/campus_save_slots_card.dart';
 import 'widgets/campus_isolate_monitor_card.dart';
 
 part 'campus_home_page.dart';
 part 'campus_roguelike_dashboard.dart';
+part 'widgets/campus_dashboard_actions_tab.dart';
+part 'widgets/campus_dashboard_courses_tab.dart';
+part 'widgets/campus_dashboard_notices.dart';
+part 'widgets/campus_dashboard_scene_stage.dart';
 part 'campus_finale_and_hud.dart';
 
 const semesterPadding = EdgeInsets.fromLTRB(16, 8, 16, 20);

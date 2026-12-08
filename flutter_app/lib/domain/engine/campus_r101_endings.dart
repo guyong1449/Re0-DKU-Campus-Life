@@ -178,7 +178,7 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleEn: 'Queue Up',
     isHiddenIf: true,
     monologueZh:
-        '第一周要是有人说“七周后你会坐在苏州的训练基地里试训”，你自己都得笑出来。本来只是在两人寝打打游戏，手感莫名越打越顺，先去高校赛当了回替补，阴差阳错拿了冠军，又撞上来捞人的教练。\n\n回学校办手续那天，在食堂吃了最后一顿盖饭。邻桌正在聊下周的小组展示和暑研套磁，声音听起来有点远。\n\n背着装满外设的包走出校门，耳机里新队友发来语音：“晚饭点好了，回来打 Bo5。”风吹在脸上，步子挺轻。',
+        '第一周要是有人说“七周后你会坐在苏州的训练基地里试训”，你自己都得笑出来。本来只是在两人寝打打游戏，手感越打越好，先去高校赛当了回替补，阴差阳错拿了冠军，又撞上来捞人的教练。\n\n回学校办手续那天，在食堂吃了最后一顿盖饭。邻桌正在聊下周的小组展示和暑研套磁，声音听起来有点远。\n\n背着装满外设的包走出校门，耳机里新队友发来语音：“晚饭点好了，回来打 Bo5。”风吹在脸上，步子挺轻。',
     monologueEn:
         'In week one, the idea of trying out at a Suzhou training base would have made you laugh. Dorm games became a university tournament, a title, and a coach\'s invitation. After one last canteen meal, you leave campus with a bag of peripherals while a new teammate says, “Dinner is ordered. Come back for the best-of-five.”',
   ),

@@ -114,32 +114,34 @@ class _CampusHomeState extends State<CampusHome> {
     final continuing = run?.campaignWeeks == selectedCampaignWeeks &&
         run?.phase != CampusPhase.finale;
     return ListView(padding: semesterPadding, children: [
-      const _Paper(
-          padding: EdgeInsets.fromLTRB(16, 20, 16, 18),
+      _Paper(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CampusTitleMark(),
-              SizedBox(height: 8),
-              Text(
-                'DKU CS-306 Final Project',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: softInk,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.3,
+              const CampusTitleMark(),
+              if (!save.seenAiNotice) ...const [
+                SizedBox(height: 8),
+                Text(
+                  'DKU CS-306 Final Project',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: softInk,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.3,
+                  ),
                 ),
-              ),
-              SizedBox(height: 2),
-              Text(
-                'Created with AI assistance',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: softInk,
-                  fontSize: 10.5,
+                SizedBox(height: 2),
+                Text(
+                  'Created with AI assistance',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: softInk,
+                    fontSize: 10.5,
+                  ),
                 ),
-              ),
+              ],
             ],
           )),
       if (run != null) ...[
@@ -177,8 +179,8 @@ class _CampusHomeState extends State<CampusHome> {
         const SizedBox(height: 6),
         Text(
           context.choose(
-            '10 Sessions (4 wks × 2, then 2 wks × 8) · Freshman to Junior Fall',
-            '10 个 Session（前 2 期各 4 周，后 8 期各 2 周），从大一到大三上',
+            '10 sessions (2×4 + 8×2) | Freshman to Junior Fall',
+            '10 sessions（2×4 + 8×2）| 大一 -- 大三上',
           ),
           key: const ValueKey('campus-career-calendar-note'),
           textAlign: TextAlign.center,

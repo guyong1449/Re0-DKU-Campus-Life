@@ -206,7 +206,8 @@ void main() {
         unlocked: true,
       );
 
-    CampusRoguelikeEngine.performAction(run, 'research', taskCardId: 1);
+    CampusRoguelikeEngine.performAction(run, 'research',
+        settlement: const CampusActionSettlement(taskCardId: 1));
     expect(run.roguelikeCounters['lastTasksCompletedCount'], 2);
     expect(run.lockedTaskCard, isNull);
   });

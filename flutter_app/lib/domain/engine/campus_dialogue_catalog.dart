@@ -1,11 +1,14 @@
+import '../models/campus_content_tag.dart';
 import '../models/campus_dialogue.dart';
+import 'campus_balance_config.dart';
 import 'campus_copy_config.dart';
 
 String? campusRoutineContactId(String actionId) => switch (actionId) {
       'dormCoop' => 'roommate',
       'gcc' => 'study_partner',
       'lab' || 'offlineDemo' => 'rival',
-      'peerMeal' || 'dateMeet' => 'crush',
+      'peerMeal' => 'roommate',
+      'dateMeet' => 'crush',
       'expo' ||
       'fair' ||
       'hackTeam' ||
@@ -72,7 +75,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         fixedEffects: true,
         labelZh: '趁热把这顿饭安心吃完',
         labelEn: 'Take your time and finish the meal while it’s hot',
-        resultTextZh: '你吃完热饭又喝了两口汤，起身时精神好多了。',
+        resultTextZh: '你吃完热饭又喝了两口汤，起身时精神好多了',
         resultTextEn:
             'You finish the hot meal and sip your soup. You feel better when you get up.',
       ),
@@ -81,7 +84,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         fixedEffects: true,
         labelZh: '饭后顺路去校内奶茶店点一杯奶茶',
         labelEn: 'Stop at the campus milk tea shop after lunch',
-        moneyDelta: -16,
+        moneyDelta: -CampusBalanceConfig.eventSmallSpend,
         statDeltas: {'social': 1},
         resultTextZh: '你排队点好奶茶，等叫号时正好和同班同学聊了聊下午的安排。',
         resultTextEn:
@@ -104,9 +107,9 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         fixedEffects: true,
         labelZh: '早饭买一杯冰美式提神',
         labelEn: 'Buy an iced Americano with breakfast',
-        moneyDelta: -12,
+        moneyDelta: -CampusBalanceConfig.eventTinySpend,
         grantItemId: 'iced_americano',
-        resultTextZh: '你在柜台取到冰美式，带着咖啡赶上了早八。',
+        resultTextZh: '你在柜台取到冰美式，带着咖啡赶上了早八',
         resultTextEn:
             'You pick up your iced Americano and make it to your 8 a.m. class.',
       ),
@@ -120,7 +123,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '义务帮摊位招新',
         labelEn: 'Volunteer at the recruitment table',
         statDeltas: {'energy': -2, 'social': 2},
-        resultTextZh: '你发了一轮日程表，还认识了几个想来参加排练的同学。',
+        resultTextZh: '你发了一轮日程表，还认识了几个想来参加排练的同学',
         resultTextEn:
             'You hand out schedules and meet a few students who want to come to rehearsal.',
       ),
@@ -145,7 +148,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '上手一起写核心功能模块',
         labelEn: 'Code a core prototype module together',
         statDeltas: {'tech': 2, 'social': 1},
-        resultTextZh: '你和队友把关键接口联调跑通，大家在白板前击了个掌。',
+        resultTextZh: '你和队友把关键接口联调跑通，大家在白板前击了个掌',
         resultTextEn:
             'You and a teammate get the core module running end-to-end and trade high-fives.',
       ),
@@ -169,7 +172,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '上台跟着大家合练一段',
         labelEn: 'Join the onstage rehearsal run',
         statDeltas: {'social': 2, 'energy': 2},
-        resultTextZh: '音乐响起那一刻彻底放松下来，台下社员们跟着节拍鼓掌。',
+        resultTextZh: '音乐响起那一刻彻底放松下来，台下社员们跟着节拍鼓掌',
         resultTextEn:
             'Once the music starts, all the week’s stress melts away as clubmates clap along.',
       ),
@@ -179,7 +182,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '在后台帮忙调音控光',
         labelEn: 'Help run sound and lighting backstage',
         statDeltas: {'social': 2, 'tech': 1},
-        resultTextZh: '你把灯光切换点记在台本上，和后台搭档配合得相当默契。',
+        resultTextZh: '你把灯光切换点记在台本上，和后台搭档配合得相当默契',
         resultTextEn:
             'You mark the lighting cues cleanly and click right away with the backstage crew.',
       ),
@@ -193,7 +196,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '分享样片交流构图与调色',
         labelEn: 'Share shots and swap editing tips',
         statDeltas: {'social': 2, 'academic': 1},
-        resultTextZh: '大家点评了你抓拍的湖面倒影，还学到两招实用调色思路。',
+        resultTextZh: '大家点评了你抓拍的湖面倒影，还学到两招实用调色思路',
         resultTextEn:
             'Everyone likes your lakeside reflection shot, and you pick up two handy color-grading tricks.',
       ),
@@ -203,7 +206,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '趁日落前再沿湖补拍几张',
         labelEn: 'Catch one last golden-hour walk by the lake',
         statDeltas: {'energy': 3, 'social': 1},
-        resultTextZh: '趁着夕阳收了满满一卷好片，吹完湖风心情轻松了不少。',
+        resultTextZh: '趁着夕阳收了满满一卷好片，吹完湖风心情轻松了不少',
         resultTextEn:
             'You capture a great set of golden-hour photos and feel refreshed by the breeze.',
       ),
@@ -217,7 +220,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '跟大部队沿大渔湾跑五公里',
         labelEn: 'Join the 5K jog around Dayu Bay',
         statDeltas: {'energy': 4, 'social': 1},
-        resultTextZh: '出了一身透汗，吹着晚风拉伸完感觉脑子清醒多了。',
+        resultTextZh: '出了一身透汗，吹着晚风拉伸完感觉脑子清醒多了',
         resultTextEn:
             'A good sweat and cool evening stretches leave your head clear and energized.',
       ),
@@ -227,7 +230,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '去体育馆打两局轻松羽毛球',
         labelEn: 'Play a relaxed badminton match indoors',
         statDeltas: {'social': 2, 'energy': 2},
-        resultTextZh: '双打打得有来有回，笑声不断，顺便约了下次一起打球。',
+        resultTextZh: '双打打得有来有回，笑声不断，顺便约了下次一起打球',
         resultTextEn:
             'The doubles rally is full of laughs, and you plan another match next week.',
       ),
@@ -251,7 +254,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '加入旁边的模拟辩论热场',
         labelEn: 'Jump into the mock debate table',
         statDeltas: {'academic': 1, 'social': 2},
-        resultTextZh: '几轮交锋逻辑越辩越清，表达和临场反应都练到了。',
+        resultTextZh: '几轮交锋逻辑越辩越清，表达和临场反应都练到了',
         resultTextEn:
             'Several sharp rounds sharpen both your arguments and quick thinking.',
       ),
@@ -275,7 +278,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '聊聊延伸阅读与科研方向',
         labelEn: 'Ask about research directions and readings',
         statDeltas: {'tech': 1, 'social': 2},
-        resultTextZh: '教授给你推了两篇入门论文，还说下周有想法随时再来聊。',
+        resultTextZh: '教授给你推了两篇入门论文，还说下周有想法随时再来聊',
         resultTextEn:
             'The professor recommends two starter papers and invites you back next week.',
       ),
@@ -288,7 +291,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         choiceId: 'join:$actionId',
         labelZh: game ? '和室友组队' : '买票出发',
         labelEn: game ? 'Join your roommate' : 'Buy a ticket and go',
-        moneyDelta: game ? 0 : -25,
+        moneyDelta: game ? 0 : -CampusBalanceConfig.eventMediumSpend,
         statDeltas: const {'social': 2},
         counterDeltas:
             game ? const {'gameCount': 1} : const {'wandererCount': 1},
@@ -305,7 +308,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelEn: game ? 'Watch one match' : 'Take a walk on campus',
         statDeltas: const {'energy': 2},
         resultTextZh: game
-            ? '你搬过凳子在旁边给室友报点看了一局，把桌上剩的半包薯片分着吃完了。'
+            ? '你搬过凳子在旁边给室友报点看了一局，一边看一边把桌上剩的半包薯片吃完了。'
             : '你沿着湖边步道慢慢绕回宿舍楼下，吹了会儿晚风，脑子清醒了不少。',
         resultTextEn: game
             ? 'You pull up a chair to call out plays for a match and split the rest of the chips on the desk.'
@@ -321,7 +324,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '交换联系方式，约一次同组自习',
         labelEn: 'Swap contacts and plan a study session',
         statDeltas: {'social': 2, 'academic': 1},
-        resultTextZh: '你们互相加了好友，把下周的复习时间敲定了。',
+        resultTextZh: '你们互相加了好友，把下周的复习时间敲定了',
         resultTextEn:
             'You trade contact details and pencil in a study session for next week.',
       ),
@@ -330,9 +333,9 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         fixedEffects: true,
         labelZh: '买杯咖啡，顺便多聊半小时',
         labelEn: 'Grab coffee and stay to chat for half an hour',
-        moneyDelta: -18,
+        moneyDelta: -CampusBalanceConfig.snackMealPrice,
         statDeltas: {'social': 3, 'energy': 2},
-        resultTextZh: '一杯咖啡聊完，从选课聊到社团，彼此一下熟络了不少。',
+        resultTextZh: '一杯咖啡聊完，从选课聊到社团，彼此一下熟络了不少',
         resultTextEn:
             'Over coffee, the talk moves from courses to clubs and you click right away.',
       ),
@@ -345,7 +348,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '收下饮料，说声谢谢',
         labelEn: 'Take the drink and say thanks',
         grantItemId: 'energy_drink',
-        resultTextZh: '你笑着接过饮料塞进书包，顺口跟对方约好下回换你请客。',
+        resultTextZh: '你笑着接过饮料塞进书包，顺口跟对方约好下回换你请客',
         resultTextEn:
             'You smile, tuck the drink into your bag, and promise the next round is on you.',
       ),
@@ -366,7 +369,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         choiceId: 'check_till:fair',
         labelZh: '多留一会儿把收尾做完，补登工时',
         labelEn: 'Stay a bit longer to wrap up and log extra hours',
-        moneyDelta: 15,
+        moneyDelta: CampusBalanceConfig.eventSmallEarn,
         resultTextZh: '材料全部归档完毕，负责人把这段额外工时一起记进了工资单。',
         resultTextEn:
             'Everything is filed away, and the coordinator adds the extra time to your timesheet.',
@@ -376,7 +379,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '按点登记工时，和接班同学交接',
         labelEn: 'Log your shift and hand over on time',
         statDeltas: {'social': 2},
-        resultTextZh: '你登记好工时，把待办交接给下一班同学，顺便聊了两句。',
+        resultTextZh: '你登记好工时，把待办交接给下一班同学，顺便聊了两句',
         resultTextEn:
             'You log your hours, hand over the checklist, and chat briefly with the next worker.',
       ),
@@ -389,7 +392,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '加做两道练习题',
         labelEn: 'Do the extra practice problems',
         statDeltas: {'academic': 1},
-        resultTextZh: '两道选做题都做完了，思路顺了不少。',
+        resultTextZh: '两道选做题都做完了，思路顺了不少',
         resultTextEn: 'You finish both extra problems and feel much clearer on the topic.',
       ),
       DialogueChoice(
@@ -397,7 +400,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '和同学对一下作业答案',
         labelEn: 'Compare homework answers with a classmate',
         statDeltas: {'social': 1},
-        resultTextZh: '你们对了一遍答案，及时找出了一个算错的地方。',
+        resultTextZh: '你们对了一遍答案，及时找出了一个算错的地方',
         resultTextEn: 'You compare answers and catch an arithmetic slip right away.',
       ),
     ]);
@@ -423,10 +426,10 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         resultTextZh: '一路吹着湖风彻底放空了脑子，攒了几天的紧绷感散了一大半。',
         resultTextEn:
             'The lakeside breeze clears your head and shakes off days of tension.',
-        riskNearTextZh: '走到一半起了点小风，不过站着看会儿水色也挺舒坦。',
+        riskNearTextZh: '走到一半起了点小风，不过站着看会儿水色也挺舒坦',
         riskNearTextEn:
             'The wind picks up halfway, though pausing by the water still feels nice.',
-        riskMissTextZh: '水边风有点凉，走了半圈就先往回撤了。',
+        riskMissTextZh: '水边风有点凉，走了半圈就先往回撤了',
         riskMissTextEn:
             'The breeze turns chilly, so you head back after half a loop.',
       ),
@@ -455,6 +458,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
       ),
       DialogueChoice(
         choiceId: 'date_ask:dateMeet',
+        tags: const {CampusContentTag.romanticDate},
         labelZh: '约对方下周单独出来',
         labelEn: 'Ask them out next week',
         statDeltas: {'social': 2},
@@ -480,7 +484,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '按本地课件自己顺一遍',
         labelEn: 'Work through the local slides yourself',
         statDeltas: {'academic': 1},
-        resultTextZh: '自己推通了一遍，印象比照着听还深。',
+        resultTextZh: '自己推通了一遍，印象比照着听还深',
         resultTextEn: 'Working through it yourself makes the material stick.',
       ),
       DialogueChoice(
@@ -488,7 +492,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '先把卡点记下来，回头问同学',
         labelEn: 'Note the blocker and ask a classmate later',
         statDeltas: {'social': 1},
-        resultTextZh: '记清问题再发消息，很快拿到了对得上的笔记。',
+        resultTextZh: '记清问题再发消息，很快拿到了对得上的笔记',
         resultTextEn: 'You send the specific question and get matching notes back.',
       ),
     ]);
@@ -510,7 +514,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '把下周待办和笔记理完再睡',
         labelEn: 'Organize notes and next week’s checklist',
         statDeltas: {'academic': 2},
-        resultTextZh: '把下周的 deadline 和课堂笔记逐条排进日程表，合上电脑时心里有底多了。',
+        resultTextZh: '把下周的 deadline 和课堂笔记逐条排进日程表，明天先做什么一眼清楚',
         resultTextEn:
             'With next week’s deadlines and lecture notes sorted into your schedule, you head to sleep with a clear mind.',
       ),
@@ -527,7 +531,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         choiceId: 'rest_gig:rest',
         labelZh: '接个小单整理点外快再睡',
         labelEn: 'Wrap up a quick side gig before bed',
-        moneyDelta: 30,
+        moneyDelta: CampusBalanceConfig.eventMediumEarn,
         resultTextZh: '花半小时把一份排版小活收尾发出去，对方爽快结了账，下周饭钱又宽裕了一点。',
         resultTextEn:
             'You finish a quick formatting gig in half an hour and pocket some extra cash for next week.',

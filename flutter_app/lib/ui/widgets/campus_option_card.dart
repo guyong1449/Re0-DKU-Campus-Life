@@ -249,15 +249,10 @@ class CampusOptionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveAccent = locked ? softInk.withValues(alpha: .48) : accentColor;
     final fill = locked
-        ? Color.lerp(panelLift, softInk, .07)!
+        ? surfaceCardMuted
         : armed
-            ? Color.lerp(panelInk, accentColor, .14)!
-            : panelInk;
-    final borderColor = locked
-        ? cardLine.withValues(alpha: .85)
-        : armed
-            ? accentColor
-            : cardLine;
+            ? Color.lerp(surfaceCard, accentColor, .14)!
+            : surfaceCard;
     final stripeWidth = armed && !locked ? 5.0 : 3.5;
 
     final content = Stack(
@@ -268,11 +263,10 @@ class CampusOptionCard extends StatelessWidget {
           width: double.infinity,
           decoration: BoxDecoration(
             color: fill,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: borderColor,
-              width: armed && !locked ? 1.5 : .85,
-            ),
+            borderRadius: BorderRadius.circular(12),
+            border: armed && !locked
+                ? Border.all(color: accentColor, width: 1.5)
+                : null,
           ),
           child: Padding(
             padding: padding,

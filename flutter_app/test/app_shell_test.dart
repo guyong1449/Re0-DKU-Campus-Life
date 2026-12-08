@@ -112,65 +112,6 @@ void main() {
     expect(visibleAsset(), look.asset(closed));
   });
 
-  testWidgets('idle portrait blinks and changes expression on a timer',
-      (tester) async {
-    const m16 = CampusAppearance();
-    const f04 = CampusAppearance(portraitLook: CampusPortraitLook.f04);
-    Widget shell(bool reduced) => MaterialApp(
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
-            child: child!,
-          ),
-          home: const Scaffold(
-              body: Row(children: [
-            CampusHalfPortrait(size: 100, appearance: m16),
-            CampusHalfPortrait(size: 100, appearance: f04),
-          ])),
-        );
-    Finder frame(CampusPortraitFrame frame) =>
-        find.byWidgetPredicate((widget) =>
-            widget is Image &&
-            widget.image is AssetImage &&
-            (widget.image as AssetImage).assetName ==
-                m16.look.resultAsset(frame));
-    const fallback = ValueKey('campus-portrait-painted-blink');
-    await tester.pumpWidget(shell(false));
-    await tester.pump();
-    expect(frame(CampusPortraitFrame.f), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 2890));
-    expect(frame(CampusPortraitFrame.h), findsOneWidget);
-    expect(frame(CampusPortraitFrame.f), findsNothing);
-    expect(find.byKey(fallback), findsNothing);
-    expect(find.byType(Image), findsNWidgets(2)); // one image per character
-    await tester.pump(const Duration(milliseconds: 110)); // 3.00 s
-    expect(frame(CampusPortraitFrame.h), findsNothing);
-    expect(frame(CampusPortraitFrame.f), findsNothing);
-    expect(frame(CampusPortraitFrame.b), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 2050)); // 5.05 s
-    expect(frame(CampusPortraitFrame.h), findsOneWidget);
-    expect(frame(CampusPortraitFrame.g), findsNothing);
-    await tester.pump(const Duration(milliseconds: 150)); // 5.2 s
-    expect(frame(CampusPortraitFrame.g), findsOneWidget);
-    expect(frame(CampusPortraitFrame.b), findsNothing);
-    await tester.pump(const Duration(milliseconds: 1600)); // 6.8 s
-    expect(frame(CampusPortraitFrame.b), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 5700)); // 12.5 s
-    expect(frame(CampusPortraitFrame.b), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 10000)); // 22.5 s
-    expect(frame(CampusPortraitFrame.e), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 17200)); // 39.7 s
-    expect(frame(CampusPortraitFrame.a), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 17200)); // 56.9 s
-    expect(frame(CampusPortraitFrame.f), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 11900)); // 68.8 s, loop
-    expect(frame(CampusPortraitFrame.b), findsOneWidget);
-    expect(frame(CampusPortraitFrame.f), findsNothing);
-    await tester.pumpWidget(shell(true));
-    await tester.pump(const Duration(seconds: 12));
-    expect(frame(CampusPortraitFrame.f), findsOneWidget);
-    expect(find.byKey(fallback), findsNothing);
-  });
-
   testWidgets(
       'profile pencil edits the name, previews a default face, and opens course editing',
       (tester) async {

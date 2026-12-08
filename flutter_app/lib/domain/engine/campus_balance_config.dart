@@ -51,6 +51,26 @@ class CampusBalanceConfig {
   static int baseWorkMoney({required bool sprint}) =>
       sprint ? sprintWorkMoney : standardWorkMoney;
 
+  // Work & Side-Hustle Event Bonus Tiers (兼职/外快事件额外津贴，叠加在 baseWorkMoney 之上)
+  static const int workEventLowKeyBonus = 5;
+  static const int workEventSafeBonus = 10;
+  static const int workEventRiskBonus = 25;
+  static const int workEventPremiumSafeBonus = 20;
+  static const int workEventPremiumRiskBonus = 45;
+  static const int snackMealPrice = 18;
+  static const int majorTripBudgetCost = 450;
+  static const int sprintMajorExpenseCost = 260;
+  static const int eventTinySpend = 12;
+  static const int eventSmallSpend = 16;
+  static const int eventMediumSpend = 25;
+  static const int eventOutingSpend = 75;
+  static const int eventDinnerSpend = 85;
+  static const int eventGearSpend = 120;
+  static const int eventSmallEarn = 15;
+  static const int eventMediumEarn = 30;
+  static const int extraEventAffinityGain = 4;
+  static const double extraEventRiskBaseChance = 0.54;
+
   // ---------------------------------------------------------------------------
   // Meals & Rest Recovery (餐饮与休息恢复)
   // ---------------------------------------------------------------------------
@@ -62,16 +82,16 @@ class CampusBalanceConfig {
   static const int weeklyRecoveryMeals = 2;
 
   static const int deepRestMaxActions = 1;
-  static const int normalRestBaseRecovery = 38;
-  static const double exhaustedRecoveryRatio = 0.50;
-  static const int exhaustedRecoveryFloor = 30;
+  static const int normalRestBaseRecovery = 44;
+  static const double exhaustedRecoveryRatio = 0.30;
+  static const int exhaustedRecoveryFloor = 20;
   static const int wellRestedActionCount = 2;
 
   // ---------------------------------------------------------------------------
   // Campaign Pacing & Economy (周期节奏与经济)
   // ---------------------------------------------------------------------------
   static const int defaultStartingMoney = 300;
-  static const int sessionAllowance = 200;
+  static const int sessionAllowance = 100;
   static const int sprintStartingMoneyBonus = 120;
   static const int shopLockPrice = 25;
   static const int overflowItemCashValue = 10;
@@ -132,7 +152,7 @@ class CampusBalanceConfig {
   static const int approvedFacultyAffinityGain = 5;
   static const int weeklyClassSkipAcademicPenalty = -2;
   static const int weeklyClassSkipWorkEnergyCost = 6;
-  static const int weeklyClassSkipWorkMoneyGain = 55;
+  static const int weeklyClassSkipWorkMoneyGain = 30;
   static const int weeklyClassSkipSocialEnergyCost = 4;
   static const int weeklyClassSkipSocialGain = 4;
   static const int weeklyClassSkipSocialAffinityGain = 3;
@@ -275,7 +295,7 @@ const campusTraitConfigs = <String, CampusTraitConfig>{
     initialTech: 30,
     initialSocial: 30,
     initialMoney: 300,
-    techMultiplier: 1.20,
+    techMultiplier: 1.15,
   ),
   'have_fun': CampusTraitConfig(
     id: 'have_fun',
@@ -379,22 +399,30 @@ class CampusSparkAndTaskBalance {
   static const double surpriseRareChance = 0.10;
   static const int dailyDropPityMisses = 2;
 
-  static const double baseInspirationChance = 0.15;
+  static const double baseInspirationChance = 0.18;
   static const double wellRestedInspirationBonus = 0.15;
-  static const int lowEnergyAdrenalineThreshold = 25;
-  static const double lowEnergyAdrenalineBonus = 0.0;
+  /// 绝地反击（Clutch Comeback）精力阈值与加成
+  static const int lowEnergyAdrenalineThreshold = 40;
+  static const double lowEnergyAdrenalineBonus = 0.10;
   static const double comboInspirationBonus = 0.05;
   static const int maxFlowCombo = 8;
-  static const double sparkMissStreakBonus = 0.10;
-  static const int maxSparkMissStreak = 9;
+  static const int flowComboMultiplierThreshold = 4;
+  static const double flowComboMultiplierPerStack = 0.05;
+  static const double sparkMissStreakBonus = 0.05;
+  static const int maxSparkMissStreak = 4;
   static const double baseSparkMultiplier = 1.50;
+  static const double overflowChanceToMultiplierRatio = 1.50;
   static const double maxSparkMultiplier = double.infinity;
 
   static const int commonLockedTaskReward = 4;
   static const int rareLockedTaskReward = 8;
   static const int taskComboStatPerStack = 2;
-  static const int taskComboMoneyPerStack = 15;
+  static const int taskComboMoneyPerStack = 5;
   static const int taskMoneyRewardUnit = 10;
+  static const int baseSparkEnergyRecovery = 3;
+  static const int flowComboEnergyRecoveryThreshold = 4;
+  static const int flowComboEnergyRecoveryBonus = 3;
+  static const int lowEnergySparkRecoveryBonus = 2;
 }
 
 /// Equipment & Item Modifier Caps (装备词条与商店修饰上限)
@@ -408,18 +436,19 @@ class CampusModifierCaps {
   static const double totalRiskChanceBonusCap = 0.20;
   static const int crossMajorWeightPercentCap = 60;
   static const int moneyGainPercentCap = 100;
-  static const int energyCostReductionPercentCap = 60;
+  static const int energyCostReductionPercentCap = 70;
   static const int socialCostReductionPercentCap = 75;
   static const int shopDiscountPercentCap = 50;
-  static const int inspirationPercentCap = 45;
-  static const int sparkMultiplierPointsCap = 150;
-  static const int lowEnergySparkThreshold = 40;
-  static const int lowEnergySparkMultiplierPointsCap = 50;
-  static const int sparkEnergyRecoveryCap = 14;
-  static const int sparkMoneyBonusCap = 60;
+  static const int lowEnergySparkThreshold =
+      CampusSparkAndTaskBalance.lowEnergyAdrenalineThreshold;
+  static const int sparkEnergyRecoveryCap = 22;
+  static const int sparkMoneyBonusCap = 35;
   static const int restBonusCap = 30;
   static const double ifAffinityPerItem = 0.15;
   static const double ifAffinityBonusCap = 0.45;
+  static const int shopRestockPrice = 20;
+  static const int shopMaxOffersPerRefresh = 10;
+  static const int shopMaxRestocksPerWeek = 2;
 }
 
 /// Cross-Run Achievement Bonuses (跨局成就加成)

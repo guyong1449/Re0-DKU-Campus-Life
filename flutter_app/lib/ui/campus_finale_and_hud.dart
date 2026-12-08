@@ -153,19 +153,39 @@ class _RoguelikeHud extends StatelessWidget {
   Widget build(BuildContext context) {
     final energyMax = CampusRoguelikeEngine.energyMaxForRun(run);
     final wellRested = run.roguelikeCounters['wellRestedActions'] ?? 0;
+    final hotStreakPct =
+        ((CampusBalanceConfig.hotStreakMultiplier - 1) * 100).round();
+    final earlyRestPct =
+        (CampusSparkAndTaskBalance.wellRestedInspirationBonus * 100).round();
     final buffs = <({String id, IconData icon, String label, Color color})>[
       if ((run.roguelikeCounters['hotStreakActions'] ?? 0) > 0)
         (
           id: 'hot-streak',
           icon: Icons.local_fire_department_rounded,
-          label: 'Hot Streak · Next study/research +${((CampusBalanceConfig.hotStreakMultiplier - 1) * 100).round()}%',
-          color: alert,
+          label: context.choose(
+            'Hot Streak · Next study/research +$hotStreakPct%',
+            '火热手感 · 下次学习/科研 +$hotStreakPct%',
+          ),
+          color: flameComboAccent,
+        ),
+      if (wellRested > 0)
+        (
+          id: 'well-rested',
+          icon: Icons.auto_awesome_rounded,
+          label: context.choose(
+            'Well Rested · Next $wellRested Spark +$earlyRestPct%',
+            '精神饱满 · 下 $wellRested 次 ${CampusTerms.spark} +$earlyRestPct%',
+          ),
+          color: sparkAccent,
         ),
       if ((run.roguelikeCounters['steadyMindWeek'] ?? 0) > 0)
         (
           id: 'steady-mind',
           icon: Icons.shield_outlined,
-          label: 'Steady Mind · Energy cost −${CampusBalanceConfig.steadyMindEnergyDiscount} this week',
+          label: context.choose(
+            'Steady Mind · Energy −${CampusBalanceConfig.steadyMindEnergyDiscount} this week',
+            '稳住心态 · 本周精力消耗 −${CampusBalanceConfig.steadyMindEnergyDiscount}',
+          ),
           color: energyMint,
         ),
       for (final (buff, id, icon) in [
@@ -177,14 +197,17 @@ class _RoguelikeHud extends StatelessWidget {
           (
             id: id,
             icon: icon,
-            label: buff.label(run).$1,
+            label: context.choose(buff.label(run).$1, buff.label(run).$2),
             color: CampusStatMark.academic.color,
           ),
       if ((run.roguelikeCounters['tailwindRiskChecks'] ?? 0) > 0)
         (
           id: 'tailwind',
           icon: Icons.air_rounded,
-          label: 'Tailwind · Next check +${CampusBalanceConfig.tailwindRiskBonusPercent}%',
+          label: context.choose(
+            'Tailwind · Next check +${CampusBalanceConfig.tailwindRiskBonusPercent}%',
+            '顺风局 · 下次检定 +${CampusBalanceConfig.tailwindRiskBonusPercent}%',
+          ),
           color: sky,
         ),
     ];
@@ -210,7 +233,7 @@ class _RoguelikeHud extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(timeLabel,
-                      style: campusHeading.copyWith(fontSize: 12.5)),
+                      style: campusHeading.copyWith(fontSize: 15)),
                   if (wellRested > 0)
                     Text(
                       'Rested · $wellRested left',
@@ -295,7 +318,7 @@ class _RoguelikeHud extends StatelessWidget {
                 key: const ValueKey('campus-energy-guide-toggle'),
                 tooltip: context.choose(
                   'Energy / Spark rules',
-                  '精力 / 火花规则',
+                  '精力 / ${CampusTerms.spark} 规则',
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 5),
                 constraints:
@@ -380,10 +403,10 @@ class _RoguelikeHud extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: LayoutBuilder(builder: (context, constraints) {
             final columns = constraints.maxWidth >= 590 ? 3 : 2;
-            final sparkChance = CampusTaskBoardEngine.inspirationChance(run);
+            final sparkChance = CampusSparkEngine.inspirationChance(run);
             final sparkPercent = (sparkChance * 100).round();
             final sparkMult = _formatHudMult(
-                CampusTaskBoardEngine.totalSparkMultiplier(run, sparkChance))
+                CampusSparkEngine.totalSparkMultiplier(run, sparkChance))
                 .substring(1);
             final profile = CampusRoguelikeEngine.modifierProfile(
               traitId: run.traitId,
@@ -422,6 +445,12 @@ class _RoguelikeHud extends StatelessWidget {
                 suffix: ' / $energyMax',
                 multiplier: _formatHudMult(energyCostMult),
                 pulseWarning: run.energy < 30,
+                onTap: onEnergyGuide,
+                showInfo: onEnergyGuide != null,
+                semanticActionLabel: context.choose(
+                  'Energy ${run.energy} of $energyMax. Show Energy rules',
+                  '精力 ${run.energy} / $energyMax，查看精力规则',
+                ),
               ),
               _GrowthStat(
                 CampusStatMark.spark,
@@ -429,14 +458,10 @@ class _RoguelikeHud extends StatelessWidget {
                 sparkMist,
                 key: const ValueKey('campus-spark-stat'),
                 suffix: '% · ×$sparkMult',
-                flameCombo: run.flowCombo.clamp(
-                  0,
-                  CampusSparkAndTaskBalance.maxFlowCombo,
-                ),
                 onTap: onSparkTap,
                 semanticActionLabel: context.choose(
-                  'Spark $sparkPercent percent, multiplier $sparkMult, flow combo ${run.flowCombo}. Show Spark rules',
-                  '火花 $sparkPercent%，倍率 $sparkMult，连击 ${run.flowCombo} 次，查看火花规则',
+                  'Spark $sparkPercent percent, multiplier $sparkMult. Show Spark rules',
+                  '${CampusTerms.spark} $sparkPercent%，倍率 $sparkMult，查看 ${CampusTerms.spark} 规则',
                 ),
                 showInfo: true,
               ),
@@ -466,22 +491,39 @@ class _RoguelikeHud extends StatelessWidget {
             );
           }),
         ),
-        if (showWeekDetails && statsExpanded && buffs.isNotEmpty) ...[
+        if (showWeekDetails && statsExpanded) ...[
           const SizedBox(height: 7),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Wrap(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
               key: const ValueKey('campus-active-buffs'),
-              spacing: 6,
-              runSpacing: 6,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final buff in buffs)
-                  _CampusBuffChip(
-                    key: ValueKey('campus-buff-${buff.id}'),
-                    icon: buff.icon,
-                    label: buff.label,
-                    color: buff.color,
+                Expanded(
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final buff in buffs)
+                        _CampusBuffChip(
+                          key: ValueKey('campus-buff-${buff.id}'),
+                          icon: buff.icon,
+                          label: buff.label,
+                          color: buff.color,
+                        ),
+                    ],
                   ),
+                ),
+                const SizedBox(width: 8),
+                CampusFlowComboBadge(
+                  key: const ValueKey('campus-hud-spark-combo'),
+                  combo: run.flowCombo.clamp(
+                    0,
+                    CampusSparkAndTaskBalance.maxFlowCombo,
+                  ),
+                  compact: true,
+                  onTap: onSparkTap,
+                ),
               ],
             ),
           ),
@@ -556,7 +598,6 @@ class _GrowthStat extends StatefulWidget {
       this.prefix = '',
       this.suffix = '',
       this.multiplier,
-      this.flameCombo,
       this.onTap,
       this.semanticActionLabel,
       this.showInfo = false,
@@ -570,7 +611,6 @@ class _GrowthStat extends StatefulWidget {
   final String prefix;
   final String suffix;
   final String? multiplier;
-  final int? flameCombo;
   final VoidCallback? onTap;
   final String? semanticActionLabel;
   final bool showInfo;
@@ -625,8 +665,7 @@ class _GrowthStatState extends State<_GrowthStat>
     super.didUpdateWidget(oldWidget);
     _syncPulse();
     final secondaryChanged = oldWidget.suffix != widget.suffix ||
-        oldWidget.multiplier != widget.multiplier ||
-        oldWidget.flameCombo != widget.flameCombo;
+        oldWidget.multiplier != widget.multiplier;
     if (oldWidget.value != widget.value || secondaryChanged) {
       _fromValue = oldWidget.value;
       _fromMultiplier = oldWidget.multiplier;
@@ -693,68 +732,37 @@ class _GrowthStatState extends State<_GrowthStat>
           const SizedBox(width: 5),
           Expanded(
             flex: 7,
-            child: Wrap(
-              spacing: 4,
-              runSpacing: 1,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(widget.label, style: style, maxLines: 1),
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 1,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(widget.label, style: style, maxLines: 1),
+                    ),
+                    if (multiplier != null)
+                      Text(
+                        multiplier,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: widget.accent.withValues(alpha: .78),
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    if (widget.showInfo)
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 12,
+                        color: widget.accent.withValues(alpha: .78),
+                      ),
+                  ],
                 ),
-                if (multiplier != null)
-                  Text(
-                    multiplier,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: widget.accent.withValues(alpha: .78),
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                if (widget.flameCombo case final combo?)
-                  Container(
-                    key: const ValueKey('campus-hud-spark-combo'),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: (combo > 0
-                              ? const Color(0xffd95b16)
-                              : widget.accent)
-                          .withValues(alpha: combo > 0 ? .16 : .08),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.local_fire_department_rounded,
-                          size: 11,
-                          color: combo > 0
-                              ? const Color(0xffd95b16)
-                              : widget.accent.withValues(alpha: .55),
-                        ),
-                        const SizedBox(width: 1),
-                        Text(
-                          '×$combo',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: combo > 0
-                                ? const Color(0xffc2490d)
-                                : widget.accent.withValues(alpha: .6),
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                if (widget.showInfo)
-                  Icon(
-                    Icons.info_outline_rounded,
-                    size: 12,
-                    color: widget.accent.withValues(alpha: .78),
-                  ),
               ],
             ),
           ),
@@ -1112,18 +1120,7 @@ class _WeeklyActionCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                ] else if (deadlineLabel == null &&
-                    tag.source != CampusActivitySource.urgent &&
-                    tag.source != CampusActivitySource.daily)
-                  Text(
-                    tag.label(context.isChinese),
-                    key: ValueKey('campus-activity-tag-$_cardKey'),
-                    style: TextStyle(
-                      color: option.color,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                ],
                 if (flat || armed) ...[
                   const SizedBox(height: 3),
                   Text(
@@ -1199,20 +1196,8 @@ class _WeeklyActionCard extends StatelessWidget {
       );
 }
 
-Color _brightStripeColor(String action, {bool highlight = false}) => highlight
-    ? const Color(0xffd49a2a)
-    : switch (action) {
-        'research' || 'research-academic' => const Color(0xff3879ad),
-        'social' || 'social-friends' => const Color(0xffc05e65),
-        'club' || 'clubs' => actionClubAccent,
-        'meal' || 'rest' => const Color(0xffc38627),
-        'life' ||
-        'weekly-campus-outings' ||
-        'around-campus' =>
-          const Color(0xffd4832a),
-        'work' => const Color(0xff825aab),
-        _ => const Color(0xff39845c),
-      };
+Color _brightStripeColor(String action, {bool highlight = false}) =>
+    campusActionAccent(action, highlight: highlight);
 
 class _ActionStripe extends StatelessWidget {
   const _ActionStripe({
@@ -1272,9 +1257,7 @@ class CampusStatus extends StatelessWidget {
       {super.key,
       required this.controller,
       this.run,
-      this.inline = false,
-      this.onOpenWeek});
-  final VoidCallback? onOpenWeek;
+      this.inline = false});
   final GameController controller;
   final CampusRun? run;
   final bool inline;
@@ -1327,7 +1310,7 @@ class CampusStatus extends StatelessWidget {
       if (!inline) ...[
         const SizedBox(height: 10),
         CampusRelationshipPanel(
-            run: state, controller: controller, onOpenWeek: onOpenWeek),
+            run: state, controller: controller),
         const SizedBox(height: 10),
       ],
       Panel(

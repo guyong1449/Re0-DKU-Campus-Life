@@ -26,7 +26,6 @@ class CampusTree extends StatefulWidget {
       {super.key,
       required this.run,
       this.catalog,
-      this.offer,
       this.courseIds,
       this.startAt,
       this.newlyUnlocked = const {},
@@ -37,7 +36,6 @@ class CampusTree extends StatefulWidget {
 
   final CampusRun run;
   final GameCatalog? catalog;
-  final CampusOffer? offer;
   final List<String>? courseIds;
   final String? startAt;
   final Set<String> newlyUnlocked;
@@ -139,8 +137,6 @@ class _CampusTreeState extends State<CampusTree> {
 
   List<String> get _index => {
         ..._visibleCourseIds,
-        ...?widget.offer?.choices,
-        ...?widget.offer?.locked,
       }.toList()
         ..sort((a, b) => _code(a).compareTo(_code(b)));
 
@@ -275,14 +271,6 @@ class _CampusTreeState extends State<CampusTree> {
         icon: Icons.lock_outline_rounded,
         color: _plum,
         ink: _lilacInk
-      );
-    }
-    if (widget.offer?.plans.containsKey(id) ?? false) {
-      return (
-        label: context.choose('Seat open', '本段可选'),
-        icon: Icons.local_activity_outlined,
-        color: _leaf,
-        ink: seafoam
       );
     }
     if (connected) {
@@ -465,7 +453,7 @@ class _CampusTreeState extends State<CampusTree> {
     final enrolled = selectionEnabled
         ? campusCoursesAfterTap(_selectedCourses, id, widget.selectionSessionIndex ?? 0)
             .where((course) => course != id)
-        : widget.offer?.plans[id] ?? const <String>[];
+        : const <String>[];
     final gates = campusGates(_run, id, enrolled);
     final selected = _selectedCourses.contains(id);
     final cannotAddCourse = !selected && !_fitsCourse(id);

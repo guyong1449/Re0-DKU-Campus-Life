@@ -12,6 +12,7 @@ import '../../domain/engine/campus_catalog.dart';
 import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/engine/campus_portrait_reactions.dart';
 import '../../domain/models/campus_appearance.dart';
+import '../../domain/models/campus_dialogue.dart';
 import '../language.dart';
 import '../../domain/models/campus_relationship.dart';
 
@@ -874,13 +875,11 @@ CampusNpcStyle campusDialogueSpeakerStyle(
       return campusPersonStyle(run, 'contact-$id');
     }
   }
-  for (final id in run.crushTargets.keys) {
+  for (final id in {...run.crushIds, ...CampusClassmateRoster.crushSlots}) {
     if (matches(run.classmateName(id))) {
-      return campusPersonStyle(run, 'contact-$id');
+      final canonical = CampusClassmateRoster.normalizeCrushId(id);
+      return campusPersonStyle(run, 'contact-$canonical');
     }
-  }
-  if (matches(run.classmateName('crush'))) {
-    return campusPersonStyle(run, 'contact-crush');
   }
   // Authored dialogue may retain the catalog name even when this run assigns
   // the peer a localized or seed-specific display name.
@@ -1525,8 +1524,8 @@ class _EventPainter extends CustomPainter
     c.clipRect(Offset.zero & size);
     final scale = math.min(size.width / 300, size.height / 128);
     final margin = switch (sceneLighting) {
-      CampusSceneLighting.midnight => const Color(0xff22323e),
-      CampusSceneLighting.evening => const Color(0xff4d5c64),
+      CampusSceneLighting.midnight => const Color(0xff263854),
+      CampusSceneLighting.evening => const Color(0xffe6d4c0),
       _ when setting == CampusSetting.gallery => const Color(0xfff3dfbd),
       _ => const Color(0xffeee3d0),
     };

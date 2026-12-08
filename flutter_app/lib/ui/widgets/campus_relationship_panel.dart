@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/game_engine.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../../domain/engine/campus_catalog.dart';
+import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/models/campus_run.dart';
 import 'campus_event_scene.dart';
 import '../game_controller.dart';
@@ -51,9 +52,7 @@ class CampusRelationshipPanel extends StatefulWidget {
   const CampusRelationshipPanel(
       {super.key,
       required this.run,
-      required this.controller,
-      this.onOpenWeek});
-  final VoidCallback? onOpenWeek;
+      required this.controller});
   final CampusRun run;
   final GameController controller;
   @override
@@ -65,7 +64,6 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
   bool? _faculty;
   CampusRun get run => widget.run;
   GameController get controller => widget.controller;
-  VoidCallback? get onOpenWeek => widget.onOpenWeek;
   bool _met(CampusBond bond) =>
       run.memories.contains('bond:${bond.name}') ||
       campusSharedEpisodes(run, bond).isNotEmpty;
@@ -145,34 +143,6 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
               selected: {faculty},
               onSelectionChanged: (v) => setState(() => _faculty = v.single)),
           const SizedBox(height: 14),
-          if (faculty) ...[
-            if (run.facultyRequest case final booking?) ...[
-              Text(context.choose(
-                  'Booked · ${booking.title.$1}', '已预约 · ${booking.title.$2}')),
-              if (onOpenWeek != null)
-                TextButton(
-                    onPressed: onOpenWeek,
-                    child: Text(context.choose('Open this week', '进入本周安排'))),
-              if (run.messageId != booking.id)
-                TextButton(
-                    onPressed: controller.busy
-                        ? null
-                        : () => controller.dispatch(
-                            GameAction.campus, {'action': 'cancelFaculty'}),
-                    child: Text(context.choose('Cancel booking', '取消预约'))),
-            ] else if (run.phase == CampusPhase.plan ||
-                run.phase == CampusPhase.enroll)
-              Wrap(spacing: 6, children: [
-                for (final visit in campusFacultyVisits(run))
-                  TextButton(
-                      onPressed: controller.busy
-                          ? null
-                          : () => controller.dispatch(GameAction.campus,
-                              {'action': 'bookFaculty', 'id': visit.id}),
-                      child: Text(context.choose('Book · ${visit.title.$1}',
-                          '预约 · ${visit.title.$2}')))
-              ]),
-          ],
           if (!faculty && bonds.isEmpty && run.studentHistory.values.every((e) => e.isEmpty))
             Text(context.choose('No classmates met yet', '还没认识新同学')),
           LayoutBuilder(builder: (context, space) {
@@ -199,8 +169,7 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                                 : CampusBond.club,
                             campusPeers.containsKey(student.key) ||
                                     campusRecurringContacts.containsKey(student.key) ||
-                                    student.key == 'crush' ||
-                                    student.key.startsWith('crush_')
+                                    CampusClassmateRoster.isCrushSlot(student.key)
                                 ? run.classmateName(student.key)
                                 : student.value.first.contact,
                             switch (campusPeerRelationship(run, student.key)) {
@@ -213,7 +182,7 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                             student.value
                                 .fold<int>(0, (sum, e) => sum + e.affinity),
                             student.value.reversed.toList(),
-                            student.key == 'crush' || student.key.startsWith('crush_')
+                            CampusClassmateRoster.isCrushSlot(student.key)
                                 ? 'contact-crush'
                                 : campusRecurringContacts.containsKey(student.key)
                                     ? 'contact-${student.key}'
@@ -360,21 +329,6 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                               label: Text(sheet.choose('Visit $course class', '去听 $course 的课')),
                               onPressed: () => _visitClass(sheet, course),
                             ),
-                      if (personKey.startsWith('peer:') &&
-                          onOpenWeek != null &&
-                          (run.phase == CampusPhase.plan ||
-                              run.phase == CampusPhase.message))
-                        for (final task in campusPeerPlans(run).where((t) =>
-                            t.id.startsWith(
-                                'peerMeal:${run.round}:${personKey.substring(5)}:')))
-                          TextButton.icon(
-                              icon: const Icon(Icons.restaurant_outlined),
-                              label: Text(_sayTitle(sheet, task.title)),
-                              onPressed: () {
-                                controller.requestedMeal = task.id;
-                                Navigator.pop(sheet);
-                                onOpenWeek!();
-                              }),
                       if (personKey.startsWith('peer:') &&
                           campusCanChooseRelationship(
                               run, personKey.substring(5)))

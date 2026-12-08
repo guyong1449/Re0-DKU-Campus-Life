@@ -94,7 +94,16 @@ void main() {
       }
       return null;
     });
-    addTearDown(() {
+    addTearDown(() async {
+      for (final channel in eventChannels) {
+        await messenger.handlePlatformMessage(
+          channel.name,
+          const StandardMethodCodec().encodeSuccessEnvelope({
+            'event': 'audio.onComplete',
+          }),
+          null,
+        );
+      }
       AudioCache.instance = previousCache;
       for (final channel in [global, globalEvents, player, ...eventChannels]) {
         messenger.setMockMethodCallHandler(channel, null);
@@ -124,10 +133,22 @@ void main() {
     await tester.pump(const Duration(milliseconds: 240));
     await tester.tap(work.hitTestable());
     await tester.pump(const Duration(milliseconds: 240));
-    tester.state<ScrollableState>(scroll).position.jumpTo(0);
-    await tester.pump();
+    for (final channel in eventChannels) {
+      await messenger.handlePlatformMessage(
+        channel.name,
+        const StandardMethodCodec().encodeSuccessEnvelope({
+          'event': 'audio.onComplete',
+        }),
+        null,
+      );
+    }
+    await tester.pumpAndSettle();
+    final pos = tester.state<ScrollableState>(scroll).position;
+    pos.jumpTo(pos.minScrollExtent);
+    await tester.pumpAndSettle();
     final edit = find.byKey(const ValueKey('campus-status-edit-courses'));
     await tester.ensureVisible(edit);
+    await tester.pumpAndSettle();
     expect(tester.widget<IconButton>(edit).enableFeedback, isFalse);
     await tester.tap(edit.hitTestable());
     await tester.pump(const Duration(milliseconds: 240));

@@ -291,6 +291,14 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
                     'source': source, 'eventId': event, 'sceneKey': key, 'week': week}),
               onRenameContact: (id, name) => _campusAction(
                   'renameCampusContact', {'contactId': id, 'name': name}),
+              onCustomizeContact: (id, {name, role, lookName, isCrush}) =>
+                  _campusAction('customizeCampusContact', {
+                'contactId': id,
+                if (name != null) 'name': name,
+                if (role != null) 'role': role,
+                if (lookName != null) 'look': lookName,
+                if (isCrush != null) 'isCrush': isCrush,
+              }),
               readSettledRun: () => _controller.save?.campus,
               readAchievementState: () => _controller.save?.campusAchievementState,
               onCourses: (courseIds) => _campusAction(

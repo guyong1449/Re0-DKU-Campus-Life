@@ -144,9 +144,9 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
           look.isWoman == isWoman &&
           (!campusReservedPortraitLooks.contains(look) || (!widget.starting && look == widget.initial.look))),
   ];
-  bool _confirmed = false;
   CampusPortraitLook? _smilingLook;
   Timer? _smileTimer;
+  bool _confirmed = false;
 
   @override
   void dispose() {
@@ -157,7 +157,8 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
   void _select(CampusPortraitLook look) {
     _smileTimer?.cancel();
     setState(() {
-      _appearance = _appearance.withPortrait(look);
+      _appearance =
+          _appearance.withPortrait(look).withIdleFace(look.welcomeSmileFrame);
       _smilingLook = look;
     });
     _smileTimer = Timer(const Duration(milliseconds: 420), () {
@@ -167,11 +168,13 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
     });
   }
 
-  Future<void> _confirm() async {
-    final appearance =
-        _appearance.withPortrait(_appearance.look, _appearance.frameFor());
-    setState(() => _confirmed = true);
-    await Future<void>.delayed(const Duration(milliseconds: 1100));
+  void _confirm() {
+    if (_confirmed) return;
+    _confirmed = true;
+    final appearance = _appearance.withPortrait(
+      _appearance.look,
+      _appearance.idleFaceFrame ?? _appearance.look.welcomeSmileFrame,
+    );
     if (mounted && ModalRoute.of(context)?.isCurrent == true) {
       Navigator.pop(context, appearance);
     }
@@ -184,17 +187,7 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
       key: const ValueKey('wardrobe-page'),
       backgroundColor: pageInk,
       appBar: AppBar(title: Text(context.choose('Choose a character', '选角色'))),
-      body: _confirmed
-          ? Center(
-              child: CampusPortrait(
-                key: const ValueKey('wardrobe-greeting'),
-                appearance: _appearance,
-                expression: CampusExpression.smile,
-                size: 260,
-                resultFraming: true,
-              ),
-            )
-          : SafeArea(
+      body: SafeArea(
               bottom: false,
               child: GridView.builder(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
@@ -210,11 +203,9 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
                   return _PortraitChoice(
                     key: ValueKey('wardrobe-look:${candidate.name}'),
                     look: candidate,
-                    frame: candidate.frameFor(
-                      _smilingLook == candidate
-                          ? CampusExpression.smile
-                          : CampusExpression.neutral,
-                    ),
+                    frame: _smilingLook == candidate
+                        ? candidate.openSmileFrame
+                        : candidate.welcomeSmileFrame,
                     selected: selected,
                     onTap: () => _select(candidate),
                   );

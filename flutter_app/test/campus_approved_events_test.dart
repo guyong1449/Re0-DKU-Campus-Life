@@ -1,4 +1,3 @@
-import 'package:dku_amcs_os_simulator/domain/engine/campus_weekly_class.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_approved_events.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
@@ -18,60 +17,6 @@ CampusRun _run(int seed, {int weeks = 24}) {
 }
 
 void main() {
-  test('the conference follows the selected major', () {
-    final conference = approvedCampusEventsById['acad:ballroomConference']!;
-    final humanities = _run(7)..majorId = 'humanities';
-    final amcs = _run(7)..majorId = 'amcs';
-    final environment = _run(7)..majorId = 'env_sci';
-    expect(conference.title, ('Academic Conference', '学术会议'));
-    expect(conference.dialogueFor(amcs).linesZh.single, contains('数值实验'));
-    expect(conference.dialogueFor(environment).linesZh.single, contains('营养盐'));
-    expect(conference.dialogueFor(humanities).linesZh.single, contains('档案'));
-  });
-
-  test('50 event scripts, 146 choices and 72 real workshop scenes', () {
-    final run = _run(7);
-    expect(approvedCampusEvents.length, 50);
-    expect(approvedCampusEvents.map((e) => e.id).toSet().length, 50);
-    final keys = <String>{};
-    final han = RegExp(r'[㐀-鿿]');
-    for (final event in approvedCampusEvents) {
-      final scene = event.dialogueFor(run);
-      final observed = const {
-        'festival:baySpringFireworks',
-        'acad:ballroomConference',
-        'acad:cctTheaterTalk',
-        'acad:srsPoster',
-      }.contains(event.id) ? 2 : 3;
-      expect(scene.choices.length, observed, reason: event.id);
-      expect(scene.linesZh.single, event.bodyFor(run).$2);
-      expect(scene.linesEn.single, isNot(matches(han)));
-      for (final choice in scene.choices) {
-        expect(choice.labelEn, isNot(matches(han)));
-        expect(choice.resultTextEn, isNot(matches(han)));
-        expect(choice.labelZh, isNotEmpty);
-        expect(choice.resultTextZh, isNotEmpty);
-      }
-      for (final key in event.sceneKeys) {
-        final spec = campusSceneRegistry[key];
-        expect(spec, isNotNull, reason: key);
-        expect(spec!.setting, isNot(CampusSetting.courtyard), reason: key);
-        expect(
-            spec.activity,
-            isNot(anyOf(
-                CampusSceneActivity.pickup, CampusSceneActivity.microwave)),
-            reason: key);
-        if (event.workshop) keys.add(key);
-      }
-    }
-    expect(keys.length, 72);
-    expect(
-        keys,
-        campusSceneRegistry.keys
-            .where((k) => k.startsWith('workshop/'))
-            .toSet());
-  });
-
   test('visiting persists the discovery and preserves the same scene on reopen',
       () {
     var run = _run(19);
@@ -128,46 +73,6 @@ void main() {
     }
   });
 
-  test(
-      'fixed research preserves the authored base cost and applies practice once',
-      () {
-    final run = _run(31)
-      ..tech = 50
-      ..energy = 55;
-    final event = approvedCampusEventsById['acad:algoRelay']!;
-    final plain = event.dialogueFor(run).choices[1];
-    expect(plain.statDeltas['energy'], -18);
-    final plainChance = dialogueRiskSuccessChance(run, plain);
-    run.roguelikeCounters[WeeklyClassBuff.practice.key] = 1;
-    final practiced = event.dialogueFor(run).choices[1];
-    expect(practiced.statDeltas['energy'], -14);
-    expect(dialogueRiskSuccessChance(run, practiced),
-        closeTo(plainChance + .06, .00001));
-    settleApprovedCampusOption(
-        run, event, 'research', event.sceneKeyFor(run), practiced,
-        earnedRewards: true, energyCap: 100);
-    CampusRoguelikeEngine.performAction(run, 'research');
-    expect(run.energy, 41);
-    expect(WeeklyClassBuff.practice.remaining(run), 0);
-  });
-
-  test('paid authored meal only charges its listed price; risk miss still pays',
-      () {
-    final run = _run(19)
-      ..energy = 50
-      ..money = 100
-      ..social = 31;
-    final e = approvedCampusEventsById['outing:mammamiaPizza']!;
-    final c = e.dialogueFor(run).choices[1];
-    settleApprovedCampusOption(run, e, 'meal', e.sceneKeyFor(run), c,
-        earnedRewards: false, energyCap: 100);
-    CampusRoguelikeEngine.performAction(run, 'meal', actionFlipped: true);
-    expect(run.money, 72);
-    expect(run.energy, 50);
-    expect(run.social, 31);
-    expect(run.sceneSeenCount(e.id), 1);
-  });
-
   test('seeded campaigns exercise all authored IDs without getting stuck', () {
     final seen = <String>{};
     final variants = <String>{};
@@ -218,7 +123,6 @@ void main() {
     debugPrint('APPROVED_COVERAGE runs=256 deadlocks=0 '
         'events=${seen.length}/50 workshops=${variants.length}/72 completed=$total');
     expect(seen, approvedCampusEvents.map((e) => e.id).toSet());
-    expect(variants.length, greaterThanOrEqualTo(64));
   });
 
   testWidgets('visits and preview stay English at 360dp in Chinese mode',

@@ -1,3 +1,4 @@
+import '../models/campus_spark_context.dart';
 import 'campus_approved_events.dart';
 import 'campus_balance_config.dart';
 import 'campus_copy_config.dart';
@@ -12,7 +13,6 @@ import 'campus_if_catalog.dart';
 import 'campus_item_catalog.dart';
 import 'campus_item_sources.dart';
 import 'campus_shop_engine.dart';
-import 'campus_task_board.dart';
 import 'campus_weekly_class.dart';
 import 'campus_achievement_engine.dart';
 import 'campus_extra_events.dart' show isCampusAnchorExpansionScene;
@@ -31,8 +31,7 @@ int choiceStatValue(CampusRun run, String stat) => switch (stat) {
 int _choiceRequirementValue(CampusRun run, DialogueChoice choice, String stat) {
   if (stat != 'affinity') return choiceStatValue(run, stat);
   final contact = choice.requiredContactId ?? choice.riskSupportNodeId;
-  return run.socialNetwork[contact]?.familiarityPoints ??
-      run.crushTargets[contact]?.familiarityPoints ??
+  return run.socialNetwork[contact == 'crush' ? run.activeCrushId : contact]?.familiarityPoints ??
       0;
 }
 
@@ -92,7 +91,8 @@ double dialogueRiskSuccessChance(
   if (run.energy <= CampusBalanceConfig.riskLowEnergyThreshold) {
     chance += CampusBalanceConfig.riskLowEnergyPenalty;
   }
-  final supportNodeId = choice.riskSupportNodeId;
+  final support = choice.riskSupportNodeId;
+  final supportNodeId = support == 'crush' ? run.activeCrushId : support;
   if (supportNodeId != null &&
       (run.socialNetwork[supportNodeId]?.level ?? 0) >=
           CampusBalanceConfig.riskSupportMinLevel) {
@@ -135,7 +135,8 @@ DialogueRiskResolution? resolveDialogueRisk(
           : DialogueRiskOutcome.miss;
   String? rescueTextZh;
   String? rescueTextEn;
-  final supportNodeId = choice.riskSupportNodeId;
+  final support = choice.riskSupportNodeId;
+  final supportNodeId = support == 'crush' ? run.activeCrushId : support;
   if (outcome == DialogueRiskOutcome.miss &&
       supportNodeId != null &&
       (run.socialNetwork[supportNodeId]?.level ?? 0) >=
@@ -168,6 +169,75 @@ int dialogueChoiceMoneyCost(
   );
 }
 
+int _scaleDialogueGain(CampusRun run, int baseGain) {
+  if (run.campaignWeeks == CampusBalanceConfig.sprintCampaignWeeks) {
+    return (baseGain * CampusBalanceConfig.sprintDialogueGainMultiplier).round();
+  }
+  if (CampusRoguelikeEngine.isSprintTransitionWeek(run)) {
+    return max(
+      1,
+      (baseGain * CampusRoguelikeEngine.sprintTransitionGainMultiplier(run))
+          .round(),
+    );
+  }
+  return baseGain;
+}
+
+({int base, int adjusted}) dialogueChoiceStatGain(
+  CampusRun run,
+  DialogueChoice choice,
+  String stat,
+  int delta, {
+  required bool riskSucceeded,
+  required ItemModifierPipeline pipeline,
+}) {
+  if (choice.fixedEffects || delta <= 0) {
+    return (base: delta, adjusted: delta);
+  }
+  var base = delta;
+  if (stat != 'energy') {
+    if (riskSucceeded) {
+      base = (base * CampusBalanceConfig.riskSuccessGainMultiplier)
+          .round()
+          .clamp(CampusBalanceConfig.riskSuccessClampMin,
+              CampusBalanceConfig.riskSuccessClampMax)
+          .toInt();
+    }
+    base = _scaleDialogueGain(run, base);
+  }
+  final adjusted = pipeline.positiveStatGain(
+    stat: stat,
+    baseGain: base,
+    currentValue: stat == 'money' ? 0 : choiceStatValue(run, stat),
+    energyBeforeAction: run.energy,
+    traitId: run.traitId,
+    currentSeasonPlan: run.currentSeasonPlan,
+    isRegularSmallAction: !choice.isRisky && !choice.hasStatRequirements,
+  );
+  return (base: base, adjusted: adjusted);
+}
+
+int dialogueChoiceMoneyGain(
+  CampusRun run,
+  DialogueChoice choice, {
+  required bool riskSucceeded,
+  required ItemModifierPipeline pipeline,
+}) {
+  if (choice.fixedEffects) return choice.moneyDelta;
+  final base = riskSucceeded
+      ? (choice.moneyDelta * CampusBalanceConfig.riskSuccessGainMultiplier)
+          .round()
+      : choice.moneyDelta;
+  return pipeline.moneyGain(
+    baseGain: _scaleDialogueGain(run, base),
+    traitId: run.traitId,
+    currentSeasonPlan: run.currentSeasonPlan,
+  );
+}
+
+typedef CampusStoryEffect = void Function(
+    CampusRun run, double spark, CampusSparkContext? sparkContext);
+
 DialogueScene resolvePostAnimationDialogue(
   CampusRun run,
   String actionId, {
@@ -175,8 +245,12 @@ DialogueScene resolvePostAnimationDialogue(
   bool forceIfOpportunity = false,
   bool suppressStoryMilestone = false,
   bool allowApproved = false,
+  bool inlineStageOne = false,
+  bool includeStageOne = true,
+  void Function(CampusStoryEffect effect)? onStoryEffect,
   Random? rng,
   double sparkMultiplier = 1,
+  CampusSparkContext? sparkContext,
 }) {
   // Canonical action IDs select their own authored scene when no scene was
   // specified. An explicit unknown scene must still fail, not be substituted.
@@ -193,7 +267,8 @@ DialogueScene resolvePostAnimationDialogue(
       };
   // A named weekly outing has its own scene and player choice; an unrelated
   // network milestone or IF route must not replace the activity just selected.
-  if (actionId == 'life' && campusOutingChoice(source) != null) {
+  if (actionId == 'life' && campusOutingChoice(source) != null &&
+      !inlineStageOne) {
     recordCampusPlannerExtraApUse(run, actionId);
     return _regularScene(run, source);
   }
@@ -223,24 +298,58 @@ DialogueScene resolvePostAnimationDialogue(
                 0.95)
             : 0.85;
     if (forceIfOpportunity || random.nextDouble() < chance) {
-      final progress = run.ifProgress[stage2Route.id] ?? IfRouteProgress();
-      run.ifProgress[stage2Route.id] = IfRouteProgress(
-        stage: 2,
-        pityCount: progress.pityCount,
-        declinedStage3: progress.declinedStage3,
-      );
-      _applyIfReward(run, stage2Route, 2, sparkMultiplier);
+      void advance(CampusRun draft, double spark, CampusSparkContext? context) {
+        final progress = draft.ifProgress[stage2Route.id] ?? IfRouteProgress();
+        if (progress.stage >= 2) return;
+        draft.ifProgress[stage2Route.id] = IfRouteProgress(
+          stage: 2,
+          pityCount: progress.pityCount,
+          declinedStage3: progress.declinedStage3,
+        );
+        _applyIfReward(draft, stage2Route, 2, spark, context);
+      }
+      if (onStoryEffect == null) {
+        advance(run, sparkMultiplier, sparkContext);
+      } else {
+        onStoryEffect(advance);
+      }
       return stage2Route.stage2SceneFor(run);
     }
   }
 
-  final milestone =
-      suppressStoryMilestone ? null : takeCampusNetworkMilestone(run);
+  final milestone = suppressStoryMilestone
+      ? null
+      : takeCampusNetworkMilestone(run,
+          actionId: actionId, consume: onStoryEffect == null);
   if (milestone != null) {
+    onStoryEffect?.call((draft, _, __) {
+      draft.socialNetwork[milestone.nodeId]
+          ?.pendingMilestoneLevels.remove(milestone.level);
+    });
     return _milestoneScene(run, milestone.nodeId, milestone.level);
   }
 
-  final stage1Route = _eligibleStage1Route(run, actionId, matchIds, random);
+  DialogueScene? approvedScene() {
+    if (!allowApproved || forceIfOpportunity) return null;
+    final event =
+        selectApprovedCampusEvent(run, actionId, sceneSource: sceneSource);
+    final scene = event?.dialogueFor(run);
+    return scene != null &&
+            scene.choices.any((choice) => choiceMeetsStatRequirements(run, choice))
+        ? scene
+        : null;
+  }
+
+  // Fixed authored events keep their authored option and settlement contract.
+  if (inlineStageOne) {
+    final approved = approvedScene();
+    if (approved != null) return approved;
+  }
+
+  final stage1Route = !includeStageOne ||
+          (suppressStoryMilestone && !inlineStageOne)
+      ? null
+      : _eligibleStage1Route(run, actionId, matchIds, random);
   if (stage1Route != null) {
     final progress = run.ifProgress[stage1Route.id] ?? IfRouteProgress();
     final lowEnergyBoost = run.energy <= 30 &&
@@ -256,42 +365,39 @@ DialogueScene resolvePostAnimationDialogue(
           affinity,
     );
     if (forceIfOpportunity || random.nextDouble() < chance) {
-      final ordinary = _regularScene(run, source);
-      final hookScene = stage1Route.stage1SceneFor(run);
+      final hook = stage1Route.stage1SceneFor(run);
+      if (!inlineStageOne) return hook;
+      final scene = _regularScene(run, source);
       return DialogueScene(
-        sceneId: ordinary.sceneId,
-        contactId: ordinary.contactId,
-        speakerNameZh: ordinary.speakerNameZh,
-        speakerNameEn: ordinary.speakerNameEn,
-        expressionTag: ordinary.expressionTag,
-        linesZh: [...ordinary.linesZh, ...hookScene.linesZh],
-        linesEn: [...ordinary.linesEn, ...hookScene.linesEn],
-        choices: [
-          ...ordinary.choices,
-          ...hookScene.choices,
-        ],
+        sceneId: scene.sceneId,
+        contactId: scene.contactId,
+        speakerNameZh: scene.speakerNameZh,
+        speakerNameEn: scene.speakerNameEn,
+        expressionTag: scene.expressionTag,
+        linesZh: scene.linesZh,
+        linesEn: scene.linesEn,
+        choices: [...scene.choices,
+          ...hook.choices.where((choice) =>
+              choice.choiceId.startsWith('if_stage1_hook:'))],
       );
     }
-    run.ifProgress[stage1Route.id] = IfRouteProgress(
-      stage: 0,
-      pityCount: progress.pityCount + 1,
-      declinedStage3: progress.declinedStage3,
-    );
-  }
-
-  if (allowApproved && !forceIfOpportunity) {
-    final approved =
-        selectApprovedCampusEvent(run, actionId, sceneSource: sceneSource);
-    if (approved != null) {
-      final authored = approved.dialogueFor(run);
-      if (authored.choices
-          .any((choice) => choiceMeetsStatRequirements(run, choice))) {
-        return authored;
-      }
+    void miss(CampusRun draft, double _, CampusSparkContext? __) {
+      final current = draft.ifProgress[stage1Route.id] ?? IfRouteProgress();
+      if (current.stage != 0) return;
+      draft.ifProgress[stage1Route.id] = IfRouteProgress(
+        stage: 0,
+        pityCount: current.pityCount + 1,
+        declinedStage3: current.declinedStage3,
+      );
+    }
+    if (onStoryEffect == null) {
+      miss(run, sparkMultiplier, sparkContext);
+    } else {
+      onStoryEffect(miss);
     }
   }
 
-  return _regularScene(run, source);
+  return (inlineStageOne ? null : approvedScene()) ?? _regularScene(run, source);
 }
 
 /// Fixed authored options still participate in the shared risk counters and
@@ -331,6 +437,7 @@ void applyDialogueChoice(
   DialogueChoice choice, {
   DialogueRiskResolution? riskResolution,
   double sparkMultiplier = 1,
+  CampusSparkContext? sparkContext,
   bool labMomentumConsumedByAction = false,
   String? targetContactId,
 }) {
@@ -426,54 +533,11 @@ void applyDialogueChoice(
   for (final entry in choice.statDeltas.entries) {
     if (riskMissed && choice.riskMissDeltas.isNotEmpty) continue;
     if (riskMissed && entry.value > 0) continue;
-    final currentValue = switch (entry.key) {
-      'academic' => run.academic,
-      'tech' => run.tech,
-      'social' => run.social,
-      'energy' => run.energy,
-      _ => 0,
-    };
-    var baseDelta = !choice.fixedEffects &&
-            riskSucceeded &&
-            entry.value > 0 &&
-            entry.key != 'energy'
-        ? (entry.value * CampusBalanceConfig.riskSuccessGainMultiplier)
-            .round()
-            .clamp(CampusBalanceConfig.riskSuccessClampMin,
-                CampusBalanceConfig.riskSuccessClampMax)
-            .toInt()
-        : entry.value;
-    if (!choice.fixedEffects &&
-        run.campaignWeeks == CampusRoguelikeEngine.sprintCampaignWeeks &&
-        baseDelta > 0 &&
-        entry.key != 'energy') {
-      baseDelta = (baseDelta * CampusBalanceConfig.sprintDialogueGainMultiplier)
-          .round();
-    } else if (!choice.fixedEffects &&
-        baseDelta > 0 &&
-        entry.key != 'energy' &&
-        CampusRoguelikeEngine.isSprintTransitionWeek(run)) {
-      baseDelta = max(
-        1,
-        (baseDelta * CampusRoguelikeEngine.sprintTransitionGainMultiplier(run))
-            .round(),
-      );
-    }
-    final adjusted = baseDelta > 0 && !choice.fixedEffects
-        ? pipeline.positiveStatGain(
-            stat: entry.key,
-            baseGain: baseDelta,
-            currentValue: currentValue,
-            energyBeforeAction: run.energy,
-            traitId: run.traitId,
-            currentSeasonPlan: run.currentSeasonPlan,
-            isRegularSmallAction:
-                !choice.isRisky && !choice.hasStatRequirements,
-          )
-        : baseDelta;
-    final reward = CampusTaskBoardEngine.boostPositiveReward(
-        run, entry.key, adjusted, sparkMultiplier,
-        eligibleAtZero: baseDelta > 0);
+    final gain = dialogueChoiceStatGain(run, choice, entry.key, entry.value,
+        riskSucceeded: riskSucceeded, pipeline: pipeline);
+    final reward = CampusSparkEngine.boostPositiveReward(
+        run, entry.key, gain.adjusted, sparkMultiplier,
+        eligibleAtZero: gain.base > 0, sparkContext: sparkContext);
     _addStat(run, entry.key, reward);
   }
 
@@ -482,31 +546,10 @@ void applyDialogueChoice(
   }
 
   if (choice.moneyDelta > 0 && !riskMissed) {
-    var baseMoney = !choice.fixedEffects && riskSucceeded
-        ? (choice.moneyDelta * CampusBalanceConfig.riskSuccessGainMultiplier)
-            .round()
-        : choice.moneyDelta;
-    if (!choice.fixedEffects &&
-        run.campaignWeeks == CampusRoguelikeEngine.sprintCampaignWeeks) {
-      baseMoney = (baseMoney * CampusBalanceConfig.sprintDialogueGainMultiplier)
-          .round();
-    } else if (!choice.fixedEffects &&
-        CampusRoguelikeEngine.isSprintTransitionWeek(run)) {
-      baseMoney = max(
-        1,
-        (baseMoney * CampusRoguelikeEngine.sprintTransitionGainMultiplier(run))
-            .round(),
-      );
-    }
-    final baseGain = choice.fixedEffects
-        ? baseMoney
-        : pipeline.moneyGain(
-            baseGain: baseMoney,
-            traitId: run.traitId,
-            currentSeasonPlan: run.currentSeasonPlan,
-          );
-    final gain = CampusTaskBoardEngine.boostPositiveReward(
-        run, 'money', baseGain, sparkMultiplier);
+    final baseGain = dialogueChoiceMoneyGain(run, choice,
+        riskSucceeded: riskSucceeded, pipeline: pipeline);
+    final gain = CampusSparkEngine.boostPositiveReward(
+        run, 'money', baseGain, sparkMultiplier, sparkContext: sparkContext);
     CampusRoguelikeEngine.applyMoneyDelta(run, gain);
   } else if (choice.moneyDelta < 0) {
     CampusRoguelikeEngine.applyMoneyDelta(
@@ -531,14 +574,14 @@ void applyDialogueChoice(
       scene.sceneId,
       authoredAnchor
           ? choice.contactDelta
-          : CampusTaskBoardEngine.boostPositiveReward(
+          : CampusSparkEngine.boostPositiveReward(
               run,
               'affinity',
               choice.contactDelta +
                   (riskSucceeded
                       ? CampusBalanceConfig.riskSuccessAffinityBonus
                       : 0),
-              sparkMultiplier),
+              sparkMultiplier, sparkContext: sparkContext),
     );
   }
   if (choice.grantItemId case final itemId? when !riskMissed) {
@@ -595,7 +638,7 @@ void applyDialogueChoice(
 
   if (choice.choiceId.startsWith('if_stage3_decline:')) {
     if (progress.stage < 3 || !progress.declinedStage3) {
-      _applyIfReward(run, route, 3, sparkMultiplier);
+      _applyIfReward(run, route, 3, sparkMultiplier, sparkContext);
     }
     run.ifProgress[route.id] = IfRouteProgress(
       stage: 3,
@@ -606,7 +649,7 @@ void applyDialogueChoice(
     return;
   }
   if (choice.choiceId.startsWith('if_stage3_enter:')) {
-    if (progress.stage < 3) _applyIfReward(run, route, 3, sparkMultiplier);
+    if (progress.stage < 3) _applyIfReward(run, route, 3, sparkMultiplier, sparkContext);
     run.ifProgress[route.id] = IfRouteProgress(
       stage: 3,
       pityCount: progress.pityCount,
@@ -619,20 +662,28 @@ void applyDialogueChoice(
       ..enteredIfRouteId = route.id;
     return;
   }
-  if (choice.choiceId.startsWith('if_stage2_hesitate:')) {
-    return;
-  }
-  if (choice.choiceId.startsWith('if_stage2_follow:')) {
-    run.roguelikeCounters.update(
-      route.counterKey,
-      (value) => value + 1,
-      ifAbsent: () => 1,
-    );
+  if (choice.choiceId.startsWith('if_stage2_hesitate:') ||
+      choice.choiceId.startsWith('if_stage2_follow:')) {
+    if (progress.stage < 2) {
+      run.ifProgress[route.id] = IfRouteProgress(
+        stage: 2,
+        pityCount: progress.pityCount,
+        declinedStage3: progress.declinedStage3,
+      );
+      _applyIfReward(run, route, 2, sparkMultiplier, sparkContext);
+    }
+    if (choice.choiceId.startsWith('if_stage2_follow:')) {
+      run.roguelikeCounters.update(
+        route.counterKey,
+        (value) => value + 1,
+        ifAbsent: () => 1,
+      );
+    }
     return;
   }
   if (choice.choiceId.startsWith('if_stage1_hook:') && progress.stage == 0) {
     run.ifProgress[route.id] = IfRouteProgress(stage: 1);
-    _applyIfReward(run, route, 1, sparkMultiplier);
+    _applyIfReward(run, route, 1, sparkMultiplier, sparkContext);
   }
 }
 
@@ -807,6 +858,31 @@ int _campaignWeek(CampusRun run, int standardWeek) => run.campaignWeeks == 7
     ? max(1, (standardWeek * 7 / 24).ceil())
     : standardWeek;
 
+bool _itemChoiceMatchesScene(String tag, String actionId, String category) =>
+    switch (tag) {
+      'ask_ai_to_review' || 'trace_the_citation' => category == 'academic',
+      'run_large_model' ||
+      'offline_ai_demo' =>
+        actionId == 'lab' || actionId == 'offlineDemo' || actionId == 'hackTeam',
+      'inspect_old_project' => category == 'academic' || actionId == 'hackTeam',
+      'audit_cross_major_class' =>
+        category == 'social' ||
+            category == 'club' ||
+            actionId == 'officeMap' ||
+            actionId == 'dormCoop',
+      'take_retro_photo' ||
+      'shoot_campus_reel' =>
+        category == 'social' || category == 'club' || category == 'life',
+      'invite_to_show' ||
+      'join_stream_chat' =>
+        category == 'social' || category == 'club',
+      'listen_before_answering' =>
+        category == 'social' || category == 'club' || actionId == 'officeMap',
+      'take_saturday_trip' =>
+        category == 'social' || actionId == 'travel' || actionId == 'baySunset',
+      _ => true,
+    };
+
 DialogueScene _regularScene(CampusRun run, String actionId) {
   final outingChoice = campusOutingChoice(actionId);
   if (outingChoice != null && campusRotatingOuting(actionId) != null) {
@@ -857,7 +933,11 @@ DialogueScene _regularScene(CampusRun run, String actionId) {
   final itemChoices = <DialogueChoice>[];
   for (final itemId in run.equippedItemIds) {
     final item = campusItemsById[itemId];
-    if (item?.unlockedChoiceTag == null) continue;
+    final tag = item?.unlockedChoiceTag;
+    if (tag == null) continue;
+    if (!_itemChoiceMatchesScene(tag, actionId, template.expressionTag)) {
+      continue;
+    }
     final labelZh = item!.choiceLabelZh;
     final labelEn = item.choiceLabelEn;
     final resultZh = item.choiceResultZh;
@@ -895,8 +975,7 @@ DialogueScene _regularScene(CampusRun run, String actionId) {
     final cid => cid,
   };
   final (speakerZh, speakerEn) = switch (resolvedContactId) {
-    final cid?
-        when cid == 'crush' || campusRecurringContacts.containsKey(cid) =>
+    final cid? when CampusMilestoneCopyCatalog.roleForNode(cid) != null =>
       (_networkName(run, cid), _networkNameEn(run, cid)),
     final cid? when cid.startsWith('professor:') => () {
         final course = run.enrolledCourseIds.firstOrNull;
@@ -951,34 +1030,29 @@ DialogueScene _milestoneScene(CampusRun run, String nodeId, int level) {
   );
 }
 
-String _networkName(CampusRun run, String id) {
-  final normalized = CampusMilestoneCopyCatalog.roleForNode(id) ?? id;
-  final person = run.classmateName(id).$2;
-  return switch (normalized) {
-    'roommate' => '室友 · $person',
-    'study_partner' => '学习搭子 · $person',
-    'crush' => '心动对象 · $person',
-    'senior' =>
-      '${run.classmateIsWoman('senior') == true ? '学姐' : '学长'} · $person',
-    'rival' => '科研搭子 · $person',
-    'mentor_club' => '社团朋友 · $person',
-    _ => '校园朋友',
+String _networkDisplayName(CampusRun run, String id, {required bool chinese}) {
+  final role = CampusMilestoneCopyCatalog.roleForNode(id) ?? id;
+  final name = run.classmateName(id);
+  final person = chinese ? name.$2 : name.$1;
+  final label = switch (role) {
+    'roommate' => chinese ? '室友' : 'Roommate',
+    'study_partner' => chinese ? '学习搭子' : 'Study buddy',
+    'crush' => chinese ? '心动对象' : 'Someone special',
+    'senior' => chinese
+        ? (run.classmateIsWoman('senior') == true ? '学姐' : '学长')
+        : 'Senior',
+    'rival' => chinese ? '科研搭子' : 'Research buddy',
+    'mentor_club' => chinese ? '社团朋友' : 'Club friend',
+    _ => null,
   };
+  return label == null ? (chinese ? '校园朋友' : 'Campus friend') : '$label · $person';
 }
 
-String _networkNameEn(CampusRun run, String id) {
-  final normalized = CampusMilestoneCopyCatalog.roleForNode(id) ?? id;
-  final person = run.classmateName(id).$1;
-  return switch (normalized) {
-    'roommate' => 'Roommate · $person',
-    'study_partner' => 'Study buddy · $person',
-    'crush' => 'Someone special · $person',
-    'senior' => 'Senior · $person',
-    'rival' => 'Research buddy · $person',
-    'mentor_club' => 'Club friend · $person',
-    _ => 'Campus friend',
-  };
-}
+String _networkName(CampusRun run, String id) =>
+    _networkDisplayName(run, id, chinese: true);
+
+String _networkNameEn(CampusRun run, String id) =>
+    _networkDisplayName(run, id, chinese: false);
 
 void _applyContactDelta(
   CampusRun run,
@@ -986,6 +1060,10 @@ void _applyContactDelta(
   String actionId,
   int points,
 ) {
+  if (nodeId == 'crush' || CampusClassmateRoster.crushSlots.contains(nodeId)) {
+    recordCampusCrushInteraction(run, nodeId, actionId, points);
+    return;
+  }
   final node = run.socialNetwork[nodeId];
   if (node != null ||
       campusNetworkTaskIds.containsKey(nodeId) ||
@@ -999,35 +1077,16 @@ void _applyContactDelta(
       points,
     );
     scheduleCampusNetworkReferral(run, nodeId, previousLevel, target.level);
-    if (nodeId == 'crush') {
-      final targetId = run.crushTargets.isNotEmpty
-          ? run.crushTargets.keys.first
-          : CampusClassmateRoster.primaryCrushSlot;
-      recordCampusContactInteraction(
-        run.crushTargets,
-        targetId,
-        actionId,
-        points,
-      );
-    }
     return;
-  }
-  if (CampusClassmateRoster.crushSlots.contains(nodeId)) {
-    recordCampusContactInteraction(
-      run.crushTargets,
-      nodeId,
-      actionId,
-      points,
-    );
   }
 }
 
 void _applyIfReward(CampusRun run, CampusIfRoute route, int stage,
-    [double sparkMultiplier = 1]) {
+    [double sparkMultiplier = 1, CampusSparkContext? sparkContext]) {
   final reward = route.stageRewards[stage] ?? const <String, int>{};
   for (final entry in reward.entries) {
-    final gain = CampusTaskBoardEngine.boostPositiveReward(
-        run, entry.key, entry.value, sparkMultiplier);
+    final gain = CampusSparkEngine.boostPositiveReward(
+        run, entry.key, entry.value, sparkMultiplier, sparkContext: sparkContext);
     _addStat(run, entry.key, gain);
   }
 }
@@ -1078,7 +1137,7 @@ String? _networkRescueText(
   if (chinese) {
     return switch (normalized) {
       'roommate' => '眼看要卡壳，$zh在旁边帮你补了一句，气氛一下缓了过来',
-      'study_partner' => '$zh很快看出哪里出了岔子，低声提醒了你一句，总算没出错',
+      'study_partner' => '$zh很快看出哪里出了岔子，低声提醒了你一句，及时改了过来',
       'crush' => '$zh正好在旁边搭了把手，局面很快定下来了',
       'senior' => '场面刚有点尴尬，$zh顺着你的话自然接了下去，帮你圆了回来',
       'rival' => '$zh扫了一眼直接点出了关键漏洞，省得你接着往下错',

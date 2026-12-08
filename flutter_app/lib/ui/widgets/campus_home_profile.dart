@@ -64,7 +64,7 @@ class CampusHomeProfile extends StatelessWidget {
       key: ValueKey(inGame
           ? 'campus-avatar-status-summary'
           : 'campus-home-character-profile'),
-      color: const Color(0xfff6f2e8),
+      color: surfacePanel,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
@@ -169,10 +169,7 @@ class CampusHomeProfile extends StatelessWidget {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            context.choose(
-                              'Week $week · GPA ${gpa?.toStringAsFixed(2) ?? '—'}',
-                              '第 $week 周 · GPA ${gpa?.toStringAsFixed(2) ?? '—'}',
-                            ),
+                            'Week $week · GPA ${gpa?.toStringAsFixed(2) ?? '—'}',
                             style: progressStyle,
                           ),
                         ],
@@ -356,7 +353,7 @@ class _CampusHalfPortraitState extends State<CampusHalfPortrait>
         look.frameFor(CampusExpression.smile),
         look.frameFor(CampusExpression.surprised),
         ...look.idleExpressionFrames,
-      }.where((f) => f != look.idleBlinkFrame).toList(growable: false);
+      }.where((f) => f != look.idleBlinkFrame && f != _displayed).toList(growable: false);
       nextFrame = happyPool.isEmpty
           ? look.welcomeSmileFrame
           : happyPool[rng.nextInt(happyPool.length)];
@@ -474,7 +471,7 @@ class _CampusHalfPortraitState extends State<CampusHalfPortrait>
   void didUpdateWidget(CampusHalfPortrait oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.appearance != widget.appearance) {
-      if (widget.headshot) {
+      if (true) {
         _tapResetTimer?.cancel();
         _tapFrame = null;
         _tapEffect = null;

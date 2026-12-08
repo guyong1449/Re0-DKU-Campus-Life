@@ -23,7 +23,7 @@ flutter:
   fonts:
     - family: CampusTitle
       fonts:
-        - asset: assets/fonts/CampusTitle-Black.ttf
+        - asset: assets/fonts/CampusTitle-Black.otf
           weight: 900
   assets:
     - assets/fonts/CampusTitle-OFL.txt

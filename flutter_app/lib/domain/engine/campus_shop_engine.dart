@@ -9,6 +9,7 @@ import 'campus_item_catalog.dart';
 
 class CampusShopEngine {
   static const shopLockPrice = CampusBalanceConfig.shopLockPrice;
+  static const shopRestockPrice = CampusModifierCaps.shopRestockPrice;
   static const _lockedOfferPrefix = 'lockedShopOffer:';
   static const _lockedOfferPaidPrefix = 'lockedShopOfferPaid:';
 
@@ -76,16 +77,45 @@ class CampusShopEngine {
           campusItemsById[id]?.statModifiers['weeklyEventCapBonus'] ?? 0)
       .fold(0, (sum, value) => sum + value);
 
+  static int restocksUsedThisWeek(CampusRun run) =>
+      run.roguelikeCounters['shopRestockWeek'] == run.totalWeekPlayed
+          ? (run.roguelikeCounters['shopRestocksUsed'] ?? 0)
+          : 0;
+
+  static bool canRestockThisWeek(CampusRun run) =>
+      restocksUsedThisWeek(run) < CampusModifierCaps.shopMaxRestocksPerWeek;
+
+  static bool restockOffers(CampusRun run, {int? seed}) {
+    if (!canRestockThisWeek(run)) return false;
+    if (!CampusRoguelikeEngine.spendMoney(run, shopRestockPrice)) return false;
+    final usedThisWeek = restocksUsedThisWeek(run) + 1;
+    final totalCount = (run.roguelikeCounters['shopRestockCount'] ?? 0) + 1;
+    run.roguelikeCounters
+      ..['shopRestockWeek'] = run.totalWeekPlayed
+      ..['shopRestocksUsed'] = usedThisWeek
+      ..['shopRestockCount'] = totalCount;
+    refreshWeeklyOffers(
+      run,
+      seed: seed ?? (run.seed * 31 + run.totalWeekPlayed * 97 + totalCount * 13),
+      clearLocks: false,
+    );
+    return true;
+  }
+
   static List<CampusItem> refreshWeeklyOffers(
     CampusRun run, {
     int? seed,
+    bool clearLocks = true,
   }) {
     final random = Random(seed ?? (run.seed * 31 + run.totalWeekPlayed));
-    final consumable = _drawWeighted(
-      purchasableConsumableCampusItems,
-      run,
-      random,
-    );
+    final consumablePool = List<CampusItem>.of(purchasableConsumableCampusItems);
+    final consumables = <CampusItem>[];
+    for (var i = 0; i < 3 && consumablePool.isNotEmpty; i++) {
+      final picked = _drawWeighted(consumablePool, run, random);
+      if (picked == null) break;
+      consumables.add(picked);
+      consumablePool.removeWhere((item) => item.id == picked.id);
+    }
     final passivePool = purchasablePermanentCampusItems
         .where((item) =>
             !run.ownedItemIds.contains(item.id) &&
@@ -123,23 +153,31 @@ class CampusShopEngine {
       passives.add(selected);
       passivePool.removeWhere((item) => item.id == selected.id);
     }
+    while (passives.length < CampusModifierCaps.shopMaxOffersPerRefresh &&
+        passivePool.isNotEmpty) {
+      final selected = _drawWeighted(passivePool, run, random);
+      if (selected == null) break;
+      passives.add(selected);
+      passivePool.removeWhere((item) => item.id == selected.id);
+    }
     final offers = <CampusItem>[
       for (final lockedId in lockedOfferIds(run))
         if (campusItemsById[lockedId] case final lockedItem?)
           if (lockedItem.price > 0 &&
               (lockedItem.isConsumable || !run.ownedItemIds.contains(lockedId)))
             lockedItem,
-      if (consumable != null &&
-          !isOfferLocked(run, consumable.id))
-        consumable,
+      for (final c in consumables)
+        if (!isOfferLocked(run, c.id)) c,
       for (final p in passives)
         if (!isOfferLocked(run, p.id)) p,
-    ].take(4).toList();
-    run.roguelikeCounters.removeWhere(
-      (key, _) =>
-          key.startsWith(_lockedOfferPrefix) ||
-          key.startsWith(_lockedOfferPaidPrefix),
-    );
+    ].take(CampusModifierCaps.shopMaxOffersPerRefresh).toList();
+    if (clearLocks) {
+      run.roguelikeCounters.removeWhere(
+        (key, _) =>
+            key.startsWith(_lockedOfferPrefix) ||
+            key.startsWith(_lockedOfferPaidPrefix),
+      );
+    }
     run.weeklyShopOfferIds = [for (final item in offers) item.id];
     return List.unmodifiable(offers);
   }
@@ -268,23 +306,22 @@ class CampusShopEngine {
             run.energy < CampusRoguelikeEngine.energyMaxForRun(run) ||
         (bonuses['money'] ?? 0) != 0 ||
         (bonuses['sparkIgnitionPercent'] ?? 0) >
-            (run.roguelikeCounters['sparkIgnitionPercent'] ?? 0) ||
+            run.counters.sparkIgnitionPercent ||
         (bonuses['sparkIgnitionMultiplierPoints'] ?? 0) >
-            (run.roguelikeCounters['sparkIgnitionMultiplierPoints'] ?? 0);
+            run.counters.sparkIgnitionMultiplierPoints;
     if (!useful) return false;
     if (count == 1) {
       run.consumables.remove(itemId);
     } else {
       run.consumables[itemId] = count - 1;
     }
-    for (final key in [
-      'sparkIgnitionPercent',
-      'sparkIgnitionMultiplierPoints'
-    ]) {
-      final amount = bonuses[key] ?? 0;
-      if (amount > (run.roguelikeCounters[key] ?? 0)) {
-        run.roguelikeCounters[key] = amount;
-      }
+    final ignitionPercent = bonuses['sparkIgnitionPercent'] ?? 0;
+    if (ignitionPercent > run.counters.sparkIgnitionPercent) {
+      run.counters.sparkIgnitionPercent = ignitionPercent;
+    }
+    final ignitionPoints = bonuses['sparkIgnitionMultiplierPoints'] ?? 0;
+    if (ignitionPoints > run.counters.sparkIgnitionMultiplierPoints) {
+      run.counters.sparkIgnitionMultiplierPoints = ignitionPoints;
     }
     final energyDelta = item.statModifiers['energy'] ?? 0;
     final energyCap = CampusRoguelikeEngine.energyMaxForRun(run);
@@ -379,6 +416,8 @@ class CampusItemSynergy {
     required this.id,
     required this.nameZh,
     required this.nameEn,
+    required this.requirementZh,
+    required this.requirementEn,
     required this.effectZh,
     required this.effectEn,
     this.sparkEnergyRecovery = 0,
@@ -394,6 +433,8 @@ class CampusItemSynergy {
   final String id;
   final String nameZh;
   final String nameEn;
+  final String requirementZh;
+  final String requirementEn;
   final String effectZh;
   final String effectEn;
   final int sparkEnergyRecovery;
@@ -404,6 +445,68 @@ class CampusItemSynergy {
   final Map<String, int> statPercentBonuses;
   final int energyCostReductionPercent;
   final int moneyGainPercent;
+
+  static const List<CampusItemSynergy> catalog = <CampusItemSynergy>[
+    CampusItemSynergy(
+      id: 'focused_pair',
+      nameZh: '专注共鸣',
+      nameEn: 'Focused Resonance',
+      requirementZh: '任意同方向装备 2 件',
+      requirementEn: 'Any 2 same-track items',
+      effectZh: '火花返还 +3 精力 · 火花倍率 +0.20×',
+      effectEn: 'Spark refunds +3 Energy · +0.20× Spark multiplier',
+      sparkEnergyRecovery: 3,
+      sparkMultiplierPoints: 20,
+    ),
+    CampusItemSynergy(
+      id: 'versatile_trio',
+      nameZh: '多元搭配',
+      nameEn: 'Balanced Loadout',
+      requirementZh: '3 件不同方向装备',
+      requirementEn: '3 distinct track items',
+      effectZh: '火花返还 +3 精力 · 火花概率 +8% · 触发送 1 次免费换一批任务',
+      effectEn: 'Spark refunds +3 Energy · Spark +8% · 1 free task refresh',
+      sparkEnergyRecovery: 3,
+      inspirationPercent: 8,
+      sparkAutoRefreshBoard: true,
+    ),
+  ];
+
+  static String normalizedTrack(String category) => switch (category) {
+        'social_romance' || 'aesthetics_traffic' => 'social',
+        _ => category,
+      };
+
+  bool matches(List<CampusItem> items, Map<String, int> categoryCounts) {
+    final trackCounts = <String, int>{};
+    for (final item in items) {
+      final track = normalizedTrack(item.category);
+      trackCounts.update(track, (v) => v + 1, ifAbsent: () => 1);
+    }
+    return switch (id) {
+      'focused_pair' => trackCounts.values.any((count) => count >= 2),
+      'versatile_trio' => items.length >= 3 && trackCounts.length >= 3,
+      _ => false,
+    };
+  }
+
+  static String? categoryLabel(
+    String category, {
+    required bool isChinese,
+    bool isConsumable = false,
+  }) {
+    if (isConsumable) return isChinese ? '消耗品' : 'Consumable';
+    return switch (category) {
+      'ai_efficiency' => isChinese ? '效率' : 'Efficiency',
+      'hardware_compute' => isChinese ? '算力' : 'Compute',
+      'life_endurance' => isChinese ? '续航' : 'Stamina',
+      'social_romance' ||
+      'aesthetics_traffic' =>
+        isChinese ? '社交' : 'Social',
+      'home_side_hustle' => isChinese ? '搞钱' : 'Hustle',
+      _ => null,
+    };
+  }
 }
 
 class ItemModifierPipeline {
@@ -438,82 +541,25 @@ class ItemModifierPipeline {
     for (final item in items) {
       counts.update(item.category, (v) => v + 1, ifAbsent: () => 1);
     }
-    final socialCount =
-        (counts['social_romance'] ?? 0) + (counts['aesthetics_traffic'] ?? 0);
-    final result = <CampusItemSynergy>[];
-    if ((counts['ai_efficiency'] ?? 0) >= 2) {
-      result.add(const CampusItemSynergy(
-        id: 'ai_efficiency_overclock',
-        nameZh: '效率超频',
-        nameEn: 'Efficiency Overclock',
-        effectZh: '火花返还 +4 精力并送 1 次免费换一批任务 · 火花倍率 +0.25×',
-        effectEn: 'Spark refunds +4 Energy & grants 1 free task refresh · +0.25× Spark',
-        sparkEnergyRecovery: 4,
-        sparkMultiplierPoints: 25,
-        sparkAutoRefreshBoard: true,
-      ));
+    return List.unmodifiable([
+      for (final synergy in CampusItemSynergy.catalog)
+        if (synergy.matches(items, counts)) synergy,
+    ]);
+  }
+
+  List<CampusItemSynergy> synergiesUnlockedBy(CampusItem candidate) {
+    if (candidate.isConsumable ||
+        items.isEmpty ||
+        items.length >= CampusModifierCaps.maxEquippedItems ||
+        items.any((e) => e.id == candidate.id)) {
+      return const [];
     }
-    if ((counts['hardware_compute'] ?? 0) >= 2) {
-      result.add(const CampusItemSynergy(
-        id: 'hardware_resonance',
-        nameZh: '算力共振',
-        nameEn: 'Compute Resonance',
-        effectZh: '火花返还 +4 精力与 +¥25 并送 1 次免费换一批 · 技能 +18%',
-        effectEn: 'Spark refunds +4 Energy, +¥25 & 1 free refresh · Skill +18%',
-        sparkEnergyRecovery: 4,
-        sparkMoneyBonus: 25,
-        sparkAutoRefreshBoard: true,
-        statPercentBonuses: {'tech': 18},
-      ));
-    }
-    if ((counts['life_endurance'] ?? 0) >= 2) {
-      result.add(const CampusItemSynergy(
-        id: 'endurance_perpetual',
-        nameZh: '续航永动机',
-        nameEn: 'Perpetual Stamina',
-        effectZh: '火花返还 +4 精力 · 行动精力消耗再降 8%',
-        effectEn: 'Spark refunds +4 Energy · Action Energy cost -8%',
-        sparkEnergyRecovery: 4,
-        energyCostReductionPercent: 8,
-      ));
-    }
-    if (socialCount >= 2) {
-      result.add(const CampusItemSynergy(
-        id: 'social_magnet',
-        nameZh: '人气磁场',
-        nameEn: 'Social Magnet',
-        effectZh: '火花送 1 次免费换一批 · 人际 +18% · 火花概率 +10%',
-        effectEn: 'Spark grants 1 free refresh · Social +18% · Spark +10%',
-        inspirationPercent: 10,
-        sparkAutoRefreshBoard: true,
-        statPercentBonuses: {'social': 18},
-      ));
-    }
-    if ((counts['home_side_hustle'] ?? 0) >= 2) {
-      result.add(const CampusItemSynergy(
-        id: 'hustle_flywheel',
-        nameZh: '搞钱飞轮',
-        nameEn: 'Side-Hustle Flywheel',
-        effectZh: '火花返还 +4 精力与 +¥35 · 金钱收益 +20%',
-        effectEn: 'Spark refunds +4 Energy & +¥35 · Money gain +20%',
-        sparkEnergyRecovery: 4,
-        sparkMoneyBonus: 35,
-        moneyGainPercent: 20,
-      ));
-    }
-    if (items.length >= 3 && counts.length >= 3) {
-      result.add(const CampusItemSynergy(
-        id: 'versatile_trio',
-        nameZh: '跨界全能',
-        nameEn: 'Cross-Track Flow',
-        effectZh: '火花返还 +4 精力并送 1 次免费换一批 · 火花概率 +8%',
-        effectEn: 'Spark refunds +4 Energy & 1 free refresh · Spark +8%',
-        sparkEnergyRecovery: 4,
-        inspirationPercent: 8,
-        sparkAutoRefreshBoard: true,
-      ));
-    }
-    return List.unmodifiable(result);
+    final currentIds = activeSynergies.map((s) => s.id).toSet();
+    final next = ItemModifierPipeline([...items, candidate]).activeSynergies;
+    return List.unmodifiable([
+      for (final s in next)
+        if (!currentIds.contains(s.id)) s,
+    ]);
   }
 
   bool get sparkAutoRefreshBoard =>

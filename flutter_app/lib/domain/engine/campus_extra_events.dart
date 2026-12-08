@@ -1,7 +1,9 @@
+import '../models/campus_content_tag.dart';
 import 'dart:math';
 
 import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
+import 'campus_balance_config.dart';
 import 'campus_catalog.dart';
 import 'campus_shop_engine.dart';
 
@@ -247,6 +249,22 @@ enum CampusDelayStrategy {
   coreCrisis,
 }
 
+// An event's single-line opening is shared by the card and its dialogue.
+DialogueScene _withExtraEventOpening(
+    DialogueScene scene, String lineZh, String lineEn) {
+  if (scene.linesZh.isNotEmpty && scene.linesEn.isNotEmpty) return scene;
+  return DialogueScene(
+    sceneId: scene.sceneId,
+    contactId: scene.contactId,
+    speakerNameZh: scene.speakerNameZh,
+    speakerNameEn: scene.speakerNameEn,
+    expressionTag: scene.expressionTag,
+    linesZh: scene.linesZh.isEmpty ? [lineZh] : scene.linesZh,
+    linesEn: scene.linesEn.isEmpty ? [lineEn] : scene.linesEn,
+    choices: scene.choices,
+  );
+}
+
 class CampusExtraEvent {
   CampusExtraEvent({
     required this.id,
@@ -260,12 +278,14 @@ class CampusExtraEvent {
     required this.pool,
     this.majorIds = const [],
     this.anchorRouteIds = const {},
+    this.tags = const {},
     this.oneShot = false,
     bool Function(CampusRun run)? eligibility,
     this.deadlineWeeks = 1,
     this.delayStrategy = CampusDelayStrategy.none,
-    required this.dialogue,
-  })  : _specificEligibility = eligibility,
+    required DialogueScene dialogue,
+  })  : dialogue = _withExtraEventOpening(dialogue, lineZh, lineEn),
+        _specificEligibility = eligibility,
         assert(deadlineWeeks == 1 || deadlineWeeks == 2);
 
   final String id;
@@ -279,6 +299,7 @@ class CampusExtraEvent {
   final CampusEventPool pool;
   final List<String> majorIds;
   final Set<String> anchorRouteIds;
+  final Set<CampusContentTag> tags;
   Set<String> get _weightedAnchorRoutes => {
         ...anchorRouteIds,
         ...?_reviewedRouteAnchors[id],
@@ -329,11 +350,11 @@ class CampusExtraEvent {
   bool get hasEligibilityRequirements =>
       _hasEventPrerequisite(id) || _specificEligibility != null;
 
-  bool isEligible(CampusRun run, {int? week}) =>
+  bool isEligible(CampusRun run, {int? week, bool allowCrossMajor = false}) =>
       (id != _courseRegistrationEventId ||
           _isCourseRegistrationWeek(run, week ?? run.totalWeekPlayed)) &&
-      (actionId != 'research' || run.totalWeekPlayed >= 3) &&
-      matchesMajor(run) &&
+      (actionId != 'research' || (week ?? run.totalWeekPlayed) >= 3) &&
+      (matchesMajor(run) || (allowCrossMajor && majorIds.length > 1)) &&
       matchesAcademicYear(run) &&
       eligibility(run) &&
       (!oneShot ||
@@ -476,8 +497,10 @@ class CampusExtraEvent {
       speakerNameZh: resolve(dialogue.speakerNameZh).trim(),
       speakerNameEn: resolveEn(dialogue.speakerNameEn),
       expressionTag: dialogue.expressionTag,
-      linesZh: dialogue.linesZh.map(resolve),
-      linesEn: dialogue.linesEn.map(resolveEn),
+      linesZh: (dialogue.linesZh.length <= 1 ? [lineZh] : dialogue.linesZh)
+          .map(resolve),
+      linesEn: (dialogue.linesEn.length <= 1 ? [lineEn] : dialogue.linesEn)
+          .map(resolveEn),
       choices: [
         for (final choice in dialogue.choices)
           if (choice.requiredItemId == null ||
@@ -723,8 +746,7 @@ List<CampusExtraEvent> _weeklyExtraEvents(
     final restored = [
       for (final id in run.scheduledRandomEventIds)
         if (campusExtraEventsById[id] case final event?)
-          if ((event.isEligible(run, week: currentWeek) ||
-                  _isCrossMajorPoolEligible(run, event)) &&
+          if (event.isEligible(run, week: currentWeek, allowCrossMajor: true) &&
               !run.memories.contains('completedWeeklyEvent:$currentWeek:$id'))
             event,
     ];
@@ -1018,16 +1040,6 @@ CampusEventPool _drawPool(
   return CampusEventPool.opportunity;
 }
 
-bool _isCrossMajorPoolEligible(CampusRun run, CampusExtraEvent event) =>
-    event.majorIds.length > 1 &&
-    event.eligibility(run) &&
-    (!event.oneShot ||
-        !run.memories.contains('expiredExtraEvent:${event.id}') ||
-        event._isRewindRevisit(run)) &&
-    (!event.oneShot ||
-        !run.memories.contains('extraEvent:${event.id}') ||
-        event._isRewindRevisit(run));
-
 List<CampusExtraEvent> _cooldownCandidates(
   CampusRun run,
   CampusEventPool pool,
@@ -1039,7 +1051,7 @@ List<CampusExtraEvent> _cooldownCandidates(
       .where((event) =>
           event.anchorRouteIds.isEmpty &&
           event.id != 'canteen_microwave_rewind' &&
-          (event.isEligible(run) || _isCrossMajorPoolEligible(run, event)) &&
+          event.isEligible(run, allowCrossMajor: true) &&
           !run.memories.contains(
               'completedWeeklyEvent:${run.totalWeekPlayed}:${event.id}') &&
           !selectedIds.contains(event.id))

@@ -6,8 +6,8 @@ extension _DkuReferenceSets on _EventPainter {
   void _dkuPhotoTrack(Canvas c) {
     final night = sceneLighting == CampusSceneLighting.midnight;
     final dusk = sceneLighting == CampusSceneLighting.evening;
-    final sky = night ? const Color(0xff293645)
-        : dusk ? const Color(0xff788895) : const Color(0xffb7d0df);
+    final sky = night ? const Color(0xff263854)
+        : dusk ? const Color(0xffdba88e) : const Color(0xffb7d0df);
     final plaster = night ? const Color(0xff929697) : const Color(0xffe5e6df);
     final track = night ? const Color(0xff996763) : const Color(0xffad7670);
     final stripes = night ? const Color(0xffe8d9cd) : const Color(0xfffbefde);

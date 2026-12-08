@@ -15,13 +15,6 @@ typedef CampusEventContact = ({
 String? campusMilestoneContactId(String sceneId) =>
     CampusMilestoneCopyCatalog.parseSceneId(sceneId)?.nodeId;
 
-int _contactHash(String text) {
-  var h = 17;
-  for (final unit in text.codeUnits) {
-    h = (h * 31 + unit) & 0x7fffffff;
-  }
-  return h;
-}
 
 /// Canonical single-source resolver from an explicit [contactId].
 CampusEventContact campusContactById(
@@ -30,10 +23,15 @@ CampusEventContact campusContactById(
   RelationshipCopy? fallbackName,
 }) {
   if (CampusMilestoneCopyCatalog.roleForNode(contactId) == 'crush') {
+    final canonical = contactId == 'crush' ? run.activeCrushId : contactId;
+    if (!CampusClassmateRoster.crushSlots.contains(canonical)) {
+      final real = campusContactById(run, canonical);
+      return (id: real.id, styleKey: real.styleKey, name: real.name, bond: CampusBond.romance);
+    }
     return (
-      id: contactId,
-      styleKey: 'contact-$contactId',
-      name: run.classmateName(contactId),
+      id: canonical,
+      styleKey: 'contact-$canonical',
+      name: run.classmateName(canonical),
       bond: CampusBond.romance,
     );
   }
@@ -45,20 +43,13 @@ CampusEventContact campusContactById(
       bond: CampusBond.friendship,
     );
   }
-  if (contactId.startsWith('peer:')) {
-    final peerId = contactId.substring(5);
+  final peerId =
+      contactId.startsWith('peer:') ? contactId.substring(5) : contactId;
+  if (contactId.startsWith('peer:') || campusPeers.containsKey(peerId)) {
     return (
       id: peerId,
       styleKey: 'peer:$peerId',
       name: campusPeerName(run, peerId),
-      bond: CampusBond.friendship,
-    );
-  }
-  if (campusPeers.containsKey(contactId)) {
-    return (
-      id: contactId,
-      styleKey: 'peer:$contactId',
-      name: campusPeerName(run, contactId),
       bond: CampusBond.friendship,
     );
   }
@@ -90,17 +81,6 @@ CampusEventContact campusContactById(
       bond: CampusBond.mentor,
     );
   }
-  if (contactId.startsWith('npc:') ||
-      contactId.startsWith('ta:') ||
-      contactId.startsWith('story-person:')) {
-    final display = fallbackName ?? (contactId, contactId);
-    return (
-      id: contactId,
-      styleKey: contactId,
-      name: run.contactDisplayName(contactId, display),
-      bond: CampusBond.friendship,
-    );
-  }
   final display = fallbackName ?? (contactId, contactId);
   return (
     id: contactId,
@@ -120,11 +100,11 @@ CampusEventContact? campusEventContact(CampusRun run, DialogueScene scene) {
     );
   }
 
-  final milestone = CampusMilestoneCopyCatalog.parseSceneId(scene.sceneId);
-  if (milestone != null) {
+  final milestoneNodeId = campusMilestoneContactId(scene.sceneId);
+  if (milestoneNodeId != null) {
     return campusContactById(
       run,
-      milestone.nodeId,
+      milestoneNodeId,
       fallbackName: (scene.speakerNameEn, scene.speakerNameZh),
     );
   }
@@ -145,8 +125,10 @@ CampusEventContact? campusEventContact(CampusRun run, DialogueScene scene) {
       return campusContactById(run, id);
     }
   }
-  if (exactMatch(run.classmateName('crush'))) {
-    return campusContactById(run, 'crush');
+  for (final id in CampusClassmateRoster.crushSlots) {
+    if (exactMatch(run.classmateName(id))) {
+      return campusContactById(run, id);
+    }
   }
   for (final course in {...run.enrolledCourseIds, ...run.courses}) {
     final name = run.instructor(course);
@@ -183,15 +165,6 @@ CampusEventContact? campusEventContact(CampusRun run, DialogueScene scene) {
   return null;
 }
 
-RelationshipCopy campusEncounterActionTitle(String action) => switch (action) {
-      'class' => ('Coursework', '课业'),
-      'research' => ('Research project', '科研项目'),
-      'work' => ('Campus shift', '校园兼职'),
-      'meal' => ('Meal together', '一起吃饭'),
-      'rest' => ('Back at the dorm', '回宿舍休息'),
-      _ => ('Campus encounter', '校园偶遇'),
-    };
-
 String campusContactDisplayName(RelationshipCopy name, bool chinese) {
   var raw = (chinese ? name.$2 : name.$1).trim();
   final split = raw.split(RegExp(r'\s*[/|／]\s*'));
@@ -227,9 +200,10 @@ CampusEventContact? campusAuthoredEventContact(
   final direct = campusEventContact(run, scene);
   if (direct != null) return direct;
 
-  final ordinary = _ordinaryEventContact(
-      run, scene, role ?? (scene.speakerNameEn, scene.speakerNameZh));
-  if (ordinary != null) return ordinary;
+  if (role != null) {
+    final ordinary = _ordinaryEventContact(run, scene, role);
+    if (ordinary != null) return ordinary;
+  }
 
   final en = scene.speakerNameEn.trim().toLowerCase();
   final namedRole = role ??
@@ -253,8 +227,8 @@ CampusEventContact? campusAuthoredEventContact(
     ('club member' || 'club teammate', _) ||
     (_, '社团同学' || '社团队友') =>
       'mentor_club',
-    ('study partner' || 'study buddy', _) ||
-    (_, '学习搭档' || '实验搭档') =>
+    ('study partner' || 'study buddy' || 'lab partner' || 'groupmate', _) ||
+    (_, '学习搭档' || '实验搭档' || '组员' || '同组同学') =>
       'study_partner',
     ('research partner', _) || (_, '科研搭档') => 'rival',
     ('senior' || 'senior student', _) ||
@@ -265,72 +239,18 @@ CampusEventContact? campusAuthoredEventContact(
   if (recurringId != null) {
     return campusContactById(run, recurringId);
   }
-  const casualPeerRoles = {
-    'classmate',
-    'friend',
-    'teammate',
-    'project partner',
-  };
-  const casualPeerRolesZh = {
-    '同学',
-    '朋友',
-    '同组同学',
-    '同班同学',
-    '队友',
-    '项目搭档',
-  };
-  if (casualPeerRoles.contains(roleEn) || casualPeerRolesZh.contains(roleZh)) {
-    final known = [
-      ...campusPeers.keys
-          .where((id) => run.studentHistory[id]?.isNotEmpty ?? false),
-      ...campusRecurringContacts.keys.where(
-        (id) =>
-            (run.studentHistory[id]?.isNotEmpty ?? false) ||
-            ((run.socialNetwork[id]?.familiarityPoints ?? 0) > 0),
-      ),
-    ];
-    final pool = known.isNotEmpty ? known : campusPeers.keys.toList();
-    if (pool.isNotEmpty) {
-      final pickIndex =
-          (run.seed.abs() + run.round * 13 + _contactHash(scene.sceneId)) %
-              pool.length;
-      final id = pool[pickIndex];
-      return campusContactById(
-        run,
-        campusRecurringContacts.containsKey(id) ? id : 'peer:$id',
-      );
+  if (const {'classmate', 'new classmate', 'friend'}.contains(roleEn) ||
+      const {'同学', '同班同学', '新认识的同学', '朋友'}.contains(roleZh)) {
+    final peerKeys = campusPeers.keys.toList(growable: false);
+    if (peerKeys.isNotEmpty) {
+      final hash = scene.sceneId.codeUnits.fold<int>(
+          run.seed, (seed, code) => (31 * seed + code) & 0x7fffffff);
+      return campusContactById(run, 'peer:${peerKeys[hash % peerKeys.length]}');
     }
   }
-  final key = 'role:${scene.sceneId}:${namedRole.$1}';
-  final fallback = _withClassmateName(run.seed, key, namedRole);
-  return (
-    id: key,
-    styleKey: key,
-    name: run.contactDisplayName(key, fallback),
-    bond: CampusBond.friendship,
-  );
+  return null;
 }
 
-RelationshipCopy _withClassmateName(
-  int seed,
-  String key,
-  RelationshipCopy role,
-) {
-  final en = role.$1.trim().toLowerCase();
-  final zh = role.$2.trim();
-  if (en != 'classmate' &&
-      en != 'student from another major' &&
-      zh != '同学' &&
-      zh != '同组同学' &&
-      zh != '同班同学' &&
-      zh != '跨专业同学' &&
-      zh != '旁专业同学' &&
-      zh != '旁专业的同学') {
-    return role;
-  }
-  final person = CampusClassmateRoster.assignSlot(seed, key);
-  return ('${role.$1} · ${person.en}', '${role.$2} · ${person.zh}');
-}
 
 CampusEventContact? _ordinaryEventContact(
   CampusRun run,
@@ -348,6 +268,9 @@ CampusEventContact? _ordinaryEventContact(
       'npc:passerby',
     ('seller', _) || (_, '卖家') => 'npc:seller',
     ('interviewer', _) || (_, '面试官') => 'professor:mock-interviewer',
+    ('local resident' || 'resident', _) || (_, '老街坊' || '当地居民') =>
+      'npc:resident',
+    ('test participant', _) || (_, '受试同学') => 'npc:study-participant',
     ('interviewee', _) || (_, '受访者') => 'npc:interview-speaker',
     ('curator', _) || (_, '策展人' || '策展同学') => 'npc:curator',
     (

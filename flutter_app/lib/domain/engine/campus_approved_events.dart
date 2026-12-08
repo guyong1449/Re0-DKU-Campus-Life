@@ -1,8 +1,9 @@
+import '../models/campus_content_tag.dart';
+import '../models/campus_spark_context.dart';
 import 'campus_balance_config.dart';
 import 'campus_catalog.dart';
 import 'campus_engine.dart';
 import 'campus_weekly_class.dart';
-import 'campus_task_board.dart';
 import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
 import 'major_catalog.dart';
@@ -20,12 +21,13 @@ class ApprovedCampusChoice {
 
 class ApprovedCampusEvent {
   const ApprovedCampusEvent(
-      this.id, this.title, this.body, this.role, this.scene, this.choices);
+      this.id, this.title, this.body, this.role, this.scene, this.choices, {this.tags = const {}});
   final String id;
   final (String, String) title, body;
   final (String, String)? role;
   final String? scene;
   final List<ApprovedCampusChoice> choices;
+  final Set<CampusContentTag> tags;
 
   bool get _majorConference => id == 'acad:ballroomConference';
 
@@ -138,6 +140,7 @@ class ApprovedCampusEvent {
         for (final (index, spec) in choices.indexed)
           DialogueChoice(
             choiceId: '$id:$index',
+            tags: tags,
             labelEn: spec.label.$1,
             labelZh: spec.label.$2,
             resultTextEn: spec.result.$1,
@@ -167,7 +170,8 @@ class ApprovedCampusEvent {
             ],
             counterDeltas: {
               if (id == 'outing:podcastLive' && index != 2) 'galaxyCount': 1,
-              if (spec.deltas['crossMajorCourseCount'] case final value?)
+              if (spec.deltas['crossMajorCourseCount'] case final value?
+                  when tags.contains(CampusContentTag.crossMajor))
                 'crossMajorCourseCount': value,
             },
             moneyDelta: spec.deltas['money'] ?? 0,
@@ -369,7 +373,6 @@ const _socialFestivals = {
   'festival:thanksgivingKitchen',
   'festival:newYearDumpling',
 };
-const approvedCoreChoiceApplied = 'approvedCoreChoiceApplied';
 
 String approvedActionFamily(String actionId) => switch (actionId) {
       'life' || 'club' => 'life',
@@ -578,7 +581,8 @@ void settleApprovedCampusOption(CampusRun run, ApprovedCampusEvent event,
     String actionId, String sceneKey, DialogueChoice choice,
     {required bool earnedRewards,
     required int energyCap,
-    double sparkMultiplier = 1}) {
+    double sparkMultiplier = 1,
+    CampusSparkContext? sparkContext}) {
   final family = approvedActionFamily(actionId);
   if (!event.sceneKeys.contains(sceneKey) ||
       !choice.choiceId.startsWith('${event.id}:')) {
@@ -598,7 +602,6 @@ void settleApprovedCampusOption(CampusRun run, ApprovedCampusEvent event,
   }
   counters.update('approvedCoreStarts:$family', (n) => n + 1,
       ifAbsent: () => 1);
-  counters[approvedCoreChoiceApplied] = 1;
   final energyDelta = earnedRewards || energy < 0 ? energy : 0;
   if (energyDelta < 0) {
     run.energy += energyDelta;
@@ -607,18 +610,18 @@ void settleApprovedCampusOption(CampusRun run, ApprovedCampusEvent event,
   }
   if (cost > 0 || earnedRewards) {
     final moneyGain = choice.moneyDelta > 0 && earnedRewards
-        ? CampusTaskBoardEngine.boostPositiveReward(
-            run, 'money', choice.moneyDelta, sparkMultiplier)
+        ? CampusSparkEngine.boostPositiveReward(
+            run, 'money', choice.moneyDelta, sparkMultiplier, sparkContext: sparkContext)
         : choice.moneyDelta;
     CampusRoguelikeEngine.applyMoneyDelta(run, moneyGain);
   }
   if (earnedRewards) {
-    final academicGain = CampusTaskBoardEngine.boostPositiveReward(
-        run, 'academic', choice.statDeltas['academic'] ?? 0, sparkMultiplier);
-    final techGain = CampusTaskBoardEngine.boostPositiveReward(
-        run, 'tech', choice.statDeltas['tech'] ?? 0, sparkMultiplier);
-    final socialGain = CampusTaskBoardEngine.boostPositiveReward(
-        run, 'social', choice.statDeltas['social'] ?? 0, sparkMultiplier);
+    final academicGain = CampusSparkEngine.boostPositiveReward(
+        run, 'academic', choice.statDeltas['academic'] ?? 0, sparkMultiplier, sparkContext: sparkContext);
+    final techGain = CampusSparkEngine.boostPositiveReward(
+        run, 'tech', choice.statDeltas['tech'] ?? 0, sparkMultiplier, sparkContext: sparkContext);
+    final socialGain = CampusSparkEngine.boostPositiveReward(
+        run, 'social', choice.statDeltas['social'] ?? 0, sparkMultiplier, sparkContext: sparkContext);
     run
       ..academic += academicGain
       ..tech += techGain

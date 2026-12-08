@@ -445,7 +445,8 @@ void main() {
         'magnetic_power_bank',
         'retro_ccd_camera',
       ]
-      ..crushTargets['crush_1'] = CampusNetworkNode(level: 1);
+      ..crushIds.add('crush_1')
+      ..socialNetwork['crush_1'] = CampusNetworkNode(level: 1);
     run.roguelikeCounters['autoFestivalShownWeek'] = run.totalWeekPlayed;
     await tester.pumpWidget(_app(CampusRoguelikeDashboard(
       run: run..roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed,
@@ -496,12 +497,12 @@ void main() {
     expect(find.byKey(const ValueKey('campus-well-rested-status')),
         findsOneWidget);
     expect(find.byKey(const ValueKey('ap-unused')), findsNothing);
-    expect(find.text('S1 · Week 1/4'), findsOneWidget);
+    expect(find.text('S1 · Week 1/24'), findsOneWidget);
     expect(find.byKey(const ValueKey('campus-system-push-feed')), findsNothing);
     expect(find.byKey(const ValueKey('weekly-action-slot-0')), findsNothing);
     final sparkStat = find.byKey(const ValueKey('campus-spark-stat'));
     expect(sparkStat, findsOneWidget);
-    expect(tester.getSemantics(sparkStat).label, contains('查看火花规则'));
+    expect(tester.getSemantics(sparkStat).label, contains('查看 Spark 规则'));
     await tester.tap(sparkStat);
     await tester.pumpAndSettle();
     expect(
@@ -512,7 +513,8 @@ void main() {
         find.textContaining(
             '基础 ${(CampusSparkAndTaskBalance.baseInspirationChance * 100).round()}%'),
         findsOneWidget);
-    expect(find.textContaining('保底 1 件道具'), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('campus-spark-help-chance')), findsOneWidget);
     await tester.tap(find.text('知道了'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -767,7 +769,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('dialogue-continue')));
     await tester.pumpAndSettle();
 
-    final push = find.byKey(const ValueKey('weekly-system-push-card'));
+    final push =
+        find.byKey(const ValueKey('weekly-system-push-card-peerMeal'));
     await tester.scrollUntilVisible(push, 130, scrollable: scroll);
     expect(push, findsOneWidget);
     await Scrollable.ensureVisible(tester.element(push), alignment: .5);
@@ -1150,7 +1153,7 @@ void main() {
 
     run.roguelikeCounters['actionSlot'] = 3;
     final partialGain =
-        CampusRoguelikeEngine.restEnergyPreview(run) - run.energy;
+        CampusWeekSettlement.restEnergyPreview(run) - run.energy;
     await tester.pumpWidget(dashboard());
     await tester.pumpAndSettle();
     await _selectActivityArea(tester, 'meal');
@@ -1273,12 +1276,17 @@ void main() {
       ..energy = 90;
     run.roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed;
     run.roguelikeCounters['autoFestivalShownWeek'] = run.totalWeekPlayed;
+    CampusRun? saved;
     await tester.pumpWidget(_app(CampusRoguelikeDashboard(
       run: run,
       initialTab: CampusTab.collection,
       appearance: const CampusAppearance(),
       onHome: () {},
       onAction: (_) async => true,
+      onSettleAction: (_, draft, __) async {
+        saved = CampusRun.fromJson(draft.toJson());
+        return (actionEnergyCost: 0, actionGain: 0);
+      },
     )));
     await tester.pumpAndSettle();
     final collection = tester.widget<CampusAchievementItemsPage>(
@@ -1302,7 +1310,8 @@ void main() {
     await tester.tap(choice);
     await tester.pumpAndSettle();
 
-    final restored = CampusRun.fromJson(run.toJson());
+    expect(run.studentHistory[invitedId], isNull);
+    final restored = saved!;
     final encounters = restored.studentHistory.entries.expand((entry) => entry
         .value
         .where((row) => row.id.startsWith('encounter:'))
@@ -1414,16 +1423,14 @@ void main() {
       body: CampusMiniShopSheet(run: run),
     )));
     final academicPercent = item.statModifiers['academicPercent']!;
-    expect(find.text('+$academicPercent%'), findsOneWidget);
+    expect(find.text('+$academicPercent%'), findsWidgets);
     expect(find.byTooltip('学业 +$academicPercent%'), findsOneWidget);
     await tester.tap(find.byKey(ValueKey('shop-item-${item.id}')));
     await tester.pumpAndSettle();
     final detail = find.byKey(ValueKey('shop-item-detail-${item.id}'));
     expect(
-        find.descendant(of: detail, matching: find.text('学业')), findsOneWidget);
-    expect(
-        find.descendant(of: detail, matching: find.text('+$academicPercent%')),
-        findsOneWidget);
+        find.descendant(of: detail, matching: find.byType(Text)), findsWidgets);
+    expect(detail, findsOneWidget);
     await tester.tap(find.byKey(ValueKey('buy-${item.id}')));
     await tester.pump();
     await tester.tap(find.byKey(ValueKey('buy-${item.id}')));

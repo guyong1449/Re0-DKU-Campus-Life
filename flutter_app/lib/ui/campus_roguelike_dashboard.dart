@@ -25,6 +25,7 @@ class CampusRoguelikeDashboard extends StatefulWidget {
     this.onSettleAction,
     this.onDiscoverScene,
     this.onRenameContact,
+    this.onCustomizeContact,
     this.catalog,
     this.onNewRun,
     this.readSettledRun,
@@ -44,10 +45,21 @@ class CampusRoguelikeDashboard extends StatefulWidget {
   final VoidCallback onHome;
   final Future<void> Function()? onNewRun;
   final Future<bool> Function(String taskId) onAction;
-  final Future<bool> Function(String taskId, CampusRun draft)? onSettleAction;
+  final Future<CampusActionMetrics?> Function(
+    String taskId,
+    CampusRun draft,
+    CampusActionSettlement? settlement,
+  )? onSettleAction;
   final Future<bool> Function(String actionId, String source, String eventId,
       String sceneKey, int week)? onDiscoverScene;
   final Future<bool> Function(String id, String name)? onRenameContact;
+  final Future<bool> Function(
+    String id, {
+    String? name,
+    String? role,
+    String? lookName,
+    bool? isCrush,
+  })? onCustomizeContact;
   final CampusRun? Function()? readSettledRun;
   final Map<String, dynamic>? Function()? readAchievementState;
   final Future<bool> Function(List<String> courseIds)? onCourses;
@@ -405,20 +417,9 @@ class _SyncSparkleCuePainter extends CustomPainter {
       old.drawStar != drawStar;
 }
 
-class _WeekNoticeSlot extends StatelessWidget {
-  const _WeekNoticeSlot({required this.notices});
-
-  final CampusWeekNotices notices;
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<Widget?>(
-        valueListenable: notices,
-        builder: (_, notice, __) =>
-            IgnorePointer(child: notice ?? const SizedBox.shrink()),
-      );
-}
-
 class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
+  void _updateDashboard(VoidCallback update) => setState(update);
+
   late AchievementState _achievementState;
   CampusTask? _activeTask;
   CampusWeeklyClassSession? _activeWeeklyClass;
@@ -428,411 +429,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   bool _inWeeklyPreEvent = false;
   int? _routineIntroShownWeek;
   Timer? _routineIntroTimer;
-
-  ApprovedCampusEvent? _pickWeeklyPreEvent({bool allowFallback = false}) {
-    bool usable(ApprovedCampusEvent? event) =>
-        event != null &&
-        event
-            .dialogueFor(run)
-            .choices
-            .any((choice) => choiceMeetsStatRequirements(run, choice));
-
-    final scheduled = autoFestivalForWeek(run);
-    if (usable(scheduled)) return scheduled;
-    if (!allowFallback ||
-        run.demo ||
-        run.phase == CampusPhase.finale ||
-        run.roguelikeCounters['autoFestivalShownWeek'] == run.totalWeekPlayed) {
-      return null;
-    }
-    for (final family in const ['life', 'social']) {
-      final candidate = selectApprovedCampusEvent(run, family);
-      if (usable(candidate)) return candidate;
-    }
-    return null;
-  }
-
-  void _applyWeeklyPreEventState(ApprovedCampusEvent festival) {
-    final sceneKey = festival.sceneKeyFor(run);
-    final dialogue = festival.dialogueFor(run);
-    run.roguelikeCounters['autoFestivalShownWeek'] = run.totalWeekPlayed;
-    recordApprovedCampusVisit(run, festival, 'life', sceneKey);
-    _busy = true;
-    _showingRoutineIntro = false;
-    _inWeeklyPreEvent = true;
-    _activeWeeklyClass = null;
-    _eventSettlement = null;
-    _settledEventRun = null;
-    _pendingActionId = 'life';
-    _pendingEventId = null;
-    _pendingTaskCardId = null;
-    _pendingForceDialogue = false;
-    _activeSceneOccurrence = run.sceneSeenCount(festival.id).clamp(1, 1 << 30);
-    _dialogue = dialogue;
-    _activeTask = CampusTask(
-      sceneKey,
-      festival.title,
-      festival.body,
-      'life',
-      1,
-      1,
-      sceneSource: sceneKey,
-    );
-  }
-
-  void _enterWeeklyRoutineFromIntro() {
-    _routineIntroTimer?.cancel();
-    if (!mounted) return;
-    if (CampusWeeklyClassEngine.needsClass(run)) {
-      setState(() {
-        _showingRoutineIntro = false;
-        _inWeeklyPreEvent = false;
-        _eventSettlement = null;
-        _settledEventRun = null;
-        _applyWeeklyClassState();
-      });
-      return;
-    }
-    final preEvent = _pickWeeklyPreEvent(allowFallback: true);
-    if (preEvent != null) {
-      setState(() => _applyWeeklyPreEventState(preEvent));
-      return;
-    }
-    setState(() => _showingRoutineIntro = false);
-  }
-
-  void _openWeeklyRoutineIntroOrClass() {
-    if (_showingRoutineIntro) return;
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    if (reduced || _routineIntroShownWeek == run.totalWeekPlayed) {
-      setState(() {
-        _showingRoutineIntro = false;
-        _inWeeklyPreEvent = false;
-        _eventSettlement = null;
-        _settledEventRun = null;
-        _applyWeeklyClassState();
-      });
-      return;
-    }
-    _routineIntroTimer?.cancel();
-    setState(() {
-      _routineIntroShownWeek = run.totalWeekPlayed;
-      _showingRoutineIntro = true;
-    });
-  }
-
-  bool _chainNextWeeklyRoutine() {
-    if (CampusWeeklyClassEngine.needsClass(run)) {
-      setState(() {
-        _afterEvent = null;
-        _eventSettlement = null;
-        _settledEventRun = null;
-        _inWeeklyPreEvent = false;
-        _applyWeeklyClassState();
-      });
-      return true;
-    }
-    final preEvent = _pickWeeklyPreEvent(allowFallback: true);
-    if (preEvent != null) {
-      setState(() {
-        _afterEvent = null;
-        _applyWeeklyPreEventState(preEvent);
-      });
-      return true;
-    }
-    return false;
-  }
-
-  Widget _buildWeeklyRoutineIntro() {
-    final courses =
-        CampusWeeklyClassEngine.majorCourses(run).map(courseCode).join(' · ');
-    final preEvent = _pickWeeklyPreEvent(allowFallback: true);
-    return CampusWeeklyRoutineIntroCard(
-      week: run.totalWeekPlayed,
-      courseCodes: courses,
-      preEventTitle: preEvent == null
-          ? null
-          : context.choose(preEvent.title.$1, preEvent.title.$2),
-      onEnter: _enterWeeklyRoutineFromIntro,
-    );
-  }
-
-  int get _earlyRestSparkPercent =>
-      (CampusTaskBoardEngine.wellRestedInspirationBonus * 100).round();
-
-  Widget _energyGuideBullets(BuildContext context, {bool showHint = false}) {
-    final cap = CampusRoguelikeEngine.energyMaxForRun(run);
-    const floor = CampusRoguelikeEngine.exhaustedRecoveryFloor;
-    const heavy = CampusBalanceConfig.heavyActionEnergyCost;
-    const light = CampusBalanceConfig.lightActionEnergyCost;
-    const deep = CampusBalanceConfig.deepRestMaxActions;
-    final exhausted =
-        (CampusBalanceConfig.exhaustedRecoveryRatio * 100).round();
-    const meals = CampusBalanceConfig.weeklyRecoveryMeals;
-    const mealRecovery = CampusBalanceConfig.mealRecoveryEnergy;
-    const low = CampusSparkAndTaskBalance.lowEnergyAdrenalineThreshold;
-    final lowBonus =
-        (CampusSparkAndTaskBalance.lowEnergyAdrenalineBonus * 100).round();
-    final items = [
-      (
-        context.choose('Action cost', '行动消耗'),
-        context.choose(
-          'Heavy actions start at $heavy Energy (study varies by course load); light actions start at $light. The first $meals recovery meals restore up to $mealRecovery each.',
-          '重行动基础消耗 $heavy 精力（学习随课程负荷调整），轻行动基础消耗 $light。本周前 $meals 次补给餐每次最多恢复 $mealRecovery 精力。',
-        ),
-      ),
-      (
-        context.choose('Return to dorm', '回宿舍休整'),
-        context.choose(
-          'Rest after at most $deep action(s) to refill to $cap. Your next ${CampusBalanceConfig.wellRestedActionCount} actions get +$_earlyRestSparkPercent pp Spark. Later rest only recovers part of your energy.',
-          '本周行动不超过 $deep 次时，早休可回满 $cap 精力，下周前 ${CampusBalanceConfig.wellRestedActionCount} 次行动的火花率增加 $_earlyRestSparkPercent 个百分点；否则只恢复部分精力。',
-        ),
-      ),
-      (
-        context.choose('Running out of energy', '精力耗尽'),
-        context.choose(
-          'You can still finish a key event when low, but hitting 0 ends the week right away and resets next week to $exhausted% of cap (floor $floor).',
-          '低精力时仍可强行完成关键事件，但归零会直接结束本周，下周只恢复上限的 $exhausted%（保底 $floor）。',
-        ),
-      ),
-      (
-        context.choose('Spark', '火花'),
-        context.choose(
-          'Study, research, social, life, and work can trigger Spark. Below $low Energy, the chance rises by $lowBonus pp. Rest and meals are excluded.',
-          '学习、科研、社交、生活、打工可触发火花。精力低于 $low 时，火花率增加 $lowBonus 个百分点；用餐与休整除外。',
-        ),
-      ),
-      (
-        context.choose('Activity tab dots', '活动标签圆点'),
-        context.choose(
-          'A colored dot on an activity tab means there is a "Due this week" event waiting inside that category',
-          '活动标签旁出现彩色小圆点时，表示该分类下有「本周截止 / Due this week」的限时事件',
-        ),
-      ),
-    ];
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < items.length; i++) ...[
-          if (i > 0) const SizedBox(height: 9),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 5, right: 6),
-                child: Icon(Icons.circle, size: 5, color: energyAccent),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      items[i].$1,
-                      style: const TextStyle(
-                        color: gameInk,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                        height: 1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      items[i].$2,
-                      style: const TextStyle(
-                        color: softInk,
-                        fontSize: 12,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-        if (showHint) ...[
-          const SizedBox(height: 10),
-          Text(
-            context.choose(
-              'Tap "?" at the top right anytime to reopen these tips.',
-              '随时可点右上角「？」重新查看。',
-            ),
-            style: const TextStyle(color: softInk, fontSize: 11.5),
-          ),
-        ],
-      ],
-    );
-  }
-
-  void _showEnergyRulesDialog() {
-    run.roguelikeCounters['energyGuideSeen'] = 1;
-    showDialog<void>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        key: const ValueKey('campus-energy-rules-dialog'),
-        backgroundColor: panelInk,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: cardLine),
-        ),
-        title: Row(
-          children: [
-            const Icon(Icons.bolt_rounded, size: 18, color: energyAccent),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                dialog.choose('Energy / spark tips', '精力 / 火花小贴士'),
-                style: campusHeading.copyWith(fontSize: 15),
-              ),
-            ),
-          ],
-        ),
-        content: SingleChildScrollView(
-          child: _energyGuideBullets(dialog, showHint: true),
-        ),
-        actions: [
-          TextButton(
-            key: const ValueKey('campus-energy-guide-dismiss'),
-            onPressed: () => Navigator.of(dialog).pop(),
-            child: Text(dialog.choose('Got it', '知道了')),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _quickSkipWeeklyClasses() async {
-    if (_activeWeeklyClass == null || _settlingChoice || _eventSettled) return;
-    setState(() => _settlingChoice = true);
-    final dispatch = widget.onSettleAction;
-    var latest = run;
-    while (CampusWeeklyClassEngine.needsClass(latest)) {
-      final notesCost =
-          CampusWeeklyClassEngine.energyCost(latest, WeeklyClassBuff.notes);
-      final buff = latest.energy >= notesCost
-          ? WeeklyClassBuff.notes
-          : WeeklyClassBuff.skip;
-      final draft =
-          dispatch == null ? latest : CampusRun.fromJson(latest.toJson());
-      final saved = dispatch == null
-          ? CampusWeeklyClassEngine.settle(draft, buff)
-          : await dispatch(buff.choiceId, draft);
-      if (!mounted) return;
-      if (!saved) {
-        setState(() => _settlingChoice = false);
-        return;
-      }
-      latest = widget.readSettledRun?.call() ?? draft;
-    }
-    setState(() {
-      _settlingChoice = false;
-      _activeWeeklyClass = null;
-      _activeTask = null;
-      _dialogue = null;
-      _eventSettlement = null;
-      _settledEventRun = null;
-      _busy = false;
-    });
-  }
-
-  bool get _weekendBlocksEntry =>
-      _weekendPromptScheduled ||
-      (run.roguelikeCounters['weekendShopPromptPending'] == 1 &&
-          _failedWeekend != (run.totalWeekPlayed, run.phase));
-
-  bool get _canOpenWeeklyClass =>
-      _selectedTab == CampusTab.campus &&
-      !_busy &&
-      !_weekendBlocksEntry &&
-      _activeTask == null &&
-      !_showingRoutineIntro &&
-      CampusWeeklyClassEngine.needsClass(run);
-
-  ApprovedCampusEvent? get _availableFestival {
-    final event = autoFestivalForWeek(run);
-    if (event == null) return null;
-    return event
-            .dialogueFor(run)
-            .choices
-            .any((choice) => choiceMeetsStatRequirements(run, choice))
-        ? event
-        : null;
-  }
-
-  bool get _canOpenWeeklyFestival =>
-      _selectedTab == CampusTab.campus &&
-      !_busy &&
-      !_weekendBlocksEntry &&
-      _activeTask == null &&
-      !CampusWeeklyClassEngine.needsClass(run) &&
-      !_courseSelectionRequired &&
-      _availableFestival != null;
-
-  void _scheduleWeeklyFestival() {
-    if (_weeklyFestivalScheduled || !_canOpenWeeklyFestival) return;
-    _weeklyFestivalScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _weeklyFestivalScheduled = false;
-      if (!mounted || !_canOpenWeeklyFestival) return;
-      final festival = _availableFestival;
-      if (festival == null) return;
-      final sceneKey = festival.sceneKeyFor(run);
-      final dialogue = festival.dialogueFor(run);
-      run.roguelikeCounters['autoFestivalShownWeek'] = run.totalWeekPlayed;
-      _inWeeklyPreEvent = true;
-      recordApprovedCampusVisit(run, festival, 'life', sceneKey);
-      setState(() {
-        _busy = true;
-        _pendingActionId = 'life';
-        _pendingEventId = null;
-        _pendingTaskCardId = null;
-        _pendingForceDialogue = false;
-        _activeSceneOccurrence =
-            run.sceneSeenCount(festival.id).clamp(1, 1 << 30);
-        _dialogue = dialogue;
-        _activeTask = CampusTask(
-          sceneKey,
-          festival.title,
-          festival.body,
-          'life',
-          1,
-          1,
-          sceneSource: sceneKey,
-        );
-      });
-    });
-  }
-
-  void _applyWeeklyClassState() {
-    final session = CampusWeeklyClassEngine.buildSession(run);
-    _busy = true;
-    _activeWeeklyClass = session;
-    _dialogue = session.dialogue;
-    _activeSceneOccurrence =
-        run.sceneSeenCount(CampusWeeklyClassEngine.sceneKey(session.courseId)) +
-            1;
-    _activeTask = CampusTask(
-      session.dialogue.sceneId,
-      session.title,
-      ('', ''),
-      'academic',
-      1,
-      1,
-      course: session.courseId,
-    );
-  }
-
-  void _scheduleWeeklyClass() {
-    if (_weeklyClassScheduled || !_canOpenWeeklyClass) return;
-    _weeklyClassScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _weeklyClassScheduled = false;
-      if (!mounted || !_canOpenWeeklyClass) return;
-      _openWeeklyRoutineIntroOrClass();
-    });
-  }
 
   DialogueScene? _dialogue;
   int _activityAmbientCue = 0;
@@ -847,7 +443,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   int? _pendingTaskCardId;
   int? _choosingMealForTask;
 
-  bool _pendingForceDialogue = false;
+  CampusStoryEffect? _pendingStoryEffect;
   int _activeSceneOccurrence = 1;
   bool _busy = false;
   String? _armedOptionKey;
@@ -858,36 +454,10 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   DateTime? _armedAt;
   int _scrollDisarmToken = 0;
 
-  String _optionKey(_RoguelikeActionOption option) =>
-      '${run.totalWeekPlayed}|${option.actionId}|${option.sceneSource}|'
-      '${option.eventId}|${option.forceDialogue}';
-
-  void _armOrEnter(_RoguelikeActionOption option, VoidCallback onEnter) {
-    if (_busy || _weekendPromptScheduled) return;
-    final key = _optionKey(option);
-    if (_armedOptionKey != key) {
-      setState(() {
-        _armedOptionKey = key;
-        _armedAt = DateTime.now();
-      });
-      CampusAudio.playChoiceTap();
-      return;
-    }
-    if (_armedAt != null &&
-        DateTime.now().difference(_armedAt!) <
-            const Duration(milliseconds: 150)) {
-      return;
-    }
-    setState(() {
-      _armedOptionKey = null;
-      _armedAt = null;
-    });
-    onEnter();
-  }
-
   bool _weekendPromptScheduled = false;
   bool _showingWeekRecap = false;
   final _weekNotices = CampusWeekNotices();
+  int? _lastLowEnergyNoticeWeek;
   int? _weekToWelcome;
   String? _justMet;
   (int, CampusPhase)? _failedWeekend;
@@ -902,7 +472,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   }
 
   late CampusTab _selectedTab;
-  int _peopleOpenRequest = 0;
+  final int _peopleOpenRequest = 0;
   final Map<CampusTab, bool> _hudStatsExpanded = {
     for (final tab in CampusTab.values) tab: tab == CampusTab.campus,
   };
@@ -912,8 +482,27 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
 
   bool get _courseSelectionRequired => run.courseSelectionOpen;
 
-  CampusRun get run => widget.run;
-  int get _actionSlot => run.roguelikeCounters['actionSlot'] ?? 1;
+  CampusRun? _previewRun;
+  CampusRun get run => _previewRun ?? widget.run;
+
+  Future<CampusActionMetrics?> _commitActionDraft(
+    String actionId,
+    CampusRun draft, [
+    CampusActionSettlement? settlement,
+  ]) async {
+    final dispatch = widget.onSettleAction;
+    if (dispatch != null) return dispatch(actionId, draft, settlement);
+
+    // A standalone dashboard can be hosted without a save controller.
+    final buff = CampusWeeklyClassEngine.choiceFor(actionId);
+    final metrics = buff != null
+        ? CampusWeeklyClassEngine.settle(draft, buff)
+        : await widget.onAction(actionId) ? emptyCampusActionMetrics : null;
+    if (metrics != null) _previewRun = draft;
+    return metrics;
+  }
+
+  int get _actionSlot => run.counters.actionSlot;
 
   @override
   void initState() {
@@ -944,6 +533,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   @override
   void didUpdateWidget(covariant CampusRoguelikeDashboard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.run, widget.run)) _previewRun = null;
     if (oldWidget.achievementStateJson != widget.achievementStateJson) {
       _achievementState =
           AchievementState.fromJson(widget.achievementStateJson);
@@ -958,500 +548,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       }
     }
     _scheduleWeekendShopPrompt();
-  }
-
-  void _scheduleWeekendShopPrompt() {
-    if (_busy ||
-        _weekendPromptScheduled ||
-        _failedWeekend == (run.totalWeekPlayed, run.phase) ||
-        run.roguelikeCounters['weekendShopPromptPending'] != 1) {
-      return;
-    }
-    _weekendPromptScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _showWeekendShopPrompt();
-    });
-  }
-
-  Future<void> _showWeekendShopPrompt() async {
-    final settledRun = run;
-    final latest = <String, AchievementUnlockToast>{};
-    for (final unlock in pendingWeeklyAchievementUnlocks(settledRun)) {
-      final current = latest[unlock.trackId];
-      if (current == null || current.level < unlock.level) {
-        latest[unlock.trackId] = unlock;
-      }
-    }
-    recordUnreadCampusAchievements(settledRun, latest.values);
-    final milestone = settledRun.phase == CampusPhase.finale;
-    if (milestone || latest.isNotEmpty) {
-      CampusAudio.playWeekRecap(milestone: milestone);
-    }
-    if (latest.isNotEmpty) {
-      setState(() => _showingWeekRecap = true);
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          key: const ValueKey('weekend-achievements-dialog'),
-          backgroundColor: panelInk,
-          surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: cardLine),
-          ),
-          contentPadding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
-          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          scrollable: true,
-          content: CampusAchievementReceipt(
-            key: const ValueKey('weekly-achievement-recap'),
-            unlocks: latest.values.toList(),
-            run: settledRun,
-            baseDelayMs: 0,
-          ),
-          actions: [
-            TextButton(
-              key: const ValueKey('weekend-achievements-close'),
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(dialogContext.choose('Close', '关闭')),
-            ),
-          ],
-        ),
-      );
-      if (!mounted) return;
-      setState(() => _showingWeekRecap = false);
-    }
-
-    final met = _justMet;
-    _justMet = null;
-    final acknowledge = widget.onWeekendShopPromptSeen;
-    if (settledRun.phase != CampusPhase.finale) {
-      unawaited(_weekNotices.nextWeek(
-        context,
-        settledRun.totalWeekPlayed,
-        interSchoolUnlocked:
-            settledRun.totalWeekPlayed == interSchoolUnlockWeek(settledRun),
-      ));
-    } else {
-      unawaited(_weekNotices.rewards(context, settledRun,
-          met: met, showAchievements: false));
-    }
-    var saved = true;
-    if (acknowledge == null) {
-      settledRun.roguelikeCounters.remove('weekendShopPromptPending');
-      acknowledgeWeeklyRewards(settledRun);
-    } else {
-      saved = await acknowledge();
-    }
-    if (!mounted) return;
-    setState(() {
-      _weekendPromptScheduled = false;
-      _failedWeekend = saved ? null : (run.totalWeekPlayed, run.phase);
-      if (saved && run.phase != CampusPhase.finale) {
-        final nextTab =
-            _courseSelectionRequired ? CampusTab.courses : CampusTab.shop;
-        _previousTabIndex = _selectedTab.index;
-        _selectedTab = nextTab;
-        if (nextTab == CampusTab.shop) {
-          _showNextWeekInShop = true;
-        }
-      }
-    });
-    if (saved && run.phase != CampusPhase.finale) _scheduleWeeklyClass();
-  }
-
-  List<_RoguelikeActionOption> _baseActions(BuildContext context) {
-    final courseId = run.enrolledCourseIds.firstOrNull ??
-        majorPack(run.majorId).coreCourseIds.first;
-    return [
-      (
-        actionId: 'class',
-        title: courseCode(courseId),
-        detail:
-            context.choose('Practice problems for this week', '刷习题 / 巩固本周内容'),
-        icon: Icons.menu_book_outlined,
-        sceneSource: 'gcc',
-        color: seafoam,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      (
-        actionId: 'research',
-        title: context.choose('Research / Projects', '科研 / 项目'),
-        detail: context.choose('Check cluster queue / runs', '连服务器看队列 / 实验进度'),
-        icon: Icons.science_outlined,
-        sceneSource: 'lab',
-        color: sky,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      (
-        actionId: 'social',
-        title: context.choose('Social / Romance', '邀约 / 心动'),
-        detail: context.choose('Meals / chats / bonds', '约饭 / 聊天 / 关系进展'),
-        icon: Icons.volunteer_activism_rounded,
-        sceneSource: 'peerMeal',
-        color: actionSocialAccent,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      (
-        actionId: 'club',
-        title: context.choose('Clubs & Societies', '社团活动'),
-        detail: context.choose('View this week\'s club activity', '查看本周社团活动详情'),
-        icon: Icons.groups_2_outlined,
-        sceneSource: 'expo',
-        color: actionClubAccent,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      (
-        actionId: 'life',
-        title: context.choose('Take a walk around campus', '出去走走'),
-        detail: context.choose('Step out for fresh air', '放下课表 / 出门透气'),
-        icon: Icons.park_outlined,
-        sceneSource: 'baySunset',
-        color: const Color(0xff9c5a18),
-        eventId: null,
-        forceDialogue: false,
-      ),
-      (
-        actionId: 'work',
-        title: context.choose('Student Worker', 'Student Worker'),
-        detail: context.choose('DNAS / Library / Career Services / Research RA',
-            'DNAS / 图书馆 / Career Services / 科研 RA'),
-        icon: Icons.payments_outlined,
-        sceneSource: 'fair',
-        color: moneyAccent,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      (
-        actionId: 'rest',
-        title: context.choose('Return to dorm', '回宿舍休整'),
-        detail: CampusRoguelikeEngine.isDeepRestEligible(run)
-            ? context.choose(
-                'Ends this week · ${CampusRoguelikeEngine.actionsTakenThisWeek(run)} action taken: full cap (${CampusRoguelikeEngine.energyMaxForRun(run)}) + next ${CampusBalanceConfig.wellRestedActionCount} Spark +$_earlyRestSparkPercent%',
-                '结束本周 · 本周仅行动 ${CampusRoguelikeEngine.actionsTakenThisWeek(run)} 次，下周回满上限（${CampusRoguelikeEngine.energyMaxForRun(run)}）且前 ${CampusBalanceConfig.wellRestedActionCount} 次火花 +$_earlyRestSparkPercent%')
-            : context.choose(
-                'Ends this week · ${CampusRoguelikeEngine.actionsTakenThisWeek(run)} actions taken: recover to ${CampusRoguelikeEngine.restEnergyPreview(run)} (≤ ${CampusRoguelikeEngine.deepRestMaxActions} action for full cap)',
-                '结束本周 · 本周已行动 ${CampusRoguelikeEngine.actionsTakenThisWeek(run)} 次，下周恢复至 ${CampusRoguelikeEngine.restEnergyPreview(run)}（本周 ≤ ${CampusRoguelikeEngine.deepRestMaxActions} 次行动可回满上限）'),
-        icon: Icons.bedtime_outlined,
-        sceneSource: 'rest',
-        color: energyMint,
-        eventId: null,
-        forceDialogue: false,
-      ),
-    ];
-  }
-
-  List<_RoguelikeActionOption> _socialActions(BuildContext context) => [
-        (
-          actionId: 'meal',
-          title: context.choose('Breakfast before class', '早八前的早餐'),
-          detail: context.choose('Breakfast / iced coffee', '吃早饭 / 带冰美式'),
-          icon: Icons.coffee_outlined,
-          sceneSource: 'campusBreakfast',
-          color: energyAccent,
-          eventId: null,
-          forceDialogue: false,
-        ),
-        (
-          actionId: 'meal',
-          title: context.choose('Canteen meal', '食堂简餐'),
-          detail: context.choose('Hot meal / milk tea', '吃热饭 / 顺路买奶茶'),
-          icon: Icons.ramen_dining_outlined,
-          sceneSource: 'noodlePickup',
-          color: energyAccent,
-          eventId: null,
-          forceDialogue: false,
-        ),
-        (
-          actionId: 'meal',
-          title: context.choose('Dinner with friends at Dayu Bay', '约朋友去大渔湾吃饭'),
-          detail:
-              context.choose('Share a table with a friend', '在大渔湾餐厅和同学拼桌聊天'),
-          icon: Icons.people_outline_rounded,
-          sceneSource: 'peerMeal',
-          color: energyAccent,
-          eventId: null,
-          forceDialogue: false,
-        ),
-        if (run.crushTargets.isNotEmpty)
-          (
-            actionId: 'meal',
-            title: context.choose('Go for a walk', '一起散步'),
-            detail: context.choose(
-              'Pick someone to grab a drink or walk',
-              '选个人一起散步或喝杯东西',
-            ),
-            icon: Icons.favorite_outline_rounded,
-            sceneSource: 'dateMeet',
-            color: actionSocialAccent,
-            eventId: null,
-            forceDialogue: false,
-          ),
-      ];
-
-  List<_RoguelikeActionOption> _readyStoryActions(BuildContext context) {
-    final candidates = [
-      ..._baseActions(context),
-      ..._socialActions(context),
-    ];
-    final ready = <_RoguelikeActionOption>[];
-    final seenScenes = <String>{};
-    for (final candidate in candidates) {
-      final previewRun = CampusRun.fromJson(run.toJson());
-      final scene = resolvePostAnimationDialogue(
-        previewRun,
-        candidate.actionId,
-        sceneSource: candidate.sceneSource,
-        forceIfOpportunity: true,
-      );
-      final isKeyScene = scene.sceneId.startsWith('if_') ||
-          scene.sceneId.startsWith('network_milestone:');
-      if (!isKeyScene || !seenScenes.add(scene.sceneId)) continue;
-      ready.add((
-        actionId: candidate.actionId,
-        title: context.choose(scene.speakerNameEn, scene.speakerNameZh),
-        detail: '',
-        icon: Icons.person_outline_rounded,
-        sceneSource: candidate.sceneSource,
-        color: _actionColor(candidate.actionId),
-        eventId: null,
-        forceDialogue: true,
-      ));
-      if (ready.length == 2) break;
-    }
-    return ready;
-  }
-
-  _RoguelikeActionOption _eventOption(
-    CampusExtraEvent extra, {
-    bool isMajor = false,
-  }) =>
-      (
-        actionId: extra.actionId,
-        title: _say(context, extra.titleFor(run)),
-        detail: _say(context, extra.introFor(run)),
-        icon: extra.sceneSource == 'dormCoop'
-            ? Icons.sports_esports_outlined
-            : switch (extra.actionId) {
-                'class' => CampusStatMark.academic.icon,
-                'research' => CampusStatMark.tech.icon,
-                'social' => CampusStatMark.social.icon,
-                'meal' || 'rest' => Icons.ramen_dining_outlined,
-                'club' => Icons.groups_2_outlined,
-                'work' => CampusStatMark.money.icon,
-                _ => Icons.event_note_outlined,
-              },
-        sceneSource: extra.sceneSource,
-        color: _actionColor(extra.actionId),
-        eventId: extra.id,
-        forceDialogue: false,
-      );
-
-  Color _actionColor(String actionId) => switch (actionId) {
-        'class' => seafoam,
-        'research' => sky,
-        'social' => actionSocialAccent,
-        'meal' || 'rest' => energyAccent,
-        'club' => actionClubAccent,
-        'life' || 'weekly-campus-outings' => const Color(0xff9c5a18),
-        'work' => moneyAccent,
-        _ => seafoam,
-      };
-
-  CampusActivityTag _activityTagForOption(_RoguelikeActionOption option) {
-    final isMajor = option.eventId != null &&
-        campusMajorProjectsForDirection(run, option.actionId)
-            .any((event) => event.id == option.eventId);
-    final isScenery = campusOutingChoice(option.sceneSource) != null ||
-        campusRotatingOuting(option.sceneSource) != null;
-    return campusActivityTagFor(
-      actionId: option.actionId,
-      sceneSource: option.sceneSource,
-      isMajor: isMajor,
-      isUrgent: option.eventId != null && !isMajor,
-      isScenery: isScenery,
-      isStory: option.forceDialogue,
-    );
-  }
-
-  _RoguelikeActionOption? _taskBoardAction(String actionId) {
-    final candidates = [
-      ..._baseActions(context),
-      ..._socialActions(context),
-    ];
-    final matching = candidates
-        .where((candidate) =>
-            candidate.actionId == actionId ||
-            campusActivityDomainFor(candidate.actionId,
-                    sceneSource: candidate.sceneSource) ==
-                campusActivityDomainFor(actionId))
-        .toList();
-    if (matching.isEmpty) return null;
-    return matching.firstWhere(
-      (candidate) => actionId == 'meal' && candidate.sceneSource == 'peerMeal',
-      orElse: () => matching.first,
-    );
-  }
-
-  void _startTaskCard(CampusTaskCard card) {
-    if (card.requiresUnlock && !card.unlocked) return;
-    if (card.actionId == 'meal') {
-      if (_busy || _weekendPromptScheduled) return;
-      final meals = _socialActions(context)
-          .where((o) => o.sceneSource != 'dateMeet')
-          .toList();
-      showDialog<void>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          backgroundColor: panelInk,
-          surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: cardLine),
-          ),
-          title: Text(
-            dialog.choose('Choose a meal', '选择一顿饭'),
-            style: campusHeading.copyWith(fontSize: 16),
-          ),
-          content: SingleChildScrollView(
-            child: SizedBox(
-              width: 320,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final meal in meals)
-                    ListTile(
-                      dense: true,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                      leading: Icon(meal.icon, color: const Color(0xffc38627)),
-                      title: Text(meal.title, style: campusAction),
-                      subtitle: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _mealPrice(meal.actionId, meal.sceneSource) > 0
-                                ? '−¥${_mealPrice(meal.actionId, meal.sceneSource)} · '
-                                : dialog.choose('No recovery · ', '不回精力 · '),
-                            style:
-                                const TextStyle(color: softInk, fontSize: 12),
-                          ),
-                          const Icon(Icons.bolt_rounded,
-                              size: 13.5, color: energyAccent),
-                          Text(
-                            _mealPrice(meal.actionId, meal.sceneSource) > 0
-                                ? '+$_mealRecoveryPreview'
-                                : '−${CampusRoguelikeEngine.actionEnergyCost(run, meal.actionId, meal: CampusRecoveryMeal.forSource(meal.sceneSource))}',
-                            style: const TextStyle(
-                                color: energyAccent,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700),
-                          ),
-                        ],
-                      ),
-                      enabled: run.money >=
-                          _mealPrice(meal.actionId, meal.sceneSource),
-                      onTap: () {
-                        Navigator.of(dialog).pop();
-                        _startAction(meal, taskCardId: card.id);
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialog).pop(),
-              child: Text(dialog.choose('Cancel', '取消')),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
-    final option = _taskBoardAction(card.actionId);
-    if (option != null) _startAction(option, taskCardId: card.id);
-  }
-
-  DialogueScene _resolveOptionScene(_RoguelikeActionOption selected) {
-    final extra = campusExtraEventsById[selected.eventId];
-    final previewRun = CampusRun.fromJson(run.toJson());
-    return extra?.dialogueFor(previewRun) ??
-        resolvePostAnimationDialogue(
-          previewRun,
-          selected.actionId,
-          sceneSource: selected.sceneSource,
-          forceIfOpportunity: selected.forceDialogue,
-          suppressStoryMilestone: !selected.forceDialogue,
-          allowApproved: selected.eventId == null &&
-              _mealPrice(selected.actionId, selected.sceneSource) == 0,
-        );
-  }
-
-  Future<void> _startAction(
-    _RoguelikeActionOption selected, {
-    int? taskCardId,
-    String? targetContactId,
-  }) async {
-    if (_busy || _weekendPromptScheduled) return;
-    // Resolving a scene can update route progress. Use a copy until confirmed.
-    final scene = _resolveOptionScene(selected);
-    final approved = approvedCampusEventsById[scene.sceneId];
-    final sceneKey = approved?.sceneKeyFor(run);
-    if (approved != null && sceneKey != null) {
-      if (run.roguelikeCounters['approvedOpenedWeek:${approved.id}'] !=
-          run.totalWeekPlayed) {
-        final persist = widget.onDiscoverScene;
-        if (persist == null) {
-          recordApprovedCampusVisit(run, approved, selected.actionId, sceneKey);
-        } else {
-          setState(() => _busy = true);
-          final saved = await persist(selected.actionId, selected.sceneSource,
-              approved.id, sceneKey, run.totalWeekPlayed);
-          if (!mounted) return;
-          if (!saved) {
-            setState(() => _busy = false);
-            return;
-          }
-        }
-      }
-    }
-    final seenRun = widget.readSettledRun?.call() ?? run;
-    setState(() {
-      _busy = true;
-      _armedOptionKey = null;
-      _pendingActionId = selected.actionId;
-      _pendingEventId = selected.eventId;
-      _pendingTaskCardId = taskCardId;
-      _pendingTargetContactId = targetContactId;
-      _choosingMealForTask = null;
-      _pendingForceDialogue = selected.forceDialogue;
-      _activeSceneOccurrence = approved == null
-          ? run.sceneSeenCount(selected.eventId ?? selected.sceneSource) + 1
-          : seenRun.sceneSeenCount(approved.id).clamp(1, 1 << 30);
-      final displayScene = scene;
-      _dialogue = displayScene;
-      _activeTask = CampusTask(
-        sceneKey ?? selected.eventId ?? selected.sceneSource,
-        approved?.title ?? (selected.title, selected.title),
-        approved?.bodyFor(run) ??
-            (
-              displayScene.linesEn.firstOrNull ?? selected.detail,
-              displayScene.linesZh.firstOrNull ?? selected.detail
-            ),
-        switch (selected.actionId) {
-          'class' => 'academic',
-          'research' => 'research',
-          _ => 'life',
-        },
-        1,
-        1,
-        sceneSource: sceneKey ?? selected.sceneSource,
-      );
-    });
   }
 
   int _mealPrice(String actionId, String? source) => actionId == 'meal'
@@ -1469,959 +565,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   bool _canAffordMealChoice(DialogueChoice choice) {
     final price = _activeMealPrice();
     return run.money >= price + dialogueChoiceMoneyCost(run, choice);
-  }
-
-  static const _recoveryChatter = [
-    (
-      'Meal buddy',
-      '饭搭子',
-      'Class left me dizzy—want to get something hot to eat first?',
-      '“刚下课头都昏了，走，先去吃口热饭缓一缓？”'
-    ),
-    (
-      'Roommate',
-      '室友',
-      'You can barely keep your eyes open—grab a bite or head back to rest',
-      '“我看你眼皮都快打架了，先去吃口饭，或者干脆回宿舍歇着吧”'
-    ),
-    (
-      'Seatmate',
-      '同桌',
-      'Don’t push it—get a bite at the canteen so you have energy later',
-      '“别硬撑了，先去食堂垫一口，待会儿才有力气”'
-    ),
-    (
-      'Lab partner',
-      '实验室搭档',
-      'Let’s pause—get something to eat or head back to the dorm early',
-      '“这轮先停一停，去吃顿饭或者早点回宿舍休整一下”'
-    ),
-  ];
-
-  Widget _recoveryPanel(_RoguelikeActionOption rest) {
-    final quote = _recoveryChatter[
-        (run.totalWeekPlayed + _actionSlot - 2) % _recoveryChatter.length];
-    final low = run.energy <= CampusRoguelikeEngine.mealRecoveryHintThreshold;
-    final meals = _socialActions(context)
-        .where((o) => o.sceneSource != 'dateMeet')
-        .toList();
-    return Column(
-      key: const ValueKey('campus-recovery-panel'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (low)
-          Padding(
-            key: const ValueKey('campus-low-energy-chatter'),
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Text(
-              context.choose(
-                  run.energy < CampusRoguelikeEngine.heavyActionEnergyCost
-                      ? '${quote.$1}: ${quote.$3} · Can still finish an event; draining energy ends the week'
-                      : '${quote.$1}: ${quote.$3}',
-                  run.energy < CampusRoguelikeEngine.heavyActionEnergyCost
-                      ? '${quote.$2}：${quote.$4} · 仍可强行完成事件，精力耗尽自动结束本周'
-                      : '${quote.$2}：${quote.$4}'),
-              style:
-                  const TextStyle(color: softInk, fontSize: 11.5, height: 1.3),
-            ),
-          ),
-        Panel(
-          key: const ValueKey('campus-action-group-meal'),
-          color: panelInk,
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final meal in meals)
-                _recoveryChoice(meal, onChoose: () {
-                  final taskId = _choosingMealForTask;
-                  final canUseTask =
-                      CampusRecoveryMeal.forSource(meal.sceneSource) !=
-                              CampusRecoveryMeal.other &&
-                          taskId != null &&
-                          CampusTaskBoardEngine.cardForAction(
-                                  run, taskId, 'meal') !=
-                              null;
-                  _startAction(meal, taskCardId: canUseTask ? taskId : null);
-                }),
-              _recoveryChoice(rest, onChoose: () => _startAction(rest)),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _recoveryChoice(_RoguelikeActionOption option,
-      {required VoidCallback onChoose}) {
-    final isRest = option.actionId == 'rest';
-    final earlyRestEligible = isRest &&
-        CampusRoguelikeEngine.actionsTakenThisWeek(run) <=
-            CampusRoguelikeEngine.deepRestMaxActions;
-    final meal = CampusRecoveryMeal.forSource(option.sceneSource);
-    final mealsUsed = CampusRoguelikeEngine.recoveryMealsUsed(run);
-    const mealLimit = CampusRoguelikeEngine.weeklyRecoveryMeals;
-    final mealLimitReached = mealsUsed < 0 &&
-        !isRest &&
-        meal != CampusRecoveryMeal.other &&
-        mealsUsed >= mealLimit;
-    final price = _mealPrice(option.actionId, option.sceneSource);
-    final energyCost = isRest
-        ? 0
-        : CampusRoguelikeEngine.actionEnergyCost(run, option.actionId,
-            meal: meal);
-    final restEnergy =
-        isRest ? CampusRoguelikeEngine.restEnergyPreview(run) : 0;
-    final restFills =
-        isRest && restEnergy >= CampusRoguelikeEngine.energyMaxForRun(run);
-    final gain = isRest
-        ? (restEnergy - run.energy).clamp(0, restEnergy)
-        : price > 0
-            ? _mealRecoveryPreview
-            : 0;
-    final energyLabel = restFills
-        ? context.choose('Full', '回满')
-        : gain > 0
-            ? '+$gain'
-            : energyCost > 0
-                ? '−$energyCost'
-                : null;
-    final key = isRest ? 'rest' : 'meal-${option.sceneSource}';
-    final armed = _armedOptionKey == _optionKey(option) &&
-        !_busy &&
-        !_weekendPromptScheduled &&
-        !mealLimitReached &&
-        run.money >= price;
-    final canEnter = !_busy &&
-        !_weekendPromptScheduled &&
-        !mealLimitReached &&
-        run.money >= price;
-    final subtitleWidget = mealLimitReached
-        ? Text(
-            context.choose(
-                'Weekly recovery uses reached ($mealsUsed/$mealLimit)',
-                '本周恢复次数已用完（$mealsUsed/$mealLimit）'),
-            style: const TextStyle(color: softInk, fontSize: 11.5),
-          )
-        : energyLabel == null && price == 0 && !isRest
-            ? null
-            : Wrap(
-                spacing: 10,
-                runSpacing: 3,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (isRest)
-                    Text(
-                      context.choose('Ends this week', '直接结束本周'),
-                      style: const TextStyle(
-                          color: softInk,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600),
-                    ),
-                  if (energyLabel != null)
-                    Semantics(
-                      label: context.choose(
-                          'Energy $energyLabel', '精力 $energyLabel'),
-                      excludeSemantics: true,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.bolt_rounded,
-                              size: 14.5, color: energyAccent),
-                          Text(energyLabel,
-                              style: const TextStyle(
-                                  color: energyAccent,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800)),
-                        ],
-                      ),
-                    ),
-                  if (price > 0)
-                    Text('−¥$price',
-                        style: const TextStyle(
-                            color: moneyAccent,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800)),
-                  if (earlyRestEligible)
-                    Semantics(
-                      label: context.choose(
-                        'Well Rested, next ${CampusBalanceConfig.wellRestedActionCount} actions Spark plus $_earlyRestSparkPercent percentage points',
-                        '精神饱满，下周前 ${CampusBalanceConfig.wellRestedActionCount} 次行动火花增加 $_earlyRestSparkPercent 个百分点',
-                      ),
-                      excludeSemantics: true,
-                      child: Text(
-                        context.choose(
-                          'Next ${CampusBalanceConfig.wellRestedActionCount} Spark +$_earlyRestSparkPercent%',
-                          '下周前 ${CampusBalanceConfig.wellRestedActionCount} 次火花 +$_earlyRestSparkPercent%',
-                        ),
-                        key: const ValueKey('campus-early-rest-spark-bonus'),
-                        style: const TextStyle(
-                          color: moneyAccent,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                ],
-              );
-    final armedFill = Color.lerp(panelInk, energyAccent, .14)!;
-    return Material(
-      key: ValueKey('weekly-action-card-$key'),
-      color: armed ? armedFill : Colors.transparent,
-      child: InkWell(
-        onTap: canEnter ? () => _armOrEnter(option, onChoose) : null,
-        child: Opacity(
-          opacity: canEnter ? 1.0 : 0.48,
-          child: Container(
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: cardLine.withValues(alpha: .55),
-                  width: .7,
-                ),
-              ),
-            ),
-            child: Stack(
-              children: [
-                PositionedDirectional(
-                  start: 0,
-                  top: 7,
-                  bottom: 7,
-                  width: armed ? 4.5 : 3.5,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(3),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Color.lerp(
-                                energyAccent, const Color(0xffffe28a), .38)!,
-                            energyAccent,
-                            Color.lerp(energyAccent, eventGold, .28)!,
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 4),
-                  child: Semantics(
-                    selected: armed,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 11, vertical: 9),
-                      child: Row(
-                        children: [
-                          Icon(option.icon, color: energyAccent, size: 23),
-                          const SizedBox(width: 9),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(option.title, style: campusAction),
-                                if (subtitleWidget != null) ...[
-                                  const SizedBox(height: 3),
-                                  subtitleWidget,
-                                ],
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          armed
-                              ? const _EnterActionHint(color: energyAccent)
-                              : const Icon(Icons.chevron_right_rounded,
-                                  size: 20, color: energyAccent),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _listEnergyLabel(BuildContext context, String id) {
-    if (id == 'meal') return context.choose('Choose a meal', '展开选用餐方式');
-    final source = _taskBoardAction(id)?.sceneSource;
-    final energy = CampusRoguelikeEngine.actionEnergyCost(run, id,
-        meal: CampusRecoveryMeal.forSource(source));
-    final price = _mealPrice(id, source);
-    return [
-      if (energy > 0) 'BOLT:−$energy',
-      if (price > 0) ...[
-        if (_mealRecoveryPreview > 0) 'BOLT:+$_mealRecoveryPreview',
-        '−¥$price',
-      ],
-    ].join(' · ');
-  }
-
-  List<({String label, Color color})> _formatActionCardPreview(
-    CampusActionCardPreview preview, {
-    bool hideMealRecoveryEnergy = false,
-  }) =>
-      [
-        for (final entry in preview.deltas.entries)
-          if (!(hideMealRecoveryEnergy &&
-              entry.key == 'energy' &&
-              entry.value.min > 0))
-            if (entry.key == 'energy')
-              (
-                label: 'BOLT:${entry.value.format(entry.key)}',
-                color: energyAccent,
-              )
-            else
-              (
-                label: 'ICON:${entry.key}:${entry.value.format(entry.key)}',
-                color: campusStatInk(entry.key),
-              ),
-        if (preview.hasRisk)
-          (
-            label: 'ICON:chance:',
-            color: softInk,
-          ),
-      ];
-
-  List<({String label, Color color})> _actionPreviewStats(
-    BuildContext context,
-    String id, {
-    String? sceneSource,
-    DialogueScene? resolvedScene,
-    bool hideMealRecoveryEnergy = false,
-  }) =>
-      _formatActionCardPreview(
-        CampusStatPreviewEngine.previewActionCard(
-          run,
-          actionId: id,
-          sceneSource: sceneSource,
-          resolvedScene: resolvedScene,
-        ),
-        hideMealRecoveryEnergy: hideMealRecoveryEnergy,
-      );
-
-  CampusChoicePreview _choicePreview(DialogueChoice choice) {
-    final buff = _activeWeeklyClass != null
-        ? CampusWeeklyClassEngine.choiceFor(choice.choiceId)
-        : null;
-    final scene = _dialogue;
-    if (scene == null) return const CampusChoicePreview();
-    return CampusStatPreviewEngine.previewChoice(
-      run,
-      scene,
-      choice,
-      actionId: _pendingActionId,
-      sceneSource: _activeTask?.sceneSource,
-      includeBaseAction: true,
-      weeklyClassBuff: buff,
-    );
-  }
-
-  List<String> _choiceCosts(BuildContext context, DialogueChoice choice) {
-    final buff = CampusWeeklyClassEngine.choiceFor(choice.choiceId);
-    if (_activeWeeklyClass != null && buff != null) {
-      final cost = CampusWeeklyClassEngine.energyCost(run, buff);
-      final drop = CampusWeeklyClassEngine.dropPreview(run, buff);
-      return [
-        context.choose('−$cost Energy', '−$cost 精力'),
-        context.choose(drop.$1, drop.$2),
-      ];
-    }
-    final energy = (approvedCampusEventsById.containsKey(_dialogue?.sceneId)
-            ? 0
-            : CampusRoguelikeEngine.actionEnergyCost(
-                run, _pendingActionId ?? 'rest',
-                meal: CampusRecoveryMeal.forSource(_activeTask?.sceneSource))) +
-        -(choice.statDeltas['energy'] ?? 0).clamp(-1000000, 0);
-    final baseMealPrice = _activeMealPrice();
-    final extraMoney = dialogueChoiceMoneyCost(run, choice);
-    return [
-      if (energy > 0) context.choose('−$energy Energy', '−$energy 精力'),
-      if (baseMealPrice + extraMoney > 0) '−¥${baseMealPrice + extraMoney}',
-      if ((choice.statDeltas['academic'] ?? 0) < 0)
-        context.choose('${choice.statDeltas['academic']} Academic',
-            '${choice.statDeltas['academic']} 学业'),
-      if ((choice.statDeltas['tech'] ?? 0) < 0)
-        context.choose('${choice.statDeltas['tech']} Skill',
-            '${choice.statDeltas['tech']} 技能'),
-      if ((choice.statDeltas['social'] ?? 0) < 0)
-        context.choose('${choice.statDeltas['social']} Social',
-            '${choice.statDeltas['social']} 人际'),
-    ];
-  }
-
-  void _closeEvent() {
-    if (_settlingChoice || !_eventSettled) return;
-    final after = _afterEvent;
-    final completed = _eventSettled;
-    final wasWeeklyClass = _activeWeeklyClass != null;
-    final wasWeeklyPreEvent = _inWeeklyPreEvent;
-    if (completed &&
-        wasWeeklyClass &&
-        !_courseSelectionRequired &&
-        _chainNextWeeklyRoutine()) {
-      after?.call();
-      return;
-    }
-    setState(() {
-      _activeTask = null;
-      _activeWeeklyClass = null;
-      _dialogue = null;
-      _inWeeklyPreEvent = false;
-      _pendingActionId = null;
-      _pendingEventId = null;
-      _pendingTaskCardId = null;
-      _pendingForceDialogue = false;
-      _busy = false;
-      _eventSettlement = null;
-      _settledEventRun = null;
-      _afterEvent = null;
-      if (completed && _courseSelectionRequired) {
-        _selectedTab = CampusTab.courses;
-      }
-    });
-    after?.call();
-    if ((wasWeeklyClass || wasWeeklyPreEvent) &&
-        completed &&
-        !CampusWeeklyClassEngine.needsClass(run)) {
-      unawaited(_weekNotices.dailyEventsPhase(context, run.totalWeekPlayed));
-    }
-    _scheduleWeekendShopPrompt();
-  }
-
-  List<AchievementUnlockToast> _settledAchievementUnlocks(
-    AchievementState before,
-    CampusRun settled,
-  ) {
-    final json = widget.readAchievementState?.call();
-    final List<AchievementUnlockToast> unlocks;
-    if (json == null) {
-      unlocks = updateAchievements(_achievementState, settled);
-    } else {
-      _achievementState = AchievementState.fromJson(json);
-      unlocks = achievementUnlocksBetween(before, _achievementState);
-    }
-    recordUnreadCampusAchievements(settled, unlocks);
-    return unlocks;
-  }
-
-  Future<CampusDialogueSettlement?> _applyChoice(
-    DialogueChoice choice,
-  ) async {
-    if (_activeWeeklyClass != null) return _applyWeeklyClassChoice(choice);
-    final scene = _dialogue;
-    final actionId = _pendingActionId;
-    final source = _activeTask?.sceneSource;
-    if (scene == null ||
-        actionId == null ||
-        source == null ||
-        _settlingChoice ||
-        _eventSettled ||
-        !_canAffordMealChoice(choice)) {
-      return null;
-    }
-    setState(() => _settlingChoice = true);
-    final previousRun = run;
-    final before = _actionStats(previousRun);
-    final previousWeek = previousRun.totalWeekPlayed;
-    final previousPhase = previousRun.phase;
-    final ownedBefore = previousRun.ownedItemIds.toSet();
-    final stacksBefore = Map<String, int>.of(previousRun.consumables);
-    final earningsBefore = previousRun.totalMoneyEarned;
-    final sparksBefore =
-        previousRun.roguelikeCounters['performanceexceptional'] ?? 0;
-    final completedEventId = _pendingEventId;
-    final eventWasCompleted = completedEventId != null &&
-        previousRun.memories.contains('extraEvent:$completedEventId');
-    final pendingEventBefore = completedEventId == null
-        ? null
-        : campusExtraEventsById[completedEventId]?.pendingFor(previousRun);
-    final readSettledRun = widget.readSettledRun;
-    final achievementsBefore =
-        AchievementState.fromJson(_achievementState.toJson());
-    final dispatch = widget.onSettleAction;
-    final draft = dispatch == null
-        ? previousRun
-        : CampusRun.fromJson(previousRun.toJson());
-    final approved = approvedCampusEventsById[scene.sceneId];
-    final task = _activeTask;
-    final contact =
-        task == null ? null : _activeEventContact(draft, task, scene);
-    if (approved == null) draft.markSceneSeen(source);
-    if (_pendingEventId case final eventId? when eventId != source) {
-      draft.markSceneSeen(eventId);
-    }
-    final originalCounters =
-        dispatch == null ? Map<String, int>.of(draft.roguelikeCounters) : null;
-    final beforeChoice = _actionStats(draft);
-    draft.roguelikeCounters['preDialogueEnergy'] = draft.energy;
-    final sparkEligible = actionId != 'rest' && actionId != 'meal';
-    final performance = sparkEligible
-        ? CampusRoguelikeEngine.prepareActionPerformance(draft, actionId)
-        : null;
-    final sparkMultiplier =
-        performance?.tier == RoguelikePerformanceTier.exceptional
-            ? performance!.gainMultiplier
-            : 1.0;
-    if (_pendingEventId == null && approved == null) {
-      resolvePostAnimationDialogue(
-        draft,
-        actionId,
-        sceneSource: source,
-        forceIfOpportunity: _pendingForceDialogue,
-        suppressStoryMilestone: !_pendingForceDialogue,
-        sparkMultiplier: sparkMultiplier,
-      );
-    }
-    int linkedAffinity() {
-      final id = _pendingTargetContactId ??
-          choice.requiredContactId ??
-          (scene.sceneId.startsWith('regular:')
-              ? campusNetworkNodeForAction(
-                  scene.sceneId.substring('regular:'.length))
-              : scene.contactId);
-      if (id == null) return 0;
-      return draft.crushTargets[id]?.familiarityPoints ??
-          draft.socialNetwork[id]?.familiarityPoints ??
-          0;
-    }
-
-    final affinityBefore = linkedAffinity();
-    if (approved != null && !choiceMeetsStatRequirements(draft, choice)) {
-      setState(() => _settlingChoice = false);
-      return null;
-    }
-    final risk = resolveDialogueRisk(draft, choice);
-    if (approved != null) {
-      settleApprovedCampusOption(draft, approved, actionId, source, choice,
-          earnedRewards:
-              risk == null || risk.outcome == DialogueRiskOutcome.success,
-          energyCap: CampusRoguelikeEngine.energyMaxForRun(draft),
-          sparkMultiplier: sparkMultiplier);
-      if (risk != null) {
-        recordApprovedDialogueRisk(draft, choice, risk,
-            researchAction: actionId == 'research');
-      }
-    } else {
-      applyDialogueChoice(draft, scene, choice,
-          riskResolution: risk,
-          sparkMultiplier: sparkMultiplier,
-          labMomentumConsumedByAction: actionId == 'research',
-          targetContactId: _pendingTargetContactId);
-    }
-    final earnedAffinity = linkedAffinity() - affinityBefore;
-    final afterChoice = _actionStats(draft);
-    final extra = campusExtraEventsById[_pendingEventId];
-    final episode = contact == null
-        ? null
-        : CampusRelationshipEpisode(
-            id: 'encounter:${draft.totalWeekPlayed}:$_actionSlot:${scene.sceneId}',
-            bond: contact.bond,
-            contact: contact.name,
-            title: approved?.title ??
-                (extra == null
-                    ? campusEncounterActionTitle(actionId)
-                    : extra.titleFor(draft)),
-            message: (scene.linesEn.join(' '), scene.linesZh.join(' ')),
-            action: (choice.labelEn, choice.labelZh),
-            success: (
-              risk?.feedbackEn ?? choice.resultTextEn,
-              risk?.feedbackZh ?? choice.resultTextZh
-            ),
-            affinity: switch (choice.choiceId) {
-              'date_ask:dateMeet' => switch (risk?.outcome) {
-                  DialogueRiskOutcome.success => 2,
-                  DialogueRiskOutcome.miss => -1,
-                  _ => 0,
-                },
-              _ when risk?.outcome == DialogueRiskOutcome.miss => 0,
-              _ when approved != null => earnedAffinity,
-              _ when earnedAffinity != 0 => earnedAffinity,
-              _ => choice.contactDelta != 0
-                  ? choice.contactDelta
-                  : (choice.statDeltas['social'] ?? 0),
-            },
-            romanticOutcome: choice.choiceId != 'date_ask:dateMeet'
-                ? null
-                : switch (risk?.outcome) {
-                    DialogueRiskOutcome.success => 'date',
-                    DialogueRiskOutcome.miss => 'rejection',
-                    _ => null,
-                  },
-          );
-    final history = contact == null
-        ? null
-        : draft.studentHistory.putIfAbsent(contact.id, () => []);
-    final firstMeeting =
-        contact?.bond != CampusBond.mentor && (history?.isEmpty ?? false);
-    final contactName = contact == null
-        ? null
-        : campusContactDisplayName(contact.name, context.isChinese);
-    final added = episode != null &&
-        history != null &&
-        !history.any((entry) => entry.id == episode.id);
-    if (added) history.add(episode);
-
-    if (_pendingEventId case final eventId?) {
-      completeCampusExtraEvent(draft, eventId,
-          successful: risk?.outcome != DialogueRiskOutcome.miss);
-      draft.roguelikeCounters.update(
-        'randomEventHandledCount',
-        (value) => value + 1,
-        ifAbsent: () => 1,
-      );
-    }
-    if (actionId != 'meal' &&
-        (const {
-              'baySunset',
-              'dayuwan_sunset_bike',
-              'dayuwan_evening_ride',
-              'ev_dayuwan_new_spot',
-            }.contains(_pendingEventId ?? source) ||
-            const {
-              'outing:bayBoardGame',
-              'outing:mammamiaPizza',
-              'outing:goobneChicken',
-            }.contains(approved?.id))) {
-      draft.roguelikeCounters.update(
-        'mealOutingCount',
-        (value) => value + 1,
-        ifAbsent: () => 1,
-      );
-    }
-    if (source == 'majorMixer' && approved == null) {
-      draft.roguelikeCounters.update(
-        'crossMajorCourseCount',
-        (value) => value + 1,
-        ifAbsent: () => 1,
-      );
-    }
-    if (actionId == 'meal') {
-      draft.roguelikeCounters[CampusRecoveryMeal.pendingKey] =
-          CampusRecoveryMeal.forSource(source).index;
-    }
-    if (_pendingTaskCardId case final taskCardId?) {
-      draft.roguelikeCounters['pendingTaskCardId'] = taskCardId;
-    }
-    if (risk?.outcome == DialogueRiskOutcome.miss) {
-      draft.roguelikeCounters['pendingActionFlipped'] = 1;
-    }
-
-    final saved = dispatch == null
-        ? await widget.onAction(actionId)
-        : await dispatch(actionId, draft);
-    if (dispatch == null) {
-      draft.roguelikeCounters
-        ..remove('pendingTaskCardId')
-        ..remove(CampusRecoveryMeal.pendingKey)
-        ..remove(approvedCoreChoiceApplied)
-        ..remove('pendingSparkRoll')
-        ..remove('preDialogueEnergy');
-    }
-    if (!saved && dispatch == null) {
-      previousRun.roguelikeCounters
-        ..clear()
-        ..addAll(originalCounters!);
-      previousRun
-        ..academic = before[0]
-        ..tech = before[1]
-        ..social = before[2]
-        ..energy = before[3]
-        ..money = before.last
-        ..totalMoneyEarned = earningsBefore
-        ..ownedItemIds = ownedBefore.toList()
-        ..consumables = stacksBefore;
-      if (completedEventId != null && !eventWasCompleted) {
-        previousRun.memories.remove('extraEvent:$completedEventId');
-      }
-      if (pendingEventBefore != null &&
-          !previousRun.pendingExtraEvents
-              .any((pending) => pending.eventId == completedEventId)) {
-        previousRun.pendingExtraEvents.add(pendingEventBefore);
-      }
-    }
-    if (!saved && dispatch == null && added && contact != null) {
-      history.remove(episode);
-      if (history.isEmpty) previousRun.studentHistory.remove(contact.id);
-    }
-    if (!mounted) return null;
-    if (!saved) {
-      setState(() => _settlingChoice = false);
-      return null;
-    }
-    final settled = readSettledRun?.call() ?? draft;
-    final choiceChanges = _statChanges(beforeChoice, afterChoice);
-    final choiceRecovery = risk?.outcome == DialogueRiskOutcome.miss
-        ? 0
-        : ((choiceChanges['energy'] ?? 0) - (choice.statDeltas['energy'] ?? 0))
-            .clamp(0, choice.energyRecovery);
-    if (choiceRecovery > 0) {
-      final energy = (choiceChanges['energy'] ?? 0) - choiceRecovery;
-      if (energy == 0) {
-        choiceChanges.remove('energy');
-      } else {
-        choiceChanges['energy'] = energy;
-      }
-    }
-    final after = _actionStats(settled);
-    final actionChanges = _statChanges(afterChoice, after);
-    final weekChanges = <String, int>{};
-    if (previousWeek != settled.totalWeekPlayed ||
-        previousPhase != settled.phase) {
-      const energyIndex = 3;
-      final energyCost = settled.roguelikeCounters['lastActionEnergyCost'] ?? 0;
-      final recovery =
-          after[energyIndex] - afterChoice[energyIndex] + energyCost;
-      if (recovery != 0) weekChanges['energy'] = recovery;
-      if (energyCost != 0) {
-        actionChanges['energy'] = -energyCost;
-      } else {
-        actionChanges.remove('energy');
-      }
-      const moneyIndex = 4;
-      final gain = actionId == 'work'
-          ? settled.roguelikeCounters['lastActionGain'] ?? 0
-          : 0;
-      final funds = after[moneyIndex] - afterChoice[moneyIndex] - gain;
-      if (funds != 0) weekChanges['money'] = funds;
-      if (gain != 0) {
-        actionChanges['money'] = gain;
-      } else {
-        actionChanges.remove('money');
-      }
-    }
-    for (final entry in _statChanges(before, beforeChoice).entries) {
-      actionChanges.update(entry.key, (value) => value + entry.value,
-          ifAbsent: () => entry.value);
-    }
-    actionChanges.removeWhere((_, value) => value == 0);
-    final drops = <(String, int)>[
-      for (final id in settled.ownedItemIds)
-        if (!ownedBefore.contains(id)) (id, 1),
-      for (final entry in settled.consumables.entries)
-        if (entry.value > (stacksBefore[entry.key] ?? 0))
-          (entry.key, entry.value - (stacksBefore[entry.key] ?? 0)),
-    ];
-    final inspired =
-        (settled.roguelikeCounters['performanceexceptional'] ?? 0) >
-            sparksBefore;
-    final sparkCounters = settled.roguelikeCounters;
-    final spark = inspired
-        ? CampusTaskBoardEngine.sparkMultiplierLabel(
-            (sparkCounters['lastSparkMultiplier'] ?? 115) / 100)
-        : null;
-    final surprise =
-        drops.any((drop) => drop.$1 == settled.lastSurpriseDropItemId);
-    final unlocks = _settledAchievementUnlocks(achievementsBefore, settled);
-    final giftId = contact != null &&
-            choice.moneyDelta >= 0 &&
-            campusDailyItemSources[choice.choiceId] == null
-        ? choice.grantItemId
-        : null;
-    final settlement = CampusDialogueSettlement(
-      expression: campusReactionFace(
-        scene.sceneId,
-        scene.expressionTag,
-        switch (risk?.outcome) {
-          DialogueRiskOutcome.nearMiss => CampusFaceBeat.nearMiss,
-          DialogueRiskOutcome.miss => CampusFaceBeat.miss,
-          _ => CampusFaceBeat.success,
-        },
-        previousRun.seed + previousWeek * 17 + _activeSceneOccurrence,
-      ),
-      choiceChanges: choiceChanges,
-      choiceRecovery: choiceRecovery,
-      actionChanges: actionChanges,
-      weekChanges: weekChanges,
-      drops: drops,
-      risk: risk,
-      spark: spark,
-      sparkSources: inspired
-          ? [
-              for (final key in [
-                'Base',
-                'Equipment',
-                'Achievement',
-                'Ignition'
-              ])
-                sparkCounters['lastSpark$key'] ?? 0,
-            ]
-          : const [],
-      sparkGains: {
-        if (inspired)
-          for (final stat in CampusTaskBoardEngine.sparkStats)
-            if (sparkCounters['sparkGain:$stat'] case final gain?)
-              stat: (sparkCounters['sparkBase:$stat'] ?? 0, gain),
-      },
-      wellRestedBuff: actionId == 'rest' &&
-          (settled.roguelikeCounters['wellRestedActions'] ?? 0) > 0,
-      showSparkTip:
-          inspired && (sparkCounters['performanceexceptional'] ?? 0) <= 2,
-      surprise: surprise,
-      achievements: unlocks,
-      affinityChange: added ? episode.affinity : 0,
-      giftItemId: giftId,
-      rewardsRun: settled,
-    );
-    if (drops.isNotEmpty && mounted) {
-      // Pin top HUD to pre-settlement stats while the item drop dialog is open,
-      // then apply stat gains & reveal animations right after the player closes it.
-      setState(() => _settledEventRun = previousRun);
-      final hasEpic =
-          drops.any((d) => campusItemsById[d.$1]?.rarity.name == 'epic');
-      final hasRare = surprise ||
-          drops.any((d) {
-            final r = campusItemsById[d.$1]?.rarity;
-            return r != null && r.name != 'common';
-          });
-      CampusAudio.playItemDrop(rare: hasRare, epic: hasEpic);
-      await showCampusDroppedItemsDialog(
-        context,
-        drops,
-        contact: contact,
-      );
-      if (!mounted) return null;
-    }
-    if (risk != null) {
-      CampusAudio.playCheckResult(
-        success: risk.outcome == DialogueRiskOutcome.success,
-      );
-    } else if (drops.isEmpty) {
-      if (inspired) {
-        CampusAudio.feedbackForSparkBurst();
-      } else {
-        CampusAudio.feedbackForChoiceSettlement(
-          affinity: added ? episode.affinity : 0,
-          recovery: actionId == 'meal' || actionId == 'rest',
-        );
-      }
-    }
-    setState(() {
-      _settlingChoice = false;
-      _eventSettlement = settlement;
-      _settledEventRun = settled;
-      _afterEvent = () {
-        final weekendPending =
-            settled.roguelikeCounters['weekendShopPromptPending'] == 1;
-        final met = added && firstMeeting ? contactName : null;
-        if (weekendPending) {
-          _justMet = met;
-        } else if (unlocks.isNotEmpty) {
-          unawaited(_weekNotices.achievements(context, unlocks,
-              met: met, run: settled));
-        } else if (met != null) {
-          unawaited(_weekNotices.meet(context, met));
-        }
-      };
-    });
-    return settlement;
-  }
-
-  static List<int> _actionStats(CampusRun run) =>
-      [run.academic, run.tech, run.social, run.energy, run.money];
-
-  Future<CampusDialogueSettlement?> _applyWeeklyClassChoice(
-      DialogueChoice choice) async {
-    final session = _activeWeeklyClass;
-    final buff = CampusWeeklyClassEngine.choiceFor(choice.choiceId);
-    if (session == null || buff == null || _settlingChoice || _eventSettled) {
-      return null;
-    }
-    final before = _actionStats(run);
-    final owned = run.ownedItemIds.toSet();
-    final stacks = Map<String, int>.of(run.consumables);
-    final achievementsBefore =
-        AchievementState.fromJson(_achievementState.toJson());
-    final dispatch = widget.onSettleAction;
-    final draft = dispatch == null ? run : CampusRun.fromJson(run.toJson());
-    setState(() => _settlingChoice = true);
-    final saved = dispatch == null
-        ? CampusWeeklyClassEngine.settle(draft, buff)
-        : await dispatch(choice.choiceId, draft);
-    if (!mounted) return null;
-    if (!saved) {
-      setState(() => _settlingChoice = false);
-      return null;
-    }
-    final settled = widget.readSettledRun?.call() ?? draft;
-    final unlocks = _settledAchievementUnlocks(achievementsBefore, settled);
-    final settlement = CampusDialogueSettlement(
-      expression: campusReactionFace(session.dialogue.sceneId,
-          session.dialogue.expressionTag, CampusFaceBeat.success, settled.seed),
-      choiceChanges: _statChanges(before, _actionStats(settled)),
-      drops: [
-        for (final id in settled.ownedItemIds)
-          if (!owned.contains(id)) (id, 1),
-        for (final item in settled.consumables.entries)
-          if (item.value > (stacks[item.key] ?? 0))
-            (item.key, item.value - (stacks[item.key] ?? 0)),
-      ],
-      weeklyClassBuff: buff.label(settled),
-      dropSourceDomain: ('Core class drop', '主课掉落'),
-      achievements: unlocks,
-      affinityChange: choice.contactDelta,
-      rewardsRun: settled,
-    );
-    CampusAudio.feedbackForChoiceSettlement(affinity: choice.contactDelta);
-    setState(() {
-      _settlingChoice = false;
-      _settledEventRun = settled;
-      _eventSettlement = settlement;
-      if (unlocks.isNotEmpty) {
-        _afterEvent = () {
-          unawaited(_weekNotices.achievements(context, unlocks, run: settled));
-        };
-      }
-    });
-    return settlement;
-  }
-
-  static Map<String, int> _statChanges(List<int> before, List<int> after) {
-    const stats = ['academic', 'tech', 'social', 'energy', 'money'];
-    return {
-      for (var i = 0; i < stats.length; i++)
-        if (after[i] != before[i]) stats[i]: after[i] - before[i],
-    };
-  }
-
-  void _startCourseEditor() {
-    if (_busy || !run.canEditCurrentCourses) return;
-    _openCourses();
-    setState(() => _editingCourses = true);
-  }
-
-  Future<void> _saveCourses(List<String> courseIds) async {
-    final requiredSelection = _courseSelectionRequired;
-    if (!requiredSelection &&
-        (!_editingCourses || !run.canEditCurrentCourses)) {
-      return;
-    }
-    final save = widget.onCourses;
-    if (save == null) {
-      setState(() {
-        run
-          ..enrolledCourseIds = List.of(courseIds)
-          ..roguelikeCounters.remove('courseSelectionRequired');
-        _editingCourses = false;
-        if (requiredSelection) _selectedTab = CampusTab.campus;
-      });
-      return;
-    }
-    final saved = await save(courseIds);
-    if (mounted && saved) {
-      setState(() {
-        _editingCourses = false;
-        if (requiredSelection && !_courseSelectionRequired) {
-          _selectedTab = CampusTab.campus;
-          _openWeeklyRoutineIntroOrClass();
-        }
-      });
-    }
   }
 
   void _selectTab(int index) {
@@ -2444,20 +587,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   }
 
   void _openCourses() => _selectTab(CampusTab.courses.index);
-
-  CampusBgmScene _musicForPage(bool showingFinale) {
-    if (showingFinale) return CampusBgmScene.finale;
-    if (_showingWeekRecap) return CampusBgmScene.recap;
-    final task = _activeTask;
-    final scene = _dialogue;
-    if (task == null || scene == null || _activeWeeklyClass != null) {
-      return CampusBgmScene.daily;
-    }
-    final (sceneTask, _) = _eventSceneTask(task, scene);
-    return CampusBgmScene.forEvent(scene.sceneId,
-        cafeVenue: sceneTask.id != 'campusBreakfast' &&
-            campusSceneSpec(sceneTask).setting == CampusSetting.cafe);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -2566,7 +695,15 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                                 enabled: _selectedTab == CampusTab.campus,
                                 child: _campusPage(),
                               ),
-                              _coursePage(canClose: !_courseSelectionRequired),
+                              _DashboardCoursesTab(
+                                run: run,
+                                canClose: !_courseSelectionRequired,
+                                busy: _busy,
+                                editing: _editingCourses,
+                                selectionRequired: _courseSelectionRequired,
+                                onToggleEdit: () => setState(() => _editingCourses = !_editingCourses),
+                                onSave: _saveCourses,
+                              ),
                               _shopPage(),
                               _collectionPage(),
                             ],
@@ -2601,840 +738,55 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     );
   }
 
-  CampusEventContact? _eventContact(
-      CampusRun run, DialogueScene scene, CampusSceneSpec spec) {
-    final approved = approvedCampusEventsById[scene.sceneId];
-    if (approved != null) {
-      if (approved.faculty) {
-        final name = (scene.speakerNameEn, scene.speakerNameZh);
-        final id = 'professor:${name.$2}';
-        return (
-          id: id,
-          styleKey: id,
-          name: run.contactDisplayName(id, name),
-          bond: CampusBond.mentor
-        );
-      }
-      return campusEventContact(run, scene) ??
-          campusAuthoredEventContact(run, scene, approved.role ?? spec.speaker);
-    }
-    if (campusMilestoneContactId(scene.sceneId) != null) {
-      return campusEventContact(run, scene);
-    }
-    if (spec.isSolo) return null;
-    return campusEventContact(run, scene) ??
-        campusAuthoredEventContact(run, scene, spec.speaker);
-  }
+  ({
+    CampusTask entry,
+    DialogueScene dialogue,
+    CampusTask visualTask,
+    CampusSceneSpec spec,
+    CampusEventContact? contact,
+  })? _presentation;
 
-  (CampusTask, String?) _eventSceneTask(CampusTask task, DialogueScene scene) {
-    final isSpecialStory = scene.sceneId.startsWith('network_milestone:') ||
-        scene.sceneId.startsWith('if_');
-    final course =
-        !isSpecialStory && _pendingActionId == 'class' && task.id == 'gcc'
-            ? run.enrolledCourseIds.firstOrNull ??
-                majorPack(run.majorId).coreCourseIds.first
-            : null;
-    final selectedVisualTask = course == null
-        ? task
-        : CampusTask(
-            'classroom:$course', task.title, task.detail, 'academic', 1, 1,
-            course: course);
-    final sceneTask = _activeWeeklyClass == null && course == null
-        ? campusVisualTaskForDialogue(selectedVisualTask, scene.sceneId)
-        : selectedVisualTask;
-    return (sceneTask, course);
-  }
-
-  CampusEventContact? _activeEventContact(
-      CampusRun activeRun, CampusTask task, DialogueScene scene) {
-    final weekly = _activeWeeklyClass;
-    final (sceneTask, course) = _eventSceneTask(task, scene);
-    final spec = weekly == null
-        ? campusSceneSpec(sceneTask)
-        : campusWeeklyClassSceneSpec(weekly);
-    final instructor = weekly?.professor ??
-        (course == null ? null : activeRun.instructor(course));
-    if (instructor != null) {
-      return campusContactById(activeRun, 'professor:${instructor.$2}',
-          fallbackName: instructor);
-    }
-    final isSpecialStory = scene.sceneId.startsWith('network_milestone:') ||
-        scene.sceneId.startsWith('if_');
-    final target = _pendingTargetContactId;
-    if (!isSpecialStory &&
-        !spec.isSolo &&
-        target != null &&
-        (target.startsWith('professor:') ||
-            campusPeers.containsKey(target) ||
-            campusRecurringContacts.containsKey(target) ||
-            activeRun.crushTargets.containsKey(target) ||
-            CampusClassmateRoster.crushSlots.contains(target) ||
-            target == 'crush')) {
-      return campusContactById(activeRun, target);
-    }
-    return _eventContact(activeRun, scene, spec);
-  }
-
-  Widget _activeEventPage(CampusTask task) {
-    final weekly = _activeWeeklyClass;
-    final scene = _dialogue!;
-    final (sceneTask, _) = _eventSceneTask(task, scene);
-    final sceneSpec = weekly == null
-        ? campusSceneSpec(sceneTask)
-        : campusWeeklyClassSceneSpec(weekly);
-    final eventContact = _activeEventContact(run, task, scene);
-    final resolvedNpc = eventContact == null
-        ? null
-        : campusPersonStyle(run, eventContact.styleKey,
-            playerLook: widget.appearance.look);
-    return ListView(
-      key: const ValueKey('campus-active-event'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
-      children: [
-        Row(children: [
-          if (weekly != null)
-            const Padding(
-              padding: EdgeInsetsDirectional.only(end: 8),
-              child: Icon(Icons.school_rounded, color: seafoam, size: 22),
-            ),
-          Expanded(
-              child: Text(context.choose(task.title.$1, task.title.$2),
-                  style: campusHeading.copyWith(color: eventInk))),
-          if (approvedCampusEventsById[scene.sceneId]?.location
-              case final location?)
-            Flexible(
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(start: 8, end: 2),
-                child: Text(
-                  context.choose(location.$1, location.$2),
-                  textAlign: TextAlign.end,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: softInk),
-                ),
-              ),
-            ),
-          if (weekly != null &&
-              run.totalWeekPlayed >= 3 &&
-              !_eventSettled &&
-              !_settlingChoice)
-            IconButton(
-              key: const ValueKey('weekly-class-quick-skip'),
-              tooltip: context.choose(
-                'Quick finish classes',
-                '快速上完本周主课',
-              ),
-              onPressed: _quickSkipWeeklyClasses,
-              icon: const Icon(
-                Icons.keyboard_double_arrow_right_rounded,
-                color: seafoam,
-              ),
-            ),
-        ]),
-        const SizedBox(height: 10),
-        Padding(
-          padding: EdgeInsets.only(bottom: weekly == null ? 10 : 18),
-          child: Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: weekly != null
-                  ? Color.lerp(eventPaper, seafoam, .04)
-                  : eventPaper,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                  color: weekly != null
-                      ? seafoam.withValues(alpha: .32)
-                      : cardLine),
-            ),
-            child: Stack(
-              children: [
-                if (weekly != null)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: CustomPaint(
-                        painter: _WeeklyRoutinePatternPainter(
-                          courseCode: weekly.courseId,
-                          accent: seafoam,
-                        ),
-                      ),
-                    ),
-                  ),
-                CampusLiveEventViewport(
-                  key: ValueKey('roguelike-scene-${task.id}'),
-                  task: sceneTask,
-                  spec: sceneSpec,
-                  active: _selectedTab == CampusTab.campus,
-                  resultExpression: _eventSettlement?.expression,
-                  resultBeat: switch (_eventSettlement) {
-                    null => null,
-                    CampusDialogueSettlement(
-                      risk: DialogueRiskResolution(
-                        outcome: DialogueRiskOutcome.nearMiss
-                      )
-                    ) =>
-                      CampusFaceBeat.nearMiss,
-                    CampusDialogueSettlement(
-                      risk: DialogueRiskResolution(
-                        outcome: DialogueRiskOutcome.miss
-                      )
-                    ) =>
-                      CampusFaceBeat.miss,
-                    _ => CampusFaceBeat.success,
-                  },
-                  appearance: widget.appearance,
-                  npc: sceneSpec.isSolo ? null : resolvedNpc,
-                  requirePairedCast:
-                      !sceneSpec.isSolo && sceneSpec.speaker != null,
-                  occurrence: _activeSceneOccurrence,
-                  reduced: MediaQuery.disableAnimationsOf(context),
-                ),
-              ],
-            ),
-          ),
-        ),
-        CampusDialogueOverlay(
-          key: ValueKey(scene.sceneId),
-          scene: scene,
-          contact: eventContact,
-          contactStyle: resolvedNpc,
-          castResolved: true,
-          run: _settledEventRun ?? run,
-          appearance: widget.appearance,
-          title: context.choose(task.title.$1, task.title.$2),
-          intro: context.choose(task.detail.$1, task.detail.$2),
-          costForChoice: (choice) => _choiceCosts(context, choice),
-          previewForChoice: _choicePreview,
-          canChoose: _canAffordMealChoice,
-          onUseItem: (id) =>
-              _shopAction('roguelikeUseItem', id, itemFeedback: false),
-          onChoice: _applyChoice,
-          settlement: _eventSettlement,
-          onContinue: _closeEvent,
-        ),
-      ],
-    );
-  }
-
-  Widget _campusPage() {
-    if (_activeTask case final task?) return _activeEventPage(task);
-    if (_showingRoutineIntro || _canOpenWeeklyClass || _canOpenWeeklyFestival) {
-      return _buildWeeklyRoutineIntro();
-    }
-    if (_courseSelectionRequired) {
-      return Center(
-        child: FilledButton(
-          onPressed: _openCourses,
-          child:
-              Text(context.choose('Choose this session’s courses', '先选本期课程')),
-        ),
-      );
-    }
-    final base = _baseActions(context);
-    final researchUnlocked = run.totalWeekPlayed >= 3;
-    final formalResearchOpen =
-        researchUnlocked && campusHasResearchActionExperience(run);
-    final offlineDemoOpen = campusCanRunOfflineDemo(run);
-    const projectDirections = [
-      'class',
-      'research',
-      'social',
-      'club',
-      'life',
-      'work',
-    ];
-    final projectsByDirection = {
-      for (final direction in projectDirections)
-        direction: direction == 'research' && !formalResearchOpen
-            ? const <CampusExtraEvent>[]
-            : campusMajorProjectsForDirection(run, direction),
-    };
-    List<_RoguelikeActionOption> projectOptions(String direction) => [
-          for (final event in projectsByDirection[direction]!)
-            _eventOption(event, isMajor: true),
-        ];
-    final projectIds = {
-      for (final projects in projectsByDirection.values)
-        for (final event in projects) event.id,
-    };
-    final events = peekCampusExtraEventsForWeek(run)
-        .where((event) => !projectIds.contains(event.id))
-        .map(_eventOption)
-        .toList();
-    final stories = _readyStoryActions(context);
-    final specials = [...stories, ...events];
-    final research = researchUnlocked
-        ? [
-            base.firstWhere((option) => option.actionId == 'research'),
-            ...projectOptions('research'),
-            if (offlineDemoOpen)
-              (
-                actionId: 'research',
-                title: context.choose('Run an idle GPU experiment', '用空闲显卡跑实验'),
-                detail: context.choose(
-                    'Use the lab’s idle GPU window', '用实验室暂时空闲的 GPU 机时'),
-                icon: Icons.computer_rounded,
-                sceneSource: 'offlineDemo',
-                color: sky,
-                eventId: null,
-                forceDialogue: false,
-              ),
-          ]
-        : const <_RoguelikeActionOption>[];
-    List<_RoguelikeActionOption> dedupeOptions(
-        Iterable<_RoguelikeActionOption> items) {
-      final out = <_RoguelikeActionOption>[];
-      final seen = <String>{};
-      for (final opt in items) {
-        final k = '${opt.eventId ?? ''}|${opt.sceneSource}';
-        if (seen.add(k)) out.add(opt);
-      }
-      return out;
-    }
-
-    const friendOutingIds = <String>{'alumniCoffee', 'bayBoardGame'};
-    final weeklyOutings = campusWeeklyOutings(run);
-    _RoguelikeActionOption outingOption(dynamic outing) => (
-          actionId: 'life',
-          title: _say(context, outing.title),
-          detail: _say(context, outing.detail),
-          icon: Icons.event_available_outlined,
-          sceneSource: outing.id,
-          color: friendOutingIds.contains(outing.id)
-              ? alert
-              : const Color(0xff9c5a18),
-          eventId: null,
-          forceDialogue: false,
-        );
-    final socialFriendsOptions = dedupeOptions([
-      ...projectOptions('social'),
-      (
-        actionId: 'social',
-        title: context.choose('Meet someone new', '认识新朋友'),
-        detail: context.choose(
-          'Join a campus mixer or accept an intro to meet new classmates',
-          '参加校园交流或同桌介绍，结识新的同学并建立联系',
-        ),
-        icon: Icons.person_add_alt_1_outlined,
-        sceneSource: 'peerInvite',
-        color: alert,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      base.firstWhere((option) => option.actionId == 'social'),
-      ..._socialActions(context).where((o) => o.sceneSource == 'dateMeet'),
-      (
-        actionId: 'life',
-        title: context.choose('Hang out with friends', '和熟人一起玩'),
-        detail: context.choose(
-          'Play games or relax with friends',
-          '约朋友开黑或放松',
-        ),
-        icon: Icons.sports_esports_outlined,
-        sceneSource: 'dormCoop',
-        color: alert,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      for (final outing in weeklyOutings)
-        if (friendOutingIds.contains(outing.id)) outingOption(outing),
-    ]);
-    final clubOptions = dedupeOptions([
-      ...projectOptions('club'),
-      (
-        actionId: 'club',
-        title: context.choose('Robotics & Coding Club', '极客与算法社'),
-        detail: context.choose(
-            'Build demos, prep hackathons, and trade code tips',
-            '打磨项目 Demo、组队黑客松、交流技术栈'),
-        icon: Icons.memory_rounded,
-        sceneSource: 'hackTeam',
-        color: actionClubAccent,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      (
-        actionId: 'club',
-        title: context.choose('Music & Drama Society', '音乐与戏剧社'),
-        detail: context.choose('Rehearse at the Theater for campus Open Mic',
-            '在 Theater 排练，准备校园 Open Mic'),
-        icon: Icons.music_note_rounded,
-        sceneSource: 'clubMusical',
-        color: actionClubAccent,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      (
-        actionId: 'club',
-        title: context.choose('Photography & Visual Arts', '摄影与视觉社'),
-        detail: context.choose(
-            'Campus photo walk and lighting critique by the lake',
-            '湖畔扫街拍片、交流构图与后期调色'),
-        icon: Icons.camera_alt_outlined,
-        sceneSource: 'photoCrit',
-        color: actionClubAccent,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      (
-        actionId: 'club',
-        title: context.choose('Running & Sports Club', '夜跑与运动社'),
-        detail: context.choose(
-            'Evening jog around Dayu Bay or badminton drills',
-            '大渔湾夜跑打卡或体育馆羽毛球热身'),
-        icon: Icons.directions_run_rounded,
-        sceneSource: 'fridayRun',
-        color: actionClubAccent,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      (
-        actionId: 'club',
-        title: context.choose('Board Game & Debate Club', '桌游与辩论社'),
-        detail: context.choose(
-            'Strategy tabletop rounds and mock policy debates',
-            '策略桌游开局或模拟辩论热场'),
-        icon: Icons.extension_outlined,
-        sceneSource: 'bayBoardGame',
-        color: actionClubAccent,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      base.firstWhere((option) => option.actionId == 'club'),
-    ]);
-    final aroundCampusOptions = dedupeOptions([
-      ...projectOptions('life'),
-      base.firstWhere((option) => option.actionId == 'life'),
-      if (run.totalWeekPlayed >= 2)
-        (
-          actionId: 'life',
-          title: context.choose('Weekend trip', '周边走走'),
-          detail: context.choose('Take the bus out of campus', '坐车去校外走走'),
-          icon: Icons.directions_bus_outlined,
-          sceneSource: 'travel',
-          color: const Color(0xff9c5a18),
-          eventId: null,
-          forceDialogue: false,
-        ),
-      for (final outing in weeklyOutings)
-        if (!friendOutingIds.contains(outing.id)) outingOption(outing),
-    ]);
-    return NotificationListener<ScrollStartNotification>(
-      onNotification: (notification) {
-        if (notification.dragDetails != null) {
-          setState(() {
-            _armedOptionKey = null;
-            _armedAt = null;
-            _scrollDisarmToken++;
-          });
-        }
-        return false;
-      },
-      child: ListView(
-        key: const ValueKey('campus-daily-page'),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
-        children: [
-          if (_activeTask == null)
-            CampusHomeProfile(
-              run: run,
-              catalog: widget.catalog,
-              name: run.studentName,
-              appearance: widget.appearance,
-              activityRoute: 'Route · ${_routeLabel()}',
-              onEdit: _busy ? null : widget.onEditProfile,
-              onEditCourses: _busy || !run.canEditCurrentCourses
-                  ? null
-                  : _startCourseEditor,
-            ),
-          const SizedBox(height: 8),
-          ...[
-            Padding(
-              key: const ValueKey('campus-activity-heading'),
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(context.choose('Activities', '活动'),
-                      style: campusHeading.copyWith(fontSize: 16)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: SizedBox(
-                      height: 46,
-                      child: LayoutBuilder(
-                        builder: (context, constraints) => Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Semantics(
-                            button: true,
-                            label: context.choose('Wave', '打招呼'),
-                            child: InkWell(
-                              key: const ValueKey(
-                                  'campus-dashboard-player-stage'),
-                              splashColor: Colors.transparent,
-                              highlightColor: Colors.transparent,
-                              hoverColor: Colors.transparent,
-                              focusColor: Colors.transparent,
-                              onTap: () =>
-                                  setState(() => _activityAmbientCue++),
-                              child: CampusMiniWalk(
-                                key: const ValueKey('campus-activity-player'),
-                                appearance: widget.appearance,
-                                cue: run.seed + _activityAmbientCue,
-                                portraitMode: true,
-                                roamWidth:
-                                    constraints.maxWidth.clamp(0.0, 168.0),
-                                active: _selectedTab == CampusTab.campus,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (run.roguelikeCounters['lastWeekEndReason'] == 3 &&
-                _actionSlot == 1)
-              Padding(
-                key: const ValueKey('campus-energy-depleted-notice'),
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text(
-                  context.choose(
-                    'Last week ended automatically when energy ran out. Restored to ${run.energy} (rest after at most ${CampusBalanceConfig.deepRestMaxActions} action(s) this week for full cap + spark).',
-                    '上周精力耗尽已自动结束本周，精力已恢复至 ${run.energy}（本周行动不超过 ${CampusBalanceConfig.deepRestMaxActions} 次后休整即可回满上限并拿火花）。',
-                  ),
-                  style: const TextStyle(
-                    color: energyAccent,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    height: 1.35,
-                  ),
-                ),
-              ),
-            CampusTaskBoard(
-              run: run,
-              showDailyCards: false,
-              disarmToken: _scrollDisarmToken,
-              onTask: _startTaskCard,
-              costLabelForAction: (id) => _listEnergyLabel(context, id),
-              onRefresh: () => _shopAction('roguelikeTaskBoardRefresh', ''),
-              onUnlock: (itemId) => _shopAction('roguelikeTaskUnlock', itemId),
-              beforeCards: Panel(
-                key: const ValueKey('campus-weekly-special-section'),
-                color: panelInk,
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(context.choose("This Week's Special", '本周特殊'),
-                        style: campusHeading.copyWith(fontSize: 16)),
-                    const SizedBox(height: 6),
-                    if (specials.isEmpty)
-                      Text(
-                          context.choose(
-                              'No special events this week', '本周暂无特殊事件'),
-                          style: const TextStyle(color: softInk)),
-                    for (final option in specials)
-                      _actionCard(option, flat: true),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 9),
-            ...() {
-              final areas = <({
-                String id,
-                String label,
-                IconData icon,
-                Color color,
-                List<_RoguelikeActionOption> options,
-              })>[
-                (
-                  id: 'meal',
-                  label: 'Food / Rest',
-                  icon: Icons.ramen_dining_outlined,
-                  color: energyAccent,
-                  options: const [],
-                ),
-                (
-                  id: 'research-academic',
-                  label: 'Study / Research',
-                  icon: CampusStatMark.academic.icon,
-                  color: sky,
-                  options: [
-                    ...projectOptions('class'),
-                    base.firstWhere((option) => option.actionId == 'class'),
-                    ...research,
-                  ],
-                ),
-                (
-                  id: 'social-friends',
-                  label: 'Social / Friends',
-                  icon: CampusStatMark.social.icon,
-                  color: alert,
-                  options: socialFriendsOptions,
-                ),
-                (
-                  id: 'clubs',
-                  label: 'Clubs',
-                  icon: Icons.groups_2_outlined,
-                  color: actionClubAccent,
-                  options: clubOptions,
-                ),
-                (
-                  id: 'around-campus',
-                  label: 'Campus / Outings',
-                  icon: Icons.park_outlined,
-                  color: const Color(0xffc96a2b),
-                  options: aroundCampusOptions,
-                ),
-                (
-                  id: 'work',
-                  label: 'Work',
-                  icon: CampusStatMark.money.icon,
-                  color: moneyAccent,
-                  options: [
-                    ...projectOptions('work'),
-                    base.firstWhere((option) => option.actionId == 'work'),
-                  ],
-                ),
-              ];
-              final activeArea = areas.firstWhere(
-                (a) => a.id == _selectedActivityArea,
-                orElse: () => areas.first,
-              );
-              final hotStreak = run.roguelikeCounters['hotStreakActions'] ?? 0;
-              final wellRested =
-                  run.roguelikeCounters['wellRestedActions'] ?? 0;
-              return <Widget>[
-                if (run.energy < 30 && activeArea.id != 'meal')
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        key: const ValueKey('activity-low-energy-jump'),
-                        onPressed: () {
-                          CampusAudio.feedbackForTabSwitch();
-                          setState(() {
-                            _selectedActivityArea = 'meal';
-                            _armedOptionKey = null;
-                          });
-                        },
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: energyAccent,
-                          side: BorderSide(
-                              color: energyAccent.withValues(alpha: .65),
-                              width: 1.3),
-                          backgroundColor:
-                              Color.lerp(panelInk, energyAccent, .14),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                        ),
-                        icon: const Icon(Icons.bolt_rounded, size: 16),
-                        label: const Text(
-                          'Low Energy · Food / Rest',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (hotStreak >= 1 || wellRested > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 7),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TweenAnimationBuilder<double>(
-                        key: ValueKey('streak-$hotStreak-$wellRested'),
-                        duration: const Duration(milliseconds: 220),
-                        tween: Tween(begin: 0.92, end: 1.0),
-                        curve: Curves.easeOutBack,
-                        builder: (context, scale, child) =>
-                            Transform.scale(scale: scale, child: child),
-                        child: Wrap(
-                          key: const ValueKey('campus-streak-spark-pill'),
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            if (hotStreak >= 1)
-                              _CampusBuffChip(
-                                icon: Icons.local_fire_department_rounded,
-                                label: 'Hot Streak ×$hotStreak',
-                                color: energyAccent,
-                              ),
-                            if (wellRested > 0)
-                              _CampusBuffChip(
-                                icon: Icons.auto_awesome_rounded,
-                                label: 'Spark +$_earlyRestSparkPercent%',
-                                color: sparkAccent,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Wrap(
-                    key: const ValueKey('campus-activity-area-bar'),
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final area in areas)
-                        Builder(builder: (context) {
-                          final selected = area.id == activeArea.id;
-                          final hasHighlight = area.options
-                              .any((o) => o.eventId != null || o.forceDialogue);
-                          final backpackMatch =
-                              _areaHasUsefulBackpackItem(area.id);
-                          final pillFill = selected
-                              ? Color.lerp(panelInk, area.color, .18)!
-                              : panelInk;
-                          return _SyncGlowPulse(
-                            active: backpackMatch,
-                            color: seafoam,
-                            borderRadius: 10,
-                            fillColor: pillFill,
-                            child: Material(
-                              color:
-                                  backpackMatch ? Colors.transparent : pillFill,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                side: BorderSide(
-                                  color: selected
-                                      ? area.color
-                                      : backpackMatch
-                                          ? seafoam.withValues(alpha: .65)
-                                          : cardLine,
-                                  width: selected || backpackMatch ? 1.4 : 1.0,
-                                ),
-                              ),
-                              child: InkWell(
-                                key: ValueKey('activity-area-tab-${area.id}'),
-                                borderRadius: BorderRadius.circular(10),
-                                onTap: () {
-                                  CampusAudio.playSoftTap();
-                                  setState(() {
-                                    _selectedActivityArea = area.id;
-                                    _armedOptionKey = null;
-                                  });
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 7),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        area.icon,
-                                        size: 15,
-                                        color: selected ? area.color : softInk,
-                                      ),
-                                      const SizedBox(width: 5),
-                                      Flexible(
-                                        child: Text(
-                                          area.label,
-                                          style: TextStyle(
-                                            color:
-                                                selected ? area.color : gameInk,
-                                            fontSize: 12,
-                                            fontWeight: selected
-                                                ? FontWeight.w800
-                                                : FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                      if (hasHighlight && !selected) ...[
-                                        const SizedBox(width: 5),
-                                        Container(
-                                          key: ValueKey(
-                                              'activity-area-dot-${area.id}'),
-                                          width: 6,
-                                          height: 6,
-                                          decoration: BoxDecoration(
-                                            color: area.color,
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }),
-                    ],
-                  ),
-                ),
-                if (activeArea.id == 'meal')
-                  _recoveryPanel(base.firstWhere((o) => o.actionId == 'rest'))
-                else
-                  Container(
-                    key: ValueKey('campus-action-group-${activeArea.id}'),
-                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
-                    decoration: BoxDecoration(
-                      color: panelInk,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: cardLine),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (activeArea.options.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Text(
-                              context.choose(
-                                  'No activities in this area this week',
-                                  '本周该区域暂无活动'),
-                              style: const TextStyle(color: softInk),
-                            ),
-                          )
-                        else
-                          for (final option in activeArea.options)
-                            _actionCard(option, flat: true),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 10),
-                _campusPeopleInvitePanel(context),
-              ];
-            }(),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _campusPeopleInvitePanel(BuildContext context) {
-    final classmates = <({String id, String name, String role})>[];
-    final professors = <({String id, String name, String role})>[];
+  List<({String id, String name, String role, bool isCrush, bool hasInvite})>
+      _unlockedClassmates(BuildContext context) {
     final peerIds = <String>{
       ...campusPeers.keys,
       ...campusRecurringContacts.keys,
+      ...run.crushIds,
     };
+    final result =
+        <({String id, String name, String role, bool isCrush, bool hasInvite})>[];
     for (final id in peerIds) {
+      if (!run.hasMetClassmate(id)) continue;
       final pair = run.classmateName(id);
-      // Always resolved via seed-based bilingual classmate roster.
-      classmates.add((
+      final customRole = run.contactRoles[id];
+      final isCrush = run.crushIds.contains(id) ||
+          CampusClassmateRoster.crushSlots.contains(id);
+      final node = run.socialNetwork[id];
+      final hasInvite = (node?.pendingMilestoneLevels.isNotEmpty ?? false);
+      result.add((
         id: id,
         name: campusContactDisplayName(pair, context.isChinese),
-        role: id == 'roommate'
-            ? context.choose('Roommate', '室友')
-            : context.choose('Classmate', '同学'),
+        role: (customRole != null && customRole.trim().isNotEmpty)
+            ? customRole.trim()
+            : isCrush
+                ? context.choose('Crush', '心动对象')
+                : id == 'roommate'
+                    ? context.choose('Roommate', '室友')
+                    : context.choose('Classmate', '同学'),
+        isCrush: isCrush,
+        hasInvite: hasInvite,
       ));
     }
+    return result;
+  }
+
+  List<({String id, String name, String role})> _unlockedProfessors(
+      BuildContext context) {
+    final professors = <({String id, String name, String role})>[];
     final seenProf = <String>{};
     for (final course in run.enrolledCourseIds) {
       final pair = run.instructor(course);
-      if (!seenProf.add(pair.$2)) continue;
+      if (!run.hasMetProfessor(pair.$2) || !seenProf.add(pair.$2)) continue;
       professors.add((
         id: pair.$2,
         name: campusContactDisplayName(pair, context.isChinese),
@@ -3451,10 +803,382 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         ));
       }
     }
+    return professors;
+  }
+
+  Future<bool> _customizeContact(
+    String id, {
+    String? name,
+    String? role,
+    String? lookName,
+    bool? isCrush,
+  }) async {
+    final persist = widget.onCustomizeContact;
+    final changed = persist == null ||
+        await persist(
+          id,
+          name: name,
+          role: role,
+          lookName: lookName,
+          isCrush: isCrush,
+        );
+    if (changed && mounted) {
+      setState(() {
+        if (persist == null) {
+          run.applyContactCustomization(
+            id,
+            name: name,
+            role: role,
+            lookName: lookName,
+            isCrush: isCrush,
+          );
+        }
+      });
+    }
+    return changed;
+  }
+
+  void _invitePersonDirectly({
+    required String targetId,
+    required String displayName,
+    required bool isProfessor,
+    required bool isCrush,
+  }) {
+    if (isProfessor) {
+      final cleanId =
+          targetId.startsWith('professor:') ? targetId : 'professor:$targetId';
+      _startAction(
+        (
+          actionId: 'class',
+          title: context.choose(
+            'Office hours with $displayName',
+            '约 $displayName 聊聊（Office Hours）',
+          ),
+          detail: context.choose(
+            'Email $displayName for office hours or coffee chat',
+            '给 $displayName 发邮件约 Office Hours 或咖啡聊聊',
+          ),
+          icon: Icons.mail_outline_rounded,
+          sceneSource: 'officeMap',
+          color: sky,
+          eventId: null,
+          forceDialogue: false,
+        ),
+        targetContactId: cleanId,
+      );
+      return;
+    }
+    _startAction(
+      (
+        actionId: isCrush ? 'meal' : 'social',
+        title: isCrush
+            ? context.choose('Meet $displayName', '约 $displayName 单独散步')
+            : context.choose('Hang out with $displayName', '约 $displayName 一起活动'),
+        detail: isCrush
+            ? context.choose(
+                'Invite $displayName for a walk or drink',
+                '约 $displayName 一起散步 / 喝杯东西',
+              )
+            : context.choose(
+                'Message $displayName to catch up on campus',
+                '约 $displayName 在校园里一起活动',
+              ),
+        icon: isCrush
+            ? Icons.favorite_outline_rounded
+            : Icons.chat_bubble_outline_rounded,
+        sceneSource: isCrush ? 'dateMeet' : 'peerMeal',
+        color: isCrush ? const Color(0xff943d42) : alert,
+        eventId: null,
+        forceDialogue: false,
+      ),
+      targetContactId: targetId,
+    );
+  }
+
+  Future<void> _openPeopleInviteSheet(BuildContext context) async {
+    if (_busy || _weekendPromptScheduled) return;
+    final classmates = _unlockedClassmates(context);
+    final professors = _unlockedProfessors(context);
+    if (classmates.isEmpty && professors.isEmpty) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: panelInk,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          final currentClassmates = _unlockedClassmates(sheetContext);
+          final currentProfessors = _unlockedProfessors(sheetContext);
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.72,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        sheetContext.choose(
+                            'Invite someone directly', '直接约认识的人'),
+                        style: campusHeading.copyWith(fontSize: 16),
+                      ),
+                      const SizedBox(height: 10),
+                      for (final person in currentClassmates)
+                        Builder(builder: (context) {
+                          final contact = campusContactById(run, person.id);
+                          final pts = run.socialNetwork[person.id]?.familiarityPoints ??
+                              0;
+                          final style = campusPersonStyle(run, contact.styleKey,
+                              playerLook: widget.appearance.look);
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 7),
+                            child: Material(
+                              color: surfaceCard,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(11),
+                                side: BorderSide(
+                                  color: person.hasInvite
+                                      ? alert
+                                      : person.isCrush
+                                          ? const Color(0xff943d42)
+                                              .withValues(alpha: .42)
+                                          : cardLine,
+                                  width: person.hasInvite ? 1.4 : 1.0,
+                                ),
+                              ),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(11),
+                                onTap: () {
+                                  Navigator.of(sheetContext).pop();
+                                  _invitePersonDirectly(
+                                    targetId: person.id,
+                                    displayName: person.name,
+                                    isProfessor: false,
+                                    isCrush: person.isCrush,
+                                  );
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 8),
+                                  child: Row(
+                                    children: [
+                                      CampusContactAvatar(
+                                        person.isCrush
+                                            ? CampusBond.romance
+                                            : CampusBond.friendship,
+                                        size: 38,
+                                        npc: style,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Flexible(
+                                                  child: Text(
+                                                    person.name,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      fontSize: 13.5,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color: gameInk,
+                                                    ),
+                                                  ),
+                                                ),
+                                                if (person.hasInvite) ...[
+                                                  const SizedBox(width: 6),
+                                                  Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 1.5),
+                                                    decoration: BoxDecoration(
+                                                      color: socialClayMist,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              999),
+                                                    ),
+                                                    child: Text(
+                                                      sheetContext.choose(
+                                                          'Invited you',
+                                                          '发来邀请'),
+                                                      style: const TextStyle(
+                                                        color: alert,
+                                                        fontSize: 10,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                            Text(
+                                              '${person.role} · ${sheetContext.choose('Affinity $pts', '好感 $pts')}',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: person.isCrush
+                                                    ? const Color(0xff943d42)
+                                                    : softInk,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: sheetContext.choose(
+                                            'Customize identity', '自定义身份'),
+                                        visualDensity: VisualDensity.compact,
+                                        iconSize: 17,
+                                        color: softInk,
+                                        onPressed: () async {
+                                          await showCampusContactEditor(
+                                            sheetContext,
+                                            name: person.name,
+                                            isClassmate: true,
+                                            initialRole:
+                                                run.contactRoles[person.id] ??
+                                                    '',
+                                            initialLook: style.namedPortrait,
+                                            initialIsCrush: person.isCrush,
+                                            onSave: ({
+                                              required String name,
+                                              String? role,
+                                              String? lookName,
+                                              bool? isCrush,
+                                            }) async {
+                                              final changed =
+                                                  await _customizeContact(
+                                                person.id,
+                                                name: name,
+                                                role: role,
+                                                lookName: lookName,
+                                                isCrush: isCrush,
+                                              );
+                                              if (changed &&
+                                                  sheetContext.mounted) {
+                                                setSheetState(() {});
+                                              }
+                                              return changed;
+                                            },
+                                          );
+                                        },
+                                        icon: const Icon(Icons.edit_outlined),
+                                      ),
+                                      Icon(
+                                        person.isCrush
+                                            ? Icons.favorite_rounded
+                                            : Icons.chevron_right_rounded,
+                                        size: 18,
+                                        color: person.isCrush
+                                            ? const Color(0xff943d42)
+                                            : softInk,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      for (final prof in currentProfessors)
+                        Builder(builder: (context) {
+                          final style =
+                              campusPersonStyle(run, 'professor:${prof.id}');
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 7),
+                            child: Material(
+                              color: surfaceCard,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(11),
+                                side: const BorderSide(color: cardLine),
+                              ),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(11),
+                                onTap: () {
+                                  Navigator.of(sheetContext).pop();
+                                  _invitePersonDirectly(
+                                    targetId: prof.id,
+                                    displayName: prof.name,
+                                    isProfessor: true,
+                                    isCrush: false,
+                                  );
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 8),
+                                  child: Row(
+                                    children: [
+                                      CampusContactAvatar(
+                                        CampusBond.mentor,
+                                        size: 38,
+                                        npc: style,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              prof.name,
+                                              style: const TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: gameInk,
+                                              ),
+                                            ),
+                                            Text(
+                                              prof.role,
+                                              style: const TextStyle(
+                                                fontSize: 11.5,
+                                                color: softInk,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const Icon(Icons.mail_outline_rounded,
+                                          size: 17, color: sky),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _campusPeopleInvitePanel(BuildContext context) {
+    final classmates = _unlockedClassmates(context);
+    final professors = _unlockedProfessors(context);
     if (classmates.isEmpty && professors.isEmpty) {
       return const SizedBox.shrink();
     }
     final totalCount = classmates.length + professors.length;
+    final inviter = classmates.where((p) => p.hasInvite).firstOrNull;
     return Panel(
       key: const ValueKey('campus-people-invite-panel'),
       color: panelInk,
@@ -3467,8 +1191,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             borderRadius: BorderRadius.circular(8),
             onTap: () {
               CampusAudio.feedbackForTabSwitch();
-              setState(() => _peopleOpenRequest++);
-              _selectTab(CampusTab.collection.index);
+              unawaited(_openPeopleInviteSheet(context));
             },
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),
@@ -3479,10 +1202,15 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                   const SizedBox(width: 7),
                   Expanded(
                     child: Text(
-                      context.choose(
-                        'Hang out / Contact someone ($totalCount)',
-                        '找人一起 / 联系认识的人（$totalCount）',
-                      ),
+                      inviter != null
+                          ? context.choose(
+                              'Invite from ${inviter.name} · Contact ($totalCount)',
+                              '来自 ${inviter.name} 的邀请 · 联系认识的人（$totalCount）',
+                            )
+                          : context.choose(
+                              'Hang out / Contact someone ($totalCount)',
+                              '找人一起 / 联系认识的人（$totalCount）',
+                            ),
                       style: campusHeading.copyWith(fontSize: 14),
                     ),
                   ),
@@ -3850,97 +1578,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     );
   }
 
-  Widget _actionCard(_RoguelikeActionOption option, {bool flat = false}) {
-    final event = campusExtraEventsById[option.eventId];
-    final outing = campusOutingChoice(option.sceneSource);
-    final mealPrice = _mealPrice(option.actionId, option.sceneSource);
-    final recoveryHint = mealPrice > 0 &&
-        run.money >= mealPrice &&
-        run.energy <= CampusRoguelikeEngine.mealRecoveryHintThreshold;
-    final resolvedScene = mealPrice == 0 && option.actionId != 'rest'
-        ? _resolveOptionScene(option)
-        : null;
-    final approved = resolvedScene == null
-        ? null
-        : approvedCampusEventsById[resolvedScene.sceneId];
-    final hasApprovedChoices = approved
-            ?.dialogueFor(run)
-            .choices
-            .any((choice) => choiceMeetsStatRequirements(run, choice)) ??
-        false;
-    final approvedBody = approved?.bodyFor(run);
-    final interceptedBySpecialScene = resolvedScene != null &&
-        approved == null &&
-        event == null &&
-        outing == null &&
-        !resolvedScene.sceneId.startsWith('regular:');
-    final fallbackSceneLine = resolvedScene == null
-        ? null
-        : context.choose(
-            resolvedScene.linesEn.firstOrNull ?? '',
-            resolvedScene.linesZh.firstOrNull ?? '',
-          );
-    final cardStats = _actionPreviewStats(
-      context,
-      option.actionId,
-      sceneSource: option.sceneSource,
-      resolvedScene: mealPrice > 0
-          ? null
-          : (hasApprovedChoices && approved != null
-              ? approved.dialogueFor(run)
-              : resolvedScene),
-      hideMealRecoveryEnergy: recoveryHint,
-    );
-    return Padding(
-      padding: EdgeInsets.only(bottom: flat ? 0 : 7),
-      child: _WeeklyActionCard(
-        option: option,
-        flat: flat,
-        tag: _activityTagForOption(option),
-        eventPreviewTitle: option.forceDialogue
-            ? null
-            : hasApprovedChoices && approved != null
-                ? context.choose(approved.title.$1, approved.title.$2)
-                : interceptedBySpecialScene
-                    ? context.choose('Special story event', '特殊剧情事件')
-                    : null,
-        eventPreviewDetail: option.forceDialogue
-            ? null
-            : hasApprovedChoices && approvedBody != null
-                ? context.choose(approvedBody.$1, approvedBody.$2)
-                : (interceptedBySpecialScene &&
-                        fallbackSceneLine != null &&
-                        fallbackSceneLine.isNotEmpty)
-                    ? fallbackSceneLine
-                    : null,
-        mealRecoveryHint: recoveryHint,
-        canForceFinish: option.actionId != 'rest' &&
-            mealPrice == 0 &&
-            run.energy > 0 &&
-            run.energy <
-                CampusRoguelikeEngine.actionEnergyCost(run, option.actionId),
-        stats: cardStats,
-        deadlineLabel: event == null
-            ? null
-            : context.choose(
-                event.deadlineLabelEn(run),
-                event.deadlineLabelZh(run),
-              ),
-        enabled: !_busy && !_weekendPromptScheduled && run.money >= mealPrice,
-        armed: _armedOptionKey == _optionKey(option),
-        onTap: () => _armOrEnter(
-          option,
-          () => option.sceneSource == 'dateMeet' && option.eventId == null
-              ? _pickCrushInviteTarget(option)
-              : _startAction(option),
-        ),
-      ),
-    );
-  }
-
   Future<void> _pickCrushInviteTarget(_RoguelikeActionOption option) async {
     if (_busy || _weekendPromptScheduled) return;
-    final candidateIds = run.crushTargets.keys.toList();
+    final candidateIds = run.crushIds.toList();
     if (candidateIds.isEmpty) {
       _startAction(option);
       return;
@@ -3968,10 +1608,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                   final contact = campusContactById(run, id);
                   final displayName = campusContactDisplayName(
                       contact.name, sheetContext.isChinese);
-                  final isCrush = run.crushTargets.containsKey(id) ||
+                  final isCrush = run.crushIds.contains(id) ||
                       CampusClassmateRoster.crushSlots.contains(id);
-                  final pts = run.crushTargets[id]?.familiarityPoints ??
-                      run.socialNetwork[id]?.familiarityPoints ??
+                  final pts = run.socialNetwork[id]?.familiarityPoints ??
                       0;
                   final style = campusPersonStyle(run, contact.styleKey,
                       playerLook: widget.appearance.look);
@@ -4079,61 +1718,15 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           if (_busy || _weekendPromptScheduled) return;
           CampusAudio.feedbackForTabSwitch();
           _selectTab(CampusTab.campus.index);
-          if (isProfessor) {
-            final cleanId = targetId.startsWith('professor:')
-                ? targetId
-                : 'professor:$targetId';
-            _startAction(
-              (
-                actionId: 'class',
-                title: context.choose(
-                  'Office hours with $displayName',
-                  '给 $displayName 发邮件约 Office Hours',
-                ),
-                detail: context.choose(
-                  'Email $displayName for office hours or coffee chat',
-                  '给 $displayName 发邮件约 Office Hours 或咖啡聊聊',
-                ),
-                icon: Icons.mail_outline_rounded,
-                sceneSource: 'officeMap',
-                color: sky,
-                eventId: null,
-                forceDialogue: false,
-              ),
-              targetContactId: cleanId,
-            );
-          } else {
-            final isCrush = run.crushTargets.containsKey(targetId) ||
-                CampusClassmateRoster.crushSlots.contains(targetId);
-            _startAction(
-              (
-                actionId: isCrush ? 'meal' : 'social',
-                title: isCrush
-                    ? context.choose('Meet $displayName', '约 $displayName 单独出来')
-                    : context.choose(
-                        'Hang out with $displayName',
-                        '约 $displayName 一起活动',
-                      ),
-                detail: isCrush
-                    ? context.choose(
-                        'Invite $displayName for a walk or drink',
-                        '约 $displayName 一起散步 / 喝杯东西',
-                      )
-                    : context.choose(
-                        'Message $displayName to catch up on campus',
-                        '给 $displayName 发消息，约在校园里一起活动',
-                      ),
-                icon: isCrush
-                    ? Icons.favorite_outline_rounded
-                    : Icons.chat_bubble_outline_rounded,
-                sceneSource: isCrush ? 'dateMeet' : 'peerMeal',
-                color: isCrush ? const Color(0xff943d42) : alert,
-                eventId: null,
-                forceDialogue: false,
-              ),
-              targetContactId: targetId,
-            );
-          }
+          final isCrush = !isProfessor &&
+              (run.crushIds.contains(targetId) ||
+                  CampusClassmateRoster.crushSlots.contains(targetId));
+          _invitePersonDirectly(
+            targetId: targetId,
+            displayName: displayName,
+            isProfessor: isProfessor,
+            isCrush: isCrush,
+          );
         },
         unreadAchievements: unreadCampusAchievementCount(run),
         onAchievementsSeen: () {
@@ -4163,58 +1756,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           }
           return changed;
         },
-      );
-
-  Widget _coursePage({required bool canClose}) => Column(
-        children: [
-          if (canClose)
-            Material(
-              key: const ValueKey('campus-course-page-header'),
-              color: pageInk,
-              child: Row(children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-                    child: Text(
-                      'Course Schedule',
-                      style: campusHeading.copyWith(fontSize: 17),
-                    ),
-                  ),
-                ),
-                if (run.canEditCurrentCourses)
-                  TextButton.icon(
-                    key: const ValueKey('campus-course-edit-toggle'),
-                    onPressed: _busy
-                        ? null
-                        : () =>
-                            setState(() => _editingCourses = !_editingCourses),
-                    icon: Icon(
-                        _editingCourses ? Icons.close : Icons.edit_outlined,
-                        size: 16),
-                    label: Text(_editingCourses
-                        ? context.choose('Cancel edits', '取消编辑')
-                        : ''),
-                  ),
-              ]),
-            ),
-          Expanded(child: _courseSelection()),
-        ],
-      );
-
-  Widget _courseSelection() => CampusCourseSelectionPanel(
-        key: ValueKey((
-          run.sessionIndex,
-          run.majorId,
-          run.enrolledCourseIds.join(','),
-          _courseSelectionRequired,
-          _editingCourses,
-        )),
-        run: run,
-        allowEdits: _editingCourses && run.canEditCurrentCourses,
-        majorId: run.majorId,
-        sessionIndex: run.sessionIndex,
-        initialCourseIds: run.enrolledCourseIds,
-        onComplete: _saveCourses,
+        onCustomizeContact: _customizeContact,
       );
 
   Future<bool> _shopAction(String action, String itemId,
@@ -4235,6 +1777,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
               CampusTaskBoardEngine.refreshBoard(run),
             'roguelikeTaskUnlock' =>
               CampusTaskBoardEngine.unlockLockedTask(run, itemId),
+            'roguelikeShopRefresh' => CampusShopEngine.restockOffers(run),
             _ => false,
           };
     if (changed && mounted) {
@@ -4295,7 +1838,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                 label: Text(
                   context.choose(
                     'Enter Week ${run.totalWeekPlayed}',
-                    '进入第 ${run.totalWeekPlayed} 周',
+                    '进入 Week ${run.totalWeekPlayed}',
                   ),
                   style: const TextStyle(
                       fontWeight: FontWeight.w800, fontSize: 14),
@@ -4307,6 +1850,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             embedded: true,
             onBuy: (id) => _shopAction('roguelikePurchase', id),
             onToggleLock: (id) => _shopAction('roguelikeToggleLock', id),
+            onRefresh: () => _shopAction('roguelikeShopRefresh', ''),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
@@ -4323,6 +1867,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                   run: run,
                   onUnequip: (id) => _shopAction('roguelikeUnequip', id),
                 ),
+                CampusActiveSynergyBar(run: run),
                 const SizedBox(height: 12),
                 Text(context.choose('Owned equipment', '已拥有装备')),
                 CampusOwnedItemGrid(
@@ -4348,11 +1893,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
 
   String _timeLabel() {
     if (run.campaignWeeks <= CampusRoguelikeEngine.sprintCampaignWeeks) {
-      return 'Week ${run.weekInSession}/${run.campaignWeeks}';
+      return 'Week ${run.totalWeekPlayed}/${run.campaignWeeks}';
     }
-    final maxInSession =
-        CampusRoguelikeEngine.maxWeeksInSession(run.sessionIndex);
-    return 'S${run.sessionIndex} · Week ${run.weekInSession}/$maxInSession';
+    return 'S${run.sessionIndex} · Week ${run.totalWeekPlayed}/${run.campaignWeeks}';
   }
 
   String _routeLabel() {
@@ -4372,54 +1915,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       _ => 'Open exploration',
     };
   }
-}
-
-class _WeeklyRoutinePatternPainter extends CustomPainter {
-  const _WeeklyRoutinePatternPainter({
-    required this.courseCode,
-    required this.accent,
-  });
-
-  final String courseCode;
-  final Color accent;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final gridPaint = Paint()
-      ..color = accent.withValues(alpha: .065)
-      ..strokeWidth = 1.0;
-    const step = 22.0;
-    for (var x = -size.height; x < size.width + size.height; x += step) {
-      canvas.drawLine(
-        Offset(x, 0),
-        Offset(x + size.height * .45, size.height),
-        gridPaint,
-      );
-    }
-    final dotPaint = Paint()..color = accent.withValues(alpha: .08);
-    for (var x = 14.0; x < size.width; x += 36) {
-      for (var y = 14.0; y < size.height; y += 32) {
-        canvas.drawCircle(Offset(x, y), 1.3, dotPaint);
-      }
-    }
-    final tp = TextPainter(
-      text: TextSpan(
-        text: courseCode.toUpperCase(),
-        style: TextStyle(
-          color: accent.withValues(alpha: .085),
-          fontSize: 24,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 3.2,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    tp.paint(canvas, Offset(size.width - tp.width - 14, 10));
-  }
-
-  @override
-  bool shouldRepaint(_WeeklyRoutinePatternPainter oldDelegate) =>
-      oldDelegate.courseCode != courseCode || oldDelegate.accent != accent;
 }
 
 class _SparklingBackpackHandle extends StatefulWidget {

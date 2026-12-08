@@ -181,12 +181,66 @@ extension _CampusLearningSpaces on _EventPainter {
     }
 
     void outdoors() {
-      rect(0, 34, 300, 77, glass);
-      rect(0, 89, 300, 73, const Color(0xffb2c49d));
-      rect(0, 109, 300, 53, const Color(0xffd8ceba));
-      rect(0, 107, 300, 2, linen);
+      final isNight = sceneLighting == CampusSceneLighting.midnight;
+      final isEvening = sceneLighting == CampusSceneLighting.evening;
+      if (isEvening) {
+        c.drawRect(
+          const Rect.fromLTWH(0, 34, 300, 77),
+          Paint()
+            ..shader = ui.Gradient.linear(
+              const Offset(0, 34),
+              const Offset(0, 96),
+              const [Color(0xfff0b795), Color(0xfffbe0b8)],
+            ),
+        );
+        oval(c, 225, 62, 22, 14, const Color(0xfffff0cc));
+      } else if (isNight) {
+        c.drawRect(
+          const Rect.fromLTWH(0, 34, 300, 77),
+          Paint()
+            ..shader = ui.Gradient.linear(
+              const Offset(0, 34),
+              const Offset(0, 96),
+              const [Color(0xff243652), Color(0xff3c5472)],
+            ),
+        );
+      } else {
+        rect(0, 34, 300, 77, glass);
+      }
+      rect(
+          0,
+          89,
+          300,
+          73,
+          isNight
+              ? const Color(0xff425954)
+              : isEvening
+                  ? const Color(0xff8fa382)
+                  : const Color(0xffb2c49d));
+      rect(
+          0,
+          109,
+          300,
+          53,
+          isNight
+              ? const Color(0xff77716c)
+              : isEvening
+                  ? const Color(0xffcfb8a1)
+                  : const Color(0xffd8ceba));
+      rect(0, 107, 300, 2, isNight ? const Color(0xff9aa4ad) : linen);
       for (final x in [32.0, 160.0, 276.0]) {
-        line(c, x, 110, x - 16, 162, const Color(0xffc8bda9), .7);
+        line(
+            c,
+            x,
+            110,
+            x - 16,
+            162,
+            isNight
+                ? const Color(0xff625e5b)
+                : isEvening
+                    ? const Color(0xffb8a08a)
+                    : const Color(0xffc8bda9),
+            .7);
       }
     }
 
@@ -411,13 +465,35 @@ extension _CampusLearningSpaces on _EventPainter {
         }
       case CampusSetting.bayBalcony:
       case CampusSetting.bayBikePath:
+        final isNight = sceneLighting == CampusSceneLighting.midnight;
+        final isEvening = sceneLighting == CampusSceneLighting.evening;
+        final waterTone = isNight
+            ? const Color(0xff314864)
+            : isEvening
+                ? const Color(0xff7fa2b8)
+                : const Color(0xff93b7b7);
+        final rippleTone = isNight
+            ? const Color(0xff6b86a4)
+            : isEvening
+                ? const Color(0xfff5d4a6)
+                : glass;
+        final hedgeTone = isNight
+            ? const Color(0xff3b5251)
+            : isEvening
+                ? const Color(0xff5a7a6a)
+                : forest;
+        final pathTone = isNight
+            ? const Color(0xff84726c)
+            : isEvening
+                ? const Color(0xffc28e72)
+                : const Color(0xffc6977b);
         outdoors();
-        rect(0, 68, 300, 30, const Color(0xff93b7b7));
+        rect(0, 68, 300, 30, waterTone);
         for (var i = 0; i < 15; i++) {
-          rect(i * 21.0, 77 + (i % 4) * 4.0, 11, 1, glass);
+          rect(i * 21.0, 77 + (i % 4) * 4.0, 11, 1, rippleTone);
         }
         for (var i = 0; i < 13; i++) {
-          oval(c, i * 26.0, 68 - (i % 3) * 2, 31, 10, forest);
+          oval(c, i * 26.0, 68 - (i % 3) * 2, 31, 10, hedgeTone);
         }
         if (room == CampusSetting.bayBalcony) {
           rect(0, 35, 13, 77, timber);
@@ -432,8 +508,8 @@ extension _CampusLearningSpaces on _EventPainter {
             line(c, 0, 110 + i * 11, 300, 110 + i * 11, timber, .8);
           }
         } else {
-          rect(0, 94, 300, 15, forest);
-          rect(0, 109, 300, 53, const Color(0xffc6977b));
+          rect(0, 94, 300, 15, hedgeTone);
+          rect(0, 109, 300, 53, pathTone);
           for (var i = 0; i < 6; i++) {
             rect(5 + i * 53.0, 148, 26, 1.5, linen);
           }

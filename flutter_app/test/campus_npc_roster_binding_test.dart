@@ -103,8 +103,8 @@ void main() {
     final odenEvent = campusExtraEvents
         .firstWhere((e) => e.id == 'familymart_oden_midnight');
     final odenContact = campusEventContact(run, odenEvent.dialogueFor(run))!;
-    expect(odenContact.styleKey, 'contact-crush');
-    expect(odenContact.name, run.classmateName('crush'));
+    expect(odenContact.styleKey, 'contact-${run.activeCrushId}');
+    expect(odenContact.name, run.classmateName(run.activeCrushId));
 
     // Senior is no longer hard-coded to m01 across all seeds.
     final seniorStyles = {

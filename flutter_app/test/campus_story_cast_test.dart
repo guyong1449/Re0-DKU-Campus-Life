@@ -32,7 +32,7 @@ void main() {
     'rival': CampusSetting.cubicles,
     'mentor_club': CampusSetting.posterHall,
     'study_partner': CampusSetting.library,
-    'crush': CampusSetting.cafe,
+    'crush': CampusSetting.bayBalcony,
   };
 
   for (final entry in settings.entries) {
@@ -50,7 +50,7 @@ void main() {
       final contact = campusEventContact(run, dialogue)!;
       final spec = campusSceneSpec(task);
       final look = campusPersonStyle(run, contact.styleKey);
-      expect(contact.id, entry.key);
+      expect(contact.id, entry.key == 'crush' ? run.activeCrushId : entry.key);
       expect(spec.setting, entry.value);
       expect(spec.isSolo, isFalse);
       await tester.pumpWidget(MaterialApp(

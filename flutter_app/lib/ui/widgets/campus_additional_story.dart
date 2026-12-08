@@ -104,10 +104,6 @@ extension _AdditionalCampusStory on _EventPainter {
 
   void _drawOneWayBayRide(Canvas c) {
     final phase = sceneAmbientPhase;
-    if (sceneLighting == CampusSceneLighting.evening) {
-      box(c, 0, 34, 300, 78, 0, const Color(0x40d57b5d));
-      oval(c, 225, 66, 25, 15, const Color(0x96ffc587));
-    }
     void rider(bool friend) {
       final pose = phase == null
           ? (x: friend ? 96.0 : 169.0, bend: 0.0, stride: 0.0, wheel: 0.0)

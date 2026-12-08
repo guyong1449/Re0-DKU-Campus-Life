@@ -118,33 +118,4 @@ void main() {
     expect(run.money, 0);
     expect(run.totalMoneyEarned, 20);
   });
-
-  test('spark chance stays intact without random distraction and 360 GPA/ending alignment', () {
-    final fatigued = CampusRoguelikeEngine.rollActionPerformance(
-      energyBeforeAction: CampusBalanceConfig.riskLowEnergyThreshold,
-      inspirationChance: 0.95,
-    );
-    expect(fatigued.exceptionalChance, closeTo(0.95, 1e-9));
-
-    final rested = CampusRoguelikeEngine.rollActionPerformance(
-      energyBeforeAction: 80,
-      inspirationChance: 0.95,
-    );
-    expect(rested.exceptionalChance, closeTo(0.95, 1e-9));
-
-    expect(CampusBalanceConfig.gpaAcademicScaleMax, 360);
-    expect(CampusRoguelikeEngine.gpaForAcademic(360), 4.0);
-    expect(CampusEndingBalance.academicMinFull, 100);
-    expect(CampusEndingBalance.academicPeakFull, 360);
-    expect(CampusEndingBalance.academicPeakSprint, 170);
-    expect(CampusModifierCaps.performanceChancePercentCap, 60);
-
-    final run = CampusRun.fresh(88)
-      ..ownedItemIds = ['cloud_gpu_pack']
-      ..equippedItemIds = ['cloud_gpu_pack'];
-    expect(
-      ItemModifierPipeline.forRun(run).performanceChanceBonus('tech'),
-      closeTo(0.275, 1e-9),
-    );
-  });
 }

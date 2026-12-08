@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/amcs_courses.dart';
 import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_catalog.dart';
+import '../../domain/engine/campus_copy_config.dart';
+import '../../domain/engine/campus_engine.dart';
 import '../../domain/engine/campus_expression.dart';
 import '../../domain/engine/major_catalog.dart';
 import '../../domain/engine/campus_requirements.dart';
@@ -227,6 +229,10 @@ class CampusCareerReport extends StatelessWidget {
     final tr = context.choose;
     String label(CampusCopy copy) => tr(copy.$1, copy.$2);
     final ending = campusEnding(catalog, run);
+    final currentEnding = run.phase == CampusPhase.finale &&
+            run.enrolledCourseIds.isNotEmpty
+        ? evaluateRoguelikeEnding(run)
+        : null;
     final summary = campusRouteSummary(catalog, run);
     final weeks = run.careerWeeks.values.toList()
       ..sort((a, b) => a.round.compareTo(b.round));
@@ -560,12 +566,15 @@ class CampusCareerReport extends StatelessWidget {
     }
 
     // Build opening narrative & real highlights.
-    final (headlineQuote, narrativeBody) = _buildOpeningNarrative(
-      context,
-      focus: focus,
-      summary: summary,
-      weeks: weeks,
-    );
+    final (headlineQuote, narrativeBody) = currentEnding != null
+        ? (tr(currentEnding.posterQuoteEn, currentEnding.posterQuoteZh),
+            tr(currentEnding.monologueEn, currentEnding.monologueZh))
+        : _buildOpeningNarrative(
+            context,
+            focus: focus,
+            summary: summary,
+            weeks: weeks,
+          );
     final highlights = _buildHighlights(
       context,
       focus: focus,
@@ -629,7 +638,8 @@ class CampusCareerReport extends StatelessWidget {
     return ColoredBox(
       color: _paper,
       child: DefaultTextStyle(
-        style: const TextStyle(
+        style: TextStyle(
+          fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
           fontSize: 14,
           height: 1.48,
           color: _ink,
@@ -638,7 +648,7 @@ class CampusCareerReport extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // ── 1. TOP ARCHIVE BANNER (Hero + Ending Title + Portrait) ──
-            _buildHeroBanner(context, ending, summary, coverAction, coverTask),
+            _buildHeroBanner(context, ending, currentEnding, summary, coverAction, coverTask),
 
             CampusEndingGallery(run: run, appearance: appearance),
 
@@ -657,7 +667,7 @@ class CampusCareerReport extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        if (headlineQuote.isNotEmpty) Text(
                           headlineQuote,
                           style: _titleStyle.copyWith(
                             fontSize: context.isChinese ? 18 : 17,
@@ -686,16 +696,26 @@ class CampusCareerReport extends StatelessWidget {
                     for (final item in highlights) _buildHighlightRow(item),
                   ],
                   const SizedBox(height: 18),
-                  _sectionBanner(tr('Academic record', '学业成绩')),
-                  const SizedBox(height: 10),
-                  _buildAcademicCard(
-                    context,
-                    summary: summary,
-                    earnedCredits: earnedCredits,
-                    passedCount: passedTranscript.length,
-                    transcriptCount: transcriptCount,
-                    bestGrades: bestGrades,
-                  ),
+                  if (currentEnding != null) ...[
+                    _sectionBanner(tr('Run results', '本局成绩')),
+                    const SizedBox(height: 10),
+                    _buildCurrentRunResults(context),
+                    const SizedBox(height: 18),
+                    _sectionBanner(tr('Run activity', '本局行动统计')),
+                    const SizedBox(height: 10),
+                    _buildCurrentRunActivity(context),
+                  ] else ...[
+                    _sectionBanner(tr('Academic record', '学业成绩')),
+                    const SizedBox(height: 10),
+                    _buildAcademicCard(
+                      context,
+                      summary: summary,
+                      earnedCredits: earnedCredits,
+                      passedCount: passedTranscript.length,
+                      transcriptCount: transcriptCount,
+                      bestGrades: bestGrades,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -733,36 +753,38 @@ class CampusCareerReport extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _sectionBanner(
-                    tr('Chronicle', '完整时间线'),
-                    weeks.isNotEmpty
-                        ? tr('${weeks.length} weeks on record',
-                            '已记录 ${weeks.length} 周')
-                        : tr('Career log', '按学期展开'),
-                  ),
-                  const SizedBox(height: 10),
-                  if (!hasAnyTimeline)
-                    _emptyNotice(tr('No dated timeline records in this save.',
-                        '该存档未包含按周记录的时间线。')),
-                  for (var term = 0; term <= maxTerm; term++) ...[
-                    ..._buildTermChapter(
-                      context,
-                      term: term,
-                      buckets: buckets,
-                      termOnlyGrades: termOnlyGrades[term] ?? const [],
-                      inlineFrames: inlineFrames,
-                      bestScoreValue: bestScoreValue,
-                      targetCourse:
-                          run.goal == 'gpa' ? summary.targetCourse : null,
+                  if (currentEnding == null || hasAnyTimeline) ...[
+                    _sectionBanner(
+                      tr('Chronicle', '完整时间线'),
+                      weeks.isNotEmpty
+                          ? tr('${weeks.length} weeks on record',
+                              '已记录 ${weeks.length} 周')
+                          : tr('Career log', '按学期展开'),
                     ),
-                    if (term == 1 &&
-                        (run.summerPaths.containsKey(1) ||
-                            run.memories.contains('summerFestival:1')))
-                      _buildSummerChapter(context, 1),
-                    if (term == 3 &&
-                        (run.summerPaths.containsKey(2) ||
-                            run.memories.contains('summerFestival:2')))
-                      _buildSummerChapter(context, 2),
+                    const SizedBox(height: 10),
+                    if (!hasAnyTimeline)
+                      _emptyNotice(tr('No dated timeline records in this save.',
+                          '该存档未包含按周记录的时间线。')),
+                    for (var term = 0; term <= maxTerm; term++) ...[
+                      ..._buildTermChapter(
+                        context,
+                        term: term,
+                        buckets: buckets,
+                        termOnlyGrades: termOnlyGrades[term] ?? const [],
+                        inlineFrames: inlineFrames,
+                        bestScoreValue: bestScoreValue,
+                        targetCourse:
+                            run.goal == 'gpa' ? summary.targetCourse : null,
+                      ),
+                      if (term == 1 &&
+                          (run.summerPaths.containsKey(1) ||
+                              run.memories.contains('summerFestival:1')))
+                        _buildSummerChapter(context, 1),
+                      if (term == 3 &&
+                          (run.summerPaths.containsKey(2) ||
+                              run.memories.contains('summerFestival:2')))
+                        _buildSummerChapter(context, 2),
+                    ],
                   ],
 
                   // ── 4. UNDATED ARCHIVE (Only if legacy save lacks term/week for courses) ──
@@ -792,9 +814,10 @@ class CampusCareerReport extends StatelessWidget {
                   ],
 
                   // ── 5. TIME ALLOCATION & EVENT SUMMARY ──
-                  if (totalSlots > 0 ||
-                      totalEvents > 0 ||
-                      miniGameWeeks.isNotEmpty) ...[
+                  if (currentEnding == null &&
+                      (totalSlots > 0 ||
+                          totalEvents > 0 ||
+                          miniGameWeeks.isNotEmpty)) ...[
                     const SizedBox(height: 22),
                     _sectionBanner(
                       tr('Time & encounters', '全程统计'),
@@ -861,25 +884,22 @@ class CampusCareerReport extends StatelessWidget {
   Widget _buildHeroBanner(
     BuildContext context,
     CampusEnding ending,
+    RoguelikeEnding? currentEnding,
     CampusRouteSummary summary,
     (int, CampusWeekAction)? coverAction,
     CampusTask coverTask,
   ) {
     final tr = context.choose;
     String label(CampusCopy copy) => tr(copy.$1, copy.$2);
-    final formalEnding = run.phase == CampusPhase.finale &&
-            run.enrolledCourseIds.isNotEmpty
-        ? evaluateRoguelikeEnding(run)
-        : null;
-    final endingTitle = formalEnding == null
+    final endingTitle = currentEnding == null
         ? label(ending.titleFor(run))
-        : tr(formalEnding.titleEn, formalEnding.titleZh);
+        : tr(currentEnding.titleEn, currentEnding.titleZh);
     final goalLabel = label(_goalNames[run.goal] ?? _goalNames['open']!);
     final major = majorPack(run.majorId);
     final careerTag = tr(major.nameEn, major.nameZh);
     final playSeconds = run.roguelikeCounters['playSeconds'] ?? 0;
 
-    final statusPill = run.goal == 'open'
+    final statusPill = currentEnding != null || run.goal == 'open'
         ? goalLabel
         : summary.reached
             ? tr('$goalLabel · Reached', '$goalLabel · 已达成')
@@ -1269,6 +1289,66 @@ class CampusCareerReport extends StatelessWidget {
               ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCurrentRunResults(BuildContext context) {
+    final tr = context.choose;
+    final entries = [
+      ('academic', run.academic, _studyBlue),
+      ('tech', run.tech, _teal),
+      ('social', run.social, _romanceRose),
+      ('money', run.money, _amber),
+      ('energy', run.energy, _restSage),
+    ];
+    return _paperCard(
+      child: Wrap(
+        key: const ValueKey('campus-report-run-results'),
+        spacing: 12,
+        runSpacing: 10,
+        children: [
+          for (final (id, value, color) in entries)
+            _statTile(
+              id == 'money' ? '¥$value' : '$value',
+              tr(CampusSharedCopy.statNames[id]!.$1,
+                  CampusSharedCopy.statNames[id]!.$2),
+              accent: color,
+            ),
+          _statTile(
+            CampusRoguelikeEngine.gpaForAcademic(run.academic).toStringAsFixed(2),
+            tr('Estimated GPA', '折算 GPA'),
+            accent: _ink,
+          ),
+          _statTile(
+            '${run.completedCourseIds.length}',
+            tr('Courses completed', '已修完课程'),
+            accent: _studyBlue,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCurrentRunActivity(BuildContext context) {
+    final tr = context.choose;
+    final counters = run.counters;
+    final entries = [
+      (tr('Study actions', '学习行动'), counters.studyActionCount, _studyBlue),
+      (tr('Research actions', '科研行动'), counters.researchActionCount, _teal),
+      (tr('Social & campus life', '社交与校园活动'), counters.campusLifeActionCount, _lifeTerra),
+      (tr('Random events handled', '已处理随机事件'), counters.randomEventHandledCount, _amber),
+      (tr('${CampusTerms.spark} triggers', '${CampusTerms.spark} 触发'), run.roguelikeCounters['performanceexceptional'] ?? 0, _studyBlue),
+    ];
+    return _paperCard(
+      child: Wrap(
+        key: const ValueKey('campus-report-run-activity'),
+        spacing: 12,
+        runSpacing: 10,
+        children: [
+          for (final (name, value, color) in entries)
+            _statTile('$value', name, accent: color),
         ],
       ),
     );

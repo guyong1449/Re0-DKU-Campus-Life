@@ -308,9 +308,6 @@ Iterable<CampusTask> campusWorkshopPlans(CampusRun run) sync* {
         run.seed ^ (groupIndex * 419 + (block ~/ editions.length) * 1723)));
     ids.add(editions[block % editions.length]);
   }
-  if (run.phase == CampusPhase.message) {
-    ids.addAll(run.schedule.where(campusWorkshopEditions.containsKey));
-  }
   for (final id in ids) {
     yield campusWorkshopEditions[id]!;
   }

@@ -494,7 +494,7 @@ List<AchievementUnlockToast> updateAchievements(
   _setMax(state, 'credit_collector', run.completedCourseIds.length);
   _setMax(state, 'social_circle',
       run.socialNetwork.values.where((node) => node.level >= 1).length);
-  final highestCrushPoints = run.crushTargets.values
+  final highestCrushPoints = run.crushNodes
       .fold<int>(0, (best, node) => max(best, node.familiarityPoints));
   _setMax(state, 'heartbeats', max(run.romanceScore, highestCrushPoints));
   state.collectedItemIds

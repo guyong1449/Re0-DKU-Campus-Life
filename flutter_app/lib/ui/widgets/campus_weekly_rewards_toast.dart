@@ -112,6 +112,21 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
   Future<void> meet(BuildContext context, String name) =>
       _show('campus-met-classmate', [_meeting(context, name)]);
 
+  Future<void> lowEnergyReminder(
+    BuildContext context, {
+    required String speaker,
+    required String line,
+    String? detail,
+  }) =>
+      _show('campus-low-energy-chatter', [
+        (
+          icon: Icons.local_cafe_rounded,
+          color: energyAccent,
+          text: '$speaker：$line',
+          detail: detail,
+        ),
+      ]);
+
   Future<void> nextWeek(BuildContext context, int week,
       {bool interSchoolUnlocked = false}) {
     if (!_disposed && _lastStartedWeek != week) {
@@ -298,27 +313,16 @@ class _NoticeStripState extends State<_NoticeStrip>
             ),
             child: Container(
               decoration: BoxDecoration(
-                color: isCelebration
-                    ? const Color(0xFFFCFBF8).withValues(alpha: .98)
-                    : panelInk.withValues(alpha: .97),
+                color: isCelebration ? surfaceCard : panelInk,
                 border: Border.all(
                   color: isCelebration
-                      ? cardLine
+                      ? borderDefault
                       : isAchievementBar
                           ? barAccent.withValues(alpha: .48)
                           : cardLine,
-                  width: isCelebration ? 1.5 : (isAchievementBar ? 1.1 : .85),
+                  width: isCelebration ? 1.2 : (isAchievementBar ? 1.1 : .85),
                 ),
                 borderRadius: BorderRadius.circular(14),
-                boxShadow: isCelebration
-                    ? [
-                        BoxShadow(
-                          color: barAccent.withValues(alpha: .16),
-                          blurRadius: 14,
-                          offset: const Offset(0, 5),
-                        ),
-                      ]
-                    : null,
               ),
               clipBehavior: Clip.antiAlias,
               child: Container(
@@ -356,9 +360,9 @@ class _NoticeStripState extends State<_NoticeStrip>
                           context.choose('ACHIEVEMENT UNLOCKED', '成就达成'),
                           style: campusHeading.copyWith(
                             color: gameInk,
-                            fontSize: 11.5,
+                            fontSize: 13.5,
                             fontWeight: FontWeight.w900,
-                            letterSpacing: .6,
+                            letterSpacing: .4,
                           ),
                         ),
                       ],

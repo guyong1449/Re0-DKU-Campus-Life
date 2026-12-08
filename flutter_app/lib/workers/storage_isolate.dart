@@ -11,7 +11,7 @@ class _ObsoleteSave implements Exception {
 }
 
 class StorageWorker {
-  static const schemaVersion = 3;
+  static const schemaVersion = 5;
 
   static Future<GameSave> load(String path) => Isolate.run(() {
         final file = File(path);
@@ -92,7 +92,7 @@ class StorageWorker {
       throw const FormatException('Invalid save schema.');
     }
     final payload = data['payload'] as Json;
-    if (!payload.containsKey('memory') || !payload.containsKey('run')) {
+    if (!payload.containsKey('activeCampusSlot') || !payload.containsKey('campus')) {
       throw const FormatException('存档缺少必要字段。');
     }
     return GameSave.fromJson(payload);

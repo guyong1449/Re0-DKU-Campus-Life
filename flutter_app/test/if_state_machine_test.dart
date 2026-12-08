@@ -30,7 +30,7 @@ void main() {
         _prepareStage1(run, route.id);
         expect(route.stage1Condition(run, route.taskIds.first), isTrue);
         final stage1 = route.stage1SceneFor(run);
-        final hook = stage1.choices.single;
+        final hook = stage1.choices.first;
         applyDialogueChoice(run, stage1, hook);
         expect(run.ifProgress[route.id]?.stage, 1);
 
@@ -72,7 +72,7 @@ void main() {
       for (final id in ['pride', 'greed', 'sloth']) {
         final route = campusIfRoutesById[id]!;
         applyDialogueChoice(
-            run, route.stage1Scene, route.stage1Scene.choices.single);
+            run, route.stage1Scene, route.stage1Scene.choices.first);
       }
       expect(
         run.ifProgress.values.where((progress) => progress.stage >= 1).length,
@@ -176,14 +176,30 @@ void main() {
         );
       }
       final restored = CampusRun.fromJson(run.toJson());
-      expect(restored.socialNetwork.keys, containsAll(actions.keys));
+      expect(restored.socialNetwork.keys,
+          unorderedEquals([...actions.keys.where((id) => id != 'crush'), 'crush_2']));
       expect(restored.socialNetwork.values.every((node) => node.level >= 2),
           isTrue);
-      expect(restored.crushTargets['crush_2']?.level, 2);
+      expect(restored.socialNetwork['crush_2']?.level, 2);
       expect(
         restored.socialNetwork['roommate']?.recentInteractions,
         contains('dormCoop'),
       );
+    });
+
+    test('one contact node and three crush slots round-trip', () {
+      final run = CampusRun(30);
+      for (final id in ['crush_1', 'crush_2', 'crush_3']) {
+        expect(run.markCrush(id), isTrue);
+      }
+      expect(run.markCrush('study_partner'), isFalse);
+      recordCampusNetworkInteraction(run, 'dateMeet',
+          contactId: 'crush_2', points: 28);
+      final restored = CampusRun.fromJson(run.toJson());
+      expect(restored.lv2ContactCount, 1);
+      restored.applyContactCustomization('crush_2', isCrush: false);
+      expect(restored.crushIds, isNot(contains('crush_2')));
+      expect(restored.socialNetwork['crush_2']?.familiarityPoints, 28);
     });
 
     test('crossing Lv2 emits the Lv1 and Lv2 milestones in order', () {
@@ -191,13 +207,13 @@ void main() {
       recordCampusNetworkInteraction(run, 'dormCoop', points: 25);
       final level1 = resolvePostAnimationDialogue(
         run,
-        'unrelatedAction',
+        'meal',
         rng: const _FixedRandom(0),
       );
       expect(level1.sceneId, 'network_milestone:roommate:1');
       final level2 = resolvePostAnimationDialogue(
         run,
-        'unrelatedAction',
+        'meal',
         rng: const _FixedRandom(0),
       );
       expect(level2.sceneId, 'network_milestone:roommate:2');

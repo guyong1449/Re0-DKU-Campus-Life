@@ -16,7 +16,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Check three boundary cases by hand", "拿三组边界样例手算核对"),
             (
               "The manual check catches the index going out of bounds right away. The logic is clear now.",
-              "手算一遍立刻揪出下标越界，逻辑清清楚楚。"
+              "手算一遍立刻揪出下标越界，逻辑清清楚楚"
             ),
             null,
             {'academic': 3, 'energy': -8},
@@ -27,10 +27,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "现场重构循环并测时间片"
         ), (
           "It runs faster and reliably. Your teammate asks for your test cases.",
-          "跑得又快又稳，同组同学当场要走了你的测试用例。"
+          "跑得又快又稳，同组同学当场要走了你的测试用例"
         ), (
           "The fix introduces a new error, so you roll back.",
-          "改完旧坑又引出新报错，最后还是退回了上一版。"
+          "改完旧坑又引出新报错，最后还是退回了上一版"
         ), {
           'tech': 4,
           'energy': -14
@@ -42,7 +42,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "It runs twenty cases in ten seconds. Two neighboring tables come over to borrow it.",
-              "十秒钟跑完二十组样例，旁边两桌也凑过来借脚本用。"
+              "十秒钟跑完二十组样例，旁边两桌也凑过来借脚本用"
             ),
             null,
             {'academic': 3, 'tech': 3, 'social': 3, 'energy': -10},
@@ -63,7 +63,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Cut five words from the longest subtitle", "把超长字幕精简掉五个词"),
             (
               "Everyone reads along silently. This time they finish just before the cut.",
-              "大家齐声默念了一遍，这回节奏刚好卡在换镜前。"
+              "大家齐声默念了一遍，这回节奏刚好卡在换镜前"
             ),
             null,
             {'academic': 3, 'social': 3, 'energy': -8},
@@ -74,10 +74,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "把剪辑点往前挪半秒，藏进关门声里"
         ), (
           "On playback the edit is nearly invisible. People around the screening room nod.",
-          "重新回放时几乎看不出切口，放映室里一片点头。"
+          "重新回放时几乎看不出切口，放映室里一片点头"
         ), (
           "The sound is a frame out. You have to realign the tracks.",
-          "音画稍微错了一帧，又得重新对齐轨道。"
+          "音画稍微错了一帧，又得重新对齐轨道"
         ), {
           'tech': 4,
           'energy': -14
@@ -86,7 +86,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Have everyone vote on the opening shot", "组织大家投票选开场镜头"),
             (
               "Both sides compromise and agree to make another short together.",
-              "原本僵持的两派各自让了一步，顺便约了下次合拍短片。"
+              "原本僵持的两派各自让了一步，顺便约了下次合拍短片"
             ),
             null,
             {'social': 4, 'energy': -10},
@@ -110,7 +110,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "After a three-second pause, the guest volunteers the detail you needed.",
-              "留出三秒停顿后，对方果然自己补出了最关键的细节。"
+              "留出三秒停顿后，对方果然自己补出了最关键的细节"
             ),
             null,
             {'academic': 3, 'energy': -8},
@@ -121,10 +121,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "扔开纸面提纲，顺着对方的话头追问"
         ), (
           "The conversation flows and you capture a real story that wasn’t on the outline.",
-          "聊得特别自然，录到了提纲里完全没想到的真故事。"
+          "聊得特别自然，录到了提纲里完全没想到的真故事"
         ), (
           "The conversation wanders. You only get it back on track in the last ten minutes.",
-          "话题飘得太远，最后十分钟才勉强拉回主线。"
+          "话题飘得太远，最后十分钟才勉强拉回主线"
         ), {
           'social': 4,
           'energy': -14
@@ -136,7 +136,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "The footage is organized before everyone leaves, saving a night of rework.",
-              "散场前素材就已经理顺，省掉一整晚返工。"
+              "散场前素材就已经理顺，省掉一整晚返工"
             ),
             null,
             {'academic': 3, 'tech': 3, 'energy': -10},
@@ -160,7 +160,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "He relaxes: “I just needed someone to make the call.”",
-              "他松了口气：“我就缺个人帮我拍板。”"
+              "他松了口气：“我就缺个人帮我拍板，”"
             ),
             null,
             {'social': 3, 'energy': -8},
@@ -171,10 +171,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "拿白纸遮边试个新裁法重新构图"
         ), (
           "With the clutter gone, even a cyclist in the background becomes a highlight.",
-          "裁掉杂乱边角后，连背景里骑车的人都成了点睛之笔。"
+          "裁掉杂乱边角后，连背景里骑车的人都成了点睛之笔"
         ), (
           "The crop feels cramped, so you go back to the original.",
-          "裁得太紧显得画面发闷，还是换回了原图。"
+          "裁得太紧显得画面发闷，还是换回了原图"
         ), {
           'tech': 4,
           'social': 3,
@@ -187,7 +187,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "The set comes alive; they send you the originals when it’s over.",
-              "整组照片一下活了，对方散场就把原图发给了你。"
+              "整组照片一下活了，对方散场就把原图发给了你"
             ),
             null,
             {'social': 4, 'energy': -10},
@@ -211,7 +211,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "On the second version, everyone laughs without needing an explanation.",
-              "念到第二版时谁都没解释，大家直接笑出了声。"
+              "念到第二版时谁都没解释，大家直接笑出了声"
             ),
             null,
             {'academic': 3, 'energy': -8},
@@ -222,10 +222,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "结合结尾那封信，反推开头的隐藏语气"
         ), (
           "Reading the opening greeting again, everyone hears the distance beneath the politeness.",
-          "回头再读第一段问候，整屋人都品出了那层客套下的疏离。"
+          "回头再读第一段问候，整屋人都品出了那层客套下的疏离"
         ), (
           "Your interpretation goes a little far; a classmate laughs and brings you back to the text.",
-          "解读有点绕远，被旁边同学笑着拉回了文本本身。"
+          "解读有点绕远，被旁边同学笑着拉回了文本本身"
         ), {
           'academic': 4,
           'energy': -14
@@ -237,7 +237,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Everyone takes a picture and agrees to meet again next week.",
-              "大家纷纷拍照存底，约好下周继续碰头。"
+              "大家纷纷拍照存底，约好下周继续碰头"
             ),
             null,
             {'academic': 3, 'social': 3, 'energy': -10},
@@ -261,7 +261,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You discover that even the sample filters differ, and avoid a major mistake.",
-              "一对齐才发现两边连样本筛选标准都不一样，少踩个大坑。"
+              "一对齐才发现两边连样本筛选标准都不一样，少踩个大坑"
             ),
             null,
             {'academic': 3, 'tech': 3, 'energy': -8},
@@ -272,10 +272,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "现场写段对照代码把两条曲线叠一起"
         ), (
           "The differences are obvious. A passing instructor stops for another look.",
-          "差异点一目了然，老师路过还停下来多看了两眼。"
+          "差异点一目了然，老师路过还停下来多看了两眼"
         ), (
           "The formats don’t match, so you leave the errors for the next session.",
-          "格式没对齐报错半天，只能先留着下回再跑。"
+          "格式没对齐报错半天，只能先留着下回再跑"
         ), {
           'tech': 4,
           'energy': -14
@@ -287,7 +287,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Two unrelated projects turn into a new direction.",
-              "原本各干各的题目居然拼出了一个新方向。"
+              "原本各干各的题目，聊着聊着拼出了一个新方向"
             ),
             null,
             {'academic': 3, 'tech': 3, 'social': 3, 'energy': -10},
@@ -311,7 +311,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You carry it around the lake in the pleasant autumn breeze.",
-              "提着纸灯笼绕湖走了一圈，秋风吹得很舒服。"
+              "提着纸灯笼绕湖走了一圈，秋风吹得很舒服"
             ),
             null,
             {'energy': 10, 'social': 3},
@@ -322,10 +322,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "挤到前面把压轴灯谜揭了"
         ), (
           "The stallholder applauds when you get it and gives you a snack.",
-          "答对那一刻摊主直接鼓掌，送了份小零食。"
+          "答对那一刻摊主直接鼓掌，送了份小零食"
         ), (
           "You guess the wrong radical and laugh with the students beside you.",
-          "猜偏了一个偏旁，和旁边同学一起笑场。"
+          "猜偏了一个偏旁，和旁边同学一起笑场"
         ), {
           'academic': 3,
           'social': 3,
@@ -338,7 +338,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Working together, you win the stall’s mooncake voucher.",
-              "一人想一半，居然把摊位上的月饼券赢走了。"
+              "一人想一半，把摊位上的月饼券赢走了"
             ),
             null,
             {'social': 4, 'energy': 9},
@@ -362,7 +362,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You talk over hot tea and mooncakes until eleven before getting ready for bed.",
-              "热茶配月饼，聊到十一点才各自洗漱。"
+              "热茶配月饼，聊到十一点才各自洗漱"
             ),
             null,
             {'energy': 11, 'social': 3},
@@ -373,10 +373,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "带两块去隔壁寝室串门"
         ), (
           "They’re already having a late snack, so you join the table.",
-          "刚好碰上隔壁也在吃夜宵，直接拼成了一大桌。"
+          "刚好碰上隔壁也在吃夜宵，直接拼成了一大桌"
         ), (
-          "They’re all working on deadlines, so you leave the plate and head back after a quick hello.",
-          "隔壁都在赶 DDL，放桌角寒暄两句就回来了。"
+          "They’re all working on deadlines, so you leave the mooncakes on the corner of their desk and head back without bothering them.",
+          "隔壁几个人正盯着电脑赶 DDL，你把月饼放他们桌角，没多打扰就退出来了。"
         ), {
           'social': 4,
           'energy': -9
@@ -388,7 +388,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "The tea cuts through the richness. Your roommate says this beats going out.",
-              "热茶解腻，室友直说这顿比外头聚餐还舒坦。"
+              "热茶解腻，室友直说这顿比外头聚餐还舒坦"
             ),
             null,
             {'energy': 12, 'social': 3, 'money': -20},
@@ -409,7 +409,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Carve a classic grin with triangular eyes", "老老实实刻个经典三角眼笑脸"),
             (
               "An electric candle lights it up nicely in the hall.",
-              "点上电子蜡烛往走廊一放，效果还挺像样。"
+              "点上电子蜡烛往走廊一放，效果还挺像样"
             ),
             null,
             {'energy': 9, 'social': 3},
@@ -420,10 +420,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "照着像素画网格刻个复杂图案"
         ), (
           "The lit outline is crisp and several people stop to take photos.",
-          "透光出来轮廓特别利落，好几个路人停下来拍照。"
+          "透光出来轮廓特别利落，好几个路人停下来拍照"
         ), (
           "You slice the nose off and have to stick it back on with a toothpick.",
-          "下刀太狠把鼻子刻断了，只好拿牙签勉强插回去。"
+          "下刀太狠把鼻子刻断了，只好拿牙签勉强插回去"
         ), {
           'tech': 3,
           'social': 3,
@@ -436,7 +436,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "One side smiles and the other makes a face. The club votes it the best.",
-              "一面微笑一面搞怪，被社团评成全场最佳。"
+              "一面微笑一面搞怪，被社团评成全场最佳"
             ),
             null,
             {'social': 4, 'energy': 9},
@@ -457,7 +457,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Roll up your sleeves and prep the vegetables", "挽起袖子洗菜切配菜"),
             (
               "Everyone crowds around the long table. It’s livelier than the dining hall.",
-              "大伙围着长桌吃得热火朝天，比食堂热闹多了。"
+              "大伙围着长桌吃得热火朝天，比食堂热闹多了"
             ),
             null,
             {'energy': 10, 'social': 3},
@@ -468,10 +468,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "自告奋勇掌勺炒个拿手菜"
         ), (
           "Half disappears as soon as it hits the table and everyone asks for the recipe.",
-          "刚端上桌就被抢光一半，大家追着要菜谱。"
+          "刚端上桌就被抢光一半，大家追着要菜谱"
         ), (
           "The edges burn a little, but it still tastes pretty good.",
-          "火候稍微大了点，边焦了但味道居然还行。"
+          "火候稍微大了点，边焦了但味道还行"
         ), {
           'social': 4,
           'energy': -10
@@ -483,7 +483,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Everyone raises a glass and no one mentions next week’s exam.",
-              "一桌人举杯碰了一轮，谁都没提下周的考试。"
+              "一桌人举杯碰了一轮，谁都没提下周的考试"
             ),
             null,
             {'social': 4, 'energy': 10, 'money': -25},
@@ -504,7 +504,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Fold carefully and boil a full tray", "老实捏褶子，包满一整盘下锅"),
             (
               "The dumplings come out just after midnight. Dipped in vinegar, they’re just right.",
-              "零点刚过端上热腾腾的饺子，蘸着醋吃得胃里暖暖的。"
+              "零点刚过端上热腾腾的饺子，蘸着醋吃得胃里暖暖的"
             ),
             null,
             {'energy': 11, 'social': 3},
@@ -515,10 +515,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "偷偷往一个饺子里塞颗糖当彩头"
         ), (
           "Your roommate bites into it first and jokes that the year is set.",
-          "室友第一口就咬到了，笑着说今年好运稳了。"
+          "室友第一口就咬到了，笑着说今年好运稳了"
         ), (
           "You forget which dumpling it was, and nobody tastes it.",
-          "下锅时自己忘了记号，结果谁也没吃出来。"
+          "下锅时自己忘了记号，结果谁也没吃出来"
         ), {
           'social': 4,
           'energy': 8
@@ -530,7 +530,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Everyone squeezes into the frame flashing peace signs, making it the warmest photo of the term.",
-              "一屋子人挤在镜头前比耶，成了这学期最暖的一张照片。"
+              "一屋子人挤在镜头前比耶，成了这学期最暖的一张照片"
             ),
             null,
             {'social': 5, 'energy': 9},
@@ -551,7 +551,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Unpack and make a first-week to-do list", "把行李归置整齐，列好第一周待办"),
             (
               "With a clear desk, it’s easier to get back into the swing of term.",
-              "桌面清爽了，进新学期状态快了不少。"
+              "桌面清爽了，进新学期状态快了不少"
             ),
             null,
             {'academic': 3, 'energy': 9},
@@ -562,10 +562,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "趁着人还没全到，先去图书馆把预习材料翻一遍"
         ), (
           "When the instructor asks a question in the first class, you’re the only one with a ready answer.",
-          "开学第一节课老师提问，只有你顺口答了上来。"
+          "开学第一节课老师提问，只有你顺口答了上来"
         ), (
           "You get sleepy after half an hour and call it a day early.",
-          "坐了半小时犯困，效率一般，早早回了宿舍。"
+          "坐了半小时犯困，效率一般，早早回了宿舍"
         ), {
           'academic': 4,
           'energy': -10
@@ -577,7 +577,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Making the rounds also gives you a good sense of how this term’s courses will go.",
-              "一圈串门下来，顺便打听清了这学期各门课的节奏。"
+              "一圈串门下来，顺便打听清了这学期各门课的节奏"
             ),
             null,
             {'social': 4, 'energy': 8},
@@ -601,7 +601,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Even seeing it in the corner of your desk lifts your mood.",
-              "多肉摆在书桌角，看着心情都轻快了。"
+              "多肉摆在书桌角，看着心情都轻快了"
             ),
             null,
             {'energy': 9, 'social': 3},
@@ -612,10 +612,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "去灌木丛和角落把陈年塑料瓶清干净"
         ), (
           "You fill two large bags, and the club lead makes sure your volunteer hours are logged.",
-          "清出整整两大袋，社长特意记了你的志愿时长。"
+          "清出整整两大袋，社长特意记了你的志愿时长"
         ), (
           "A branch brushes dirt on your face, so you hurry back to wash it off.",
-          "被树枝刮了点灰，回去赶紧洗了把脸。"
+          "被树枝刮了点灰，回去赶紧洗了把脸"
         ), {
           'social': 4,
           'academic': 3,
@@ -628,7 +628,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "People stop to read the simple charts on the display board.",
-              "几张简明图表贴在展板上，路过的人都在看。"
+              "几张简明图表贴在展板上，路过的人都在看"
             ),
             null,
             {'academic': 3, 'social': 3, 'energy': 8},
@@ -652,7 +652,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Listening to the breeze with your eyes shut takes the edge off several late nights.",
-              "闭眼听了一会儿风声，连着熬夜攒的疲惫散了一大半。"
+              "闭眼听了一会儿风声，连着熬夜攒的疲惫散了一大半"
             ),
             null,
             {'energy': 12, 'social': 4},
@@ -666,7 +666,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "半场下来满草坪都是笑声，新认识了好几个不同专业的同学。"
         ), (
           "The disc lands in a bush and takes ten minutes to find. Everyone doubles over laughing.",
-          "飞盘甩进灌木丛找了十分钟，大家笑得直不起腰。"
+          "飞盘甩进灌木丛找了十分钟，大家笑得直不起腰"
         ), {
           'social': 4,
           'energy': -9
@@ -675,7 +675,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Pick up cut fruit and cold drinks on the way", "顺路买份切果和冷饮带过去"),
             (
               "Everyone compliments your fruit platter. You chat all afternoon.",
-              "果盘一摆出来就被夸会挑，聊了一整个下午。"
+              "果盘一摆出来就被夸会挑，聊了一整个下午"
             ),
             null,
             {'energy': 12, 'social': 4, 'money': -20},
@@ -699,7 +699,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "No alarm for once. Getting through your list is a relief.",
-              "难得没闹钟，清完待办整个人轻松不少。"
+              "难得没闹钟，清完待办整个人轻松不少"
             ),
             null,
             {'energy': 12, 'academic': 3},
@@ -710,10 +710,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "说走就走，买票去老街暴走半天"
         ), (
           "You avoid the main drag, find a proper local noodle shop down an alley, and come back refreshed.",
-          "避开主街钻进小巷吃了顿地道面馆，回来满血复活。"
+          "避开主街钻进小巷吃了顿地道面馆，回来满血复活"
         ), (
           "The sights are packed. Your legs ache after all the queues.",
-          "景区人挤人，排完队回来腿有点酸。"
+          "景区人挤人，排完队回来腿有点酸"
         ), {
           'social': 4,
           'energy': -10,
@@ -726,7 +726,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Splitting the fare helps, and you take plenty of group photos in the lake breeze.",
-              "车费平摊便宜不少，吹着湖风拍了一堆合照。"
+              "车费平摊便宜不少，吹着湖风拍了一堆合照"
             ),
             null,
             {'social': 5, 'energy': 10, 'money': -20},
@@ -750,7 +750,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Nobody interrupts you all afternoon, and you finish two weeks’ worth of reading.",
-              "一整下午没人打扰，把两周的阅读任务全清了。"
+              "一整下午没人打扰，把两周的阅读任务全清了"
             ),
             null,
             {'academic': 4, 'energy': -9},
@@ -761,10 +761,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "一口气把拖了很久的个人小项目搭起来"
         ), (
           "Without interruptions, you work twice as fast and have a demo by evening.",
-          "没杂事打断效率翻倍，晚上就跑出了初版演示。"
+          "没杂事打断效率翻倍，晚上就跑出了初版演示"
         ), (
           "A dependency trips you up and you spend the evening in the documentation.",
-          "中途卡在一个依赖冲突上，查了一晚上文档。"
+          "中途卡在一个依赖冲突上，查了一晚上文档"
         ), {
           'tech': 5,
           'energy': -10
@@ -776,7 +776,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You fill a table with people who stayed behind and have a livelier dinner than the holiday itself.",
-              "凑齐一桌留校党，吃得比过节还热闹。"
+              "凑齐一桌留校党，吃得比过节还热闹"
             ),
             null,
             {'social': 4, 'energy': 11, 'money': -25},
@@ -800,7 +800,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Knowing how the pieces came about makes them much more interesting.",
-              "听懂了背后的创作背景，觉得比干看有意思多了。"
+              "听懂了背后的创作背景，觉得比干看有意思多了"
             ),
             null,
             {'energy': 10, 'academic': 3},
@@ -811,10 +811,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "在提问环节抛个跨学科视角的看法"
         ), (
           "The curator’s eyes light up, and they keep chatting with you for ten minutes afterward.",
-          "策展同学眼睛一亮，散场特意拉着你多聊了十分钟。"
+          "策展同学眼睛一亮，散场特意拉着你多聊了十分钟"
         ), (
           "The question is a little heavy on jargon, and the room goes quiet for a moment.",
-          "问得有点偏专业术语，现场小小冷场了两秒。"
+          "问得有点偏专业术语，现场小小冷场了两秒"
         ), {
           'academic': 3,
           'social': 3,
@@ -827,7 +827,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You end up meeting an art instructor and several upper-year students.",
-              "还认识了艺术课老师和几位高年级学长。"
+              "还认识了艺术课老师和几位高年级学长"
             ),
             null,
             {'social': 4, 'energy': -10},
@@ -848,7 +848,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Sit in the back and listen to the full scene", "坐后排安静听完一折戏"),
             (
               "The flute and singing take away the tension you’ve been carrying all week.",
-              "笛声和唱腔很压躁气，紧绷了一周的神经一下松了。"
+              "笛声和唱腔很压躁气，紧绷了一周的神经一下松了"
             ),
             null,
             {'energy': 11, 'social': 4},
@@ -859,10 +859,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "上场跟着学两句念白和水袖动作"
         ), (
           "Your movements look convincing, and the club says you have a good sense of rhythm.",
-          "动作居然挺像模像样，社团同学直夸你节奏感好。"
+          "动作还挺像模像样，社团同学直夸你节奏感好"
         ), (
           "Your arm and leg move on the same side and the whole room bursts out laughing.",
-          "手脚稍微同边顺拐，逗得全场笑成一片。"
+          "手脚稍微同边顺拐，逗得全场笑成一片"
         ), {
           'social': 4,
           'energy': -10
@@ -874,7 +874,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Something you learned in a humanities class connects with the tradition right in front of you.",
-              "把课堂人文知识和身边的非遗对上了号。"
+              "把课堂人文知识和身边的非遗对上了号"
             ),
             null,
             {'academic': 4, 'energy': 8},
@@ -898,7 +898,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "The scene changes are flawless, and everyone high-fives backstage at curtain call.",
-              "换场一点没乱，谢幕时大伙在后台互相击掌。"
+              "换场一点没乱，谢幕时大伙在后台互相击掌"
             ),
             null,
             {'social': 3, 'energy': -10},
@@ -909,10 +909,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "上控台帮忙理顺几条错乱的灯光 cue"
         ), (
           "The follow spot hits right on the line. The director gives you a thumbs-up.",
-          "追光精准卡在台词落点上，导演直接给你竖大拇指。"
+          "追光精准卡在台词落点上，导演直接给你竖大拇指"
         ), (
           "One change is a beat late, but the actor covers it on the fly.",
-          "有一场切慢了一拍，好在演员临场接住了。"
+          "有一场切慢了一拍，好在演员临场接住了"
         ), {
           'tech': 4,
           'social': 3,
@@ -922,7 +922,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Stay to strike the set and put away props", "留到最后帮大家一起拆台收道具"),
             (
               "The club treats everyone to a hot late supper. You feel much closer afterward.",
-              "社团请全员吃了顿热乎夜宵，关系铁了不少。"
+              "社团请全员吃了顿热乎夜宵，关系铁了不少"
             ),
             null,
             {'social': 4, 'money': 25, 'energy': -11},
@@ -946,7 +946,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "The edit is genuinely useful, and several first-years like it in the comments.",
-              "剪出来听着干货挺多，不少新生在评论区点赞。"
+              "剪出来听着干货挺多，不少新生在评论区点赞"
             ),
             null,
             {'social': 3, 'academic': 3, 'energy': 8},
@@ -957,10 +957,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "放开聊自己踩过的真坑和翻车趣事"
         ), (
           "Everyone keeps laughing. It becomes the most played episode on the channel.",
-          "现场笑声不断，这期节目成了频道播放最高的一集。"
+          "现场笑声不断，这期节目成了频道播放最高的一集"
         ), (
           "You nearly go off topic in your excitement, and they cut another ten minutes.",
-          "说得太嗨差点跑题，后期多剪了十分钟。"
+          "说得太嗨差点跑题，后期多剪了十分钟"
         ), {
           'social': 5,
           'energy': -10
@@ -972,7 +972,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "The voices come through clearly. The host invites you back for the next episode.",
-              "人声一下清亮起来，主播约你下期再来当嘉宾。"
+              "人声一下清亮起来，主播约你下期再来当嘉宾"
             ),
             null,
             {'tech': 3, 'social': 3, 'energy': 8},
@@ -996,7 +996,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Your eyes feel better, and you get more done when you head back to class.",
-              "眼睛舒服多了，回教室效率高了一截。"
+              "眼睛舒服多了，回教室效率高了一截"
             ),
             null,
             {'energy': 12, 'social': 4},
@@ -1007,10 +1007,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "凑过去蹲着轻轻逗逗草边的小猫"
         ), (
           "It rubs against your trousers and rolls over, and you chat with another student there to see the cats.",
-          "小猫蹭着裤脚翻肚皮，还和同样来撸猫的同学聊了起来。"
+          "小猫蹭着裤脚翻肚皮，还和同样来撸猫的同学聊了起来"
         ), (
           "The cat bolts as soon as you reach out, but it’s fun just to watch.",
-          "刚伸手猫就扭头跑了，不过看着也挺乐。"
+          "刚伸手猫就扭头跑了，不过看着也挺乐"
         ), {
           'social': 3,
           'energy': 10
@@ -1022,7 +1022,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "It goes surprisingly smoothly without notes and you feel ready.",
-              "没看稿子居然顺得特别丝滑，心里稳了。"
+              "没看稿子也顺顺当当过了一遍，心里稳了"
             ),
             null,
             {'academic': 3, 'energy': 9},
@@ -1043,7 +1043,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Taste a few snacks and fill your stamp card", "边逛边尝几家小吃，把集章卡盖满"),
             (
               "You’re full, you’ve seen the stalls, and you trade the stamps for a souvenir badge.",
-              "吃撑了也逛美了，换了个纪念徽章。"
+              "吃撑了也逛美了，换了个纪念徽章"
             ),
             null,
             {'energy': 11, 'social': 3},
@@ -1054,10 +1054,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "上台跟着乐队跳一段即兴合舞"
         ), (
           "The crowd gets into it, raising their phones and clapping along.",
-          "气氛直接被带热，台下好多人举着手机一起拍手。"
+          "气氛直接被带热，台下好多人举着手机一起拍手"
         ), (
           "You miss a beat, so you grin, wave, and slip off the stage.",
-          "踩慢了半拍，索性笑着比了个手势溜下台。"
+          "踩慢了半拍，索性笑着比了个手势溜下台"
         ), {
           'social': 5,
           'energy': -11
@@ -1069,7 +1069,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "After one bite, your roommate asks where the stall is.",
-              "室友尝了一口直问是哪个摊位买的。"
+              "室友尝了一口直问是哪个摊位买的"
             ),
             null,
             {'social': 4, 'energy': 9, 'money': -20},
@@ -1093,7 +1093,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Nothing falls out, and you chat the whole way.",
-              "没掉一件东西，一路聊着把活干完了。"
+              "没掉一件东西，一路聊着把活干完了"
             ),
             null,
             {'social': 3, 'energy': -10},
@@ -1104,10 +1104,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "一口气扛起两箱替大家省一趟来回"
         ), (
           "Everything’s in the activity room in ten minutes and someone hands you cold water.",
-          "十来分钟全搬进活动室，大家赶紧递来冰水。"
+          "十来分钟全搬进活动室，大家赶紧递来冰水"
         ), (
           "Your arms ache going up the stairs, so you take a two-minute break.",
-          "上楼梯时胳膊有点酸，歇了两分钟才歇过劲。"
+          "上楼梯时胳膊有点酸，歇了两分钟才歇过劲"
         ), {
           'social': 4,
           'energy': -11
@@ -1119,7 +1119,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You find a missing pack on the spot, instead of discovering it on the day of the event.",
-              "当场查出商家少发了一包，省得活动当天抓瞎。"
+              "当场查出商家少发了一包，省得活动当天抓瞎"
             ),
             null,
             {'academic': 3, 'social': 3, 'energy': -10},
@@ -1143,7 +1143,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Nobody has to think too hard. You spend the night laughing and blaming each other.",
-              "不用费脑子，光顾着互相甩锅笑了半晚上。"
+              "不用费脑子，光顾着互相甩锅笑了半晚上"
             ),
             null,
             {'energy': 11, 'social': 3},
@@ -1154,10 +1154,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "开硬核策略局，认真算一波资源路线"
         ), (
           "You make a last-round comeback and win the table’s respect.",
-          "最后一轮极限翻盘，整桌人都服气。"
+          "最后一轮极限翻盘，整桌人都服气"
         ), (
           "You play too greedily early on, and they team up to knock you out.",
-          "前期布局太贪，中盘就被联手针对出局。"
+          "前期布局太贪，中盘就被联手针对出局"
         ), {
           'academic': 3,
           'social': 4,
@@ -1176,7 +1176,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             {'social': 5, 'energy': 9, 'money': -20},
             {},
             null)
-      ]),
+      ], tags: {CampusContentTag.mealOuting}),
   ApprovedCampusEvent(
       "outing:nightRun",
       ("Lakeside Night Run", "湖畔夜跑"),
@@ -1194,7 +1194,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "After a light sweat and a hot shower, you’re sure you’ll sleep well.",
-              "微微出汗后冲个热水澡，今晚肯定睡得特别香。"
+              "微微出汗后冲个热水澡，今晚肯定睡得特别香"
             ),
             null,
             {'energy': 12, 'academic': 4},
@@ -1205,10 +1205,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "咬牙跟上前面配速冲一趟五公里"
         ), (
           "You beat your best pace and add a few of the runners afterward.",
-          "破了自己最好配速，跑完和夜跑社同学加了好友。"
+          "破了自己最好配速，跑完和夜跑社同学加了好友"
         ), (
           "You get a stitch halfway and walk back to the dorm instead.",
-          "后半程岔了点气，改快走溜达回宿舍。"
+          "后半程岔了点气，改快走溜达回宿舍"
         ), {
           'energy': 10,
           'social': 3
@@ -1217,7 +1217,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Put on music and run two steady laps", "戴上耳机听着歌匀速刷完两圈"),
             (
               "Somewhere on the run, you work out what to do on the day’s assignment.",
-              "跑着跑着反而把白天的作业思路理通了。"
+              "跑完两圈，白天卡住的作业思路也顺了"
             ),
             null,
             {'energy': 12, 'academic': 3},
@@ -1241,7 +1241,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You get several practical ideas for choosing projects.",
-              "看到不少不一样的选题思路，收获挺实在。"
+              "看到不少不一样的选题思路，收获挺实在"
             ),
             null,
             {'academic': 3, 'tech': 3, 'energy': -10},
@@ -1252,10 +1252,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "主动上去换联系方式，聊两校合办小活动的可能"
         ), (
           "They’re also looking for partners across schools and start a group chat on the spot.",
-          "对面正好也在找跨校搭子，当场拉了个小群。"
+          "对面正好也在找跨校搭子，当场拉了个小群"
         ), (
           "The conversation is friendly, but your schedules don’t line up.",
-          "聊得挺客气，但彼此时间表对不上。"
+          "聊得挺客气，但彼此时间表对不上"
         ), {
           'social': 5,
           'energy': -11
@@ -1267,7 +1267,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Several Qiantan students ask for links to your materials afterward.",
-              "台下好几位前滩同学散场来要你的资料链接。"
+              "台下好几位前滩同学散场来要你的资料链接"
             ),
             null,
             {'tech': 4, 'social': 3, 'energy': -10},
@@ -1291,7 +1291,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You end up hoarse, but the team keeps its spirits up.",
-              "嗓子喊得有点哑，但全队士气一直在线。"
+              "嗓子喊得有点哑，但全队士气一直在线"
             ),
             null,
             {'energy': 10, 'social': 3},
@@ -1302,10 +1302,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "替补上场拼最后十分钟"
         ), (
           "You intercept on the wing and set up the winning goal. The team crowds around you at the whistle.",
-          "边路抢断助攻锁定胜局，终场全队把你围在中间。"
+          "边路抢断助攻锁定胜局，终场全队把你围在中间"
         ), (
           "Out of energy, you misplace a pass, but the keeper saves it.",
-          "体力见底传偏了一脚，好在守门员把球扑了出来。"
+          "体力见底传偏了一脚，好在守门员把球扑了出来"
         ), {
           'social': 5,
           'energy': -12
@@ -1317,7 +1317,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "The game was fierce, but off the pitch you get on like friends.",
-              "场上拼得凶，场下一下聊成了朋友。"
+              "场上拼得凶，场下一下聊成了朋友"
             ),
             null,
             {'social': 5, 'energy': 9},
@@ -1341,7 +1341,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "The break from the usual rush leaves you feeling restored.",
-              "难得从紧绷的周常里跳出来，整个人彻底回血。"
+              "难得从紧绷的周常里跳出来，整个人彻底回血"
             ),
             null,
             {'energy': 12, 'social': 3},
@@ -1352,10 +1352,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "溜进旁边院系旁听一节高阶研讨课"
         ), (
           "A case from the lecture fills a gap in your paper.",
-          "老师讲的案例刚好补上了你论文的盲区。"
+          "老师讲的案例刚好补上了你论文的盲区"
         ), (
           "It moves too fast to follow fully, but you take down a few terms to look up later.",
-          "进度太快听得一知半解，记了几个关键词回去再查。"
+          "进度太快听得一知半解，记了几个关键词回去再查"
         ), {
           'academic': 4,
           'tech': 3,
@@ -1368,7 +1368,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You skip the tourist route and find a courtyard that local students know.",
-              "避开了游客主路，逛到了本地学生才知道的小院。"
+              "避开了游客主路，逛到了本地学生才知道的小院"
             ),
             null,
             {'social': 4, 'academic': 3, 'energy': 8},
@@ -1380,7 +1380,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       ("Cross-Major Roundtable", "跨专业沙龙"),
       (
         "Students from different majors fill the table. By the third course they discuss, they realize the problems they’re stuck on might fit together.",
-        "圆桌坐了一圈不同专业的同学，聊到第三门课时大家才发现，各自卡壳的问题居然能拼到一块。"
+        "圆桌坐了一圈不同专业的同学，聊到第三门课时才发现，各自卡壳的问题正好能拼到一块。"
       ),
       ("Xiao Chen", "小陈"),
       "majorMixer",
@@ -1392,7 +1392,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You write down two courses outside your field that you want to take next term and leave with a broader view.",
-              "记下两门下学期想选的跨界课，视野宽了不少。"
+              "记下两门下学期想选的跨界课，视野宽了不少"
             ),
             null,
             {
@@ -1408,10 +1408,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "当场提个跨学科小点子找搭子共创"
         ), (
           "Two people from different majors volunteer and start a document on the spot.",
-          "真有两个不同专业的同学举手加入，当场建了文档。"
+          "真有两个不同专业的同学举手加入，当场建了文档"
         ), (
           "The idea is a little too big, so everyone agrees to read up on it first.",
-          "想法有点太大，大家聊完决定先各自回去查文献。"
+          "想法有点太大，大家聊完决定先各自回去查文献"
         ), {
           'academic': 4,
           'social': 3,
@@ -1425,13 +1425,13 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "They’re relieved and introduce you to someone who could advise you in their department.",
-              "对面直呼救命，转头就把他们系的导师介绍给了你。"
+              "对面直呼救命，转头就把他们系的导师介绍给了你"
             ),
             null,
             {'tech': 3, 'social': 4, 'crossMajorCourseCount': 1, 'energy': -14},
             {"tech": 60},
             null)
-      ]),
+      ], tags: {CampusContentTag.crossMajor}),
   ApprovedCampusEvent(
       "acad:ecoHumanities",
       ("Environmental Humanities Roundtable", "生态人文圆桌"),
@@ -1449,7 +1449,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You connect the scattered news reports and observations you’ve made in the field.",
-              "把平时散落的新闻和实地观察串成了一条线。"
+              "把平时散落的新闻和实地观察串成了一条线"
             ),
             null,
             {'academic': 3, 'energy': -12},
@@ -1460,10 +1460,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "拿定量指标对照人文访谈做一次即兴发言"
         ), (
           "The instructor likes the angle and suggests turning it into a course paper.",
-          "老师点头说这个切入点很扎实，建议写成课程论文。"
+          "老师点头说这个切入点很扎实，建议写成课程论文"
         ), (
           "You get a definition in the data wrong, and a classmate gently corrects you.",
-          "数据口径没记准，被旁边同学温和纠正了一下。"
+          "数据口径没记准，被旁边同学温和纠正了一下"
         ), {
           'academic': 4,
           'tech': 3,
@@ -1476,7 +1476,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You end up forming a team for next month’s fieldwork.",
-              "聊着聊着敲定了下个月的实地调研小队。"
+              "聊着聊着敲定了下个月的实地调研小队"
             ),
             null,
             {'social': 4, 'academic': 3, 'energy': -14},
@@ -1500,7 +1500,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Organizing your notes afterward clears up several fuzzy concepts.",
-              "回去整理完笔记，很多模糊的概念一下通透了。"
+              "回去整理完笔记，很多模糊的概念一下通透了"
             ),
             null,
             {'academic': 3, 'tech': 3, 'energy': -12},
@@ -1511,10 +1511,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "举手针对刚才的落地案例追问一个技术细节"
         ), (
           "“That’s exactly the question,” the guest says, and gives you their email afterward.",
-          "嘉宾笑着说“问到点子上了”，散场还留了邮箱给你。"
+          "嘉宾笑着说“问到点子上了”，散场还留了邮箱给你"
         ), (
           "The microphone squeals and nerves make your question more roundabout than planned.",
-          "话筒有点啸叫，紧张之下问得比心里想的绕了点。"
+          "话筒有点啸叫，紧张之下问得比心里想的绕了点"
         ), {
           'tech': 4,
           'social': 3,
@@ -1527,7 +1527,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "They praise how thoroughly you prepared and invite you to send an internship application.",
-              "对方直接夸你功课做得细，欢迎以后投实习简历。"
+              "对方夸你功课做得细，让你有空把实习简历发过去"
             ),
             null,
             {'tech': 3, 'social': 4, 'energy': -14},
@@ -1565,7 +1565,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "倒计时三分钟跳出绿色的 Accepted，全队直接拍桌欢呼。"
         ), (
           "One extreme case still times out. You’re disappointed, but the approach finally makes sense.",
-          "还差一个极端用例超时，遗憾收场但思路彻底通了。"
+          "还差一个极端用例超时，遗憾收场但思路彻底通了"
         ), {
           'tech': 5,
           'energy': -18
@@ -1577,7 +1577,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You finish twenty minutes early, and a teammate buys you a drink on the spot.",
-              "提前二十分钟完赛，队友当场请你喝饮料。"
+              "提前二十分钟完赛，队友当场请你喝饮料"
             ),
             null,
             {'tech': 5, 'social': 3, 'energy': -14},
@@ -1601,7 +1601,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "The layout looks clean and won’t cost you points on formatting.",
-              "版面干净利落，至少不会因为格式丢冤枉分。"
+              "版面干净利落，至少不会因为格式丢冤枉分"
             ),
             null,
             {'academic': 3, 'tech': 3, 'energy': -12},
@@ -1612,10 +1612,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "通宵补跑一组灵敏度对照，把结论坐实"
         ), (
           "The new chart makes the paper considerably more convincing.",
-          "图表一放上去，整篇论文说服力直接升了一档。"
+          "图表一放上去，整篇论文说服力直接升了一档"
         ), (
           "The parameters diverge halfway through. At three in the morning, you go back to the safer plan.",
-          "跑了一半参数发散，凌晨三点赶紧改回稳妥方案。"
+          "跑了一半参数发散，凌晨三点赶紧改回稳妥方案"
         ), {
           'academic': 5,
           'tech': 3,
@@ -1628,7 +1628,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You finish two hours early and the whole team actually gets a full night’s sleep.",
-              "比原计划早两小时收工，全队居然还能睡个整觉。"
+              "比原计划早两小时收工，全队难得睡了个整觉"
             ),
             null,
             {'academic': 4, 'tech': 4, 'energy': -14},
@@ -1652,7 +1652,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "The audience follows along and nobody notices the hiccup.",
-              "观众听得明白，没人察觉刚才的小插曲。"
+              "观众听得明白，没人察觉刚才的小插曲"
             ),
             null,
             {'tech': 3, 'social': 3, 'energy': -12},
@@ -1663,10 +1663,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "当场拔插接线热重启，坚持跑真机演示"
         ), (
           "When it runs smoothly, everyone around the booth applauds.",
-          "真机丝滑跑起来那一刻，围观的同学直接鼓起掌。"
+          "真机丝滑跑起来那一刻，围观的同学直接鼓起掌"
         ), (
           "The restart takes half a minute too long and the moment gets a little awkward.",
-          "重启慢了半分钟，气氛稍微有点尴尬。"
+          "重启慢了半分钟，气氛稍微有点尴尬"
         ), {
           'tech': 5,
           'social': 3,
@@ -1679,7 +1679,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You fill a page with useful ideas and recruit two new members.",
-              "一下记了满满一页真实体验建议，还拉到了两个新成员。"
+              "一下记了满满一页真实体验建议，还拉到了两个新成员"
             ),
             null,
             {'tech': 3, 'social': 4, 'energy': -14},
@@ -1698,7 +1698,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       [
         ApprovedCampusChoice(
             ("Outline the figures and limitations first", "先把实验图表和局限性列成提纲"),
-            ("You have a structure to build on next week.", "骨架搭起来了，下周扩写心里有底。"),
+            ("You have a structure to build on next week.", "提纲和核心论点都搭好了，下周直接往里填内容就行"),
             null,
             {'academic': 3, 'tech': 3, 'energy': -12},
             {},
@@ -1708,10 +1708,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "一口气把引言和方法两节初稿写完"
         ), (
           "The argument holds together, and your advisor replies, “Much faster than expected.”",
-          "逻辑一口气贯通，导师看完回复“比预期快得多”。"
+          "逻辑一口气贯通，导师看完回复“比预期快得多”"
         ), (
           "You run out of energy near the end, and the second half repeats itself and needs serious revision.",
-          "写到后面精力见底，后半段有些重复需要大改。"
+          "写到后面精力见底，后半段有些重复需要大改"
         ), {
           'academic': 4,
           'tech': 4,
@@ -1721,7 +1721,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Align the key citations as you write", "边写边把核心引用一次性对齐"),
             (
               "The first draft is ready for someone to review, saving a great deal of rework.",
-              "初稿直接达到可投读的标准，省下大量返工时间。"
+              "初稿直接达到可投读的标准，省下大量返工时间"
             ),
             null,
             {'academic': 4, 'tech': 4, 'energy': -14},
@@ -1745,7 +1745,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You get a submission number forty minutes before the deadline and finally exhale.",
-              "赶在截止前四十分钟拿到投稿编号，长出一口气。"
+              "赶在截止前四十分钟拿到投稿编号，长出一口气"
             ),
             null,
             {'academic': 3, 'tech': 3, 'energy': -12},
@@ -1756,10 +1756,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "把最后一张模糊的图重绘成高清矢量图"
         ), (
           "The paper looks much better, and you submit with twenty minutes to spare.",
-          "整篇论文质感立马上去了，卡点前二十分钟顺利提交。"
+          "整篇论文质感立马上去了，卡点前二十分钟顺利提交"
         ), (
           "An export error takes half an hour to fix. You send it right on the deadline, heart racing.",
-          "导图报错折腾了半小时，心跳加速压线才交上。"
+          "导图报错折腾了半小时，心跳加速压线才交上"
         ), {
           'tech': 5,
           'energy': -18
@@ -1771,7 +1771,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You submit an hour early with no formatting mistakes. Your teammate is impressed.",
-              "零格式瑕疵提前一小时提交，搭档直呼稳健。"
+              "零格式瑕疵提前一小时提交，搭档直呼稳健"
             ),
             null,
             {'academic': 4, 'tech': 4, 'energy': -14},
@@ -1795,7 +1795,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "The response is measured and clear. Your advisor approves and sends it right away.",
-              "回复信写得克制有理，导师确认后第一时间发了回去。"
+              "回复信写得克制有理，导师确认后第一时间发了回去"
             ),
             null,
             {'academic': 4, 'tech': 3, 'energy': -12},
@@ -1809,7 +1809,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "新数据明显压过对方提到的基线，底气十足"
         ), (
           "The results only tie, so you make the analysis more careful and detailed.",
-          "数据只持平没拉开差距，只好把分析写得更细致些。"
+          "数据只持平没拉开差距，只好把分析写得更细致些"
         ), {
           'tech': 6,
           'energy': -18
@@ -1821,7 +1821,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "It’s easy to follow. Your advisor says, “This round looks good.”",
-              "条理清清楚楚，导师看完说“这轮稳了”。"
+              "条理清清楚楚，导师看完说“这轮稳了”"
             ),
             null,
             {'academic': 4, 'tech': 5, 'energy': -14},
@@ -1845,7 +1845,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Accepted! You send a screenshot to the project chat and the messages pour in.",
-              "录用了！你把截屏发进项目群，群里直接刷屏了。"
+              "录用了！你把截屏发进项目群，群里直接刷屏了"
             ),
             null,
             {'academic': 5, 'tech': 5, 'energy': -12},
@@ -1856,10 +1856,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "立刻约上导师和搭档去咖啡厅庆祝一下"
         ), (
           "Over coffee, you settle on a direction to work on together for the next paper.",
-          "大家聊着聊着定下了下一篇的合作方向。"
+          "大家聊着聊着定下了下一篇的合作方向"
         ), (
           "Everyone has class. You move the celebration to the weekend, still thrilled.",
-          "大家刚好都有课，改成周末再聚，但心情依然飞起。"
+          "大家刚好都有课，改成周末再聚，但心情依然飞起"
         ), {
           'social': 5,
           'energy': -18,
@@ -1872,7 +1872,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Within two days of putting it on your site, a student elsewhere emails you about reproducing the work.",
-              "放上主页没两天就收到外校同学发邮件讨论复现。"
+              "放上主页没两天就收到外校同学发邮件讨论复现"
             ),
             null,
             {'academic': 4, 'tech': 6, 'social': 3, 'energy': -14},
@@ -1884,7 +1884,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
       ("Coffee with Your Professor", "和教授喝咖啡"),
       (
         "Between classes you find yourself behind your professor in the coffee line. They smile: “How’s this week’s assignment going? Have five minutes to sit?”",
-        "课间在咖啡台刚好排在任课教授后面，老师端着杯子笑问：“这周作业还顺手吗？有空坐五分钟聊聊？”"
+        "课间在咖啡台刚好排在任课教授后面，老师端着杯子笑问：“这周作业做着还行吗？有空坐五分钟聊聊？”"
       ),
       ("Course professor", "任课教授"),
       "profCoffee",
@@ -1896,7 +1896,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "Three sentences from your professor do more than two hours alone with the book.",
-              "老师三句话点透了本质，比自己啃两小时书管用。"
+              "老师三句话点透了本质，比自己啃两小时书管用"
             ),
             null,
             {'academic': 4, 'social': 3, 'energy': -12},
@@ -1907,10 +1907,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "顺口聊聊你对课程延伸方向的独立想法"
         ), (
           "Your professor is interested and asks if you might like to visit their group next term.",
-          "老师很感兴趣，主动问你下学期愿不愿意进组看看。"
+          "老师很感兴趣，主动问你下学期愿不愿意进组看看"
         ), (
           "You rush through it, and they smile and remind you to review the basic definitions first.",
-          "说得有点急，老师笑着提醒你先把基础定义再看一遍。"
+          "说得有点急，老师笑着提醒你先把基础定义再看一遍"
         ), {
           'academic': 4,
           'social': 4,
@@ -1920,7 +1920,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ("Ask about future courses and further study", "顺便请教后续选课与深造规划"),
             (
               "Your professor gives you concrete advice and says to ask anytime you need a reference.",
-              "老师给了一串非常具体的建议，还说需要推荐信随时找他。"
+              "老师给了一串非常具体的建议，还说需要推荐信随时找他"
             ),
             null,
             {'academic': 3, 'tech': 3, 'social': 4, 'energy': -14},
@@ -1944,7 +1944,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You get a free lunch and plenty of tips on choosing courses.",
-              "免费吃了顿午饭，还听到了不少选课避坑经验。"
+              "免费吃了顿午饭，还听到了不少选课避坑经验"
             ),
             null,
             {'energy': 6, 'academic': 3},
@@ -1955,10 +1955,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "趁冷场接个话题，分享自己最近做的小实验"
         ), (
           "The table opens up; two older students add you on WeChat afterward.",
-          "大家一下聊开了，散场时好两位学长主动加了你微信。"
+          "大家一下聊开了，散场时好两位学长主动加了你微信"
         ), (
           "Nerves make you talk too fast, but the professor kindly helps you get back on track.",
-          "紧张之下语速太快，好在老师温和地帮你圆了场。"
+          "紧张之下语速太快，好在老师温和地帮你圆了场"
         ), {
           'social': 4,
           'tech': 3,
@@ -1971,7 +1971,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "The professor notes your name and asks you to send your résumé next week.",
-              "老师记下了你的名字，让你下周把简历发到邮箱。"
+              "老师记下了你的名字，让你下周把简历发到邮箱"
             ),
             null,
             {'tech': 4, 'social': 4, 'energy': 6},
@@ -1992,7 +1992,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ('Eat two big slices while they’re hot', '趁热先吃两大块把肚子填饱'),
             (
               'The crust is crisp and nicely charred. Two slices later, you feel human again.',
-              '刚出炉的饼边焦香酥脆，吃完胃里舒坦多了。'
+              '刚出炉的饼边焦香酥脆，吃完胃里舒坦多了'
             ),
             null,
             {'money': -28, 'energy': 12, 'social': 3},
@@ -2003,10 +2003,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           '拉着同桌聊起这周各自的离谱见闻'
         ), (
           'The stories keep getting better. By the last slice, you’ve already picked the next place to go.',
-          '越聊越起劲，一盘披萨分完还约了下次去处。'
+          '越聊越起劲，一盘披萨分完还约了下次去处'
         ), (
           'You talk so long the last slice goes cold, but everyone still has a good time.',
-          '聊太嗨最后一块凉掉了，不过大家依然吃得很开心。'
+          '聊太嗨最后一块凉掉了，不过大家依然吃得很开心'
         ), {
           'money': -28,
           'social': 5,
@@ -2022,7 +2022,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             {'money': -40, 'social': 5, 'energy': 10},
             {'social': 55},
             null),
-      ]),
+      ], tags: {CampusContentTag.mealOuting}),
   ApprovedCampusEvent(
       'outing:goobneChicken',
       ('Roast Chicken After the Midterm', '烤鸡约饭'),
@@ -2037,7 +2037,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ('Put on the disposable gloves and dig in', '戴上一次性手套专心干饭回血'),
             (
               'That first bite of hot roast chicken after an exam does more for you than any supplement.',
-              '考完试的第一口热烤鸡，比啥补品都管用。'
+              '考完试的第一口热烤鸡，比啥补品都管用'
             ),
             null,
             {'money': -28, 'energy': 12, 'social': 3},
@@ -2048,7 +2048,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           '边吃边复盘刚考完那道压轴题的奇葩解法'
         ), (
           'Hearing how the others solved it finally clears up a mistake you keep making.',
-          '听完大家的思路，把一个易错点彻底搞明白了。'
+          '听完大家的思路，把一个易错点彻底搞明白了'
         ), (
           'Checking answers, you realize you missed a minus sign. Two more bites of chicken help take the edge off.',
           '一对答案发现自己看漏了个负号，赶紧多啃两口烤鸡压压惊。'
@@ -2065,13 +2065,13 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               'The evening breeze on the walk back to the dorm takes away half the week’s stress.',
-              '吹着晚风溜达回宿舍，这周的压力清零了一半。'
+              '吹着晚风溜达回宿舍，这周的压力清零了一半'
             ),
             null,
             {'money': -28, 'energy': 11, 'social': 4},
             {'energy': 60},
             null),
-      ]),
+      ], tags: {CampusContentTag.mealOuting}),
   ApprovedCampusEvent(
       'outing:poolSwim',
       ('A Swim at the Pool', '泳池游泳'),
@@ -2086,7 +2086,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ('Swim a few easy laps at your own pace', '按自己节奏慢游几个来回活动开'),
             (
               'Twenty minutes in the pool loosens up your neck and shoulders.',
-              '水里游完二十分钟，僵硬的肩颈一下舒展开了。'
+              '水里游完二十分钟，僵硬的肩颈一下舒展开了'
             ),
             null,
             {'energy': 12, 'academic': 4},
@@ -2097,10 +2097,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           '给自己定个目标，一口气刷满一千米'
         ), (
           'You feel refreshed afterward and can concentrate better on your writing that evening.',
-          '游完神清气爽，晚上写东西专注度高了一截。'
+          '游完神清气爽，晚上写东西专注度高了一截'
         ), (
           'Your arms ache for the last two hundred meters. You climb out and sit for ten minutes before showering.',
-          '最后两百米胳膊发酸，爬上岸歇了十分钟才去冲澡。'
+          '最后两百米胳膊发酸，爬上岸歇了十分钟才去冲澡'
         ), {
           'energy': 11,
           'academic': 3
@@ -2112,7 +2112,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               'You pace each other and swim faster than usual, then head back to the dorm together.',
-              '互相带着配速游得比平时快不少，游完顺路一起回了宿舍。'
+              '互相带着配速游得比平时快不少，游完顺路一起回了宿舍'
             ),
             null,
             {'energy': 12, 'social': 4},
@@ -2136,7 +2136,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               'After ten minutes at the piano, the noise in your head has quieted down.',
-              '弹完十分钟，脑子里乱糟糟的杂念一下静了下来。'
+              '弹完十分钟，脑子里乱糟糟的杂念一下静了下来'
             ),
             null,
             {'energy': 12, 'academic': 4},
@@ -2147,10 +2147,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           '趁手感不错，把上次卡住的那段快板顺下来'
         ), (
           'You flubbed the same bar three times before. This time you get it in one, and you can’t help feeling pleased.',
-          '连错三遍的小节居然一次过了，心里暗爽。'
+          '连错三遍的小节这次一次过了，心里暗爽'
         ), (
           'You still miss two notes, so you laugh, close the lid and call it a break.',
-          '还是弹错两个音，索性合上琴盖笑着歇了。'
+          '还是弹错两个音，索性合上琴盖笑着歇了'
         ), {
           'energy': 10,
           'academic': 3
@@ -2162,7 +2162,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               'You play surprisingly well together and agree to perform at the next club show.',
-              '配合居然意外默契，约好下次社团演出一起上台。'
+              '配合得意外默契，约好下次社团演出一起上台'
             ),
             null,
             {'energy': 11, 'social': 5},
@@ -2186,7 +2186,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               'Two laps of full-throttle drifting shake off a whole week’s frustration.',
-              '油门踩到底漂移两圈，积攒一周的郁闷全甩没了。'
+              '油门踩到底漂移两圈，积攒一周的郁闷全甩没了'
             ),
             null,
             {'money': -20, 'energy': 12, 'social': 3},
@@ -2200,7 +2200,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           '手感在线一路顺畅打完，旁边围观的路人都在鼓掌'
         ), (
           'You slip in the last ten seconds and break the combo. You and your roommate laugh in frustration.',
-          '最后十秒手一滑断了连击，和室友一起扼腕大笑。'
+          '最后十秒手一滑断了连击，和室友一起扼腕大笑'
         ), {
           'money': -20,
           'energy': 10,
@@ -2213,7 +2213,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               'You cover each other all the way to the final boss and take a photo with the high-score board.',
-              '互相掩护一路推到关底，拿了张高分榜单合影。'
+              '互相掩护一路推到关底，拿了张高分榜单合影'
             ),
             null,
             {'money': -20, 'energy': 11, 'social': 5},
@@ -2237,7 +2237,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               'A prop around the corner makes you jump, but everyone comes out laughing.',
-              '虽然被拐角道具吓了一跳，但出来后大家笑成一团。'
+              '虽然被拐角道具吓了一跳，但出来后大家笑成一团'
             ),
             null,
             {'energy': 10, 'social': 3},
@@ -2248,10 +2248,10 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           '自告奋勇打头阵带大家推开所有暗门'
         ), (
           'You stay cool the whole way. Your friend tells you you’ve got guts.',
-          '全程稳如老狗，朋友直夸你胆子真大。'
+          '全程稳如老狗，朋友直夸你胆子真大'
         ), (
           'A student behind the curtain nails the jump scare. You leap half a foot off the ground.',
-          '被躲在帘后的同学精准跳脸，吓得原地蹦起半尺高。'
+          '被躲在帘后的同学精准跳脸，吓得原地蹦起半尺高'
         ), {
           'social': 5,
           'energy': -9
@@ -2263,7 +2263,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               'You hide in a corner and scare two people you know. It becomes the best joke of the week.',
-              '藏在角落成功吓到两个朋友，成了这周最好笑的梗。'
+              '藏在角落成功吓到两个朋友，成了这周最好笑的梗'
             ),
             null,
             {'social': 5, 'energy': 9},

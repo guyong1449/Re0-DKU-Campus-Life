@@ -1,20 +1,12 @@
+import 'campus_run_counters.dart';
 import '../engine/campus_balance_config.dart';
 import '../engine/campus_copy_config.dart';
-import '../engine/scheduler.dart';
+import 'campus_appearance.dart';
 import 'campus_relationship.dart';
 import 'campus_career.dart';
 import 'campus_task_card.dart';
 
-enum CampusPhase {
-  enroll,
-  plan,
-  message,
-  receipt,
-  sessionEnd,
-  track,
-  summer,
-  finale
-}
+enum CampusPhase { plan, finale }
 
 class IfRouteProgress {
   factory IfRouteProgress({
@@ -224,14 +216,13 @@ class CampusRun {
   bool get canEditCurrentCourses =>
       !demo &&
       (phase == CampusPhase.plan ||
-          phase == CampusPhase.enroll ||
           courseSelectionOpen);
   bool get courseSelectionOpen =>
       !demo &&
       phase != CampusPhase.finale &&
       weekInSession == 1 &&
-      (roguelikeCounters['actionSlot'] ?? 1) == 1 &&
-      (roguelikeCounters['courseSelectionRequired'] == 1 ||
+      counters.actionSlot == 1 &&
+      (counters.courseSelectionRequired ||
           (sessionIndex == 1 &&
               totalWeekPlayed == 1 &&
               enrolledCourseIds.isEmpty));
@@ -328,8 +319,9 @@ class CampusRun {
   Map<String, IfRouteProgress> ifProgress = {};
   String? lockedIfRouteId;
   Map<String, CampusNetworkNode> socialNetwork = {};
-  Map<String, CampusNetworkNode> crushTargets = {};
+  Set<String> crushIds = {};
   Map<String, int> roguelikeCounters = {};
+  CampusRunCounters get counters => CampusRunCounters(roguelikeCounters);
   Set<String> chosenSeasonPlans = {};
   String? enteredIfRouteId;
   List<String> enteredIfRouteIds = [];
@@ -343,6 +335,73 @@ class CampusRun {
   String? mentorName;
   Map<String, List<CampusRelationshipEpisode>> studentHistory = {};
   final Map<String, String> contactNames = {};
+  final Map<String, String> contactRoles = {};
+  final Map<String, String> contactLooks = {};
+
+  CampusPortraitLook? customLookFor(String id) {
+    final raw = contactLooks[id];
+    if (raw == null || raw.isEmpty) return null;
+    for (final look in CampusPortraitLook.values) {
+      if (look.name == raw) return look;
+    }
+    return null;
+  }
+
+  /// Single source of truth for whether the player has already met/unlocked a classmate.
+  bool hasMetClassmate(String id) =>
+      (studentHistory[id]?.isNotEmpty ?? false) ||
+      ((socialNetwork[id]?.familiarityPoints ?? 0) > 0) ||
+      crushIds.contains(id) ||
+      contactNames.containsKey(id) ||
+      contactRoles.containsKey(id) ||
+      contactLooks.containsKey(id);
+
+  /// Single source of truth for whether the player has already met a professor.
+  bool hasMetProfessor(String profKey) =>
+      (studentHistory['professor:$profKey']?.isNotEmpty ?? false) ||
+      professorEncounters.values.any((p) => p.$2 == profKey);
+
+  /// Shared in-place contact customization (name, role, portrait look, crush status).
+  void applyContactCustomization(
+    String id, {
+    String? name,
+    String? role,
+    String? lookName,
+    bool? isCrush,
+  }) {
+    if (name != null && name.isNotEmpty) {
+      contactNames[id] = name;
+    }
+    if (role != null) {
+      if (role.isEmpty) {
+        contactRoles.remove(id);
+      } else {
+        contactRoles[id] = role;
+      }
+    }
+    if (lookName != null &&
+        CampusPortraitLook.values.any((look) => look.name == lookName)) {
+      contactLooks[id] = lookName;
+    }
+    if (isCrush == true) {
+      markCrush(id);
+    } else if (isCrush == false) {
+      crushIds.remove(id);
+    }
+  }
+
+  bool markCrush(String id) {
+    if (!crushIds.contains(id) &&
+        crushIds.length >= CampusNetworkBalance.maxCrushTargets) {
+      return false;
+    }
+    crushIds.add(id);
+    socialNetwork.putIfAbsent(id, CampusNetworkNode.new);
+    return true;
+  }
+
+  String get activeCrushId => romanceRouteContactId ??
+      crushIds.firstOrNull ?? CampusClassmateRoster.primaryCrushSlot;
 
   RelationshipCopy contactDisplayName(String id, RelationshipCopy fallback) {
     final custom = contactNames[id];
@@ -364,15 +423,22 @@ class CampusRun {
         roommateIsWoman: playerIsWoman,
       );
 
+  String? _customClassmateName(String id) {
+    final canonical = CampusClassmateRoster.normalizeCrushId(id);
+    return contactNames[canonical] ?? contactNames[id];
+  }
+
   /// Resolved display name for a classmate slot (respecting manual renames).
   RelationshipCopy classmateName(String id) {
-    final identity = classmateIdentity(id);
-    return contactDisplayName(id, (identity.en, identity.zh));
+    final canonical = CampusClassmateRoster.normalizeCrushId(id);
+    final identity = classmateIdentity(canonical);
+    final custom = _customClassmateName(id);
+    return custom == null ? (identity.en, identity.zh) : (custom, custom);
   }
 
   /// Resolved gender for a classmate slot (synced with international given names).
   bool? classmateIsWoman(String id) {
-    final custom = contactNames[id];
+    final custom = _customClassmateName(id);
     if (custom != null) {
       final fromCustom = CampusClassmateRoster.isWoman(custom);
       if (fromCustom != null) return fromCustom;
@@ -382,7 +448,7 @@ class CampusRun {
 
   /// Resolved visual heritage palette for a classmate slot.
   CampusNpcHeritage classmateHeritage(String id) {
-    final custom = contactNames[id];
+    final custom = _customClassmateName(id);
     if (custom != null) {
       final fromCustom = CampusClassmateRoster.heritageFor(custom);
       if (fromCustom != null) return fromCustom;
@@ -501,8 +567,6 @@ class CampusRun {
     for (final course in {...transcript.keys, ...courses}) {
       instructor(course);
     }
-    pendingRelationship = _restoreEpisode(pendingRelationship);
-    facultyRequest = _restoreEpisode(facultyRequest);
     completedCustomInvites.updateAll((_, e) => _restoreEpisode(e)!);
     final saved = json['professorEncounters'];
     if (saved is Map) {
@@ -516,7 +580,6 @@ class CampusRun {
         recordProfessor(event);
       }
     }
-    recordProfessor(pendingRelationship);
   }
 
   bool get hasResearchMentor =>
@@ -539,20 +602,16 @@ class CampusRun {
     return _assignedFaculty('@mentor');
   }
 
-  CampusRelationshipEpisode? facultyRequest;
   CampusRelationships relationships = CampusRelationships();
-  CampusRelationshipEpisode? pendingRelationship;
   // Custom invitation titles can change in settings after an invitation is taken.
   Map<String, CampusRelationshipEpisode> completedCustomInvites = {};
-  int relationshipChange = 0;
   int session = 0;
   int week = 0;
-  CampusPhase phase = CampusPhase.enroll;
+  CampusPhase phase = CampusPhase.plan;
   String? track;
   String? targetCourse;
   String goal = 'balanced';
   String grading = 'balanced';
-  SchedulingStrategy strategy = SchedulingStrategy.fcfs;
   int _energy = maxEnergy;
   int get energy => _energy;
   set energy(int value) => _energy = value.clamp(
@@ -576,10 +635,6 @@ class CampusRun {
 
   int sanity = 5;
   int study = 65;
-  List<int> recentStudy = [];
-  int? requiredProgress;
-  bool deferredLab = false;
-  Map<String, dynamic>? checkpoint;
   int research = 0;
   int life = 0;
   int pe = 0;
@@ -589,7 +644,6 @@ class CampusRun {
   String? backup;
   String? fullCourse;
   List<String> courses = [];
-  Map<String, int> progress = {};
   Map<String, int> transcript = {};
   final careerWeeks = <int, CampusCareerWeek>{};
   final summerPaths = <int, ({String path, bool showcase})>{};
@@ -631,13 +685,6 @@ class CampusRun {
   }
 
   List<String> memories = [];
-  List<String> schedule = [];
-  String? messageId;
-  int? messageAp;
-  int? messageSlot;
-  String? reply;
-  List<(String, String, int)> ledger = [];
-  Map<String, int>? lastMetricChange;
 
   int get romanceScore => (relationships.points(CampusBond.romance) +
           studentHistory.values
@@ -646,7 +693,11 @@ class CampusRun {
               .fold<int>(0, (n, e) => n + e.affinity))
       .clamp(0, 99);
 
-  int get highestCrushLevel => crushTargets.values.fold<int>(
+  Iterable<CampusNetworkNode> get crushNodes => crushIds
+      .map((id) => socialNetwork[id])
+      .whereType<CampusNetworkNode>();
+
+  int get highestCrushLevel => crushNodes.fold<int>(
         0,
         (highest, node) => node.level > highest ? node.level : highest,
       );
@@ -694,15 +745,16 @@ class CampusRun {
   String? get romanceRouteContactId {
     String? bestId;
     var bestPoints = -1;
-    for (final entry in crushTargets.entries) {
-      final node = entry.value;
-      if (node.level < 3 ||
-          !hasRomanticChoiceFor(entry.key) ||
-          stayedFriendsWith(entry.key)) {
+    for (final id in crushIds) {
+      final node = socialNetwork[id];
+      if (node == null ||
+          node.level < 3 ||
+          !hasRomanticChoiceFor(id) ||
+          stayedFriendsWith(id)) {
         continue;
       }
       if (node.familiarityPoints > bestPoints) {
-        bestId = entry.key;
+        bestId = id;
         bestPoints = node.familiarityPoints;
       }
     }
@@ -749,10 +801,7 @@ class CampusRun {
           'academic',
           'life',
           'sanity',
-          if (courses.isNotEmpty ||
-              transcript.isNotEmpty ||
-              phase != CampusPhase.enroll)
-            'energy',
+          'energy',
           if (research > 0) 'research',
           if (romanceScore > 0 || memories.contains('bond:romance')) 'romance'
         };
@@ -763,15 +812,6 @@ class CampusRun {
         'academic': study,
         'energy': energy,
         'sanity': sanity,
-      };
-
-  Map<String, int> get settledChanges =>
-      lastMetricChange ??
-      {
-        for (final key in metrics.keys)
-          key: ledger
-              .where((row) => row.$2 == key)
-              .fold(0, (a, row) => a + row.$3),
       };
 
   int get year => session ~/ 4 + 1;
@@ -886,7 +926,7 @@ class CampusRun {
     ..ifProgress = _restoredIfProgress(json['ifProgress'])
     ..lockedIfRouteId = json['lockedIfRouteId'] as String?
     ..socialNetwork = _restoredNetworkNodes(json['socialNetwork'])
-    ..crushTargets = _restoredNetworkNodes(json['crushTargets'])
+    ..crushIds = _restoredStringList(json['crushIds']).toSet()
     ..roguelikeCounters = _restoredStringIntMap(json['roguelikeCounters'])
     ..chosenSeasonPlans = _restoredStringList(json['chosenSeasonPlans']).toSet()
     ..enteredIfRouteId = json['enteredIfRouteId'] as String?
@@ -908,6 +948,19 @@ class CampusRun {
             if (relationshipText(entry.value, 24) case final name?)
               entry.key as String: name,
     })
+    ..contactRoles.addAll({
+      if (json['contactRoles'] case final Map roles)
+        for (final entry in roles.entries)
+          if (entry.key is String)
+            if (relationshipText(entry.value, 24) case final role?)
+              entry.key as String: role,
+    })
+    ..contactLooks.addAll({
+      if (json['contactLooks'] case final Map looks)
+        for (final entry in looks.entries)
+          if (entry.key is String && entry.value is String)
+            entry.key as String: entry.value as String,
+    })
     ..studentHistory = {
       for (final entry in (json['studentHistory'] as Map? ?? {}).entries)
         if (entry.value is List)
@@ -917,15 +970,12 @@ class CampusRun {
                 episode
           ],
     }
-    ..pendingRelationship =
-        CampusRelationshipEpisode.fromJson(json['pendingRelationship'])
     ..completedCustomInvites = {
       if (json['completedCustomInvites'] is Map)
         for (final item in (json['completedCustomInvites'] as Map).values)
           if (CampusRelationshipEpisode.fromJson(item) case final episode?)
             episode.id: episode,
     }
-    ..relationshipChange = json['relationshipChange'] as int? ?? 0
     ..session = json['session'] as int
     ..week = json['week'] as int
     ..phase = CampusPhase.values.byName(json['phase'] as String)
@@ -933,14 +983,12 @@ class CampusRun {
     ..targetCourse = json['targetCourse'] as String?
     ..goal = json['goal'] as String? ?? 'balanced'
     ..grading = json['grading'] as String? ?? 'balanced'
-    ..strategy = SchedulingStrategy.values.byName(json['strategy'] as String)
-    ..energy = _restoredEnergy(json)
+    ..energy = json['energy'] as int? ?? 80
     ..dailyLife = (json['dailyLife'] as int?)?.clamp(0, 100)
     ..sanity = (json['sanity'] as int? ?? 5)
         .clamp(0, json['dailyLife'] == null ? 8 : 100)
-    ..facultyRequest =
-        CampusRelationshipEpisode.fromJson(json['facultyRequest'])
     ..research = json['research'] as int
+    ..study = json['study'] as int? ?? 65
     ..life = json['life'] as int
     ..pe = json['pe'] as int
     ..doingPe = json['doingPe'] == true
@@ -949,7 +997,6 @@ class CampusRun {
     ..backup = json['backup'] as String?
     ..fullCourse = json['fullCourse'] as String?
     ..courses = List<String>.from(json['courses'] as List)
-    ..progress = Map<String, int>.from(json['progress'] as Map)
     ..careerWeeks.addEntries([
       for (final item
           in (json['careerWeeks'] as List? ?? const []).whereType<Map>())
@@ -962,62 +1009,8 @@ class CampusRun {
             (path: item['path'] as String, showcase: item['showcase'] == true)),
     ])
     ..transcript = Map<String, int>.from(json['transcript'] as Map)
-    ..study = (json['study'] as int? ?? _restoredStudy(json)).clamp(0, 100)
-    ..recentStudy = List<int>.from(json['recentStudy'] as List? ?? const [])
-    ..requiredProgress = json['requiredProgress'] as int?
-    ..deferredLab = json['deferredLab'] == true
-    ..checkpoint = (json['checkpoint'] as Map?)?.cast<String, dynamic>()
-    ..memories = [
-      ...List<String>.from(json['memories'] as List),
-      if (json['experimentVersion'] == null &&
-          (json['memories'] as List).any((m) => const {
-                'lab:pilot',
-                'sample',
-                'replicatedSample',
-                'lab:shared',
-                'labEvidence'
-              }.contains(m)))
-        'lab:baseline',
-      if (json['experimentVersion'] == null &&
-          (json['memories'] as List).any((m) => const {
-                'replicatedSample',
-                'lab:shared',
-                'researchShared',
-                'poster'
-              }.contains(m)))
-        'lab:compared',
-      if (json['experimentVersion'] == null &&
-          (json['memories'] as List).contains('met:dateInvite'))
-        'met:dateMeet',
-      if (json['labRouteVersion'] == null &&
-          (json['memories'] as List).contains('labEvidence') &&
-          !(json['memories'] as List).contains('lab:joined'))
-        'lab:joined'
-    ]
-    ..schedule = [
-      for (final slot in (json['schedule'] as List).cast<String>())
-        _restoredActivity(slot)
-    ]
-    ..messageId = json['messageId'] as String?
-    ..messageSlot = (json['messageSlot'] as int?)?.clamp(1, 3)
-    ..messageAp = json['messageAp'] as int?
-    ..reply = json['reply'] as String?
-    ..lastMetricChange = (json['lastMetricChange'] as Map?)?.cast<String, int>()
-    ..ledger = [
-      for (final row in json['ledger'] as List)
-        (
-          _restoredActivity((row as List)[0] as String),
-          row[1] as String,
-          row[2] as int
-        ),
-    ]
+    ..memories = _restoredStringList(json['memories'])
     .._restoreProfessors(json);
-
-  static String _restoredActivity(String id) => switch (id) {
-        'womensDay' => 'readingCircle',
-        'switch:womensDay' => 'switch:readingCircle',
-        _ => id,
-      };
 
   static String _restoredMajorId(Object? value) =>
       value is String && supportedMajorIds.contains(value) ? value : 'amcs';
@@ -1061,37 +1054,7 @@ class CampusRun {
               entry.key as String: CampusNetworkNode.fromJson(entry.value),
       };
 
-  static int _restoredStudy(Map<String, dynamic> json) {
-    final grades = (json['progress'] as Map).isNotEmpty
-        ? json['progress'] as Map
-        : json['transcript'] as Map;
-    if (grades.isEmpty) return 65;
-    return (grades.values.cast<int>().reduce((a, b) => a + b) / grades.length)
-        .round();
-  }
-
-  static int _restoredEnergy(Map<String, dynamic> json) {
-    if (json['demo'] == true && json['phase'] == 'plan') return maxEnergy;
-    if (json['study'] == null && json['phase'] == 'message') {
-      return (json['schedule'] as List).length.clamp(minEnergy, maxEnergy);
-    }
-    if (_hasRoguelikeState(json)) {
-      return (json['energy'] as int? ?? 80).clamp(0, 146);
-    }
-    return (json['energy'] as int).clamp(minEnergy, maxEnergy);
-  }
-
-  static bool _hasRoguelikeState(Map<String, dynamic> json) => const {
-        'majorId',
-        'enrolledCourseIds',
-        'sessionIndex',
-        'academic',
-        'tech',
-        'traitId',
-        'ifProgress',
-      }.any(json.containsKey);
-
-  Map<String, dynamic> toJson({bool includeCheckpoint = true}) => {
+  Map<String, dynamic> toJson() => {
         'seed': seed,
         'demo': demo,
         'campaignWeeks': campaignWeeks,
@@ -1139,9 +1102,7 @@ class CampusRun {
         'socialNetwork': socialNetwork.map(
           (key, value) => MapEntry(key, value.toJson()),
         ),
-        'crushTargets': crushTargets.map(
-          (key, value) => MapEntry(key, value.toJson()),
-        ),
+        'crushIds': crushIds.toList(),
         'roguelikeCounters': roguelikeCounters,
         'chosenSeasonPlans': chosenSeasonPlans.toList(),
         'enteredIfRouteId': enteredIfRouteId,
@@ -1157,23 +1118,22 @@ class CampusRun {
         'mentorName': mentorName,
         'facultyNames': Map<String, String>.of(_facultyNames),
         if (contactNames.isNotEmpty) 'contactNames': Map.of(contactNames),
+        if (contactRoles.isNotEmpty) 'contactRoles': Map.of(contactRoles),
+        if (contactLooks.isNotEmpty) 'contactLooks': Map.of(contactLooks),
         if (studentHistory.isNotEmpty)
           'studentHistory': {
             for (final e in studentHistory.entries)
               e.key: [for (final item in e.value) item.toJson()]
           },
         if (dailyLife != null) 'dailyLife': dailyLife,
-        if (facultyRequest != null) 'facultyRequest': facultyRequest!.toJson(),
         'professorEncounters': {
           for (final entry in professorEncounters.entries)
             entry.key: [entry.value.$1, entry.value.$2]
         },
         'relationships': relationships.toJson(),
-        'pendingRelationship': pendingRelationship?.toJson(),
         if (completedCustomInvites.isNotEmpty)
           'completedCustomInvites': completedCustomInvites
               .map((key, value) => MapEntry(key, value.toJson())),
-        'relationshipChange': relationshipChange,
         'session': session,
         'week': week,
         'phase': phase.name,
@@ -1181,14 +1141,9 @@ class CampusRun {
         'targetCourse': targetCourse,
         'goal': goal,
         'grading': grading,
-        'strategy': strategy.name,
         'energy': energy,
         'sanity': sanity,
         'study': study,
-        'recentStudy': recentStudy,
-        'requiredProgress': requiredProgress,
-        if (deferredLab) 'deferredLab': true,
-        if (includeCheckpoint) 'checkpoint': checkpoint,
         'research': research,
         'life': life,
         'pe': pe,
@@ -1198,7 +1153,6 @@ class CampusRun {
         'backup': backup,
         'fullCourse': fullCourse,
         'courses': courses,
-        'progress': progress,
         'transcript': transcript,
         if (careerWeeks.isNotEmpty)
           'careerWeeks': [for (final w in careerWeeks.values) w.toJson()],
@@ -1214,14 +1168,5 @@ class CampusRun {
         'labRouteVersion': 1,
         'experimentVersion': 1,
         'memories': memories,
-        'schedule': schedule,
-        'messageId': messageId,
-        'messageAp': messageAp,
-        'messageSlot': messageSlot,
-        'reply': reply,
-        'lastMetricChange': lastMetricChange,
-        'ledger': [
-          for (final (label, metric, value) in ledger) [label, metric, value]
-        ],
       };
 }

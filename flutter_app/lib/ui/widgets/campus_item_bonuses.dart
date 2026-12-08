@@ -122,8 +122,8 @@ List<Widget> _itemBonuses(BuildContext context, model.CampusItem item,
               'sparkMultiplierPoints' =>
                 context.choose('Spark multiplier when equipped', '装备后火花倍率'),
               'lowEnergySparkMultiplierPoints' => context.choose(
-                  'Extra spark multiplier below ${CampusModifierCaps.lowEnergySparkThreshold} energy',
-                  '精力低于 ${CampusModifierCaps.lowEnergySparkThreshold} 额外火花倍率'),
+                  'Clutch Comeback (<${CampusModifierCaps.lowEnergySparkThreshold} energy) spark multiplier',
+                  '绝地反击（精力低于 ${CampusModifierCaps.lowEnergySparkThreshold}）火花倍率'),
               'sparkEnergyRecovery' =>
                 context.choose('Energy recovered on spark', '触发火花回复精力'),
               'sparkMoneyBonus' =>

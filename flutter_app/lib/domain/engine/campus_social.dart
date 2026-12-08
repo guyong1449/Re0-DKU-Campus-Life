@@ -1,9 +1,9 @@
 part of 'campus_catalog.dart';
 
 const campusNetworkTaskIds = <String, Set<String>>{
-  'roommate': {'dormCoop', 'studyRoomCoop', 'noodlePickup'},
+  'roommate': {'dormCoop', 'studyRoomCoop', 'noodlePickup', 'peerMeal'},
   'study_partner': {'gcc', 'peer', 'libraryCheckNotes', 'swapNotes'},
-  'crush': {'dateMeet', 'peerMeal', 'peerInvite', 'outing'},
+  'crush': {'dateMeet', 'outing'},
   'senior': {'majorMixer', 'gradPhoto', 'baseline'},
   'rival': {'courseShowcase', 'srsPoster', 'algoRelay', 'lab', 'offlineDemo'},
   'mentor_club': {
@@ -29,48 +29,64 @@ String? campusNetworkNodeForAction(String actionId) {
   return null;
 }
 
+String? campusNetworkContactForAction(CampusRun run, String actionId,
+    {String? contactId}) {
+  final node = campusNetworkNodeForAction(actionId);
+  if (node == 'crush') return contactId ?? run.activeCrushId;
+  if (actionId == 'peerMeal' || actionId == 'peerInvite') {
+    return contactId ?? node;
+  }
+  return node;
+}
+
 CampusNetworkNode? recordCampusNetworkInteraction(
   CampusRun run,
   String actionId, {
   String? contactId,
   int points = CampusNetworkBalance.defaultInteractionPoints,
 }) {
-  final nodeId = campusNetworkNodeForAction(actionId);
+  final defaultNode = campusNetworkNodeForAction(actionId);
+  final nodeId =
+      campusNetworkContactForAction(run, actionId, contactId: contactId);
   if (nodeId == null) return null;
   final effectivePoints =
       points == CampusNetworkBalance.defaultInteractionPoints &&
               _boostedNetworkNodes.contains(nodeId)
           ? CampusNetworkBalance.boostedInteractionPoints
           : points;
+  if (defaultNode == 'crush') {
+    return recordCampusCrushInteraction(run, nodeId, actionId, effectivePoints);
+  }
   final previousLevel = run.socialNetwork[nodeId]?.level ?? 0;
   final node = recordCampusContactInteraction(
-    run.socialNetwork, nodeId, actionId, effectivePoints,
-  );
+      run.socialNetwork, nodeId, actionId, effectivePoints);
   scheduleCampusNetworkReferral(run, nodeId, previousLevel, node.level);
-  if (nodeId == 'crush') {
-    var targetId = contactId ?? CampusClassmateRoster.primaryCrushSlot;
-    if (targetId == 'crush') targetId = CampusClassmateRoster.primaryCrushSlot;
-    if (!run.crushTargets.containsKey(targetId) &&
-        run.crushTargets.length >= CampusNetworkBalance.maxCrushTargets) {
-      targetId = run.crushTargets.keys.first;
-    }
-    recordCampusContactInteraction(
-      run.crushTargets, targetId, actionId, effectivePoints,
-    );
-  }
   return node;
+}
+
+CampusNetworkNode? recordCampusCrushInteraction(
+  CampusRun run,
+  String id,
+  String actionId,
+  int points,
+) {
+  final targetId = id == 'crush' ? run.activeCrushId : id;
+  if (!run.markCrush(targetId)) return null;
+  return recordCampusContactInteraction(
+      run.socialNetwork, targetId, actionId, points);
 }
 
 CampusNetworkNode recordCampusContactInteraction(
   Map<String, CampusNetworkNode> contacts,
   String nodeId,
   String actionId,
-  int points,
-) {
+  int points, {
+  bool queueMilestones = true,
+}) {
   final node = contacts.putIfAbsent(nodeId, CampusNetworkNode.new);
   final previousLevel = node.level;
   node.addInteraction(actionId, points: points);
-  if (CampusMilestoneCopyCatalog.roleForNode(nodeId) != null) {
+  if (queueMilestones && CampusMilestoneCopyCatalog.roleForNode(nodeId) != null) {
     for (final level in CampusNetworkBalance.milestoneLevels) {
       if (previousLevel < level &&
           node.level >= level &&
@@ -109,20 +125,39 @@ String? campusNetworkReferralNodeForWeek(CampusRun run, int week) {
   return null;
 }
 
-({String nodeId, int level})? takeCampusNetworkMilestone(CampusRun run) {
-  final hasCrushTargets = run.crushTargets.keys.any(
-    CampusClassmateRoster.crushSlots.contains,
-  );
+bool _milestoneMatchesAction(String role, String? actionId) {
+  if (actionId == null) return true;
+  return switch (role) {
+    'roommate' =>
+      actionId == 'life' || actionId == 'meal' || actionId == 'social',
+    'study_partner' => actionId == 'class',
+    'rival' => actionId == 'research',
+    'mentor_club' => actionId == 'club' || actionId == 'social',
+    'senior' =>
+      actionId == 'work' || actionId == 'social' || actionId == 'life',
+    'crush' =>
+      actionId == 'social' || actionId == 'life' || actionId == 'meal',
+    _ => true,
+  };
+}
+
+({String nodeId, int level})? takeCampusNetworkMilestone(
+  CampusRun run, {
+  String? actionId,
+  bool consume = true,
+}) {
   for (final entry in run.socialNetwork.entries) {
-    final role = CampusMilestoneCopyCatalog.roleForNode(entry.key);
-    if (role == null || (role == 'crush' && hasCrushTargets)) continue;
-    final level = entry.value.consumePendingMilestone();
-    if (level != null) return (nodeId: entry.key, level: level);
-  }
-  for (final entry in run.crushTargets.entries) {
-    if (!CampusClassmateRoster.crushSlots.contains(entry.key)) continue;
-    final level = entry.value.consumePendingMilestone();
-    if (level != null) return (nodeId: entry.key, level: level);
+    final id = entry.key;
+    final role = CampusClassmateRoster.crushSlots.contains(id)
+        ? (run.crushIds.contains(id) ? 'crush' : null)
+        : CampusMilestoneCopyCatalog.roleForNode(id);
+    if (id == 'crush' || role == null || !_milestoneMatchesAction(role, actionId)) {
+      continue;
+    }
+    final level = consume
+        ? entry.value.consumePendingMilestone()
+        : entry.value.pendingMilestoneLevels.firstOrNull;
+    if (level != null) return (nodeId: id, level: level);
   }
   return null;
 }
@@ -200,7 +235,7 @@ const campusClassmateProfiles = <String, CampusClassmateProfile>{
 };
 
 CampusClassmateProfile? campusClassmateProfileFor(String id) =>
-    campusClassmateProfiles[id];
+    campusClassmateProfiles[CampusMilestoneCopyCatalog.roleForNode(id) ?? id];
 
 CampusCopy campusPeerName(CampusRun run, String id) => run.classmateName(id);
 
@@ -800,43 +835,6 @@ String? campusActivityPeer(CampusRun run, String source) {
   return pool[(run.seed + run.round ~/ 8) % pool.length];
 }
 
-Iterable<StudentEncounter> campusStudentEncounters(CampusRun run) sync* {
-  if (run.demo ||
-      run.phase != CampusPhase.receipt ||
-      !run.relationships.enabled.contains(CampusBond.club)) {
-    return;
-  }
-  for (final (source, _, gain) in run.ledger) {
-    if (gain <= 0) continue;
-    final meeting = _meetings[source] ?? _workshopEncounter(source);
-    if (meeting != null) {
-      final who = campusActivityPeer(run, source)!;
-      yield (
-        id: 'meet:${run.round}:$source',
-        person: who,
-        title: campusRouteTasks[source]!.title,
-        greeting: meeting.greeting
-      );
-    } else if (source.startsWith('peerStudy:')) {
-      final parts = source.split(':');
-      if (parts.last != 'research') continue;
-      final host = parts[2];
-      final group = campusPeers.keys.toList();
-      final who = group[(group.indexOf(host) + 1) % group.length];
-      final name = campusPeerName(run, host);
-      yield (
-        id: 'meet:${run.round}:$source',
-        person: who,
-        title: ('Introduced by ${name.$1}', ' ${name.$2} 介绍认识的朋友'),
-        greeting: (
-          '${name.$1} waves me over. “This is the classmate I mentioned. Are you two stuck on the same part?”',
-          ' ${name.$2} 朝我招手：“这是我上次提到的那位。你们俩是不是卡在同一个地方？”'
-        )
-      );
-    }
-  }
-}
-
 enum PeerRelationship { undecided, friends, dating }
 
 PeerRelationship campusPeerRelationship(CampusRun run, String who) {
@@ -851,7 +849,7 @@ PeerRelationship campusPeerRelationship(CampusRun run, String who) {
 }
 
 bool campusCanChooseRelationship(CampusRun run, String who) =>
-    (run.phase == CampusPhase.receipt || run.phase == CampusPhase.plan) &&
+    run.phase == CampusPhase.plan &&
     run.relationships.enabled.contains(CampusBond.romance) &&
     campusPeerRelationship(run, who) == PeerRelationship.undecided &&
     (run.studentHistory[who]?.any((e) => e.id.startsWith('peerInvite:')) ??
@@ -872,7 +870,6 @@ void choosePeerRelationship(CampusRun run, String who, String choice) {
   final title = dating
       ? ('We started dating', '我们在一起了')
       : ('We decided to stay friends', '我们约好继续当朋友');
-  final before = run.romanceScore;
   history.add(CampusRelationshipEpisode(
       id: id,
       bond: dating ? CampusBond.romance : CampusBond.friendship,
@@ -890,12 +887,6 @@ void choosePeerRelationship(CampusRun run, String who, String choice) {
               "我说还是想继续做朋友。对方点点头：“行，那说定了，上次那家店还得再去一次。”"
             ),
       affinity: dating ? 2 : 0));
-  if (run.phase == CampusPhase.receipt && dating) {
-    final delta = run.romanceScore - before;
-    run.ledger.add((id, 'romance', delta));
-    run.lastMetricChange
-        ?.update('romance', (n) => n + delta, ifAbsent: () => delta);
-  }
 }
 
 const _peerHangouts = [
@@ -948,9 +939,7 @@ bool isCampusPeerPlan(String id) =>
 
 Iterable<CampusTask> campusPeerPlans(CampusRun run) sync* {
   if (run.demo || run.studentHistory.isEmpty) return;
-  bool available(String id) =>
-      run.relationships.enabled.contains(CampusBond.club) ||
-      run.phase == CampusPhase.message && run.schedule.contains(id);
+  bool available(String _) => run.relationships.enabled.contains(CampusBond.club);
   final known = run.studentHistory.keys.where(campusPeers.containsKey).toList();
   for (final who in known) {
     final name = campusPeerName(run, who);
@@ -981,15 +970,7 @@ Iterable<CampusTask> campusPeerPlans(CampusRun run) sync* {
         (run.seed + run.round + campusPeers.keys.toList().indexOf(who)) %
             _peerHangouts.length];
     final prefix = 'peerInvite:${run.round}:$who:';
-    final booked = run.phase == CampusPhase.message
-        ? run.schedule.where((id) => id.startsWith(prefix)).firstOrNull
-        : null;
-    final (venue, activity, line) = booked == null
-        ? rotation
-        : _peerHangouts
-                .where((item) => '$prefix${item.$1}' == booked)
-                .firstOrNull ??
-            rotation;
+    final (venue, activity, line) = rotation;
     final id = '$prefix$venue';
     if (available(id)) {
       final name = campusPeerName(run, who);

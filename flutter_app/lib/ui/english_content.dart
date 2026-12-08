@@ -1,5 +1,5 @@
 const englishContent = <String, String>{
-  '从零开始的 DKU AMCS 生活': 'DKU AMCS Life from Zero',
+  '从零开始的 DKU CS 生活': 'DKU CS Life from Zero',
   '首页': 'Home',
   '学期': 'Play',
   '状态': 'Status',

@@ -1,3 +1,4 @@
+import '../models/campus_spark_context.dart';
 import 'campus_engine.dart';
 import 'dart:math';
 
@@ -190,13 +191,6 @@ class CampusTaskBoardEngine {
   static const rareDropChance = CampusSparkAndTaskBalance.rareDropChance;
   static const surpriseDropChance = CampusSparkAndTaskBalance.surpriseDropChance;
   static const surpriseRareChance = CampusSparkAndTaskBalance.surpriseRareChance;
-  static const baseInspirationChance = CampusSparkAndTaskBalance.baseInspirationChance;
-  static const wellRestedInspirationBonus = CampusSparkAndTaskBalance.wellRestedInspirationBonus;
-  static const comboInspirationBonus = CampusSparkAndTaskBalance.comboInspirationBonus;
-  static const sparkMissStreakBonus = CampusSparkAndTaskBalance.sparkMissStreakBonus;
-  static const baseSparkMultiplier = CampusSparkAndTaskBalance.baseSparkMultiplier;
-  static const maxSparkMultiplier = CampusSparkAndTaskBalance.maxSparkMultiplier;
-
   static const _normalTemplateIds = <String>[
     'weekly_class',
     'weekly_research',
@@ -217,126 +211,6 @@ class CampusTaskBoardEngine {
   static CampusTaskTemplate templateFor(CampusTaskCard card) =>
       campusTaskTemplates[card.templateId]!;
 
-  static double inspirationChance(
-    CampusRun run, {
-    double? equipmentBonus,
-    bool isStudy = false,
-  }) => inspirationBreakdown(run,
-      equipmentBonus: equipmentBonus, isStudy: isStudy).chance;
-
-  static ({
-    double chance,
-    double base,
-    double earlyRest,
-    double lowEnergy,
-    double combo,
-    double gearAndDrink,
-    double missStreak,
-  }) inspirationBreakdown(CampusRun run,
-      {double? equipmentBonus, bool isStudy = false}) {
-    final ignition =
-        (run.roguelikeCounters['sparkIgnitionPercent'] ?? 0) / 100;
-    final earlyRest = (run.roguelikeCounters['wellRestedActions'] ?? 0) > 0
-        ? wellRestedInspirationBonus
-        : 0.0;
-    final lowEnergy =
-        run.energy < CampusSparkAndTaskBalance.lowEnergyAdrenalineThreshold
-            ? CampusSparkAndTaskBalance.lowEnergyAdrenalineBonus
-            : 0.0;
-    final combo = run.flowCombo.clamp(0, CampusSparkAndTaskBalance.maxFlowCombo) *
-        comboInspirationBonus;
-    final gearAndDrink = (equipmentBonus ?? equipmentInspirationBonus(run)) +
-        (isStudy
-            ? AchievementBonusSnapshot.fromRun(run)
-                .fraction(AchievementBonusKind.academicSpark)
-            : 0.0) +
-        ignition;
-    final missStreak = (run.roguelikeCounters['sparkMissStreak'] ?? 0)
-            .clamp(0, CampusSparkAndTaskBalance.maxSparkMissStreak) *
-        sparkMissStreakBonus;
-    return (
-      chance: (baseInspirationChance + earlyRest + lowEnergy + combo +
-              gearAndDrink + missStreak)
-          .clamp(0.0, 1.0),
-      base: baseInspirationChance,
-      earlyRest: earlyRest,
-      lowEnergy: lowEnergy,
-      combo: combo,
-      gearAndDrink: gearAndDrink,
-      missStreak: missStreak,
-    );
-  }
-
-  static double sparkRewardMultiplier(double chance) => baseSparkMultiplier;
-
-  static String sparkMultiplierLabel(double value) => value
-      .toStringAsFixed(2)
-      .replaceFirst(RegExp(r'0$'), '')
-      .replaceFirst(RegExp(r'\.0$'), '');
-
-  static double equipmentInspirationBonus(CampusRun run) {
-    final pipeline = ItemModifierPipeline.forRun(run);
-    final bestAttribute = [
-      'academic',
-      'tech',
-      'social',
-      'money',
-    ].map(pipeline.performanceChanceBonus).fold<double>(0, max);
-    return max(0.0, bestAttribute + pipeline.inspirationChanceBonus);
-  }
-
-  static double rawInspirationChance(CampusRun run,
-      {double? equipmentBonus, bool isStudy = false}) {
-    final parts = inspirationBreakdown(run,
-        equipmentBonus: equipmentBonus, isStudy: isStudy);
-    return max(
-      0.0,
-      parts.base +
-          parts.earlyRest +
-          parts.lowEnergy +
-          parts.combo +
-          parts.gearAndDrink +
-          parts.missStreak,
-    );
-  }
-
-  static double totalSparkMultiplier(CampusRun run, double chance) {
-    final pipeline = ItemModifierPipeline.forRun(run);
-    final overflowChance = max(0.0, rawInspirationChance(run) - 1.0);
-    final total = sparkRewardMultiplier(chance) +
-        overflowChance +
-        pipeline.sparkMultiplierBonus +
-        pipeline.lowEnergySparkMultiplierBonus(run.energy) +
-        AchievementBonusSnapshot.fromRun(run)
-            .fraction(AchievementBonusKind.researchSpark) +
-        (run.roguelikeCounters['sparkIgnitionMultiplierPoints'] ?? 0) / 100;
-    return max(baseSparkMultiplier, total);
-  }
-
-  static const sparkStats = {'academic', 'tech', 'social', 'money', 'affinity'};
-
-  /// Called at the reward boundary, before stat caps and independent of costs.
-  static int boostPositiveReward(
-    CampusRun run,
-    String stat,
-    int base,
-    double multiplier, {
-    bool eligibleAtZero = false,
-  }) {
-    if (multiplier <= 1 ||
-        !sparkStats.contains(stat) ||
-        (base <= 0 && !(base == 0 && eligibleAtZero))) {
-      return base;
-    }
-    final minBump = multiplier >= 1.5 ? 2 : 1;
-    final result = max(base + minBump, (base * multiplier).round());
-    final counters = run.roguelikeCounters;
-    counters.update('sparkBase:$stat', (v) => v + base, ifAbsent: () => base);
-    counters.update('sparkGain:$stat', (v) => v + result,
-        ifAbsent: () => result);
-    return result;
-  }
-
   static int refreshPrice(CampusRun run) =>
       run.taskBoardRefreshWeek != run.totalWeekPlayed ||
               run.taskBoardRefreshCount == 0
@@ -345,7 +219,7 @@ class CampusTaskBoardEngine {
 
   static bool canShowLockedTask(CampusRun run) {
     if (run.totalWeekPlayed <= 1) return false;
-    final hasActedThisWeek = (run.roguelikeCounters['actionSlot'] ?? 1) > 1;
+    final hasActedThisWeek = run.counters.actionSlot > 1;
     final hasSupply = run.consumables.values.any((count) => count > 0) ||
         run.ownedItemIds.isNotEmpty;
     return hasActedThisWeek || hasSupply;
@@ -356,7 +230,6 @@ class CampusTaskBoardEngine {
       run
         ..taskBoardWeek = run.totalWeekPlayed
         ..taskBoardRefreshWeek = run.totalWeekPlayed
-        ..taskBoardRefreshCount = 0
         ..taskBoardRefreshCount = 0
         ..taskBoard = []
         ..lockedTaskCard = null;
@@ -371,7 +244,6 @@ class CampusTaskBoardEngine {
 
   static void resetForNewWeek(CampusRun run, {Random? rng}) {
     run
-      ..taskBoardWeek = 0
       ..taskBoardWeek = 0
       ..lastCompletedTaskCardId = null;
     ensureBoard(run, rng: rng);
@@ -518,6 +390,7 @@ class CampusTaskBoardEngine {
     required bool flipped,
     Random? rng,
     double sparkMultiplier = 1,
+    CampusSparkContext? sparkContext,
   }) {
     final template = templateFor(card);
     final comboBefore = run.flowCombo.clamp(0, CampusSparkAndTaskBalance.maxFlowCombo);
@@ -530,7 +403,8 @@ class CampusTaskBoardEngine {
       rewardAmount = template.rewardAmount + comboBonus;
       if (template.rewardStat case final stat?) {
         rewardAmount =
-            boostPositiveReward(run, stat, rewardAmount, sparkMultiplier);
+            CampusSparkEngine.boostPositiveReward(run, stat, rewardAmount, sparkMultiplier,
+                sparkContext: sparkContext);
         rewardAmount = AchievementBonusSnapshot.enhancedPayout(run,
             rewardAmount, source: 'task:$stat');
       }
@@ -723,7 +597,7 @@ class CampusTaskBoardEngine {
   static Random _dropRandom(CampusRun run, String actionId) => Random(
         run.seed * 1543 +
             run.totalWeekPlayed * 193 +
-            (run.roguelikeCounters['actionSlot'] ?? 1) * 37 +
+            run.counters.actionSlot * 37 +
             switch (actionId) {
               'class' => 11,
               'research' => 23,
@@ -737,7 +611,7 @@ class CampusTaskBoardEngine {
   static Random _surpriseRandom(CampusRun run, String actionId) => Random(
         run.seed * 1999 +
             run.totalWeekPlayed * 211 +
-            (run.roguelikeCounters['actionSlot'] ?? 1) * 43 +
+            run.counters.actionSlot * 43 +
             switch (actionId) {
               'class' => 101,
               'research' => 211,

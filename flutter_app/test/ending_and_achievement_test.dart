@@ -11,7 +11,8 @@ void main() {
         () {
       final run = _finishedRun()
         ..academic = CampusEndingBalance.academicPeakFull
-        ..crushTargets['crush_1'] = CampusNetworkNode(level: 5)
+        ..crushIds.add('crush_1')
+        ..socialNetwork['crush_1'] = CampusNetworkNode(level: 5)
         ..memories.add('mem:romantic_choice');
       expect(evaluateRoguelikeEnding(run).titleZh, '和你的相遇');
 

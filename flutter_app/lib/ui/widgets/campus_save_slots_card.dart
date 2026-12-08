@@ -139,7 +139,7 @@ class _CampusSaveSlotsCardState extends State<CampusSaveSlotsCard> {
           ? const Color(0xfff8f5ec)
           : selected
               ? const Color(0xffe2edda)
-              : panelLift,
+              : surfaceCardMuted,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(

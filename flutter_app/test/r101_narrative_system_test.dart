@@ -80,7 +80,8 @@ void main() {
       reached.add(evaluateRoguelikeEnding(
         _finishedRun()
           ..academic = 100
-          ..crushTargets['crush_1'] =
+          ..crushIds.add('crush_1')
+          ..socialNetwork['crush_1'] =
               CampusNetworkNode(level: 3, familiarityPoints: 30)
           ..memories.add('mem:romantic_choice:crush_1'),
       ).id);
@@ -126,7 +127,8 @@ void main() {
     test('romance ending requires a real romantic choice', () {
       final run = _finishedRun()
         ..academic = 100
-        ..crushTargets['crush_1'] =
+        ..crushIds.add('crush_1')
+        ..socialNetwork['crush_1'] =
             CampusNetworkNode(level: 5, familiarityPoints: 70);
       expect(evaluateRoguelikeEnding(run).id, isNot('meeting_you'));
       run.memories.add('mem:romantic_choice:crush_1');
@@ -326,7 +328,6 @@ void main() {
       final stage1 = resolvePostAnimationDialogue(
         run,
         'research',
-        suppressStoryMilestone: true,
         rng: const _FixedRandom(0),
       );
       final hook = stage1.choices.singleWhere(
@@ -388,7 +389,8 @@ void main() {
       expect(friends.storyTags, ['mem:friend_dinner']);
 
       final romance = _finishedRun()
-        ..crushTargets['crush_1'] =
+        ..crushIds.add('crush_1')
+        ..socialNetwork['crush_1'] =
             CampusNetworkNode(level: 3, familiarityPoints: 30)
         ..memories.add('mem:romantic_choice');
       final romanticChoice = event.dialogueFor(romance).choices[1];

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'english_content.dart';
 
 extension GameLanguage on BuildContext {
-  String get gameTitle => tr('从零开始的 DKU AMCS 生活');
+  String get gameTitle => tr('从零开始的 DKU CS 生活');
   bool get isChinese => Localizations.localeOf(this).languageCode == 'zh';
   String choose(String english, String chinese) =>
       isChinese ? chinese : english;

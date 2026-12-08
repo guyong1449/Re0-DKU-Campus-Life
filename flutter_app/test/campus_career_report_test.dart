@@ -1,14 +1,17 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_career.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_relationship.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_career_report.dart';
+import 'package:dku_amcs_os_simulator/ui/theme.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_ending_export.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -233,6 +236,100 @@ CampusRun _buildFullRun() {
 }
 
 void main() {
+  testWidgets('current run report uses real stats and omits unrecorded weeks',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const output = String.fromEnvironment('CAMPUS_REPORT_SCREENSHOT_PATH');
+    if (output.isNotEmpty) {
+      await tester.runAsync(() async {
+        Future<void> load(String family, String path) async {
+          final font = FontLoader(family)
+            ..addFont(File(path).readAsBytes().then(ByteData.sublistView));
+          await font.load();
+        }
+        await load('ReviewBody', const String.fromEnvironment('CAMPUS_REPORT_FONT'));
+        await load('CampusTitle', 'assets/fonts/CampusTitle-Black.otf');
+        await load('MaterialIcons', const String.fromEnvironment('CAMPUS_REPORT_ICONS'));
+      });
+    }
+    final run = CampusRun.fresh(7, campaignWeeks: 7)
+      ..phase = CampusPhase.finale
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..completedCourseIds = {'MATH105', 'CS101'}
+      ..academic = 123
+      ..tech = 87
+      ..social = 68
+      ..money = 448
+      ..energy = 26
+      ..study = 4;
+    run.counters
+      ..studyActionCount = 11
+      ..researchActionCount = 8
+      ..campusLifeActionCount = 9
+      ..randomEventHandledCount = 6;
+    run.roguelikeCounters['performanceexceptional'] = 5;
+
+    final boundaryKey = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(
+      key: boundaryKey,
+      child: MaterialApp(
+        locale: const Locale('zh'),
+        supportedLocales: const [Locale('en'), Locale('zh')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        debugShowCheckedModeBanner: false,
+        theme: output.isEmpty ? appTheme : appTheme.copyWith(
+          textTheme: appTheme.textTheme.apply(fontFamily: 'ReviewBody'),
+        ),
+        builder: (context, inner) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(1.3),
+            disableAnimations: true,
+          ),
+          child: inner!,
+        ),
+        home: Scaffold(body: SingleChildScrollView(
+          child: CampusCareerReport(run: run, catalog: _loadCatalog()),
+        )),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final results = find.byKey(const ValueKey('campus-report-run-results'));
+    final actions = find.byKey(const ValueKey('campus-report-run-activity'));
+    Finder inside(Finder section, String value) =>
+        find.descendant(of: section, matching: find.text(value));
+    expect(inside(results, '技能'), findsOneWidget);
+    expect(inside(results, '123'), findsOneWidget);
+    expect(inside(results, '¥448'), findsOneWidget);
+    expect(inside(results, CampusRoguelikeEngine.gpaForAcademic(123).toStringAsFixed(2)), findsOneWidget);
+    expect(inside(results, '4'), findsNothing);
+    expect(inside(actions, '科研行动'), findsOneWidget);
+    expect(inside(actions, '11'), findsOneWidget);
+    expect(inside(actions, '6'), findsOneWidget);
+    expect(find.text('完整时间线'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    if (output.isNotEmpty) {
+      final resultContext = tester.element(results);
+      await Scrollable.ensureVisible(resultContext, alignment: .13);
+      final position = Scrollable.of(resultContext).position;
+      position.jumpTo((position.pixels - 22)
+          .clamp(position.minScrollExtent, position.maxScrollExtent));
+      await tester.pump();
+      await tester.runAsync(() async {
+        final boundary = boundaryKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+        final image = await boundary.toImage(pixelRatio: 2);
+        try {
+          final png = await image.toByteData(format: ui.ImageByteFormat.png);
+          await File(output).writeAsBytes(png!.buffer.asUint8List());
+        } finally {
+          image.dispose();
+        }
+      });
+    }
+  });
+
+
   testWidgets('ending gallery inherits the page and uses tinted cards',
       (tester) async {
     await tester.pumpWidget(

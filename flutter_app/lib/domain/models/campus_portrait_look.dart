@@ -50,8 +50,7 @@ enum CampusPortraitMood {
         CampusExpression.sadTalk ||
         CampusExpression.sadSmile ||
         CampusExpression.sadLaugh ||
-        CampusExpression.dismayed ||
-        CampusExpression.moved =>
+        CampusExpression.dismayed =>
           sad,
         CampusExpression.angry ||
         CampusExpression.angryTalk ||
@@ -201,7 +200,7 @@ enum CampusPortraitLook {
   CampusPortraitFrame get openLaughFrame =>
       frameForMood(CampusPortraitMood.joy);
 
-  CampusPortraitFrame get welcomeSmileFrame => softSmileFrame;
+  CampusPortraitFrame get welcomeSmileFrame => frameForMood(CampusPortraitMood.smile);
 
   // Used by the live portrait preview and campus profile.
   CampusPortraitFrame? get idleBlinkFrame => switch (this) {
@@ -264,7 +263,7 @@ enum CampusPortraitLook {
     (String, String) labelFor(CampusPortraitFrame frame) {
       if (frame == idleNeutralFrame) return ('Calm', '平静');
       if (frame == welcomeSmileFrame) return ('Soft smile', '微笑');
-      if (frame == idleBrightFrame) return ('Big smile', '笑开');
+      if (frame == (this == m14 ? welcomeSmileFrame : openLaughFrame)) return ('Big smile', '笑开');
       if (frame == openSmileFrame) return ('Open smile', '灿烂笑');
       if (frame == frameForMood(CampusPortraitMood.surprised)) {
         return ('Surprised', '惊讶');
@@ -294,8 +293,8 @@ enum CampusPortraitLook {
       frameForMood(CampusPortraitMood.tired),
     };
     return <CampusPortraitFrame>{
-      idleBrightFrame,
-      frameForMood(CampusPortraitMood.neutral),
+      this == m14 ? welcomeSmileFrame : openLaughFrame,
+      frameForMood(CampusPortraitMood.surprised),
       frameForMood(CampusPortraitMood.surprised),
       frameForMood(CampusPortraitMood.joy),
       frameForMood(CampusPortraitMood.smile),

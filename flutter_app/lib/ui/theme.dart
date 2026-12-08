@@ -21,7 +21,11 @@ const sand = Color(0xff9c622c);
 const moneyAccent = Color(0xff7246a8);
 const moneyMist = Color(0xfff0e6fc);
 const sparkAccent = Color(0xff1b66d4);
+const affinityAccent = Color(0xffd94f70);
+const riskAccent = Color(0xff625077);
 const sparkMist = Color(0xffdfeeff);
+const flameComboAccent = Color(0xffd93829);
+const flameComboInk = Color(0xffc62828);
 const newDotAccent = Color(0xff23b5d3);
 const alert = Color(0xffc9464d);
 const energyAccent = Color(0xffb86b00);
@@ -33,6 +37,21 @@ const eventSage = Color(0xff6da38b);
 const eventClay = Color(0xffd66b5c);
 const eventGold = Color(0xfff0c453);
 const eventInk = Color(0xff34302c);
+
+// Save-slot, card-state, and IF-route semantic tokens
+const slotEmptyFill = Color(0xfff8f5ec);
+const slotSelectedFill = Color(0xffe2edda);
+const slotBorder = Color(0xffc7caba);
+const slotShadow = Color(0x28667255);
+const ifRouteAccent = actionWorkAccent;
+const ifRouteInk = Color(0xff6b4494);
+
+Color campusSelectedCardFill() => Color.lerp(panelInk, Colors.white, .45)!;
+Color campusEpicCardFill() => Color.lerp(panelInk, moneyAccent, .07)!;
+
+TextStyle get campusSectionTitle => campusHeading.copyWith(fontSize: 22);
+TextStyle get campusCardTitle => campusHeading.copyWith(fontSize: 17);
+TextStyle get campusSubTitle => campusHeading.copyWith(fontSize: 15);
 
 // Unified action category colors reused across dashboard, task board, and HUD.
 const actionStudyAccent = Color(0xff39845c);
@@ -129,14 +148,14 @@ const campusAction = TextStyle(
 
 final appTheme = ThemeData(
   brightness: Brightness.light,
-  textTheme: const TextTheme(
-    titleLarge: campusHeading,
-    titleMedium: campusHeading,
-    headlineSmall: campusHeading,
-    headlineMedium: campusHeading,
-    bodyLarge: TextStyle(letterSpacing: 0, wordSpacing: 0, height: 1.45),
-    bodyMedium: TextStyle(letterSpacing: 0, wordSpacing: 0, height: 1.45),
-    bodySmall: TextStyle(letterSpacing: 0, wordSpacing: 0, height: 1.4),
+  textTheme: TextTheme(
+    titleLarge: campusHeading.copyWith(fontSize: 22),
+    titleMedium: campusHeading.copyWith(fontSize: 17.5),
+    headlineSmall: campusHeading.copyWith(fontSize: 24),
+    headlineMedium: campusHeading.copyWith(fontSize: 28),
+    bodyLarge: const TextStyle(letterSpacing: 0, wordSpacing: 0, height: 1.45),
+    bodyMedium: const TextStyle(letterSpacing: 0, wordSpacing: 0, height: 1.45),
+    bodySmall: const TextStyle(letterSpacing: 0, wordSpacing: 0, height: 1.4),
   ),
   colorScheme: const ColorScheme.light(
     primary: seafoam,

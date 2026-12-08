@@ -280,8 +280,6 @@ Iterable<CampusTask> campusProgrammePlans(CampusRun run) sync* {
   final offered = {
     slots[start].id,
     slots[start + 1].id,
-    if (run.phase == CampusPhase.message)
-      ...run.schedule.where(campusProgrammes.containsKey),
   };
   for (final id in offered) {
     yield campusProgrammes[id]!;

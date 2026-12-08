@@ -13,8 +13,8 @@ const campusOrientationScenes = <CampusTask>[
       'orientation:key',
       ("Move-In & Campus Hunt", "报到认路"),
       (
-        "August in Kunshan is sweltering, right as the early term kicks off. After a day or two in the dorm, a few faces look familiar from the hallway and group chat, yet names still refuse to stick, much like telling DKU's buildings apart. It isn't until the stamp hunt behind the flowerbed, crowding around the first booth for a stamp, that this place slowly starts feeling familiar.",
-        "八月的昆山热得厉害，偏偏又赶上早早开学。住进宿舍一两天了，和几个同学在走廊和群里混了个脸熟，名字却基本还对不上号，就跟认 DKU 的各栋楼一样。直到集章活动时在花坛后面找到第一个盖章点，大家凑一块抢着盖章，才慢慢有了点对这里熟悉起来的实感。"
+        "August in Kunshan is sweltering, right as the early term kicks off. After a day or two in the dorm, a few faces look familiar from the hallway and group chat, yet names still refuse to stick, much like telling DKU's buildings apart.\n\nIt isn't until the stamp hunt behind the flowerbed, crowding around the first booth for a stamp, that this place slowly starts feeling familiar.",
+        "八月的昆山热得厉害，偏偏又赶上早早开学。住进宿舍一两天了，和几个同学在走廊和群里混了个脸熟，名字却基本还对不上号，就跟认 DKU 的各栋楼一样。\n\n直到集章活动时在花坛后面找到第一个盖章点，大家凑一块抢着盖章，才慢慢有了点对这里熟悉起来的实感。"
       ),
       'life',
       0,
@@ -23,8 +23,8 @@ const campusOrientationScenes = <CampusTask>[
       'orientation:class',
       ("Course Planning in IB", "在 IB 听课程安排"),
       (
-        "The next morning in IB, your OL walks everyone through four-year course planning, how to pick classes, and the CR process, filling pages of notes. Still buzzing after the session, the group keeps chatting all the way to lunch at CCTW, asking around the table about next week's classes and what the professors are like.",
-        "第二天上午在 IB 教室听 OL 讲四年课程安排、怎么选课还有 CR 流程，记了好多页笔记。散会后，一桌人还意犹未尽，继续聊着去 CCTW 吃饭，饭桌上还在互相打听下周都准备上哪门课，教授怎么样。"
+        "The next morning in IB, your OL walks everyone through four-year course planning, how to pick classes, and the CR process, filling pages of notes.\n\nStill buzzing after the session, the group keeps chatting all the way to lunch at CCTW, asking around the table about next week's classes and what the professors are like.",
+        "第二天上午在 IB 教室听 OL 讲四年课程安排、怎么选课还有 CR 流程，记了好多页笔记。\n\n散会后，一桌人还意犹未尽，继续聊着去 CCTW 吃饭，饭桌上还在互相打听下周都准备上哪门课，教授怎么样。"
       ),
       'life',
       0,
@@ -33,8 +33,8 @@ const campusOrientationScenes = <CampusTask>[
       'orientation:walk',
       ("Learning the Dorms", "把校园和宿舍摸熟"),
       (
-        "In the afternoon you walk from CCTE through dorms A–H, figuring out who lives where and which shortcuts actually save time. Tired out, everyone ends up sitting by the Water Pavilion catching the evening breeze until dark. By then the group chat is set up, and study and dinner buddies are sorted.",
-        "下午从 CCTE 一路走到 A–H 栋，算是把谁住哪栋、抄哪条近路回宿舍全摸清了。走累了就坐在湖心亭边吹风聊天，聊到天黑，微信群也建好了，以后约饭约自习都不愁找不到人。"
+        "In the afternoon you walk from CCTE through dorms A–H, figuring out who lives where and which shortcuts actually save time.\n\nTired out, everyone ends up sitting by the Water Pavilion catching the evening breeze until dark. By then the group chat is set up, and study and dinner buddies are sorted.",
+        "下午从 CCTE 一路走到 A–H 栋，算是把谁住哪栋、抄哪条近路回宿舍全摸清了。\n\n走累了就坐在湖心亭边吹风聊天，聊到天黑，微信群也建好了，以后约饭约自习都不愁找不到人。"
       ),
       'life',
       0,
@@ -43,8 +43,8 @@ const campusOrientationScenes = <CampusTask>[
       'orientation:poster',
       ("Making the Group Board", "在教室画小组展板"),
       (
-        "Each group got its own classroom to make a board. We pushed desks together, with one person sketching in pencil and two more mixing paint on the floor, and ended up with paint specks all over our hands and sleeves.",
-        "每个小组分到一间单独的教室画展板。课桌拼一块，有人拿铅笔起稿，有人蹲地上调颜料，画到最后手上和袖口全是颜料点。"
+        "Each group gets its own classroom to make a board. Desks are pushed together, with one person sketching in pencil and two more mixing paint on the floor.\n\nBy the time the board is done, everyone has paint specks all over their hands and sleeves.",
+        "每个小组分到一间单独的教室画展板。课桌拼一块，有人拿铅笔起稿，有人蹲地上调颜料。\n\n画到最后，手上和袖口全是颜料点。"
       ),
       'life',
       0,
@@ -53,8 +53,8 @@ const campusOrientationScenes = <CampusTask>[
       'orientation:show',
       ("Gym Talent Show", "体育馆 Talent Show"),
       (
-        "As everyone files into the seats in the gym, the Talent Show kicks off right on time, packed with singing, dancing, and skits everyone put together. When your group walks onstage and the music starts, friends in the front rows cheer and clap, melting away half the nerves.",
-        "伴随着大家陆陆续续落座体育场，Talent Show 准点开场，全是大家自己排的唱歌、跳舞和整活节目。轮到你们上台，前奏一响，台下同组和刚认识的朋友就开始起哄鼓掌，紧张劲儿一下消散了好多。"
+        "As everyone files into the seats in the gym, the Talent Show kicks off right on time, packed with singing, dancing, and skits everyone put together.\n\nWhen your group walks onstage and the music starts, friends in the front rows cheer and clap, melting away half the nerves.",
+        "伴随着大家陆陆续续落座体育场，Talent Show 准点开场，全是大家自己排的唱歌、跳舞和整活节目。\n\n轮到你们上台，前奏一响，台下同组和刚认识的朋友就开始起哄鼓掌，紧张劲儿一下消散了好多。"
       ),
       'life',
       0,
@@ -63,8 +63,8 @@ const campusOrientationScenes = <CampusTask>[
       'orientation:finale',
       ("Ready for Term", "迎新收尾，准备开学"),
       (
-        "After the last act wraps, everyone takes group photos outside the gym and signs the group board. Stepping outside into the evening breeze, you walk back toward the dorms talking about next week's 8 a.m. classes and first lectures. Orientation has wrapped up, and college truly begins.",
-        "最后一个节目演完，大家在体育馆外拍完合照，又把展板签上了名字。出体育馆的时候，晚风扑面，大家聊着下周的早八和第一堂课，慢慢走向宿舍。迎新周已经落幕，属于你的大学正式开场。"
+        "After the last act wraps, everyone takes group photos outside the gym and signs the group board.\n\nStepping outside into the evening breeze, you walk back toward the dorms talking about next week's 8 a.m. classes and first lectures. Orientation has wrapped up, and college truly begins.",
+        "最后一个节目演完，大家在体育馆外拍完合照，又把展板签上了名字。\n\n出体育馆的时候，晚风扑面，大家聊着下周的早八和第一堂课，慢慢走向宿舍。迎新周已经落幕，属于你的大学正式开场。"
       ),
       'life',
       0,

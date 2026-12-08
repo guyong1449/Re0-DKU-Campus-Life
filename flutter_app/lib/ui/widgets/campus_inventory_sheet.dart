@@ -475,19 +475,23 @@ class _InventoryItemCardState extends State<_InventoryItemCard>
       padding: const EdgeInsets.only(bottom: 5),
       child: Card(
         key: ValueKey('owned-expand-$itemId'),
-        color: isEpic ? Color.lerp(panelInk, moneyAccent, .07) : panelInk,
+        color: selected
+            ? campusSelectedCardFill()
+            : isEpic
+                ? campusEpicCardFill()
+                : panelInk,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
             color: selected
-                ? rarityAccent.withValues(alpha: .65)
+                ? rarityAccent
                 : equipped
                     ? eventSage
                     : isEpic
                         ? moneyAccent.withValues(alpha: .55)
                         : cardLine,
-            width: (selected || isEpic) ? 1.3 : 1.0,
+            width: selected ? 1.6 : (isEpic ? 1.3 : 1.0),
           ),
         ),
         margin: EdgeInsets.zero,
@@ -558,7 +562,16 @@ class _InventoryItemCardState extends State<_InventoryItemCard>
                         FilledButton.tonal(
                           key: ValueKey(
                               widget.expandable ? 'equip-$itemId' : 'use-$itemId'),
-                          onPressed: onTap,
+                          onPressed: onTap == null
+                              ? null
+                              : () {
+                                  if (!selected) {
+                                    CampusAudio.playSoftTap();
+                                    setState(() => _expanded = true);
+                                    return;
+                                  }
+                                  onTap();
+                                },
                           style: FilledButton.styleFrom(
                             backgroundColor:
                                 selected ? rarityAccent : surfaceCard,

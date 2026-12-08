@@ -1,3 +1,10 @@
+import 'campus_content_tag.dart';
+
+final _ifSceneIdPattern = RegExp(r'^if_(.+)_stage\d+$');
+
+String? campusIfRouteIdFromSceneId(String sceneId) =>
+    _ifSceneIdPattern.firstMatch(sceneId)?.group(1);
+
 class DialogueScene {
   factory DialogueScene({
     required String sceneId,
@@ -56,6 +63,11 @@ class DialogueScene {
   final List<String> linesEn;
   final List<DialogueChoice> choices;
 
+  bool get isIfScene => sceneId.startsWith('if_');
+  bool get isMilestoneScene => sceneId.startsWith('network_milestone:');
+  bool get isSpecialStoryScene => isIfScene || isMilestoneScene;
+  String? get ifRouteId => campusIfRouteIdFromSceneId(sceneId);
+
   Map<String, dynamic> toJson() => {
         'sceneId': sceneId,
         if (contactId != null) 'contactId': contactId,
@@ -71,6 +83,7 @@ class DialogueScene {
 class DialogueChoice {
   factory DialogueChoice({
     required String choiceId,
+    Set<CampusContentTag> tags = const {},
     required String labelZh,
     String? labelEn,
     String? requiredItemId,
@@ -107,6 +120,7 @@ class DialogueChoice {
   }) =>
       DialogueChoice._(
         choiceId: choiceId,
+        tags: Set.unmodifiable(tags),
         labelZh: labelZh,
         labelEn: labelEn ?? labelZh,
         requiredItemId: requiredItemId,
@@ -144,6 +158,7 @@ class DialogueChoice {
 
   const DialogueChoice._({
     required this.choiceId,
+    required this.tags,
     required this.labelZh,
     required this.labelEn,
     required this.requiredItemId,
@@ -181,6 +196,7 @@ class DialogueChoice {
 
   factory DialogueChoice.fromJson(Map<String, dynamic> json) => DialogueChoice(
         choiceId: json['choiceId'] as String,
+        tags: {for (final tag in _stringList(json['tags'])) CampusContentTag.values.byName(tag)},
         labelZh: json['labelZh'] as String,
         labelEn: json['labelEn'] as String?,
         requiredItemId: json['requiredItemId'] as String?,
@@ -218,6 +234,7 @@ class DialogueChoice {
       );
 
   final String choiceId;
+  final Set<CampusContentTag> tags;
   final String labelZh;
   final String labelEn;
   final String? requiredItemId;
@@ -255,6 +272,7 @@ class DialogueChoice {
 
   Map<String, dynamic> toJson() => {
         'choiceId': choiceId,
+        if (tags.isNotEmpty) 'tags': tags.map((tag) => tag.name).toList(),
         'labelZh': labelZh,
         'labelEn': labelEn,
         'requiredItemId': requiredItemId,

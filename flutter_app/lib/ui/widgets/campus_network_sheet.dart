@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_run.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../../domain/engine/campus_balance_config.dart';
@@ -10,6 +11,7 @@ import '../language.dart';
 import '../theme.dart';
 import 'campus_event_scene.dart';
 import 'campus_event_contact.dart';
+import 'campus_portrait.dart';
 
 const campusNetworkInteractionLabels = <String, (String, String)>{
   'dormCoop': ('Dorm co-op game', '寝室联机'),
@@ -63,18 +65,54 @@ String _interactionCount(BuildContext context, int count) => context.choose(
       '$count 次互动',
     );
 
+/// Shared contact customization dialog reused by both the People tab and the
+/// direct Campus invite sheet.
+Future<void> showCampusContactEditor(
+  BuildContext context, {
+  required String name,
+  required bool isClassmate,
+  String initialRole = '',
+  CampusPortraitLook? initialLook,
+  bool initialIsCrush = false,
+  required Future<bool> Function({
+    required String name,
+    String? role,
+    String? lookName,
+    bool? isCrush,
+  }) onSave,
+}) =>
+    showDialog<void>(
+      context: context,
+      builder: (_) => _CustomizeContactDialog(
+        name: name,
+        isClassmate: isClassmate,
+        initialRole: initialRole,
+        initialLook: initialLook ?? CampusPortraitLook.f01,
+        initialIsCrush: initialIsCrush,
+        onSave: onSave,
+      ),
+    );
+
 class CampusNetworkSheet extends StatefulWidget {
   const CampusNetworkSheet({
     super.key,
     required this.run,
     this.embedded = false,
     this.onRename,
+    this.onCustomize,
     this.onInvite,
   });
 
   final CampusRun run;
   final bool embedded;
   final Future<bool> Function(String id, String name)? onRename;
+  final Future<bool> Function(
+    String id, {
+    String? name,
+    String? role,
+    String? lookName,
+    bool? isCrush,
+  })? onCustomize;
   final void Function(String targetId, String displayName, bool isProfessor)?
       onInvite;
 
@@ -90,15 +128,42 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
   CampusRun get run => widget.run;
   bool get embedded => widget.embedded;
 
-  VoidCallback? _edit(BuildContext context, String id, String name) {
-    final save = widget.onRename;
-    if (save == null) return null;
-    return () => showDialog<void>(
-          context: context,
-          builder: (_) => _RenameContactDialog(
-            name: name,
-            onSave: (value) => save(id, value),
-          ),
+  VoidCallback? _edit(
+    BuildContext context,
+    String id,
+    String name, {
+    bool isClassmate = false,
+    String? currentRole,
+    CampusPortraitLook? currentLook,
+    bool isCrush = false,
+  }) {
+    final saveCustomize = widget.onCustomize;
+    final saveRename = widget.onRename;
+    if (saveCustomize == null && saveRename == null) return null;
+    return () => showCampusContactEditor(
+          context,
+          name: name,
+          isClassmate: isClassmate && saveCustomize != null,
+          initialRole: currentRole ?? '',
+          initialLook: currentLook,
+          initialIsCrush: isCrush,
+          onSave: ({
+            required String name,
+            String? role,
+            String? lookName,
+            bool? isCrush,
+          }) {
+            if (saveCustomize != null) {
+              return saveCustomize(
+                id,
+                name: name,
+                role: role,
+                lookName: lookName,
+                isCrush: isCrush,
+              );
+            }
+            return saveRename!(id, name);
+          },
         );
   }
 
@@ -127,18 +192,18 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
         campusPeers.containsKey(id) ||
         campusRecurringContacts.containsKey(id) ||
         id == 'crush' ||
-        run.crushTargets.containsKey(id);
+        run.crushIds.contains(id);
     bool hasMetPeer(String id) =>
         (run.studentHistory[id]?.isNotEmpty ?? false) ||
         ((run.socialNetwork[id]?.familiarityPoints ?? 0) > 0) ||
-        run.crushTargets.containsKey(id) ||
+        run.crushIds.contains(id) ||
         run.contactNames.containsKey(id);
     final metPeerIds = <String>{
       for (final id in {
         ...run.studentHistory.keys.where(isNamedClassmate),
         ...campusPeers.keys,
         ...campusRecurringContacts.keys,
-        ...run.crushTargets.keys,
+        ...run.crushIds,
       })
         if (hasMetPeer(id)) id,
     };
@@ -175,7 +240,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
       final hist = run.studentHistory[id] ?? const [];
       final histAffinity = hist.fold<int>(0, (s, e) => s + e.affinity);
       final nodePoints =
-          (run.socialNetwork[id] ?? run.crushTargets[id])?.familiarityPoints ??
+          run.socialNetwork[id]?.familiarityPoints ??
               0;
       return histAffinity > nodePoints ? histAffinity : nodePoints;
     }
@@ -206,7 +271,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
         'club' =>
           profile != null || id.contains('club') || id.contains('board'),
         'dating' =>
-          rel == PeerRelationship.dating || run.crushTargets.containsKey(id),
+          rel == PeerRelationship.dating || run.crushIds.contains(id),
         'classmate' => id != 'roommate' && rel != PeerRelationship.dating,
         _ => true,
       };
@@ -321,10 +386,16 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                         ? 'contact-$id'
                         : 'peer:$id',
               );
+              final customRole = run.contactRoles[id];
+              final shownRole = (customRole != null && customRole.trim().isNotEmpty)
+                  ? customRole.trim()
+                  : roleBadge;
+              final isCrush =
+                  rel == PeerRelationship.dating || run.crushIds.contains(id);
               return _PersonRow(
                 key: ValueKey('campus-classmate-$id'),
                 id: id,
-                roleBadge: roleBadge,
+                roleBadge: shownRole,
                 isWoman: npcStyle.isWoman,
                 avatar: Container(
                   width: 48,
@@ -344,12 +415,20 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                 ),
                 name: displayName,
                 detail: subtitleDetail,
-                onEdit: _edit(context, id, displayName),
+                onEdit: _edit(
+                  context,
+                  id,
+                  displayName,
+                  isClassmate: true,
+                  currentRole: customRole ?? '',
+                  currentLook: npcStyle.namedPortrait,
+                  isCrush: isCrush,
+                ),
                 invited: _invitedIds.contains(id),
                 onInvite: () =>
                     _sendInvite(context, id, displayName, isProfessor: false),
                 history: history,
-                networkNode: run.socialNetwork[id] ?? run.crushTargets[id],
+                networkNode: run.socialNetwork[id],
                 classmate: true,
               );
             }),
@@ -881,24 +960,50 @@ class _PersonRow extends StatelessWidget {
       RegExp(r'[\u3400-\u9fff]').hasMatch(value) ? fallback : value;
 }
 
-class _RenameContactDialog extends StatefulWidget {
-  const _RenameContactDialog({required this.name, required this.onSave});
+class _CustomizeContactDialog extends StatefulWidget {
+  const _CustomizeContactDialog({
+    required this.name,
+    required this.isClassmate,
+    required this.initialRole,
+    required this.initialLook,
+    required this.initialIsCrush,
+    required this.onSave,
+  });
 
   final String name;
-  final Future<bool> Function(String name) onSave;
+  final bool isClassmate;
+  final String initialRole;
+  final CampusPortraitLook initialLook;
+  final bool initialIsCrush;
+  final Future<bool> Function({
+    required String name,
+    String? role,
+    String? lookName,
+    bool? isCrush,
+  }) onSave;
 
   @override
-  State<_RenameContactDialog> createState() => _RenameContactDialogState();
+  State<_CustomizeContactDialog> createState() =>
+      _CustomizeContactDialogState();
 }
 
-class _RenameContactDialogState extends State<_RenameContactDialog> {
+class _CustomizeContactDialogState extends State<_CustomizeContactDialog> {
   late final _name = TextEditingController(text: widget.name);
+  late final _role = TextEditingController(text: widget.initialRole);
+  late CampusPortraitLook _look = widget.initialLook;
+  late bool _isCrush = widget.initialIsCrush;
+  bool _lookChanged = false;
   bool _saving = false;
   String? _error;
+
+  static final _selectableLooks = CampusPortraitLook.values
+      .where((l) => !campusReservedPortraitLooks.contains(l))
+      .toList(growable: false);
 
   @override
   void dispose() {
     _name.dispose();
+    _role.dispose();
     super.dispose();
   }
 
@@ -914,44 +1019,191 @@ class _RenameContactDialogState extends State<_RenameContactDialog> {
       _saving = true;
       _error = null;
     });
-    final saved = await widget.onSave(name);
+    final saved = await widget.onSave(
+      name: name,
+      role: widget.isClassmate ? _role.text.trim() : null,
+      lookName: widget.isClassmate && _lookChanged ? _look.name : null,
+      isCrush: widget.isClassmate ? _isCrush : null,
+    );
     if (!mounted) return;
     if (saved) {
       Navigator.pop(context);
     } else {
       setState(() {
         _saving = false;
-        _error = context.choose('Name could not be saved.', '名字保存失败');
+        _error = context.choose('Could not save changes.', '保存失败');
       });
     }
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: Text(context.choose('Edit name', '编辑名字')),
-        content: TextField(
-          key: const ValueKey('campus-contact-name-field'),
-          controller: _name,
-          enabled: !_saving,
-          maxLength: 24,
-          autofocus: true,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _save(),
-          decoration: InputDecoration(
-            labelText: context.choose('Name', '名字'),
-            errorText: _error,
+  Widget build(BuildContext context) {
+    final rolePresets = context.isChinese
+        ? const ['室友', '学习搭子', '科研搭档', '社团同学', '同班同学', '学长/学姐']
+        : const [
+            'Roommate',
+            'Study partner',
+            'Research partner',
+            'Club mate',
+            'Classmate',
+            'Senior',
+          ];
+    return AlertDialog(
+      backgroundColor: panelInk,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: cardLine),
+      ),
+      title: Text(
+        widget.isClassmate
+            ? context.choose('Customize classmate', '自定义同学身份')
+            : context.choose('Edit name', '编辑名字'),
+      ),
+      content: SizedBox(
+        width: 340,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const ValueKey('campus-contact-name-field'),
+                controller: _name,
+                enabled: !_saving,
+                maxLength: 24,
+                autofocus: !widget.isClassmate,
+                textInputAction: TextInputAction.done,
+                onSubmitted: widget.isClassmate ? null : (_) => _save(),
+                decoration: InputDecoration(
+                  labelText: context.choose('Name', '名字'),
+                  errorText: _error,
+                ),
+              ),
+              if (widget.isClassmate) ...[
+                const SizedBox(height: 8),
+                Text(
+                  context.choose('Identity / Tag', '身份标签'),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: softInk,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final preset in rolePresets)
+                      ChoiceChip(
+                        label: Text(preset, style: const TextStyle(fontSize: 11.5)),
+                        selected: _role.text.trim() == preset,
+                        onSelected: _saving
+                            ? null
+                            : (_) => setState(() => _role.text = preset),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _role,
+                  enabled: !_saving,
+                  maxLength: 20,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: context.choose('Custom role', '自定义身份'),
+                    hintText: context.choose('e.g. Lab partner', '例如：实验室搭子'),
+                  ),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    context.choose('Set as Crush', '设为心动对象'),
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: gameInk,
+                    ),
+                  ),
+                  subtitle: Text(
+                    context.choose(
+                      'Unlocks 1-on-1 walks & romance progression',
+                      '可直接在校园约Ta单独散步并推进心动阶段',
+                    ),
+                    style: const TextStyle(fontSize: 11.5, color: softInk),
+                  ),
+                  value: _isCrush,
+                  activeColor: alert,
+                  onChanged: _saving
+                      ? null
+                      : (v) => setState(() => _isCrush = v),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  context.choose('Portrait look', '立绘形象'),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: softInk,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 64,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _selectableLooks.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      final look = _selectableLooks[index];
+                      final selected = look == _look;
+                      return GestureDetector(
+                        onTap: _saving
+                            ? null
+                            : () => setState(() {
+                                  _look = look;
+                                  _lookChanged = true;
+                                }),
+                        child: Container(
+                          width: 58,
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            color: selected ? socialClayMist : surfaceCard,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: selected ? alert : borderDefault,
+                              width: selected ? 2.0 : 1.0,
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(7),
+                            child: CampusPortrait(
+                              size: 54,
+                              appearance: CampusAppearance(portraitLook: look),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: _saving ? null : () => Navigator.pop(context),
-            child: Text(context.choose('Cancel', '取消')),
-          ),
-          FilledButton(
-            key: const ValueKey('campus-contact-name-save'),
-            onPressed: _saving ? null : _save,
-            child: Text(context.choose('Save', '保存')),
-          ),
-        ],
-      );
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context),
+          child: Text(context.choose('Cancel', '取消')),
+        ),
+        FilledButton(
+          key: const ValueKey('campus-contact-name-save'),
+          onPressed: _saving ? null : _save,
+          child: Text(context.choose('Save', '保存')),
+        ),
+      ],
+    );
+  }
 }

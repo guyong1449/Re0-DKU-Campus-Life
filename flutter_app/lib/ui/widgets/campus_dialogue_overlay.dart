@@ -6,9 +6,8 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_dialogue_engine.dart';
-import '../../domain/engine/campus_approved_events.dart'
-    show approvedCampusEventsById;
 import '../../domain/engine/campus_stat_preview.dart';
+import '../../domain/engine/campus_spark_engine.dart';
 import '../../domain/engine/campus_achievement_engine.dart';
 import 'campus_character_fx_palette.dart';
 import '../../domain/engine/campus_portrait_reactions.dart';
@@ -20,6 +19,7 @@ import '../../domain/models/campus_dialogue.dart';
 import '../../domain/models/campus_item.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../../domain/models/campus_run.dart';
+import '../../domain/models/campus_spark_context.dart';
 import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
@@ -57,7 +57,7 @@ class CampusDialogueSettlement {
     this.drops = const [],
     this.risk,
     this.spark,
-    this.sparkSources = const [],
+    this.sparkBreakdown,
     this.sparkGains = const {},
     this.wellRestedBuff = false,
     this.showSparkTip = false,
@@ -76,7 +76,7 @@ class CampusDialogueSettlement {
   final List<(String, int)> drops;
   final DialogueRiskResolution? risk;
   final String? spark;
-  final List<int> sparkSources;
+  final CampusSparkBreakdown? sparkBreakdown;
   final Map<String, (int, int)> sparkGains;
   final bool wellRestedBuff;
   final bool showSparkTip;
@@ -102,7 +102,6 @@ class CampusDialogueOverlay extends StatefulWidget {
     this.contact,
     this.contactStyle,
     this.castResolved = false,
-    this.costForChoice,
     this.previewForChoice,
     this.canChoose,
     this.settlement,
@@ -117,7 +116,6 @@ class CampusDialogueOverlay extends StatefulWidget {
   final CampusEventContact? contact;
   final CampusNpcStyle? contactStyle;
   final bool castResolved;
-  final List<String> Function(DialogueChoice)? costForChoice;
   final CampusChoicePreview Function(DialogueChoice)? previewForChoice;
   final bool Function(DialogueChoice)? canChoose;
   final CampusDialogueSettlement? settlement;
@@ -310,9 +308,11 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    final contact = widget.castResolved
-        ? widget.contact
-        : widget.contact ?? campusEventContact(widget.run, widget.scene);
+    final contact = widget.scene.isIfScene
+        ? null
+        : widget.castResolved
+            ? widget.contact
+            : widget.contact ?? campusEventContact(widget.run, widget.scene);
     final isRoommate = contact?.id == 'roommate';
     final speaker = contact == null
         ? context.choose(
@@ -393,65 +393,6 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (widget.scene.sceneId.startsWith('if_') ||
-                  (contact == null &&
-                      (widget.scene.sceneId.startsWith('extra:') ||
-                          approvedCampusEventsById
-                              .containsKey(widget.scene.sceneId)))) ...[
-                Container(
-                  key: const ValueKey('campus-important-solo-badge'),
-                  margin: const EdgeInsets.only(bottom: 7),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: widget.scene.sceneId.startsWith('if_')
-                        ? const Color(0xfff1eaf8)
-                        : const Color(0xfffdf4df),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: widget.scene.sceneId.startsWith('if_')
-                          ? const Color(0xff825aab).withValues(alpha: .42)
-                          : energyAccent.withValues(alpha: .48),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        widget.scene.sceneId.startsWith('if_')
-                            ? Icons.auto_awesome_rounded
-                            : Icons.star_rounded,
-                        size: 14,
-                        color: widget.scene.sceneId.startsWith('if_')
-                            ? const Color(0xff825aab)
-                            : energyAccent,
-                      ),
-                      const SizedBox(width: 5),
-                      Flexible(
-                        child: Text(
-                          widget.scene.sceneId.startsWith('if_') &&
-                                  widget.scene.sceneId.contains('stage3')
-                              ? context.choose(
-                                  'Key Solo Turning Point · Decides hidden route entry',
-                                  '重要单人分歧事件 · 决定是否踏入隐藏路线',
-                                )
-                              : context.choose(
-                                  'Important Solo Event · Personal turning point',
-                                  '重要单人事件 · 个人关键抉择',
-                                ),
-                          style: TextStyle(
-                            color: widget.scene.sceneId.startsWith('if_')
-                                ? const Color(0xff6b4494)
-                                : const Color(0xff9c5a18),
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
               if (showSpeaker) ...[
                 Wrap(
                   spacing: 9,
@@ -558,7 +499,6 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
             scene: widget.scene,
             choice: choice,
             run: widget.run,
-            costs: widget.costForChoice?.call(choice),
             preview: widget.previewForChoice?.call(choice),
             chance: choice.isRisky
                 ? dialogueRiskSuccessChance(widget.run, choice)
@@ -940,6 +880,10 @@ class _SettlementDetails extends StatelessWidget {
                     key: const ValueKey('campus-inspired-result'),
                     label: context.choose('Spark ×$spark', '火花 ×$spark'),
                     accent: sparkAccent,
+                    onTap: settlement.sparkBreakdown == null
+                        ? null
+                        : () => _showSparkBreakdown(
+                              context, settlement.sparkBreakdown!),
                   ),
                 if (settlement.spark != null &&
                     settlement.sparkGains.isNotEmpty)
@@ -1091,7 +1035,7 @@ class _SettlementDetails extends StatelessWidget {
             child: _SettlementTag(
               key: const ValueKey('well-rested-settlement-buff'),
               margin: const EdgeInsets.only(bottom: 6),
-              fill: const Color(0xfff1eaf8).withValues(alpha: .92),
+              fill: sparkMist.withValues(alpha: .92),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1099,19 +1043,19 @@ class _SettlementDetails extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: moneyAccent.withValues(alpha: .12),
+                      color: sparkAccent.withValues(alpha: .12),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(Icons.trending_up_rounded,
-                            size: 12, color: moneyAccent),
+                            size: 12, color: sparkAccent),
                         const SizedBox(width: 3),
                         Text(
                           context.choose('Buff', '增益'),
                           style: const TextStyle(
-                            color: moneyAccent,
+                            color: sparkAccent,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
                           ),
@@ -1515,7 +1459,6 @@ class _DialogueChoiceButton extends StatelessWidget {
     required this.scene,
     required this.choice,
     required this.run,
-    this.costs,
     this.preview,
     required this.chance,
     required this.onPressed,
@@ -1525,7 +1468,6 @@ class _DialogueChoiceButton extends StatelessWidget {
   final DialogueScene scene;
   final DialogueChoice choice;
   final CampusRun run;
-  final List<String>? costs;
   final CampusChoicePreview? preview;
   final double? chance;
   final VoidCallback? onPressed;
@@ -1586,15 +1528,6 @@ class _DialogueChoiceButton extends StatelessWidget {
     );
   }
 
-  Color _costColor(BuildContext context, String cost) {
-    if (cost.contains('¥')) return campusStatInk('money');
-    final matched = const ['energy', 'academic', 'tech', 'social'].firstWhere(
-      (stat) => cost.endsWith(_statName(context, stat)),
-      orElse: () => '',
-    );
-    return matched.isEmpty ? softInk : campusStatInk(matched);
-  }
-
   @override
   Widget build(BuildContext context) {
     final river = choice.choiceId.startsWith('if_stage3_enter:');
@@ -1605,32 +1538,6 @@ class _DialogueChoiceButton extends StatelessWidget {
     final statLabel = _statName(context, choice.riskStat ?? '');
     final label = context.choose(choice.labelEn, choice.labelZh);
     final itemId = choice.requiredItemId;
-
-    (String, int)? parseCostStat(String raw) {
-      final s = raw.trim();
-      final moneyM = RegExp(r'^([+\-−])\s*¥\s*(\d+)$').firstMatch(s);
-      if (moneyM != null) {
-        final v = int.tryParse(moneyM.group(2)!);
-        if (v != null) return ('money', moneyM.group(1) == '+' ? v : -v);
-      }
-      final statM = RegExp(
-              r'^([+\-−])\s*(\d+)\s*(Energy|精力|Academic|学业|Skill|技能|Social|人际)$')
-          .firstMatch(s);
-      if (statM != null) {
-        final v = int.tryParse(statM.group(2)!);
-        if (v == null) return null;
-        final signed = statM.group(1) == '+' ? v : -v;
-        final k = switch (statM.group(3)!) {
-          'Energy' || '精力' => 'energy',
-          'Academic' || '学业' => 'academic',
-          'Skill' || '技能' => 'tech',
-          'Social' || '人际' => 'social',
-          _ => '',
-        };
-        if (k.isNotEmpty) return (k, signed);
-      }
-      return null;
-    }
 
     CampusStatDeltaItem iconDelta(
       String stat,
@@ -1651,8 +1558,6 @@ class _DialogueChoiceButton extends StatelessWidget {
 
     final effectivePreview =
         preview ?? CampusStatPreviewEngine.previewChoice(run, scene, choice);
-    final guaranteedTotals = <String, int>{...effectivePreview.guaranteed};
-    final probabilisticTotals = <String, int>{...effectivePreview.onSuccess};
     final extraTextItems = <CampusStatDeltaItem>[
       for (final note in effectivePreview.extraNotes)
         (
@@ -1661,25 +1566,6 @@ class _DialogueChoiceButton extends StatelessWidget {
           isBolt: false,
         ),
     ];
-
-    // Legacy fallback: if caller passed raw cost strings without previewForChoice,
-    // merge any unrepresented costs cleanly.
-    if (preview == null && costs != null) {
-      for (final cost in costs!) {
-        final parsed = parseCostStat(cost);
-        if (parsed != null) {
-          if (!guaranteedTotals.containsKey(parsed.$1)) {
-            guaranteedTotals[parsed.$1] = parsed.$2;
-          }
-        } else {
-          extraTextItems.add((
-            label: cost,
-            color: _costColor(context, cost),
-            isBolt: false,
-          ));
-        }
-      }
-    }
 
     List<CampusStatDeltaItem> buildOrdered(
       Map<String, int> totals, {
@@ -1693,13 +1579,13 @@ class _DialogueChoiceButton extends StatelessWidget {
 
     final guaranteedItems = [
       ...buildOrdered(
-        guaranteedTotals,
+        effectivePreview.guaranteed,
         drainsEnergy: effectivePreview.drainsEnergy,
       ),
       ...extraTextItems,
     ];
     final probabilisticItems = choice.isRisky
-        ? buildOrdered(probabilisticTotals)
+        ? buildOrdered(effectivePreview.onSuccess)
         : const <CampusStatDeltaItem>[];
 
     final choiceAccent = statLocked
@@ -1775,7 +1661,7 @@ class _DialogueChoiceButton extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: statLocked ? softInk : gameInk,
+            color: statLocked ? gameInk.withValues(alpha: .76) : gameInk,
             height: 1.32,
           ),
         ),
@@ -2124,7 +2010,7 @@ Future<void> showCampusDroppedItemsDialog(
                 return Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xfffefcf7),
+                    color: surfaceCard,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: accent.withValues(alpha: .55),
@@ -2175,8 +2061,8 @@ Future<void> showCampusDroppedItemsDialog(
                             child: Text(
                               contact != null
                                   ? dialog.choose(
-                                      'From ${campusContactDisplayName(contact.name, false)} · People event',
-                                      '来自 ${campusContactDisplayName(contact.name, true)} · 人物事件获得',
+                                      'From ${campusContactDisplayName(contact.name, false)}',
+                                      '来自 ${campusContactDisplayName(contact.name, true)}',
                                     )
                                   : dialog.choose(
                                       'Campus activity drop',
@@ -2366,12 +2252,75 @@ class _LootBurstPainter extends CustomPainter {
       old.clock != clock || old.rarity != rarity || old.seed != seed;
 }
 
+Future<void> _showSparkBreakdown(
+    BuildContext context, CampusSparkBreakdown breakdown) {
+  String factor(double value) => CampusSparkEngine.sparkMultiplierLabel(value);
+  return showDialog<void>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      key: const ValueKey('campus-spark-breakdown-dialog'),
+      scrollable: true,
+      backgroundColor: panelInk,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: cardLine),
+      ),
+      title: Text(
+        dialog.choose('Spark breakdown', '火花倍率拆解'),
+        style: campusHeading.copyWith(color: sparkAccent, fontSize: 17),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (index, source) in breakdown.sources.indexed)
+            if (source.amount > 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(dialog.choose(source.en, source.zh))),
+                    const SizedBox(width: 12),
+                    Text(index == 0
+                        ? '×${factor(source.amount)}'
+                        : '+${factor(source.amount)}×'),
+                  ],
+                ),
+              ),
+          const Divider(color: cardLine),
+          Row(
+            children: [
+              Expanded(child: Text(dialog.choose('Final multiplier', '最终倍率'))),
+              const SizedBox(width: 12),
+              Text(
+                '×${factor(breakdown.totalMultiplier)}',
+                key: const ValueKey('campus-spark-breakdown-total'),
+                style: const TextStyle(
+                  color: sparkAccent,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialog).pop(),
+          child: Text(dialog.choose('Close', '关闭')),
+        ),
+      ],
+    ),
+  );
+}
+
 class _SparkBurstBadge extends StatefulWidget {
   const _SparkBurstBadge(
-      {super.key, required this.label, required this.accent});
+      {super.key, required this.label, required this.accent, this.onTap});
 
   final String label;
   final Color accent;
+  final VoidCallback? onTap;
 
   @override
   State<_SparkBurstBadge> createState() => _SparkBurstBadgeState();
@@ -2400,24 +2349,36 @@ class _SparkBurstBadgeState extends State<_SparkBurstBadge>
   Widget build(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
     final pill = Semantics(
-      label: widget.label,
+      label: widget.onTap == null
+          ? widget.label
+          : '${widget.label} · ${context.choose('Show breakdown', '查看倍率拆解')}',
+      button: widget.onTap == null ? null : true,
+      onTap: widget.onTap,
       child: ExcludeSemantics(
-        child: _SettlementTag(
-          fill: sparkMist,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.auto_awesome_rounded, size: 14, color: widget.accent),
-              const SizedBox(width: 4),
-              Text(
-                widget.label,
-                style: TextStyle(
-                  color: widget.accent,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w900,
+        child: GestureDetector(
+          onTap: widget.onTap,
+          behavior: HitTestBehavior.opaque,
+          child: _SettlementTag(
+            fill: sparkMist,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.auto_awesome_rounded, size: 14, color: widget.accent),
+                const SizedBox(width: 4),
+                Text(
+                  widget.label,
+                  style: TextStyle(
+                    color: widget.accent,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
-              ),
-            ],
+                if (widget.onTap != null) ...[
+                  const SizedBox(width: 3),
+                  Icon(Icons.expand_more_rounded, size: 13, color: widget.accent),
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -2510,11 +2471,86 @@ class _AnimatedOutcomePortrait extends StatefulWidget {
 }
 
 class _AnimatedOutcomePortraitState extends State<_AnimatedOutcomePortrait>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _clock = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 5200),
   );
+  late final AnimationController _fxClock = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1150),
+  );
+  final List<DateTime> _recentTaps = [];
+  CampusPortraitFrame? _tapFrame;
+  bool _tapAngry = false;
+  int _tapSeed = 0;
+  Timer? _tapResetTimer;
+
+  bool get _isFailure => _isFailureMood(widget.outcome, widget.expression);
+
+  CampusPortraitFrame _stableRestingFrame() {
+    final look = widget.appearance.look;
+    if (_isFailure) {
+      final mood = CampusPortraitMood.fromExpression(widget.expression);
+      if (mood == CampusPortraitMood.sad ||
+          mood == CampusPortraitMood.tired ||
+          mood == CampusPortraitMood.angry ||
+          mood == CampusPortraitMood.surprised) {
+        return campusReactionFrame(look, widget.expression);
+      }
+      return look.frameFor(CampusExpression.sad);
+    }
+    final mood = CampusPortraitMood.fromExpression(widget.expression);
+    if (mood == CampusPortraitMood.smile ||
+        mood == CampusPortraitMood.openSmile ||
+        mood == CampusPortraitMood.joy) {
+      return campusReactionFrame(look, widget.expression);
+    }
+    return look.welcomeSmileFrame;
+  }
+
+  void _handlePortraitTap() {
+    final now = DateTime.now();
+    _recentTaps.removeWhere((t) => now.difference(t).inMilliseconds > 4200);
+    _recentTaps.add(now);
+    final look = widget.appearance.look;
+    final rng = math.Random(++_tapSeed ^ now.microsecondsSinceEpoch);
+    final angry = _recentTaps.length >= 5;
+    final CampusPortraitFrame nextFrame;
+    if (angry) {
+      final annoyedPool = [
+        look.frameFor(CampusExpression.angry),
+        look.frameFor(CampusExpression.angryTalk),
+        look.frameFor(CampusExpression.sad),
+      ];
+      nextFrame = annoyedPool[rng.nextInt(annoyedPool.length)];
+    } else {
+      final happyPool = {
+        look.welcomeSmileFrame,
+        look.openSmileFrame,
+        look.frameFor(CampusExpression.smile),
+        look.frameFor(CampusExpression.surprised),
+        ...look.idleExpressionFrames,
+      }.where((f) => f != look.idleBlinkFrame).toList(growable: false);
+      nextFrame = happyPool.isEmpty
+          ? look.welcomeSmileFrame
+          : happyPool[rng.nextInt(happyPool.length)];
+    }
+    CampusAudio.feedbackForHeadPat(angry: angry);
+    _tapResetTimer?.cancel();
+    setState(() {
+      _tapFrame = nextFrame;
+      _tapAngry = angry;
+    });
+    _fxClock.forward(from: 0);
+    _tapResetTimer = Timer(Duration(milliseconds: angry ? 2200 : 1500), () {
+      if (!mounted) return;
+      setState(() {
+        _tapFrame = null;
+        _tapAngry = false;
+      });
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -2531,62 +2567,101 @@ class _AnimatedOutcomePortraitState extends State<_AnimatedOutcomePortrait>
 
   @override
   void dispose() {
+    _tapResetTimer?.cancel();
+    _fxClock.dispose();
     _clock.dispose();
     super.dispose();
   }
 
   CampusPortraitFrame _frameFor(double t) {
+    if (_tapFrame != null) return _tapFrame!;
     final look = widget.appearance.look;
-    final base = campusReactionFrame(look, widget.expression);
-    final isMiss = widget.outcome == DialogueRiskOutcome.miss;
-    final blink = look.idleBlinkFrame;
-    // Brief natural blink around t = 0.44..0.48
+    final resting = _stableRestingFrame();
+    final blink = look.idleBlinkPartner(resting) ?? look.idleBlinkFrame;
     if (blink != null && t >= 0.44 && t < 0.48) return blink;
-    if (isMiss) {
-      if (t >= 0.52 && t < 0.84) return look.frameFor(CampusExpression.sad);
-      return base;
-    }
-    // On victory / normal settlement: cycle into cheerful smile/laugh smile
-    if (t >= 0.14 && t < 0.42) return look.openSmileFrame;
-    if (t >= 0.56 && t < 0.86) return look.welcomeSmileFrame;
-    return base;
+    return resting;
   }
 
   @override
   Widget build(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final isMiss = widget.outcome == DialogueRiskOutcome.miss;
-    if (reduced) {
-      return CampusPortrait(
-        size: widget.size,
-        appearance: widget.appearance,
-        expression: widget.expression,
-        frame: campusReactionFrame(widget.appearance.look, widget.expression),
-        resultFraming: true,
-      );
-    }
-    return AnimatedBuilder(
-      animation: _clock,
-      builder: (context, _) {
-        final t = _clock.value;
-        final wave = math.sin(t * math.pi * 2);
-        final breathY = 1.0 + (isMiss ? 0.008 : 0.016) * (0.5 + 0.5 * wave);
-        final tilt = (isMiss ? 0.010 : 0.018) * math.sin(t * math.pi * 2);
-        final matrix = Matrix4.identity()
-          ..setEntry(0, 1, tilt)
-          ..scale(1.0, breathY, 1.0);
-        return Transform(
-          alignment: Alignment.bottomCenter,
-          transform: matrix,
-          child: CampusPortrait(
-            size: widget.size,
+    final isMiss = _isFailure;
+    final size = widget.size;
+    final portrait = reduced
+        ? CampusPortrait(
+            size: size,
             appearance: widget.appearance,
             expression: widget.expression,
-            frame: _frameFor(t),
+            frame: _tapFrame ?? _stableRestingFrame(),
             resultFraming: true,
+          )
+        : AnimatedBuilder(
+            animation: Listenable.merge([_clock, _fxClock]),
+            builder: (context, _) {
+              final t = _clock.value;
+              double skewX;
+              double breathY;
+              if (_tapFrame != null) {
+                final ft = _fxClock.value;
+                final active = ft > 0 && ft < 0.72;
+                final u = active ? (ft / 0.72).clamp(0.0, 1.0) : 0.0;
+                final decay = active ? math.exp(-3.4 * u) : 0.0;
+                final dir = _tapSeed.isEven ? 1.0 : -1.0;
+                skewX = active
+                    ? math.sin(u * math.pi * (_tapAngry ? 4.0 : 2.5)) *
+                        (_tapAngry ? 0.036 : 0.026) *
+                        decay *
+                        dir
+                    : 0.0;
+                breathY = active
+                    ? 1.0 +
+                        math.sin(u * math.pi) *
+                            (_tapAngry ? 0.012 : 0.020) *
+                            decay
+                    : 1.0;
+              } else {
+                final wave = math.sin(t * math.pi * 2);
+                breathY =
+                    1.0 + (isMiss ? 0.008 : 0.016) * (0.5 + 0.5 * wave);
+                skewX = (isMiss ? 0.010 : 0.018) * wave;
+              }
+              final matrix = Matrix4.identity()
+                ..setEntry(0, 1, skewX)
+                ..scale(1.0, breathY, 1.0);
+              return Transform(
+                alignment: Alignment.bottomCenter,
+                transform: matrix,
+                child: CampusPortrait(
+                  size: size,
+                  appearance: widget.appearance,
+                  expression: widget.expression,
+                  frame: _frameFor(t),
+                  resultFraming: true,
+                ),
+              );
+            },
+          );
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        fit: StackFit.expand,
+        clipBehavior: Clip.none,
+        children: [
+          portrait,
+          Positioned(
+            left: size * 0.24,
+            top: size * 0.14,
+            width: size * 0.52,
+            height: size * 0.44,
+            child: GestureDetector(
+              key: const ValueKey('dialogue-outcome-portrait-head-hit'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _handlePortraitTap,
+            ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }

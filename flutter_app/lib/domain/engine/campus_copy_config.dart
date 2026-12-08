@@ -1,3 +1,27 @@
+import 'campus_balance_config.dart';
+
+part 'campus_milestone_copy.dart';
+
+/// Single source of truth for core UI terms reused across engine copy and widgets.
+class CampusTerms {
+  const CampusTerms._();
+
+  static const String spark = 'Spark';
+  static const String hit = 'Hit';
+  static const String study = 'Study';
+  static const String research = 'Research';
+  static const String social = 'Social';
+  static const String energy = 'Energy';
+  static const String money = 'Money';
+  static const String club = 'Club';
+  static const String life = 'Life';
+  static const String work = 'Work';
+  static const String keyChoice = 'Key Choice';
+
+  static String hitCombo(int combo, [int? pct]) =>
+      combo > 0 && pct != null ? '$hit ×$combo (+$pct%)' : '$hit ×$combo';
+}
+
 // Centralized bilingual copy configuration and roster table for DKU Campus Life.
 //
 // This file serves two roles:
@@ -13,10 +37,6 @@
 //    - Dialogue templates & IF routes: `campus_dialogue_catalog.dart`, `campus_if_catalog.dart`
 //    - Items & shop copy: `campus_item_catalog.dart`
 //    - Achievement titles & story copy: `CampusAchievementCopyCatalog` (in this file)
-
-import 'campus_balance_config.dart';
-
-part 'campus_milestone_copy.dart';
 
 class CampusFacultyRoster {
   const CampusFacultyRoster._();
@@ -328,6 +348,12 @@ class CampusClassmateRoster {
   static const primaryCrushSlot = 'crush_1';
   static const crushSlots = <String>[primaryCrushSlot, 'crush_2', 'crush_3'];
 
+  static String normalizeCrushId(String id) =>
+      id == 'crush' ? primaryCrushSlot : id;
+
+  static bool isCrushSlot(String id) =>
+      id == 'crush' || crushSlots.contains(id);
+
   /// Chinese classmate surnames rendered in natural "Xiao <Pinyin>" / "小<姓>".
   static const List<(String en, String zh)> chineseSurnames = <(String, String)>[
     ('Lin', '林'),
@@ -534,9 +560,13 @@ class CampusClassmateRoster {
       }
       if (i == slotIndex) return identity;
     }
-    // Additional crush slots draw from the unused ends of the roster pools.
-    if ((seed + crushIndex).isEven) return intlPool[intlCursor];
-    final (en, zh) = zhPool[zhCursor];
+    // Additional crush slots draw from the unused ends of the roster pools
+    // with deterministic per-slot offsets so extra crushes never collide.
+    final extraOffset = crushIndex - 1;
+    if ((seed + crushIndex).isEven) {
+      return intlPool[(intlCursor + extraOffset) % intlPool.length];
+    }
+    final (en, zh) = zhPool[(zhCursor + extraOffset) % zhPool.length];
     return (
       en: 'Xiao $en',
       zh: '小$zh',
@@ -585,7 +615,7 @@ class CampusSharedCopy {
     'social': ('Social', '人际'),
     'money': ('Money', '金钱'),
     'energy': ('Energy', '精力'),
-    'spark': ('Spark', '火花'),
+    'spark': (CampusTerms.spark, CampusTerms.spark),
     'affinity': ('Affinity', '好感'),
   };
 
@@ -598,7 +628,7 @@ class CampusSharedCopy {
     'roommate': ('Roommate', '室友'),
     'friend': ('Friend', '朋友'),
     'senior': ('Senior student', '学长 / 学姐'),
-    'study_partner': ('Project partner', '项目搭档'),
+    'study_partner': ('Study buddy', '学习搭子'),
     'rival': ('Research buddy', '科研搭子'),
     'crush': ('Someone special', '心动对象'),
   };
@@ -875,22 +905,23 @@ class CampusMilestoneCopyCatalog {
   const CampusMilestoneCopyCatalog._();
 
   static String _trackId(String nodeId) =>
-      nodeId == CampusClassmateRoster.primaryCrushSlot ? 'crush' : nodeId;
+      CampusClassmateRoster.normalizeCrushId(nodeId);
 
   static String? roleForNode(String nodeId) {
-    if (!_campusMilestoneTracks.containsKey(_trackId(nodeId))) return null;
-    return CampusClassmateRoster.crushSlots.contains(nodeId) ? 'crush' : nodeId;
+    final trackId = _trackId(nodeId);
+    if (!_campusMilestoneTracks.containsKey(trackId)) return null;
+    return CampusClassmateRoster.isCrushSlot(trackId) ? 'crush' : trackId;
   }
 
   static String sceneId(String nodeId, int level) =>
-      'network_milestone:$nodeId:$level';
+      'network_milestone:${_trackId(nodeId)}:$level';
 
   static ({String nodeId, String roleId, int level})? parseSceneId(
     String sceneId,
   ) {
     final parts = sceneId.split(':');
     if (parts.length != 3 || parts.first != 'network_milestone') return null;
-    final nodeId = parts[1];
+    final nodeId = _trackId(parts[1]);
     final roleId = roleForNode(nodeId);
     final level = int.tryParse(parts[2]);
     if (roleId == null ||
@@ -1044,7 +1075,7 @@ class CampusAchievementCopyCatalog {
           'The right tool on your desk quietly saves an hour every single week.',
     ),
     'inspiration_combo': (
-      titleZh: '火花迸发',
+      titleZh: '${CampusTerms.spark} 迸发',
       titleEn: 'Spark Burst',
       storyZh: '手感来了挡都挡不住，一下午能干完平时的活。',
       storyEn:

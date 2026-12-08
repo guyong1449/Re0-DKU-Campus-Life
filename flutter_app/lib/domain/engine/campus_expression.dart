@@ -1,5 +1,4 @@
 import '../models/campus_appearance.dart';
-import '../models/campus_run.dart';
 import 'campus_catalog.dart';
 
 export '../models/campus_appearance.dart' show CampusExpression;
@@ -250,21 +249,6 @@ CampusExpression campusDeltaExpression(
   return fallback;
 }
 
-CampusExpression campusWeekReaction(CampusRun run,
-    {required CampusCharacter character}) {
-  final changes = run.settledChanges;
-  // Routine attendance points should not hide an actual missed deadline.
-  final missed = run.ledger
-      .where((row) => row.$1.startsWith('late:'))
-      .fold(0, (total, row) => total + row.$3);
-  return campusDeltaExpression(
-    {...changes, if (missed <= -6) 'academic': missed},
-    energyAfter: run.energy,
-    lowSanity: run.sanity <= (run.dailyLife == null ? 2 : run.lowSanity),
-    fallback: campusReceiptExpression(run, character: character),
-  );
-}
-
 CampusExpression _supportedFace(CampusCharacter cast, CampusExpression face) {
   final available = campusExpressionsFor(cast);
   if (available.contains(face)) return face;
@@ -314,44 +298,6 @@ CampusExpression campusActionExpression(String id, String metric,
     _ => _Face.smile,
   };
   return _supportedFace(character, fallback);
-}
-
-CampusExpression campusReceiptExpression(CampusRun run,
-    {CampusCharacter character = _Cast.brunet}) {
-  final id = run.messageId;
-  if (id != null) {
-    final row = run.ledger.where((r) => r.$1 == id && r.$3 > 0).firstOrNull;
-    if (row != null) {
-      return campusActionExpression(id, row.$2, character: character);
-    }
-    if (run.reply == 'skip') {
-      if (_eventFace(character, id, _Moment.declined) case final face?) {
-        return face;
-      }
-    } else if (run.reply != null) {
-      if (_eventFace(character, id, _Moment.missed) case final face?) {
-        return face;
-      }
-    }
-  }
-  if (run.ledger.any((row) => row.$1.startsWith('late:'))) {
-    return _supportedFace(character, _Face.resignedSmile);
-  }
-  if (run.sanity <= (run.dailyLife == null ? 2 : run.lowSanity) &&
-      (run.settledChanges['sanity'] ?? 0) < 0) {
-    return _supportedFace(character, _Face.worriedSweat);
-  }
-  for (final action in run.schedule.reversed) {
-    if (action == 'rest') continue;
-    final row = run.ledger.where((r) => r.$1 == action && r.$3 > 0).firstOrNull;
-    if (row != null) {
-      return campusActionExpression(action, row.$2, character: character);
-    }
-  }
-  if (run.ledger.any((row) => row.$2 == 'life' && row.$3 > 0)) {
-    return _Face.smile;
-  }
-  return _Face.neutral;
 }
 
 CampusExpression campusFinaleExpression(

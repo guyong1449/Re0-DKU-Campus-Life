@@ -1,28 +1,104 @@
+import '../../domain/engine/campus_spark_engine.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_balance_config.dart';
+import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/engine/campus_item_catalog.dart';
 import '../../domain/engine/campus_shop_engine.dart';
 import '../../domain/engine/campus_task_board.dart';
 import '../../domain/models/campus_item.dart';
 import '../../domain/models/campus_run.dart';
 import '../../domain/models/campus_task_card.dart';
-import '../../domain/models/campus_activity.dart';
+
 import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_item_icon.dart';
 import 'campus_stat_value.dart';
 
+/// Shared flame Hit pill reused across the HUD, Task Board, and Spark help dialog.
+class CampusFlowComboBadge extends StatelessWidget {
+  const CampusFlowComboBadge({
+    super.key,
+    required this.combo,
+    this.showMax = false,
+    this.showSparkBonus = true,
+    this.compact = false,
+    this.onTap,
+  });
+
+  final int combo;
+  final bool showMax;
+  final bool showSparkBonus;
+  final bool compact;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = combo > 0;
+    final pct =
+        (combo * CampusSparkAndTaskBalance.comboInspirationBonus * 100).round();
+    final label = showMax
+        ? '×$combo / ×${CampusSparkAndTaskBalance.maxFlowCombo}'
+        : CampusTerms.hitCombo(combo, showSparkBonus ? pct : null);
+    final pill = Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 8.5,
+        vertical: compact ? 4.5 : 4,
+      ),
+      decoration: BoxDecoration(
+        color: flameComboAccent.withValues(alpha: active ? .14 : .08),
+        borderRadius: BorderRadius.circular(compact ? 10 : 999),
+        border: Border.all(
+          color: flameComboAccent.withValues(alpha: active ? .42 : .24),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.local_fire_department_rounded,
+            size: compact ? 13.5 : 14,
+            color: flameComboAccent.withValues(alpha: active ? 1.0 : .68),
+          ),
+          const SizedBox(width: 3.5),
+          Text(
+            label,
+            style: TextStyle(
+              color: flameComboInk.withValues(alpha: active ? 1.0 : .72),
+              fontSize: compact ? 10.5 : 11.5,
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (onTap == null) return pill;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(compact ? 10 : 999),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(compact ? 10 : 999),
+        onTap: onTap,
+        child: pill,
+      ),
+    );
+  }
+}
+
 Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
-  final spark = CampusTaskBoardEngine.inspirationBreakdown(run);
+  final spark = CampusSparkEngine.inspirationBreakdown(run);
   final pipeline = ItemModifierPipeline.forRun(run);
   int percent(double value) => (value * 100).round();
   final chance = spark.chance;
-  final rawChance = CampusTaskBoardEngine.rawInspirationChance(run);
-  final overflowPercent = percent((rawChance - 1.0).clamp(0.0, 99.0));
+  final rawChance = CampusSparkEngine.rawInspirationChance(run);
+  final overflowBonus =
+      (rawChance - 1.0).clamp(0.0, 99.0) *
+      CampusSparkAndTaskBalance.overflowChanceToMultiplierRatio;
+  final flowMultBonus = CampusSparkEngine.flowComboMultiplierBonus(run);
   final chancePercent = percent(chance);
   final base = percent(spark.base);
   final combo = percent(spark.combo);
@@ -30,13 +106,127 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
   final miss = percent(spark.missStreak);
   final gear = percent(spark.gearAndDrink);
   final low = percent(spark.lowEnergy);
-  const threshold = CampusSparkAndTaskBalance.lowEnergyAdrenalineThreshold;
-  final lowBonus = percent(CampusSparkAndTaskBalance.lowEnergyAdrenalineBonus);
-  final multiplier = CampusTaskBoardEngine.sparkMultiplierLabel(
-    CampusTaskBoardEngine.totalSparkMultiplier(run, chance),
+  final multiplier = CampusSparkEngine.sparkMultiplierLabel(
+    CampusSparkEngine.totalSparkMultiplier(run, chance),
   );
-  final sparkEnergy = pipeline.sparkEnergyRecoveryBonus;
+  final sparkEnergy = CampusSparkEngine.sparkEnergyRecoveryForRun(run, pipeline: pipeline);
   final sparkMoney = pipeline.sparkMoneyBonus;
+
+  final currentCombo =
+      run.flowCombo.clamp(0, CampusSparkAndTaskBalance.maxFlowCombo);
+  final comboStepPct =
+      (CampusSparkAndTaskBalance.comboInspirationBonus * 100).round();
+  final hitMultiplierStep = CampusSparkEngine.sparkMultiplierLabel(
+    CampusSparkAndTaskBalance.flowComboMultiplierPerStack,
+  );
+  final pityStepPct =
+      (CampusSparkAndTaskBalance.sparkMissStreakBonus * 100).round();
+  final pityMaxPct = pityStepPct * CampusSparkAndTaskBalance.maxSparkMissStreak;
+  final clutchPct =
+      (CampusSparkAndTaskBalance.lowEnergyAdrenalineBonus * 100).round();
+  const clutchThreshold = CampusSparkAndTaskBalance.lowEnergyAdrenalineThreshold;
+  final overflowRatioLabel = CampusSparkEngine.sparkMultiplierLabel(
+    CampusSparkAndTaskBalance.overflowChanceToMultiplierRatio,
+  );
+  final chancePartsEn = <String>[
+    'Base $base%',
+    if (combo > 0) '${CampusTerms.hit} +$combo%',
+    if (early > 0) 'Early rest +$early%',
+    if (miss > 0) 'Pity +$miss%',
+    if (gear > 0) 'Gear +$gear%',
+    if (low > 0) 'Clutch +$low%',
+  ];
+  final chancePartsZh = <String>[
+    '基础 $base%',
+    if (combo > 0) '${CampusTerms.hit} +$combo%',
+    if (early > 0) '早休 +$early%',
+    if (miss > 0) '保底 +$miss%',
+    if (gear > 0) '装备/饮品 +$gear%',
+    if (low > 0) '绝地反击 +$low%',
+  ];
+
+  Widget metricCard({
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color accent,
+    required Color fill,
+    Key? valueKey,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: accent.withValues(alpha: .28)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 13.5, color: accent),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: accent.withValues(alpha: .88),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 3),
+            Text(
+              value,
+              key: valueKey,
+              style: TextStyle(
+                color: accent,
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                height: 1.1,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget miniChip(IconData icon, String label, Color accent, Color fill) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: accent.withValues(alpha: .32)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12.5, color: accent),
+          const SizedBox(width: 3.5),
+          Text(
+            label,
+            style: TextStyle(
+              color: accent,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   return showDialog<void>(
     context: context,
@@ -48,65 +238,211 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
         borderRadius: BorderRadius.circular(18),
         side: const BorderSide(color: cardLine),
       ),
-      title: Row(
+      title: const Row(
         children: [
-          const Icon(Icons.auto_awesome_rounded, size: 19, color: moneyAccent),
-          const SizedBox(width: 7),
-          Text(context.choose('Spark', '火花')),
+          Icon(Icons.auto_awesome_rounded, size: 19, color: sparkAccent),
+          SizedBox(width: 7),
+          Text(CampusTerms.spark),
         ],
       ),
       content: SingleChildScrollView(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              context.choose(
-                'Spark can trigger on study, research, social, life, or work actions. Below $threshold Energy: +$lowBonus pp. Meals and rest are excluded.',
-                '学习、科研、社交、生活和打工可触发火花；精力低于 $threshold 时额外增加 $lowBonus 个百分点。用餐和休整不触发。',
-              ),
-              key: const ValueKey('campus-spark-help-lead'),
-              style: const TextStyle(
-                color: gameInk,
-                fontWeight: FontWeight.w800,
-                height: 1.4,
-              ),
+            Row(
+              children: [
+                metricCard(
+                  icon: Icons.auto_awesome_rounded,
+                  label: context.choose('Chance', '触发概率'),
+                  value: '$chancePercent%',
+                  accent: sparkAccent,
+                  fill: sparkMist,
+                ),
+                const SizedBox(width: 8),
+                metricCard(
+                  icon: Icons.trending_up_rounded,
+                  label: context.choose('Multiplier', '当前倍率'),
+                  value: '×$multiplier',
+                  accent: sparkAccent,
+                  fill: sparkMist,
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              context.choose(
-                'Live chance $chancePercent% · Base $base% / combo +$combo% / early rest +$early% / miss streak +$miss% / gear & drinks +$gear%${low == 0 ? '' : ' / low energy +$low%'}',
-                '当前概率 $chancePercent% · 基础 $base% / 连击 +$combo% / 早休 +$early% / 连续未触发 +$miss% / 装备、饮品 +$gear%${low == 0 ? '' : ' / 低精力 +$low%'}',
-              ),
+            const SizedBox(height: 8),
+            Wrap(
               key: const ValueKey('campus-spark-help-chance'),
-              style: const TextStyle(color: softInk, height: 1.45),
+              spacing: 5,
+              runSpacing: 5,
+              children: [
+                for (final part in (context.isChinese ? chancePartsZh : chancePartsEn))
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                    decoration: BoxDecoration(
+                      color: surfaceCard,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: borderDefault),
+                    ),
+                    child: Text(
+                      part,
+                      style: const TextStyle(
+                        color: softInk,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 10),
-            Text(
-              context.choose(
-                'Current multiplier ×$multiplier${overflowPercent > 0 ? ' (incl. +$overflowPercent% overflow)' : ''} · Boosted gains + 1 guaranteed drop on eligible actions',
-                '当前倍率 ×$multiplier${overflowPercent > 0 ? '（含溢出概率转 +${(overflowPercent / 100).toStringAsFixed(2)}×）' : ''} · 收益提升且符合掉落条件的行动保底 1 件道具',
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: surfaceCard,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: borderSubtle),
               ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      CampusFlowComboBadge(
+                        combo: currentCombo,
+                        showMax: true,
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          context.choose(
+                            '${CampusTerms.hit} (+${(CampusSparkAndTaskBalance.comboInspirationBonus * 100).round()}% each)',
+                            '${CampusTerms.hit}（每层 +${(CampusSparkAndTaskBalance.comboInspirationBonus * 100).round()}%）',
+                          ),
+                          style: const TextStyle(
+                            color: gameInk,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    context.choose(
+                      'Chain task board cards (+$comboStepPct% each, max ${CampusSparkAndTaskBalance.maxFlowCombo}). From ×${CampusSparkAndTaskBalance.flowComboMultiplierThreshold}: +$hitMultiplierStep× multiplier per stack${flowMultBonus > 0 ? ' (now +${flowMultBonus.toStringAsFixed(2)}×)' : ''} & +${CampusSparkAndTaskBalance.flowComboEnergyRecoveryBonus} Spark Energy.\nClutch Comeback (<$clutchThreshold Energy): +$clutchPct% Spark chance & +${CampusSparkAndTaskBalance.lowEnergySparkRecoveryBonus} Spark Energy.\nMiss Pity: +$pityStepPct% per miss (up to +$pityMaxPct%), resets on Spark.',
+                      '顺着任务板连做叠层（每层 +$comboStepPct%，上限 ${CampusSparkAndTaskBalance.maxFlowCombo} 层）；满 ${CampusSparkAndTaskBalance.flowComboMultiplierThreshold} 层起每层额外 +$hitMultiplierStep× 倍率${flowMultBonus > 0 ? '（当前 +${flowMultBonus.toStringAsFixed(2)}×）' : ''}，触发多返 +${CampusSparkAndTaskBalance.flowComboEnergyRecoveryBonus} 精力。\n绝地反击（精力低于 $clutchThreshold）：火花概率 +$clutchPct%，触发额外返 +${CampusSparkAndTaskBalance.lowEnergySparkRecoveryBonus} 精力。\n未触发保底：每次未触发 +$pityStepPct%（最高 +$pityMaxPct%），触发后重置。',
+                    ),
+                    style: const TextStyle(
+                      color: softInk,
+                      fontSize: 11.5,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Container(
               key: const ValueKey('campus-spark-help-effect'),
-              style: const TextStyle(
-                color: moneyAccent,
-                fontWeight: FontWeight.w800,
-                height: 1.4,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: sparkMist.withValues(alpha: .65),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: sparkAccent.withValues(alpha: .25)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Icon(Icons.card_giftcard_rounded,
+                        size: 16, color: sparkAccent),
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      context.choose(
+                        'Boosts gains by current multiplier & guarantees 1 drop\nChance over 100% converts at 1:$overflowRatioLabel to multiplier${overflowBonus > 0 ? ' (+${overflowBonus.toStringAsFixed(2)}×)' : ''}',
+                        '本次收益按当前倍率放大，并保底掉 1 件道具\n概率超 100% 按 1:$overflowRatioLabel 转为倍率${overflowBonus > 0 ? '（当前 +${overflowBonus.toStringAsFixed(2)}×）' : ''}',
+                      ),
+                      style: const TextStyle(
+                        color: sparkAccent,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        height: 1.45,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             if (sparkEnergy > 0 || sparkMoney > 0) ...[
               const SizedBox(height: 8),
-              Text(
-                context.choose(
-                  'Spark refund active: ${sparkEnergy > 0 ? '+$sparkEnergy Energy' : ''}${sparkEnergy > 0 && sparkMoney > 0 ? ' · ' : ''}${sparkMoney > 0 ? '+¥$sparkMoney' : ''}',
-                  '当前火花返还：${sparkEnergy > 0 ? '+$sparkEnergy 精力' : ''}${sparkEnergy > 0 && sparkMoney > 0 ? ' · ' : ''}${sparkMoney > 0 ? '+¥$sparkMoney' : ''}',
-                ),
-                style: const TextStyle(
-                  color: energyAccent,
-                  fontWeight: FontWeight.w800,
-                  height: 1.4,
-                ),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    context.choose('Refund', '触发返还'),
+                    style: const TextStyle(
+                      color: softInk,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (sparkEnergy > 0)
+                    miniChip(
+                      Icons.bolt_rounded,
+                      context.choose('+$sparkEnergy E', '+$sparkEnergy 精力'),
+                      energyAccent,
+                      energyMist,
+                    ),
+                  if (sparkMoney > 0)
+                    miniChip(
+                      Icons.payments_outlined,
+                      '+¥$sparkMoney',
+                      moneyAccent,
+                      moneyMist,
+                    ),
+                ],
               ),
             ],
+            const SizedBox(height: 10),
+            Wrap(
+              key: const ValueKey('campus-spark-help-lead'),
+              spacing: 5,
+              runSpacing: 5,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                miniChip(CampusStatMark.academic.icon,
+                    context.choose('Study', '学习'), seafoam, academicMist),
+                miniChip(CampusStatMark.tech.icon,
+                    context.choose('Research', '科研'), sky, professionalMist),
+                miniChip(CampusStatMark.social.icon,
+                    context.choose('Social', '社交'), alert, socialClayMist),
+                miniChip(
+                    Icons.wb_sunny_outlined,
+                    context.choose('Life', '生活'),
+                    actionLifeAccent,
+                    energyMist),
+                miniChip(CampusStatMark.money.icon,
+                    context.choose('Work', '打工'), moneyAccent, moneyMist),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Text(
+              context.choose(
+                'Meals and rest do not trigger Spark.',
+                '以上行动可触发（用餐与休整不触发）。',
+              ),
+              style: const TextStyle(
+                color: softInk,
+                fontSize: 11,
+              ),
+            ),
           ],
         ),
       ),
@@ -208,9 +544,7 @@ class _CampusTaskBoardState extends State<CampusTaskBoard> {
     final locked = run.lockedTaskCard;
     final pipeline = ItemModifierPipeline.forRun(run);
     final combo = run.flowCombo.clamp(0, CampusSparkAndTaskBalance.maxFlowCombo);
-    final comboSparkPct =
-        (combo * CampusSparkAndTaskBalance.comboInspirationBonus * 100).round();
-    final sparkEnergy = pipeline.sparkEnergyRecoveryBonus;
+    final sparkEnergy = CampusSparkEngine.sparkEnergyRecoveryForRun(run, pipeline: pipeline);
     final sparkMoney = pipeline.sparkMoneyBonus;
     return Column(
       key: const ValueKey('campus-task-board'),
@@ -226,36 +560,9 @@ class _CampusTaskBoardState extends State<CampusTaskBoard> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     if (combo > 0)
-                      Container(
+                      CampusFlowComboBadge(
                         key: const ValueKey('campus-flow-combo-badge'),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: moneyAccent.withValues(alpha: .14),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: moneyAccent.withValues(alpha: .42),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.local_fire_department_rounded,
-                                size: 14, color: moneyAccent),
-                            const SizedBox(width: 4),
-                            Text(
-                              context.choose(
-                                'Flow ×$combo (+$comboSparkPct%)',
-                                '心流 ×$combo (+$comboSparkPct% 火花)',
-                              ),
-                              style: const TextStyle(
-                                color: moneyAccent,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
+                        combo: combo,
                       ),
                     if (sparkEnergy > 0 || sparkMoney > 0)
                       Container(
@@ -278,7 +585,7 @@ class _CampusTaskBoardState extends State<CampusTaskBoard> {
                             Text(
                               context.choose(
                                 'Spark ${sparkEnergy > 0 ? '+$sparkEnergy E' : ''}${sparkEnergy > 0 && sparkMoney > 0 ? ' · ' : ''}${sparkMoney > 0 ? '+¥$sparkMoney' : ''}',
-                                '火花返 ${sparkEnergy > 0 ? '+$sparkEnergy 精' : ''}${sparkEnergy > 0 && sparkMoney > 0 ? ' · ' : ''}${sparkMoney > 0 ? '+¥$sparkMoney' : ''}',
+                                '${CampusTerms.spark} 返 ${sparkEnergy > 0 ? '+$sparkEnergy 精' : ''}${sparkEnergy > 0 && sparkMoney > 0 ? ' · ' : ''}${sparkMoney > 0 ? '+¥$sparkMoney' : ''}',
                               ),
                               style: const TextStyle(
                                 color: energyAccent,
@@ -361,7 +668,7 @@ class _TaskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final template = CampusTaskBoardEngine.templateFor(card);
-    final tag = campusActivityTagFor(actionId: card.actionId);
+
     final actionColor = campusActionAccent(card.actionId);
     final textInk = campusActionInk(card.actionId);
     final armedFill = Color.lerp(surfaceCard, actionColor, .14)!;
@@ -404,21 +711,7 @@ class _TaskCard extends StatelessWidget {
                             crossAxisAlignment: WrapCrossAlignment.center,
                             runSpacing: 2,
                             children: [
-                              if (tag.source != CampusActivitySource.daily)
-                                Text(
-                                  tag.label(context.isChinese),
-                                  key: ValueKey('campus-task-tag-${card.id}'),
-                                  style: TextStyle(
-                                    color: textInk.withValues(alpha: .88),
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
                               if (costLabel.isNotEmpty) ...[
-                                if (tag.source != CampusActivitySource.daily)
-                                  const Text(' · ',
-                                      style: TextStyle(
-                                          color: softInk, fontSize: 11)),
                                 _CostLabelView(
                                   key: ValueKey('campus-task-cost-${card.id}'),
                                   label: costLabel,

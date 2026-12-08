@@ -24,7 +24,7 @@ const campusCoursework = <String, ({CampusCopy first, CampusCopy second, CampusC
   'CCORE201': (
     first: ("Compare the denominators behind two health charts", "对比两张健康调查图各自用的分母"),
     second: ("Add one concrete piece of evidence to the water-use proposal", "给小组的用水方案补上一条硬证据"),
-    classroom: ("The professor covers the titles of two health charts and asks us to guess; once revealed, one counts raw headcount and the other shows rates, and half the hands quietly drop.", "教授盖住两张健康图的标题让大家猜，揭开一看一张算人数、一张算比例，刚才举的手默默放下一半"),
+    classroom: ("The professor covers the titles of two health charts and asks us to guess; once revealed, one counts raw headcount and the other shows rates, and half the hands quietly drop.", "教授盖住两张健康图的标题让大家猜，揭开一看一张算人数、一张算比例，刚才举起的手悄悄缩回去一半"),
   ),
   'CCORE202': (
     first: ("Write the strongest case for an opposing view from discussion", "替讨论里持反对意见的同学写一句最有说服力的理由"),
@@ -84,12 +84,12 @@ const campusCoursework = <String, ({CampusCopy first, CampusCopy second, CampusC
   'CS308': (
     first: ("Derive an upper bound on merge-sort comparisons", "推导归并排序比较次数的上界"),
     second: ("Mark Dijkstra’s chosen vertex in each round", "在图上标出 Dijkstra 每轮选出的最近点"),
-    classroom: ("We benchmark two sorting algorithms—the group that crushed tiny arrays quietly redraws its plot once the input size scales up.", "课上拿秒表比两种排序，小数组跑得飞快的那组把输入规模一拉大，默默重画了曲线"),
+    classroom: ("We benchmark two sorting algorithms—the group that crushed tiny arrays quietly redraws its plot once the input size scales up.", "课上拿秒表比两种排序，小数组跑得飞快的那组把输入规模一拉大，赶紧重画了曲线"),
   ),
   'CS309': (
     first: ("Compute MSE across three sample predictions", "手算三个样本的均方误差（MSE）"),
     second: ("Work through one gradient-descent update by hand", "手推一步梯度下降参数更新"),
-    classroom: ("Our model hits 100% accuracy on the first try; the professor asks where the test set came from, and we quietly scroll up to redo the split.", "模型第一次就跑出满分，教授随口问测试集怎么分的，我们翻回上面一格代码默默重切数据"),
+    classroom: ("Our model hits 100% accuracy on the first try; the professor asks where the test set came from, and we quietly scroll up to redo the split.", "模型第一次就跑出满分，教授随口问测试集怎么分的，我们翻回上面一格代码赶紧重切数据"),
   ),
   'CS310': (
     first: ("Define primary and foreign keys for a student table", "给学生选课表设计主键和外键"),

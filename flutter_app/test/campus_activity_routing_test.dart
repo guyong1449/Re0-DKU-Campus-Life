@@ -61,8 +61,8 @@ void main() {
     expect(daily.sceneId, 'regular:gcc');
     final story = resolvePostAnimationDialogue(
       CampusRun.fromJson(run.toJson()),
-      'class',
-      sceneSource: 'gcc',
+      'social',
+      sceneSource: 'peerMeal',
       forceIfOpportunity: true,
     );
     expect(story.sceneId, startsWith('network_milestone:'));

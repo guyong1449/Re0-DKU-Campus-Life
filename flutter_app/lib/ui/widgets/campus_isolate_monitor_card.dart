@@ -125,18 +125,6 @@ class _CampusIsolateMonitorCardState extends State<CampusIsolateMonitorCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      context.choose(
-                        'Live metrics since launch (including isolate message round-trip).',
-                        '以下计数来自本次启动后的实际运行，耗时含跨线程通信往返。',
-                      ),
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: softInk,
-                        height: 1.35,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
                     _IsolateRow(
                       rowKey: const ValueKey('isolate-row-main'),
                       icon: Icons.touch_app_outlined,

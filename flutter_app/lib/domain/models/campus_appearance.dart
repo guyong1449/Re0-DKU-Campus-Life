@@ -185,7 +185,7 @@ class CampusAppearance {
     this.scarf = CampusScarf.none,
     this.hair = CampusHair.original,
     this.outerwear = CampusOuterwear.none,
-    this.restingFace = CampusExpression.neutral,
+    this.restingFace = CampusExpression.smile,
     this.portraitLook,
     this.portraitFrame,
     this.idleFaceFrame,
@@ -214,23 +214,26 @@ class CampusAppearance {
   CampusPortraitFrame get preferredIdleFace =>
       look.idleFaceChoices.containsKey(idleFaceFrame)
           ? idleFaceFrame!
-          : look.idleNeutralFrame;
+          : look.welcomeSmileFrame;
 
-  CampusAppearance withIdleFace(CampusPortraitFrame frame) => CampusAppearance(
-        character: character,
-        hoodie: hoodie,
-        scarf: scarf,
-        hair: hair,
-        outerwear: outerwear,
-        restingFace: restingFace,
-        portraitLook: portraitLook,
-        portraitFrame: portraitFrame,
-        idleFaceFrame: look.idleFaceChoices.containsKey(frame) ? frame : null,
-      );
+  CampusAppearance withIdleFace(CampusPortraitFrame frame) {
+    final valid = look.idleFaceChoices.containsKey(frame);
+    return CampusAppearance(
+      character: character,
+      hoodie: hoodie,
+      scarf: scarf,
+      hair: hair,
+      outerwear: outerwear,
+      restingFace: restingFace,
+      portraitLook: portraitLook,
+      portraitFrame: valid ? frame : look.welcomeSmileFrame,
+      idleFaceFrame: valid ? frame : null,
+    );
+  }
 
   CampusPortraitFrame frameFor([CampusExpression? expression]) =>
       expression == null
-          ? portraitFrame ?? look.frameFor(restingFace)
+          ? portraitFrame ?? preferredIdleFace
           : look.frameFor(expression);
 
   CampusAppearance withPortrait(CampusPortraitLook look,
@@ -243,8 +246,10 @@ class CampusAppearance {
         outerwear: outerwear,
         restingFace: restingFace,
         portraitLook: look,
-        idleFaceFrame: look == this.look ? idleFaceFrame : null,
-        portraitFrame: frame ?? look.frameFor(CampusExpression.neutral),
+        idleFaceFrame: look == this.look
+            ? (idleFaceFrame ?? look.welcomeSmileFrame)
+            : look.welcomeSmileFrame,
+        portraitFrame: frame ?? look.welcomeSmileFrame,
       );
 
   factory CampusAppearance.fromJson(Object? value) {
@@ -259,7 +264,7 @@ class CampusAppearance {
       outerwear: CampusOuterwear.values.asNameMap()[value['outerwear']] ??
           CampusOuterwear.none,
       restingFace: CampusExpression.values.asNameMap()[value['restingFace']] ??
-          CampusExpression.neutral,
+          CampusExpression.smile,
       portraitLook:
           CampusPortraitLook.values.asNameMap()[value['portraitLook']],
       idleFaceFrame:
@@ -278,7 +283,7 @@ class CampusAppearance {
         'scarf': scarf.name,
         if (hair != CampusHair.original) 'hair': hair.name,
         if (outerwear != CampusOuterwear.none) 'outerwear': outerwear.name,
-        if (restingFace != CampusExpression.neutral)
+        if (restingFace != CampusExpression.smile)
           'restingFace': restingFace.name,
         if (portraitLook != null) 'portraitLook': portraitLook!.name,
         if (portraitFrame != null) 'portraitFrame': portraitFrame!.name,

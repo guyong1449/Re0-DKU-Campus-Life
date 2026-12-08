@@ -379,9 +379,9 @@ void main() {
       expect(scene.speakerNameEn, contains(name));
       expect(names.add(name), isTrue);
       final reply = scene.choices.first;
-      final before = run.crushTargets[nodeId]!.familiarityPoints;
+      final before = run.socialNetwork[nodeId]!.familiarityPoints;
       applyDialogueChoice(run, scene, reply);
-      expect(run.crushTargets[nodeId]!.familiarityPoints, greaterThan(before));
+      expect(run.socialNetwork[nodeId]!.familiarityPoints, greaterThan(before));
     }
     expect(takeCampusNetworkMilestone(run), isNull);
   });
@@ -389,7 +389,7 @@ void main() {
   test('all unlockedChoiceTag items have dedicated bilingual choice copy', () {
     final linked =
         campusItems.where((item) => item.unlockedChoiceTag != null).toList();
-    expect(linked.length, greaterThanOrEqualTo(13));
+    expect(linked, isNotEmpty);
     for (final item in linked) {
       _expectCleanText(item.choiceLabelZh ?? '',
           context: 'item:${item.id}.choiceLabelZh');

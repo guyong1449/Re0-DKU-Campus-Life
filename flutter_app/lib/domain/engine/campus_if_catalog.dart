@@ -310,6 +310,10 @@ typedef CampusIfActionCopy = ({
   String hookEn,
   String hookResultZh,
   String hookResultEn,
+  String skipZh,
+  String skipEn,
+  String skipResultZh,
+  String skipResultEn,
   String followZh,
   String followEn,
   String followResultZh,
@@ -323,9 +327,14 @@ const _ifActionCopies = <String, CampusIfActionCopy>{
     hookResultZh: '掌声散去后，你仍坐在原位，把第七页改到再也挑不出一处松动。',
     hookResultEn:
         'After the applause fades, you remain and tighten page seven until nothing feels loose.',
+    skipZh: '合上讲义，按原来的版本收尾',
+    skipEn: 'Close the notes and keep the group version',
+    skipResultZh: '你合上第七页，跟着组里的同学一起出了教室',
+    skipResultEn:
+        'You close page seven and head out of the classroom with your groupmates.',
     followZh: '删掉合写段落，按自己的标准重写',
     followEn: 'Delete the shared section and rewrite it your way',
-    followResultZh: '其他光标彻底暗下去。凌晨两点，文档终于只剩一种笔迹。',
+    followResultZh: '其他光标彻底暗下去，凌晨两点，文档终于只剩一种笔迹',
     followResultEn:
         'The other cursors disappear. At 2 a.m., only one voice remains in the document.',
   ),
@@ -335,21 +344,31 @@ const _ifActionCopies = <String, CampusIfActionCopy>{
     hookResultZh: '清单向后多亮了几格。今晚没有真正空下来，但进度条确实又往前走了一截。',
     hookResultEn:
         'More boxes light up ahead. The night never becomes free, but the progress bar moves.',
+    skipZh: '合上电脑，先把今晚睡够',
+    skipEn: 'Close the laptop and get some sleep',
+    skipResultZh: '你把下周的文献留到明天，合上电脑去睡了',
+    skipResultEn:
+        'You leave next week’s papers for tomorrow and close the laptop for the night.',
     followZh: '把意外空出的一小时也排满',
     followEn: 'Fill the unexpected free hour too',
-    followResultZh: '往年题铺开后，日历里最后一块空白也有了颜色。',
+    followResultZh: '往年题铺开后，日历里最后一块空白也有了颜色',
     followResultEn:
         'Past papers cover the desk, and the calendar loses its last blank square.',
   ),
   'sloth': (
     hookZh: '先切出去放空一会儿',
     hookEn: 'Switch away and drift for a while',
-    hookResultZh: '加载圈留在后台。再想起来时，窗外已经从亮变成了黑。',
+    hookResultZh: '加载圈留在后台，再想起来时，窗外已经从亮变成了黑',
     hookResultEn:
         'The loading ring stays in the background until the window has turned dark.',
+    skipZh: '切回录播课，把这一节看完',
+    skipEn: 'Switch back to the lecture and finish it',
+    skipResultZh: '你刷新了一下页面，把这节录播课剩下的二十分钟看完了',
+    skipResultEn:
+        'You refresh the page and finish the last twenty minutes of the lecture.',
     followZh: '雨这么大，今天就不去自习室了',
     followEn: 'Skip the study room in this rain',
-    followResultZh: '你把出门的念头划掉，听着雨声在床上又躺过一个下午。',
+    followResultZh: '你把出门的念头划掉，听着雨声在床上又躺过一个下午',
     followResultEn:
         'You cross out the trip and spend another afternoon listening to rain from bed.',
   ),
@@ -359,6 +378,11 @@ const _ifActionCopies = <String, CampusIfActionCopy>{
     hookResultZh: '动态很快热闹起来。你把账单提醒按掉，只留下那张最好看的照片。',
     hookResultEn:
         'The post fills with reactions. You dismiss the bill and keep the best photo.',
+    skipZh: '关掉二手页面，不凑这趟热闹',
+    skipEn: 'Close the listing and skip the show',
+    skipResultZh: '你退出购票页面，省下这笔预算留着下周花',
+    skipResultEn:
+        'You close the ticket page and keep that money for next week.',
     followZh: '还是先替大家把这单结了',
     followEn: 'Pay the group bill first again',
     followResultZh: '群里一片感谢。回寝路上，你默默把下周伙食预算又往下调了一格。',
@@ -371,6 +395,11 @@ const _ifActionCopies = <String, CampusIfActionCopy>{
     hookResultZh: '效率拔高得让人上瘾。你开始把更多文件夹拖进自己的日程。',
     hookResultEn:
         'The efficiency is addictive, and more folders begin migrating into your schedule.',
+    skipZh: '把 U 盘收进抽屉，按自己的节奏来',
+    skipEn: 'Put the drive away and stick to your own pace',
+    skipResultZh: '你拔下 U 盘收进抽屉，闹钟还是定在了平时那个点',
+    skipResultEn:
+        'You unplug the drive, tuck it into a drawer, and keep your usual alarm.',
     followZh: '连选课和文件编号也照着复刻',
     followEn: 'Copy the course plan and file system too',
     followResultZh: '新的文件夹整齐排开。你越来越熟练，也越来越难分清哪些习惯原本属于自己。',
@@ -383,6 +412,11 @@ const _ifActionCopies = <String, CampusIfActionCopy>{
     hookResultZh: '群聊一下静了下来。至少这一次，装死的人没法再假装没人看见。',
     hookResultEn:
         'The chat goes silent. This time, nobody can pretend the missing work is invisible.',
+    skipZh: '先把截图撤回，当面找人把活补齐',
+    skipEn: 'Pull the screenshot back and sort it out in person',
+    skipResultZh: '你把截图删了，直接去敲了那位组员的微信催他交稿',
+    skipResultEn:
+        'You drop the screenshot and message your teammate directly to finish their part.',
     followZh: '继续把不公平的地方当面说开',
     followEn: 'Call out the unfair part in the room',
     followResultZh: '冷眼照样落过来，但走廊里也第一次有人低声说了句“谢谢”。',
@@ -395,6 +429,11 @@ const _ifActionCopies = <String, CampusIfActionCopy>{
     hookResultZh: '手机日期恢复跳动，你却清楚记得那些尚未发生的裂缝会从哪里开始。',
     hookResultEn:
         'The date resumes, but you remember exactly where the fractures will begin.',
+    skipZh: '锁屏放进口袋，端起饭盒先回宿舍',
+    skipEn: 'Lock the phone and head back to the dorm',
+    skipResultZh: '你按灭屏幕放进口袋，端着热好的饭盒走出食堂',
+    skipResultEn:
+        'You turn off the screen, pocket the phone, and walk out with your warm dinner.',
     followZh: '在他们最难熬的夜里提前出现',
     followEn: 'Arrive before their hardest night begins',
     followResultZh: '你提前出现，刚好把原本要散掉的那一刻接了回来',
@@ -404,9 +443,14 @@ const _ifActionCopies = <String, CampusIfActionCopy>{
   'advent': (
     hookZh: '顺着那句多出来的话继续追问',
     hookEn: 'Follow the extra sentence with another question',
-    hookResultZh: '回复几乎秒回，像有什么东西已经站在你的下一步等着。',
+    hookResultZh: '回复几乎秒回，像有什么东西已经站在你的下一步等着',
     hookResultEn:
         'The reply arrives instantly, as if something is already waiting at your next step.',
+    skipZh: '关掉对话框，自己重新理一遍',
+    skipEn: 'Close the chat and work through it yourself',
+    skipResultZh: '你关掉窗口，照着课本上的步骤自己把推导补了出来',
+    skipResultEn:
+        'You close the window and work out the derivation from the textbook yourself.',
     followZh: '把半成型的想法继续交给它推演',
     followEn: 'Let it keep extending the half-formed idea',
     followResultZh: '它又一次先抵达终点。你没有关掉窗口，只把椅子往屏幕前挪近了一点。',
@@ -419,6 +463,11 @@ const _ifActionCopies = <String, CampusIfActionCopy>{
     hookResultZh: '熟悉的声音填进屋里的冷空气，窗外模糊的路灯像被拉近了一点。',
     hookResultEn:
         'A familiar voice fills the cold room, drawing the blurred streetlights a little closer.',
+    skipZh: '摘下耳机，早点去睡',
+    skipEn: 'Take off the headphones and go to sleep',
+    skipResultZh: '你关掉页面把手机扣在桌上，钻进被窝睡了',
+    skipResultEn:
+        'You close the app, set your phone face down, and go to sleep.',
     followZh: '今晚也在那道声音里多等一会儿',
     followEn: 'Wait a little longer with that voice tonight',
     followResultZh: '直播结束后房间重新安静。你仍盯着灰掉的头像，没有立刻摘下耳机。',
@@ -431,6 +480,11 @@ const _ifActionCopies = <String, CampusIfActionCopy>{
     hookResultZh: '第二局结束，对方把训练群链接发了过来。原本的解压局忽然多了一条岔路。',
     hookResultEn:
         'After the next game, a practice-group link arrives and the casual queue opens into another path.',
+    skipZh: '没接申请，退出结算界面',
+    skipEn: 'Ignore the request and close the lobby',
+    skipResultZh: '你关掉游戏客户端，洗漱完准备明天早课',
+    skipResultEn:
+        'You close the game client and get ready for tomorrow’s early class.',
     followZh: '跟固定车队把训练赛打完',
     followEn: 'Finish the scrim block with the team',
     followResultZh: '摘下耳机已过午夜。讲义还停在第二页，训练群里却有人开始叫你固定位置。',
@@ -443,6 +497,11 @@ const _ifActionCopies = <String, CampusIfActionCopy>{
     hookResultZh: '闸机亮绿时，课表被短暂留在身后。车窗外的地名开始一个个换掉。',
     hookResultEn:
         'The gate turns green, the schedule falls behind, and place names begin changing outside.',
+    skipZh: '算了，买张票先回学校',
+    skipEn: 'Forget it—head back to campus',
+    skipResultZh: '你在站口喝了杯热茶，坐下一班公交回了宿舍',
+    skipResultEn:
+        'You grab a hot tea at the station and take the next bus back to the dorm.',
     followZh: '把周末再切出去两天',
     followEn: 'Cut another two days out of the weekend',
     followResultZh: '周日刷卡回校时脚步慢了半拍，相册却又多了一整排陌生街景。',
@@ -498,6 +557,15 @@ class CampusIfRoute {
           isIfHook: true,
           resultTextZh: copy.hookResultZh,
           resultTextEn: copy.hookResultEn,
+        ),
+        DialogueChoice(
+          choiceId: 'if_stage1_skip:$id',
+          labelZh: actionCopy.skipZh,
+          labelEn: actionCopy.skipEn,
+          fixedEffects: true,
+          statDeltas: const {'energy': 2},
+          resultTextZh: actionCopy.skipResultZh,
+          resultTextEn: actionCopy.skipResultEn,
         ),
       ],
     );

@@ -292,9 +292,13 @@ CampusNpcStyle campusPersonStyle(CampusRun? run, String key,
   final adHocRoleIdentity = canonicalKey.startsWith('role:')
       ? CampusClassmateRoster.assignSlot(seed, canonicalKey)
       : null;
+  final customLook =
+      classmateId != null && run != null ? run.customLookFor(classmateId) : null;
   final authoredWoman = faculty
       ? CampusRun.builtInFacultyIsWoman(canonicalKey.substring(10))
-      : classmateId != null && run != null
+      : customLook != null
+          ? customLook.isWoman
+          : classmateId != null && run != null
           ? (classmateId == 'roommate' &&
                   run.playerIsWoman == null &&
                   playerLook != null
@@ -341,7 +345,7 @@ CampusNpcStyle campusPersonStyle(CampusRun? run, String key,
             : null,
     featuredPeer: !isIntl &&
         const {'peer:maya', 'peer:yan', 'peer:che'}.contains(canonicalKey),
-    namedPortrait: switch (canonicalKey) {
+    namedPortrait: customLook ?? switch (canonicalKey) {
       'peer:maya' ||
       'peer:he' ||
       'peer:zhou' ||

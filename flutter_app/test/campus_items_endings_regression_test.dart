@@ -165,7 +165,8 @@ void main() {
     );
     final run = CampusRun.fresh(47)
       ..academic = CampusEndingBalance.academicMinFull
-      ..crushTargets['crush_1'] = CampusNetworkNode(level: 3);
+      ..crushIds.add('crush_1')
+      ..socialNetwork['crush_1'] = CampusNetworkNode(level: 3);
     for (var i = 0; i < 2; i++) {
       applyDialogueChoice(
         run,
@@ -187,8 +188,8 @@ void main() {
       ),
     );
 
-    expect(run.crushTargets['crush_1']?.familiarityPoints, 0);
-    expect(run.crushTargets['crush_2']?.familiarityPoints, 30);
+    expect(run.socialNetwork['crush_1']?.familiarityPoints, 0);
+    expect(run.socialNetwork['crush_2']?.familiarityPoints, 30);
     expect(run.memories, contains('mem:romantic_choice:crush_2'));
     expect(run.hasRomanticChoiceFor('crush_1'), isFalse);
     expect(run.hasRomanticChoiceFor('crush_2'), isTrue);
@@ -196,17 +197,15 @@ void main() {
     expect(CampusRun.fromJson(run.toJson()).romanceRouteContactId, 'crush_2');
   });
 
-  test('every equipped item contributes a linked choice', () {
+  test('every equipped item with unlockedChoiceTag contributes a linked choice', () {
     final run = CampusRun.fresh(19)
       ..ownedItemIds = [
         'ai_membership',
-        'custom_mechanical_keyboard',
-        'literature_manager'
+        'literature_manager',
       ]
       ..equippedItemIds = [
         'ai_membership',
-        'custom_mechanical_keyboard',
-        'literature_manager'
+        'literature_manager',
       ];
     final scene = resolvePostAnimationDialogue(run, 'gcc', rng: Random(7));
     final links = scene.choices

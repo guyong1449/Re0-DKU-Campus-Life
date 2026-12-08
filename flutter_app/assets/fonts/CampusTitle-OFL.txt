@@ -1,4 +1,4 @@
-Title subset derived from Noto Serif SC, weight 900.
+Full Noto Serif CJK SC Black (weight 900).
 © 2017-2023 Adobe (http://www.adobe.com/).
 
 Copyright 2012 Google Inc. All Rights Reserved.

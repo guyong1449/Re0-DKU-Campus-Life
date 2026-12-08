@@ -53,17 +53,7 @@ class CampusTitleMark extends StatelessWidget {
                         textScaler: TextScaler.noScaling,
                       ),
                     ),
-                    Positioned(
-                      top: 2,
-                      right: 4,
-                      child: Row(
-                        children: [
-                          _AccentStroke(),
-                          SizedBox(width: 4),
-                          _AccentStroke()
-                        ],
-                      ),
-                    ),
+
                   ],
                 ),
               ),
@@ -105,17 +95,4 @@ class CampusTitleMark extends StatelessWidget {
       ),
     );
   }
-}
-
-class _AccentStroke extends StatelessWidget {
-  const _AccentStroke();
-
-  @override
-  Widget build(BuildContext context) => Transform.rotate(
-        angle: -.57,
-        child: const ColoredBox(
-          color: CampusTitleMark._ink,
-          child: SizedBox(width: 5, height: 11),
-        ),
-      );
 }

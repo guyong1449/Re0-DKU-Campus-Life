@@ -392,7 +392,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   Widget _characterStep() => LayoutBuilder(builder: (context, bounds) {
         final compact = bounds.maxWidth < 520;
         final previewHeight =
-            compact ? (bounds.maxHeight * .36).clamp(112.0, 184.0) : 210.0;
+            compact ? (bounds.maxHeight * .44).clamp(150.0, 230.0) : 260.0;
         final preview = CampusHalfPortrait(
           key: ValueKey('onboarding-preview:${_appearance.look.name}'),
           appearance: _appearance,
@@ -504,7 +504,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                       child: LayoutBuilder(
                         builder: (context, bounds) => CampusPortrait(
                           appearance: CampusAppearance(portraitLook: look),
-                          expression: CampusExpression.neutral,
+                          frame: look.welcomeSmileFrame,
                           size: bounds.maxHeight,
                         ),
                       ),
@@ -628,7 +628,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
               ),
               subtitle: Text(context.choose(
                 'Shows a light hint before choices that may shape an ending.',
-                '在可能影响结局的选项前给出轻提示',
+                '在可能影响结局的选项前给出提示',
               )),
             ),
           ),

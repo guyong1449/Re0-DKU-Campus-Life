@@ -32,18 +32,14 @@ void main() {
     expect(offenders, isEmpty, reason: '未显式映射却落到最终 courtyard 默认');
   });
 
-  test('every resolved event carries a non-null scene action', () {
+  test('every resolved event carries a non-idle scene action', () {
     final offenders = <String>[];
     for (final task in _universe()) {
-      final setting = eventSetting(task);
-      final act = eventAct(task);
-      final code =
-          campusSceneActivityCode(task.id, setting, act, task.sceneSource);
-      if (code == null) {
+      if (campusSceneSpec(task).activity.name == 'idle') {
         offenders.add('${task.id} (source: ${task.sceneSource ?? '-'})');
       }
     }
-    expect(offenders, isEmpty, reason: '真实事件解析出 null 动作');
+    expect(offenders, isEmpty, reason: '真实事件解析成 idle 动作');
   });
 
   test('generated family variants resolve to their enumerated destinations',
@@ -61,7 +57,7 @@ void main() {
     for (final (i, pair) in outingExpect.indexed) {
       final t = outing(i);
       expect(eventSetting(t), pair.$1);
-      expect(campusSceneActivityCode(t.id, pair.$1, eventAct(t), t.sceneSource),
+      expect(campusSceneSpec(t).activity.name,
           pair.$2);
     }
 
@@ -74,7 +70,7 @@ void main() {
     ]) {
       final t = peerMeal(place);
       expect(eventSetting(t), setting);
-      expect(campusSceneActivityCode(t.id, setting, eventAct(t), null), action);
+      expect(campusSceneSpec(t).activity.name, action);
     }
 
     CampusTask peerInvite(String place) =>
@@ -90,7 +86,7 @@ void main() {
       final t = peerInvite(place);
       expect(eventSetting(t), setting);
       expect(
-          campusSceneActivityCode(t.id, setting, eventAct(t), place), action);
+          campusSceneSpec(t).activity.name, action);
     }
 
     CampusTask dateMeet(String source) =>
@@ -109,7 +105,7 @@ void main() {
       final t = dateMeet(source);
       expect(eventSetting(t), setting);
       expect(
-          campusSceneActivityCode(t.id, setting, eventAct(t), source), action);
+          campusSceneSpec(t).activity.name, action);
     }
 
     CampusTask peerStudy(String tail, String metric) =>
@@ -117,14 +113,12 @@ void main() {
     final academic = peerStudy('academic', 'academic');
     expect(eventSetting(academic), CampusSetting.library);
     expect(
-        campusSceneActivityCode(
-            academic.id, CampusSetting.library, eventAct(academic), null),
+        campusSceneSpec(academic).activity.name,
         'peerReview');
     final research = peerStudy('research', 'research');
     expect(eventSetting(research), CampusSetting.teamStudy);
     expect(
-        campusSceneActivityCode(
-            research.id, CampusSetting.teamStudy, eventAct(research), null),
+        campusSceneSpec(research).activity.name,
         'compare');
   });
 
@@ -137,32 +131,28 @@ void main() {
     final srs = summer('srs', null);
     expect(eventSetting(srs), CampusSetting.posterHall);
     expect(
-        campusSceneActivityCode(
-            srs.id, CampusSetting.posterHall, eventAct(srs), null),
+        campusSceneSpec(srs).activity.name,
         'listen');
 
     // Intern works at a desk in the office rather than a remote-call inset.
     final intern = summer('intern', null);
     expect(eventSetting(intern), CampusSetting.corporateOffice);
     expect(
-        campusSceneActivityCode(
-            intern.id, CampusSetting.corporateOffice, eventAct(intern), null),
+        campusSceneSpec(intern).activity.name,
         'write');
 
     // registration:seats 落中庭排队；动作 meet。
     final seats = summer('registration:seats', null);
     expect(eventSetting(seats), CampusSetting.atrium);
     expect(
-        campusSceneActivityCode(
-            seats.id, CampusSetting.atrium, eventAct(seats), null),
+        campusSceneSpec(seats).activity.name,
         'meet');
 
     // personal 落宿舍松弛休息；动作 sleep。
     final personal = summer('personal', null);
     expect(eventSetting(personal), CampusSetting.dorm);
     expect(
-        campusSceneActivityCode(
-            personal.id, CampusSetting.dorm, eventAct(personal), null),
+        campusSceneSpec(personal).activity.name,
         'sleep');
 
     // NPC 身份：srs 走资深教授池；intern / personal / 抢课排队走同学池，
@@ -186,7 +176,7 @@ void main() {
       final t = summer(id, source);
       expect(eventSetting(t), setting, reason: '$id 落点');
       expect(
-          campusSceneActivityCode(t.id, setting, eventAct(t), source), action,
+          campusSceneSpec(t).activity.name, action,
           reason: '$id 动作');
       expect(eventSetting(t), isNot(CampusSetting.courtyard));
     }
@@ -213,7 +203,7 @@ void main() {
       final t = extra(id, source);
       expect(eventSetting(t), setting, reason: '$id 落点');
       expect(
-          campusSceneActivityCode(t.id, setting, eventAct(t), source), action,
+          campusSceneSpec(t).activity.name, action,
           reason: '$id 动作');
       expect(eventSetting(t), isNot(CampusSetting.courtyard));
       final npc = campusSceneNpc(null, t);

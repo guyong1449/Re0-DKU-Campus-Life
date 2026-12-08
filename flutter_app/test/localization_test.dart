@@ -584,7 +584,7 @@ void main() {
             tester.widget<CampusPortrait>(find.byType(CampusPortrait));
         final frame =
             result.frame ?? result.appearance.frameFor(result.expression);
-        expect(frame, isNot(appearance.frameFor()));
+        expect(frame, isNot(cast.frameFor(CampusExpression.neutral)));
         expect(
             find.byKey(ValueKey('wata-result:${cast.name}')), findsOneWidget);
         seen.add(frame);

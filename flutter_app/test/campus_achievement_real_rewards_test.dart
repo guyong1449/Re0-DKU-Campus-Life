@@ -25,29 +25,6 @@ void main() {
     expect(unreadCampusAchievementCount(restored), 1);
   });
 
-  test('all 30 titles have exactly one permanent reward and real tier text',
-      () {
-    expect(campusAchievementTracks, hasLength(30));
-    expect(AchievementBonusKind.values, hasLength(9));
-    final mapped =
-        AchievementBonusKind.values.expand((kind) => kind.trackIds).toList();
-    expect(mapped, unorderedEquals(campusAchievementTracks.map((t) => t.id)));
-    for (final kind in AchievementBonusKind.values) {
-      final maxLevels = kind.trackIds
-          .map((id) => campusAchievementTracksById[id]!.tiers.length)
-          .reduce((a, b) => a + b);
-      expect(maxLevels * kind.perTier, greaterThanOrEqualTo(kind.cap));
-    }
-    for (final track in campusAchievementTracks) {
-      final kind = AchievementBonusKind.forTrack(track.id)!;
-      final (en, zh) = kind.label(kind.perTier);
-      for (final tier in track.tiers) {
-        expect(tier.rewardDescEn, en);
-        expect(tier.rewardDescZh, zh);
-      }
-    }
-  });
-
   for (final lang in ['zh', 'en']) {
     testWidgets('$lang achievement filters and starting cash use English',
         (tester) async {

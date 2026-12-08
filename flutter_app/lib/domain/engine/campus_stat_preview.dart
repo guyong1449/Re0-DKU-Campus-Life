@@ -133,7 +133,7 @@ class CampusStatPreviewEngine {
     final totals = <String, int>{};
     if (actionId == 'rest') {
       final cap = CampusRoguelikeEngine.energyMaxForRun(run);
-      final target = CampusRoguelikeEngine.restEnergyPreview(run);
+      final target = CampusWeekSettlement.restEnergyPreview(run);
       final delta = (target - run.energy).clamp(0, cap);
       if (delta != 0) totals['energy'] = delta;
       return Map.unmodifiable(totals);
@@ -284,11 +284,6 @@ class CampusStatPreviewEngine {
       }
     }
 
-    final sprint =
-        run.campaignWeeks == CampusBalanceConfig.sprintCampaignWeeks;
-    final transition =
-        CampusRoguelikeEngine.sprintTransitionGainMultiplier(run);
-
     for (final entry in choice.statDeltas.entries) {
       if (entry.value == 0) continue;
       if (entry.value < 0) {
@@ -296,37 +291,14 @@ class CampusStatPreviewEngine {
         _add(guaranteed, entry.key, entry.value);
         continue;
       }
-      final int effectiveGain;
-      if (choice.fixedEffects) {
-        effectiveGain = entry.value;
-      } else {
-        var baseDelta = choice.isRisky && entry.key != 'energy'
-            ? (entry.value * CampusBalanceConfig.riskSuccessGainMultiplier)
-                .round()
-                .clamp(CampusBalanceConfig.riskSuccessClampMin,
-                    CampusBalanceConfig.riskSuccessClampMax)
-                .toInt()
-            : entry.value;
-        if (sprint && baseDelta > 0 && entry.key != 'energy') {
-          baseDelta =
-              (baseDelta * CampusBalanceConfig.sprintDialogueGainMultiplier)
-                  .round();
-        } else if (baseDelta > 0 &&
-            entry.key != 'energy' &&
-            CampusRoguelikeEngine.isSprintTransitionWeek(run)) {
-          baseDelta = max(1, (baseDelta * transition).round());
-        }
-        effectiveGain = pipeline.positiveStatGain(
-          stat: entry.key,
-          baseGain: baseDelta,
-          currentValue: choiceStatValue(run, entry.key),
-          energyBeforeAction: run.energy,
-          traitId: run.traitId,
-          currentSeasonPlan: run.currentSeasonPlan,
-          isRegularSmallAction:
-              !choice.isRisky && !choice.hasStatRequirements,
-        );
-      }
+      final effectiveGain = dialogueChoiceStatGain(
+        run,
+        choice,
+        entry.key,
+        entry.value,
+        riskSucceeded: choice.isRisky,
+        pipeline: pipeline,
+      ).adjusted;
       final target = choice.isRisky ? onSuccess : guaranteed;
       _add(target, entry.key, effectiveGain);
     }
@@ -340,27 +312,8 @@ class CampusStatPreviewEngine {
       final cost = dialogueChoiceMoneyCost(run, choice, pipeline: pipeline);
       if (cost > 0) _add(guaranteed, 'money', -cost);
     } else if (choice.moneyDelta > 0) {
-      final int effectiveMoney;
-      if (choice.fixedEffects) {
-        effectiveMoney = choice.moneyDelta;
-      } else {
-        var baseMoney = choice.isRisky
-            ? (choice.moneyDelta * CampusBalanceConfig.riskSuccessGainMultiplier)
-                .round()
-            : choice.moneyDelta;
-        if (sprint) {
-          baseMoney =
-              (baseMoney * CampusBalanceConfig.sprintDialogueGainMultiplier)
-                  .round();
-        } else if (CampusRoguelikeEngine.isSprintTransitionWeek(run)) {
-          baseMoney = max(1, (baseMoney * transition).round());
-        }
-        effectiveMoney = pipeline.moneyGain(
-          baseGain: baseMoney,
-          traitId: run.traitId,
-          currentSeasonPlan: run.currentSeasonPlan,
-        );
-      }
+      final effectiveMoney = dialogueChoiceMoneyGain(run, choice,
+          riskSucceeded: choice.isRisky, pipeline: pipeline);
       final target = choice.isRisky ? onSuccess : guaranteed;
       _add(target, 'money', effectiveMoney);
     }

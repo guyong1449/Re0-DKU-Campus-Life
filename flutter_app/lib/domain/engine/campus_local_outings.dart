@@ -165,8 +165,6 @@ Iterable<CampusTask> campusLocalPlans(CampusRun run) sync* {
   ids.shuffle(Random(run.seed ^ (week ~/ ids.length * 1307 + 293)));
   for (final id in {
     ids[week % ids.length],
-    if (run.phase == CampusPhase.message)
-      ...run.schedule.where(campusLocalOutings.containsKey)
   }) {
     yield campusLocalOutings[id]!;
   }
@@ -246,7 +244,7 @@ const _weeklyOutingChoices = <String, CampusOutingChoice>{
     label: ('Sit quietly beside the cat', '蹲在旁边等猫过来'),
     result: (
       'The cat lets the leaf blow away and settles against your shoe instead.',
-      '猫看着叶子被吹走，转头挨着你的鞋坐下了。'
+      '猫看着叶子被吹走，转头挨着你的鞋坐下了'
     ),
     stats: {'energy': 3},
     cost: 0,
@@ -273,7 +271,7 @@ const _weeklyOutingChoices = <String, CampusOutingChoice>{
     label: ('Split the table fee and join', '平摊桌费，加入下一局'),
     result: (
       'You lose by one card. Someone writes your name down for the rematch.',
-      '你就差一张牌。朋友把你的名字记进下次的牌局。'
+      '你就差一张牌，朋友把你的名字记进下次的牌局'
     ),
     stats: {'energy': -2, 'social': 3},
     cost: 18,
@@ -291,7 +289,7 @@ const _weeklyOutingChoices = <String, CampusOutingChoice>{
     label: ('Listen through the encore', '留下来听完安可'),
     result: (
       'During the encore, the drummer points your friend to the empty seat next to you.',
-      '安可时鼓手朝台下一指，朋友这才看到你旁边还留着座。'
+      '安可时鼓手朝台下一指，朋友这才看到你旁边还留着座'
     ),
     stats: {'energy': -1, 'social': 2},
     cost: 0,
@@ -309,7 +307,7 @@ const _weeklyOutingChoices = <String, CampusOutingChoice>{
     label: ('Rent a bike for the waterfront loop', '租辆车，沿水边骑一圈'),
     result: (
       'You make it to the footbridge and coast back with the wind at your back.',
-      '你骑到了步行桥，回程风在背后，最后一段几乎不用踩。'
+      '你骑到了步行桥，回程风在背后，最后一段几乎不用踩'
     ),
     stats: {'energy': -2, 'social': 2},
     cost: 8,
@@ -363,7 +361,7 @@ const _weeklyOutingChoices = <String, CampusOutingChoice>{
     label: ('Write a pair to take home', '自己写一副带回去'),
     result: (
       'You carry the two red strips back carefully, leaving room for the ink to dry.',
-      '你托着两条红纸慢慢走回去，生怕还没干的墨蹭到袖口。'
+      '你托着两条红纸慢慢走回去，生怕还没干的墨蹭到袖口'
     ),
     stats: {'energy': -1, 'social': 2},
     cost: 0,

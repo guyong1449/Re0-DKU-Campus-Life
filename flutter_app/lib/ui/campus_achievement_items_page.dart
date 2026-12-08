@@ -19,6 +19,7 @@ class CampusAchievementItemsPage extends StatefulWidget {
     this.onChanged,
     this.onShopAction,
     this.onRenameContact,
+    this.onCustomizeContact,
     this.onInviteContact,
     this.showItems = true,
     this.showNetwork = false,
@@ -37,6 +38,13 @@ class CampusAchievementItemsPage extends StatefulWidget {
   final VoidCallback? onChanged;
   final Future<bool> Function(String action, String itemId)? onShopAction;
   final Future<bool> Function(String id, String name)? onRenameContact;
+  final Future<bool> Function(
+    String id, {
+    String? name,
+    String? role,
+    String? lookName,
+    bool? isCrush,
+  })? onCustomizeContact;
   final void Function(String targetId, String displayName, bool isProfessor)?
       onInviteContact;
   final bool showItems;
@@ -187,6 +195,7 @@ class _CampusAchievementItemsPageState
               run: widget.run,
               embedded: true,
               onRename: widget.onRenameContact,
+              onCustomize: widget.onCustomizeContact,
               onInvite: widget.onInviteContact,
             ),
           ],

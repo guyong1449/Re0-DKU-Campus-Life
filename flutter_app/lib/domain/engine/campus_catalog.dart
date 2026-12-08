@@ -4,7 +4,6 @@ import 'campus_balance_config.dart';
 import 'campus_copy_config.dart';
 import '../models/campus_relationship.dart';
 import '../models/game.dart';
-import 'campus_requirements.dart';
 import 'amcs_courses.dart';
 
 part 'campus_social.dart';
@@ -15,13 +14,6 @@ part 'campus_workshops.dart';
 part 'campus_local_outings.dart';
 
 typedef CampusCopy = (String, String);
-typedef CampusOffer = ({
-  List<String> choices,
-  Map<String, List<String>> plans,
-  List<String> locked,
-  List<String> reserved
-});
-
 const campusCore = <String, (String, CampusCopy, int)>{
   'MATH101': ('MATH 101', ('Introductory Calculus', '微积分导论'), 4),
   'CS208': ('COMPSCI 208', ('Computer Graphics', '计算机图形学'), 4),
@@ -83,194 +75,9 @@ int campusCredits(GameCatalog catalog, String id) =>
     campusCore[id]?.$3 ??
     catalog.courses[id]!.credits;
 
-int campusSessionLimit(CampusRun run) => run.session == 0 ? 8 : 10;
-
 int campusLoad(GameCatalog catalog, Iterable<String> courses) => courses
     .where((id) => id != 'PE')
     .fold(0, (sum, id) => sum + campusCredits(catalog, id));
-
-CampusOffer campusOffer(CampusRun run) {
-  final math = run.track == 'math';
-  final (preferred, candidates) = switch (run.session) {
-    0 => (const <String>[], ['CS101', 'MATH105', 'STAT102', 'PHYS121']),
-    1 => (['CCORE101'], ['MATH105', 'CS101', 'STAT102', 'PHYS121']),
-    2 => (['MATH202'], ['MATH201', 'CS201', 'MATH105', 'PHYS121']),
-    3 => (['IS205', 'PHYS121'], ['CS201', 'MATH201', 'PHYS121', 'MATH105']),
-    4 => (
-        ['MATH206'],
-        math
-            ? ['MATH203', 'MATH303', 'MATH201']
-            : ['CS205', 'CS203', 'CS201', 'CS101']
-      ),
-    5 => (
-        ['CCORE201'],
-        math
-            ? ['MATH303', 'MATH203', 'MATH201']
-            : ['CS203', 'CS205', 'CS201', 'CS101']
-      ),
-    6 => (
-        ['MATH302'],
-        math
-            ? ['MATH307', 'MATH308', 'MATH301']
-            : ['CS306', 'CS310', 'CS311', 'CS205', 'CS201']
-      ),
-    7 => (
-        [math ? 'MATH308' : 'CS308'],
-        math
-            ? ['MATH307', 'MATH401', 'STAT301']
-            : ['CS308', 'CS205', 'CS203', 'CS204', 'CS201']
-      ),
-    8 => (
-        ['CCORE202'],
-        math
-            ? ['MATH401', 'MATH409', 'MATH306']
-            : ['CS320', 'CS309', 'CS306', 'MATH301']
-      ),
-    _ => (
-        ['PROJECT'],
-        math
-            ? ['MATH403', 'MATH405', 'MATH406']
-            : ['CS403', 'CS404', 'CS310', 'CS406']
-      ),
-  };
-  const eap = ['EAP101A', 'EAP101B', 'EAP102A', 'EAP102B'];
-  final language = eap.where((id) => !campusPassed(run, id)).firstOrNull;
-  final core = run.session >= 8
-      ? 'CCORE202'
-      : run.session >= 4
-          ? 'CCORE201'
-          : run.session >= 1
-              ? 'CCORE101'
-              : null;
-  const coreOrder = ['CCORE101', 'CCORE201', 'CCORE202'];
-  final requiredCore = core == null
-      ? null
-      : coreOrder
-          .take(coreOrder.indexOf(core) + 1)
-          .where((id) => !campusPassed(run, id) && campusGates(run, id).isEmpty)
-          .firstOrNull;
-  final writing = language ??
-      ['WOC211', 'WOC201', 'WOC202']
-          .where((id) => !campusPassed(run, id))
-          .firstOrNull ??
-      'WOC';
-  final reserved = [
-    if (requiredCore != null) requiredCore,
-    writing,
-    if (run.session == 0) 'WRIT',
-  ];
-  final fallback = {
-    ...preferred,
-    ...candidates,
-    if (run.year == 2 && campusPassed(run, 'CCORE201')) 'CCORE202',
-    'MATH105',
-    'CS201',
-    'MATH202',
-    'MATH201',
-    'MATH206',
-    'PHYS121',
-    'IS205',
-    'CS205',
-    'CS203',
-    'MATH203',
-    'CS101',
-    'STAT102',
-    'STAT301',
-    'MATH301',
-    'MATH306',
-    'CHEM110',
-    'BIOL110',
-    'STAT101',
-    'ARHU101',
-    'ARHU102',
-    'ECON101',
-    'SOSC101',
-    'ELECTIVE',
-    ...amcsCourses.keys,
-  };
-  final pool = run.session == 0
-      ? {...candidates, 'CHEM110', 'BIOL110', 'ARHU101', ...amcsCourses.keys}
-      : {...candidates, ...fallback};
-  final options = pool
-      .where((id) =>
-          !reserved.contains(id) &&
-          (!campusPassed(run, id) || id == 'ELECTIVE'))
-      .toList();
-  final plans = <String, List<String>>{};
-  for (final main in options) {
-    final roster = [main, ...reserved];
-    final open = run.session != 0 && requiredCore == null;
-    if (!open) {
-      if (campusGates(run, main, reserved).isEmpty) plans[main] = roster;
-      continue;
-    }
-    // A co-requisite can use the second four-credit slot, displacing the
-    // suggested companion rather than exceeding the session credit limit.
-    for (final companion in fallback) {
-      if (companion == main ||
-          reserved.contains(companion) ||
-          (campusPassed(run, companion) && companion != 'ELECTIVE')) {
-        continue;
-      }
-      final paired = [...roster, companion];
-      if (campusGates(run, main, [companion, ...reserved]).isEmpty &&
-          campusGates(run, companion, roster).isEmpty) {
-        plans[main] = paired;
-        break;
-      }
-    }
-  }
-
-  // Session 1 has just one four-credit seat. Other sessions can use a
-  // second 4-credit course, with one optional 2-credit section.
-  return (
-    choices: plans.keys.toList(),
-    plans: plans,
-    locked: pool
-        .where((id) => !campusPassed(run, id) && !plans.containsKey(id))
-        .toList(),
-    reserved: reserved,
-  );
-}
-
-const campusSeatSeconds = 9;
-
-bool campusSeatOpen(int index, int beat, {required bool crowded}) {
-  if (beat < 0 || beat >= campusSeatSeconds) return false;
-  // Popular sections release returned seats twice during the round.
-  if (crowded) return beat == 3 || beat == 4 || beat == 7 || beat == 8;
-  return (beat + index) % 4 < 3;
-}
-
-List<String>? campusSeatPlan(CampusRun run, CampusOffer offer, String main,
-    {String? companion}) {
-  final base = offer.plans[main];
-  if (base == null) return null;
-  // Core, writing, language and required co-requisites come with the main
-  // section. An optional second four-credit seat has to be won separately.
-  final hasPairSlot = base.length == offer.reserved.length + 2;
-  if (!hasPairSlot) return companion == null ? base : null;
-  final reserved = [main, ...offer.reserved];
-  if (companion == null) {
-    // The open seminar guarantees a full timetable. Linked co-requisites
-    // stay together even when only the main section was requested.
-    if (main == 'ELECTIVE' ||
-        campusGates(run, main, offer.reserved).isNotEmpty) {
-      return base;
-    }
-    return [...reserved, 'ELECTIVE'];
-  }
-  if (!offer.choices.contains(companion)) return null;
-  final plan = [...reserved, companion];
-  if (plan.toSet().length != plan.length ||
-      campusGates(run, main, plan.where((id) => id != main).toList())
-          .isNotEmpty ||
-      campusGates(run, companion, plan.where((id) => id != companion).toList())
-          .isNotEmpty) {
-    return null;
-  }
-  return plan;
-}
 
 class CampusTask {
   const CampusTask(
@@ -944,8 +751,6 @@ const _relationshipStories = <String,
 
 CampusRelationshipEpisode? _relationshipEpisode(CampusRun run, String id,
     {RelationshipCopy? savedContact}) {
-  if (run.pendingRelationship?.id == id) return run.pendingRelationship;
-  if (run.facultyRequest?.id == id) return run.facultyRequest;
   final story = _relationshipStories[id];
   final custom = id == 'facultyCustom:${run.relationships.facultyRevision}'
       ? run.relationships.facultyCustom
@@ -1032,84 +837,6 @@ const campusDateSteps = <String, CampusCopy>{
   'dateTogether': ('Agree to be a couple', '告诉对方，我也愿意交往'),
 };
 
-String? _nextDate(CampusRun run) {
-  if (run.round < 3 ||
-      run.round.isEven ||
-      !run.relationships.enabled.contains(CampusBond.romance)) {
-    return null;
-  }
-  for (final id in campusDateSteps.keys) {
-    if (run.memories.contains('met:$id')) continue;
-    final recent = run.memories.any((m) =>
-        m.startsWith('inviteLater:$id:') &&
-        run.round - (int.tryParse(m.split(':').last) ?? run.round) < 4);
-    return recent ? null : id;
-  }
-  return null;
-}
-
-Iterable<CampusRelationshipEpisode> campusFacultyVisits(CampusRun run) sync* {
-  if (run.demo || !run.relationships.enabled.contains(CampusBond.mentor)) {
-    return;
-  }
-  final options = [
-    'profCoffee',
-    if (run.professorEncounters.isNotEmpty || run.courses.isNotEmpty)
-      'profLunch',
-    if (run.relationships.facultyCustom != null)
-      'facultyCustom:${run.relationships.facultyRevision}'
-  ];
-  for (final id in options) {
-    if (!run.memories.contains('met:$id')) yield _relationshipEpisode(run, id)!;
-  }
-}
-
-String? _upcomingRelationship(CampusRun run) {
-  if (run.round < 3 || run.round.isEven) return null;
-  final facultyId = 'facultyCustom:${run.relationships.facultyRevision}';
-  if (run.relationships.enabled.contains(CampusBond.mentor) &&
-      run.relationships.facultyCustom != null &&
-      !run.memories.contains('event:$facultyId')) {
-    return facultyId;
-  }
-  final custom = run.relationships.custom;
-  final customId = 'relationCustom:${run.relationships.customRevision}';
-  if (custom != null &&
-      run.relationships.enabled.contains(custom.bond) &&
-      !run.memories.contains('event:$customId')) {
-    return customId;
-  }
-  if (run.round == 5 &&
-      run.relationships.enabled.contains(CampusBond.friendship) &&
-      run.relationships.points(CampusBond.friendship) >= 2 &&
-      !run.memories.contains('event:friendProject')) {
-    return 'friendProject';
-  }
-  final entries = _relationshipStories.entries.toList();
-  final offset =
-      run.round == 3 ? 0 : (run.seed + run.round * 3) % entries.length;
-  for (var i = 0; i < entries.length; i++) {
-    final entry = entries[(offset + i) % entries.length];
-    final (bond, _, _, _, _, followUp) = entry.value;
-    if (campusDateSteps.containsKey(entry.key) && entry.key != _nextDate(run)) {
-      continue;
-    }
-    if (!run.relationships.enabled.contains(bond) ||
-        (run.memories.contains('event:${entry.key}') &&
-            !run.memories.any((m) =>
-                m.startsWith('inviteLater:${entry.key}:') &&
-                run.round - (int.tryParse(m.split(':').last) ?? run.round) >=
-                    4)) ||
-        run.memories.contains('met:${entry.key}') ||
-        (bond == CampusBond.romance && run.round < 7) ||
-        (followUp && run.relationships.points(bond) < 2)) {
-      continue;
-    }
-    return entry.key;
-  }
-  return null;
-}
-
 bool campusRelationshipFollowUp(String id) =>
     _relationshipStories[id]?.$6 ?? false;
 
@@ -1121,162 +848,7 @@ final campusEventTitles = Map<String, CampusCopy>.unmodifiable({
 
 CampusCopy campusEventTitle(String id) => campusEventTitles[id]!;
 
-String? _lastEventMetric(CampusRun run) {
-  for (var i = run.memories.length - 1; i >= 0; i--) {
-    final memory = run.memories[i];
-    if (memory.startsWith('event:')) {
-      final id = memory.substring(6);
-      if (_relationshipStories.containsKey(id) ||
-          id.startsWith('relationCustom:')) {
-        return 'life';
-      }
-      final match = _messageSeeds.where((seed) => seed.$1 == id).firstOrNull;
-      if (match != null) return match.$4;
-    }
-  }
-  return null;
-}
-
-CampusMessage campusMessage(CampusRun run) {
-  if (run.demo) return _demoMessage;
-  final srsFollowup = run.memories.contains('summerSrs') &&
-      run.session >= 4 &&
-      !run.memories.contains('event:seminar');
-  final clubFollowup = run.memories.contains('keepsake:expo') &&
-      !run.memories.contains('event:farewell');
-  final lowStudy = run.study < 55 && !run.memories.contains('event:peer');
-  final lowSanity =
-      run.sanity <= run.lowSanity && !run.memories.contains('event:family');
-  final researchOpportunity =
-      run.research >= 8 && !run.memories.contains('event:baseline');
-  final lifeOpportunity =
-      run.life >= 16 && !run.memories.contains('event:expo');
-  final cultureFollowUp = run.memories.contains('keepsake:cultureBooth') &&
-      !run.memories.contains('event:cultureAfterparty');
-  final tutorial = run.round >= 6 &&
-      !run.memories.contains('event:lessonOffline') &&
-      run.schedule.any((slot) => slot.startsWith('course:CS'));
-  final cloud = run.round >= 7 &&
-      !run.memories.contains('event:cloudHold') &&
-      run.schedule.contains(plannedLabTask.id);
-  final hackathon = run.round >= 13 &&
-      !run.memories.contains('event:hackSprint') &&
-      (run.memories.contains('labEvidence') ||
-          run.memories.contains('keepsake:group'));
-  const milestones = {
-    'seminar',
-    'farewell',
-    'lessonOffline',
-    'cloudHold',
-    'cultureAfterparty',
-    'hackSprint',
-    'teammate',
-    'makeupReview',
-  };
-  final pool =
-      _messageSeeds.where((seed) => !milestones.contains(seed.$1)).toList();
-  final key = (run.seed + run.round * 7) % pool.length;
-  final seasonal = switch (run.session) { 1 => 2, 5 => 10, 8 => 16, _ => key };
-  final previousMetric = _lastEventMetric(run);
-  final preferMetric = previousMetric == 'life'
-      ? 'research'
-      : previousMetric == 'research'
-          ? 'life'
-          : null;
-  final order = [
-    if (run.week == 0) pool[seasonal],
-    for (var i = 0; i < pool.length; i++) pool[(key + i) % pool.length],
-  ];
-  final unseen =
-      order.where((seed) => !run.memories.contains('event:${seed.$1}'));
-  final rotated = unseen.where((seed) => seed.$4 == preferMetric);
-  final relationshipId = _upcomingRelationship(run);
-  final nextDate = _nextDate(run);
-  final date = run.goal == 'romance' ||
-          (run.goal != 'open' &&
-              nextDate == 'dateMeet' &&
-              run.round % 4 == 3 &&
-              run.round >= 7)
-      ? nextDate
-      : null;
-  final chosen = run.messageId ??
-      run.facultyRequest?.id ??
-      date ??
-      switch (run.round) {
-        1 => ['shuttle', 'washerUnion', 'dumplingAlibi'][run.seed % 3],
-        2 when run.goal == 'research' => 'gpuAuction',
-        2 when run.goal == 'life' => 'expo',
-        2 when run.goal == 'open' => ['expo', 'club', 'group'][run.seed % 3],
-        2 => 'group',
-        _ when run.round % 4 == 1 && relationshipId != null => relationshipId,
-        _ when srsFollowup => 'seminar',
-        _ when lowSanity => 'family',
-        _ when lowStudy => 'peer',
-        _ when cultureFollowUp => 'cultureAfterparty',
-        _ when clubFollowup && preferMetric != 'research' => 'farewell',
-        _
-            when run.memories.contains('keepsake:group') &&
-                !run.memories.contains('event:teammate') =>
-          'teammate',
-        _ when cloud => 'cloudHold',
-        _ when hackathon => 'hackSprint',
-        _ when tutorial => 'lessonOffline',
-        _ when researchOpportunity && preferMetric != 'life' => 'baseline',
-        _ when lifeOpportunity && preferMetric != 'research' => 'expo',
-        _ => relationshipId ??
-            (rotated.firstOrNull ?? unseen.firstOrNull ?? order.first).$1,
-      };
-
-  final relationship = _relationshipEpisode(run, chosen);
-  if (relationship != null) {
-    return CampusMessage(
-        chosen,
-        relationship.title,
-        relationship.message,
-        CampusTask(chosen, relationship.action, relationship.message, 'life',
-            run.messageAp ?? 2, 6,
-            from: 2,
-            until: 7,
-            contactBond: relationship.bond,
-            sceneSource: chosen == 'dateMeet'
-                ? _firstMeetingScenes[run.seed % _firstMeetings.length]
-                : null),
-        relationship: relationship);
-  }
-
-  final (id, title, originalMessage, metric) = _messageSeeds.firstWhere(
-      (seed) => seed.$1 == chosen,
-      orElse: () => rotated.firstOrNull ?? unseen.firstOrNull ?? order.first);
-  final message = id == 'farewell' && run.memories.contains('keepsake:expo')
-      ? ("I helped at the expo last time. Today there’s a chair waiting for me at the last board game table.", "上次在社团展教人玩桌游。这回到场一看，最后一桌专门给我空了把椅子。")
-      : originalMessage;
-  final punchline = campusPunchlines[id];
-  final baseSlots = punchline?.slots ?? 2;
-  return CampusMessage(
-      id,
-      title,
-      message,
-      CampusTask(id, title, message, metric, run.messageAp ?? baseSlots,
-          punchline?.points ?? 8,
-          from: 2, until: 7));
-}
-
-bool campusHasMidterm(String course) => !course.startsWith('EAP');
-
-bool campusExamWeek(CampusRun run) =>
-    !run.demo && run.week == 1 && run.session.isOdd;
-bool campusStackedTerm(CampusRun run) =>
-    run.session.isOdd &&
-    run.courses
-            .where(
-                (id) => amcsCourses.containsKey(id) || campusCore[id]?.$3 == 4)
-            .length >=
-        2 &&
-    run.courses.any((id) => campusWorkload(id) >= 2);
 bool campusLabMember(CampusRun run) => run.memories.contains('lab:joined');
-bool campusPeak(CampusRun run) =>
-    campusExamWeek(run) && campusStackedTerm(run) && campusLabMember(run);
-
 final campusRouteTasks = Map<String, CampusTask>.unmodifiable({
   ...campusWorkshopEditions,
   ...campusLocalOutings,
@@ -1467,83 +1039,6 @@ const campusPaperStages = [
   'mentorJunior'
 ];
 
-Iterable<CampusTask> _paperTasks(CampusRun run) sync* {
-  final topic = run.researchTopic;
-  if (topic == null) return;
-  for (final id in ['topicExperiment', ...campusPaperStages]) {
-    if (run.memories.contains('work:$id')) continue;
-    final stage = campusRouteTasks[id]!;
-    yield CampusTask(
-        id,
-        ('${stage.title.$1} · $topic', '${stage.title.$2} · $topic'),
-        stage.detail,
-        stage.metric,
-        stage.ap,
-        stage.points);
-    return;
-  }
-}
-
-List<CampusTask> campusStoryTasks(CampusRun run) {
-  if (run.demo) return const [];
-  const clubActivities = [
-    'clubMusical',
-    'guestLecture',
-    'friendPhoto',
-    'hackTeam'
-  ];
-  final m = run.memories;
-  final research = m.contains('lab:shared')
-      ? null
-      : m.contains('lab:compared')
-          ? 'share'
-          : m.contains('lab:baseline') && campusLabMember(run)
-              ? 'compare'
-              : m.contains('lab:joined')
-                  ? 'pilot'
-                  : m.contains('lab:contact')
-                      ? 'visit'
-                      : (run.round % 3 == 0 &&
-                              (run.life > 0 || m.contains('roommate')))
-                          ? 'referral'
-                          : run.round.isEven
-                              ? 'pitch'
-                              : 'contact';
-  return [
-    if (run.round % 3 == 2)
-      campusRouteTasks[
-          clubActivities[(run.seed + run.round ~/ 3) % clubActivities.length]]!,
-    if ((run.seed + run.round) % 3 == 0) campusRouteTasks['campusCatPlay']!,
-    if ((run.seed + run.round) % 3 == 1) campusRouteTasks['trackLaps']!,
-    for (final id in {
-      if (run.round >= 3)
-        extraClubs.keys
-            .elementAt((run.seed + run.round - 3) % extraClubs.length),
-      if (run.phase == CampusPhase.message)
-        ...run.schedule.where(extraClubs.containsKey),
-    })
-      extraClubs[id]!,
-    ...campusVisitPlans(run),
-    ...campusSeasonPlans(run),
-    ...campusProgrammePlans(run),
-    ...campusWorkshopPlans(run),
-    ...campusLocalPlans(run),
-    if (research != null &&
-        (run.goal != 'open' || run.round >= 3 || m.contains('lab:contact')))
-      campusRouteTasks[research]!
-    else if (campusPeak(run))
-      campusRouteTasks['labUpdate']!,
-    if (run.week == 1 && campusLabMember(run))
-      campusRouteTasks['labWrapup']!,
-    if (m.contains('lab:shared')) ..._paperTasks(run),
-    if (!m.contains('study:hosted') &&
-        (run.round % 3 == 0 || m.contains('study:partner')))
-      campusRouteTasks[
-          m.contains('study:partner') ? 'teachBack' : 'studyBuddy']!
-  ];
-}
-
-// Short and long invitations alternate across weeks, while each save keeps its plans.
 const _outingScenes = <(CampusCopy, CampusCopy, int)>[
   (
     ('get bubble tea', '买奶茶'),
@@ -1576,53 +1071,6 @@ const _outingScenes = <(CampusCopy, CampusCopy, int)>[
     3
   ),
 ];
-
-Iterable<CampusTask> campusOutings(CampusRun run) sync* {
-  if (run.demo || run.round < 2) return;
-  for (final bond in [CampusBond.friendship, CampusBond.romance]) {
-    final enabled = run.relationships.enabled.contains(bond);
-    final met = run.memories.contains('bond:${bond.name}') ||
-        run.relationships.points(bond) > 0;
-    if (bond == CampusBond.romance && !met) continue;
-    final index = run.seed + run.round + bond.index;
-    final contact = run.contact(bond);
-    for (final scene in [index % 2, if (met) 2 + index % 4]) {
-      final (activity, _, slots) = _outingScenes[scene];
-      final place = scene == 1
-          ? _dinnerPlaces.values
-              .elementAt((run.seed + run.round ~/ 2 + bond.index) %
-                  _dinnerPlaces.length)
-              .$1
-          : null;
-      final id = 'outing:${run.round}:${bond.name}:$scene';
-      if (!enabled &&
-          !(run.phase == CampusPhase.message && run.schedule.contains(id))) {
-        continue;
-      }
-      yield CampusTask(
-          id,
-          (
-            'Ask ${contact.$1} to ${activity.$1}',
-            '约${contact.$2}一起${activity.$2}'
-          ),
-          (
-            place == null
-                ? 'Plan: $slots slots together · ♡ +1 per slot.'
-                : 'Dayu Bay · ${place.$1} · ♡ +1',
-            place == null ? '相处 $slots 格 · 每格 ♡ +1' : '大渔湾 · ${place.$2} · ♡ +1'
-          ),
-          'life',
-          slots,
-          slots,
-          contactBond: bond,
-          sceneSource: scene == 1
-              ? _dinnerPlaces.keys.elementAt(
-                  (run.seed + run.round ~/ 2 + bond.index) %
-                      _dinnerPlaces.length)
-              : null);
-    }
-  }
-}
 
 CampusRelationshipEpisode campusOutingMemory(
     CampusRun run, CampusTask task, int spent, int gained) {
@@ -1720,7 +1168,7 @@ CampusTask campusWeeklyActivity(CampusRun run) {
     7 => cultureTask,
     11 || 17 => musicTask,
     final round
-        when round % 3 == 0 && (campusLabMember(run) || run.deferredLab) =>
+        when round % 3 == 0 && campusLabMember(run) =>
       plannedLabTask,
     _ => socialTask,
   };
@@ -1856,23 +1304,6 @@ const campusMiniGames = {
 
 
 
-CampusMiniGame? campusMiniGameFor(CampusRun run) {
-
-  for (final (id, _, points) in run.ledger) {
-
-    if (points <= 0) continue;
-
-    if (campusMiniGames[id] case final game?) return game;
-
-  }
-
-  return null;
-
-}
-
-
-
-// List event types once; a different classmate or week uses the same artwork.
 Iterable<(CampusCopy, CampusTask)> campusActivityIndex() sync* {
   const offers = ('Campus invitations', '校园邀约'),
       plans = ('Weekly activities', '每周行动'),

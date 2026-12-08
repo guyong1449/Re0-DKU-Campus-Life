@@ -560,6 +560,18 @@ Color campusItemFlatSurface(model.CampusItemRarity rarity) =>
     Color.lerp(panelInk, campusItemRarityMist(rarity), .24)!;
 
 String _effectEntry(String key, int value, bool isChinese) {
+  if (key == 'sparkMultiplierPoints' ||
+      key == 'lowEnergySparkMultiplierPoints' ||
+      key == 'sparkIgnitionMultiplierPoints') {
+    final (labelZh, labelEn) = switch (key) {
+      'sparkMultiplierPoints' => ('火花倍率', 'Spark multiplier'),
+      'lowEnergySparkMultiplierPoints' => ('绝地反击火花倍率', 'Clutch spark multiplier'),
+      'sparkIgnitionMultiplierPoints' => ('下次火花倍率', 'Next spark multiplier'),
+      _ => ('', ''),
+    };
+    final factor = (value / 100).toStringAsFixed(2);
+    return '${isChinese ? labelZh : labelEn} +$factor×';
+  }
   final (labelZh, labelEn, isReduction, isPercent) = switch (key) {
     'academicPercent' => ('学业', 'Academic', false, true),
     'techPercent' => ('技能', 'Skill', false, true),
@@ -575,14 +587,8 @@ String _effectEntry(String key, int value, bool isChinese) {
         true
       ),
     'riskChancePercent' => ('高风险胜率', 'Risky odds', false, true),
-    'inspirationPercent' => ('灵感', 'Inspiration', false, true),
-    'sparkMultiplierPoints' => ('火花倍率', 'Spark multiplier', false, true),
-    'lowEnergySparkMultiplierPoints' => (
-        '残血火花倍率',
-        'Low-energy spark',
-        false,
-        true
-      ),
+    'inspirationPercent' => ('火花概率', 'Spark chance', false, true),
+    'sparkIgnitionPercent' => ('下次火花概率', 'Next spark chance', false, true),
     'sparkEnergyRecovery' => ('火花回精', 'Spark energy', false, false),
     'sparkMoneyBonus' => ('火花加钱', 'Spark money', false, false),
     'energyMax' => ('精力上限', 'Energy cap', false, false),
