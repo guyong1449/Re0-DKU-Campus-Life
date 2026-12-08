@@ -11,40 +11,40 @@ import 'widgets/campus_step_progress.dart';
 const campusOrientationScenes = <CampusTask>[
   CampusTask(
       'orientation:key',
-      ("First Day & Campus Hunt", "初到校园与打卡寻宝"),
+      ("Move-In & Campus Hunt", "报到认路"),
       (
-        "You drop your luggage at the dorm, join your orientation group, and meet your OL. With a clue card, stamp booklet, and campus map in hand, everyone heads from IB past AB to the Library until a teammate spots the first stamp marker by the flowerbed.",
-        "八月天还有点闷热，拖着行李箱办完入住，很快就被分进了迎新小组。OL 发了线索卡、集章册和校园地图，带大家从 IB 一路逛到 AB 和图书馆；刚拐过花坛，就有队友眼尖认出第一个打卡点，招呼全组围过来盖章。"
+        "Kunshan in August is brutal. You've already been in the dorm for a day or two, so faces look familiar from the hallway and group chat, though hardly any names stick yet. Your OL rounds everyone up with a map and a stamp booklet, leading the group from IB through AB to the Library. Only when everyone crowds around the first stamp booth behind the flowerbed do a few names finally click.",
+        "八月昆山热得离谱。住进宿舍一两天了，群里和走廊上大概混了个脸熟，但名字基本还对不上号。OL 把人叫齐，发了校园地图和集章册，带着大家从 IB 走到 AB 又转到图书馆。在花坛后面找到第一个盖章点的时候，大家凑一块抢印章，才算勉强记住了几个人的名字。"
       ),
       'life',
       0,
       0),
   CampusTask(
       'orientation:class',
-      ("Mock Class in AB", "AB 试上一节课"),
+      ("Course Planning in AB", "在 AB 听课程安排"),
       (
-        "The next morning, your OL brings the group into an AB classroom to try a mock class, compare lectures with discussions, and sketch a sample timetable. Right after class, everyone heads over to CCTW for lunch and trades ideas on what to take.",
-        "第二天一早，OL 带大家进了 AB 的教室试上一节课，顺便理清大课和讨论课的区别，一起拼了份示例课表。刚下课，大伙就顺路去 CCTW 吃饭，边吃边聊各自想选什么课。"
+        "The next morning in AB, your OL walks everyone through four-year course planning, how to pick classes, and the CR process. Once the session lets out, the whole group heads straight to CCTW for lunch, comparing schedules over trays to see who shares classes next week.",
+        "第二天上午在 AB 教室听 OL 讲四年课程安排、怎么选课还有 CR 流程，记了一页笔记。散会铃一响，一桌人直接杀去 CCTW 吃饭，端着餐盘就开始互相打听下周都上哪门课、谁跟谁同班。"
       ),
       'life',
       0,
       0),
   CampusTask(
       'orientation:walk',
-      ("Walking Campus Together", "逛遍校园认个门"),
+      ("Learning the Dorms", "把校园和宿舍摸熟"),
       (
-        "In the afternoon, you walk from CCTE back through dorms A–H to see who lives where, then sit by the Water Pavilion to catch the breeze. By dusk, the group chat is up and everyone already has a spot to meet after class.",
-        "下午从 CCTE 一路逛回 A–H 栋宿舍，认清谁住哪一栋后，大家干脆在湖心亭边坐成一排吹风。聊到天色暗下来，小组群拉好了，连开课后下课在哪儿碰头也顺嘴约好。"
+        "In the afternoon you walk from CCTE through dorms A–H, figuring out who lives where and which shortcuts actually save time. Tired out, everyone ends up sitting by the Water Pavilion catching the evening breeze until dark. By then the group chat is set up, and study and dinner buddies are sorted.",
+        "下午从 CCTE 一路走到 A–H 栋，算是把谁住哪栋、抄哪条近路回宿舍全摸清了。走累了就坐在湖心亭边吹风聊天，聊到天黑，微信群也建好了，以后约饭约自习都不愁找不到人。"
       ),
       'life',
       0,
       0),
   CampusTask(
       'orientation:poster',
-      ("Painting the Group Board", "共绘小组主题展板"),
+      ("Making the Group Board", "在教室画小组展板"),
       (
-        "Easels line the CCTE atrium as every group paints its own theme board. One teammate sketches the outline, a couple more mix paint on the floor, and someone sneaks all your stamp-hunt icons into the corner.",
-        "CCTE 中庭支起一排画架，每个小组都要围着自己的主题画一块展板。有人起稿，有人蹲在地上调颜料，还有人把这几天攒的打卡图案全补进了角落。"
+        "Each group got its own classroom to make a board. We pushed desks together, with one person sketching in pencil and two more mixing paint on the floor, and ended up with paint specks all over our hands and sleeves.",
+        "每个小组分到一间单独的教室画展板。课桌拼一块，有人拿铅笔起稿，有人蹲地上调颜料，画到最后手上和袖口全是颜料点。"
       ),
       'life',
       0,
@@ -53,18 +53,18 @@ const campusOrientationScenes = <CampusTask>[
       'orientation:show',
       ("Gym Talent Show", "体育馆 Talent Show"),
       (
-        "The Talent Show kicks off at the gym, rows of white-draped chairs filling the hall. You carry your freshly painted board onstage; the music drops, and the front row starts clapping on the first beat.",
-        "压轴的 Talent Show 在体育馆开场，场里一排排套着白椅套的椅子很有仪式感。你们抬着刚画完的展板上台，音乐一响，前排立刻跟着节奏拍起手来。"
+        "As everyone files into the seats in the gym, the Talent Show kicks off right on time, packed with singing, dancing, and skits everyone put together. When your group walks onstage and the music starts, friends in the front rows cheer and clap, melting away half the nerves.",
+        "伴随着大家陆陆续续落座体育场，Talent Show 准点开场，全是大家自己排的唱歌、跳舞和整活节目。轮到你们上台，前奏一响，台下同组和刚认识的朋友就开始起哄鼓掌，紧张劲儿一下消散了好多。"
       ),
       'life',
       0,
       0),
   CampusTask(
       'orientation:finale',
-      ("Fireworks & New Start", "烟花落幕，准备开课"),
+      ("Ready for Term", "迎新收尾，准备开学"),
       (
-        "After the last bow, everyone heads out to the lawn for fireworks. Your stamp booklet is full and the board is covered in signatures; walking back to the dorms together, campus already feels familiar—time to pick your major and courses.",
-        "最后一组谢幕，大家涌去草坪看烟花。集章册盖满了，展板上也签满了名字；一路聊着天往宿舍走回去，校园一下熟悉了不少，接下来就该选专业、选课了。"
+        "After the last act wraps, everyone takes group photos outside the gym and signs the group board. Stepping outside into the evening breeze, you walk back toward the dorms talking about next week's 8 a.m. classes and first lectures. Orientation has wrapped up, and college truly begins.",
+        "最后一个节目演完，大家在体育馆外拍完合照，又把展板签上了名字。出体育馆的时候，晚风扑面，大家聊着下周的早八和第一堂课，慢慢走向宿舍。迎新周已经落幕，属于你的大学正式开场。"
       ),
       'life',
       0,
@@ -72,12 +72,12 @@ const campusOrientationScenes = <CampusTask>[
 ];
 
 const _orientationBeats = <((String, String), (String, String))>[
-  (('Day 1 · Arrival', '第一天 · 初到昆杜'), ('IB', 'IB 打卡')),
-  (('Day 2 · Academics', '第二天 · 初探课堂'), ('AB', 'AB 试课')),
-  (('Day 3 · New Friends', '第三天 · 认路交友'), ('Pavilion', '湖心亭')),
-  (('Day 4 · Teamwork', '第四天 · 团队共创'), ('CCTE', '画展板')),
-  (('Day 5 · Spotlight', '第五天 · 压轴之夜'), ('Gym', '体育馆')),
-  (('Day 6 · Ready for Term', '第六天 · 迎新落幕'), ('Finale', '烟花')),
+  (('Day 1 · Move-In', 'Day 1 · 报到'), ('IB', 'IB')),
+  (('Day 2 · Courses', 'Day 2 · 课表'), ('AB', 'AB')),
+  (('Day 3 · Around Campus', 'Day 3 · 逛校园'), ('Pavilion', '湖心亭')),
+  (('Day 4 · Group Board', 'Day 4 · 画展板'), ('Room', '教室')),
+  (('Day 5 · Talent Show', 'Day 5 · 晚会'), ('Gym', '体育馆')),
+  (('Day 6 · Wrap-Up', 'Day 6 · 收尾'), ('Term', '开学')),
 ];
 
 class CampusOrientationWeek extends StatefulWidget {
@@ -262,65 +262,6 @@ class _CampusOrientationWeekState extends State<CampusOrientationWeek> {
                                   height: 1.62,
                                 ),
                               ),
-                              if (_done) ...[
-                                const SizedBox(height: 14),
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: surfacePanel,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: borderSubtle),
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      for (final line in [
-                                        context.choose(
-                                          'Campus stamps collected across IB, AB & Library',
-                                          'IB、AB 和图书馆集章打卡完成',
-                                        ),
-                                        context.choose(
-                                          'Mock class in AB & first meal at CCTW',
-                                          'AB 试上课与 CCTW 吃饭打卡完成',
-                                        ),
-                                        context.choose(
-                                          'Group theme board & gym Talent Show',
-                                          '小组主题展板与体育馆 Talent Show 完成',
-                                        ),
-                                      ])
-                                        Padding(
-                                          padding:
-                                              const EdgeInsets.only(bottom: 6),
-                                          child: Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              const Padding(
-                                                padding:
-                                                    EdgeInsets.only(top: 2),
-                                                child: Icon(
-                                                  Icons.check_circle_outline,
-                                                  size: 16,
-                                                  color: seafoam,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: Text(
-                                                  line,
-                                                  style: const TextStyle(
-                                                    color: softInk,
-                                                    fontSize: 13.5,
-                                                    height: 1.4,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ],
                             ],
                           ),
                         ),

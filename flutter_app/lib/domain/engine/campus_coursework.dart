@@ -114,7 +114,7 @@ const campusCoursework = <String, ({CampusCopy first, CampusCopy second, CampusC
   'CS403': (
     first: ("Write a small postfix expression evaluator", "写一个后缀表达式求值器"),
     second: ("Sketch the AST for a simple while loop", "画出一个 while 循环的抽象语法树（AST）"),
-    classroom: ("Two groups parse the same parenthesized expression into two different trees and get two answers—the cleanest intro to operator precedence.", "同一句带括号的表达式画出了两棵树、算出两个数，顺理成章引出运算符优先级"),
+    classroom: ("Two groups parse the same parenthesized expression into two different trees and get two answers—the cleanest intro to operator precedence.", "同一句带括号的表达式画出了两棵树、算出两个数，直接引出了运算符优先级"),
   ),
   'CS404': (
     first: ("Trace the carry delay through a ripple-carry adder", "算一下行波进位加法器的进位延迟"),

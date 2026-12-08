@@ -231,7 +231,7 @@ class CampusWeeklyClassEngine {
           : (venue == WeeklyClassVenue.computer || venue == WeeklyClassVenue.lab)
               ? (
                   'After going over the syllabus and grading breakdown, everyone pairs up for labs and group work.',
-                  '过完 syllabus 和评分占比，大家顺手把 lab 和小组分工先敲定了'
+                  '过完 syllabus 和评分占比，大家当场把 lab 和小组分工先敲定了'
                 )
               : (
                   'After going over the syllabus and reading list, everyone splits into discussion groups.',

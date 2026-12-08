@@ -687,7 +687,7 @@ class CampusRoutineCopyCatalog {
       category: 'social',
       speakerZh: '饭搭子',
       speakerEn: 'Classmate',
-      setupZh: '傍晚和同学在大渔湾小馆吃完晚饭，回校路上顺手经过 FamilyMart，对方从冷柜多拿了一罐功能饮料递给你：“刚才多买了一罐，明天满课你要不要带着？”',
+      setupZh: '傍晚和同学在大渔湾小馆吃完晚饭，回校路上正好路过 FamilyMart，对方从冷柜多拿了一罐功能饮料递给你：“刚才多买了一罐，明天满课你要不要带着？”',
       setupEn:
           'After dinner with a classmate at a Dayu Bay bistro, you stop by FamilyMart on the way back to campus. They hold out an extra energy drink: “Picked up an extra one—want it for tomorrow’s classes?”',
       promptZh: '你是道谢收下放进包里，还是把饮料留给对方、顺便在门口多聊一会儿？',
@@ -925,7 +925,7 @@ class CampusAchievementCopyCatalog {
   static const CampusAchievementCopy fallbackStory = (
     titleZh: '校园里程碑',
     titleEn: 'Campus Milestone',
-    storyZh: '这学期又多了一个值得记住的瞬间。',
+    storyZh: '这学期又多了一件可以记很久的事。',
     storyEn: 'Another campus moment worth remembering.',
   );
 

@@ -230,7 +230,7 @@ final campusR101Events = <CampusExtraEvent>[
       choices: [
         DialogueChoice(
           choiceId: 'canteen_microwave_rewind:a',
-          labelZh: '端起热饭推开三楼食堂的门，走廊上的日期仿佛真的往回拨了几天，趁这次重来把遗憾补上',
+          labelZh: '端起热饭推开三楼食堂的门，走廊上的日期像真的往回拨了几天，趁这次重来把遗憾补上',
           labelEn: 'Take dinner into the hallway where the date seems to have jumped back, and use the chance to make things right',
           resultTextZh: '“叮”的余音还没散，顶灯和人声便沿着原路退回。手机周历停在遗憾发生前的那一格，你端着重新温热的饭，记住了这一次该在哪个夜晚提前伸手。',
           resultTextEn: 'The chime lingers as lights and voices run backward. Your calendar stops one week before the regret, and this time you know where to arrive early.',
@@ -300,7 +300,7 @@ final campusR101Events = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'ev_outlier:c',
-          labelZh: '心一横顺手把这几个离群值从图里删掉',
+          labelZh: '心一横直接把这几个离群值从图里删掉',
           labelEn: 'Give in and delete those points from the plot',
           resultTextZh: '图立马干净得像论文配图，汇报一路绿灯。',
           resultTextEn: 'The plot looks ready for publication, and the presentation goes smoothly.',
@@ -953,7 +953,7 @@ final campusR101Events = <CampusExtraEvent>[
           choiceId: 'anonymous_treehole:a',
           labelZh: '不在评论区对线，私下把修正版资料发到社团群并联系发帖人删帖',
           labelEn: 'Share the corrected material in the club chat and privately ask the poster to take it down',
-          resultTextZh: '你没下场对线。两天后新瓜把帖子顶了下去，群里几个真干活的同学顺手给你点了个赞。',
+          resultTextZh: '你没下场对线。两天后新瓜把帖子顶了下去，群里几个真干活的同学私下给你点了个赞。',
           resultTextEn: 'You stay out of the argument. Two days later fresh gossip buries the post, and a few teammates who actually did the work quietly send you a thumbs-up.',
           statDeltas: const {'academic': 1, 'social': -1, 'energy': -2},
           fixedEffects: true,
@@ -1217,7 +1217,7 @@ final campusR101Events = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'library_rain_walk:b',
-          labelZh: '礼貌点个头自己撑伞离开，顺手点开常听的深夜直播边听边走',
+          labelZh: '礼貌点个头自己撑伞离开，点开常听的深夜直播边听边走',
           labelEn: 'Nod, walk on under your umbrella, and put on your usual late-night stream',
           resultTextZh: '直播里的声音一路陪你走到宿舍楼下，雨声也没那么闷了。',
           resultTextEn: 'The voice on the stream keeps you company until you reach the dorm.',
@@ -1593,7 +1593,7 @@ final campusR101Events = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'gym_badminton_deuce:b',
-          labelZh: '抓对面发球偏高的瞬间，网前扑杀赌一拍定胜负',
+          labelZh: '抓对面发球偏高的机会，网前扑杀赌一拍定胜负',
           labelEn: 'Pounce on a high serve at the net and go for a winner',
           resultTextZh: '被拉进羽毛球核心抢场群。',
           resultTextEn: 'The badminton regulars invite you into their court-booking group.',

@@ -435,7 +435,7 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
     (
       setup: (
         'An evening breeze drifts across Dayu Bay as you step outside; they press a warm cup of milk tea right into your hands.',
-        '大渔湾傍晚的风有点凉，刚走出店门，对方顺手把手里那杯还温热的奶茶塞进你掌心。'
+        '大渔湾傍晚的风有点凉，刚走出店门，对方把手里那杯还热着的奶茶塞进你手里。'
       ),
       line: (
         'Take a break from the timetable this weekend—just the two of us, a slow walk around the lake?',
@@ -548,10 +548,10 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
         'They let out a warm laugh and brush the back of your hand: “Then tonight officially counts as a date.”',
         '对方松了口气似的笑出声，伸手轻轻碰了碰你的手背：“那从今天起算正式约会。”'
       ),
-      keep: ('Hand over the last bite and tell them to ask earlier next time', '笑着把最后一块白萝卜递过去，说下次早点约'),
+      keep: ('Pop the last piece of radish into your mouth to hide a smile and tell them to ask earlier next time', '把最后一块白萝卜送入嘴掩饰着笑意，说下次早点约'),
       keepResult: (
-        'They take it with an unmistakable grin and lock in dinner and a walk for this weekend.',
-        '对方接过去笑得藏不住得意，当场定下了这周末的晚饭和散步。'
+        'They catch your smile with an unmistakable grin and lock in dinner and a walk for this weekend.',
+        '对方一眼看穿，笑得藏不住得意，当场定下了这周末的晚饭和散步。'
       ),
     ),
     (
@@ -603,7 +603,7 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
       ),
       line: (
         'Passed by while they were fresh—eat it warm so afternoon class feels easier.',
-        '刚路过顺手买的，趁热吃，下午的课别犯困。'
+        '刚路过买的，趁热吃，下午上课别犯困。'
       ),
       reply: ('Snap a photo and tease that they secretly wrote it down', '拍了张照发给对方，笑着问是不是偷偷记在小本本上了'),
       replyResult: (

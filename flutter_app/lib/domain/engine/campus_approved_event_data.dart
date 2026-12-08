@@ -27,7 +27,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
           "现场重构循环并测时间片"
         ), (
           "It runs faster and reliably. Your teammate asks for your test cases.",
-          "跑得又快又稳，同组同学顺手要走了你的测试用例。"
+          "跑得又快又稳，同组同学当场要走了你的测试用例。"
         ), (
           "The fix introduces a new error, so you roll back.",
           "改完旧坑又引出新报错，最后还是退回了上一版。"
@@ -827,7 +827,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "You end up meeting an art instructor and several upper-year students.",
-              "顺手认识了艺术课老师和几位高年级学长。"
+              "还认识了艺术课老师和几位高年级学长。"
             ),
             null,
             {'social': 4, 'energy': -10},
@@ -1425,7 +1425,7 @@ const approvedCampusEvents = <ApprovedCampusEvent>[
             ),
             (
               "They’re relieved and introduce you to someone who could advise you in their department.",
-              "对面直呼救命，顺手给你介绍了他们系的导师。"
+              "对面直呼救命，转头就把他们系的导师介绍给了你。"
             ),
             null,
             {'tech': 3, 'social': 4, 'crossMajorCourseCount': 1, 'energy': -14},

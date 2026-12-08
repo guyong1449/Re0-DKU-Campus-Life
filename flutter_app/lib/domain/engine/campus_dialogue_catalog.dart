@@ -275,7 +275,7 @@ DialogueScene? campusRegularDialogueScene(String actionId) {
         labelZh: '聊聊延伸阅读与科研方向',
         labelEn: 'Ask about research directions and readings',
         statDeltas: {'tech': 1, 'social': 2},
-        resultTextZh: '教授顺手推荐了两篇入门论文，还欢迎你下周有想法再来聊。',
+        resultTextZh: '教授给你推了两篇入门论文，还说下周有想法随时再来聊。',
         resultTextEn:
             'The professor recommends two starter papers and invites you back next week.',
       ),

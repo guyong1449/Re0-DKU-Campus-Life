@@ -1699,7 +1699,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
       speakerNameZh: '',
       speakerNameEn: '',
       expressionTag: 'extra_major',
-      linesZh: ['填缺失值前顺手画了张分布图，原本藏在均值后面的分组差异一下子全露了出来，差点就错过了最关键的发现。'],
+      linesZh: ['填缺失值前先画了张分布图，原本藏在均值后面的分组差异一下子全露了出来，差点就错过了最关键的发现。'],
       linesEn: ['Before filling in the missing values, you plot the data and uncover group differences the mean was hiding. You nearly missed the most important finding.'],
       choices: [
         DialogueChoice(
@@ -2571,7 +2571,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
           riskIfRouteId: 'envy',
           riskNearTextZh: '盲品猜对几款，但咖啡因让今晚的睡意晚了一点。',
           riskNearTextEn: 'Several guesses land, though the caffeine delays sleep.',
-          riskMissTextZh: '三杯茶喝下来全猜岔了产区，满屋子笑成一片，你顺手把几款茶名拍下来记了笔记。',
+          riskMissTextZh: '三杯茶喝下来全猜岔了产区，满屋子笑成一片，你把几款茶名拍下来记了笔记。',
           riskMissTextEn: 'You miss all three origins in the blind tasting, drawing laughs around the table as you snap a photo of the labels.',
         ),
         DialogueChoice(
@@ -2977,7 +2977,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
     group: 'tension',
     titleZh: '电台主播竟是我同学？',
     titleEn: 'Is That My Classmate on the Radio?',
-    lineZh: '半夜听校园电台连麦，熟悉的声音突然一字不差念出了你白天随口吐槽的一句话，听着越听越像同班同学，对方还笑着邀你顺手客串聊十分钟。',
+    lineZh: '半夜听校园电台连麦，熟悉的声音突然一字不差念出了你白天随口吐槽的一句话，听着越听越像同班同学，对方还笑着拉你客串聊十分钟。',
     lineEn: 'On a late-night campus radio call-in, a familiar voice repeats something you griped about earlier word for word. They sound more like your classmate by the minute, then invite you to come on for ten minutes.',
     actionId: 'club',
     sceneSource: 'music',
@@ -3153,7 +3153,7 @@ final _campusRegularExtraEvents = <CampusExtraEvent>[
         ),
         DialogueChoice(
           choiceId: 'extra_rest:local_model_todo',
-          labelZh: '直接删掉陌生待办，顺手关掉自动同步',
+          labelZh: '直接删掉陌生待办，并关掉自动同步',
           labelEn: 'Delete the stranger’s task and turn off auto-sync',
           resultTextZh: '清单恢复由你控制，异常日志则单独保留。',
           resultTextEn: 'You regain control of the list while preserving the anomaly log.',

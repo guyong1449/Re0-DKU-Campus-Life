@@ -1079,7 +1079,7 @@ String? _networkRescueText(
     return switch (normalized) {
       'roommate' => '眼看要卡壳，$zh在旁边帮你补了一句，气氛一下缓了过来',
       'study_partner' => '$zh很快看出哪里出了岔子，低声提醒了你一句，总算没出错',
-      'crush' => '$zh正好在旁边顺手帮了你一把，局面很快稳了下来',
+      'crush' => '$zh正好在旁边搭了把手，局面很快定下来了',
       'senior' => '场面刚有点尴尬，$zh顺着你的话自然接了下去，帮你圆了回来',
       'rival' => '$zh扫了一眼直接点出了关键漏洞，省得你接着往下错',
       'mentor_club' => '现场有点乱时，$zh主动过来打了个圆场，流程顺利接上了',

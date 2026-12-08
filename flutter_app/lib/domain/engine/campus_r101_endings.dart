@@ -88,7 +88,7 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleEn: 'Pride IF',
     isHiddenIf: true,
     monologueZh:
-        '第七周最后一场展示结束，台下没人提出什么像样的追问。成绩出来时，页面上是一整排 A，跟你预想的差不多。\n\n收拾东西时顺手划过这七周的小组群，最后一条大多是你发出去的终稿，下面隔着几个小时，零零散散回着几句“辛苦了”“收到”。走在回寝的路上，前面有同组的同学回头叫你，你只是点了下头，戴上耳机加快了步子。\n\n回到寝室，屋里很安静。你把电脑合上，觉得这七周顺得几乎没什么波澜，只是顺手刷刷朋友圈，看着大家出去吃饭庆祝假期。',
+        '第七周最后一场展示结束，台下没人提出什么像样的追问。成绩出来时，页面上是一整排 A，跟你预想的差不多。\n\n收拾东西时划过这七周的小组群，最后一条大多是你发出去的终稿，下面隔着几个小时，零零散散回着几句“辛苦了”“收到”。走在回寝的路上，前面有同组的同学回头叫你，你只是点了下头，戴上耳机加快了步子。\n\n回到寝室，屋里很安静。你把电脑合上，觉得这七周顺得几乎没什么波澜，只是刷了会儿朋友圈，看着大家出去吃饭庆祝假期。',
     monologueEn:
         'The professor asks one question in the final defense; three sentences answer it. A row of As follows, along with group chats where your “I rewrote it” waits hours for a scattered “received.” Someone calls your name at the crossing, but you raise the volume and keep walking into the empty dorm hall.',
   ),
@@ -98,7 +98,7 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleEn: 'Greed IF',
     isHiddenIf: true,
     monologueZh:
-        '第七周结束，你把备忘录里攒了一整季的待办一条条划掉。成绩、进组、项目进度，连假期的安排都已经排好了。室友收拾箱子时问你回家打算躺几天，你随口回了一句“先把那两篇论文看完”，说完两个人都笑了。\n\n这七周确实排得挺满，吃饭时顺手回消息，走路时耳机里还放着课程回放。别人看着觉得累，你自己反倒习惯了这个节奏，真闲下来倒有点不自在。\n\n深夜从图书馆出来，手机在口袋里震了一下，arXiv 推送的新论文刚发进邮箱。你站着看了一眼，把它截图扔给了 GPT。',
+        '第七周结束，你把备忘录里攒了一整季的待办一条条划掉。成绩、进组、项目进度，连假期的安排都已经排好了。室友收拾箱子时问你回家打算躺几天，你随口回了一句“先把那两篇论文看完”，说完两个人都笑了。\n\n这七周确实排得挺满，吃饭时回消息，走路时耳机里还放着课程回放。别人看着觉得累，你自己反倒习惯了这个节奏，真闲下来倒有点不自在。\n\n深夜从图书馆出来，手机在口袋里震了一下，arXiv 推送的新论文刚发进邮箱。你站着看了一眼，把它截图扔给了 GPT。',
     monologueEn:
         'Every box is checked: grades, lab entry, project records, and a holiday plan. While packing, your roommate asks how long you will sleep at home; you answer, “After those two preprints,” and both laugh. At the late-night library exit, the next session notification appears, and you place it on tomorrow\'s first line.',
   ),
@@ -148,7 +148,7 @@ const roguelikeEndingCatalog = <String, RoguelikeEnding>{
     titleEn: 'Envy IF',
     isHiddenIf: true,
     monologueZh:
-        '第七周的合照里，一个人都没少。室友搭着你的肩，同伴在后排笑得没心没肺，连那个差点在深夜里彻底走散的人，此刻也好端端站在镜头里。\n\n只有你自己记得那些没能发生的版本：谈崩的争吵、没人接的深夜电话，还有原本空了一半的路口。靠着食堂那台嗡嗡作响的微波炉，你一次次悄悄倒回去，把原本要散掉的瞬间重新拉了回来。\n\n没人知道你重来过几次。拍完照大家闹哄哄散开，约着下个 Session 再聚；你低头把照片存好，快步跟上了前面的人。',
+        '第七周的合照里，一个人都没少。室友搭着你的肩，同伴在后排笑得没心没肺，连那个差点在深夜里彻底走散的人，此刻也好端端站在镜头里。\n\n只有你自己记得那些没能发生的版本：谈崩的争吵、没人接的深夜电话，还有原本空了一半的路口。靠着食堂那台嗡嗡作响的微波炉，你一次次悄悄倒回去，把原本要散掉的画面重新拉了回来。\n\n没人知道你重来过几次。拍完照大家闹哄哄散开，约着下个 Session 再聚；你低头把照片存好，快步跟上了前面的人。',
     monologueEn:
         'Nobody is missing from the week-seven photo. Only you remember the broken argument, unanswered call, and half-empty crossing that no longer happened. The canteen microwave let you return—not to solve their lives, only to catch each fall a little earlier. The group runs ahead shouting about next session; you save the photo and follow.',
   ),

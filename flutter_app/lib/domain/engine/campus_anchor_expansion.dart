@@ -460,7 +460,7 @@ final _campusAnchorExpansion = <CampusExtraEvent>[
       ),
       DialogueChoice(
         choiceId: 'extra_iced_coffee:b',
-        labelZh: "边递奶茶边顺手帮对方分担半摞书，一路聊到教学楼门口",
+        labelZh: "边递奶茶边帮对方分担半摞书，一路聊到教学楼门口",
         labelEn: "Offer the tea, take half the books, and talk on the way",
         resultTextZh: "你们一路聊到教学楼门口，书和奶茶都没洒。",
         resultTextEn:
