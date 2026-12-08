@@ -21,10 +21,10 @@ const campusOrientationScenes = <CampusTask>[
       0),
   CampusTask(
       'orientation:class',
-      ("Course Planning in AB", "在 AB 听课程安排"),
+      ("Course Planning in IB", "在 IB 听课程安排"),
       (
-        "The next morning in AB, your OL walks everyone through four-year course planning, how to pick classes, and the CR process. Once the session lets out, the whole group heads straight to CCTW for lunch, comparing schedules over trays to see who shares classes next week.",
-        "第二天上午在 AB 教室听 OL 讲四年课程安排、怎么选课还有 CR 流程，记了一页笔记。散会铃一响，一桌人直接杀去 CCTW 吃饭，端着餐盘就开始互相打听下周都上哪门课、谁跟谁同班。"
+        "The next morning in IB, your OL walks everyone through four-year course planning, how to pick classes, and the CR process. Once the session lets out, the whole group goes straight to CCTW for lunch, comparing schedules over trays to see who shares classes next week.",
+        "第二天上午在 IB 教室听 OL 讲四年课程安排、怎么选课还有 CR 流程，记了一页笔记。散会铃一响，一桌人直接去 CCTW 吃饭，端着餐盘就开始互相打听下周都上哪门课、谁跟谁同班。"
       ),
       'life',
       0,
@@ -73,7 +73,7 @@ const campusOrientationScenes = <CampusTask>[
 
 const _orientationBeats = <((String, String), (String, String))>[
   (('Day 1 · Move-In', 'Day 1 · 报到'), ('IB', 'IB')),
-  (('Day 2 · Courses', 'Day 2 · 课表'), ('AB', 'AB')),
+  (('Day 2 · Courses', 'Day 2 · 课表'), ('IB', 'IB')),
   (('Day 3 · Around Campus', 'Day 3 · 逛校园'), ('Pavilion', '湖心亭')),
   (('Day 4 · Group Board', 'Day 4 · 画展板'), ('Room', '教室')),
   (('Day 5 · Talent Show', 'Day 5 · 晚会'), ('Gym', '体育馆')),
