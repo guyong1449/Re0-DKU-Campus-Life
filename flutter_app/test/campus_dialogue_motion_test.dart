@@ -428,8 +428,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a consumable unlocks a stat choice with one pulse and haptic',
+  testWidgets('a consumable unlocks a stat choice with one slash and haptic',
       (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const audioGlobal = MethodChannel('xyz.luan/audioplayers.global');
+    const audioGlobalEvents = MethodChannel('xyz.luan/audioplayers.global/events');
+    const audioPlayer = MethodChannel('xyz.luan/audioplayers');
+    messenger.setMockMethodCallHandler(audioGlobal, (_) async => null);
+    messenger.setMockMethodCallHandler(audioGlobalEvents, (_) async => null);
+    messenger.setMockMethodCallHandler(audioPlayer, (_) async {
+      throw PlatformException(code: 'NoAudioInWidgetTest');
+    });
+    addTearDown(() {
+      for (final channel in [audioGlobal, audioGlobalEvents, audioPlayer]) {
+        messenger.setMockMethodCallHandler(channel, null);
+      }
+    });
     final platformCalls = <MethodCall>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
@@ -471,6 +485,9 @@ void main() {
     expect(find.byKey(const ValueKey('dialogue-choice-unlock-energy-gate')),
         findsOneWidget);
     expect(choiceButton().onTap, isNotNull);
+    final slash = find.byKey(const ValueKey('dialogue-unlock-slash'));
+    expect(slash, findsOneWidget);
+    expect(find.byIcon(Icons.lock_open_rounded), findsNothing);
     expect(find.byType(CampusMiniWalk), findsNothing);
     expect(
       platformCalls.where((call) =>
@@ -479,7 +496,8 @@ void main() {
       hasLength(1),
     );
 
-    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(slash, findsNothing);
     expect(tester.takeException(), isNull);
   });
 

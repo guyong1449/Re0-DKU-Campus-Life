@@ -833,7 +833,7 @@ class _SceneDrawingState extends State<_SceneDrawing> {
         widget.actorReaction,
         _travel,
         widget.motionSpeed,
-        campusSceneLighting(widget.task),
+        widget.spec.lighting,
         widget.catCoat,
         widget.resultBeat,
         widget.eyeTracks,
@@ -1101,6 +1101,7 @@ class _EventPainter extends CustomPainter
   final CampusFaceBeat? resultBeat;
   int paintedActorCount = 0;
   int paintedNonPlayerCount = 0;
+  int paintedResolvedPartnerCount = 0;
 
   @override
   void recordSpriteActor(
@@ -1110,6 +1111,9 @@ class _EventPainter extends CustomPainter
     paintedActorCount++;
     if (friend || actorStyle != null || crowdStyle != null) {
       paintedNonPlayerCount++;
+    }
+    if (friend && actorStyle == null && crowdStyle == null) {
+      paintedResolvedPartnerCount++;
     }
   }
 
@@ -1171,6 +1175,7 @@ class _EventPainter extends CustomPainter
   CampusSetting get setting => spec.setting;
   final String id;
   final String? source;
+  bool get isDiceThesisScene => id == 'diceThesis' || source == 'diceThesis';
   final CampusCharacter character;
   final double progress;
   @override
@@ -1400,41 +1405,81 @@ class _EventPainter extends CustomPainter
   }
 
   void _drawSwimmers(Canvas c, double t) {
-    // The waterline occludes the body. Only a head, a stroke and a wake are visible.
+    // One continuous lane. The only clip is the horizontal waterline plus
+    // the scene's actual edges; the locomotion rig must not replace our x.
     for (final friend in [if (hasScenePartner) true, false]) {
-      final right =
-          friend ? entrance.walkDirection < 0 : entrance.walkDirection > 0;
-      final ambient = sceneAmbientPhase;
-      final moving = ambient != null && t < _resultStart;
+      final principalRight = switch (id) {
+        'swim' => false,
+        'poolSwim' => true,
+        _ => entrance.walkDirection > 0,
+      };
+      final right = friend ? !principalRight : principalRight;
+      final moving = sceneAmbientPhase != null && t < _resultStart;
       final x = moving
-          ? campusSportLaneX(ambient + (friend ? .31 : 0),
-              right: right, left: 10, rightEdge: 290, margin: 32)
+          ? campusSwimLaneX(timelineMilliseconds / 1000,
+              period: spriteLoopSeconds, right: right, companion: friend,
+              speed: spriteMotionSpeed)
           : (right ? 174.0 : 122.0);
       final y = friend ? 99.0 : 119.0;
-      final stroke = moving
-          ? math.sin(timelineMilliseconds * .008 + (friend ? 1.8 : 0))
-          : 0.0;
+      final seconds = castSeconds(friend ? 1 : 0);
+      final stroke = moving ? math.sin(seconds * 8) : 0.0;
       c.save();
-      c.clipRect(const Rect.fromLTRB(10, 68, 290, 143));
-      c.clipRect(Rect.fromLTWH(x - 20, y - 26, 40, 26));
-      runner(c, Offset(x, y + 25 + stroke), friend && hasScenePartner, right, 0,
+      c.clipRect(Rect.fromLTRB(0, y - 43, 300, y + .25));
+      runner(c, Offset(x, y + 25 + stroke), friend, right, 0,
           false, friend ? companion ?? character : character,
           bond: bond,
           castFriend: friend && companion != null,
+          lockPosition: true,
+          paintGroundShadow: false,
           frontHand: Offset(8 + stroke, -26.5 - stroke - stroke.abs()));
       c.restore();
       final sign = right ? 1.0 : -1.0;
+      c.save();
+      c.clipRect(const Rect.fromLTRB(0, 79, 300, 141));
       line(c, x - sign * 13, y + 1, x - sign * 23, y + 2,
           const Color(0xffdcf2ec), 1.4);
+      c.restore();
     }
   }
 
+  final _bubbleActors = <Rect>[];
+  final _sceneBubbles = <(Rect, bool, String, double)>[];
+  late Matrix4 _bubbleSceneInverse;
+
+  Rect _bubbleBounds(Canvas c, Rect local) => MatrixUtils.transformRect(
+    _bubbleSceneInverse.clone()..multiply(Matrix4.fromFloat64List(c.getTransform())),
+    local,
+  );
+
   @override
   void paint(Canvas c, Size size) {
+    _bubbleActors.clear();
+    _sceneBubbles.clear();
+    _paintScene(c, size);
+    if (_sceneBubbles.isEmpty) return;
+    final scale = math.min(size.width / 300, size.height / 128);
+    c.save();
+    c.clipRect(Offset.zero & size);
+    c.translate((size.width - 300 * scale) / 2, (size.height - 128 * scale) / 2);
+    c.scale(scale);
+    c.translate(0, -34);
+    c.clipRect(const Rect.fromLTWH(0, 34, 300, 128));
+    final occupied = [..._bubbleActors];
+    for (final (actor, right, mark, opacity) in _sceneBubbles) {
+      final center = campusStoryBubbleCenter(actor, occupied, right: right);
+      if (center == null) continue;
+      _drawActorBubble(c, center, actor.center.dx, mark, opacity);
+      occupied.add(_storyBubbleBounds(center));
+    }
+    c.restore();
+  }
+
+  void _paintScene(Canvas c, Size size) {
     beginSpriteEyeFrame();
     beginSpriteMotionFrame();
     paintedActorCount = 0;
     paintedNonPlayerCount = 0;
+    paintedResolvedPartnerCount = 0;
     final t = progress, end = t >= _resultStart;
     final wave = math.sin(t * math.pi * 8);
     // Keep heads, props and the catch in view on narrow and wide layouts.
@@ -1452,6 +1497,7 @@ class _EventPainter extends CustomPainter
         (size.width - 300 * scale) / 2, (size.height - 128 * scale) / 2);
     c.scale(scale);
     c.translate(0, -34);
+    _bubbleSceneInverse = Matrix4.inverted(Matrix4.fromFloat64List(c.getTransform()));
     if (_drawEndingBackdrop(c)) {
       c.restore();
       return;
@@ -1482,6 +1528,36 @@ class _EventPainter extends CustomPainter
     if (setting == CampusSetting.theatre &&
         spec.activity == CampusSceneActivity.audience) {
       _drawSeatingEntrance(c, sceneAmbientPhase ?? 0);
+      c.restore();
+      return;
+    }
+    if (id == 'ev_sleepless_friday' || id == 'lateNightMicStream' ||
+        source == 'lateNightMicStream') {
+      _drawLateNightDm(c);
+      // Park the unused mic at the desk corner; the phone is the scene beat.
+      box(c, 143, 128, 8, 2, 1, const Color(0xff52616e));
+      line(c, 147, 128, 147, 123, const Color(0xff52616e), 1);
+      oval(c, 147, 122, 4.8, 3.8, const Color(0xff7e8e9b));
+      c.restore();
+      return;
+    }
+    if (id == 'podcastLive' || source == 'podcastLive') {
+      _drawCompactRecordingStation(c);
+      c.restore();
+      return;
+    }
+    if (isDiceThesisScene) {
+      _fixedMahjong(c, sceneAmbientPhase ?? t, tabletopRpg: true);
+      c.restore();
+      return;
+    }
+    if (id == 'boardLost') {
+      _drawMissingSkateboard(c);
+      c.restore();
+      return;
+    }
+    if (id == 'dryer') {
+      _drawDampHoodie(c);
       c.restore();
       return;
     }
@@ -1625,7 +1701,8 @@ class _EventPainter extends CustomPainter
       finishScene();
       return;
     }
-    if (setting == CampusSetting.badmintonHall && id.startsWith('classroom:')) {
+    if (setting == CampusSetting.badmintonHall &&
+        (id.startsWith('classroom:') || id.startsWith('weekly_class:'))) {
       final beat = (math.sin(t * 12) + 1) / 2;
       for (final other in [false, if (hasScenePartner) true]) {
         final x = other ? 205.0 : 95.0, side = other ? -1.0 : 1.0;
@@ -1648,53 +1725,73 @@ class _EventPainter extends CustomPainter
       finishScene();
       return;
     }
-    if (id.startsWith('classroom:')) {
+    if (id.startsWith('classroom:') || id.startsWith('weekly_class:')) {
       final phase = (t / _resultStart).clamp(0.0, 1.0);
       final point = 3 + 3 * math.sin(phase * math.pi * 4);
-      box(c, 76, 135, 23, 5, 2, const Color(0xff9a745e));
-      for (final x in [78.0, 95.0]) {
-        line(c, x, 140, x, 149, _ink, 2);
-      }
-      runner(c, const Offset(87, 145), false, true, 0, false, character,
-          seated: true);
-      runner(c, const Offset(220, 127), true, false, 0, false, character,
-          gesture: point);
-      if (setting == CampusSetting.teachingLab) {
-        // The demonstration equipment sits on the instructor's bench.
-        box(c, 167, 114, 41, 3, 1, const Color(0xff5d756f));
-        for (final x in [170.0, 202.0]) {
-          line(c, x, 117, x, 132, _ink, 1.8);
+      final lecturer = companion ?? character;
+      final leftPodium = setting == CampusSetting.tieredHall;
+      if (leftPodium) {
+        // Tiered hall has the podium at front-left (x=33) and student desk on the right.
+        runner(c, const Offset(36, 126), true, true, 0, false, lecturer,
+            gesture: point);
+        box(c, 45.5, 109 - point, 4, 2, 1, const Color(0xff3f515e));
+        box(c, 186, 135, 23, 5, 2, const Color(0xff9a745e));
+        for (final x in [188.0, 205.0]) {
+          line(c, x, 140, x, 149, _ink, 2);
         }
-        if (id.endsWith('BIOL110')) {
-          line(c, 181, 112, 187, 98, _ink, 2.7);
-          line(c, 184, 97, 192, 101, _ink, 3.2);
-          box(c, 178, 112, 15, 2, 1, _ink);
-          box(c, 180, 106, 10, 2, .5, _ink);
-        } else {
-          fill(
-              c,
-              Path()
-                ..moveTo(182, 101)
-                ..lineTo(187, 101)
-                ..lineTo(187, 105)
-                ..lineTo(192, 113)
-                ..lineTo(177, 113)
-                ..lineTo(182, 105)
-                ..close(),
-              const Color(0xffc1d9db));
-          box(c, 180, 110, 9, 2, 1,
-              Color.lerp(const Color(0xffc3d9da), const Color(0xffdf99ab), t)!);
+        runner(c, const Offset(197, 145), false, false, 0, false, character,
+            seated: true);
+        box(c, 150, 124, 38, 4, 1, const Color(0xffb58a66));
+        for (final x in [153.0, 183.0]) {
+          line(c, x, 128, x, 149, const Color(0xff856751), 2);
         }
+        box(c, 165, 122, 17, 2, 0, const Color(0xfff8eed1));
+      } else {
+        box(c, 76, 135, 23, 5, 2, const Color(0xff9a745e));
+        for (final x in [78.0, 95.0]) {
+          line(c, x, 140, x, 149, _ink, 2);
+        }
+        runner(c, const Offset(87, 145), false, true, 0, false, character,
+            seated: true);
+        runner(c, const Offset(220, 127), true, false, 0, false, lecturer,
+            gesture: point);
+        if (setting == CampusSetting.teachingLab) {
+          // The demonstration equipment sits on the instructor's bench.
+          box(c, 167, 114, 41, 3, 1, const Color(0xff5d756f));
+          for (final x in [170.0, 202.0]) {
+            line(c, x, 117, x, 132, _ink, 1.8);
+          }
+          if (id.endsWith('BIOL110')) {
+            line(c, 181, 112, 187, 98, _ink, 2.7);
+            line(c, 184, 97, 192, 101, _ink, 3.2);
+            box(c, 178, 112, 15, 2, 1, _ink);
+            box(c, 180, 106, 10, 2, .5, _ink);
+          } else {
+            fill(
+                c,
+                Path()
+                  ..moveTo(182, 101)
+                  ..lineTo(187, 101)
+                  ..lineTo(187, 105)
+                  ..lineTo(192, 113)
+                  ..lineTo(177, 113)
+                  ..lineTo(182, 105)
+                  ..close(),
+                const Color(0xffc1d9db));
+            box(c, 180, 110, 9, 2, 1,
+                Color.lerp(const Color(0xffc3d9da), const Color(0xffdf99ab), t)!);
+          }
+        }
+        // A short slide clicker stays in the lecturer's hand.
+        if (setting != CampusSetting.teachingLab) {
+          box(c, 208.5, 110 - point, 4, 2, 1, const Color(0xff3f515e));
+        }
+        box(c, 98, 124, 38, 4, 1, const Color(0xffb58a66));
+        for (final x in [101.0, 131.0]) {
+          line(c, x, 128, x, 149, const Color(0xff856751), 2);
+        }
+        box(c, 104, 122, 17, 2, 0, const Color(0xfff8eed1));
       }
-      // A short slide clicker stays in the lecturer's hand.
-      if (setting != CampusSetting.teachingLab) {
-        box(c, 208.5, 110 - point, 4, 2, 1, const Color(0xff3f515e));
-      }
-      box(c, 98, 124, 38, 4, 1, const Color(0xffb58a66));
-      for (final x in [101.0, 131.0]) {
-        line(c, x, 128, x, 149, const Color(0xff856751), 2);
-      }
-      box(c, 104, 122, 17, 2, 0, const Color(0xfff8eed1));
       finishScene();
       return;
     }

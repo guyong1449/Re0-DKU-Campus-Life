@@ -20,6 +20,13 @@
 - 衣身外轮廓沿用衣服主色的色相。HSL 饱和度乘 0.72，明度最多下调 0.13，同时不超过原明度的 30%。很浅的衣服用同色系的浅灰边线，白连衣裙也遵循这一规则。
 - 按场景和位置稳定组合路人的发型、发色、肤色、服色与领口。共用小人组件，路人只留基础表情和简单领口，减少发丝、腮红、包和衣服装饰。
 
+## 场景注册与选角复用
+
+- 场景注册表（`campus_scene_registry.dart`）按稳定文案 ID 固定「场地、动作、单双人、角色职责」，不写死具体人物 ID；剧情触发时先经 `campusVisualTaskForDialogue` 剥离动作入口，再查场景表。
+- 具体演员由 `campus_event_contact.dart` 统一解析，同一份 `CampusNpcStyle` 同时交给 `CampusLiveEventViewport` 和 `CampusDialogueOverlay`（`castResolved: true`），禁止在画师代码里重新选人。
+- 场景画法铁律：主配角一律走 `runner(..., friend: true)` 复用外部传入的 `npcStyle`；多出来的背景/围观/第三人一律走 `_drawCrowdMember` 或 `crowd:$_crowdSeed:<slot>` 路人库；禁止在 `campus_npc_style.dart` 以外硬编码 `CampusNpcStyle(<数字>, ...)`。
+- 冻结历史补丁文件（`*_fix.dart` / `*_fixes.dart`），新改动统一回收到主模块；非单人场景回归测试须校验 `paintedResolvedPartnerCount > 0`，确保真实绘制了剧情配角。
+
 ## Flutter 开发与验收
 
 - Windows 正式 Flutter 源码在 `game-routes` 工作树的 `flutter_app/`。接续前核对工作树、分支和当前 diff，保留已有改动。用当前源码与实跑检查判断状态。旧预览包、备份点和既往测试结果用于对照。

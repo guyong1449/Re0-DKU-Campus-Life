@@ -472,40 +472,6 @@ const campusPunchlines = <String, CampusPunchline>{
   ),
 };
 
-const campusEventResults = <String, CampusCopy>{
-  'peer': ("We read the opening together and marked the sentence that needed an example. My classmate said he was stuck there too and would try explaining it with a different example.", "开头我们一起读完了，有一句没看懂，我圈了出来。同学说他也卡在那儿，打算换个例子讲讲看"),
-  'source': ("We talked through lunch for half an hour, and I came back with a full page of notes.", "午饭边吃边聊了半个小时，回来看笔记写满了整整一页"),
-  'help': ("I reproduced the error for the TA. We checked from the first line and found the cause in no time.", "我把报错当着助教的面重现了一遍。两人从第一行开始查，没几下就找到了原因"),
-  'club': ("Half an hour was just enough, and this time we played the whole song from the first note to the last.", "半小时正好够，这次我们从第一个音到最后一个音完整合了一遍"),
-  'data': ("I went through the column names against the spec one by one and found one was actually missing. Good thing I didn't start running it.", "我把列名和说明一条条对过去，发现真的少了一列，还好没急着开跑"),
-  'family': ("I sent a photo of my dinner and got one back from home. Turns out we both had tomato and egg stir-fry.", "我把晚饭拍照发过去，家里也回了一张，一看居然都是番茄炒蛋"),
-  'fair': ("After hearing about my project, the alum pointed to one slide and said, “Next time, lead with this.”", "校友听完我讲的项目，指着其中一页说：“下次可以先讲这个”"),
-  'gcc': ("After the vote in the group chat, we settled on a topic and split the first round of interviews.", "群里投票结束后我们把题目定了，顺便分工，看第一轮谁去问谁"),
-  'rain': ("We sat down with tea at a table by the window. Once the rain stopped, neither of us wanted to leave.", "我们找了张靠窗的桌子坐下来喝茶，雨停了以后反而谁都不想走"),
-  'lab': ("Before logging off the machine, I copied back the plots and the run configuration.", "退出机位之前，我把生成的图和运行配置都拷了回来"),
-  'travel': ("I caught that train, spent the whole afternoon wandering around Kunshan, and still got back in time for dinner.", "我赶上了那班车，在昆山逛了一下午，晚饭前就回来了，没耽误吃。"),
-  'mock': ("The first time, time ran out before I got to the results. On the second go, I cut a couple of background lines and finished right at one minute.", "第一次讲的时候，还没说到结果，时间就到了。第二次我少讲了两句背景，一分钟刚好讲完。"),
-  'archive': ("I ran it again with the same settings and the two curves matched this time. I wrote the steps down too.", "我按原来的设置又跑了一遍，两条曲线这下对上了，步骤也顺手记了下来。"),
-  'cc3': ("Once I argued the other side, I saw that the same example could be told a different way, so I went back and reread the evidence.", "换到另一边去论证，我才发现同一个例子还能那样讲，回头又把证据读了一遍。"),
-  'band': ("I had just sat down when the first song started, and my friend spotted me from the stage and waved.", "我刚坐下第一首歌就开始了，朋友在台上看见我，朝我挥了挥手。"),
-  'poster': ("I switched the legend to the method names, and the student from the next group could tell the curves apart right away.", "我把图例改成方法名，隔壁组那同学这次一眼就分清了哪条是哪条。"),
-  'volunteer': ("At first I was still reading off the flyer; half an hour later I could explain every club activity by heart.", "刚开始我还要对照传单介绍，半小时后已经能一口气把社团活动讲得头头是道了。"),
-  'swim': ("I got a few laps in while the pool was quiet, and I was hungry soon after I got out.", "我趁泳池人少游了几个来回，上来没一会儿就饿了。"),
-  'mentor': ("I ran it the way my advisor suggested and sent back the result along with the question I couldn't figure out.", "我照老师说的跑了一次，把结果连同没想通的问题一起发了回去。"),
-  'cat': ("The care team said to just let it keep sleeping, so I dragged a chair over and sat down.", "照护组说让它接着睡就好，我就从旁边拖了把椅子过来坐下。"),
-  'work': ("Yesterday's backup was still there, so I copied the files back and opened each one: thankfully they all work.", "昨天那份备份还在，我把文件拷回来挨个打开看了一眼，还好都能用。"),
-  'music': ("My friend saved me a seat, and the singing started just as I sat down.", "朋友给我留了座，我刚坐下台上就开唱了。"),
-  'canteen': ("The counter took one look and made me a fresh serving, so I could finally sit down and eat without worrying.", "窗口那边看了一眼就重新给我做了一份，这回我总算能坐下来安心吃了。"),
-  'ac': ("The resident assistant helped me readjust it, and after I sat in my room a bit, the air coming out was finally warm.", "宿管帮我重新调了一下，我回屋坐了会儿，出来的风总算热了。"),
-  'innovation': ("My teammate and I read the abstract through from the top, fixed one awkward sentence, and got it in before the deadline.", "我和队友把摘要从头念了一遍，顺手改掉一句拗口的，赶在截止前交了上去。"),
-  'boardLost': ("My sticker was still on the bottom of the board at Lost and Found, so it really is mine.", "失物招领板子底下贴着我那张贴纸，这板子确实是我的。"),
-  'takeout': ("I sent the restaurant a photo of the empty locker first, and once they said they were on it, I went to the cafeteria for a hot bowl.", "我先拍了张空柜格的照片发给店家，他们回了个“马上处理”，我就去食堂吃了碗热乎的。"),
-  'washer': ("I asked in the floor chat who had left their clothes in the washer, and the person upstairs came down and took them out.", "我在楼层群里喊了一句“谁的衣服还在洗衣机里”，楼上同学很快下来把衣服收走了。"),
-  'dryer': ("I hung the wet hoodie on the back of a chair, pulled on a dry one and headed to the cafeteria just in time for dinner.", "我拎起卫衣挂到椅背上，换了件干的就往食堂走，正好赶上饭点。"),
-  'dinner': ("I shut my laptop. We picked up our usual dishes and carried them over to the table together.", "我把电脑一合，和同学各端了一盘常点的菜，一起走到桌边坐下。"),
-  'online': ("We didn't finish another round; we logged out after our last match and told each other we'd play again sometime.", "我们没打完新的一把，做完最后一场操作就退了，互相说“下次再约”。"),
-  'desk': ("Today the experiment finally started running, so I saved the log first and then shut down my computer.", "今天那组实验总算跑起来了，我先把日志存好，然后才关电脑。"),
-};
 
 const _messageSeeds = <(String, CampusCopy, CampusCopy, String)>[
   (

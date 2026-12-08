@@ -2,6 +2,7 @@ import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.da
 import 'dart:io';
 import 'dart:math';
 
+import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
@@ -252,7 +253,8 @@ void main() {
     expect(dialogueRiskSuccessChance(run, choice),
         closeTo(dialogueRiskSuccessChance(plain, choice) + .08, .0001));
     final affinity = run.socialNetwork['professor:$teacher']!;
-    expect(affinity.familiarityPoints, 10);
+    expect(affinity.familiarityPoints,
+        CampusBalanceConfig.weeklyClassAskAffinityGain);
     for (final buff in WeeklyClassBuff.values) {
       run.roguelikeCounters[buff.key] = buff.uses;
     }

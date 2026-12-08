@@ -137,9 +137,6 @@ class CampusStatDeltaRow extends StatelessWidget {
           label: suffix.isEmpty ? tip : '$tip $suffix',
           excludeSemantics: true,
           child: Row(
-            key: kind == 'spark' && suffix.contains('15%')
-                ? const ValueKey('campus-early-rest-spark-bonus')
-                : null,
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(icon, size: fontSize + 2.5, color: color),

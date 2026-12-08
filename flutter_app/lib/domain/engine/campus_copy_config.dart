@@ -406,7 +406,11 @@ class CampusClassmateRoster {
   /// Across the 11 canonical slots, every run receives a balanced ~60% Chinese /
   /// ~40% international mix (6 Chinese + 5 International or 7 Chinese + 4
   /// International) with zero duplicate names.
-  static CampusClassmateIdentity assignSlot(int seed, String slotId) {
+  static CampusClassmateIdentity assignSlot(
+    int seed,
+    String slotId, {
+    bool? roommateIsWoman,
+  }) {
     final normalizedSlot =
         slotId.startsWith('crush_') ? 'crush' : slotId;
     final slotIndex = canonicalSlots.indexOf(normalizedSlot);
@@ -486,19 +490,39 @@ class CampusClassmateRoster {
     var zhCursor = 0;
     var intlCursor = 0;
     for (var i = 0; i < canonicalSlots.length; i++) {
+      final isRoommate = canonicalSlots[i] == 'roommate';
       final isIntl = intlSlotIndices.contains(i);
-      final identity = isIntl
-          ? intlPool[intlCursor++]
-          : () {
-              final (en, zh) = zhPool[zhCursor++];
-              final woman = ((seed.abs() + i * 7 + zhCursor) % 2) == 1;
-              return (
-                en: 'Xiao $en',
-                zh: '小$zh',
-                isWoman: woman,
-                heritage: CampusNpcHeritage.eastAsian,
-              );
-            }();
+      final CampusClassmateIdentity identity;
+      if (isIntl) {
+        if (isRoommate &&
+            roommateIsWoman != null &&
+            intlPool[intlCursor].isWoman != roommateIsWoman) {
+          // Swap with the next international student of the player's gender so
+          // roommates always share dorm gender without duplicating names or
+          // breaking the international gender balance.
+          final swapIdx = intlPool.indexWhere(
+            (s) => s.isWoman == roommateIsWoman,
+            intlCursor + 1,
+          );
+          if (swapIdx > intlCursor) {
+            final tmp = intlPool[intlCursor];
+            intlPool[intlCursor] = intlPool[swapIdx];
+            intlPool[swapIdx] = tmp;
+          }
+        }
+        identity = intlPool[intlCursor++];
+      } else {
+        final (en, zh) = zhPool[zhCursor++];
+        final woman = (isRoommate && roommateIsWoman != null)
+            ? roommateIsWoman
+            : ((seed.abs() + i * 7 + zhCursor) % 2) == 1;
+        identity = (
+          en: 'Xiao $en',
+          zh: '小$zh',
+          isWoman: woman,
+          heritage: CampusNpcHeritage.eastAsian,
+        );
+      }
       if (i == slotIndex) return identity;
     }
     return intlPool.first;

@@ -153,22 +153,17 @@ void main() {
     expect(campusCanRunOfflineDemo(early), isTrue);
   });
 
-  test('shared fallback results use the approved Chinese copy exactly', () {
+  test('shared fallback results are completely removed', () {
     final legacy = campusExtraEvents
         .where((event) =>
             event.dialogue.choices.first.choiceId.startsWith('extra_focus:'))
         .toList();
     expect(legacy, isEmpty);
-    for (final event in legacy) {
-      expect(event.dialogue.choices[0].resultTextZh, '先把最火烧眉毛的那块摁下去了，长出一口气。');
-      expect(event.dialogue.choices[2].resultTextZh, '见好就收，至少没给自己挖新坑。');
-    }
     final source =
         File('lib/domain/engine/campus_extra_events.dart').readAsStringSync();
-    expect(source, contains('配合得意外顺手，顺便约了下次一起吃饭。'));
-    expect(source, contains('话没接上茬，俩人尴尬笑完各自溜了。'));
-    expect(source, contains('账算得明明白白，钱到账那一刻觉得没白累。'));
-    expect(source, contains('报价发出去直接已读不回，行吧，当涨见识了。'));
+    expect(source, isNot(contains('配合得意外顺手，顺便约了下次一起吃饭。')));
+    expect(source, isNot(contains('这次没成，但后劲很大。')));
+    expect(source, isNot(contains('_legacyChoices')));
   });
 
   test('97 events merge the R10.1 pool without duplicate ids', () {
@@ -178,7 +173,7 @@ void main() {
       campusExtraEvents.length,
     );
     expect(campusExtraEvents.where((event) => event.group == 'major'),
-        hasLength(33));
+        hasLength(32));
     expect(campusExtraEvents.where((event) => event.group == 'daily'),
         hasLength(17));
     expect(campusExtraEvents.where((event) => event.group == 'side_hustle'),
@@ -227,7 +222,7 @@ void main() {
 
   test('ordinary random pool stays slim and excludes retired filler', () {
     expect(campusOrdinaryRandomEventIds.length, inInclusiveRange(25, 30));
-    expect(campusOrdinaryRandomEventIds, hasLength(28));
+    expect(campusOrdinaryRandomEventIds, hasLength(27));
     expect(
       campusOrdinaryRandomEventIds,
       isNot(containsAll({

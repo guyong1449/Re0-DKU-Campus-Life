@@ -1,9 +1,12 @@
 part of 'campus_event_scene.dart';
 
 // Real-time envelope so fast scene playback never shortens the readable hold.
-const _storyBubbleFadeIn = .12;
-const _storyBubbleHold = 1.0;
-const _storyBubbleFadeOut = .65;
+const _storyBubbleFadeIn = .32;
+const _storyBubbleFirstAt = .85;
+const _storyBubbleCueDebounce = .20;
+const _storyBubbleQuietGap = 1.35;
+const _storyBubbleHold = 1.15;
+const _storyBubbleFadeOut = .75;
 const _storyBubbleDuration =
     _storyBubbleFadeIn + _storyBubbleHold + _storyBubbleFadeOut;
 
@@ -18,14 +21,18 @@ double campusStoryBubbleOpacity(double age) {
   return 1 - Curves.easeInOut.transform(fade / _storyBubbleFadeOut);
 }
 
-class _StoryBubbleTrack {
+@visibleForTesting
+class CampusStoryBubbleTrack {
   String? _mark;
+  String? _pending;
+  double _pendingAt = 0;
   double _start = -10;
   double _last = -1;
 
   (String, double)? sample(double seconds, String? candidate) {
     if (seconds < _last) {
       _mark = null;
+      _pending = null;
       _start = -10;
     }
     _last = seconds;
@@ -33,28 +40,50 @@ class _StoryBubbleTrack {
     if (_mark != null && age < _storyBubbleDuration) {
       return (_mark!, campusStoryBubbleOpacity(age));
     }
-    // A brief gap prevents an unchanged expression from immediately flashing
-    // a second bubble. The mark cannot swap while the current bubble is open.
     _mark = null;
-    if (candidate == null || age < _storyBubbleDuration + .55) return null;
+    if (seconds < _storyBubbleFirstAt ||
+        age < _storyBubbleDuration + _storyBubbleQuietGap) {
+      return null;
+    }
+    if (candidate != _pending) {
+      _pending = candidate;
+      _pendingAt = seconds;
+    }
+    if (candidate == null || seconds - _pendingAt < _storyBubbleCueDebounce) {
+      return null;
+    }
     _mark = candidate;
+    _pending = null;
     _start = seconds;
-    return (_mark!, 0);
+    return (candidate, 0);
   }
 }
 
+/// Try the actor's outside shoulder first, then the opposite shoulder.
+/// Never clamp a bubble onto a person: skip it when there is no clear space.
 @visibleForTesting
-Offset campusStoryBubbleCenter(Offset feet, double scale,
+Offset? campusStoryBubbleCenter(Rect actor, Iterable<Rect> obstacles,
     {required bool right}) {
-  const edge = 18.0;
-  final gap = 13 + 13 * scale;
-  final prefer = feet.dx + (right ? gap : -gap);
-  final side = prefer < edge || prefer > 300 - edge
-      ? feet.dx + (right ? -gap : gap)
-      : prefer;
-  return Offset(side.clamp(edge, 300 - edge),
-      (feet.dy - 45 * scale - 11).clamp(46.0, 140.0));
+  const viewport = Rect.fromLTRB(2, 36, 298, 160);
+  for (final side in [right, !right]) {
+    final x = side ? actor.right + 15 : actor.left - 15;
+    for (final lift in [5.0, 18.0]) {
+      final center = Offset(x, math.max(47, actor.top - lift));
+      final bounds = _storyBubbleBounds(center);
+      if (viewport.contains(bounds.topLeft) &&
+          viewport.contains(bounds.bottomRight) &&
+          !actor.overlaps(bounds) &&
+          !obstacles.any((obstacle) => obstacle.overlaps(bounds))) {
+        return center;
+      }
+    }
+  }
+  return null;
 }
+
+Rect _storyBubbleBounds(Offset center) =>
+    Rect.fromLTRB(center.dx - 10.5, center.dy - 10.5,
+        center.dx + 10.5, center.dy + 12.5);
 
 /// A walking route pauses at each end and turns before retracing its steps.
 @visibleForTesting
@@ -91,28 +120,37 @@ double campusLiveForwardProgress(CampusAmbientLoop kind, double seconds) {
 }
 
 @visibleForTesting
-({double x, bool paused, double stride}) campusPhotographyWorkshopWalk(
-    double seconds, {required bool guide, double speed = 1}) {
-  // Quiet entrance, a real viewing stop, then a complete offscreen exit.
-  // The guide leads by .85 seconds (.5 minimum even on faster replays).
+({double x, bool paused, double stride, double cameraLift, bool shutter})
+    campusPhotographyWorkshopWalk(double seconds,
+        {required bool guide, double speed = 1}) {
   const period = 9.2;
-  final phase = (seconds + (guide ? math.max(.85, .5 * speed) : 0)) % period;
-  final stop = guide ? 181.0 : 132.0;
-  const entered = 3.6;
-  const depart = 5.0;
-  const gone = 9.0;
+  final phase = (seconds + (guide ? .50 * speed : 0)) % period;
+  final first = guide ? 152.0 : 104.0;
+  final second = guide ? 224.0 : 181.0;
   double ease(double t) => t * t * (3 - 2 * t);
-  double stride(double p, double travelled) =>
-      campusActorTravelStride(travelled, .85) * (4 * p * (1 - p));
-  if (phase < entered) {
-    final p = phase / entered;
-    final travelled = (stop + 32) * ease(p);
-    return (x: -32 + travelled, paused: false, stride: stride(p, travelled));
+  ({double x, bool paused, double stride, double cameraLift, bool shutter})
+      walk(double from, double to, double start, double end) {
+    final p = ((phase - start) / (end - start)).clamp(0.0, 1.0);
+    final travelled = (to - from) * ease(p);
+    return (x: from + travelled, paused: false,
+      stride: campusActorTravelStride(travelled, .85) * (4 * p * (1 - p)),
+      cameraLift: 0, shutter: false);
   }
-  if (phase <= depart) return (x: stop, paused: true, stride: 0.0);
-  final p = ((phase - depart) / (gone - depart)).clamp(0.0, 1.0);
-  final travelled = (332 - stop) * ease(p);
-  return (x: stop + travelled, paused: false, stride: stride(p, travelled));
+
+  ({double x, bool paused, double stride, double cameraLift, bool shutter})
+      photo(double x, double start, double end) {
+    final u = (phase - start) / (end - start);
+    final lift = ease((u / .28).clamp(0.0, 1.0)) *
+        ease(((1 - u) / .32).clamp(0.0, 1.0));
+    return (x: x, paused: true, stride: 0, cameraLift: lift,
+      shutter: u >= .48 && u < .64);
+  }
+
+  if (phase < 3.45) return walk(-32, first, 0, 3.45);
+  if (phase < 4.58) return photo(first, 3.45, 4.58);
+  if (phase < 5.92) return walk(first, second, 4.58, 5.92);
+  if (phase < 7.02) return photo(second, 5.92, 7.02);
+  return walk(second, 332, 7.02, 9.0);
 }
 
 CampusSpriteExpression campusCompanionResultFace(CampusFaceBeat beat, int flavor) =>
@@ -135,10 +173,27 @@ double campusTrackLaneY(double x, double lane) {
 /// The discontinuity is off the visible lane, so the next lap never rewinds.
 double campusSportLaneX(double phase, {required bool right,
     double left = 0, double rightEdge = 300, double margin = 29}) {
-  final p = phase % 1;
+  final distance = campusOneWayTravelProgress(phase);
   final low = left - margin;
   final high = rightEdge + margin;
-  return right ? low + (high - low) * p : high - (high - low) * p;
+  return right ? low + (high - low) * distance : high - (high - low) * distance;
+}
+
+@visibleForTesting
+double campusOneWayTravelProgress(double phase) {
+  final p = phase % 1;
+  // The derivative stays positive: fast, slow, fast, without reversing.
+  return p + .48 * math.sin(2 * math.pi * p) / (2 * math.pi);
+}
+
+/// Follow one lane from outside the frame to outside the other end.
+@visibleForTesting
+double campusSwimLaneX(double elapsed,
+    {required double period, required bool right, bool companion = false,
+    double speed = 1}) {
+  final delay = companion ? campusActorBeatGapSeconds : 0.0;
+  final seconds = math.max(0.0, elapsed - delay);
+  return campusSportLaneX(seconds * speed / period, right: right, margin: 34);
 }
 
 typedef CampusClassroomCue = ({bool professor, String mark, double opacity});
@@ -362,7 +417,8 @@ extension _ContextualSolo on _EventPainter {
   // Same clock for background and activity drums; reduced motion supplies no
   // ambient clock. Each indexed drum turns an integer number of times per loop.
   double _laundryDrumAngle(int drum) =>
-      drum * .85 + (sceneAmbientPhase ?? 0) * 2 * math.pi * (5 + drum);
+      drum * .85 + campusOneWayTravelProgress(sceneAmbientPhase ?? 0) *
+          2 * math.pi * (5 + drum);
 
   void _drawOneWayTrackRun(Canvas c) {
     final moving = sceneAmbientPhase != null && progress < _resultStart;
@@ -406,26 +462,24 @@ extension _ContextualSolo on _EventPainter {
             expression: paused
                 ? (guide ? CampusSpriteExpression.talk : CampusSpriteExpression.smirk)
                 : null,
+            cameraLift: active && !guide ? walk.cameraLift : null,
+            cameraShutter: active && !guide && walk.shutter,
             gesture: guide && paused ? 4.5 : 0);
         continue;
       }
-      final phase = castPhase((sceneAmbientPhase ?? .45) + .12, guide ? 1 : 0);
-      final easeIn = ((phase - .10) / .34).clamp(0.0, 1.0);
-      final easeOut = ((phase - .58) / .42).clamp(0.0, 1.0);
-      final gap = phase < .10
-          ? 105 * phase / .10
-          : 105 + Curves.easeOutCubic.transform(easeIn) * 57 +
-              Curves.easeInCubic.transform(easeOut) * 181;
-      final x = active ? -25 + gap % 356 : (guide ? 187.0 : 111.0);
-      final paused = phase > .40 && phase < .61;
-      final stride = active && !paused ? math.sin(gap * .40) * .53 : 0.0;
-      final face = active && paused
+      final phase = ((sceneAmbientPhase ?? 0) + (guide ? .095 : 0)) % 1;
+      final x = active
+          ? campusSportLaneX(phase, right: true, margin: 34)
+          : (guide ? 187.0 : 111.0);
+      final slow = phase > .39 && phase < .61;
+      final speed = 1 + .48 * math.cos(2 * math.pi * phase);
+      final stride = active ? campusActorTravelStride(x + 34, .85) * .55 * speed : 0.0;
+      final face = active && slow
           ? (guide ? CampusSpriteExpression.talk : CampusSpriteExpression.smirk)
           : null;
-      runner(c, Offset(x, guide ? 136 : 148), guide, true, stride, false,
+      runner(c, Offset(x, guide ? 132 : 148), guide, true, stride, false,
           guide ? companion ?? character : character, scale: .85,
-          castFriend: guide, expression: face,
-          gesture: guide && paused ? 4.5 : 0);
+          castFriend: guide, lockPosition: true, expression: face);
     }
   }
 
@@ -434,6 +488,85 @@ extension _ContextualSolo on _EventPainter {
     line(c, x + .3, y + 3.6, x + .3, y - 4, color, 1.25);
     outline(c, Path()..moveTo(x + .3, y - 4)
       ..quadraticBezierTo(x + 4.8, y - 3.1, x + 4.5, y + .3), color, 1.2);
+  }
+
+  void _drawMissingSkateboard(Canvas c) {
+    final phase = sceneAmbientPhase ?? (progress >= _resultStart ? .50 : 0.0);
+    double beat(double start, double end) =>
+        Curves.easeInOut.transform(((phase - start) / (end - start)).clamp(0.0, 1.0));
+    final outward = beat(.02, .27);
+    final returning = beat(.77, .98);
+    final lift = beat(.31, .46) * (1 - beat(.56, .71));
+    final playerX = 53 + 72 * (outward - returning);
+    final walking = (outward > 0 && outward < 1) || (returning > 0 && returning < 1);
+    final stride = walking ? campusActorTravelStride(playerX - 53, .85) : 0.0;
+    final reaching = phase >= .27 && phase < .75;
+
+    const metal = Color(0xff637a81);
+    for (final x in [135.0, 173.0]) {
+      line(c, x, 131, x, 158, metal, 1.7);
+      line(c, x - 3, 158, x + 3, 158, metal, 1.1);
+    }
+    for (final y in [132.0, 143.0, 154.0]) {
+      line(c, 132, y, 176, y, metal, 1.8);
+    }
+
+    void drawBoard(double x, double y, Color deck, {double angle = 0}) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(angle);
+      line(c, -14, 0, 14, 0, deck, 3.2);
+      line(c, -17, -2, -13, 0, deck, 2);
+      line(c, 13, 0, 17, -2, deck, 2);
+      dot(c, -10, 3, 2.3, const Color(0xff3c484c));
+      dot(c, 10, 3, 2.3, const Color(0xff3c484c));
+      dot(c, 0, -.5, 1.6, const Color(0xffdcaa62));
+      c.restore();
+    }
+
+    drawBoard(155, 139, const Color(0xffb27c62));
+    drawBoard(153, 150, const Color(0xff6585a2));
+    runner(c, Offset(playerX, 150), false, phase < .75, stride, false,
+        character, lockPosition: true,
+        frontHand: reaching ? Offset(13, -22 - 13 * lift) : null,
+        expression: lift > .5 ? CampusSpriteExpression.smile : null);
+
+    // Only the top board follows the hand; the lower tiers stay occupied.
+    drawBoard(154, 128 - 13 * lift, const Color(0xff4b8581), angle: -.22 * lift);
+  }
+
+  void _drawDampHoodie(Canvas c) {
+    final phase = sceneAmbientPhase ?? .35;
+    final lift = math.sin(phase * 2 * math.pi) * 2;
+    runner(c, const Offset(120, 145), false, true, 0, false, character,
+      lockPosition: true, frontHand: Offset(12, -20 - lift),
+      heldCloth: true,
+      expression: phase > .32 && phase < .61
+          ? CampusSpriteExpression.squeeze : CampusSpriteExpression.calm);
+  }
+
+  void _drawCompactRecordingStation(Canvas c) {
+    final t = sceneAmbientPhase ?? 0;
+    final talking = t > .20 && t < .62;
+    const tone = Color(0xff3b556c);
+    runner(c, const Offset(110, 147), false, true, 0, false, character,
+      seated: true, lockPosition: true,
+      expression: talking ? CampusSpriteExpression.talk : CampusSpriteExpression.calm);
+    if (hasScenePartner) {
+      runner(c, const Offset(188, 147), true, false, 0, false,
+        companion ?? character, seated: true, lockPosition: true,
+        castFriend: true, expression: !talking && t > .50
+            ? CampusSpriteExpression.talk : CampusSpriteExpression.calm);
+    }
+    box(c, 126, 127, 46, 4, 1, const Color(0xffbaa487));
+    line(c, 130, 131, 130, 148, tone, 1.1);
+    line(c, 167, 131, 167, 148, tone, 1.1);
+    for (final (i, x) in [136.0, if (hasScenePartner) 161.0].indexed) {
+      box(c, x - 4, 124, 8, 2.5, 1, tone);
+      line(c, x, 124, x, 117, tone, 1.3);
+      oval(c, x, 116, 6.5, 5, const Color(0xff7391ac));
+      if ((i == 0) == talking) dot(c, x + 2.4, 123, 1, const Color(0xff7cc7a4));
+    }
   }
 
   void _drawLateNightDm(Canvas c) {
@@ -448,8 +581,23 @@ extension _ContextualSolo on _EventPainter {
     box(c, 114.5, y + 5.3, 2.8, 1.25, .5, const Color(0xffd6a66c));
   }
 
-  CampusSpriteExpression _expressionBeat(CampusSpriteExpression face, int slot) {
+  ({double rise, double tilt, bool expressionBeat})? _castIdle(int slot) {
+    if (sceneAmbientPhase == null || progress >= _resultStart) return null;
+    return campusCastIdleBeat(
+      timelineMilliseconds / 1000 / spriteMotionSpeed,
+      slot,
+      castSize: spriteTravel.length,
+    );
+  }
+
+  CampusSpriteExpression _expressionBeat(CampusSpriteExpression face, int slot, bool? castBeat) {
     if (progress >= _resultStart) return face;
+    if (castBeat != null) {
+      return castBeat
+          ? campusSceneExpressionBeat(face, seconds: .7,
+              variant: reactionVariant + slot)
+          : face;
+    }
     final ambient = sceneAmbientPhase;
     if (ambient != null) {
       // The whole crowd must emote within the first loop. Repeat the stagger
@@ -474,19 +622,26 @@ extension _ContextualSolo on _EventPainter {
     double scale,
     CampusSpriteExpression face,
     bool companion,
-    _StoryBubbleTrack? track,
+    CampusStoryBubbleTrack? track,
     String? forcedMark,
+    Rect actorBounds,
   ) {
     final motionTime = spriteMotionSeconds;
-    if (id == 'ev_midnight_dm' || id == 'family' || motionTime == null ||
+    if (motionTime == null ||
         track == null || progress >= _resultStart) {
       return;
     }
-    final seconds = motionTime / spriteMotionSpeed;
+    final seconds = motionTime;
     final classroom =
         id.startsWith('classroom:') || id.startsWith('weekly_class:');
     String? mark = forcedMark;
-    if (forcedMark == null && classroom) {
+    final phoneChat = spec.activity == CampusSceneActivity.phone &&
+        (id == 'family' || id == 'ev_midnight_dm' ||
+          id == 'podcast_comment_dm' || id == 'mahjong_fourth_seat');
+    if (forcedMark == null && phoneChat && !companion) {
+      final beat = seconds % 5.1;
+      if (beat >= 1.06 && beat <= 1.63) mark = '…';
+    } else if (forcedMark == null && classroom) {
       final cue = campusClassroomCue(seconds, _castHash(id) + reactionVariant * 13);
       if (cue?.professor == companion) mark = cue?.mark;
     } else if (forcedMark == null) {
@@ -499,21 +654,26 @@ extension _ContextualSolo on _EventPainter {
         _ => null,
       };
     }
-    // Keep tracking offscreen so a re-entry cannot leave a stale bubble.
-    final cue = track.sample(seconds, mark);
-    if (feet.dx < 18 || feet.dx > 282 || feet.dy - 43 * scale < 44) return;
-    final anchor = campusStoryBubbleCenter(feet, scale, right: companion);
-    if (cue != null) {
-      _drawActorBubble(c, anchor, feet.dx, cue.$1, cue.$2);
+    final visible = feet.dx >= 18 && feet.dx <= 282 &&
+        feet.dy - 43 * scale >= 44;
+    final cue = track.sample(seconds, visible ? mark : null);
+    if (!visible) return;
+    if (cue != null && cue.$2 > 0) {
+      _sceneBubbles.add((actorBounds, companion || phoneChat, cue.$1, cue.$2));
       return;
     }
+    final gap = 13 + 13 * scale;
+    final anchor = Offset(
+      (feet.dx + (companion ? gap : -gap)).clamp(18.0, 282.0),
+      (feet.dy - 45 * scale - 11).clamp(46.0, 140.0),
+    );
     // Motion dashes and sparkles are not speech; retain their lighter rhythm.
     if (sceneAmbientPhase == null) return;
     final isStar = face == CampusSpriteExpression.smile ||
         face == CampusSpriteExpression.grin ||
         face == CampusSpriteExpression.bright;
     if (!isStar && spec.activity != CampusSceneActivity.jog) return;
-    final beat = ((seconds + (_castHash(id) % 23) * .07 +
+    final beat = ((seconds / spriteMotionSpeed + (_castHash(id) % 23) * .07 +
         (companion ? .65 : 0)) % 2.65 - .55) / .78;
     if (beat <= 0 || beat >= 1) return;
     final shade = (isStar ? const Color(0xffe8c88c) : const Color(0xffe9e0d0))
@@ -531,7 +691,7 @@ extension _ContextualSolo on _EventPainter {
       double opacity) {
     if (opacity <= 0) return;
     final tail = feetX < center.dx ? -1.0 : 1.0;
-    final border = const Color(0xff7e807d).withValues(alpha: opacity);
+    final border = const Color(0xff65b8ef).withValues(alpha: opacity * .92);
     final ink = const Color(0xff485863).withValues(alpha: opacity);
     c.save();
     c.translate(center.dx, center.dy);
@@ -544,7 +704,7 @@ extension _ContextualSolo on _EventPainter {
       ..quadraticBezierTo(5.7, 11.5, 10 * math.cos(1.25), 10 * math.sin(1.25))
       ..close();
     fill(c, shape, Colors.white.withValues(alpha: opacity));
-    outline(c, shape, border, 1);
+    outline(c, shape, border, .42);
     c.restore();
     switch (mark) {
       case '…':

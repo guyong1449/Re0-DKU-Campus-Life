@@ -1,11 +1,29 @@
 part of 'campus_event_scene.dart';
 
 /// Artist-authored beats are spaced in wall-clock time, even on fast replays.
-const campusActorBeatGapSeconds = .5;
+const campusActorBeatGapSeconds = .35;
 
 @visibleForTesting
 double campusActorBeatSeconds(double seconds, int slot, {double speed = 1}) =>
     seconds - slot * campusActorBeatGapSeconds * speed;
+
+/// A wall-clock pulse for each casting slot. The body moves above fixed feet.
+@visibleForTesting
+({double rise, double tilt, bool expressionBeat}) campusCastIdleBeat(
+    double seconds, int slot, {required int castSize}) {
+  final delay = slot * campusActorBeatGapSeconds;
+  final period = castSize >= 6 ? 2.93 : 3.71;
+  // Bound the first cue for large crowds; no shared/global blinking phase.
+  final age = seconds - .28 - delay % period;
+  if (age < 0) return (rise: 0, tilt: 0, expressionBeat: false);
+  final beat = age % period;
+  final pulse = beat < 1.04 ? math.sin(math.pi * beat / 1.04) : 0.0;
+  return (
+    rise: pulse * (slot.isEven ? 1.65 : 1.27),
+    tilt: pulse * (slot.isEven ? -.075 : .087),
+    expressionBeat: beat >= .18 && beat < .86,
+  );
+}
 
 @visibleForTesting
 double campusActorTravelStride(double distance, double scale) =>
@@ -14,13 +32,14 @@ double campusActorTravelStride(double distance, double scale) =>
 /// Resolve one skin swatch for the face, neck and hands. Costume and scene
 /// tint are intentionally not inputs.
 @visibleForTesting
-Color campusSpriteSkin(CampusPortraitLook portrait, {CampusNpcStyle? crowd}) =>
-    (crowd?.portrait ?? portrait).spritePalette.skin;
+Color campusSpriteSkin(CampusPortraitLook portrait,
+        {CampusNpcStyle? crowd, CampusNpcStyle? style}) =>
+    crowd?.skin ?? style?.skin ?? portrait.spritePalette.skin;
 
 typedef _SpriteMotionIdentity = (bool, CampusNpcStyle?, CampusCharacter, int);
 
 class _SpriteTravel {
-  final bubble = _StoryBubbleTrack();
+  final bubble = CampusStoryBubbleTrack();
   _SpriteTravel(this.slot);
 
   final int slot;
@@ -134,6 +153,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
       {CampusBond? bond,
       bool castFriend = false,
       bool seated = false,
+      bool lyingDown = false,
       double scale = 1,
       double gesture = 0,
       CampusSpriteExpression? expression,
@@ -150,6 +170,10 @@ mixin _CampusPersonSprite on _CampusBrushes {
       bool lockPosition = false,
       bool pedaling = false,
       String? storyMark,
+      bool heldLetter = false,
+      bool heldCloth = false,
+      double? cameraLift,
+      bool cameraShutter = false,
       _MealPlate? plate,
       _HeldFood? food,
       double bite = 0}) {
@@ -189,7 +213,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
             stride.abs() < .15
         ? ambientActor
         : null;
-    if (!(seated && lockPosition)) {
+    if (!lyingDown && !(seated && lockPosition)) {
       at += campusSpriteAmbientOffset(
           phase: actorPhase, companion: false, actorPoint: actor?.point);
     }
@@ -207,8 +231,20 @@ mixin _CampusPersonSprite on _CampusBrushes {
         gesture += math.sin(actor.progress * math.pi) * 2;
       }
     }
+    if (this case _EventPainter scene when
+        time != null && track != null && !lockPosition && !seated &&
+        !lyingDown && !pedaling && actor == null &&
+        stride.abs() < .12 && frontHand == null && rearHand == null &&
+        cameraLift == null && plate == null && food == null &&
+        at.dx > 32 && at.dx < 268) {
+      final beat = scene._castIdle(motionSlot);
+      if (beat != null && beat.rise > 0) {
+        final direction = right ? 1.0 : -1.0;
+        at += Offset(beat.rise * 2.6 * direction, 0);
+      }
+    }
     if (time != null && track != null) {
-      final gait = track.sample(at, time / spriteMotionSpeed, scale, seated);
+      final gait = track.sample(at, time / spriteMotionSpeed, scale, seated || lyingDown);
       // Keep authored strides when supplied. An otherwise planted sprite
       // follows the distance of its blocking, not an unrelated time wave.
       if (gait != null && stride.abs() < .12) stride = gait;
@@ -237,6 +273,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
             ? plainStyle.npcWardrobe
             : look.wardrobe;
     final bag = seated ||
+            lyingDown ||
             actorStyle != null ||
             plate != null ||
             food != null ||
@@ -252,26 +289,47 @@ mixin _CampusPersonSprite on _CampusBrushes {
         expression ??
         (joyful ? CampusSpriteExpression.grin : spriteExpression(friend));
     final painter = this;
-    final face = painter is _EventPainter && settledFace == null && !wideSurprise
-        ? painter._expressionBeat(authoredFace, motionSlot)
+    final castIdle = painter is _EventPainter && !lyingDown
+        ? painter._castIdle(motionSlot)
+        : null;
+    // Shift weight above planted shoes; walking, seated poses and prop contact
+    // keep their own blocking. Each standing actor follows its own beat.
+    final standingMotion = castIdle != null &&
+        !seated && !pedaling && !lockPosition &&
+        stride.abs() < .23 &&
+        frontHand == null && rearHand == null && plate == null && food == null;
+    final stance = standingMotion
+        ? castIdle.rise * (motionSlot.isEven ? .95 : -.95)
+        : 0.0;
+    if (standingMotion) gesture += castIdle.rise * 1.45;
+    final face = painter is _EventPainter && settledFace == null && !wideSurprise && !lyingDown
+        ? painter._expressionBeat(authoredFace, motionSlot,
+            painter.hasScenePartner ? castIdle?.expressionBeat : null)
         : authoredFace;
     final baseHair = crowdStyle?.hair ?? plainStyle?.hair ?? palette.hair;
-    // Named actors and their portraits share the same skin swatch. Background
-    // extras have a stable separate pool; room/material styling never grades skin.
-    final skin = campusSpriteSkin(look, crowd: crowdStyle);
+    // Named actors and their portraits share the same skin swatch. International
+    // classmates & faculty use their curated warm paper-ink heritage skin tone;
+    // room/material styling never grades skin.
+    final skin = campusSpriteSkin(look, crowd: crowdStyle, style: plainStyle ?? style);
     final baseShirt = crowdStyle?.shirt ?? plainStyle?.shirt ?? palette.shirt;
     final baseCollar = crowdStyle?.collar ?? plainStyle?.collar ?? palette.collar;
     final isNpc = style != null || crowdStyle != null;
     final shirtTone = HSLColor.fromColor(baseShirt);
     final hairTone = HSLColor.fromColor(baseHair);
+    final preserveHeritageHair =
+        (crowdStyle?.isInternational ?? false) || (style?.isInternational ?? false);
     final hair = !(naturalPalette || isNpc)
         ? baseHair
-        : switch (hairTone.lightness) {
-            < .26 => const Color(0xff343a40),
-            < .43 => const Color(0xff4d4240),
-            < .58 => const Color(0xff6b564e),
-            _ => const Color(0xff7f7872),
-          };
+        : preserveHeritageHair
+            ? hairTone
+                .withSaturation(hairTone.saturation.clamp(0.0, .52))
+                .toColor()
+            : switch (hairTone.lightness) {
+                < .26 => const Color(0xff343a40),
+                < .43 => const Color(0xff4d4240),
+                < .58 => const Color(0xff6b564e),
+                _ => const Color(0xff7f7872),
+              };
     final shirt = !isNpc
         ? baseShirt
         : shirtTone.withSaturation(shirtTone.saturation.clamp(0.0, .44))
@@ -279,13 +337,14 @@ mixin _CampusPersonSprite on _CampusBrushes {
     final collar = isNpc && style?.faculty != true
         ? Color.lerp(shirt, baseCollar, .46)!
         : baseCollar;
-    if (paintGroundShadow) {
+    if (paintGroundShadow && !lyingDown) {
       oval(c, at.dx, at.dy + scale, 37 * scale, 7 * scale,
           const Color(0x32776248));
     }
     c.save();
     c.translate(
         at.dx, at.dy - (reaction?.jump ?? 0) - stride.abs() * 1.7 * scale);
+    if (lyingDown) c.rotate(-math.pi / 2);
     c.scale(right ? scale : -scale, scale);
     final micro = actorTime == null || actorTime < 0 || eventMicroTime == null
         ? null
@@ -294,6 +353,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
                 math.max(.5, time! / math.max(.001, eventMicroTime!))
             : (actorTime % spriteLoopSeconds) / spriteLoopSeconds;
     final canGesture = !seated &&
+        !lyingDown &&
         crowdStyle == null &&
         plate == null &&
         food == null &&
@@ -324,6 +384,9 @@ mixin _CampusPersonSprite on _CampusBrushes {
       box(c, -9 - s, -4, 8, 4, 1.7, shoes);
       box(c, 2 + s, -3 - tap, 8, 4, 1.7, shoes);
     }
+    if (castIdle != null && stride.abs() < .23 && !pedaling) {
+      c.translate(stance, -castIdle.rise);
+    }
     // Same sprite rig for every person; the feet stay anchored in every pose.
     final senior = style?.faculty ?? false;
     c.scale(senior ? 1.08 : 1.0, senior ? 1.09 : 1.0);
@@ -332,7 +395,8 @@ mixin _CampusPersonSprite on _CampusBrushes {
     final safeHeadShift = headShift.clamp(-2.4, 3.8);
     void applyHeadPose() {
       c.translate(0, -24 + safeHeadShift);
-      final tilt = headTilt + (checking ? .17 * checkingMotion : 0);
+      final tilt = headTilt + (castIdle?.tilt ?? 0) +
+          (checking ? .17 * checkingMotion : 0);
       if (tilt != 0) c.rotate(tilt);
       c.scale(senior ? .90 : (style?.isWoman == true ? .97 : 1.0),
           senior ? .96 : 1.0);
@@ -345,7 +409,8 @@ mixin _CampusPersonSprite on _CampusBrushes {
     c.restore();
     _drawSpriteBag(c, bag, wardrobe.bagColor, stride);
     _drawSpriteClothes(c, wardrobe.clothes, shirt, collar,
-        seated: seated, neckline: crowdStyle?.neckline ?? 0);
+        seated: seated, neckline: crowdStyle?.neckline ?? 0,
+        fineStripes: (crowdStyle ?? style)?.classmateShirt != null);
     // Bridge the collar and skull with a short neck so upward glances/stretches
     // never leave a floating gap between head and torso.
     final neckTop = -28.8 + math.min(0.0, safeHeadShift);
@@ -364,7 +429,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
         : frontHand ??
             Offset(joyful ? 9 : 7.8 + stride * .7 + checkingMotion * 3,
                 joyful ? -24 : handLift - checkingMotion * 7);
-    if (food == null && !carryingPlate) {
+    if (food == null && !carryingPlate && cameraLift == null) {
       _roundHand(c, restingHand, skin, 2.45);
     }
     final backHand = rearHand ??
@@ -374,8 +439,17 @@ mixin _CampusPersonSprite on _CampusBrushes {
           _ => Offset(-7.3, -16 + stride * .9),
         };
     _roundHand(c, backHand, skin, 2);
+    final bodyBounds = painter is _EventPainter
+        ? painter._bubbleBounds(c, const Rect.fromLTRB(-15, -25, 16, 1))
+        : null;
     c.save();
     applyHeadPose();
+    final actorBounds = bodyBounds?.expandToInclude(
+      (painter as _EventPainter)._bubbleBounds(
+        c, const Rect.fromLTRB(-16, -48, 16, -21),
+      ),
+    );
+    if (actorBounds != null) (painter as _EventPainter)._bubbleActors.add(actorBounds);
     oval(c, 1.2, -33, 25, 23, _ink);
     oval(c, 1.4, -33, 23.4, 21.4, skin);
     _drawFringe(c, wardrobe.hair, hair, detailed: crowdStyle == null);
@@ -392,7 +466,8 @@ mixin _CampusPersonSprite on _CampusBrushes {
         : face;
     final eyeFrame = _spriteEyeFrame(
         (friend, crowdStyle ?? style, character), face, allowWide: wideSurprise);
-    _drawSpriteEyes(c, eyes, crowdStyle?.hair ?? palette.iris, eyeFrame);
+    _drawSpriteEyes(
+        c, eyes, crowdStyle?.hair ?? style?.iris ?? palette.iris, eyeFrame);
     if (crowdStyle?.glasses ?? style?.glasses ?? (bond == CampusBond.mentor)) {
       final glasses = Path()
         ..addOval(
@@ -418,12 +493,54 @@ mixin _CampusPersonSprite on _CampusBrushes {
           onTable: !carryingPlate);
     }
     if (carryingPlate) _roundHand(c, restingHand, skin, 2.45);
+    if (cameraLift != null) {
+      final x = 9 + 2 * cameraLift;
+      final y = -16 - cameraLift * 16;
+      box(c, x - 3.6, y - 2.8, 9.6, 5.6, 1.2, const Color(0xff405263));
+      box(c, x - 1.8, y - 3.8, 3.8, 1.4, .5, const Color(0xff637d87));
+      dot(c, x + 3.8, y, 2.45, const Color(0xff222f42));
+      dot(c, x + 4.2, y - .4, .9, const Color(0xff94c9d2));
+      _roundHand(c, Offset(x - 2.6, y + 1.5), skin, 2.1);
+      if (cameraShutter) {
+        const flash = Color(0xffeec783);
+        line(c, x + 8, y - 3, x + 11, y - 5, flash, .8);
+        line(c, x + 9, y, x + 13, y, flash, .8);
+      }
+    }
+    if (heldCloth) {
+      final x = restingHand.dx;
+      final y = restingHand.dy - 2;
+      final hoodie = Path()
+        ..moveTo(x - 2, y - 2)..lineTo(x + 6, y - 4)
+        ..lineTo(x + 13, y + 1)..lineTo(x + 16, y + 11)
+        ..lineTo(x + 10, y + 13)..lineTo(x + 8, y + 9)
+        ..lineTo(x + 7, y + 16)..lineTo(x - 1, y + 13)
+        ..lineTo(x - 4, y + 6)..close();
+      fill(c, hoodie, const Color(0xff688a9b));
+      line(c, x + 2, y + 3, x + 7, y + 7, const Color(0xffa3bcc8), 1);
+      final drip = ((spriteMotionSeconds ?? 0) * 2.3) % 1.0;
+      if (drip < .68) {
+        dot(c, x + 8, y + 16 + drip * 12, 1.05,
+            const Color(0xff65aec9).withValues(alpha: 1 - drip));
+      }
+      _roundHand(c, restingHand, skin, 2.45);
+    }
+    if (heldLetter) {
+      final x = restingHand.dx + .5;
+      final y = restingHand.dy - 4;
+      const seam = Color(0xff7897ad);
+      box(c, x - 1, y - 4, 12, 8, 1.1, const Color(0xfffaf7ec));
+      line(c, x, y - 3, x + 5, y + .4, seam, .65);
+      line(c, x + 5, y + .4, x + 10, y - 3, seam, .65);
+      _roundHand(c, restingHand, skin, 2.45);
+    }
     if (food != null) _drawEatingHand(c, food, bite, restingHand, skin);
     c.restore();
-    if (painter is _EventPainter && crowdStyle == null) {
+    if (painter is _EventPainter && crowdStyle == null && !lyingDown) {
       painter._drawActorStoryCue(
           c, at - Offset(0, (reaction?.jump ?? 0) + stride.abs() * 1.7 * scale),
-          scale, face, friend || actorStyle != null, track?.bubble, storyMark);
+          scale, face, friend || actorStyle != null, track?.bubble, storyMark,
+          actorBounds!);
     }
   }
 

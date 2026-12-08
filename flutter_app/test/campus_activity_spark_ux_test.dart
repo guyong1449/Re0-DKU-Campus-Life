@@ -1,3 +1,4 @@
+import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
@@ -59,7 +60,7 @@ void main() {
     final chance = tester.widget<Text>(
       find.byKey(const ValueKey('campus-spark-help-chance')),
     );
-    expect(chance.data, contains('基础 15%'));
+    expect(chance.data, contains('基础 ${(CampusSparkAndTaskBalance.baseInspirationChance * 100).round()}%'));
     expect(find.textContaining('保底 1 件道具'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('知道了'));

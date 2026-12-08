@@ -77,7 +77,6 @@ class CampusNetworkSheet extends StatefulWidget {
 
 class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
   bool _showProfessors = false;
-  bool _showUnmetPeers = false;
   String _classmateTag = 'all';
   final Set<String> _invitedIds = {};
 
@@ -135,13 +134,6 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
       })
         if (hasMetPeer(id)) id,
     };
-    final unmetPeerIds = <String>{
-      for (final id in {...campusPeers.keys, ...campusRecurringContacts.keys})
-        if (!metPeerIds.contains(id)) id,
-    };
-    final peerIds = _showUnmetPeers
-        ? {...metPeerIds, ...unmetPeerIds}
-        : metPeerIds;
     final professorHistory = {
       for (final entry in run.studentHistory.entries)
         if (entry.key.startsWith('professor:') && entry.value.isNotEmpty)
@@ -174,11 +166,12 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
       final hist = run.studentHistory[id] ?? const [];
       final histAffinity = hist.fold<int>(0, (s, e) => s + e.affinity);
       final nodePoints =
-          (run.socialNetwork[id] ?? run.crushTargets[id])?.familiarityPoints ?? 0;
+          (run.socialNetwork[id] ?? run.crushTargets[id])?.familiarityPoints ??
+              0;
       return histAffinity > nodePoints ? histAffinity : nodePoints;
     }
 
-    final sortedPeerIds = peerIds.toList()
+    final sortedPeerIds = metPeerIds.toList()
       ..sort((a, b) {
         final scoreDiff = peerScore(b).compareTo(peerScore(a));
         if (scoreDiff != 0) return scoreDiff;
@@ -203,8 +196,8 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
         'roommate' => id == 'roommate',
         'club' =>
           profile != null || id.contains('club') || id.contains('board'),
-        'dating' => rel == PeerRelationship.dating ||
-            run.crushTargets.containsKey(id),
+        'dating' =>
+          rel == PeerRelationship.dating || run.crushTargets.containsKey(id),
         'classmate' => id != 'roommate' && rel != PeerRelationship.dating,
         _ => true,
       };
@@ -271,38 +264,9 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               metPeerIds.isEmpty
-                  ? context.choose(
-                      'No classmates met yet · Meet people through campus events',
-                      '暂时还没有结识同学 · 在校园活动中互动后会出现在这里',
-                    )
+                  ? context.choose('No classmate records yet', '暂无同学记录')
                   : context.choose('No classmates in this view', '这一分类下暂时没有同学'),
               style: const TextStyle(color: softInk, fontSize: 12.5),
-            ),
-          ),
-        if (unmetPeerIds.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                key: const ValueKey('campus-network-toggle-unmet'),
-                onPressed: () =>
-                    setState(() => _showUnmetPeers = !_showUnmetPeers),
-                icon: Icon(
-                  _showUnmetPeers
-                      ? Icons.visibility_off_outlined
-                      : Icons.people_outline_rounded,
-                  size: 16,
-                ),
-                label: Text(
-                  _showUnmetPeers
-                      ? context.choose(
-                          'Hide unmet classmates', '收起未结识同学')
-                      : context.choose(
-                          'Show unmet classmates (${unmetPeerIds.length})',
-                          '查看未结识同学（${unmetPeerIds.length}）'),
-                ),
-              ),
             ),
           ),
         for (final (idx, id) in filteredPeerIds.indexed)
@@ -311,9 +275,14 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                   run.studentHistory[id]?.firstOrNull?.contact
               case final rawName?)
             Builder(builder: (context) {
-              final safeName =
-                  rawName.$1.trim().toLowerCase() == 'student from another major'
-                      ? const ('Xiao Zhou', '小周')
+              final safeName = campusPeers.containsKey(id) ||
+                      campusRecurringContacts.containsKey(id) ||
+                      id == 'crush' ||
+                      id.startsWith('crush_')
+                  ? run.classmateName(id)
+                  : rawName.$1.trim().toLowerCase() ==
+                          'student from another major'
+                      ? run.classmateName('zhou')
                       : rawName;
               final displayName = local(run.contactDisplayName(id, safeName));
               final profile = campusClassmateProfileFor(id);
@@ -334,13 +303,15 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
               final count = context.choose(
                   '${history.length} encounters', '${history.length} 条互动记录');
               final subtitleDetail = attr.isEmpty ? count : '$attr · $count';
-              final avatarBg = avatarPastels[(id.hashCode.abs() + idx) %
-                  avatarPastels.length];
+              final avatarBg = avatarPastels[
+                  (id.hashCode.abs() + idx) % avatarPastels.length];
               final npcStyle = campusPersonStyle(
                 run,
-                campusRecurringContacts.containsKey(id)
-                    ? 'contact-$id'
-                    : 'peer:$id',
+                id == 'crush' || id.startsWith('crush_')
+                    ? 'contact-crush'
+                    : campusRecurringContacts.containsKey(id)
+                        ? 'contact-$id'
+                        : 'peer:$id',
               );
               return _PersonRow(
                 key: ValueKey('campus-classmate-$id'),
@@ -382,8 +353,8 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
             final profId = 'professor:${entry.key}';
             final displayName =
                 local(run.contactDisplayName(profId, entry.value.name));
-            final avatarBg = avatarPastels[(profId.hashCode.abs() + idx) %
-                avatarPastels.length];
+            final avatarBg = avatarPastels[
+                (profId.hashCode.abs() + idx) % avatarPastels.length];
             final profStyle = campusPersonStyle(run, profId);
             return _PersonRow(
               key: ValueKey('campus-professor-${entry.key}'),
@@ -414,6 +385,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                   ? context.choose('Academic mentor', '学术导师')
                   : entry.value.courses.join(' · '),
               history: professorHistory[entry.key] ?? const [],
+              networkNode: run.socialNetwork[profId],
               expandable: true,
             );
           }),
@@ -569,59 +541,66 @@ class _PersonRow extends StatelessWidget {
             ? context.choose(
                 '${history.length} encounters', '${history.length} 条互动记录')
             : null;
-    final subtitle = (detailText == null && !classmate)
-        ? null
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+    final subtitle = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (detailText != null)
+          Text(detailText, style: const TextStyle(color: softInk)),
+        if (detailText != null) const SizedBox(height: 4),
+        Builder(builder: (context) {
+          final rawPoints = networkNode?.familiarityPoints ?? 0;
+          final effectiveScore = rawPoints > affinity ? rawPoints : affinity;
+          final level = (networkNode?.level ?? 0) > _levelFor(effectiveScore)
+              ? networkNode!.level
+              : _levelFor(effectiveScore);
+          final isMax = level >= _levelThresholds.length - 1;
+          final floor = _levelThresholds[level];
+          final ceil =
+              isMax ? _levelThresholds.last : _levelThresholds[level + 1];
+          final progress = isMax
+              ? 1.0
+              : ((effectiveScore - floor) / (ceil - floor)).clamp(0.0, 1.0);
+          final lvColor = level >= 4
+              ? moneyAccent
+              : level >= 1
+                  ? alert
+                  : softInk;
+          return Row(
             children: [
-              if (detailText != null)
-                Text(detailText, style: const TextStyle(color: softInk)),
-              if (classmate) ...[
-                if (detailText != null) const SizedBox(height: 4),
-                Builder(builder: (context) {
-                  final rawPoints = networkNode?.familiarityPoints ?? 0;
-                  final effectiveScore =
-                      rawPoints > affinity ? rawPoints : affinity;
-                  final level = (networkNode?.level ?? 0) > _levelFor(effectiveScore)
-                      ? networkNode!.level
-                      : _levelFor(effectiveScore);
-                  final isMax = level >= _levelThresholds.length - 1;
-                  final floor = _levelThresholds[level];
-                  final ceil =
-                      isMax ? _levelThresholds.last : _levelThresholds[level + 1];
-                  final progress = isMax
-                      ? 1.0
-                      : ((effectiveScore - floor) / (ceil - floor))
-                          .clamp(0.0, 1.0);
-                  final lvColor = level >= 4
-                      ? moneyAccent
-                      : level >= 1
-                          ? alert
-                          : softInk;
-                  return Row(
-                    children: [
-                      Tooltip(
-                        message: context.choose(
-                            'Affinity $affinity', '好感度 $affinity'),
-                        child: Row(
-                          key: ValueKey('contact-affinity-$id'),
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.favorite_rounded,
-                                size: 13, color: alert),
-                            const SizedBox(width: 3),
-                            Text(
-                              '$affinity',
-                              style: const TextStyle(
-                                color: alert,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
+              Tooltip(
+                message: isMax
+                    ? context.choose(
+                        'Affinity $effectiveScore (Max Lv.$level)',
+                        '好感度 $effectiveScore（已满级 Lv.$level）')
+                    : context.choose(
+                        'Affinity $effectiveScore / $ceil (Lv.$level → Lv.${level + 1})',
+                        '好感度 $effectiveScore / $ceil（Lv.$level → Lv.${level + 1}）'),
+                child: Row(
+                  key: ValueKey('contact-affinity-$id'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.favorite_rounded, size: 13, color: alert),
+                    const SizedBox(width: 3),
+                    Text(
+                      '$effectiveScore',
+                      style: const TextStyle(
+                        color: alert,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
                       ),
+                    ),
+                    Text(
+                      isMax ? ' MAX' : '/$ceil',
+                      style: const TextStyle(
+                        color: softInk,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
                       const SizedBox(width: 8),
                       Container(
                         key: ValueKey('contact-level-$id'),
@@ -630,8 +609,8 @@ class _PersonRow extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: lvColor.withValues(alpha: .14),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                              color: lvColor.withValues(alpha: .42)),
+                          border:
+                              Border.all(color: lvColor.withValues(alpha: .42)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -696,7 +675,8 @@ class _PersonRow extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: classmate || expandable || history.isNotEmpty
           ? Theme(
-              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              data:
+                  Theme.of(context).copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(
                 key: ValueKey('contact-history-$id'),
                 leading: avatar,
@@ -740,8 +720,7 @@ class _PersonRow extends StatelessWidget {
                         ),
                       if (!classmate && history.isEmpty)
                         Text(
-                          context.choose(
-                              'No office-hour events yet', '暂无互动事件'),
+                          context.choose('No office-hour events yet', '暂无互动事件'),
                           style: const TextStyle(color: softInk, fontSize: 12),
                         ),
                       const Spacer(),

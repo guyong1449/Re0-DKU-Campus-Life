@@ -197,7 +197,12 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                                     PeerRelationship.dating
                                 ? CampusBond.romance
                                 : CampusBond.club,
-                            student.value.first.contact,
+                            campusPeers.containsKey(student.key) ||
+                                    campusRecurringContacts.containsKey(student.key) ||
+                                    student.key == 'crush' ||
+                                    student.key.startsWith('crush_')
+                                ? run.classmateName(student.key)
+                                : student.value.first.contact,
                             switch (campusPeerRelationship(run, student.key)) {
                               PeerRelationship.dating =>
                                 context.choose('Dating', '交往中'),
@@ -208,7 +213,11 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                             student.value
                                 .fold<int>(0, (sum, e) => sum + e.affinity),
                             student.value.reversed.toList(),
-                            'peer:${student.key}')),
+                            student.key == 'crush' || student.key.startsWith('crush_')
+                                ? 'contact-crush'
+                                : campusRecurringContacts.containsKey(student.key)
+                                    ? 'contact-${student.key}'
+                                    : 'peer:${student.key}')),
               if (!faculty)
                 for (final bond in bonds)
                   SizedBox(
@@ -304,7 +313,7 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
       return Dialog(child: CampusEventScene(
           occurrence: occurrence,
           task: task, title: title, reward: context.choose('Class dismissed', '下课啦'),
-          appearance: controller.save!.appearance, npc: campusSceneNpc(run, task),
+          appearance: controller.save!.appearance, npc: campusPersonStyle(run, 'professor:${instructor.$2}'),
           index: 0,total: 1, reduced: MediaQuery.disableAnimationsOf(dialog),
           onEnd: close,onSkip: close));
     });

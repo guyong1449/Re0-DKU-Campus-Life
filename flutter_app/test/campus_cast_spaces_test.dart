@@ -94,7 +94,10 @@ void main() {
     final spaces = events.map(eventSetting).toSet();
     // Arcade date now uses a cabinet in the dorm. The old standalone hall
     // remains available as artwork, but is no longer an active event venue.
-    expect(spaces, CampusSetting.values.toSet()..remove(CampusSetting.arcade));
+    // These legacy backdrops are still drawable but have no active route.
+    expect(CampusSetting.values.toSet().difference(spaces),
+        {CampusSetting.arcade, CampusSetting.lab, CampusSetting.hackathon,
+         CampusSetting.roofGarden});
     expect(spaces.length, greaterThanOrEqualTo(50));
     final looks = [
       for (var code = 0; code < 184320; code += 7) CampusNpcStyle(code, true)
@@ -102,7 +105,13 @@ void main() {
     final rate = looks.where((style) => style.glasses).length / looks.length;
     expect(rate, closeTo(.25, .002));
     expect(looks.map((s) => s.bag).toSet(), {0, 1, 2});
-    expect(looks.map((s) => s.trousers).toSet().length, 6);
+    // Faculty outfits belong to the portrait, not an event seed.
+    final facultyPortraits = looks.map((style) => style.portrait).toSet();
+    expect(facultyPortraits, hasLength(3));
+    for (final portrait in facultyPortraits) {
+      final matching = looks.where((style) => style.portrait == portrait);
+      expect(matching.map((style) => style.trousers).toSet(), hasLength(1));
+    }
   });
 
   test('scene overrides follow the activity instead of its generic source', () {

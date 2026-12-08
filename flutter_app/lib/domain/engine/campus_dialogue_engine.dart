@@ -90,8 +90,9 @@ double dialogueRiskSuccessChance(
   if (run.energy <= CampusBalanceConfig.riskLowEnergyThreshold) chance += CampusBalanceConfig.riskLowEnergyPenalty;
   final supportNodeId = choice.riskSupportNodeId;
   if (supportNodeId != null &&
-      (run.socialNetwork[supportNodeId]?.level ?? 0) >= 3) {
-    chance += .08;
+      (run.socialNetwork[supportNodeId]?.level ?? 0) >=
+          CampusBalanceConfig.riskSupportMinLevel) {
+    chance += CampusBalanceConfig.riskSupportLevelBonus;
   }
   chance += ItemModifierPipeline.forRun(run).riskChanceBonus(stat);
   if (stat == 'social') {
@@ -137,7 +138,8 @@ DialogueRiskResolution? resolveDialogueRisk(
   final supportNodeId = choice.riskSupportNodeId;
   if (outcome == DialogueRiskOutcome.miss &&
       supportNodeId != null &&
-      (run.socialNetwork[supportNodeId]?.level ?? 0) >= 3 &&
+      (run.socialNetwork[supportNodeId]?.level ?? 0) >=
+          CampusBalanceConfig.riskSupportMinLevel &&
       (run.roguelikeCounters['networkRescueUsed:$supportNodeId'] ?? 0) == 0) {
     outcome = DialogueRiskOutcome.nearMiss;
     run.roguelikeCounters['networkRescueUsed:$supportNodeId'] = 1;
@@ -218,7 +220,7 @@ DialogueScene resolvePostAnimationDialogue(
     final chance = campusPlannerIfBoost(run, stage2Route.id)
         ? 0.97
         : run.currentSeasonPlan == 'bored_of_routine'
-            ? 0.95
+            ? (campusSeasonPlanConfigs['bored_of_routine']?.activeIfStage2Chance ?? 0.95)
             : 0.85;
     if (forceIfOpportunity || random.nextDouble() < chance) {
       final progress = run.ifProgress[stage2Route.id] ?? IfRouteProgress();
@@ -261,9 +263,9 @@ DialogueScene resolvePostAnimationDialogue(
       final hookScene = stage1Route.stage1SceneFor(run);
       return DialogueScene(
         sceneId: ordinary.sceneId,
+        contactId: ordinary.contactId,
         speakerNameZh: ordinary.speakerNameZh,
         speakerNameEn: ordinary.speakerNameEn,
-        contactId: ordinary.contactId,
         expressionTag: ordinary.expressionTag,
         linesZh: [...ordinary.linesZh, ...hookScene.linesZh],
         linesEn: [...ordinary.linesEn, ...hookScene.linesEn],
@@ -463,7 +465,6 @@ void applyDialogueChoice(
         run, entry.key, adjusted, sparkMultiplier,
         eligibleAtZero: baseDelta > 0);
     _addStat(run, entry.key, reward);
-    if (entry.key == 'money' && reward > 0) run.totalMoneyEarned += reward;
   }
 
   if (!riskMissed && choice.energyRecovery > 0) {
@@ -495,33 +496,29 @@ void applyDialogueChoice(
     );
     final gain = CampusTaskBoardEngine.boostPositiveReward(
         run, 'money', baseGain, sparkMultiplier);
-    run
-      ..money += gain
-      ..totalMoneyEarned += gain;
+    CampusRoguelikeEngine.applyMoneyDelta(run, gain);
   } else if (choice.moneyDelta < 0) {
-    run.money = max(
-      0,
-      run.money - dialogueChoiceMoneyCost(run, choice, pipeline: pipeline),
+    CampusRoguelikeEngine.applyMoneyDelta(
+      run,
+      -dialogueChoiceMoneyCost(run, choice, pipeline: pipeline),
+      countAsEarned: false,
     );
   }
 
   if (riskMissed) {
     for (final entry in choice.riskMissDeltas.entries) {
-      if (entry.key == 'money') {
-        run.money = max(0, run.money + entry.value);
-      } else {
-        _addStat(run, entry.key, entry.value);
-      }
+      _addStat(run, entry.key, entry.value);
     }
   }
 
   final authoredAnchor = isCampusAnchorExpansionScene(scene.sceneId);
+  final resolvedContactId = choice.requiredContactId ?? scene.contactId;
   if (choice.contactDelta > 0 &&
-      choice.requiredContactId != null &&
+      resolvedContactId != null &&
       !riskMissed) {
     _applyContactDelta(
       run,
-      choice.requiredContactId!,
+      resolvedContactId,
       scene.sceneId,
       authoredAnchor
           ? choice.contactDelta
@@ -849,14 +846,31 @@ DialogueScene _regularScene(CampusRun run, String actionId) {
   for (final itemId in run.equippedItemIds) {
     final item = campusItemsById[itemId];
     if (item?.unlockedChoiceTag == null) continue;
+    final labelZh = item!.choiceLabelZh;
+    final labelEn = item.choiceLabelEn;
+    final resultZh = item.choiceResultZh;
+    final resultEn = item.choiceResultEn;
+    if (labelZh == null ||
+        labelZh.isEmpty ||
+        labelEn == null ||
+        labelEn.isEmpty ||
+        resultZh == null ||
+        resultZh.isEmpty ||
+        resultEn == null ||
+        resultEn.isEmpty) {
+      throw StateError(
+        'Missing authored choice copy for item "${item.id}" '
+        '(tag="${item.unlockedChoiceTag}"). Silent fallback copy is disabled.',
+      );
+    }
     itemChoices.add(DialogueChoice(
-      choiceId: 'item:${item!.unlockedChoiceTag}:$actionId',
-      labelZh: '【${item.nameZh}】试试专属联动',
-      labelEn: '【${item.nameEn}】Use item link',
+      choiceId: 'item:${item.unlockedChoiceTag}:$actionId',
+      labelZh: labelZh,
+      labelEn: labelEn,
       requiredItemId: item.id,
       statDeltas: const {'tech': 1, 'social': 1},
-      resultTextZh: '${item.nameZh} 让现场多出了一种新的解法。',
-      resultTextEn: '${item.nameEn} opens another way through the moment.',
+      resultTextZh: resultZh,
+      resultTextEn: resultEn,
     ));
   }
   final resolvedContactId = switch (template.contactId) {
@@ -961,7 +975,10 @@ void _applyContactDelta(
   int points,
 ) {
   final node = run.socialNetwork[nodeId];
-  if (node != null || campusNetworkTaskIds.containsKey(nodeId)) {
+  if (node != null ||
+      campusNetworkTaskIds.containsKey(nodeId) ||
+      campusPeers.containsKey(nodeId) ||
+      nodeId.startsWith('professor:')) {
     final target = run.socialNetwork.putIfAbsent(nodeId, CampusNetworkNode.new);
     final previousLevel = target.level;
     target.addInteraction(actionId, points: points);
@@ -990,9 +1007,6 @@ void _applyIfReward(CampusRun run, CampusIfRoute route, int stage,
     final gain = CampusTaskBoardEngine.boostPositiveReward(
         run, entry.key, entry.value, sparkMultiplier);
     _addStat(run, entry.key, gain);
-    if (entry.key == 'money' && gain > 0) {
-      run.totalMoneyEarned += gain;
-    }
   }
 }
 
@@ -1016,7 +1030,11 @@ void _addStat(CampusRun run, String stat, int delta) {
       }
       break;
     case 'money':
-      CampusRoguelikeEngine.applyMoneyDelta(run, delta, countAsEarned: false);
+      CampusRoguelikeEngine.applyMoneyDelta(
+        run,
+        delta,
+        countAsEarned: delta > 0,
+      );
       break;
   }
 }

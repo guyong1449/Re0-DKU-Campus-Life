@@ -604,6 +604,9 @@ class CampusEngine {
         if (args.containsKey('appearance')) {
           save.appearance = CampusAppearance.fromJson(args['appearance']);
         }
+        if (created.gender == 'unspecified') {
+          created.gender = save.appearance.look.isWoman ? 'woman' : 'man';
+        }
         final majorId = args['majorId'];
         final traitId = args['traitId'];
         final selectedCourses = args['courseIds'];
@@ -643,8 +646,12 @@ class CampusEngine {
         }
         created.achievementRunId = '$prefix:$ordinal';
         syncAchievementState(save, created, catalog);
-        created.money += AchievementBonusSnapshot.fromRun(created)
-            .points(AchievementBonusKind.startingMoney);
+        CampusRoguelikeEngine.applyMoneyDelta(
+          created,
+          AchievementBonusSnapshot.fromRun(created)
+              .points(AchievementBonusKind.startingMoney),
+          countAsEarned: false,
+        );
         save.campus = created;
         save.syncActiveCampusSlot();
       }
@@ -721,6 +728,7 @@ class CampusEngine {
         run.studentName = _studentName(args['studentName']);
         if (args.containsKey('appearance')) {
           save.appearance = CampusAppearance.fromJson(args['appearance']);
+          run.gender = save.appearance.look.isWoman ? 'woman' : 'man';
         }
       case 'renameCampusContact':
         final id = args['contactId'];
@@ -1989,20 +1997,22 @@ class CampusRoguelikeEngine {
   /// High academic/tech mastery lowers the energy cost of matching heavy actions.
   static int masteryEnergyDiscount(CampusRun run, String actionId) =>
       switch (actionId) {
-        'class' => run.academic >= 90
-            ? 4
-            : run.academic >= 75
-                ? 2
+        'class' => run.academic >= CampusBalanceConfig.masteryTier2Threshold
+            ? CampusBalanceConfig.masteryAcademicResearchTier2Discount
+            : run.academic >= CampusBalanceConfig.masteryTier1Threshold
+                ? CampusBalanceConfig.masteryTier1Discount
                 : 0,
-        'research' => run.tech >= 90
-            ? 4
-            : run.tech >= 75
-                ? 2
+        'research' => run.tech >= CampusBalanceConfig.masteryTier2Threshold
+            ? CampusBalanceConfig.masteryAcademicResearchTier2Discount
+            : run.tech >= CampusBalanceConfig.masteryTier1Threshold
+                ? CampusBalanceConfig.masteryTier1Discount
                 : 0,
-        'work' => max(run.academic, run.tech) >= 90
-            ? 3
-            : max(run.academic, run.tech) >= 75
-                ? 2
+        'work' => max(run.academic, run.tech) >=
+                CampusBalanceConfig.masteryTier2Threshold
+            ? CampusBalanceConfig.masteryWorkTier2Discount
+            : max(run.academic, run.tech) >=
+                    CampusBalanceConfig.masteryTier1Threshold
+                ? CampusBalanceConfig.masteryTier1Discount
                 : 0,
         _ => 0,
       };
@@ -2025,12 +2035,13 @@ class CampusRoguelikeEngine {
       _ => lightActionEnergyCost,
     };
     final cost = max(
-      2,
+      CampusBalanceConfig.minActionEnergyCost,
       discountedEnergyCost(run, baseCost, pipeline: pipeline) -
           masteryEnergyDiscount(run, actionId),
     );
     return actionId == 'research' && WeeklyClassBuff.practice.remaining(run) > 0
-        ? max(2, cost - WeeklyClassBuff.labEnergyDiscount)
+        ? max(CampusBalanceConfig.minActionEnergyCost,
+            cost - WeeklyClassBuff.labEnergyDiscount)
         : cost;
   }
 
@@ -2043,7 +2054,7 @@ class CampusRoguelikeEngine {
       currentSeasonPlan: run.currentSeasonPlan,
     );
     final steadyMind = (run.roguelikeCounters['steadyMindWeek'] ?? 0) > 0;
-    return max(0, base - (steadyMind ? 2 : 0));
+    return max(0, base - (steadyMind ? CampusBalanceConfig.steadyMindEnergyDiscount : 0));
   }
 
   static int energyMaxForRun(CampusRun run) {
@@ -2104,7 +2115,7 @@ class CampusRoguelikeEngine {
       ..['lastInspirationBps'] = (chance * 10000).round()
       ..['sparkMissStreak'] = performance.storageCode == 1
           ? 0
-          : ((counters['sparkMissStreak'] ?? 0) + 1).clamp(0, 11)
+          : ((counters['sparkMissStreak'] ?? 0) + 1).clamp(0, CampusSparkAndTaskBalance.maxSparkMissStreak)
       ..['lastSparkMultiplier'] = (multiplier * 100).round()
       ..['lastSparkBase'] = (base * 100).round()
       ..['lastSparkEquipment'] = (equipment * 100).round()
@@ -2188,7 +2199,9 @@ class CampusRoguelikeEngine {
             },
             exceptionalChance: (counters['lastInspirationBps'] ?? 0) / 10000,
             distractedChance: 0,
-            sparkMultiplier: (counters['lastSparkMultiplier'] ?? 115) / 100,
+            sparkMultiplier: (counters['lastSparkMultiplier'] ??
+                    (CampusSparkAndTaskBalance.baseSparkMultiplier * 100).round()) /
+                100,
           )
         : prepareActionPerformance(run, actionId, rng: actionRandom);
     counters.remove('pendingSparkRoll');
@@ -2198,7 +2211,9 @@ class CampusRoguelikeEngine {
     final academicAction = actionId == 'class' || actionId == 'research';
     final notesBoosted = academicAction && WeeklyClassBuff.notes.remaining(run) > 0;
     final baselinePerformance =
-        (performance.tier == RoguelikePerformanceTier.distracted ? .60 : 1.0) *
+        (performance.tier == RoguelikePerformanceTier.distracted
+                ? CampusBalanceConfig.distractedPerformanceMultiplier
+                : 1.0) *
             sprintTransitionGainMultiplier(run);
     int applySpark(String stat, int base) =>
         CampusTaskBoardEngine.boostPositiveReward(run, stat, base, spark,
@@ -2223,7 +2238,9 @@ class CampusRoguelikeEngine {
           energyBeforeAction: energyBeforeAction,
           traitId: run.traitId,
           currentSeasonPlan: run.currentSeasonPlan,
-          performanceMultiplier: baselinePerformance * (hotStreak ? 1.25 : 1) * (notesBoosted ? WeeklyClassBuff.notesMultiplier : 1),
+          performanceMultiplier: baselinePerformance *
+              (hotStreak ? CampusBalanceConfig.hotStreakMultiplier : 1.0) *
+              (notesBoosted ? WeeklyClassBuff.notesMultiplier : 1.0),
           rng: actionRandom,
         );
         actionGain = applySpark('academic', actionGain);
@@ -2245,7 +2262,9 @@ class CampusRoguelikeEngine {
           energyBeforeAction: energyBeforeAction,
           traitId: run.traitId,
           currentSeasonPlan: run.currentSeasonPlan,
-          performanceMultiplier: baselinePerformance * (hotStreak ? 1.25 : 1) * (notesBoosted ? WeeklyClassBuff.notesMultiplier : 1),
+          performanceMultiplier: baselinePerformance *
+              (hotStreak ? CampusBalanceConfig.hotStreakMultiplier : 1.0) *
+              (notesBoosted ? WeeklyClassBuff.notesMultiplier : 1.0),
           rng: actionRandom,
         );
         actionGain = applySpark('tech', actionGain);
@@ -2319,9 +2338,7 @@ class CampusRoguelikeEngine {
         actionGain = applySpark('money', actionGain);
         actionGain = AchievementBonusSnapshot.enhancedPayout(run, actionGain,
             source: 'work:money');
-        run
-          ..money += actionGain
-          ..totalMoneyEarned += actionGain;
+        applyMoneyDelta(run, actionGain);
         break;
       case 'rest':
         // Handled before the performance roll because resting ends the week.
@@ -2393,18 +2410,11 @@ class CampusRoguelikeEngine {
       }
       final sparkMoney = pipeline.sparkMoneyBonus;
       if (sparkMoney > 0) {
-        run
-          ..money += sparkMoney
-          ..totalMoneyEarned += sparkMoney;
+        applyMoneyDelta(run, sparkMoney);
       }
       if (pipeline.sparkAutoRefreshBoard) {
         CampusTaskBoardEngine.grantFreeRefresh(run);
         run.roguelikeCounters['lastSparkAutoRefreshed'] = 1;
-      }
-      if (false) {
-        run
-          ..money += sparkMoney
-          ..totalMoneyEarned += sparkMoney;
       }
     }
     if (mealPrice > 0) {
@@ -2487,7 +2497,7 @@ class CampusRoguelikeEngine {
       baseRecovery: normalRestBaseRecovery, traitId: run.traitId,
       currentSeasonPlan: run.currentSeasonPlan, isWeekend: true);
     final ratio = cap > 0 ? (run.energy / cap).clamp(0.0, 1.0) : 0.0;
-    final linearGain = (base * (0.55 + 0.85 * ratio)).round();
+    final linearGain = max(base, (base * (0.90 + 0.30 * (1.0 - ratio))).round());
     return min(cap, run.energy + linearGain +
         CampusShopEngine.ownedPacingUpgradeModifier(run, 'weeklyRestBonus'));
   }
@@ -2507,10 +2517,6 @@ class CampusRoguelikeEngine {
       run
         ..energy = exhaustedRecoveryPreview(run)
         ..flowCombo = 0
-        ..roguelikeCounters.remove('wellRestedActions');
-      if (false) run.roguelikeCounters.remove('wellRestedActions');
-      run
-        ..energy = exhaustedRecoveryPreview(run)
         ..roguelikeCounters.remove('wellRestedActions');
       run.roguelikeCounters
         ..update(
@@ -2603,7 +2609,9 @@ class CampusRoguelikeEngine {
         ensureWeeklyExtraEventsScheduled(run);
       }
     }
-    if (pacing.allowanceGranted > 0) run.money += pacing.allowanceGranted;
+    if (pacing.allowanceGranted > 0) {
+      applyMoneyDelta(run, pacing.allowanceGranted, countAsEarned: false);
+    }
     if (pacing.requiresCourseSelection) {
       run.completedCourseIds.addAll(run.enrolledCourseIds);
       run.roguelikeCounters['courseSelectionRequired'] = 1;
@@ -2675,6 +2683,7 @@ class CampusRoguelikeEngine {
       'academic' => profile.academicMultiplier,
       'tech' => profile.techMultiplier,
       'social' => profile.socialMultiplier,
+      'money' => profile.moneyMultiplier,
       _ => 1.0,
     };
     final adjusted = baseGain *
@@ -2816,7 +2825,7 @@ class CampusRoguelikeEngine {
   }) {
     final boundedBase = baseChance.clamp(0.0, 1.0);
     if (currentSeasonPlan == 'bored_of_routine' && routeStage == 2) {
-      return 0.95;
+      return campusSeasonPlanConfigs['bored_of_routine']?.activeIfStage2Chance ?? 0.95;
     }
     return boundedBase;
   }

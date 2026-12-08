@@ -55,7 +55,7 @@ class _CampusHomeState extends State<CampusHome> {
       'traitId': selection.traitId,
       'courseIds': selection.courseIds,
       'studentName': selection.studentName,
-      'gender': 'unspecified',
+      'gender': selection.appearance.look.isWoman ? 'woman' : 'man',
       'pronouns': 'name',
       'appearance': selection.appearance.toJson(),
       'endingHintsEnabled': selection.endingHintsEnabled,

@@ -13,8 +13,17 @@ class CampusShopEngine {
   static const _lockedOfferPrefix = 'lockedShopOffer:';
   static const _lockedOfferPaidPrefix = 'lockedShopOfferPaid:';
 
+  static String _lockedOfferKey(String itemId) => '$_lockedOfferPrefix$itemId';
+
+  static void _clearOfferLock(CampusRun run, String itemId) {
+    run.roguelikeCounters.remove(_lockedOfferKey(itemId));
+    run.roguelikeCounters.removeWhere(
+      (k, _) => k.startsWith(_lockedOfferPaidPrefix) && k.endsWith(':$itemId'),
+    );
+  }
+
   static bool isOfferLocked(CampusRun run, String itemId) =>
-      (run.roguelikeCounters['$_lockedOfferPrefix$itemId'] ?? 0) == 1;
+      (run.roguelikeCounters[_lockedOfferKey(itemId)] ?? 0) == 1;
 
   static List<String> lockedOfferIds(CampusRun run) => [
         for (final entry in run.roguelikeCounters.entries)
@@ -26,24 +35,17 @@ class CampusShopEngine {
     final item = campusItemsById[itemId];
     if (item == null || item.price <= 0) return false;
     if (!item.isConsumable && run.ownedItemIds.contains(itemId)) return false;
-    final key = '$_lockedOfferPrefix$itemId';
-    final paidKey = '$_lockedOfferPaidPrefix${run.totalWeekPlayed}:$itemId';
+    final key = _lockedOfferKey(itemId);
     if ((run.roguelikeCounters[key] ?? 0) == 1) {
-      run.roguelikeCounters.remove(key);
-      // Refund the lock fee if unlocked in the same week so toggling never drains money.
-      if ((run.roguelikeCounters[paidKey] ?? 0) == 1) {
-        CampusRoguelikeEngine.applyMoneyDelta(
-          run,
-          shopLockPrice,
-          countAsEarned: false,
-        );
-        run.roguelikeCounters.remove(paidKey);
-      }
+      _clearOfferLock(run, itemId);
       return true;
+    }
+    if (run.weeklyShopOfferIds.isNotEmpty &&
+        !run.weeklyShopOfferIds.contains(itemId)) {
+      return false;
     }
     if (!CampusRoguelikeEngine.spendMoney(run, shopLockPrice)) return false;
     run.roguelikeCounters[key] = 1;
-    run.roguelikeCounters[paidKey] = 1;
     return true;
   }
   static const riskInsightBonusPoints = 20;
@@ -136,18 +138,11 @@ class CampusShopEngine {
       for (final p in passives)
         if (!isOfferLocked(run, p.id)) p,
     ].take(4).toList();
-    run.roguelikeCounters
-        .removeWhere((key, _) => key.startsWith(_lockedOfferPrefix));
-    run.weeklyShopOfferIds = [for (final item in offers) item.id];
-    return List.unmodifiable(offers);
-  }
-
-  static List<CampusItem> _legacyOffersTail(
-      CampusRun run, CampusItem? consumable, List<CampusItem> passives) {
-    final offers = <CampusItem>[
-      if (consumable != null) consumable,
-      ...passives,
-    ];
+    run.roguelikeCounters.removeWhere(
+      (key, _) =>
+          key.startsWith(_lockedOfferPrefix) ||
+          key.startsWith(_lockedOfferPaidPrefix),
+    );
     run.weeklyShopOfferIds = [for (final item in offers) item.id];
     return List.unmodifiable(offers);
   }
@@ -211,7 +206,7 @@ class CampusShopEngine {
     if (!item.isConsumable && run.ownedItemIds.contains(itemId)) return false;
     final price = ItemModifierPipeline.forRun(run).purchasePrice(item);
     if (!CampusRoguelikeEngine.spendMoney(run, price)) return false;
-    run.roguelikeCounters.remove('$_lockedOfferPrefix$itemId');
+    _clearOfferLock(run, itemId);
     if (price < item.price) {
       run.roguelikeCounters.update(
         'discountedPurchases',
@@ -239,6 +234,10 @@ class CampusShopEngine {
   }
 
   static bool _isActionPointUpgradeAvailable(CampusRun run, String itemId) {
+    if (itemId == 'dual_core_schedule' &&
+        !run.ownedItemIds.contains('time_block_planner')) {
+      return false;
+    }
     if (itemId == 'multithread_calendar' &&
         !run.ownedItemIds.contains('campus_radar_pass')) {
       return false;
@@ -313,8 +312,6 @@ class CampusShopEngine {
       run,
       item.statModifiers['money'] ?? 0,
     );
-    run
-      ..totalMoneyEarned += max(0, item.statModifiers['money'] ?? 0);
     return true;
   }
 
@@ -633,9 +630,12 @@ class ItemModifierPipeline {
   double get sparkMultiplierBonus =>
       (_sumModifier('sparkMultiplierPoints') + activeSynergies.fold<int>(0, (s, x) => s + x.sparkMultiplierPoints)).clamp(0, CampusModifierCaps.sparkMultiplierPointsCap) / 100;
 
-  double lowEnergySparkMultiplierBonus(int energy) => energy < 40
-      ? _sumModifier('lowEnergySparkMultiplierPoints').clamp(0, 50) / 100
-      : 0;
+  double lowEnergySparkMultiplierBonus(int energy) =>
+      energy < CampusModifierCaps.lowEnergySparkThreshold
+          ? _sumModifier('lowEnergySparkMultiplierPoints')
+                  .clamp(0, CampusModifierCaps.lowEnergySparkMultiplierPointsCap) /
+              100
+          : 0;
 
   int get sparkEnergyRecoveryBonus =>
       (_sumModifier('sparkEnergyRecovery') + activeSynergies.fold<int>(0, (s, x) => s + x.sparkEnergyRecovery)).clamp(0, CampusModifierCaps.sparkEnergyRecoveryCap);

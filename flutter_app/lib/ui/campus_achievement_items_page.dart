@@ -20,6 +20,7 @@ class CampusAchievementItemsPage extends StatefulWidget {
     this.onChanged,
     this.onShopAction,
     this.onRenameContact,
+    this.onInviteContact,
     this.showItems = true,
     this.showNetwork = false,
     this.showAchievements = true,
@@ -27,6 +28,7 @@ class CampusAchievementItemsPage extends StatefulWidget {
     this.footprintsAppearance,
     this.embedded = false,
     this.itemsOpenRequest = 0,
+    this.peopleOpenRequest = 0,
     this.unreadAchievements = 0,
     this.onAchievementsSeen,
   });
@@ -36,6 +38,8 @@ class CampusAchievementItemsPage extends StatefulWidget {
   final VoidCallback? onChanged;
   final Future<bool> Function(String action, String itemId)? onShopAction;
   final Future<bool> Function(String id, String name)? onRenameContact;
+  final void Function(String targetId, String displayName, bool isProfessor)?
+      onInviteContact;
   final bool showItems;
   final bool showNetwork;
   final bool showAchievements;
@@ -43,6 +47,7 @@ class CampusAchievementItemsPage extends StatefulWidget {
   final CampusAppearance? footprintsAppearance;
   final bool embedded;
   final int itemsOpenRequest;
+  final int peopleOpenRequest;
   final int unreadAchievements;
   final VoidCallback? onAchievementsSeen;
 
@@ -61,6 +66,8 @@ class _CampusAchievementItemsPageState
     super.didUpdateWidget(oldWidget);
     if (oldWidget.itemsOpenRequest != widget.itemsOpenRequest) {
       _section = _CollectionSection.items;
+    } else if (oldWidget.peopleOpenRequest != widget.peopleOpenRequest) {
+      _section = _CollectionSection.people;
     }
   }
 
@@ -192,6 +199,7 @@ class _CampusAchievementItemsPageState
               run: widget.run,
               embedded: true,
               onRename: widget.onRenameContact,
+              onInvite: widget.onInviteContact,
             ),
           ],
         _CollectionSection.badges => [

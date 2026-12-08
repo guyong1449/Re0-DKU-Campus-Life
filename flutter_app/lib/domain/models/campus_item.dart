@@ -13,6 +13,10 @@ class CampusItem {
     String flavorTextEn = '',
     Map<String, int> statModifiers = const {},
     String? unlockedChoiceTag,
+    String? choiceLabelZh,
+    String? choiceLabelEn,
+    String? choiceResultZh,
+    String? choiceResultEn,
     String? ifAffinityRouteId,
   }) =>
       CampusItem._(
@@ -27,6 +31,10 @@ class CampusItem {
         flavorTextEn: flavorTextEn,
         statModifiers: Map.unmodifiable(statModifiers),
         unlockedChoiceTag: unlockedChoiceTag,
+        choiceLabelZh: choiceLabelZh,
+        choiceLabelEn: choiceLabelEn,
+        choiceResultZh: choiceResultZh,
+        choiceResultEn: choiceResultEn,
         ifAffinityRouteId: ifAffinityRouteId,
       );
 
@@ -42,6 +50,10 @@ class CampusItem {
     required this.flavorTextEn,
     required this.statModifiers,
     required this.unlockedChoiceTag,
+    required this.choiceLabelZh,
+    required this.choiceLabelEn,
+    required this.choiceResultZh,
+    required this.choiceResultEn,
     required this.ifAffinityRouteId,
   });
 
@@ -57,6 +69,10 @@ class CampusItem {
         flavorTextEn: json['flavorTextEn'] as String? ?? '',
         statModifiers: _stringIntMap(json['statModifiers']),
         unlockedChoiceTag: json['unlockedChoiceTag'] as String?,
+        choiceLabelZh: json['choiceLabelZh'] as String?,
+        choiceLabelEn: json['choiceLabelEn'] as String?,
+        choiceResultZh: json['choiceResultZh'] as String?,
+        choiceResultEn: json['choiceResultEn'] as String?,
         ifAffinityRouteId: json['ifAffinityRouteId'] as String?,
       );
 
@@ -71,6 +87,10 @@ class CampusItem {
   final String flavorTextEn;
   final Map<String, int> statModifiers;
   final String? unlockedChoiceTag;
+  final String? choiceLabelZh;
+  final String? choiceLabelEn;
+  final String? choiceResultZh;
+  final String? choiceResultEn;
   final String? ifAffinityRouteId;
 
   Map<String, dynamic> toJson() => {
@@ -85,6 +105,10 @@ class CampusItem {
         'flavorTextEn': flavorTextEn,
         'statModifiers': statModifiers,
         'unlockedChoiceTag': unlockedChoiceTag,
+        if (choiceLabelZh != null) 'choiceLabelZh': choiceLabelZh,
+        if (choiceLabelEn != null) 'choiceLabelEn': choiceLabelEn,
+        if (choiceResultZh != null) 'choiceResultZh': choiceResultZh,
+        if (choiceResultEn != null) 'choiceResultEn': choiceResultEn,
         'ifAffinityRouteId': ifAffinityRouteId,
       };
 }

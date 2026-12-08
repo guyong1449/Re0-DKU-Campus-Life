@@ -1,5 +1,6 @@
 import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
+import 'campus_balance_config.dart';
 
 typedef CampusIfCondition = bool Function(CampusRun run, String actionId);
 
@@ -261,7 +262,7 @@ const campusIfStoryCopies = <String, CampusIfStoryCopy>{
     stage2Zh: '讲义翻两页就犯困，晚上跟固定车队打训练赛却格外清醒。室友拉来的圈外朋友把你拽进一个小群，群主备注是某家俱乐部的赛训经理。',
     stage2En:
         'Two pages of notes make you sleepy, but scrims keep you alert. A friend of your roommate adds you to a small group run by a club coach.',
-    stage3Zh: '下周线上试训的日程和教务处的选课提醒一起弹了出来。室友探头扫了一眼屏幕，停了两秒：“哥们，你真要去啊？”',
+    stage3Zh: '下周线上试训的日程和教务处的选课提醒一起弹了出来。室友探头扫了一眼屏幕，停了两秒：“不是，你真要去啊？”',
     stage3En:
         'The online tryout schedule and course-registration alert appear together. Your roommate studies the screen: “You are really going?”',
     promptZh: '把学生证先压在键盘底下吗？',
@@ -533,13 +534,15 @@ class CampusIfRoute {
 
   DialogueScene stage3SceneFor(CampusRun? run, {bool showHintTag = true}) {
     final copy = _variantStageCopy(run);
+    final ctxZh = _ifStageContextZh[id]?[3];
+    final ctxEn = _ifStageContextEn[id]?[3];
     return DialogueScene(
       sceneId: 'if_${id}_stage3',
       speakerNameZh: showHintTag ? displayNameZh : '校园一隅',
       speakerNameEn: showHintTag ? story.nameEn : 'A corner of campus',
       expressionTag: showHintTag ? 'route_gate' : 'normal',
-      linesZh: [copy.stage3Zh, copy.promptZh],
-      linesEn: [copy.stage3En, copy.promptEn],
+      linesZh: [if (ctxZh != null) ctxZh, copy.stage3Zh, copy.promptZh],
+      linesEn: [if (ctxEn != null) ctxEn, copy.stage3En, copy.promptEn],
       choices: [
         DialogueChoice(
           choiceId: 'if_stage3_enter:$id',
@@ -683,7 +686,9 @@ class CampusIfRoute {
           '改完作业已经一点多，点提交时没什么实感。窗玻璃映着半张发白的屏幕，外头起了薄雾，楼下的路灯蒙成一团模糊的黄。屋里有点冷，你鬼使神差点开了推流，对着三个在线人数念起今天的倒霉事。';
       stage1En =
           'It is past one when you submit. Fog blurs the streetlights outside the cold room, and on impulse you start streaming, reading today’s mishaps aloud to three live viewers.';
-    } else if (id == 'wanderer' && (run?.money ?? 600) < 600) {
+    } else if (id == 'wanderer' &&
+        (run?.money ?? CampusEndingBalance.wandererLightMoneyThreshold) <
+            CampusEndingBalance.wandererLightMoneyThreshold) {
       stage1Zh = '周五下完课看天气不错，挑了张晚班车和评价不错的青旅，背着包去了昆山南站。';
       stage1En =
           'Friday weather looks clear after class, so you book a late train and a well-reviewed hostel, sling on your backpack, and head to Kunshan South.';
@@ -740,17 +745,137 @@ class CampusIfRoute {
     String lineZh,
     String lineEn,
     List<DialogueChoice> choices,
-  ) =>
-      DialogueScene(
-        sceneId: 'if_${id}_stage$stage',
-        speakerNameZh: displayNameZh,
-        speakerNameEn: story.nameEn,
-        expressionTag: stage == 1 ? 'glitch_hint' : 'glitch_active',
-        linesZh: [lineZh],
-        linesEn: [lineEn],
-        choices: choices,
-      );
+  ) {
+    final ctxZh = _ifStageContextZh[id]?[stage];
+    final ctxEn = _ifStageContextEn[id]?[stage];
+    return DialogueScene(
+      sceneId: 'if_${id}_stage$stage',
+      speakerNameZh: displayNameZh,
+      speakerNameEn: story.nameEn,
+      expressionTag: stage == 1 ? 'glitch_hint' : 'glitch_active',
+      linesZh: [if (ctxZh != null) ctxZh, lineZh],
+      linesEn: [if (ctxEn != null) ctxEn, lineEn],
+      choices: choices,
+    );
+  }
 }
+
+const _ifStageContextZh = <String, Map<int, String>>{
+  'pride': {
+    1: '你在课业汇报上拿到了高分，但你心里清楚第 7 页的推导其实跳了一步，只是没人当场追问。',
+    2: '因为不想依赖队友的进度，你决定独自把整份报告的理论部分重写一遍。',
+    3: '长期把高标准只扛在自己肩上后，你与同组同学的距离正在拉开，今晚的选择将决定你是否继续独行。',
+  },
+  'greed': {
+    1: '你把全部时间都压在了学业与科研上，刚清完本周任务，又忍不住把下周的文献提前拖进计划里。',
+    2: '日程表已经没有留白，哪怕难得空出一小时，你的第一反应依然是加做一套题。',
+    3: '高强度的连轴转让你同时握着高分与疲惫，现在要决定是否继续不计代价地向前冲。',
+  },
+  'sloth': {
+    1: '精力见底时你习惯性用娱乐或补觉拖延正事，回过神来发现一个晚上已经过去了。',
+    2: '外面下起雨，原本计划好的自习和作业在心里被一推再推。',
+    3: '截止时间就在眼前，你是继续躲进被窝/消遣里逃避，还是现在就起身出门？',
+  },
+  'vainglory': {
+    1: '为了维持光鲜的社交形象或体面成果，你开始习惯性超前透支自己的钱包与精力。',
+    2: '上一次的开销或压力还没补平，新的聚会和展示邀约又摆在了面前。',
+    3: '账单与现实提醒就在手边，决定你是要继续硬撑体面，还是坦诚面对自己的真实节奏。',
+  },
+  'gluttony': {
+    1: '你拿到了一份高年级学长留下的完整学习记录，对方的解题思路与作息让你忍不住想全盘照搬。',
+    2: '你越是模仿对方的选课和日程，效率提高的同时，自己的想法却越来越模糊。',
+    3: '下个学期的选课页面已经打开，是继续沿着别人的模板走下去，还是按自己的兴趣重排？',
+  },
+  'wrath': {
+    1: '面对小组分工不均或敷衍了事的情况，你决定不再忍气吞声，直接把真实记录摆上台面。',
+    2: '每次据理力争都会招来冷眼，但也有同样受过委屈的同学悄悄站在你这边。',
+    3: '又一次遇到不合理的要求时，所有人都在沉默观望——你要不要再次第一个站出来？',
+  },
+  'envy': {
+    1: '经历了错过的遗憾后，你仿佛获得了一次重来本周的契机，记住那些差点擦肩而过的瞬间。',
+    2: '这一次你提前站在了朋友最容易崩溃的节点旁，默默接住那些原本会落空的情绪。',
+    3: '所有人都笑着聚在一起，没人知道你为了这一刻重走过多少遍——要守住这份圆满吗？',
+  },
+  'advent': {
+    1: '深夜独自卡题时，屏幕那头的回复不仅给出了完整解答，甚至精准点出了你停顿思考的节奏，让你第一次感到一丝寒意。',
+    2: '周围都在讨论前沿模型的自我迭代，你发现它已经能抢先一步替你推演出半成型的科研想法。',
+    3: '面对远超人类尺度的智能浪潮，你是直面并见证它走到终点，还是先回到现实人群里？',
+  },
+  'galaxy_railway': {
+    1: '凌晨赶完作业后，房间格外安静，你点开深夜直播间（或自己开播）寻找一点遥远的陪伴。',
+    2: '平时校园里大家都很礼貌客气，但出了教学楼总觉得与人群之间隔着一层玻璃。',
+    3: '黄昏的高架桥亮起一串像铁道一样的灯，决定你是要继续停留在屏幕那头的守望，还是走回生活。',
+  },
+  'esports': {
+    1: '考完试打排位解压时，你意外凭借操作吸引了青训队成员的注意，收到了试训邀请。',
+    2: '白天上课犯困，晚上跟固定车队打训练赛却无比清醒，群里甚至出现了赛训经理。',
+    3: '线上试训日程与下学期选课提醒同时弹出，你要为了赛场暂停学业节奏吗？',
+  },
+  'wanderer': {
+    1: '下课后被好天气吸引，你临时买票去了昆山南站，第一次体会到脱离课表的自由感。',
+    2: '每次短暂离开校园两天，脑子都会重新通透起来，回校门时反而会慢半拍。',
+    3: '新课表发下来时你满脑子都是下一趟车票，决定这次是买好返程票，还是不管归期先出发？',
+  },
+};
+
+const _ifStageContextEn = <String, Map<int, String>>{
+  'pride': {
+    1: 'Your group presentation scored well, yet you know one derivation step on page 7 only passed because nobody asked.',
+    2: 'Unwilling to rely on teammates, you decide to rewrite the entire theoretical section alone late at night.',
+    3: 'Carrying perfectionism alone is pulling you away from your peers—decide whether to keep walking solo.',
+  },
+  'greed': {
+    1: 'After packing your schedule with study and research, you immediately pull next week’s papers into tonight’s folder.',
+    2: 'Even when a rare free hour opens on your calendar, your reflex is to fill it with another problem set.',
+    3: 'Relentless grinding brought high marks and heavy fatigue—decide whether to keep pushing without rest.',
+  },
+  'sloth': {
+    1: 'When energy runs low, you put off coursework for entertainment or sleep and look up to find the night gone.',
+    2: 'Rain outside makes it even easier to cross the study room off today’s plan.',
+    3: 'A deadline is closing in—will you stay under the blanket, or force yourself up and out the door?',
+  },
+  'vainglory': {
+    1: 'To keep up a polished social image, you begin overspending your budget and energy before checking the cost.',
+    2: 'Last month’s bills are still unpaid, yet you rush to pick up the tab at another group dinner.',
+    3: 'Repayment alerts and new invitations arrive together—keep pretending everything is fine, or be honest about your limits?',
+  },
+  'gluttony': {
+    1: 'You find a senior’s old study drive and start copying their exact routine and problem-solving habits.',
+    2: 'Your efficiency rises as you mimic their course list, yet your own voice grows harder to recognize.',
+    3: 'Next session’s course registration is blank—keep following someone else’s template, or build your own path?',
+  },
+  'wrath': {
+    1: 'Tired of teammates disappearing before deadlines, you post the edit history openly instead of staying quiet.',
+    2: 'Speaking up earns cold stares, yet someone else who stayed silent quietly thanks you afterward.',
+    3: 'Another unfair situation leaves the whole room silent—will you speak up first again?',
+  },
+  'envy': {
+    1: 'After missing a moment you wished you could redo, you find yourself rewinding the week to catch what slipped away.',
+    2: 'Remembering where people hurt last time, you show up early and quietly stand beside them.',
+    3: 'Everyone is smiling together, unaware it once ended differently—will you guard this second chance?',
+  },
+  'advent': {
+    1: 'Stuck on a problem at 1 a.m., the reply on screen not only solves it cleanly but pinpoints why you hesitated for 11 seconds.',
+    2: 'While everyone debates recursive self-improvement, your half-formed ideas come back finished ahead of you.',
+    3: 'Facing an intelligence moving faster than human scale, will you keep watching or step back to campus life?',
+  },
+  'galaxy_railway': {
+    1: 'After late-night homework, the cold dorm feels quiet enough that you tune into a midnight stream for company.',
+    2: 'Everyone is polite on campus, yet conversations dissolve as soon as you step out into the evening wind.',
+    3: 'Overpass lights ignite like a railway through dusk—keep waiting on the screen, or step back into the day?',
+  },
+  'esports': {
+    1: 'Unwinding with ranked matches after midterms, your play catches a youth-team scout’s eye and earns a tryout invite.',
+    2: 'Lecture notes put you to sleep, but late-night scrims with a fixed squad keep you razor-sharp.',
+    3: 'Online tryouts and course registration pop up together—will you put your student ID aside for the match?',
+  },
+  'wanderer': {
+    1: 'Clear Friday weather tempts you onto a train at Kunshan South, leaving the campus schedule behind.',
+    2: 'Two days away always clear your head, making Sunday-night check-in at the gate feel half a beat slower.',
+    3: 'Looking at the new timetable, you are already picking your next train—book a return ticket, or leave without one?',
+  },
+};
+
 
 int _counter(CampusRun run, String key) => run.roguelikeCounters[key] ?? 0;
 

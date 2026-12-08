@@ -170,6 +170,19 @@ class AchievementBonusSnapshot {
   int points(AchievementBonusKind kind) => _points[kind] ?? 0;
   double fraction(AchievementBonusKind kind) => points(kind) / 100;
 
+  /// Pure read-only preview of [enhancedPayout] so UI previews never mutate
+  /// `run.roguelikeCounters`.
+  static int previewEnhancedPayout(CampusRun run, int payout,
+      {required String source}) {
+    final percent = AchievementBonusSnapshot.fromRun(run)
+        .points(AchievementBonusKind.workAndTaskBonus);
+    if (percent == 0 || payout <= 0) return payout;
+    final key = 'achievementPayoutRemainder:$source';
+    final hundredths =
+        payout * percent + (run.roguelikeCounters[key] ?? 0).clamp(0, 99);
+    return payout + hundredths ~/ 100;
+  }
+
   /// Keep hundredths separately by payout type so small integer rewards
   /// earn the full percentage without converting a stat's fraction to cash.
   static int enhancedPayout(CampusRun run, int payout,

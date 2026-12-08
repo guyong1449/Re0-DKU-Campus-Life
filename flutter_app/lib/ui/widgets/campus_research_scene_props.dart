@@ -36,17 +36,25 @@ extension _ResearchSceneProps on _EventPainter {
     box(c, 0, 123, 300, 39, 0, floor);
   }
 
-  void _researchPerson(Canvas c, Offset at, int code,
-      {bool right = false,
+  void _researchPerson(Canvas c, Offset at,
+      {bool primary = true,
+      int crowdSlot = 1,
+      bool right = false,
       bool seated = false,
       double size = .78,
       double gesture = 0,
       CampusSpriteExpression face = CampusSpriteExpression.calm}) {
     if (!hasScenePartner) return;
-    runner(c, at, false, right, 0, false, character,
+    if (!primary) {
+      _drawCrowdMember(c, at, crowdSlot,
+          right: right, scale: size, seated: seated, gesture: gesture);
+      return;
+    }
+    runner(c, at, true, right, 0, false, companion ?? character,
         scale: size,
         seated: seated,
-        actorStyle: CampusNpcStyle(code, false),
+        bond: bond,
+        castFriend: companion != null,
         gesture: gesture,
         expression: face);
   }
@@ -90,7 +98,7 @@ extension _ResearchSceneProps on _EventPainter {
         scale: .88,
         frontHand: Offset(16 + reach * 4, -24 - reach * 6),
         expression: CampusSpriteExpression.stern);
-    _researchPerson(c, const Offset(220, 146), 81, gesture: 3 - reach * 2);
+    _researchPerson(c, const Offset(220, 146), gesture: 3 - reach * 2);
   }
 
   void _researchModel(Canvas c, double p) {
@@ -164,7 +172,7 @@ extension _ResearchSceneProps on _EventPainter {
     line(c, 0, 133, 300, 133, const Color(0xffddd6be), 1.4);
     runner(c, const Offset(89, 151), false, true, 0, false, character,
         scale: .88, frontHand: Offset(17, -25 + nod * 2));
-    _researchPerson(c, const Offset(212, 148), 129,
+    _researchPerson(c, const Offset(212, 148),
         gesture: 2 + nod * 2,
         face: nod > .2
             ? CampusSpriteExpression.talk
@@ -251,7 +259,7 @@ extension _ResearchSceneProps on _EventPainter {
     line(c, 96, 96, 96, 110, _rsInk, 2);
     runner(c, const Offset(64, 150), false, true, 0, false, character,
         seated: true, scale: .84, frontHand: Offset(20 + tap * 3, -22));
-    _researchPerson(c, const Offset(205, 149), 57,
+    _researchPerson(c, const Offset(205, 149),
         seated: true, size: .83, gesture: 3 + tap);
     _researchTable(c, 80, 126, 111);
     box(c, 89, 121, 22, 6, 1, _rsInk);
@@ -284,13 +292,18 @@ extension _ResearchSceneProps on _EventPainter {
         expression: turn > .2
             ? CampusSpriteExpression.talk
             : CampusSpriteExpression.calm);
-    _researchPerson(c, const Offset(233, 149), 85,
+    _researchPerson(c, const Offset(233, 149),
         gesture: 3 - 2 * turn,
         face: turn < -.2
             ? CampusSpriteExpression.talk
             : CampusSpriteExpression.calm);
-    _researchPerson(c, const Offset(155, 139), 60,
-        right: turn > 0, seated: true, size: .66, gesture: 2 + turn.abs());
+    _researchPerson(c, const Offset(155, 139),
+        primary: false,
+        crowdSlot: 1,
+        right: turn > 0,
+        seated: true,
+        size: .66,
+        gesture: 2 + turn.abs());
     _researchTable(c, 111, 135, 86);
     box(c, 139, 131, 17, 5, 1, _rsPaper);
   }

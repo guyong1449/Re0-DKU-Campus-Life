@@ -5,6 +5,7 @@ import '../models/campus_run.dart';
 import 'campus_achievement_engine.dart';
 import 'campus_approved_events.dart';
 import 'campus_balance_config.dart';
+import 'campus_catalog.dart';
 import 'campus_dialogue_engine.dart';
 import 'campus_engine.dart';
 import 'campus_extra_events.dart' show isCampusAnchorExpansionScene;
@@ -222,7 +223,7 @@ class CampusStatPreviewEngine {
                 ) *
                 baselinePerformance)
             .round();
-        gain = AchievementBonusSnapshot.enhancedPayout(run, gain,
+        gain = AchievementBonusSnapshot.previewEnhancedPayout(run, gain,
             source: 'work:money');
         _add(totals, 'money', gain);
     }
@@ -251,13 +252,16 @@ class CampusStatPreviewEngine {
       for (final entry in choice.statDeltas.entries) {
         _add(guaranteed, entry.key, entry.value);
       }
+      if (choice.moneyDelta != 0) {
+        _add(guaranteed, 'money', choice.moneyDelta);
+      }
       if (choice.contactDelta != 0) {
         _add(guaranteed, 'affinity', choice.contactDelta);
       }
       final drop = CampusWeeklyClassEngine.dropPreview(run, weeklyClassBuff);
       return CampusChoicePreview(
         guaranteed: _orderedMap(guaranteed),
-        extraNotes: weeklyClassBuff == WeeklyClassBuff.skip ? const [] : [drop],
+        extraNotes: weeklyClassBuff.isSkip ? const [] : [drop],
       );
     }
 
@@ -359,7 +363,20 @@ class CampusStatPreviewEngine {
       _add(target, 'money', effectiveMoney);
     }
 
-    if (choice.contactDelta > 0 && choice.requiredContactId != null) {
+    if (scene.sceneId.startsWith('regular:')) {
+      final regularActionId = scene.sceneId.substring('regular:'.length);
+      final networkNodeId = campusNetworkNodeForAction(regularActionId);
+      if (networkNodeId != null) {
+        final regularPoints =
+            const {'senior', 'rival', 'mentor_club'}.contains(networkNodeId)
+                ? CampusNetworkBalance.boostedInteractionPoints
+                : CampusNetworkBalance.defaultInteractionPoints;
+        _add(guaranteed, 'affinity', regularPoints);
+      }
+    }
+
+    if (choice.contactDelta > 0 &&
+        (choice.requiredContactId ?? scene.contactId) != null) {
       final authoredAnchor = isCampusAnchorExpansionScene(scene.sceneId);
       final affinityGain = choice.fixedEffects || authoredAnchor
           ? choice.contactDelta

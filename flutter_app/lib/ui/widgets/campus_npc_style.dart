@@ -1,5 +1,20 @@
 part of 'campus_event_scene.dart';
 
+enum CampusClassmateShirt {
+  mistBlue(Color(0xff90adbf)),
+  softLilac(Color(0xffa895ad));
+
+  const CampusClassmateShirt(this.color);
+  final Color color;
+
+  static CampusClassmateShirt? forName(String? name) =>
+      switch (CampusClassmateRoster.lookup(name ?? '')?.en) {
+        'Amara' => mistBlue,
+        'Tariq' => softLilac,
+        _ => null,
+      };
+}
+
 /// Stable, compact appearance for a campus NPC.
 ///
 /// The six appearance choices are packed into [code] in the documented radix
@@ -13,6 +28,7 @@ class CampusNpcStyle {
     this.staffRole,
     this.featuredPeer = false,
     this.heritage,
+    this.classmateShirt,
   });
 
   final int code;
@@ -28,6 +44,7 @@ class CampusNpcStyle {
   final String? staffRole;
   final bool featuredPeer;
   final CampusNpcHeritage? heritage;
+  final CampusClassmateShirt? classmateShirt;
 
   bool get isInternational => heritage?.isInternational ?? false;
 
@@ -163,7 +180,7 @@ class CampusNpcStyle {
     return _outfits[slot % _outfits.length];
   }
 
-  Color get shirt => Color(_outfit.$1);
+  Color get shirt => classmateShirt?.color ?? Color(_outfit.$1);
 
   int get accessory => (_look ~/ 3840) % 4;
   Color get collar => Color(_outfit.$2);
@@ -196,11 +213,12 @@ class CampusNpcStyle {
       other.namedPortrait == namedPortrait &&
       other.staffRole == staffRole &&
       other.featuredPeer == featuredPeer &&
-      other.heritage == heritage;
+      other.heritage == heritage &&
+      other.classmateShirt == classmateShirt;
 
   @override
   int get hashCode => Object.hash(
-      code, faculty, ta, namedPortrait, staffRole, featuredPeer, heritage);
+      code, faculty, ta, namedPortrait, staffRole, featuredPeer, heritage, classmateShirt);
 }
 
 int _castHash(String text) {
@@ -274,7 +292,11 @@ CampusNpcStyle campusPersonStyle(CampusRun? run, String key,
   final authoredWoman = faculty
       ? CampusRun.builtInFacultyIsWoman(canonicalKey.substring(10))
       : classmateId != null && run != null
-          ? run.classmateIsWoman(classmateId)
+          ? (classmateId == 'roommate' &&
+                  run.playerIsWoman == null &&
+                  playerLook != null
+              ? playerLook.isWoman
+              : run.classmateIsWoman(classmateId))
           : canonicalKey.startsWith('story-person:')
               ? CampusClassmateRoster.isWoman(canonicalKey.substring(13))
               : canonicalKey.startsWith('speaker:')
@@ -294,11 +316,21 @@ CampusNpcStyle campusPersonStyle(CampusRun? run, String key,
       : (baseCode ~/ 2) * 2 + (authoredWoman ? 1 : 0);
   final resolvedWoman = code.isOdd;
   final isIntl = heritage?.isInternational ?? false;
+  final String? classmateName = classmateId != null && run != null
+      ? run.classmateName(classmateId).$1
+      : canonicalKey.startsWith('story-person:')
+          ? canonicalKey.substring(13)
+          : canonicalKey.startsWith('speaker:')
+              ? canonicalKey.substring(8)
+              : adHocRoleIdentity?.en;
   return CampusNpcStyle(
     code,
     faculty,
     ta: isTa,
     heritage: heritage,
+    classmateShirt: !faculty && !isTa
+        ? CampusClassmateShirt.forName(classmateName)
+        : null,
     staffRole: canonicalKey == 'contact-roommate'
         ? 'roommate'
         : canonicalKey.startsWith('npc:')

@@ -280,8 +280,8 @@ class _RoguelikeHud extends StatelessWidget {
           id: 'hot-streak',
           icon: Icons.local_fire_department_rounded,
           label: context.choose(
-            'Hot streak · next study/research +25%',
-            '手感火热 · 下次学业/科研 +25%',
+            'Hot streak · next study/research +${((CampusBalanceConfig.hotStreakMultiplier - 1) * 100).round()}%',
+            '手感火热 · 下次学业/科研 +${((CampusBalanceConfig.hotStreakMultiplier - 1) * 100).round()}%',
           ),
           color: alert,
         ),
@@ -290,35 +290,30 @@ class _RoguelikeHud extends StatelessWidget {
           id: 'steady-mind',
           icon: Icons.shield_outlined,
           label: context.choose(
-            'Steady mind · energy cost −2 this week',
-            '稳住心态 · 本周精力消耗 −2',
+            'Steady mind · energy cost −${CampusBalanceConfig.steadyMindEnergyDiscount} this week',
+            '稳住心态 · 本周精力消耗 −${CampusBalanceConfig.steadyMindEnergyDiscount}',
           ),
           color: energyMint,
         ),
-      for (final (buff, id, icon, color) in [
-        (
-          WeeklyClassBuff.notes,
-          'class-notes',
-          Icons.menu_book_outlined,
-          const Color(0xff1e8e68)
-        ),
-        (WeeklyClassBuff.practice, 'class-lab', Icons.science_outlined, sky),
-        (WeeklyClassBuff.ask, 'class-faculty', Icons.school_outlined, alert),
+      for (final (buff, id, icon) in [
+        (WeeklyClassBuff.notes, 'class-notes', Icons.menu_book_outlined),
+        (WeeklyClassBuff.practice, 'class-lab', Icons.science_outlined),
+        (WeeklyClassBuff.ask, 'class-faculty', Icons.school_outlined),
       ])
         if (buff.remaining(run) > 0)
           (
             id: id,
             icon: icon,
             label: context.choose(buff.label(run).$1, buff.label(run).$2),
-            color: color
+            color: CampusStatMark.academic.color,
           ),
       if ((run.roguelikeCounters['tailwindRiskChecks'] ?? 0) > 0)
         (
           id: 'tailwind',
           icon: Icons.air_rounded,
           label: context.choose(
-            'Tailwind · next risky choice +15%',
-            '顺风局 · 下次高风险胜率 +15%',
+            'Tailwind · next risky choice +${CampusBalanceConfig.tailwindRiskBonusPercent}%',
+            '顺风局 · 下次高风险胜率 +${CampusBalanceConfig.tailwindRiskBonusPercent}%',
           ),
           color: sky,
         ),
@@ -985,7 +980,7 @@ class _EnterActionHint extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              context.choose('Tap to go', '再点进入'),
+              campusEnterLabel,
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 11,

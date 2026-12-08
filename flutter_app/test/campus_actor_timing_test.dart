@@ -12,7 +12,7 @@ void main() {
       for (var slot = 0; slot < 8; slot++) {
         final seatedAt = slot * campusActorBeatGapSeconds * speed + 1.75;
         expect(motion(seatedAt, slot).entry, 1);
-        expect(motion(seatedAt, slot).sway, 0);
+        expect(motion(seatedAt, slot).sway, closeTo(0, 1e-10));
         final sway = motion(seatedAt + 1, slot).sway;
         expect(sway, greaterThan(.5));
         final later = motion(seatedAt + 1 + period * 3, slot);
@@ -22,14 +22,30 @@ void main() {
     }
   });
 
-  test('actor beats are at least half a wall-clock second apart', () {
+  test('actor beats are 350 ms apart in wall-clock time', () {
     for (final speed in [1.0, 1.5, 2.0]) {
       for (var slot = 1; slot < 8; slot++) {
         final a = campusActorBeatSeconds(10, slot - 1, speed: speed);
         final b = campusActorBeatSeconds(10, slot, speed: speed);
-        expect((a - b) / speed, closeTo(.5, 1e-10));
+        expect((a - b) / speed, closeTo(.35, 1e-10));
       }
     }
+  });
+
+  test('all crowd slots breathe and get an individual expression beat', () {
+    for (final size in [2, 6, 28]) {
+      for (var slot = 0; slot < size; slot++) {
+        final samples = [
+          for (var t = 0; t < 100; t++)
+            campusCastIdleBeat(t / 20, slot, castSize: size),
+        ];
+        expect(samples.any((beat) => beat.rise > 1), isTrue);
+        expect(samples.any((beat) => beat.expressionBeat), isTrue);
+        expect(samples.any((beat) => !beat.expressionBeat), isTrue);
+      }
+    }
+    expect(campusCastIdleBeat(.5, 0, castSize: 2).expressionBeat, isTrue);
+    expect(campusCastIdleBeat(.5, 1, castSize: 2).expressionBeat, isFalse);
   });
 
   test('walking has alternating strides and turns while stopped', () {

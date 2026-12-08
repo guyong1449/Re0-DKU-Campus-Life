@@ -150,10 +150,13 @@ extension _AcademicActions on _EventPainter {
         box(c, 132, 117, 27, 2, 1, teal);
         box(c, 154, 121, 12, 5, 1, const Color(0xff6ca184));
         if (t > .62) {
+          c.save();
+          c.translate(0, -(_castIdle(0)?.rise ?? 0));
           box(c, 139, 91, 43, 23, 2, const Color(0xffd8c9a7));
           box(c, 141, 92, 39, 19, 1, paper);
           glyph(c, Icons.check_circle_rounded, 160, 101, 11, teal);
           line(c, 151, 107, 169, 107, teal, 1);
+          c.restore();
         }
       case 'revision':
         sheet(128, 110, 43, 17);
@@ -169,9 +172,12 @@ extension _AcademicActions on _EventPainter {
         sheet(130, 111, 39, 16);
         box(c, 128, 108, 43, 3, 1, const Color(0xffd6ba7a));
         if (t > .3) {
+          c.save();
+          c.translate(0, -(_castIdle(0)?.rise ?? 0));
           box(c, 136, 86, 37, 24, 2, const Color(0xffd7c9a8));
           box(c, 138, 87, 33, 20, 1, paper);
           glyph(c, Icons.mark_email_read_rounded, 154, 96, 11, teal);
+          c.restore();
           if (t > .76) {
             glyph(c, Icons.star_rounded, 127 + pulse.abs(), 89, 8,
                 const Color(0xffe1b95d));

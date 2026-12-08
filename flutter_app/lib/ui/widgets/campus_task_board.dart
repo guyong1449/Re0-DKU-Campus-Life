@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_item_catalog.dart';
 import '../../domain/engine/campus_task_board.dart';
 import '../../domain/models/campus_item.dart';
@@ -15,28 +16,21 @@ import 'campus_item_icon.dart';
 import 'campus_stat_value.dart';
 
 Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
-  final chance = CampusTaskBoardEngine.inspirationChance(run);
-  final chancePercent = (chance * 100).round();
-  final recentTaskBonus = run.flowCombo.clamp(0, 5) *
-      (CampusTaskBoardEngine.comboInspirationBonus * 100).round();
-  final earlyRestActive = (run.roguelikeCounters['wellRestedActions'] ?? 0) > 0;
-  final earlyRestBonus = earlyRestActive
-      ? (CampusTaskBoardEngine.wellRestedInspirationBonus * 100).round()
-      : 0;
-  final missStreakBonus =
-      (run.roguelikeCounters['sparkMissStreak'] ?? 0).clamp(0, 9) *
-          (CampusTaskBoardEngine.sparkMissStreakBonus * 100).round();
-  final gearAndDrinkBonus =
-      ((CampusTaskBoardEngine.equipmentInspirationBonus(run) +
-                  (run.roguelikeCounters['sparkIgnitionPercent'] ?? 0) / 100) *
-              100)
-          .round();
+  final spark = CampusTaskBoardEngine.inspirationBreakdown(run);
+  int percent(double value) => (value * 100).round();
+  final chance = spark.chance;
+  final chancePercent = percent(chance);
+  final base = percent(spark.base);
+  final combo = percent(spark.combo);
+  final early = percent(spark.earlyRest);
+  final miss = percent(spark.missStreak);
+  final gear = percent(spark.gearAndDrink);
+  final low = percent(spark.lowEnergy);
+  const threshold = CampusSparkAndTaskBalance.lowEnergyAdrenalineThreshold;
+  final lowBonus = percent(CampusSparkAndTaskBalance.lowEnergyAdrenalineBonus);
   final multiplier = CampusTaskBoardEngine.sparkMultiplierLabel(
     CampusTaskBoardEngine.totalSparkMultiplier(run, chance),
   );
-  final belowThreshold =
-      run.energy < CampusTaskBoardEngine.sparkMinEnergyThreshold &&
-          (run.roguelikeCounters['sparkIgnitionPercent'] ?? 0) <= 0;
 
   return showDialog<void>(
     context: context,
@@ -61,8 +55,8 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
           children: [
             Text(
               context.choose(
-                'Spark applies to every study / research / social / life / work action when Energy ≥ 25. Meals / rest are excluded',
-                '火花对所有学习 / 科研 / 社交 / 生活 / 打工行动生效（精力 < 25 额外 +10% 残血加成），连击可跨周保留，仅用餐 / 休整除外',
+                'Spark can trigger on study, research, social, life, or work actions. Below $threshold Energy: +$lowBonus pp. Meals and rest are excluded.',
+                '学习、科研、社交、生活和打工可触发火花；精力低于 $threshold 时额外增加 $lowBonus 个百分点。用餐和休整不触发。',
               ),
               key: const ValueKey('campus-spark-help-lead'),
               style: const TextStyle(
@@ -74,8 +68,8 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
             const SizedBox(height: 12),
             Text(
               context.choose(
-                'Live chance $chancePercent% · Base 22% / combo +$recentTaskBonus% / early rest +$earlyRestBonus%${earlyRestActive ? ' active' : ''} / miss streak +$missStreakBonus% / gear / synergy +$gearAndDrinkBonus%${belowThreshold ? '' : ''}${run.energy < 25 ? ' · Low-energy +10%' : ''}',
-                '当前概率 $chancePercent% · 基础 22% / 跨周连击 +$recentTaskBonus% / 早休 +$earlyRestBonus%${earlyRestActive ? ' 生效中' : ''} / 连续未触发 +$missStreakBonus% / 装备联动 +$gearAndDrinkBonus%${run.energy < 25 ? ' · 残血 +10%' : ''}',
+                'Live chance $chancePercent% · Base $base% / combo +$combo% / early rest +$early% / miss streak +$miss% / gear & drinks +$gear%${low == 0 ? '' : ' / low energy +$low%'}',
+                '当前概率 $chancePercent% · 基础 $base% / 连击 +$combo% / 早休 +$early% / 连续未触发 +$miss% / 装备、饮品 +$gear%${low == 0 ? '' : ' / 低精力 +$low%'}',
               ),
               key: const ValueKey('campus-spark-help-chance'),
               style: const TextStyle(color: softInk, height: 1.45),
@@ -347,7 +341,7 @@ class _TaskCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              context.choose('Tap to go', '再点进入'),
+                              campusEnterLabel,
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 11,
@@ -503,25 +497,10 @@ class _LockedTaskCardState extends State<_LockedTaskCard> {
               padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
               child: Row(
                 children: [
-                  if (card.unlocked) ...[
-                    Icon(
-                      Icons.lock_open_rounded,
-                      size: 14,
-                      color: accent,
-                    ),
-                    const SizedBox(width: 5),
-                  ] else if (isRare) ...[
-                    Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 14,
-                      color: accent,
-                    ),
-                    const SizedBox(width: 5),
-                  ],
-                  CampusItemRarityBadge(
-                    rarity: card.rarity,
-                    isChinese: context.isChinese,
-                  ),
+                  if (!card.unlocked && item != null)
+                    CampusProductIcon(item: item, size: 24)
+                  else
+                    Icon(Icons.inventory_2_outlined, size: 19, color: accent),
                   const SizedBox(width: 7),
                   Expanded(
                     child: Text(

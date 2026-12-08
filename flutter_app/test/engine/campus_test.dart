@@ -750,7 +750,7 @@ void main() {
     next();
     final lunch =
         campusPeerPlans(run).firstWhere((t) => t.id.endsWith(':goobne'));
-    expect(lunch.title.$2, contains(campusPeers[encounter.person]!.name.$2));
+    expect(lunch.title.$2, contains(campusPeerName(run, encounter.person).$2));
     expect(campusPeerPlans(run).where((t) => t.id.startsWith('peerMeal:')),
         hasLength(3));
     expect(
@@ -831,7 +831,7 @@ void main() {
     next(original);
     final invite =
         campusPeerPlans(r).firstWhere((t) => t.id.startsWith('peerInvite:'));
-    expect(invite.title.$2, contains(campusPeers[who]!.name.$2));
+    expect(invite.title.$2, contains(campusPeerName(r, who).$2));
     expect(
         () => send(
             original, 'peerRelationship', {'person': who, 'choice': 'dating'}),

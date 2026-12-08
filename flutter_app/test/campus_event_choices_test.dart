@@ -9,7 +9,6 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_dialogue_overlay.dart';
-import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_display.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_network_sheet.dart';
 import 'package:flutter/material.dart';
@@ -273,9 +272,9 @@ void main() {
       onHome: () {},
       onAction: (_) async => true,
     )));
-    final event = find.text(campusEventTitleEn(
-      campusExtraEventsById['ev_dayuwan_new_spot']!,
-    ));
+    final event = find.text(
+      campusExtraEventsById['ev_dayuwan_new_spot']!.titleEn,
+    );
     await Scrollable.ensureVisible(tester.element(event), alignment: .5);
     await tester.pumpAndSettle();
     await tester.tap(event.hitTestable());

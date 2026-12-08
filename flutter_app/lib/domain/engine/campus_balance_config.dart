@@ -66,7 +66,6 @@ class CampusBalanceConfig {
   static const double exhaustedRecoveryRatio = 0.50;
   static const int exhaustedRecoveryFloor = 30;
   static const int wellRestedActionCount = 2;
-  static const int wellRestedSparkBonusPercent = 15;
 
   // ---------------------------------------------------------------------------
   // Campaign Pacing & Economy (周期节奏与经济)
@@ -111,15 +110,33 @@ class CampusBalanceConfig {
   // ---------------------------------------------------------------------------
   // Weekly Routine Class (每周例行课)
   // ---------------------------------------------------------------------------
+  static const int weeklyClassLowEnergyThreshold = 20;
+  static const int weeklyClassEnergyCost = 12;
+  static const int weeklyClassLowEnergyCost = 8;
+  static const int weeklyClassAskEnergyCost = 10;
+  static const int weeklyClassAskLowEnergyCost = 6;
   static const int weeklyClassNotesGain = 4;
   static const int weeklyClassNotesExamGain = 6;
+  static const int weeklyClassSprintNotesGain = 6;
+  static const int weeklyClassSprintNotesExamGain = 8;
   static const int weeklyClassPracticeTechGain = 4;
   static const int weeklyClassPracticeExamTechGain = 5;
   static const int weeklyClassPracticeAcademicGain = 2;
+  static const int weeklyClassSprintPracticeTechGain = 5;
+  static const int weeklyClassSprintPracticeExamTechGain = 7;
+  static const int weeklyClassSprintPracticeAcademicGain = 3;
   static const int weeklyClassAskAcademicGain = 2;
+  static const int weeklyClassSprintAskAcademicGain = 3;
+  static const int weeklyClassSprintAskSocialGain = 3;
   static const int weeklyClassAskSocialGain = 2;
-  static const int weeklyClassAskAffinityGain = 10;
+  static const int weeklyClassAskAffinityGain = 3;
+  static const int approvedFacultyAffinityGain = 5;
   static const int weeklyClassSkipAcademicPenalty = -2;
+  static const int weeklyClassSkipWorkEnergyCost = 6;
+  static const int weeklyClassSkipWorkMoneyGain = 55;
+  static const int weeklyClassSkipSocialEnergyCost = 4;
+  static const int weeklyClassSkipSocialGain = 4;
+  static const int weeklyClassSkipSocialAffinityGain = 3;
   static const double weeklyClassNotesMultiplier = 1.15;
   static const int weeklyClassLabEnergyDiscount = 4;
   static const double weeklyClassLabRiskBonus = 0.06;
@@ -363,21 +380,22 @@ class CampusSparkAndTaskBalance {
   static const double surpriseRareChance = 0.10;
   static const int dailyDropPityMisses = 2;
 
-  static const double baseInspirationChance = 0.20;
+  static const double baseInspirationChance = 0.15;
   static const double wellRestedInspirationBonus = 0.15;
-  static const double lowEnergyAdrenalineBonus = 0.10;
+  static const int lowEnergyAdrenalineThreshold = 25;
+  static const double lowEnergyAdrenalineBonus = 0.0;
   static const double comboInspirationBonus = 0.05;
-  static const int maxFlowCombo = 4;
+  static const int maxFlowCombo = 3;
   static const double sparkMissStreakBonus = 0.10;
   static const int maxSparkMissStreak = 9;
-  static const int sparkMinEnergyThreshold = 0;
+  static const int sparkMinEnergyThreshold = 25;
   static const double baseSparkMultiplier = 1.50;
-  static const double maxSparkMultiplier = 4.0;
+  static const double maxSparkMultiplier = 3.0;
 
   static const int commonLockedTaskReward = 4;
   static const int rareLockedTaskReward = 8;
   static const int taskComboStatPerStack = 2;
-  static const int taskComboMoneyPerStack = 20;
+  static const int taskComboMoneyPerStack = 15;
   static const int taskMoneyRewardUnit = 10;
 }
 
@@ -386,22 +404,22 @@ class CampusModifierCaps {
   const CampusModifierCaps._();
 
   static const int maxEquippedItems = 3;
-  static const int statPercentCap = 200;
-  static const int performanceChancePercentCap = 45;
-  static const int riskChancePercentCap = 30;
-  static const double totalRiskChanceBonusCap = 0.30;
-  static const int crossMajorWeightPercentCap = 80;
-  static const int moneyGainPercentCap = 200;
-  static const int energyCostReductionPercentCap = 65;
+  static const int statPercentCap = 100;
+  static const int performanceChancePercentCap = 30;
+  static const int riskChancePercentCap = 20;
+  static const double totalRiskChanceBonusCap = 0.20;
+  static const int crossMajorWeightPercentCap = 60;
+  static const int moneyGainPercentCap = 100;
+  static const int energyCostReductionPercentCap = 60;
   static const int socialCostReductionPercentCap = 75;
   static const int shopDiscountPercentCap = 50;
-  static const int inspirationPercentCap = 65;
-  static const int sparkMultiplierPointsCap = 240;
+  static const int inspirationPercentCap = 45;
+  static const int sparkMultiplierPointsCap = 120;
   static const int lowEnergySparkThreshold = 40;
-  static const int lowEnergySparkMultiplierPointsCap = 80;
-  static const int sparkEnergyRecoveryCap = 25;
-  static const int sparkMoneyBonusCap = 150;
-  static const int restBonusCap = 50;
+  static const int lowEnergySparkMultiplierPointsCap = 50;
+  static const int sparkEnergyRecoveryCap = 10;
+  static const int sparkMoneyBonusCap = 60;
+  static const int restBonusCap = 30;
   static const double ifAffinityPerItem = 0.15;
   static const double ifAffinityBonusCap = 0.45;
 }
@@ -463,7 +481,9 @@ class CampusEndingBalance {
 
   static const int socialPeakFull = 200;
   static const int socialPeakSprint = 90;
-  static const int danceHallMinLifeActions = 8;
+  static const int danceHallMinLifeActionsFull = 8;
+  static const int danceHallMinLifeActionsSprint = 4;
+  static const int danceHallMinLifeActions = danceHallMinLifeActionsFull;
 
   static const int tycoonMinMoneyFull = 3000;
   static const int tycoonMinMoneySprint = 1400;
@@ -473,7 +493,9 @@ class CampusEndingBalance {
   static const int tycoonMinTotalEarned = tycoonMinTotalEarnedFull;
 
   static const int brokeMaxMoney = 80;
-  static const int brokeMinTotalEarned = 800;
+  static const int brokeMinTotalEarnedFull = 800;
+  static const int brokeMinTotalEarnedSprint = 400;
+  static const int brokeMinTotalEarned = brokeMinTotalEarnedFull;
 
   static const int unresolvableMaxAcademicFull = 90;
   static const int unresolvableMaxAcademicSprint = 50;

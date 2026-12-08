@@ -264,11 +264,11 @@ extension _StoryActionFixes on _EventPainter {
     line(c, at.dx + 3, at.dy - 15, at.dx + 9, at.dy - 10, color, 2.1);
   }
 
-  void _fixedMahjong(Canvas c, double p) {
+  void _fixedMahjong(Canvas c, double p, {bool tabletopRpg = false}) {
     const wood = Color(0xffa08069);
     const green = Color(0xff668e79);
     final shuffle = math.sin(p * 6 * math.pi);
-    box(c, 26, 56, 248, 13, 3, const Color(0xffd8c2a5));
+    if (!tabletopRpg) box(c, 26, 56, 248, 13, 3, const Color(0xffd8c2a5));
     // Upstage chair, left and right chairs are occupied. Foreground is free.
     _mahjongChair(c, 147, 86);
     _mahjongChair(c, 78, 115);
@@ -280,7 +280,7 @@ extension _StoryActionFixes on _EventPainter {
     // Third member of the trio, a distinct room host rather than a clone.
     if (hasScenePartner) {
       runner(c, const Offset(145, 94), false, true, 0, false, character,
-          actorStyle: const CampusNpcStyle(65, false),
+          crowdStyle: campusPersonStyle(null, 'crowd:$_crowdSeed:2'),
           seated: true,
           scale: .69,
           paintGroundShadow: false);
@@ -305,17 +305,34 @@ extension _StoryActionFixes on _EventPainter {
           Offset(101, 121),
         ]),
         green);
-    for (var i = 0; i < 7; i++) {
-      box(c, 117.0 + i * 9, 102 + shuffle * (i % 2), 7, 4, 1,
-          const Color(0xfff0e8d4));
-      box(c, 116.0 + i * 9, 114 - shuffle * (i % 2), 7, 4, 1,
-          const Color(0xfff0e8d4));
-      dot(c, 120.0 + i * 9, 116 - shuffle * (i % 2), .7,
-          const Color(0xff5f8670));
-    }
-    for (var i = 0; i < 3; i++) {
-      final x = 136 + i * 8 + shuffle * (i - 1);
-      box(c, x, 108, 5, 3.8, .8, const Color(0xfff0e8d4));
+    if (tabletopRpg) {
+      const paper = Color(0xfff4ecd9);
+      for (final (x, y) in [(114.0, 108.0), (172.0, 108.0), (143.0, 100.0)]) {
+        box(c, x, y, 14, 9, 1, paper);
+        line(c, x + 2, y + 3, x + 11, y + 3, const Color(0xff85948a), .6);
+        line(c, x + 2, y + 6, x + 9, y + 6, const Color(0xff85948a), .6);
+      }
+      for (final (i, color) in const [Color(0xffbf884c), Color(0xff93b4bf),
+          Color(0xffab747c)].indexed) {
+        final x = 143.0 + i * 8 + shuffle * (i == 1 ? .9 : .25);
+        final y = 112.0 + (i % 2) * 2;
+        fill(c, Path()..moveTo(x,y-3)..lineTo(x+3,y)
+          ..lineTo(x+1,y+3)..lineTo(x-2,y+3)..lineTo(x-3,y)..close(), color);
+        dot(c,x,y,.7,paper);
+      }
+    } else {
+      for (var i = 0; i < 7; i++) {
+        box(c, 117.0 + i * 9, 102 + shuffle * (i % 2), 7, 4, 1,
+            const Color(0xfff0e8d4));
+        box(c, 116.0 + i * 9, 114 - shuffle * (i % 2), 7, 4, 1,
+            const Color(0xfff0e8d4));
+        dot(c, 120.0 + i * 9, 116 - shuffle * (i % 2), .7,
+            const Color(0xff5f8670));
+      }
+      for (var i = 0; i < 3; i++) {
+        final x = 136 + i * 8 + shuffle * (i - 1);
+        box(c, x, 108, 5, 3.8, .8, const Color(0xfff0e8d4));
+      }
     }
     _mahjongChair(c, 146, 147);
   }

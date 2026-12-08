@@ -497,7 +497,7 @@ extension _SpriteWardrobeArt on _CampusBrushes {
 
   void _drawSpriteClothes(
       Canvas c, _SpriteClothes shape, Color shirt, Color accent,
-      {required bool seated, required int neckline}) {
+      {required bool seated, required int neckline, bool fineStripes = false}) {
     const cream = Color(0xfff3ebe1);
     void v(Color color, {double bottom = -17.5, double width = 1.6}) {
       line(c, -5.5, -24, 1, bottom, color, width);
@@ -534,6 +534,15 @@ extension _SpriteWardrobeArt on _CampusBrushes {
             ..quadraticBezierTo(-9, -14, -8, -18.1)
             ..close(),
           Color.lerp(shirt, edge, .62)!);
+    }
+    if (fineStripes) {
+      c.save();
+      c.clipPath(body);
+      final stripe = Color.lerp(shirt, cream, .44)!;
+      for (final y in [-17.5, -14.2, -10.9]) {
+        line(c, -11, y, 10, y, stripe, .62);
+      }
+      c.restore();
     }
     outline(c, body, edge, casual ? 1.05 : 1.25);
     switch (shape) {

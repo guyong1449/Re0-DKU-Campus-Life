@@ -69,19 +69,21 @@ extension _EventSearchScenes on _EventPainter {
 // QA 重点：脚部落地面、物体不悬空、肢体比例正常（见方案第 5 节 A1–A7）。
 
 extension _DailyActions on _EventPainter {
-  void _drawNappingFace(Canvas c, Offset eye, {double scale = 1}) {
-    final nap = sceneAmbientPhase;
-    final drowsyPeek = nap != null && nap >= .56 && nap < .71;
-    final face = drowsyPeek
-        ? CampusSpriteExpression.smirk
-        : CampusSpriteExpression.tired;
-    c.save();
-    c.translate(eye.dx, eye.dy);
-    c.scale(scale);
-    c.translate(0, 33);
-    _drawSpriteEyes(c, face, playerLook.spritePalette.iris, null);
-    _drawSpriteMouth(c, face, 0, 0);
-    c.restore();
+  void _drawNappingActor(Canvas c, Offset feet,
+      {double scale = 1, bool companionActor = false}) {
+    final ambient = sceneAmbientPhase;
+    final phase = ambient == null ? null : castPhase(ambient, companionActor ? 1 : 0);
+    final peeking = phase != null && phase >= .56 && phase < .71;
+    runner(c, feet, companionActor, true, 0, false,
+        companionActor ? companion ?? character : character,
+        lyingDown: true,
+        lockPosition: true,
+        scale: scale,
+        expression: peeking
+            ? CampusSpriteExpression.smirk
+            : CampusSpriteExpression.tired,
+        frontHand: const Offset(8, -22),
+        rearHand: const Offset(-7, -18));
   }
 
   void _drawDailyAction(
@@ -93,9 +95,6 @@ extension _DailyActions on _EventPainter {
     const orange = Color(0xffd68b50);
     final pulse = math.sin(t * math.pi * 8);
     final phase = t;
-    final look = playerLook;
-    final hair = look.spritePalette.hair;
-    final skin = campusSpriteSkin(look);
 
     switch (action) {
       case 'sleep':
@@ -106,31 +105,35 @@ extension _DailyActions on _EventPainter {
         line(c, 86, 137, 84, 147, wood, 3);
         line(c, 215, 137, 218, 147, wood, 3);
         box(c, 92, 115, 47, 18, 8, const Color(0xffdbe7dc));
-        // Head peeks above the quilt without drawing an extra full character.
-        oval(c, 148, 121, 31, 26, hair);
-        oval(c, 150, 124, 24, 19, skin);
-        oval(c, 143, 114, 31, 13, hair);
-        _drawNappingFace(c, const Offset(146, 124));
-        final breathing = math.sin((sceneAmbientPhase ?? t) * 2 * math.pi) * 2.1;
-        box(c, 126, 128 - breathing, 90, 17 + breathing, 7,
+        _drawNappingActor(c, const Offset(175, 121), scale: 1.12);
+        final breathing = math.sin((sceneAmbientPhase ?? t) * 2 * math.pi) * 1.2;
+        // The quilt begins below the shoulders; it must not mask the neck or arms.
+        box(c, 158, 110 - breathing, 59, 24 + breathing, 6,
             const Color(0xff83a99a));
-        box(c, 125, 126 - breathing, 86, 5, 3, const Color(0xffa8c6ad));
+        box(c, 157, 111 - breathing, 4, 22 + breathing, 2,
+            const Color(0xffa8c6ad));
         for (var i = 0; i < 3; i++) {
           glyph(c, Icons.nightlight_round, 174 + i * 11.0,
               93 - i * 7.0 - pulse.abs(), 9, const Color(0xffd5a957));
         }
       case 'remote':
-        box(c, 237, 56, 40, 43, 3, const Color(0xffeee8d7));
-        box(c, 242, 61, 30, 32, 2, const Color(0xffd5e5df));
-        line(c, 248, 69, 266, 69, blue, 1.5);
-        line(c, 248, 76, 262, 76, blue, 1.5);
-        dot(c, 266, 84, 2, const Color(0xff69a16d));
-        line(c, x + 10, 111, 228, 78, orange, 1.5);
-        box(c, x + 7, 103, 8, 18, 3, const Color(0xff495665));
-        dot(c, x + 11, 107, 1.5, const Color(0xfff2d58b));
+        // A wall unit and a handheld remote, never recording equipment or a
+        // line connecting the remote to the wall.
+        const vent = Color(0xffcadfdf);
+        box(c, 233, 52, 53, 21, 4, const Color(0xfff8f4e9));
+        box(c, 237, 65, 45, 4, 1.3, vent);
+        line(c, 239, 68, 279, 68, blue, .8);
+        if (t > .38 && t < .72) dot(c, 280, 58, 1, const Color(0xff79ae96));
+        final rx = x + 12, ry = 112.0;
+        box(c, rx, ry, 6.5, 11.5, 2, const Color(0xff495665));
+        box(c, rx + 1.1, ry + 1.5, 4.3, 4.3, .6, vent);
         for (var i = 0; i < 3; i++) {
-          line(c, 217, 72 + i * 5.0, 224, 68 + i * 5.0, blue, 1);
+          final a = i * math.pi / 3;
+          final dx = math.cos(a) * 1.25, dy = math.sin(a) * 1.25;
+          line(c, rx + 3.25 - dx, ry + 3.65 - dy,
+              rx + 3.25 + dx, ry + 3.65 + dy, blue, .38);
         }
+        dot(c, rx + 3.25, ry + 8.35, .65, const Color(0xfff2d58b));
       case 'phone':
         final side = x < 150 ? 1.0 : -1.0;
         final px = x + side * 9;

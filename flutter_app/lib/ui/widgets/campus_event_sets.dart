@@ -1115,8 +1115,8 @@ extension _EventSets on _EventPainter {
           line(c, x, 99, x, 118, wood, 2);
         }
         for (var i = 0; i < 3; i++) {
-          oval(c, 246 + i * 12, 89 - i * 2, 22, 7, paper);
-          oval(c, 246 + i * 12, 88 - i * 2, 18, 5, const Color(0xffdceae0));
+          oval(c, 246 + i * 12, 93, 22, 6, paper);
+          oval(c, 246 + i * 12, 92, 18, 4, const Color(0xffdceae0));
         }
       case CampusSetting.arcade:
         room(const Color(0xff44536a), const Color(0xff837065));
@@ -1321,7 +1321,8 @@ extension _EventSets on _EventPainter {
       case CampusSetting.dorm:
         _drawDormLoft(c, sceneLighting);
       case CampusSetting.clubroom:
-        room(const Color(0xffefe6dc), const Color(0xff8e867c));
+        room(const Color(0xffefe6dc), const Color(0xff8e867c),
+            horizon: isDiceThesisScene ? 93 : 106);
         // The showcase runs against the board wall of the club's own room, so
         // the space keeps its notice board instead of turning into a lecture hall.
         box(c, 17, 45, 90, 43, 2, wood);
@@ -1339,15 +1340,19 @@ extension _EventSets on _EventPainter {
           box(c, 138, 44, 38, 3, 1, const Color(0xffb7b0a2));
         }
         window(182, 46, 43, 47);
-        // Folding tables and clipboards wait by the door for the shape-up.
+        // The dice scene supplies its own play table. Keep only the side
+        // furniture, with its feet visibly inside the floor plane.
+        final sideDrop = isDiceThesisScene ? 14.0 : 0.0;
         for (final x in [234.0, 264.0]) {
-          box(c, x - 3, 66, 5, 40, 1, const Color(0xff8f8a80));
-          box(c, x - 9, 62, 24, 5, 1, const Color(0xffb7b0a2));
+          box(c, x - 3, 66 + sideDrop, 5, 40, 1, const Color(0xff8f8a80));
+          box(c, x - 9, 62 + sideDrop, 24, 5, 1, const Color(0xffb7b0a2));
         }
-        box(c, 240, 90, 22, 5, 1, paper);
-        oval(c, 151, 96, 100, 13, const Color(0xff7c998f));
-        for (var i = 0; i < 4; i++) {
-          box(c, 120 + i * 14, 91 + i % 2 * 3, 9, 6, 1, paper);
+        if (!isDiceThesisScene) {
+          box(c, 240, 90, 22, 5, 1, paper);
+          oval(c, 151, 96, 100, 13, const Color(0xff7c998f));
+          for (var i = 0; i < 4; i++) {
+            box(c, 120 + i * 14, 91 + i % 2 * 3, 9, 6, 1, paper);
+          }
         }
         if (source == 'clubShowcase') {
           // The club's sheet stand faces the seats, with the run-of-show card on it.
@@ -1408,10 +1413,6 @@ extension _EventSets on _EventPainter {
       case 'phoneStorageAlbum':
       case 'ev_album_full':
         _r7AlbumStorage(c, t);
-        return true;
-      case 'lateNightMicStream':
-      case 'ev_sleepless_friday':
-        _r7MicStream(c, t);
         return true;
       default:
         return false;
@@ -1709,52 +1710,5 @@ extension _EventSets on _EventPainter {
     }
   }
 
-  // 周五深夜靠窗书桌：暖黄小台灯、桌面电容麦克风（一枚指示灯）、暗色调
-  // 推流/聊天笔记本边缘；落地窗外灰蓝薄雾夜景，远处高架桥路灯连成暖光排。
-  void _r7MicStream(Canvas c, double t) {
-    const wall = Color(0xff304768),
-        floor = Color(0xff43496a),
-        wood = Color(0xffae785a),
-        ink = Color(0xff242f52),
-        mic = Color(0xff57729b),
-        lamp = Color(0xffefd9a8);
-    // 深夜墙面与木地板。
-    box(c, 0, 34, 300, 128, 0, wall);
-    box(c, 0, 112, 300, 50, 0, floor);
-    // 前方大落地窗：灰蓝薄雾夜色。
-    box(c, 150, 38, 138, 74, 2, ink);
-    box(c, 153, 41, 132, 68, 1, const Color(0xff23395f));
-    line(c, 219, 41, 219, 109, ink, 1.6);
-    line(c, 153, 75, 285, 75, ink, 1.2);
-    box(c, 153, 78, 132, 12, 0, const Color(0x55729cbb));
-    // 远处高架桥 + 一排暖光路灯。
-    line(c, 160, 96, 280, 96, const Color(0xff57729b), 2);
-    for (var i = 0; i < 7; i++) {
-      dot(c, 164 + i * 17, 92, 1.6, const Color(0xffd3aa69));
-    }
-    // 桌面 + 双腿落地；桌底接触阴影。
-    box(c, 20, 100, 220, 5, 2, wood);
-    line(c, 26, 105, 26, 138, wood, 1.8);
-    line(c, 234, 105, 234, 138, wood, 1.8);
-    oval(c, 130, 139, 220, 4, const Color(0x2b756659));
-    // 中左暖黄小台灯。
-    line(c, 40, 100, 40, 74, ink, 1.6);
-    box(c, 34, 70, 13, 6, 2, ink);
-    oval(c, 40, 78, 20, 10, lamp.withAlpha(98));
-    fill(c, Path()..moveTo(34, 76)..lineTo(46, 76)
-      ..lineTo(70, 101)..lineTo(18, 101)..close(), lamp.withAlpha(31));
-    oval(c, 44, 103, 58, 9, lamp.withAlpha(88));
-    // 桌面电容麦克风：网头 + 机身 + 一枚微小指示灯。
-    box(c, 70, 80, 12, 20, 3, mic);
-    oval(c, 76, 78, 12, 8, const Color(0xff8ba4c3));
-    dot(c, 76, 96, 1.6 + .3 * math.sin((eyeTime ?? 0) * 4), const Color(0xff90d6b6));
-    line(c, 76, 100, 76, 102, ink, 1.4);
-    // 打开的暗色调推流/聊天窗口边缘笔记本。
-    box(c, 96, 72, 64, 28, 2, ink);
-    box(c, 99, 75, 58, 22, 1, const Color(0xff395075));
-    for (var i = 0; i < 3; i++) {
-      line(c, 103, 80 + i * 5, 151 - i * 8, 80 + i * 5,
-          const Color(0xff8ba4c3), 1.2);
-    }
-  }
+
 }

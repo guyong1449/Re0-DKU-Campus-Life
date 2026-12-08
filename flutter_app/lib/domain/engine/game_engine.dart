@@ -53,6 +53,10 @@ class GameEngine {
         save.language = args['language'] == 'zh' ? 'zh' : 'en';
       case GameAction.appearance:
         save.appearance = CampusAppearance.fromJson(args['appearance']);
+        if (save.campus != null) {
+          save.campus!.gender =
+              save.appearance.look.isWoman ? 'woman' : 'man';
+        }
       case GameAction.start:
         final bonuses = List<String>.from(args['bonuses'] as List);
         if (bonuses.length > 2 ||

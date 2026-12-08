@@ -1,3 +1,4 @@
+import 'campus_balance_config.dart';
 import 'campus_engine.dart';
 import 'campus_weekly_class.dart';
 import 'campus_task_board.dart';
@@ -170,7 +171,8 @@ class ApprovedCampusEvent {
             },
             moneyDelta: spec.deltas['money'] ?? 0,
             fixedEffects: true,
-            contactDelta: faculty ? 10 : 0,
+            contactDelta:
+                faculty ? CampusBalanceConfig.approvedFacultyAffinityGain : 0,
             requiredContactId:
                 course == null ? null : 'professor:${speaker!.$2}',
           ),

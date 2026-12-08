@@ -16,6 +16,7 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
 
   Completer<void>? _finished;
   bool _disposed = false;
+  int? _lastStartedWeek;
 
   Future<void> rewards(BuildContext context, CampusRun run,
       {String? met, bool showAchievements = true}) async {
@@ -45,7 +46,11 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
     List<AchievementUnlockToast> unlocks, {
     String? met,
     CampusRun? run,
+    bool playSound = true,
   }) async {
+    if (!_disposed && playSound && unlocks.isNotEmpty) {
+      CampusAudio.playAchievementUnlock();
+    }
     final lines = [
       if (met != null) _meeting(context, met),
       for (final unlock in unlocks) _achievement(context, unlock, run: run),
@@ -107,8 +112,12 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
       _show('campus-met-classmate', [_meeting(context, name)]);
 
   Future<void> nextWeek(BuildContext context, int week,
-          {bool interSchoolUnlocked = false}) =>
-      _show('campus-next-week-strip', [
+      {bool interSchoolUnlocked = false}) {
+    if (!_disposed && _lastStartedWeek != week) {
+      _lastStartedWeek = week;
+      CampusAudio.playWeekStart();
+    }
+    return _show('campus-next-week-strip', [
         (
           icon: Icons.arrow_forward_rounded,
           color: seafoam,
@@ -121,6 +130,7 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
           text: context.choose('Week $week', '第 $week 周'),
         ),
       ]);
+  }
 
   Future<void> dailyEventsPhase(BuildContext context, int week) =>
       _show('campus-daily-events-banner', [
@@ -260,9 +270,6 @@ class _NoticeStripState extends State<_NoticeStrip>
             ),
           ]).animate(_clock);
     _clock.forward();
-    if (isAchievement) {
-      CampusAudio.playAchievementUnlock();
-    }
   }
 
   @override

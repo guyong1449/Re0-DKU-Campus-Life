@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_weekly_class.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_contact.dart';
@@ -281,6 +282,38 @@ void main() {
     expect(campusSceneSpec(task).setting, CampusSetting.dorm);
     expect(campusSceneSpec(task).isSolo, isTrue);
     expect(campusSceneLighting(task), CampusSceneLighting.midnight);
+  });
+
+  test('canteen lunch uses daylight without changing the dinner backdrop', () {
+    final lunch = campusRouteTasks['canteenNight']!;
+    expect(campusSceneSpec(lunch).setting, CampusSetting.dining);
+    expect(campusSceneLighting(lunch), CampusSceneLighting.daylight);
+    expect(campusSceneLighting(_task('canteenNight', source: 'canteenNight')),
+        CampusSceneLighting.evening);
+  });
+
+  testWidgets('weekly classroom paints using its supplied scene spec',
+      (tester) async {
+    final run = CampusRun.fresh(27)..enrolledCourseIds = ['MATH105'];
+    final session = CampusWeeklyClassEngine.buildSession(run);
+    final task = CampusTask(session.dialogue.sceneId, session.title,
+        ('', ''), 'academic', 1, 1, course: session.courseId);
+    expect(campusSceneSpec(task).setting, CampusSetting.tieredHall);
+    expect(
+      campusSceneSpec(const CampusTask('weekly_class:MATH105:3', ('', ''),
+              ('', ''), 'academic', 1, 1, course: 'MATH105'))
+          .setting,
+      CampusSetting.tieredHall,
+    );
+    final viewport = CampusLiveEventViewport(
+      task: task,
+      appearance: const CampusAppearance(),
+      spec: campusWeeklyClassSceneSpec(session),
+      npc: campusPersonStyle(run, 'professor:${session.professor.$2}'),
+      reduced: true,
+    );
+    await tester.pumpWidget(_shell(viewport, reduced: true));
+    expect(tester.takeException(), isNull);
   });
 
   test('reviewed dining, waterside and night scenes follow the opening copy', () {

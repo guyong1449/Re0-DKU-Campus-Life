@@ -48,6 +48,8 @@ flutter build apk --release
 
 ## 美术立绘与开源参考署名
 
+游戏配乐与音效的作者、原曲链接、授权及剪辑说明见 [音频素材署名](flutter_app/assets/audio/CREDITS.md)。
+
 ### 角色立绘来源（わたおきば / Wataokiba）
 
 游戏内角色半身立绘与 A–H 表情差分来自日本免费立绘素材站 **わたおび / わたおきば（Wataokiba）**（游戏内仅做头肩/中胸裁切适配，保留原画表情与异色差分）：

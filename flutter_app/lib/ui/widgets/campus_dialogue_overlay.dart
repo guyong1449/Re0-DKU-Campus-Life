@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_copy_config.dart';
+import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_dialogue_engine.dart';
 import '../../domain/engine/campus_approved_events.dart' show approvedCampusEventsById;
 import '../../domain/engine/campus_stat_preview.dart';
@@ -347,18 +348,17 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
         settlement: settlement,
         contact: contact,
         contactRun: widget.run,
+        outline: widget.scene.sceneId.startsWith('weekly_class:')
+            ? const Color(0xffa5cbed)
+            : null,
         appearance: widget.appearance,
         onContinue: widget.onContinue,
       );
     }
     if (_submitting) {
-      return Semantics(
-        liveRegion: true,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: Text(context.choose('Saving result…', '正在保存结果…'),
-              key: const ValueKey('campus-dialogue-saving')),
-        ),
+      return const SizedBox(
+        key: ValueKey('campus-dialogue-saving'),
+        height: 48,
       );
     }
     final contactStyle = widget.castResolved
@@ -569,7 +569,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                 : null,
             onLockedTap: _usingItem || _submitting
                 ? null
-                : CampusAudio.playChoiceTap,
+                : CampusAudio.playLockedChoiceTap,
             unlockPulse: _unlockPulseChoices.contains(choice.choiceId)
                 ? _unlockPulseToken
                 : 0,
@@ -619,6 +619,7 @@ class _DialogueOutcome extends StatelessWidget {
     required this.settlement,
     required this.contact,
     required this.contactRun,
+    this.outline,
     required this.appearance,
     required this.onContinue,
   });
@@ -627,6 +628,7 @@ class _DialogueOutcome extends StatelessWidget {
   final CampusDialogueSettlement settlement;
   final CampusEventContact? contact;
   final CampusRun contactRun;
+  final Color? outline;
   DialogueRiskOutcome? get outcome => settlement.risk?.outcome;
   final CampusAppearance appearance;
   final VoidCallback? onContinue;
@@ -660,7 +662,7 @@ class _DialogueOutcome extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(14, 14, 12, 6),
                 decoration: BoxDecoration(
                   color: panelInk,
-                  border: Border.all(color: cardLine),
+                  border: Border.all(color: outline ?? cardLine),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: child,
@@ -888,7 +890,7 @@ class _SettlementDetails extends StatelessWidget {
         children: [
           if (hasAnyDelta)
             Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(top: 10, bottom: 10),
               child: Wrap(
                 key: const ValueKey('dialogue-outcome-deltas'),
                 spacing: 6,
@@ -918,7 +920,6 @@ class _SettlementDetails extends StatelessWidget {
                           displayText: text,
                           stat: entry.key,
                           value: entry.value.$2,
-                          sparkBoosted: true,
                         );
                       }),
                   for (final (i, entry) in mergedChanges.entries.indexed)
@@ -936,17 +937,9 @@ class _SettlementDetails extends StatelessWidget {
                   if (hasContactAffinity)
                     _StaggeredSettlementReveal(
                       delayMs: mergedChanges.length * 55,
-                      child: Container(
+                      child: _SettlementTag(
                         key: const ValueKey('campus-event-affinity'),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: socialClayMist.withValues(alpha: .85),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: alert.withValues(alpha: .36),
-                          ),
-                        ),
+                        fill: socialClayMist.withValues(alpha: .85),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -1007,17 +1000,10 @@ class _SettlementDetails extends StatelessWidget {
           if (settlement.weeklyClassBuff case final buff?)
             _StaggeredSettlementReveal(
               delayMs: 140,
-              child: Container(
+              child: _SettlementTag(
                 key: const ValueKey('weekly-class-settlement-buff'),
                 margin: const EdgeInsets.only(bottom: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: academicMist.withValues(alpha: .85),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: seafoam.withValues(alpha: .38),
-                  ),
-                ),
+                fill: academicMist.withValues(alpha: .85),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1031,7 +1017,7 @@ class _SettlementDetails extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.auto_awesome_rounded,
+                          const Icon(Icons.trending_up_rounded,
                               size: 12, color: seafoam),
                           const SizedBox(width: 3),
                           Text(
@@ -1064,17 +1050,10 @@ class _SettlementDetails extends StatelessWidget {
           if (settlement.wellRestedBuff)
             _StaggeredSettlementReveal(
               delayMs: 140,
-              child: Container(
+              child: _SettlementTag(
                 key: const ValueKey('well-rested-settlement-buff'),
                 margin: const EdgeInsets.only(bottom: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xfff1eaf8).withValues(alpha: .92),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: moneyAccent.withValues(alpha: .42),
-                  ),
-                ),
+                fill: const Color(0xfff1eaf8).withValues(alpha: .92),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1088,7 +1067,7 @@ class _SettlementDetails extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.auto_awesome_rounded,
+                          const Icon(Icons.trending_up_rounded,
                               size: 12, color: moneyAccent),
                           const SizedBox(width: 3),
                           Text(
@@ -1109,8 +1088,8 @@ class _SettlementDetails extends StatelessWidget {
                         children: [
                           Text(
                             context.choose(
-                              'Well Rested · Next 2 actions Spark +15%',
-                              '精神饱满 · 下周前 2 次行动火花 +15%',
+                              'Well Rested · Next ${CampusBalanceConfig.wellRestedActionCount} actions Spark +${(CampusSparkAndTaskBalance.wellRestedInspirationBonus * 100).round()}%',
+                              '精神饱满 · 下周前 ${CampusBalanceConfig.wellRestedActionCount} 次行动火花 +${(CampusSparkAndTaskBalance.wellRestedInspirationBonus * 100).round()}%',
                             ),
                             style: const TextStyle(
                               color: eventInk,
@@ -1122,8 +1101,8 @@ class _SettlementDetails extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             context.choose(
-                              'Rested after ≤1 action',
-                              '本周行动 ≤1 次早休触发',
+                              'Rested after at most ${CampusBalanceConfig.deepRestMaxActions} action(s)',
+                              '本周行动不超过 ${CampusBalanceConfig.deepRestMaxActions} 次时早休触发',
                             ),
                             style: const TextStyle(
                               color: softInk,
@@ -1377,7 +1356,7 @@ class _OutcomeDeltaPills extends StatelessWidget {
       'tech' => context.choose('Skill', '技能'),
       'social' => context.choose('Social', '人际'),
       'energy' => context.choose('Energy', '精力'),
-      'affinity' => context.choose('Professor affinity', '教授好感'),
+      'affinity' => context.choose('Affinity', '好感'),
       _ => stat,
     };
     return '$amount $name';
@@ -1405,6 +1384,32 @@ class _OutcomeDeltaPills extends StatelessWidget {
   }
 }
 
+/// Shared frame for settlement attributes, Spark, affinity, and buffs.
+class _SettlementTag extends StatelessWidget {
+  const _SettlementTag({
+    super.key,
+    required this.fill,
+    required this.child,
+    this.margin,
+  });
+
+  final Color fill;
+  final Widget child;
+  final EdgeInsetsGeometry? margin;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: margin,
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xffa5cbed)),
+        ),
+        child: child,
+      );
+}
+
 class _OutcomeDeltaPill extends StatelessWidget {
   const _OutcomeDeltaPill({
     super.key,
@@ -1413,7 +1418,6 @@ class _OutcomeDeltaPill extends StatelessWidget {
     required this.value,
     this.beforeValue,
     this.displayText,
-    this.sparkBoosted = false,
   });
 
   final String label;
@@ -1421,7 +1425,6 @@ class _OutcomeDeltaPill extends StatelessWidget {
   final int value;
   final int? beforeValue;
   final String? displayText;
-  final bool sparkBoosted;
 
   @override
   Widget build(BuildContext context) {
@@ -1446,18 +1449,8 @@ class _OutcomeDeltaPill extends StatelessWidget {
       child: Semantics(
         label: label,
         excludeSemantics: true,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
-          decoration: BoxDecoration(
-            color: fill,
-            border: Border.all(
-              color: sparkBoosted
-                  ? sparkAccent.withValues(alpha: .72)
-                  : accent.withValues(alpha: value > 0 ? .58 : .38),
-              width: sparkBoosted ? 1.35 : 1.0,
-            ),
-            borderRadius: BorderRadius.circular(20),
-          ),
+        child: _SettlementTag(
+          fill: fill,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1802,24 +1795,15 @@ class _DialogueChoiceButton extends StatelessWidget {
             child: card,
           )
         : card;
-    final metReasons = <({String label, Color color})>[
-      for (final check in statChecks)
-        if (check.met)
-          (
-            label:
-                '${_statName(context, check.stat)} ${check.current}/${check.required}',
-            color: campusStatInk(check.stat),
-          ),
-    ];
-    return unlockPulse <= 0
+    final accent = statChecks.isEmpty
+        ? choiceAccent
+        : campusStatInk(statChecks.first.stat);
+    return unlockPulse <= 0 || MediaQuery.disableAnimationsOf(context)
         ? button
         : _UnlockedChoiceReveal(
             key: ValueKey('dialogue-choice-unlock-${choice.choiceId}'),
             token: unlockPulse,
-            accentColor: metReasons.isNotEmpty
-                ? metReasons.first.color
-                : choiceAccent,
-            reasons: metReasons,
+            color: accent,
             child: button,
           );
   }
@@ -1829,193 +1813,51 @@ class _UnlockedChoiceReveal extends StatelessWidget {
   const _UnlockedChoiceReveal({
     super.key,
     required this.token,
-    this.accentColor = seafoam,
-    this.reasons = const [],
+    required this.color,
     required this.child,
   });
 
   final int token;
-  final Color accentColor;
-  final List<({String label, Color color})> reasons;
+  final Color color;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final reduced = MediaQuery.disableAnimationsOf(context);
     return TweenAnimationBuilder<double>(
       key: ValueKey(('unlock-choice', token)),
-      duration: reduced ? Duration.zero : const Duration(milliseconds: 1750),
-      curve: Curves.linear,
-      tween: Tween(begin: reduced ? 1 : 0, end: 1),
-      builder: (context, progress, _) {
-        final popT = (progress / 0.42).clamp(0.0, 1.0);
-        final bounce = math.sin(popT * math.pi);
-        final badgeOpacity = progress < 0.14
-            ? Curves.easeOutCubic.transform(progress / 0.14)
-            : progress < 0.78
-                ? 1.0
-                : 1.0 - Curves.easeInCubic.transform((progress - 0.78) / 0.22);
-        final highlightAlpha = progress < 0.16
-            ? progress / 0.16
-            : progress < 0.72
-                ? 0.85
-                : 0.85 * (1.0 - (progress - 0.72) / 0.28);
-        final sweepT = ((progress - 0.12) / 0.56).clamp(0.0, 1.0);
-        final unlocked = progress >= 0.22;
-        final badgeColor =
-            reasons.isNotEmpty ? reasons.first.color : accentColor;
-        final reasonText = reasons.map((r) => r.label).join(' · ');
-        return Transform.translate(
-          offset: Offset(0, -3.5 * bounce),
-          child: Transform.scale(
-            scale: 1 + .026 * bounce,
-            child: Stack(children: [
-              child,
-              if (highlightAlpha > 0.01)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: badgeColor.withValues(
-                            alpha: (.78 * highlightAlpha).clamp(0.0, 1.0),
-                          ),
-                          width: 1.8,
-                        ),
-                        color: badgeColor.withValues(
-                          alpha: (.10 * highlightAlpha).clamp(0.0, 1.0),
-                        ),
+      duration: const Duration(milliseconds: 650),
+      tween: Tween(begin: 0, end: 1),
+      child: child,
+      builder: (context, progress, button) {
+        final opacity = (progress < .18
+                ? progress / .18
+                : progress < .55
+                    ? 1.0
+                    : 1.0 - (progress - .55) / .45)
+            .clamp(0.0, 1.0);
+        return Stack(children: [
+          button!,
+          if (progress < 1)
+            PositionedDirectional(
+              end: 10,
+              top: 4,
+              child: IgnorePointer(
+                child: ExcludeSemantics(
+                  child: Transform.rotate(
+                    angle: .55,
+                    child: SizedBox(
+                      key: const ValueKey('dialogue-unlock-slash'),
+                      width: 2,
+                      height: 11,
+                      child: ColoredBox(
+                        color: color.withValues(alpha: opacity * .68),
                       ),
                     ),
-                  ),
-                ),
-              if (sweepT > 0 && sweepT < 1)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: LayoutBuilder(builder: (context, constraints) {
-                        final totalW = constraints.maxWidth;
-                        final outerW = math.max(96.0, totalW * .56);
-                        final coreW = math.max(54.0, totalW * .30);
-                        final envelope =
-                            math.sin(sweepT * math.pi).clamp(0.0, 1.0);
-                        final dx = -outerW + (totalW + outerW * 2) * sweepT;
-                      return Opacity(
-                        opacity: envelope,
-                        child: Transform.translate(
-                          offset: Offset(dx, 0),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Transform.rotate(
-                              angle: -.20,
-                              child: SizedBox(
-                                width: outerW,
-                                height: constraints.maxHeight * 1.6,
-                                child: Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    // Outer gradient fade halo (smoothly dissolves outward)
-                                    Container(
-                                      width: outerW,
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          colors: [
-                                            const Color(0xffffb703)
-                                                .withValues(alpha: 0.0),
-                                            const Color(0xffffb703)
-                                                .withValues(alpha: .42),
-                                            Color.lerp(Colors.white, accentColor, .42)!
-                                                .withValues(alpha: .55),
-                                            const Color(0xffffb703)
-                                                .withValues(alpha: .42),
-                                            const Color(0xffffb703)
-                                                .withValues(alpha: 0.0),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                    // Wide high-purity solid flat sheen core
-                                    Container(
-                                      width: coreW,
-                                      color: Color.lerp(Colors.white, accentColor, .48)!
-                                          .withValues(alpha: .72),
-                                    ),
-                                    // Crisp bright inner glint stripe
-                                    Container(
-                                      width: math.max(12.0, coreW * .26),
-                                      color: Colors.white.withValues(alpha: .82),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
                   ),
                 ),
               ),
-              if (badgeOpacity > 0.02)
-                PositionedDirectional(
-                  end: 8,
-                  top: 6,
-                  child: IgnorePointer(
-                    child: Opacity(
-                      opacity: badgeOpacity.clamp(0.0, 1.0),
-                      child: Transform.translate(
-                        offset: Offset(0, -3 * (1.0 - popT)),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: Color.lerp(surfaceCard, badgeColor, .14),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: badgeColor.withValues(alpha: .65),
-                              width: 1.1,
-                            ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x1434302C),
-                                blurRadius: 4,
-                                offset: Offset(0, 1),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                unlocked
-                                    ? Icons.lock_open_rounded
-                                    : Icons.lock_rounded,
-                                size: 13,
-                                color: badgeColor,
-                              ),
-                              if (reasonText.isNotEmpty) ...[
-                                const SizedBox(width: 4),
-                                Text(
-                                  unlocked ? '$reasonText ✓' : reasonText,
-                                  style: TextStyle(
-                                    color: badgeColor,
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ]),
-          ),
-        );
+            ),
+        ]);
       },
     );
   }
@@ -2079,7 +1921,7 @@ class _UsefulSupplyGlow extends StatefulWidget {
 class _UsefulSupplyGlowState extends State<_UsefulSupplyGlow>
     with SingleTickerProviderStateMixin {
   late final _breath = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1150));
+      vsync: this, duration: const Duration(milliseconds: 1550));
 
   void _sync() {
     final moving = widget.active && !MediaQuery.disableAnimationsOf(context);
@@ -2458,16 +2300,8 @@ class _SparkBurstBadgeState extends State<_SparkBurstBadge>
     final pill = Semantics(
       label: widget.label,
       child: ExcludeSemantics(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
-          decoration: BoxDecoration(
-            color: sparkMist,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: widget.accent.withValues(alpha: .72),
-              width: 1.35,
-            ),
-          ),
+        child: _SettlementTag(
+          fill: sparkMist,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2537,8 +2371,7 @@ class _SparkRaysPainter extends CustomPainter {
         p1,
         p2,
         Paint()
-          ..color = campusFxTone(HSLColor.fromColor(accent).withLightness(.56), i,
-              opacity: fade * .9)
+          ..color = accent.withValues(alpha: fade * .9)
           ..strokeWidth = 2.0
           ..strokeCap = StrokeCap.round,
       );

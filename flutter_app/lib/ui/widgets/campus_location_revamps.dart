@@ -7,7 +7,9 @@ part of 'campus_event_scene.dart';
   if (seconds == null) return (entry: 1.0, sway: 0.0);
   final age = campusActorBeatSeconds(seconds, slot, speed: speed);
   const entrance = 1.75;
-  final entry = Curves.easeInOut.transform((age / entrance).clamp(0.0, 1.0));
+  final entry = age + 1e-9 >= entrance
+      ? 1.0
+      : Curves.easeInOut.transform((age / entrance).clamp(0.0, 1.0));
   final seatedAge = math.max(0.0, age - entrance);
   final sway = math.sin(seatedAge / period * 2 * math.pi) *
       (seatedAge / .35).clamp(0.0, 1.0);
@@ -59,10 +61,12 @@ extension _CampusLocationRevamps on _EventPainter {
         box(c, 92, 130, 144, 14, 3, const Color(0xff9a795e));
         box(c, 92, 118, 144, 14, 4, const Color(0xffe7dcc1));
         box(c, 99, 118, 31, 11, 4, const Color(0xffe8ede4));
-        oval(c, 122, 122, 17, 10, const Color(0xffddb797));
-        oval(c, 119, 118, 19, 8, const Color(0xff766656));
-        _drawNappingFace(c, const Offset(122, 122), scale: .53);
-        box(c, 132, 119, 98, 15.5, 4, const Color(0xff9db4a5));
+        _drawNappingActor(c, const Offset(163, 122), scale: 1.06);
+        final breath = sceneAmbientPhase == null ? 0.0 : wave * 1.05;
+        box(c, 148, 112 - breath, 82, 22 + breath, 5,
+            const Color(0xff9db4a5));
+        box(c, 147, 113 - breath, 4, 20 + breath, 2,
+            const Color(0xffb7c9b8));
         for (var i = 0; i < 3; i++) {
           final q = sceneAmbientPhase == null ? .5 : (p + i * .27) % 1;
           final x = 137 + i * 7.0;
@@ -290,11 +294,10 @@ extension _CampusLocationRevamps on _EventPainter {
 
   void _drawInterviewGroup(Canvas c, double p, {required bool interview}) {
     for (var i = 0; i < (hasScenePartner ? 3 : 1); i++) {
-      runner(c, Offset(75 + i * 74.0, 148), false, i != 2, 0, false, character,
-          actorStyle: i == 0
-              ? null
-              : campusPersonStyle(null,
-                  i == 1 ? 'npc:interview-speaker' : 'npc:recording-crew'),
+      final speaker = i == 1;
+      runner(c, Offset(75 + i * 74.0, 148), speaker, i != 2, 0, false,
+          speaker ? companion ?? character : character,
+          actorStyle: i == 2 ? campusPersonStyle(null, 'npc:recording-crew') : null,
           expression: spriteExpression(i > 0),
           gesture: 2 + ((p + i * .26) % 1) * 2,
           seated: i != 2,

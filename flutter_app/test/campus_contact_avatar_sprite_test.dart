@@ -209,7 +209,8 @@ void main() {
     ));
     await tester.pump();
 
-    expect(find.text(scene.speakerNameEn), findsOneWidget);
+    expect(find.text(scene.speakerNameEn), findsNothing);
+    expect(find.text(scene.linesEn.first), findsOneWidget);
     expect(
       find.byKey(const ValueKey('campus-dialogue-contact-avatar')),
       findsNothing,

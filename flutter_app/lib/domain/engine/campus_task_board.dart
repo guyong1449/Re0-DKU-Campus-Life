@@ -222,25 +222,50 @@ class CampusTaskBoardEngine {
     CampusRun run, {
     double? equipmentBonus,
     bool isStudy = false,
-  }) {
+  }) => inspirationBreakdown(run,
+      equipmentBonus: equipmentBonus, isStudy: isStudy).chance;
+
+  static ({
+    double chance,
+    double base,
+    double earlyRest,
+    double lowEnergy,
+    double combo,
+    double gearAndDrink,
+    double missStreak,
+  }) inspirationBreakdown(CampusRun run,
+      {double? equipmentBonus, bool isStudy = false}) {
     final ignition =
         (run.roguelikeCounters['sparkIgnitionPercent'] ?? 0) / 100;
-    final lowEnergyBoost = run.energy < 25 ? CampusSparkAndTaskBalance.lowEnergyAdrenalineBonus : 0.0;
-    return (baseInspirationChance +
-            ((run.roguelikeCounters['wellRestedActions'] ?? 0) > 0
-                ? wellRestedInspirationBonus
-                : 0) +
-            lowEnergyBoost +
-            run.flowCombo.clamp(0, CampusSparkAndTaskBalance.maxFlowCombo) * comboInspirationBonus +
-            (equipmentBonus ?? equipmentInspirationBonus(run)) +
-            (isStudy
-                ? AchievementBonusSnapshot.fromRun(run)
-                    .fraction(AchievementBonusKind.academicSpark)
-                : 0) +
-            ignition +
-            (run.roguelikeCounters['sparkMissStreak'] ?? 0).clamp(0, 9) *
-                sparkMissStreakBonus)
-        .clamp(0.0, 1.0);
+    final earlyRest = (run.roguelikeCounters['wellRestedActions'] ?? 0) > 0
+        ? wellRestedInspirationBonus
+        : 0.0;
+    final lowEnergy =
+        run.energy < CampusSparkAndTaskBalance.lowEnergyAdrenalineThreshold
+            ? CampusSparkAndTaskBalance.lowEnergyAdrenalineBonus
+            : 0.0;
+    final combo = run.flowCombo.clamp(0, CampusSparkAndTaskBalance.maxFlowCombo) *
+        comboInspirationBonus;
+    final gearAndDrink = (equipmentBonus ?? equipmentInspirationBonus(run)) +
+        (isStudy
+            ? AchievementBonusSnapshot.fromRun(run)
+                .fraction(AchievementBonusKind.academicSpark)
+            : 0.0) +
+        ignition;
+    final missStreak = (run.roguelikeCounters['sparkMissStreak'] ?? 0)
+            .clamp(0, CampusSparkAndTaskBalance.maxSparkMissStreak) *
+        sparkMissStreakBonus;
+    return (
+      chance: (baseInspirationChance + earlyRest + lowEnergy + combo +
+              gearAndDrink + missStreak)
+          .clamp(0.0, 1.0),
+      base: baseInspirationChance,
+      earlyRest: earlyRest,
+      lowEnergy: lowEnergy,
+      combo: combo,
+      gearAndDrink: gearAndDrink,
+      missStreak: missStreak,
+    );
   }
 
   static double sparkRewardMultiplier(double chance) => baseSparkMultiplier;
@@ -678,11 +703,9 @@ class CampusTaskBoardEngine {
       case 'social':
         run.social += amount;
       case 'money':
-        run
-          ..roguelikeCounters['lastOverflowCash'] =
-              CampusRoguelikeEngine.applyMoneyDelta(
-                  run, amount * CampusBalanceConfig.overflowItemCashValue)
-          ..totalMoneyEarned += amount * 10;
+        run.roguelikeCounters['lastOverflowCash'] =
+            CampusRoguelikeEngine.applyMoneyDelta(
+                run, amount * CampusBalanceConfig.overflowItemCashValue);
     }
   }
 

@@ -1,5 +1,6 @@
 import '../domain/engine/campus_approved_events.dart';
 import '../domain/engine/campus_balance_config.dart';
+import '../domain/engine/campus_copy_config.dart';
 import '../domain/engine/campus_stat_preview.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -49,7 +50,6 @@ import '../domain/engine/campus_item_catalog.dart';
 import 'widgets/campus_dialogue_overlay.dart';
 import 'widgets/campus_option_card.dart';
 import 'widgets/campus_event_contact.dart';
-import 'widgets/campus_event_display.dart';
 import 'widgets/campus_item_icon.dart';
 import 'widgets/campus_inventory_sheet.dart';
 import 'widgets/campus_mini_shop_sheet.dart';

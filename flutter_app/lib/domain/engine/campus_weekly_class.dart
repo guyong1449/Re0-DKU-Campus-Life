@@ -33,6 +33,7 @@ enum WeeklyClassBuff {
   final String key;
   final int uses;
   String get choiceId => 'weekly_class:$name';
+  bool get isSkip => this == WeeklyClassBuff.skip;
 
   static const notesMultiplier =
       CampusBalanceConfig.weeklyClassNotesMultiplier;
@@ -55,16 +56,16 @@ enum WeeklyClassBuff {
 
   (String, String) label(CampusRun run) => switch (this) {
         notes => (
-            'Study & research gains +15% (${remaining(run)} left)',
-            '学习、科研收益 +15%（剩 ${remaining(run)} 次）'
+            'Study & research gains +${((notesMultiplier - 1) * 100).round()}% (${remaining(run)} left)',
+            '学习、科研收益 +${((notesMultiplier - 1) * 100).round()}%（剩 ${remaining(run)} 次）'
           ),
         practice => (
-            'Research: Energy −4 · Success chance +6 pp',
-            '科研：精力 −4 · 成功率 +6 个百分点'
+            'Research: Energy −$labEnergyDiscount · Success chance +${(labRiskBonus * 100).round()} pp',
+            '科研：精力 −$labEnergyDiscount · 成功率 +${(labRiskBonus * 100).round()} 个百分点'
           ),
         ask => (
-            'Study & research: Success chance +8 pp',
-            '学习、科研成功率 +8 个百分点'
+            'Study & research: Success chance +${(facultyRiskBonus * 100).round()} pp',
+            '学习、科研成功率 +${(facultyRiskBonus * 100).round()} 个百分点'
           ),
         skip => (
             'Skipped class · saved energy',
@@ -258,6 +259,8 @@ class CampusWeeklyClassEngine {
         linesZh: ['${faculty.$2}教授在 $building 上${courseTitleZh(course)}（$code）。', copy.$2],
         choices: [
           _choice(run, WeeklyClassBuff.notes),
+          _choice(run, WeeklyClassBuff.practice),
+          _choice(run, WeeklyClassBuff.ask),
           _choice(run, WeeklyClassBuff.skip),
         ],
       ),
@@ -288,32 +291,54 @@ class CampusWeeklyClassEngine {
           ? 0
           : CampusRoguelikeEngine.discountedEnergyCost(
               run,
-              run.energy < 20
-                  ? (buff == WeeklyClassBuff.ask ? 6 : 8)
-                  : (buff == WeeklyClassBuff.ask ? 10 : 12),
+              run.energy < CampusBalanceConfig.weeklyClassLowEnergyThreshold
+                  ? (buff == WeeklyClassBuff.ask
+                      ? CampusBalanceConfig.weeklyClassAskLowEnergyCost
+                      : CampusBalanceConfig.weeklyClassLowEnergyCost)
+                  : (buff == WeeklyClassBuff.ask
+                      ? CampusBalanceConfig.weeklyClassAskEnergyCost
+                      : CampusBalanceConfig.weeklyClassEnergyCost),
             ).clamp(0, run.energy);
 
-  static Map<String, int> _gains(CampusRun run, WeeklyClassBuff buff) =>
-      switch (buff) {
-        WeeklyClassBuff.notes => {
-            'academic': _exam(run)
-                ? CampusBalanceConfig.weeklyClassNotesExamGain
-                : CampusBalanceConfig.weeklyClassNotesGain,
-          },
-        WeeklyClassBuff.practice => {
-            'tech': _exam(run)
-                ? CampusBalanceConfig.weeklyClassPracticeExamTechGain
-                : CampusBalanceConfig.weeklyClassPracticeTechGain,
-            'academic': CampusBalanceConfig.weeklyClassPracticeAcademicGain,
-          },
-        WeeklyClassBuff.ask => {
-            'academic': CampusBalanceConfig.weeklyClassAskAcademicGain,
-            'social': CampusBalanceConfig.weeklyClassAskSocialGain,
-          },
-        WeeklyClassBuff.skip => {
-            'academic': CampusBalanceConfig.weeklyClassSkipAcademicPenalty,
-          },
-      };
+  static Map<String, int> _gains(CampusRun run, WeeklyClassBuff buff) {
+    final sprint =
+        run.campaignWeeks <= CampusBalanceConfig.sprintCampaignWeeks;
+    final exam = _exam(run);
+    return switch (buff) {
+      WeeklyClassBuff.notes => {
+          'academic': sprint
+              ? (exam
+                  ? CampusBalanceConfig.weeklyClassSprintNotesExamGain
+                  : CampusBalanceConfig.weeklyClassSprintNotesGain)
+              : (exam
+                  ? CampusBalanceConfig.weeklyClassNotesExamGain
+                  : CampusBalanceConfig.weeklyClassNotesGain),
+        },
+      WeeklyClassBuff.practice => {
+          'tech': sprint
+              ? (exam
+                  ? CampusBalanceConfig.weeklyClassSprintPracticeExamTechGain
+                  : CampusBalanceConfig.weeklyClassSprintPracticeTechGain)
+              : (exam
+                  ? CampusBalanceConfig.weeklyClassPracticeExamTechGain
+                  : CampusBalanceConfig.weeklyClassPracticeTechGain),
+          'academic': sprint
+              ? CampusBalanceConfig.weeklyClassSprintPracticeAcademicGain
+              : CampusBalanceConfig.weeklyClassPracticeAcademicGain,
+        },
+      WeeklyClassBuff.ask => {
+          'academic': sprint
+              ? CampusBalanceConfig.weeklyClassSprintAskAcademicGain
+              : CampusBalanceConfig.weeklyClassAskAcademicGain,
+          'social': sprint
+              ? CampusBalanceConfig.weeklyClassSprintAskSocialGain
+              : CampusBalanceConfig.weeklyClassAskSocialGain,
+        },
+      WeeklyClassBuff.skip => {
+          'academic': CampusBalanceConfig.weeklyClassSkipAcademicPenalty,
+        },
+    };
+  }
 
   static DialogueChoice _choice(CampusRun run, WeeklyClassBuff buff) {
     final copy = switch (buff) {

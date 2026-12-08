@@ -90,3 +90,5 @@ String englishText(String text) {
   }
   return text;
 }
+
+const campusEnterLabel = 'Enter';

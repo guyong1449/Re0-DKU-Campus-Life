@@ -3,7 +3,7 @@ part of 'campus_event_scene.dart';
 ({double x, double bend, double stride, double wheel}) campusBayRidePose(
     double phase) {
   final p = phase % 1;
-  final x = -48 + 396 * p;
+  final x = -48 + 396 * campusOneWayTravelProgress(p);
   return (
     x: x,
     bend: 3.5 * math.sin(2 * math.pi * p),
@@ -305,15 +305,8 @@ extension _AdditionalCampusStory on _EventPainter {
     final glance = phase > .43 && phase < .79;
     final typing = math.sin(phase * math.pi * 14) * 2;
     if (hasScenePartner) {
-      c.save();
-      c.translate(106, 61);
-      c.rotate(-math.pi / 2);
-      runner(c, Offset.zero, true, true, 0, false, companion ?? character,
-          castFriend: true,
-          scale: .55,
-          paintGroundShadow: false,
-          expression: CampusSpriteExpression.blink);
-      c.restore();
+      _drawNappingActor(c, const Offset(106, 61),
+          companionActor: true, scale: .55);
       box(c, 88, 62, 41, 5, 1.7, const Color(0xff879899));
       for (var i = 0; i < 2; i++) {
         final q = (phase + .42 * i) % 1;

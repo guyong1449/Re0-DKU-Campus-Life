@@ -208,11 +208,13 @@ extension _SocialActions on _EventPainter {
           expression: pulse > .63
               ? CampusSpriteExpression.talk
               : CampusSpriteExpression.calm);
-      final edge = other ? 249.0 : 33.0;
+      final edge = other ? 242.0 : 30.0;
+      // Stay below the cream prop (y=90–95), even at maximum amplitude.
+      const waveY = 113.0;
       for (var i = 0; i < 5; i++) {
         final shape = math.sin((i + 1) * math.pi / 6);
         final h = 2 + shape * (3 + pulse * 11);
-        box(c, edge + i * 4, 97 - h / 2, 2.3, h, 1.1, music[slot]);
+        box(c, edge + i * 4, waveY - h / 2, 2.3, h, 1.1, music[slot]);
       }
       if (awake) {
         final q = (local + .18) % 1;

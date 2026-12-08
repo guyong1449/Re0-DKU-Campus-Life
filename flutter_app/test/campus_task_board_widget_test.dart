@@ -79,7 +79,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('rare locked task shows star rarity and unlocks by holding gear',
+  testWidgets('rare locked task shows one item icon and unlocks by holding gear',
       (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
@@ -110,14 +110,15 @@ void main() {
       find.byKey(ValueKey('campus-locked-task-action-$lockedId')),
     );
     final lockedCard = find.byKey(ValueKey('campus-locked-task-$lockedId'));
-    final badge = find.descendant(
-        of: lockedCard, matching: find.byType(CampusItemRarityBadge));
-    expect(tester.widget<CampusItemRarityBadge>(badge).rarity,
-        CampusItemRarity.rare);
+    final itemIcon = find.descendant(
+        of: lockedCard, matching: find.byType(CampusProductIcon));
+    expect(itemIcon, findsOneWidget);
+    expect(tester.widget<CampusProductIcon>(itemIcon).item.id,
+        'local_open_model');
     expect(
         find.descendant(
-            of: lockedCard, matching: find.byIcon(Icons.auto_awesome_rounded)),
-        findsWidgets);
+            of: lockedCard, matching: find.byType(CampusItemRarityBadge)),
+        findsNothing);
 
     await tester.tap(
       find.byKey(ValueKey('campus-locked-task-action-$lockedId')),

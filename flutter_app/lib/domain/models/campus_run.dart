@@ -358,8 +358,19 @@ class CampusRun {
 
   /// Seed-stable bilingual Chinese ("小+姓") or International classmate identity
   /// for any canonical peer / recurring contact / crush slot.
+  bool? get playerIsWoman => switch (gender) {
+        'woman' => true,
+        'man' => false,
+        _ => null,
+      };
+
   CampusClassmateIdentity classmateIdentity(String id) =>
-      CampusClassmateRoster.assignSlot(seed, id);
+      CampusClassmateRoster.assignSlot(
+        seed,
+        id,
+        roommateIsWoman: playerIsWoman,
+      );
+
 
   /// Resolved display name for a classmate slot (respecting manual renames).
   RelationshipCopy classmateName(String id) {
@@ -813,7 +824,8 @@ class CampusRun {
     ..taskBoardRefreshWeek = json['taskBoardRefreshWeek'] as int? ?? 0
     ..taskBoardRefreshCount = json['taskBoardRefreshCount'] as int? ?? 0
     ..dailyDropMisses = json['dailyDropMisses'] as int? ?? 0
-    ..flowCombo = (json['flowCombo'] as int? ?? 0).clamp(0, 3)
+    ..flowCombo = (json['flowCombo'] as int? ?? 0)
+        .clamp(0, CampusSparkAndTaskBalance.maxFlowCombo)
     ..lastCompletedTaskCardId = json['lastCompletedTaskCardId'] as int?
     ..lastDailyDropItemId = json['lastDailyDropItemId'] as String?
     ..lastDailyDropGuaranteed = json['lastDailyDropGuaranteed'] == true

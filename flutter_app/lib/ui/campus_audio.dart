@@ -5,6 +5,10 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'campus_audio_catalog.dart';
+
+export 'campus_audio_catalog.dart' show CampusBgmScene;
+
 /// App-wide SFX and looping campus BGM manager backed by `audioplayers`.
 ///
 /// Gracefully no-ops platform audio calls in widget tests or environments
@@ -18,39 +22,22 @@ class CampusAudio {
   static AudioPlayer? _bgmPlayer;
   static final List<AudioPlayer> _sfxPool = [];
   static int _sfxSlot = 0;
-  static bool _bgmStarted = false;
+  static bool _bgmRequested = false;
   static bool _foreground = true;
   static int _chimeIndex = 0;
-  static String _bgmAsset = 'audio/campus_bgm_early.mp3';
+  static CampusBgmScene _scene = CampusBgmScene.daily;
+  static CampusBgmScene? _loadedScene;
+  static Duration? _dailyPosition;
+  static double _bgmVolume = 0;
+  static bool _bgmPaused = true;
+  static int _bgmRevision = 0;
+  static Future<void> _bgmCommands = Future<void>.value();
 
-  static String _bgmAssetForWeek(int week, int campaignWeeks) {
-    final total = campaignWeeks <= 0 ? 12 : campaignWeeks;
-    final ratio = week / total;
-    if (ratio >= 0.72 || week >= 10) return 'audio/campus_bgm_late.mp3';
-    if (ratio >= 0.36 || week >= 5) return 'audio/campus_bgm_mid.mp3';
-    return 'audio/campus_bgm_early.mp3';
+  static void setScene(CampusBgmScene scene) {
+    if (_scene == scene) return;
+    _scene = scene;
+    if (_bgmRequested && !muted && _foreground) unawaited(_queueBgm());
   }
-
-  static void setWeek(int week, {int campaignWeeks = 12}) {
-    final next = _bgmAssetForWeek(week, campaignWeeks);
-    if (next == _bgmAsset) return;
-    _bgmAsset = next;
-    if (!_bgmStarted || muted || !_foreground) return;
-    final player = _bgmPlayer;
-    if (player == null) return;
-    unawaited(() async {
-      try {
-        await player.stop();
-        await player.play(AssetSource(_bgmAsset));
-      } catch (_) {}
-    }());
-  }
-
-  static const _patChimes = [
-    'audio/pat_chime_1.wav',
-    'audio/pat_chime_2.wav',
-    'audio/pat_chime_3.wav',
-  ];
 
   static final AudioContext _bgmContext = AudioContext(
     android: const AudioContextAndroid(
@@ -78,7 +65,6 @@ class CampusAudio {
     ),
   );
 
-  static AudioPlayer _ensureBgmPlayer() => _bgmPlayer ??= AudioPlayer();
   static AudioPlayer _ensureSfxPlayer() {
     if (_sfxPool.length < 4) {
       final p = AudioPlayer();
@@ -88,55 +74,108 @@ class CampusAudio {
     return _sfxPool[(_sfxSlot++) % _sfxPool.length];
   }
 
-  static Future<void> ensureBgmStarted() async {
-    if (_bgmStarted || muted || !_foreground) return;
-    _bgmStarted = true;
-    try {
-      final player = _ensureBgmPlayer();
-      await player.setAudioContext(_bgmContext);
-      await player.setReleaseMode(ReleaseMode.loop);
-      await player.setVolume(0.42);
-      await player.play(AssetSource(_bgmAsset));
-    } catch (e) {
-      _bgmStarted = false;
-      if (kDebugMode) {
-        debugPrint('CampusAudio BGM start skipped: $e');
+  static Future<void> ensureBgmStarted() {
+    if (_bgmRequested || muted || !_foreground) return _bgmCommands;
+    _bgmRequested = true;
+    return _queueBgm();
+  }
+
+  static Future<void> _queueBgm() {
+    final revision = ++_bgmRevision;
+    _bgmCommands = _bgmCommands.then((_) async {
+      if (revision != _bgmRevision) return;
+      try {
+        await _syncBgm(revision);
+      } catch (error) {
+        if (revision == _bgmRevision) _bgmRequested = false;
+        if (kDebugMode) debugPrint('CampusAudio BGM unavailable: $error');
       }
+    });
+    return _bgmCommands;
+  }
+
+  static Future<void> _syncBgm(int revision) async {
+    if (muted || !_foreground) {
+      if (!_bgmPaused) {
+        await _bgmPlayer?.pause();
+        _bgmPaused = true;
+      }
+      return;
+    }
+
+    if (_bgmPlayer == null) {
+      final player = AudioPlayer();
+      try {
+        await player.setAudioContext(_bgmContext);
+        await player.setReleaseMode(ReleaseMode.loop);
+        _bgmPlayer = player;
+      } catch (_) {
+        unawaited(player.dispose().catchError((Object _) {}));
+        rethrow;
+      }
+    }
+    if (revision != _bgmRevision) return;
+
+    final player = _bgmPlayer!;
+    final next = _scene;
+    if (_loadedScene != next) {
+      if (_loadedScene != null) {
+        if (!_bgmPaused) await _fadeBgm(player, 0, 7, revision);
+        if (revision != _bgmRevision) return;
+        if (_loadedScene == CampusBgmScene.daily) {
+          _dailyPosition = await player.getCurrentPosition();
+        }
+        if (revision != _bgmRevision) return;
+        await player.stop();
+        _loadedScene = null;
+        _bgmPaused = true;
+        if (revision != _bgmRevision) return;
+      }
+      await player.play(
+        AssetSource('$campusAudioAssetDirectory${next.file}'),
+        volume: 0,
+        position: next == CampusBgmScene.daily ? _dailyPosition : null,
+      );
+      _bgmVolume = 0;
+      _loadedScene = next;
+      _bgmPaused = false;
+    } else if (_bgmPaused) {
+      await player.setVolume(0);
+      _bgmVolume = 0;
+      await player.resume();
+      _bgmPaused = false;
+    }
+    await _fadeBgm(player, campusPlaybackVolume(next.volume), 12, revision);
+  }
+
+  static Future<void> _fadeBgm(
+    AudioPlayer player,
+    double target,
+    int steps,
+    int revision,
+  ) async {
+    final start = _bgmVolume;
+    if (start == target) return;
+    for (var step = 1; step <= steps; step++) {
+      await Future<void>.delayed(const Duration(milliseconds: 45));
+      if (revision != _bgmRevision) return;
+      final volume = start + (target - start) * step / steps;
+      await player.setVolume(volume);
+      _bgmVolume = volume;
     }
   }
 
-  static Future<void> setAppForeground(bool foreground) async {
+  static Future<void> setAppForeground(bool foreground) {
+    if (_foreground == foreground) return _bgmCommands;
     _foreground = foreground;
-    final player = _bgmPlayer;
-    if (player == null) return;
-    try {
-      if (!foreground) {
-        await player.pause();
-      } else if (!muted) {
-        if (_bgmStarted) {
-          await player.resume();
-        } else {
-          await ensureBgmStarted();
-        }
-      }
-    } catch (_) {}
+    if (_bgmRequested) return _queueBgm();
+    return ensureBgmStarted();
   }
 
   static Future<void> toggleMute() async {
-    final nextMuted = !mutedNotifier.value;
-    mutedNotifier.value = nextMuted;
-    try {
-      if (nextMuted) {
-        await _bgmPlayer?.pause();
-      } else {
-        if (_bgmStarted) {
-          await _bgmPlayer?.resume();
-        } else {
-          await ensureBgmStarted();
-        }
-        playSoftTap();
-      }
-    } catch (_) {}
+    mutedNotifier.value = !muted;
+    await (_bgmRequested ? _queueBgm() : ensureBgmStarted());
+    if (!muted && _foreground) playSoftTap();
   }
 
   static void playHeadPat({bool angry = false}) {
@@ -144,104 +183,111 @@ class CampusAudio {
     unawaited(ensureBgmStarted());
     if (angry) {
       HapticFeedback.mediumImpact();
-      unawaited(_playSfx('audio/pat_angry.wav', volume: 0.62));
+      _cue(CampusSoundCue.headPatAngry);
     } else {
       HapticFeedback.lightImpact();
-      final idx = (_chimeIndex++ + math.Random().nextInt(2)) % _patChimes.length;
-      unawaited(_playSfx(_patChimes[idx], volume: 0.58));
+      _cue(CampusSoundCue.headPat);
     }
   }
-
-  static void playChoiceTap() => playSoftTap();
 
   static void playSoftTap() {
     if (muted) return;
     HapticFeedback.selectionClick();
-    unawaited(_playSfx('audio/ui_tap.wav', volume: 0.35));
+    _cue(CampusSoundCue.softTap);
   }
+
+  static void playChoiceTap() => _cue(CampusSoundCue.choiceTap);
+
+  static void playLockedChoiceTap() => _cue(CampusSoundCue.lockedChoiceTap);
+
+  static void playChoiceSettlement({int affinity = 0, bool recovery = false}) {
+    if (muted) return;
+    if (affinity >= 5) {
+      HapticFeedback.mediumImpact();
+    } else if (affinity > 0 || recovery) {
+      HapticFeedback.lightImpact();
+    }
+    _cue(CampusSoundCue.choiceSettlement);
+  }
+
+  static void playEnter() => _cue(CampusSoundCue.enter);
+
+  static void playCheckResult({required bool success}) => _cue(
+        success ? CampusSoundCue.checkSuccess : CampusSoundCue.checkMiss,
+      );
+
+  static void playWeekStart() => _cue(CampusSoundCue.weekStart);
+
+  static void playWeekRecap({required bool milestone}) => _cue(
+        milestone ? CampusSoundCue.stageComplete : CampusSoundCue.weekRecap,
+      );
 
   static void playTabSwitch() {
     if (muted) return;
     unawaited(ensureBgmStarted());
     HapticFeedback.selectionClick();
-    unawaited(_playSfx('audio/tab_switch.wav', volume: 0.36));
+    _cue(CampusSoundCue.tabSwitch);
   }
 
-  static void playStatGain() {
+  static void playShopBuy({bool rare = false}) {
     if (muted) return;
-    unawaited(ensureBgmStarted());
-    unawaited(_playSfx('audio/stat_gain.wav', volume: 0.42));
-  }
-
-  static void playMealWarm() {
-    if (muted) return;
-    unawaited(ensureBgmStarted());
     HapticFeedback.lightImpact();
-    unawaited(_playSfx('audio/meal_warm.wav', volume: 0.52));
-  }
-
-  static void playShopBuy() {
-    if (muted) return;
-    unawaited(ensureBgmStarted());
-    HapticFeedback.lightImpact();
-    unawaited(_playSfx('audio/shop_buy.wav', volume: 0.55));
-  }
-
-  static void playAffinityUp({bool levelUp = false}) {
-    if (muted) return;
-    unawaited(ensureBgmStarted());
-    if (levelUp) {
-      HapticFeedback.mediumImpact();
-      unawaited(_playSfx('audio/affinity_up.wav', volume: 0.66));
-    } else {
-      HapticFeedback.lightImpact();
-      unawaited(_playSfx('audio/affinity_up.wav', volume: 0.48));
-    }
+    _playPickup(rare);
   }
 
   static void playAchievementUnlock() {
     if (muted) return;
-    unawaited(ensureBgmStarted());
     HapticFeedback.heavyImpact();
-    unawaited(_playSfx('audio/achievement_unlock.wav', volume: 0.88));
+    _cue(CampusSoundCue.achievement);
   }
 
   static void playItemDrop({bool rare = false, bool epic = false}) {
     if (muted) return;
-    unawaited(ensureBgmStarted());
     if (epic) {
       HapticFeedback.heavyImpact();
-      unawaited(_playSfx('audio/item_drop_epic.wav', volume: 0.88));
     } else if (rare) {
       HapticFeedback.mediumImpact();
-      unawaited(_playSfx('audio/item_drop_rare.wav', volume: 0.78));
     } else {
       HapticFeedback.lightImpact();
-      unawaited(_playSfx('audio/item_drop.wav', volume: 0.68));
     }
+    _playPickup(rare || epic);
   }
+
+  static void _playPickup(bool rare) => _cue(
+        rare ? CampusSoundCue.rarePickup : CampusSoundCue.normalPickup,
+      );
 
   static void playSparkBurst() {
     if (muted) return;
     unawaited(ensureBgmStarted());
     HapticFeedback.lightImpact();
-    unawaited(_playSfx('audio/spark_burst.wav', volume: 0.72));
+    _cue(CampusSoundCue.spark);
   }
 
   static void playChoiceUnlock() {
     if (muted) return;
-    unawaited(ensureBgmStarted());
     HapticFeedback.mediumImpact();
-    unawaited(_playSfx('audio/item_drop_rare.wav', volume: 0.72));
+    _cue(CampusSoundCue.choiceUnlock);
   }
 
-  static Future<void> _playSfx(String assetPath, {double volume = 0.72}) async {
+  static void _cue(CampusSoundCue cue) {
+    if (muted || !_foreground) return;
+    final variants = cue.alternates;
+    final index = variants.isEmpty
+        ? 0
+        : (_chimeIndex++ + math.Random().nextInt(2)) % (variants.length + 1);
+    final file = index == 0 ? cue.file : variants[index - 1];
+    unawaited(_playSfx('$campusAudioAssetDirectory$file', volume: cue.volume));
+  }
+
+  static Future<void> _playSfx(String assetPath,
+      {required double volume}) async {
     try {
       final player = _ensureSfxPlayer();
       await player.setAudioContext(_sfxContext);
       await player.setPlayerMode(PlayerMode.lowLatency);
       await player.setReleaseMode(ReleaseMode.stop);
-      await player.setVolume(volume.clamp(0.0, 1.0));
+      await player.setVolume(campusPlaybackVolume(volume));
       await player.stop();
       await player.play(AssetSource(assetPath));
     } catch (e) {

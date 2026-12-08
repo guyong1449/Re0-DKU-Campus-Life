@@ -734,7 +734,12 @@ CompositeEndingReport evaluateCompositeRoguelikeEnding(CampusRun run) {
             _boundedEndingMemory(run, 'trade_time_for_world')
       ),
     if (run.social >= socialPeak &&
-        (run.roguelikeCounters['lifeTravelClubActions'] ?? 0) >= CampusEndingBalance.danceHallMinLifeActions &&
+        (run.roguelikeCounters['lifeTravelClubActions'] ?? 0) >=
+            campusEndingThreshold(
+              run,
+              full: CampusEndingBalance.danceHallMinLifeActionsFull,
+              sprint: CampusEndingBalance.danceHallMinLifeActionsSprint,
+            ) &&
         run.academic >= acadMin)
       (
         'dance_hall',
@@ -749,9 +754,14 @@ CompositeEndingReport evaluateCompositeRoguelikeEnding(CampusRun run) {
       ),
   ]..sort((a, b) => b.$2.compareTo(a.$2));
 
+  final brokeMinEarned = campusEndingThreshold(
+    run,
+    full: CampusEndingBalance.brokeMinTotalEarnedFull,
+    sprint: CampusEndingBalance.brokeMinTotalEarnedSprint,
+  );
   final eligibleMainEndings = [
     for (final item in candidates) _endingFromCatalog(item.$1, run),
-    if (run.money <= CampusEndingBalance.brokeMaxMoney && run.totalMoneyEarned >= CampusEndingBalance.brokeMinTotalEarned)
+    if (run.money <= CampusEndingBalance.brokeMaxMoney && run.totalMoneyEarned >= brokeMinEarned)
       _endingFromCatalog('broke_survivor', run),
   ];
 
@@ -776,7 +786,7 @@ CompositeEndingReport evaluateCompositeRoguelikeEnding(CampusRun run) {
       primary = _endingFromCatalog(candidates.first.$1, run);
     } else if (run.campaignWeeks <= 7) {
       primary = (run.money <= CampusEndingBalance.brokeMaxMoney &&
-              run.totalMoneyEarned >= CampusEndingBalance.brokeMinTotalEarned)
+              run.totalMoneyEarned >= brokeMinEarned)
           ? _endingFromCatalog('broke_survivor', run)
           : sprintUnfinishedEnding;
     } else {
@@ -784,7 +794,7 @@ CompositeEndingReport evaluateCompositeRoguelikeEnding(CampusRun run) {
           run.academic <= campusEndingThreshold(run, full: CampusEndingBalance.unresolvableMaxAcademicFull, sprint: CampusEndingBalance.unresolvableMaxAcademicSprint);
       if (outsideMainstreamTrack) {
         primary = _endingFromCatalog('unresolvable', run);
-      } else if (run.money <= CampusEndingBalance.brokeMaxMoney && run.totalMoneyEarned >= CampusEndingBalance.brokeMinTotalEarned) {
+      } else if (run.money <= CampusEndingBalance.brokeMaxMoney && run.totalMoneyEarned >= brokeMinEarned) {
         primary = _endingFromCatalog('broke_survivor', run);
       } else {
         primary = _endingFromCatalog('college_daily_life', run);
@@ -1005,8 +1015,8 @@ CampusRouteSummary campusRouteSummary(GameCatalog catalog, CampusRun run) {
           (
             id: 'relationship:${peer.key}:dating',
             label: (
-              'Dating ${peer.value.name.$1}',
-              '和${peer.value.name.$2}在一起'
+              'Dating ${campusPeerName(run, peer.key).$1}',
+              '和${campusPeerName(run, peer.key).$2}在一起'
             ),
             detail: ('In our contact history', '记在我们的人物卡里'),
             done: true

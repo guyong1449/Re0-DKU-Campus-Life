@@ -174,7 +174,7 @@ extension _CampusTutoringArrivalScene on _EventPainter {
     if (peek > 0) {
       runner(c, Offset(236 - 12 * peek, 132), false, false, 0, false, character,
           scale: .74,
-          crowdStyle: const CampusNpcStyle(66, false),
+          crowdStyle: campusPersonStyle(null, 'crowd:$_crowdSeed:1'),
           expression: CampusSpriteExpression.surprise,
           headTilt: -.10,
           paintGroundShadow: false);
@@ -183,7 +183,7 @@ extension _CampusTutoringArrivalScene on _EventPainter {
       final wave = greet > 0 && greet < 1 ? math.sin(math.pi * greet) : 0.0;
       runner(c, const Offset(204, 134), false, false, 0, false, character,
           scale: 1.11,
-          crowdStyle: const CampusNpcStyle(29, true),
+          crowdStyle: campusPersonStyle(null, 'professor:door-host'),
           expression: CampusSpriteExpression.smile,
           frontHand: Offset(9, -22 - wave * 5),
           paintGroundShadow: false);

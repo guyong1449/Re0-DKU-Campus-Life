@@ -23,7 +23,8 @@ bool campusUsesScientificPosters(String id, String? source) {
   if (science.contains(id)) return true;
   if (id == 'conference') return true;
   // A borrowed source must not turn an authored humanities/photo scene blue.
-  return id.startsWith('classroom:') && science.contains(source);
+  return (id.startsWith('classroom:') || id.startsWith('weekly_class:')) &&
+      science.contains(source);
 }
 
 bool _isPhotographyWorkshop(String id, String? source) =>
@@ -669,7 +670,7 @@ const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
       CampusSetting.bayBalcony, CampusSceneActivity.travelPhoto, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing, lighting: CampusSceneLighting.evening),
   'boardLost': CampusSceneSpec(
-      CampusSetting.atrium, CampusSceneActivity.find, EventAct.hunt,
+      CampusSetting.coveredWalk, CampusSceneActivity.find, EventAct.hunt,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
   'boardgameTeach': CampusSceneSpec(
       CampusSetting.clubroom, CampusSceneActivity.gameTable, EventAct.game,
@@ -1807,6 +1808,11 @@ CampusSceneSpec _resolveScene(
     return _scene(CampusSetting.posterHall, CampusSceneActivity.booth,
         EventAct.chat, false, ('Companion', '同伴'));
   }
+  // The legacy route ID also names an evening backdrop. Its lunch variant
+  // carries shareTable as the source and uses the indoor daytime canteen.
+  if (id == 'canteenNight' && source == 'shareTable') {
+    return campusSceneRegistry['canteen']!;
+  }
   if (id == 'sortRush' && source == 'commonsMaze') {
     return campusSceneRegistry['commonsMaze']!;
   }
@@ -1834,8 +1840,9 @@ CampusSceneSpec _resolveScene(
     return campusSceneRegistry['rest'] ??
         _scene(CampusSetting.dorm, CampusSceneActivity.idle, EventAct.walk);
   }
-  if (id.startsWith('classroom:')) {
-    final course = courseId ?? id.split(':').last;
+  if (id.startsWith('classroom:') || id.startsWith('weekly_class:')) {
+    final parts = id.split(':');
+    final course = courseId ?? (parts.length > 1 ? parts[1] : parts.last);
     final setting = _classroomSettingForCourse(course);
     return _scene(setting, CampusSceneActivity.listen, EventAct.talk, false,
         ('Instructor', '老师'));

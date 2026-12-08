@@ -974,6 +974,7 @@ extension _DkuReferenceSets on _EventPainter {
           frontHand: Offset(
               10, accepted && p >= .11 ? -25 : -19 + math.sin(p * 32) * 1.1),
           expression: mood,
+          heldLetter: accepted && p >= .09,
           scale: .83,
           paintGroundShadow: false,
           lockPosition: true);

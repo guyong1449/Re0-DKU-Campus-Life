@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
+
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart'
     show campusPeers, recordCampusNetworkInteraction;
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
@@ -14,6 +16,7 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
+import 'package:dku_amcs_os_simulator/ui/campus_achievement_items_page.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_achievement_page.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_onboarding_flow.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
@@ -329,7 +332,7 @@ void main() {
         find.byKey(const ValueKey('campus-spark-help-dialog')), findsOneWidget);
     expect(
         find.byKey(const ValueKey('campus-spark-help-lead')), findsOneWidget);
-    expect(find.textContaining('基础 15%'), findsOneWidget);
+    expect(find.textContaining('基础 ${(CampusSparkAndTaskBalance.baseInspirationChance * 100).round()}%'), findsOneWidget);
     expect(find.textContaining('保底 1 件道具'), findsOneWidget);
     await tester.tap(find.text('知道了'));
     await tester.pumpAndSettle();
@@ -472,6 +475,17 @@ void main() {
         find.byKey(const ValueKey('weekly-action-card-life')), findsOneWidget);
     expect(
         find.byKey(const ValueKey('campus-action-event-picker')), findsNothing);
+  });
+
+  testWidgets('network shows only classmates with records', (tester) async {
+    final run = CampusRun.fresh(208);
+    recordCampusNetworkInteraction(run, 'dormCoop', points: 25);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: CampusNetworkSheet(run: run, embedded: true)),
+    ));
+    expect(find.byKey(const ValueKey('campus-classmate-roommate')), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-classmate-zhou')), findsNothing);
+    expect(find.byKey(const ValueKey('campus-network-toggle-unmet')), findsNothing);
   });
 
   test('network recent labels never expose raw IDs', () {
@@ -1023,6 +1037,54 @@ void main() {
     final history = restored.studentHistory.values.expand((rows) => rows);
     // Rest is solo: receipt is saved without fabricating a social encounter.
     expect(history.where((row) => row.id.startsWith('encounter:')), isEmpty);
+  });
+
+  testWidgets('invited classmate is the one recorded in encounter history',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final run = CampusRun.fresh(27)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..energy = 90;
+    run.roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed;
+    run.roguelikeCounters['autoFestivalShownWeek'] = run.totalWeekPlayed;
+    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+      run: run,
+      initialTab: CampusTab.collection,
+      appearance: const CampusAppearance(),
+      onHome: () {},
+      onAction: (_) async => true,
+    )));
+    await tester.pumpAndSettle();
+    final collection = tester.widget<CampusAchievementItemsPage>(
+        find.byType(CampusAchievementItemsPage));
+    const invitedId = 'maya';
+    collection.onInviteContact!(invitedId, run.classmateName(invitedId).$2, false);
+    await tester.pumpAndSettle();
+    final eventPage = find.byKey(const ValueKey('campus-active-event'));
+    expect(eventPage, findsOneWidget);
+    final scroll = find
+        .descendant(of: eventPage, matching: find.byType(Scrollable))
+        .first;
+    final dialogue = find.byType(CampusDialogueOverlay);
+    await tester.scrollUntilVisible(dialogue, 150, scrollable: scroll);
+    final overlay = tester
+        .widget<CampusDialogueOverlay>(find.byType(CampusDialogueOverlay));
+    expect(overlay.contact?.id, invitedId);
+    final choice = find.byKey(ValueKey(overlay.scene.choices.first.choiceId));
+    await tester.scrollUntilVisible(choice, 130,
+        scrollable: scroll);
+    await tester.ensureVisible(choice);
+    await tester.tap(choice);
+    await tester.pumpAndSettle();
+
+    final restored = CampusRun.fromJson(run.toJson());
+    final encounters = restored.studentHistory.entries
+        .expand((entry) => entry.value
+            .where((row) => row.id.startsWith('encounter:'))
+            .map((_) => entry.key));
+    expect(encounters, [invitedId]);
   });
 
   testWidgets('weekly achievements close into settlement and Continue skips Shop',

@@ -105,6 +105,22 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
     }
   }
 
+  Future<void> _toggleLock(String id) async {
+    if (_buying) return;
+    setState(() => _buying = true);
+    try {
+      final changed = widget.onToggleLock == null
+          ? CampusShopEngine.toggleOfferLock(widget.run, id)
+          : await widget.onToggleLock!(id);
+      if (changed && mounted) {
+        setState(() {});
+        widget.onChanged?.call();
+      }
+    } finally {
+      if (mounted) setState(() => _buying = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final pipeline = ItemModifierPipeline.forRun(widget.run);
@@ -166,15 +182,38 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
         const SizedBox(height: 4),
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: Text(
-            context.choose(
-              'Lock icon reserves an item for next week (¥${CampusShopEngine.shopLockPrice}; unlock this week to refund)',
-              '点锁图标可花 ¥${CampusShopEngine.shopLockPrice} 锁定到下周（本周内解锁原路退还）',
-            ),
-            style: const TextStyle(
-              color: softInk,
-              fontSize: 11,
-              height: 1.3,
+          child: Text.rich(
+            TextSpan(
+              style: const TextStyle(
+                color: softInk,
+                fontSize: 11,
+                height: 1.3,
+              ),
+              children: context.isChinese
+                  ? [
+                      const TextSpan(text: '点锁图标可花 '),
+                      TextSpan(
+                        text: '¥${CampusShopEngine.shopLockPrice}',
+                        style: const TextStyle(
+                          color: moneyAccent,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const TextSpan(text: ' 锁定商品到下周'),
+                    ]
+                  : [
+                      const TextSpan(
+                        text: 'Lock icon reserves an item for next week (',
+                      ),
+                      TextSpan(
+                        text: '¥${CampusShopEngine.shopLockPrice}',
+                        style: const TextStyle(
+                          color: moneyAccent,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const TextSpan(text: ')'),
+                    ],
             ),
           ),
         ),
@@ -188,22 +227,8 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
                   padding: const EdgeInsets.only(bottom: 7),
                   child: _ShopOfferCard(
                     run: widget.run,
-                    onToggleLock: () {
-                      if (_buying) return;
-                      if (widget.onToggleLock != null) {
-                        unawaited(() async {
-                          final changed = await widget.onToggleLock!(item.id);
-                          if (changed && mounted) {
-                            setState(() {});
-                            widget.onChanged?.call();
-                          }
-                        }());
-                      } else if (CampusShopEngine.toggleOfferLock(
-                          widget.run, item.id)) {
-                        setState(() {});
-                        widget.onChanged?.call();
-                      }
-                    },
+                    onToggleLock:
+                        _buying ? null : () => unawaited(_toggleLock(item.id)),
                     itemId: item.id,
                     name: context.isChinese ? item.nameZh : item.nameEn,
                     price: pipeline.purchasePrice(item),
@@ -263,7 +288,8 @@ class _ShopOfferCard extends StatelessWidget {
     final isEpic = item.rarity == CampusItemRarity.epic;
     final rarityAccent =
         Color.lerp(eventPaper, campusItemRarityAccent(item.rarity), .37)!;
-    final eventSlots = item.statModifiers['weeklyEventCapBonus'];
+    final flavor = context.choose(item.flavorTextEn, item.flavorTextZh);
+    final locked = CampusShopEngine.isOfferLocked(run, itemId);
     return Card(
       key: ValueKey('shop-item-$itemId'),
       color: isEpic ? Color.lerp(panelInk, moneyAccent, .09) : panelInk,
@@ -286,136 +312,120 @@ class _ShopOfferCard extends StatelessWidget {
         child: Stack(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
-            child: Row(children: [
-              CampusProductIcon(item: item),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        if (isEpic) ...[
-                          const Icon(Icons.auto_awesome_rounded,
-                              size: 13, color: moneyAccent),
-                          const SizedBox(width: 4),
-                        ],
-                        Expanded(
-                          child: Text(name,
-                              style: TextStyle(
-                                color: isEpic ? moneyAccent : eventInk,
-                                fontWeight: FontWeight.w800,
-                                height: 1.17,
-                              )),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    if (eventSlots != null)
-                      Text(
-                        context.choose(
-                          '+$eventSlots weekly special event slot',
-                          '每周特殊事件上限 +$eventSlots',
-                        ),
-                        key: ValueKey('shop-event-cap-$itemId'),
-                        style: const TextStyle(
-                            fontSize: 11, color: softInk, fontWeight: FontWeight.w700),
-                      )
-                    else
-                      CampusItemBonuses(
-                        key: ValueKey('shop-item-bonuses-$itemId'),
-                        item: item,
-                      ),
-                    if (context
-                        .choose(item.flavorTextEn, item.flavorTextZh)
-                        .isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        context.choose(item.flavorTextEn, item.flavorTextZh),
-                        key: ValueKey('shop-item-flavor-$itemId'),
-                        maxLines: expanded ? null : 1,
-                        overflow: expanded
-                            ? TextOverflow.visible
-                            : TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: softInk,
-                          fontSize: 11,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              if (!owned)
-                Tooltip(
-                  message: CampusShopEngine.isOfferLocked(run, itemId)
-                      ? context.choose(
-                          'Locked for next week (tap to unlock & refund ¥${CampusShopEngine.shopLockPrice})',
-                          '已锁定到下周（再点解锁并退还 ¥${CampusShopEngine.shopLockPrice}）',
-                        )
-                      : context.choose(
-                          'Lock for next week (¥${CampusShopEngine.shopLockPrice})',
-                          '锁定到下周（¥${CampusShopEngine.shopLockPrice}）',
-                        ),
-                  child: IconButton(
-                    key: ValueKey('lock-$itemId'),
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 32, minHeight: 36),
-                    onPressed: CampusShopEngine.isOfferLocked(run, itemId) ||
-                            run.money >= CampusShopEngine.shopLockPrice
-                        ? onToggleLock
-                        : null,
-                    icon: Icon(
-                      CampusShopEngine.isOfferLocked(run, itemId)
-                          ? Icons.lock_rounded
-                          : Icons.lock_open_rounded,
-                      size: 17,
-                      color: CampusShopEngine.isOfferLocked(run, itemId)
-                          ? moneyAccent
-                          : softInk,
-                    ),
-                  ),
-                ),
-              const SizedBox(width: 4),
-              Tooltip(
-                message: owned
-                    ? context.choose('Owned: $name', '已拥有：$name')
-                    : awaitingConfirm
-                        ? context.choose(
-                            'Confirm purchase: $name', '确认购买：$name')
-                        : context.choose('Buy $name', '购买$name'),
-                child: FilledButton.tonal(
-                  key: ValueKey('buy-$itemId'),
-                  onPressed: owned || !canAfford ? null : onBuy,
-                  style: FilledButton.styleFrom(
-                    backgroundColor:
-                        awaitingConfirm ? eventGold : moneySandMist,
-                    foregroundColor: awaitingConfirm ? eventInk : sand,
-                    disabledBackgroundColor: panelInk,
-                    disabledForegroundColor: softInk,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8)),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    minimumSize: const Size(58, 36),
-                  ),
-                  child: owned
-                      ? const Icon(Icons.check_rounded, size: 18)
-                      : Row(mainAxisSize: MainAxisSize.min, children: [
-                          if (awaitingConfirm) ...[
-                            const Icon(Icons.check_rounded, size: 15),
-                            const SizedBox(width: 3),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(children: [
+                    CampusProductIcon(item: item),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          if (isEpic) ...[
+                            const Icon(Icons.auto_awesome_rounded,
+                                size: 13, color: moneyAccent),
+                            const SizedBox(width: 4),
                           ],
-                          Text('¥$price',
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w800)),
-                        ]),
-                ),
-              ),
-            ]),
+                          Expanded(
+                            child: Text(name,
+                                style: TextStyle(
+                                  color: isEpic ? moneyAccent : eventInk,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.17,
+                                )),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    if (!owned)
+                      Tooltip(
+                        message: locked
+                            ? context.choose(
+                                'Locked for next week (tap to unlock)',
+                                '已锁定到下周（点击解锁）',
+                              )
+                            : context.choose(
+                                'Lock for next week (¥${CampusShopEngine.shopLockPrice})',
+                                '锁定到下周（¥${CampusShopEngine.shopLockPrice}）',
+                              ),
+                        child: IconButton(
+                          key: ValueKey('lock-$itemId'),
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints:
+                              const BoxConstraints(minWidth: 32, minHeight: 36),
+                          onPressed: locked ||
+                                  run.money >= CampusShopEngine.shopLockPrice
+                              ? onToggleLock
+                              : null,
+                          icon: Icon(
+                            locked
+                                ? Icons.lock_rounded
+                                : Icons.lock_open_rounded,
+                            size: 17,
+                            color: locked ? moneyAccent : softInk,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(width: 4),
+                    Tooltip(
+                      message: owned
+                          ? context.choose('Owned: $name', '已拥有：$name')
+                          : awaitingConfirm
+                              ? context.choose(
+                                  'Confirm purchase: $name', '确认购买：$name')
+                              : context.choose('Buy $name', '购买$name'),
+                      child: FilledButton.tonal(
+                        key: ValueKey('buy-$itemId'),
+                        onPressed: owned || !canAfford ? null : onBuy,
+                        style: FilledButton.styleFrom(
+                          backgroundColor:
+                              awaitingConfirm ? eventGold : moneySandMist,
+                          foregroundColor: awaitingConfirm ? eventInk : sand,
+                          disabledBackgroundColor: panelInk,
+                          disabledForegroundColor: softInk,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8)),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          minimumSize: const Size(58, 36),
+                        ),
+                        child: owned
+                            ? const Icon(Icons.check_rounded, size: 18)
+                            : Row(mainAxisSize: MainAxisSize.min, children: [
+                                if (awaitingConfirm) ...[
+                                  const Icon(Icons.check_rounded, size: 15),
+                                  const SizedBox(width: 3),
+                                ],
+                                Text('¥$price',
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w800)),
+                              ]),
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 4),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 52),
+                    child: CampusItemBonuses(
+                      key: ValueKey('shop-item-bonuses-$itemId'),
+                      item: item,
+                    ),
+                  ),
+                  if (expanded && flavor.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      flavor,
+                      key: ValueKey('shop-item-flavor-$itemId'),
+                      style: const TextStyle(
+                        color: softInk,
+                        fontSize: 11,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ]),
           ),
           Positioned(
             left: 10,

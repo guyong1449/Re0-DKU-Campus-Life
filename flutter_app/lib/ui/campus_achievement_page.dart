@@ -121,7 +121,7 @@ class _CampusAchievementGridState extends State<CampusAchievementGrid> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.auto_awesome_rounded,
+                  const Icon(Icons.workspace_premium_outlined,
                       size: 13, color: seafoam),
                   const SizedBox(width: 4),
                   Text(
@@ -694,7 +694,7 @@ IconData _bonusKindIcon(AchievementBonusKind kind) => switch (kind) {
     };
 
 Color _bonusKindAccent(AchievementBonusKind kind) => switch (kind) {
-      AchievementBonusKind.academicSpark => seafoam,
+      AchievementBonusKind.academicSpark => sparkAccent,
       AchievementBonusKind.researchSpark => sparkAccent,
       AchievementBonusKind.socialRisk => alert,
       AchievementBonusKind.shopDiscount => moneyAccent,
