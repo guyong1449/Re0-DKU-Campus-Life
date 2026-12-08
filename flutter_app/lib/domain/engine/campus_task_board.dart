@@ -194,7 +194,6 @@ class CampusTaskBoardEngine {
   static const wellRestedInspirationBonus = CampusSparkAndTaskBalance.wellRestedInspirationBonus;
   static const comboInspirationBonus = CampusSparkAndTaskBalance.comboInspirationBonus;
   static const sparkMissStreakBonus = CampusSparkAndTaskBalance.sparkMissStreakBonus;
-  static const sparkMinEnergyThreshold = CampusSparkAndTaskBalance.sparkMinEnergyThreshold;
   static const baseSparkMultiplier = CampusSparkAndTaskBalance.baseSparkMultiplier;
   static const maxSparkMultiplier = CampusSparkAndTaskBalance.maxSparkMultiplier;
 

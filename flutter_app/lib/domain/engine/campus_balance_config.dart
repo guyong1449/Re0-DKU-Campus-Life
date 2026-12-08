@@ -30,7 +30,7 @@ class CampusBalanceConfig {
 
   static const int missedStudyFirstPenalty = 4;
   static const int missedStudyRepeatPenalty = 6;
-  static const int gpaAcademicScaleMax = 260;
+  static const int gpaAcademicScaleMax = 360;
 
   // ---------------------------------------------------------------------------
   // Action Base Gains (常规行动基础收益)
@@ -102,6 +102,7 @@ class CampusBalanceConfig {
   static const double riskHighEnergyBonus = 0.08;
   static const int riskLowEnergyThreshold = 25;
   static const double riskLowEnergyPenalty = -0.12;
+  static const double lowEnergyMinDistractedChance = 0.20;
   static const int riskSupportMinLevel = 3;
   static const double riskSupportLevelBonus = 0.08;
   static const double riskChanceMin = 0.15;
@@ -389,7 +390,6 @@ class CampusSparkAndTaskBalance {
   static const int maxFlowCombo = 3;
   static const double sparkMissStreakBonus = 0.10;
   static const int maxSparkMissStreak = 9;
-  static const int sparkMinEnergyThreshold = 25;
   static const double baseSparkMultiplier = 1.50;
   static const double maxSparkMultiplier = 3.0;
 
@@ -406,7 +406,7 @@ class CampusModifierCaps {
 
   static const int maxEquippedItems = 3;
   static const int statPercentCap = 150;
-  static const int performanceChancePercentCap = 30;
+  static const int performanceChancePercentCap = 60;
   static const int riskChancePercentCap = 20;
   static const double totalRiskChanceBonusCap = 0.20;
   static const int crossMajorWeightPercentCap = 60;
@@ -469,27 +469,27 @@ class CampusEndingBalance {
   static const int academicMinFull = 110;
   static const int academicMinSprint = 60;
 
-  static const int academicPeakFull = 260;
-  static const int academicPeakSprint = 115;
+  static const int academicPeakFull = 360;
+  static const int academicPeakSprint = 170;
 
-  static const int techPeakFull = 220;
-  static const int techPeakSprint = 95;
+  static const int techPeakFull = 320;
+  static const int techPeakSprint = 150;
 
   static const int careerTechFull = 165;
   static const int careerTechSprint = 75;
   static const int careerSocialFull = 150;
   static const int careerSocialSprint = 70;
 
-  static const int socialPeakFull = 200;
-  static const int socialPeakSprint = 90;
+  static const int socialPeakFull = 320;
+  static const int socialPeakSprint = 160;
   static const int danceHallMinLifeActionsFull = 8;
   static const int danceHallMinLifeActionsSprint = 4;
   static const int danceHallMinLifeActions = danceHallMinLifeActionsFull;
 
-  static const int tycoonMinMoneyFull = 3000;
-  static const int tycoonMinMoneySprint = 1400;
-  static const int tycoonMinTotalEarnedFull = 4000;
-  static const int tycoonMinTotalEarnedSprint = 1800;
+  static const int tycoonMinMoneyFull = 4200;
+  static const int tycoonMinMoneySprint = 2200;
+  static const int tycoonMinTotalEarnedFull = 5500;
+  static const int tycoonMinTotalEarnedSprint = 2800;
   static const int tycoonMinMoney = tycoonMinMoneyFull;
   static const int tycoonMinTotalEarned = tycoonMinTotalEarnedFull;
 

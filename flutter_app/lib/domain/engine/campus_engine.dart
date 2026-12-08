@@ -2718,9 +2718,17 @@ class CampusRoguelikeEngine {
       distractedChance += .20;
     }
     exceptionalChance = exceptionalChance.clamp(0.0, 1.0);
-    // Keep the shown spark rate attainable even when fatigue is high.
-    distractedChance =
-        min(distractedChance.clamp(.06, .42), 1 - exceptionalChance);
+    final clampedDistracted = distractedChance.clamp(.06, .42);
+    if (energyBeforeAction <= CampusBalanceConfig.riskLowEnergyThreshold) {
+      distractedChance = max(
+        CampusBalanceConfig.lowEnergyMinDistractedChance,
+        min(clampedDistracted, 1 - exceptionalChance),
+      );
+      exceptionalChance = min(exceptionalChance, 1 - distractedChance);
+    } else {
+      // Keep the shown spark rate attainable above the fatigue threshold.
+      distractedChance = min(clampedDistracted, 1 - exceptionalChance);
+    }
     final roll = (rng ?? Random()).nextDouble();
     final tier = roll < distractedChance
         ? RoguelikePerformanceTier.distracted
