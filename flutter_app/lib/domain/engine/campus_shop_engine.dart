@@ -8,7 +8,6 @@ import 'campus_balance_config.dart';
 import 'campus_item_catalog.dart';
 
 class CampusShopEngine {
-  static const riskInsightBonus = riskInsightBonusPoints / 100;
   static const shopLockPrice = CampusBalanceConfig.shopLockPrice;
   static const _lockedOfferPrefix = 'lockedShopOffer:';
   static const _lockedOfferPaidPrefix = 'lockedShopOfferPaid:';
@@ -48,8 +47,6 @@ class CampusShopEngine {
     run.roguelikeCounters[key] = 1;
     return true;
   }
-  static const riskInsightBonusPoints =
-      CampusBalanceConfig.riskInsightBonusPoints;
   // Kept under the old API name so saves and callers that know these IDs keep
   // working. They are now permanent energy upgrades, not AP upgrades.
   static const actionPointUpgradeIds = <String>[
@@ -311,55 +308,6 @@ class CampusShopEngine {
     CampusRoguelikeEngine.applyMoneyDelta(
       run,
       item.statModifiers['money'] ?? 0,
-    );
-    return true;
-  }
-
-  static CampusItem? firstRiskInsightConsumable(CampusRun run) {
-    for (final item in consumableCampusItems) {
-      if ((run.consumables[item.id] ?? 0) > 0) return item;
-    }
-    return null;
-  }
-
-  static String _insightKey(CampusRun run, String sceneId, String choiceId) =>
-      'riskInsight:${run.totalWeekPlayed}:${run.roguelikeCounters['actionSlot'] ?? 1}:$sceneId:$choiceId';
-
-  static bool hasRiskInsight(CampusRun run, String sceneId, String choiceId) =>
-      run.roguelikeCounters[_insightKey(run, sceneId, choiceId)] == 1;
-
-  static bool revealRisk(
-    CampusRun run,
-    String itemId,
-    String sceneId,
-    String choiceId,
-  ) {
-    if (sceneId.isEmpty ||
-        choiceId.isEmpty ||
-        hasRiskInsight(run, sceneId, choiceId) ||
-        !consumeForRiskInsight(run, itemId)) {
-      return false;
-    }
-    run.roguelikeCounters[_insightKey(run, sceneId, choiceId)] = 1;
-    return true;
-  }
-
-  static void clearActionRiskInsights(CampusRun run) => run.roguelikeCounters
-      .removeWhere((key, _) => key.startsWith('riskInsight:'));
-
-  static bool consumeForRiskInsight(CampusRun run, String itemId) {
-    final item = campusItemsById[itemId];
-    final count = run.consumables[itemId] ?? 0;
-    if (item == null || !item.isConsumable || count <= 0) return false;
-    if (count == 1) {
-      run.consumables.remove(itemId);
-    } else {
-      run.consumables[itemId] = count - 1;
-    }
-    run.roguelikeCounters.update(
-      'riskInsightConsumablesUsed',
-      (value) => value + 1,
-      ifAbsent: () => 1,
     );
     return true;
   }

@@ -12,13 +12,8 @@ typedef CampusEventContact = ({
 });
 
 /// Resolve the story identity from its node, not from a similarly named NPC.
-String? campusMilestoneContactId(String sceneId) {
-  final parts = sceneId.split(':');
-  if (parts.length != 3 || parts.first != 'network_milestone') return null;
-  return parts[1] == 'crush' || campusRecurringContacts.containsKey(parts[1])
-      ? parts[1]
-      : null;
-}
+String? campusMilestoneContactId(String sceneId) =>
+    CampusMilestoneCopyCatalog.parseSceneId(sceneId)?.nodeId;
 
 int _contactHash(String text) {
   var h = 17;
@@ -34,11 +29,11 @@ CampusEventContact campusContactById(
   String contactId, {
   RelationshipCopy? fallbackName,
 }) {
-  if (contactId == 'crush' || contactId.startsWith('crush_')) {
+  if (CampusMilestoneCopyCatalog.roleForNode(contactId) == 'crush') {
     return (
-      id: 'crush',
-      styleKey: 'contact-crush',
-      name: run.classmateName('crush'),
+      id: contactId,
+      styleKey: 'contact-$contactId',
+      name: run.classmateName(contactId),
       bond: CampusBond.romance,
     );
   }
@@ -125,11 +120,11 @@ CampusEventContact? campusEventContact(CampusRun run, DialogueScene scene) {
     );
   }
 
-  final milestone = campusMilestoneContactId(scene.sceneId);
+  final milestone = CampusMilestoneCopyCatalog.parseSceneId(scene.sceneId);
   if (milestone != null) {
     return campusContactById(
       run,
-      milestone,
+      milestone.nodeId,
       fallbackName: (scene.speakerNameEn, scene.speakerNameZh),
     );
   }

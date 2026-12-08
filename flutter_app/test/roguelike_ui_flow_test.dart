@@ -806,7 +806,7 @@ void main() {
         scene: route.stage3Scene,
         run: run,
         appearance: const CampusAppearance(),
-        onChoice: (choice, _) async {
+        onChoice: (choice) async {
           selected = choice.choiceId;
           return const CampusDialogueSettlement();
         },
@@ -830,7 +830,7 @@ void main() {
   });
 
   testWidgets(
-      'risky choice shows live base odds and adds 20 points after a supply',
+      'risky choice displays and settles with the same odds',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(430, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -868,9 +868,9 @@ void main() {
         scene: scene,
         run: run,
         appearance: const CampusAppearance(),
-        onChoice: (choice, insight) async {
+        onChoice: (choice) async {
           selectedRisk =
-              resolveDialogueRisk(run, choice, insightBoosted: insight);
+              resolveDialogueRisk(run, choice);
           return CampusDialogueSettlement(risk: selectedRisk);
         },
       ),
@@ -879,26 +879,14 @@ void main() {
 
     final riskyButton = find.byKey(ValueKey(risky.choiceId));
     expect(riskyButton, findsOneWidget);
-    final reveal = find.byKey(ValueKey('reveal-risk-${risky.choiceId}'));
-    expect(reveal, findsNothing);
-    final rail = find.byKey(const ValueKey('dialogue-risk-item-rail'));
-    await tester.ensureVisible(rail);
-    await tester.tap(rail);
-    await tester.pumpAndSettle();
-    final odds = find.descendant(
+    final chance = dialogueRiskSuccessChance(run, risky);
+    expect(
+      find.descendant(
         of: find.byKey(const ValueKey('dialogue-risk-hint-widget-risk')),
-        matching: find.textContaining(RegExp(r'\b\d+%')));
-    expect(tester.widget<OutlinedButton>(reveal).onPressed, isNotNull);
-    expect(find.textContaining('+${CampusShopEngine.riskInsightBonusPoints}'),
-        findsOneWidget);
-    expect(tester.widget<Text>(odds).data, contains('50%'));
-    await tester.ensureVisible(reveal);
-    await tester.tap(reveal);
-    await tester.pumpAndSettle();
-    expect(reveal, findsNothing);
-    expect(odds, findsOneWidget);
-    expect(tester.widget<Text>(odds).data, contains('70%'));
-    expect(run.consumables['pocket_mint_tin'], isNull);
+        matching: find.textContaining('${(chance * 100).round()}%'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.ensureVisible(riskyButton);
     await tester.tap(riskyButton);
@@ -906,7 +894,8 @@ void main() {
     expect(
         find.byKey(const ValueKey('dialogue-feedback-card')), findsOneWidget);
     expect(selectedRisk, isNotNull);
-    expect(selectedRisk!.insightBoosted, isTrue);
+    expect(selectedRisk!.successChance, chance);
+    expect(run.consumables['pocket_mint_tin'], 1);
   });
 
   testWidgets('return to dorm previews early-rest Spark only while eligible',

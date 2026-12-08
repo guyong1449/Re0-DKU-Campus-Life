@@ -106,7 +106,6 @@ class CampusDialogueOverlay extends StatefulWidget {
     this.canChoose,
     this.settlement,
     this.onUseItem,
-    this.onRiskInsight,
   });
 
   final DialogueScene scene;
@@ -122,11 +121,8 @@ class CampusDialogueOverlay extends StatefulWidget {
   final bool Function(DialogueChoice)? canChoose;
   final CampusDialogueSettlement? settlement;
   final Future<bool> Function(String)? onUseItem;
-  final Future<bool> Function(String itemId, String sceneId, String choiceId)?
-      onRiskInsight;
   final Future<CampusDialogueSettlement?> Function(
     DialogueChoice choice,
-    bool insightBoosted,
   ) onChoice;
 
   @override
@@ -226,8 +222,6 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
     );
   }
 
-  bool _hasInsight(DialogueChoice choice) => CampusShopEngine.hasRiskInsight(
-      widget.run, widget.scene.sceneId, choice.choiceId);
   final _outcomeAnchor = GlobalKey();
   Timer? _entryUnlockTimer;
 
@@ -287,7 +281,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
       _saveFailed = false;
     });
     try {
-      final settlement = await widget.onChoice(choice, _hasInsight(choice));
+      final settlement = await widget.onChoice(choice);
       if (!mounted) return;
       setState(() {
         _settlement = widget.settlement == null ? settlement : null;
@@ -558,8 +552,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
             costs: widget.costForChoice?.call(choice),
             preview: widget.previewForChoice?.call(choice),
             chance: choice.isRisky
-                ? dialogueRiskSuccessChance(widget.run, choice,
-                    insightBoosted: _hasInsight(choice))
+                ? dialogueRiskSuccessChance(widget.run, choice)
                 : null,
             onPressed: !_usingItem &&
                     !_submitting &&

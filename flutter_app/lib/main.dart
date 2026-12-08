@@ -291,12 +291,6 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
                     'source': source, 'eventId': event, 'sceneKey': key, 'week': week}),
               onRenameContact: (id, name) => _campusAction(
                   'renameCampusContact', {'contactId': id, 'name': name}),
-              onRiskInsight: (item, scene, choice) =>
-                  _campusAction('roguelikeRiskInsight', {
-                'itemId': item,
-                'sceneId': scene,
-                'choiceId': choice,
-              }),
               readSettledRun: () => _controller.save?.campus,
               readAchievementState: () => _controller.save?.campusAchievementState,
               onCourses: (courseIds) => _campusAction(

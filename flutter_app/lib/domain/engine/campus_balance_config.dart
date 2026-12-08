@@ -74,7 +74,6 @@ class CampusBalanceConfig {
   static const int sessionAllowance = 300;
   static const int sprintStartingMoneyBonus = 120;
   static const int shopLockPrice = 25;
-  static const int riskInsightBonusPoints = 20;
   static const int overflowItemCashValue = 10;
   static const int sprintCampaignWeeks = 7;
   static const int sprintTransitionStartWeek = 8;

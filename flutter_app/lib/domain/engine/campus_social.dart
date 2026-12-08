@@ -42,22 +42,42 @@ CampusNetworkNode? recordCampusNetworkInteraction(
               _boostedNetworkNodes.contains(nodeId)
           ? CampusNetworkBalance.boostedInteractionPoints
           : points;
-  final node = run.socialNetwork.putIfAbsent(
-    nodeId,
-    CampusNetworkNode.new,
+  final previousLevel = run.socialNetwork[nodeId]?.level ?? 0;
+  final node = recordCampusContactInteraction(
+    run.socialNetwork, nodeId, actionId, effectivePoints,
   );
-  final previousLevel = node.level;
-  node.addInteraction(actionId, points: effectivePoints);
   scheduleCampusNetworkReferral(run, nodeId, previousLevel, node.level);
   if (nodeId == 'crush') {
-    var targetId = contactId ?? 'crush_1';
+    var targetId = contactId ?? CampusClassmateRoster.primaryCrushSlot;
+    if (targetId == 'crush') targetId = CampusClassmateRoster.primaryCrushSlot;
     if (!run.crushTargets.containsKey(targetId) &&
         run.crushTargets.length >= CampusNetworkBalance.maxCrushTargets) {
       targetId = run.crushTargets.keys.first;
     }
-    run.crushTargets
-        .putIfAbsent(targetId, CampusNetworkNode.new)
-        .addInteraction(actionId, points: effectivePoints);
+    recordCampusContactInteraction(
+      run.crushTargets, targetId, actionId, effectivePoints,
+    );
+  }
+  return node;
+}
+
+CampusNetworkNode recordCampusContactInteraction(
+  Map<String, CampusNetworkNode> contacts,
+  String nodeId,
+  String actionId,
+  int points,
+) {
+  final node = contacts.putIfAbsent(nodeId, CampusNetworkNode.new);
+  final previousLevel = node.level;
+  node.addInteraction(actionId, points: points);
+  if (CampusMilestoneCopyCatalog.roleForNode(nodeId) != null) {
+    for (final level in CampusNetworkBalance.milestoneLevels) {
+      if (previousLevel < level &&
+          node.level >= level &&
+          !node.pendingMilestoneLevels.contains(level)) {
+        node.pendingMilestoneLevels.add(level);
+      }
+    }
   }
   return node;
 }
@@ -89,40 +109,22 @@ String? campusNetworkReferralNodeForWeek(CampusRun run, int week) {
   return null;
 }
 
-({String nodeId, CampusNetworkNode node})? nextCampusNetworkMilestone(
-  CampusRun run,
-) {
-  final hasCrushTargets = run.crushTargets.isNotEmpty;
+({String nodeId, int level})? takeCampusNetworkMilestone(CampusRun run) {
+  final hasCrushTargets = run.crushTargets.keys.any(
+    CampusClassmateRoster.crushSlots.contains,
+  );
   for (final entry in run.socialNetwork.entries) {
-    if (entry.key == 'crush' && hasCrushTargets) continue;
-    if (entry.value.pendingMilestoneLevels.isNotEmpty) {
-      return (nodeId: entry.key, node: entry.value);
-    }
+    final role = CampusMilestoneCopyCatalog.roleForNode(entry.key);
+    if (role == null || (role == 'crush' && hasCrushTargets)) continue;
+    final level = entry.value.consumePendingMilestone();
+    if (level != null) return (nodeId: entry.key, level: level);
   }
   for (final entry in run.crushTargets.entries) {
-    if (entry.value.pendingMilestoneLevels.isNotEmpty) {
-      return (nodeId: entry.key, node: entry.value);
-    }
+    if (!CampusClassmateRoster.crushSlots.contains(entry.key)) continue;
+    final level = entry.value.consumePendingMilestone();
+    if (level != null) return (nodeId: entry.key, level: level);
   }
   return null;
-}
-
-int? consumeCampusNetworkMilestone(
-    CampusRun run, String nodeId, CampusNetworkNode node) {
-  final level = node.consumePendingMilestone();
-  if (level != null &&
-      (nodeId == 'crush' || run.crushTargets.containsKey(nodeId))) {
-    for (final crush in [
-      if (run.socialNetwork['crush'] case final aggregate?) aggregate,
-      ...run.crushTargets.values,
-    ]) {
-      crush.pendingMilestoneLevels.remove(level);
-    }
-    final memory = 'seenCrushMilestone:$level';
-    if (run.memories.contains(memory)) return null;
-    run.memories.add(memory);
-  }
-  return level;
 }
 
 typedef CampusPeer = ({

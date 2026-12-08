@@ -55,7 +55,6 @@ class _FreeMetrics {
   var riskSuccess = 0;
   var riskNear = 0;
   var riskMiss = 0;
-  var insightsUsed = 0;
   var exceptional = 0;
   var normal = 0;
   var distracted = 0;
@@ -113,7 +112,6 @@ void main() {
         'events=${metrics.eventSelections} pools=${metrics.poolCounts} '
         'extraEvents=${metrics.seenExtraEventIds.length}/${campusExtraEvents.length} '
         'means=$means caps=$caps endings=$endings risk=$risk '
-        'insightRate=${metrics.insightsUsed / metrics.riskTotal} '
         'avgMoney=${metrics.moneySum / metrics.runs} '
         'moneyInOut=${metrics.moneyInflow / metrics.runs}/'
         '${metrics.moneyOutflow / metrics.runs} '
@@ -172,7 +170,7 @@ void main() {
     expect(metrics.energyCaps / metrics.runs, inInclusiveRange(.50, .90));
   });
 
-  test('risky outcomes and consumable insights all occur naturally', () {
+  test('all three risky choice outcomes occur naturally', () {
     // Authored scenes need not offer a risk option. Require at least one
     // actual risk selection per campaign on average, with all outcomes below.
     expect(metrics.riskTotal, greaterThan(metrics.runs));
@@ -182,8 +180,6 @@ void main() {
     expect(success, inInclusiveRange(.40, .85));
     expect(near, inInclusiveRange(.05, .35));
     expect(miss, inInclusiveRange(.03, .35));
-    expect(
-        metrics.insightsUsed / metrics.riskTotal, inInclusiveRange(.05, .70));
   });
 
   test('cash and energy retain meaningful inflow and outflow', () {
@@ -323,8 +319,6 @@ _FreeMetrics _runFreeSimulation() {
         ..riskSuccess += run.roguelikeCounters['riskSuccessCount'] ?? 0
         ..riskNear += run.roguelikeCounters['riskNearMissCount'] ?? 0
         ..riskMiss += run.roguelikeCounters['riskMissCount'] ?? 0
-        ..insightsUsed +=
-            run.roguelikeCounters['riskInsightConsumablesUsed'] ?? 0
         ..exceptional += run.roguelikeCounters['performanceexceptional'] ?? 0
         ..normal += run.roguelikeCounters['performancenormal'] ?? 0
         ..distracted += run.roguelikeCounters['performancedistracted'] ?? 0;
@@ -488,15 +482,9 @@ DialogueRiskResolution? _resolveFreeRisk(
   int seed,
 ) {
   if (!choice.isRisky) return null;
-  var boosted = false;
-  final insight = CampusShopEngine.firstRiskInsightConsumable(run);
-  if (insight != null && Random(seed + 1).nextDouble() < .55) {
-    boosted = CampusShopEngine.consumeForRiskInsight(run, insight.id);
-  }
   return resolveDialogueRisk(
     run,
     choice,
-    insightBoosted: boosted,
     rng: Random(seed),
   );
 }

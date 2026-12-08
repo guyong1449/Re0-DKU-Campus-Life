@@ -98,16 +98,8 @@ class CampusNetworkNode {
 
   void addInteraction(String actionId, {int points = 10}) {
     if (points <= 0) return;
-    final previousLevel = _level;
     _familiarityPoints += points;
     _level = _levelForPoints(_familiarityPoints);
-    for (final milestone in CampusNetworkBalance.milestoneLevels) {
-      if (previousLevel < milestone &&
-          _level >= milestone &&
-          !pendingMilestoneLevels.contains(milestone)) {
-        pendingMilestoneLevels.add(milestone);
-      }
-    }
     recentInteractions
       ..add(actionId)
       ..removeRange(

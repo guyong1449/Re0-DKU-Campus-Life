@@ -130,7 +130,7 @@ void main() {
     _expectNoChinese(tester);
   });
 
-  testWidgets('English dialogue risk and insight flow contain no Chinese',
+  testWidgets('English dialogue risk odds contain no Chinese',
       (tester) async {
     final run = CampusRun.fresh(73)
       ..tech = 50
@@ -159,22 +159,12 @@ void main() {
         scene: scene,
         run: run,
         appearance: const CampusAppearance(),
-        onChoice: (_, __) async => const CampusDialogueSettlement(),
+        onChoice: (_) async => const CampusDialogueSettlement(),
       ),
     ])));
     await tester.pumpAndSettle();
     _expectNoChinese(tester);
-    final reveal = find.byKey(ValueKey('reveal-risk-${choice.choiceId}'));
-    expect(reveal, findsNothing);
-    final rail = find.byKey(const ValueKey('dialogue-risk-item-rail'));
-    await tester.ensureVisible(rail);
-    await tester.tap(rail);
-    await tester.pumpAndSettle();
-    await tester.tap(reveal);
-    await tester.pumpAndSettle();
-    _expectNoChinese(tester);
-    expect(reveal, findsNothing);
-    final chance = dialogueRiskSuccessChance(run, choice, insightBoosted: true);
+    final chance = dialogueRiskSuccessChance(run, choice);
     expect(
       find.descendant(
         of: find.byKey(ValueKey('dialogue-risk-hint-${choice.choiceId}')),
@@ -182,6 +172,7 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(run.consumables['pocket_mint_tin'], 1);
   });
 
   testWidgets('English shop, bag, network and achievements contain no Chinese',

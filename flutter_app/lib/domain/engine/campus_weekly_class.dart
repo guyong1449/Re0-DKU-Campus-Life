@@ -4,6 +4,7 @@ import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
 import '../models/campus_relationship.dart';
 import 'campus_balance_config.dart';
+import 'campus_catalog.dart' show recordCampusContactInteraction;
 import 'campus_engine.dart';
 import 'campus_shop_engine.dart';
 import 'major_catalog.dart';
@@ -171,7 +172,7 @@ class CampusWeeklyClassEngine {
       3 => ('In-class practice', '随堂实操'),
       4 => ('Midterm quiz', '期中测验'),
       5 => ('Project check-in', '项目中期'),
-      6 => ('Rehearsal and questions', '预演与答疑'),
+      6 => ('Rehearsal and Office Hours', '预演与 Office Hours'),
       _ => ('Final presentations', '结课展示'),
     };
     final slotTag = majors.length > 1 ? ' (${slot + 1}/${majors.length})' : '';
@@ -229,7 +230,7 @@ class CampusWeeklyClassEngine {
         ),
       6 => (
           'We try a short rehearsal and take our last questions to office hours.',
-          '大家先预演一遍，再把实验或论证里还没讲清楚的地方带去答疑。'
+          '大家先预演一遍，再把实验或论证里还没讲清楚的地方带去 Office Hours 问老师。'
         ),
       _ => (
           'It’s the final class: time to present the work or hand in the last assessment.',
@@ -413,10 +414,9 @@ class CampusWeeklyClassEngine {
     if (buff == WeeklyClassBuff.ask) {
       final teacher = 'professor:${session.professor.$2}';
       final choice = _choice(run, WeeklyClassBuff.ask);
-      run.socialNetwork
-          .putIfAbsent(teacher, CampusNetworkNode.new)
-          .addInteraction(session.dialogue.sceneId,
-              points: choice.contactDelta);
+      recordCampusContactInteraction(
+        run.socialNetwork, teacher, session.dialogue.sceneId, choice.contactDelta,
+      );
       run.studentHistory.putIfAbsent(teacher, () => []).add(
             CampusRelationshipEpisode(
               id: session.dialogue.sceneId,

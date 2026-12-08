@@ -276,7 +276,7 @@ const englishContent = <String, String>{
       'Professor: “Office hours are your page fault handler. Bring the missing page.”',
   '教授：常数项可以忽略，截止时间不行。':
       'Professor: “Ignore constant factors. Keep the deadline.”',
-  '教授：任取一个 ε。学生：能任取一个截止日期吗？':
+  '教授：任取一个 ε。学生：能任取一个 DDL吗？':
       'Professor: “Pick any epsilon.” Student: “Can I pick any deadline?”',
   '教授：「这题留作习题，截止时间我刚更新了。」':
       'Professor: “I’ll leave this one as an exercise. I just moved up the deadline.”',
@@ -352,7 +352,7 @@ const englishContent = <String, String>{
       'Check your GPA at current progress after the round. Lose 10 sleep if any course is below 40%.',
   '在记忆库永久记录一条期中复习攻略。':
       'Record a permanent midterm study tip in the Memory Bank.',
-  '优先级反转发生于高优先级任务依赖低优先级任务时。游戏用突然提前的截止日期 表现代办顺序被打乱的压力。':
+  '优先级反转发生于高优先级任务依赖低优先级任务时。游戏用突然提前的 DDL 表现代办顺序被打乱的压力。':
       'Priority inversion happens when a high-priority task depends on a lower-priority task. A surprise deadline illustrates the pressure of disrupted priorities.',
   '死锁可能在多个进程各持有资源又互相等待时发生。队友相互等待提交，是这个依赖环的课堂类比。':
       'A deadlock can arise when processes hold resources while waiting on each other. Teammates waiting on each other’s work form a similar cycle.',

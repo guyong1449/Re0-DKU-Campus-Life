@@ -716,7 +716,6 @@ class CampusEngine {
           taskCardId: taskCardId,
           actionFlipped: actionFlipped,
         );
-        CampusShopEngine.clearActionRiskInsights(run);
         recordWeeklyBreakthroughs(run);
         if (advance.weekSettled) {
           settleWeeklyRewards(save, run, catalog);
@@ -806,17 +805,6 @@ class CampusEngine {
         _requirePlayableRun(run);
         if (!CampusShopEngine.unequip(run, _requireStringArg(args, 'itemId'))) {
           throw const FormatException('当前无法卸下这件物品');
-        }
-      case 'roguelikeRiskInsight':
-        _requirePlayableRun(run);
-        final itemId = args['itemId'];
-        final sceneId = args['sceneId'];
-        final choiceId = args['choiceId'];
-        if (itemId is! String ||
-            sceneId is! String ||
-            choiceId is! String ||
-            !CampusShopEngine.revealRisk(run, itemId, sceneId, choiceId)) {
-          throw const FormatException('无法为这个选项使用道具');
         }
       case 'roguelikeUseItem':
         _requirePlayableRun(run);

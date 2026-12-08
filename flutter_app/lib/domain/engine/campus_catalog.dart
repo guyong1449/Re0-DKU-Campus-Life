@@ -1,6 +1,7 @@
 import 'dart:math' show Random;
 import '../models/campus_run.dart';
 import 'campus_balance_config.dart';
+import 'campus_copy_config.dart';
 import '../models/campus_relationship.dart';
 import '../models/game.dart';
 import 'campus_requirements.dart';
@@ -626,8 +627,8 @@ const _messageSeeds = <(String, CampusCopy, CampusCopy, String)>[
   ),
   (
     'volunteer',
-    ('Expo volunteer ping', '招新摊上帮新生答疑'),
-    ("The club fair booth needs someone to answer freshmen's questions this afternoon, and a friend asked if I can help out.", "社团招新摊下午人手不够，朋友问我能不能过去帮新生答疑、介绍社团。"),
+    ('Expo volunteer ping', '招新摊上帮新生解答问题'),
+    ("The club fair booth needs someone to answer freshmen's questions this afternoon, and a friend asked if I can help out.", "社团招新摊下午人手不够，朋友问我能不能过去帮新生解答问题、介绍社团。"),
     'life'
   ),
   (
@@ -1691,7 +1692,7 @@ const cultureTask = CampusTask(
     contiguous: true);
 const musicTask = CampusTask(
     'micEncore',
-    ('Music Night', '开放麦音乐夜'),
+    ('Open Mic Night', 'Open Mic 音乐夜'),
     ("Before the show I plug in the band's mic up by the stage, say a few words into it, and set the level so it won't blow out.", "演出前我在台边上帮乐队插好话筒，又试了两句，把音量拧到不炸的那个档。"),
     'life',
     1,

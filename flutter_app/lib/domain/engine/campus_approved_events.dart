@@ -1,4 +1,5 @@
 import 'campus_balance_config.dart';
+import 'campus_catalog.dart';
 import 'campus_engine.dart';
 import 'campus_weekly_class.dart';
 import 'campus_task_board.dart';
@@ -630,9 +631,9 @@ void settleApprovedCampusOption(CampusRun run, ApprovedCampusEvent event,
       if (!run.memories.contains(tag)) run.memories.add(tag);
     }
     if (choice.requiredContactId case final id? when choice.contactDelta > 0) {
-      run.socialNetwork
-          .putIfAbsent(id, CampusNetworkNode.new)
-          .addInteraction(event.id, points: choice.contactDelta);
+      recordCampusContactInteraction(
+        run.socialNetwork, id, event.id, choice.contactDelta,
+      );
     }
   }
   // All three options for each step leave that milestone complete, including

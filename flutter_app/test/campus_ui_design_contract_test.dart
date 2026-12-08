@@ -105,7 +105,7 @@ void main() {
             run: run,
             scene: scene,
             appearance: const CampusAppearance(),
-            onChoice: (_, __) async => settlement,
+            onChoice: (_) async => settlement,
             onContinue: () {},
           ),
         ),

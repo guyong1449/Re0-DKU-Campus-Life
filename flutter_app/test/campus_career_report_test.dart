@@ -183,7 +183,7 @@ CampusRun _buildFullRun() {
       (
         id: 'micEncore',
         en: 'Music Night',
-        zh: '开放麦音乐夜',
+        zh: 'Open Mic 音乐夜',
         metric: 'life',
         slots: 1,
       ),

@@ -1635,7 +1635,7 @@ const _keepsakes = {
   'sample': ('Previous experiment notes', '旧实验记录'),
   'replicatedSample': ('Replicated lab result', '复跑验证成果'),
   'keepsake:sortRush': ('Club booth shift', '社团服务台'),
-  'keepsake:micEncore': ('Open mic soundcheck', '开放麦试音'),
+  'keepsake:micEncore': ('Open Mic soundcheck', 'Open Mic 试音'),
   'keepsake:cultureBooth': ('Culture expo stall', '文化展摊位'),
   'mentor': ('Internship mentor', '实习导师'),
   'portfolio': ('Portfolio case', '作品集案例'),

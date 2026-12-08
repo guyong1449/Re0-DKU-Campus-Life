@@ -27,6 +27,57 @@ Widget _shell(Widget child, {required bool reduced}) => MaterialApp(
     );
 
 void main() {
+  testWidgets('all crush milestones draw their authored setting and partner',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final run = CampusRun.fresh(306);
+    const settings = <String, List<CampusSetting>>{
+      'crush_1': [CampusSetting.lake, CampusSetting.bayBalcony,
+        CampusSetting.coveredWalk, CampusSetting.bayBalcony],
+      'crush_2': [CampusSetting.cafe, CampusSetting.bayBikePath,
+        CampusSetting.convenienceStore, CampusSetting.bayBalcony],
+      'crush_3': [CampusSetting.coveredWalk, CampusSetting.seminarRoom,
+        CampusSetting.treeAvenue, CampusSetting.readingSteps],
+    };
+
+    for (final entry in settings.entries) {
+      for (final (i, setting) in entry.value.indexed) {
+        final id = 'network_milestone:${entry.key}:${i + 1}';
+        final visual = campusVisualTaskForDialogue(_task('peerChat'), id);
+        final spec = campusSceneSpec(visual);
+        expect(visual.id, id);
+        expect(spec.setting, setting, reason: id);
+        expect(spec.isSolo, isFalse, reason: id);
+        final contact = campusContactById(run, entry.key);
+        expect(campusMilestoneContactId(id), contact.id);
+        await tester.pumpWidget(_shell(CampusLiveEventViewport(
+          key: ValueKey(id),
+          task: visual,
+          appearance: const CampusAppearance(),
+          npc: campusPersonStyle(run, contact.styleKey),
+          spec: spec,
+          reduced: true,
+        ), reduced: true));
+        final paints = tester.widgetList<CustomPaint>(find.descendant(
+          of: find.byKey(ValueKey(id)),
+          matching: find.byType(CustomPaint),
+        ));
+        final dynamic painter = paints.last.painter;
+        expect(painter.paintedResolvedPartnerCount, greaterThan(0), reason: id);
+        expect(tester.takeException(), isNull, reason: id);
+      }
+    }
+    expect(campusSceneSpec(_task('network_milestone:crush_1:1')).lighting,
+        CampusSceneLighting.evening);
+    expect(campusSceneSpec(_task('network_milestone:crush_2:1')).lighting,
+        CampusSceneLighting.daylight);
+    expect(campusSceneSpec(_task('network_milestone:crush_3:1')).lighting,
+        CampusSceneLighting.midnight);
+  });
+
   test('pickup props stay venue specific and AB is not a lake alias', () {
     final pickups = campusSceneRegistry.entries
         .where((entry) => entry.value.activity == CampusSceneActivity.pickup);

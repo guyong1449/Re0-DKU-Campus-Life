@@ -153,7 +153,7 @@ void main() {
             run: run,
             scene: scene,
             appearance: const CampusAppearance(),
-            onChoice: (_, __) async => const CampusDialogueSettlement(),
+            onChoice: (_) async => const CampusDialogueSettlement(),
           ),
         ),
       ),

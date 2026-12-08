@@ -57,23 +57,20 @@ class DialogueRiskResolution {
   const DialogueRiskResolution({
     required this.outcome,
     required this.successChance,
-    required this.insightBoosted,
     required this.feedbackZh,
     required this.feedbackEn,
   });
 
   final DialogueRiskOutcome outcome;
   final double successChance;
-  final bool insightBoosted;
   final String feedbackZh;
   final String feedbackEn;
 }
 
 double dialogueRiskSuccessChance(
   CampusRun run,
-  DialogueChoice choice, {
-  bool insightBoosted = false,
-}) {
+  DialogueChoice choice,
+) {
   if (!choice.isRisky) return 1;
   final stat = choice.riskStat!;
   final coreValue = switch (stat) {
@@ -109,23 +106,18 @@ double dialogueRiskSuccessChance(
       WeeklyClassBuff.ask.remaining(run) > 0) {
     chance += WeeklyClassBuff.facultyRiskBonus;
   }
-  final baseline = chance.clamp(CampusBalanceConfig.riskChanceMin, CampusBalanceConfig.riskChanceMax);
-  return (baseline + (insightBoosted ? CampusShopEngine.riskInsightBonus : 0))
-      .clamp(CampusBalanceConfig.riskChanceMin, CampusBalanceConfig.riskChanceMax);
+  return chance.clamp(
+    CampusBalanceConfig.riskChanceMin, CampusBalanceConfig.riskChanceMax,
+  );
 }
 
 DialogueRiskResolution? resolveDialogueRisk(
   CampusRun run,
   DialogueChoice choice, {
-  bool insightBoosted = false,
   Random? rng,
 }) {
   if (!choice.isRisky) return null;
-  final chance = dialogueRiskSuccessChance(
-    run,
-    choice,
-    insightBoosted: insightBoosted,
-  );
+  final chance = dialogueRiskSuccessChance(run, choice);
   final random = rng ?? Random(_stableChoiceSeed(run, choice.choiceId));
   final roll = random.nextDouble();
   var outcome = roll < chance
@@ -149,7 +141,6 @@ DialogueRiskResolution? resolveDialogueRisk(
   return DialogueRiskResolution(
     outcome: outcome,
     successChance: chance,
-    insightBoosted: insightBoosted,
     feedbackZh: rescueTextZh ?? _riskFeedback(choice, outcome, chinese: true),
     feedbackEn: rescueTextEn ?? _riskFeedback(choice, outcome, chinese: false),
   );
@@ -234,13 +225,10 @@ DialogueScene resolvePostAnimationDialogue(
     }
   }
 
-  final milestone = suppressStoryMilestone
-      ? null
-      : nextCampusNetworkMilestone(run);
+  final milestone =
+      suppressStoryMilestone ? null : takeCampusNetworkMilestone(run);
   if (milestone != null) {
-    final level =
-        consumeCampusNetworkMilestone(run, milestone.nodeId, milestone.node);
-    if (level != null) return _milestoneScene(run, milestone.nodeId, level);
+    return _milestoneScene(run, milestone.nodeId, milestone.level);
   }
 
   final stage1Route = _eligibleStage1Route(run, actionId, matchIds, random);
@@ -545,9 +533,7 @@ void applyDialogueChoice(
   }
 
   if (!authoredAnchor && risk?.outcome == DialogueRiskOutcome.nearMiss) {
-    run
-      ..energy += CampusBalanceConfig.riskNearMissEnergyPenalty
-;
+    run.energy += CampusBalanceConfig.riskNearMissEnergyPenalty;
     CampusRoguelikeEngine.applyMoneyDelta(
       run,
       CampusBalanceConfig.riskNearMissMoneyPenalty,
@@ -908,41 +894,40 @@ DialogueScene _regularScene(CampusRun run, String actionId) {
 }
 
 DialogueScene _milestoneScene(CampusRun run, String nodeId, int level) {
-  final copy = CampusMilestoneCopyCatalog.forNode(nodeId);
-  final normalizedNode = nodeId.startsWith('crush_') ? 'crush' : nodeId;
+  final copy = CampusMilestoneCopyCatalog.forNode(nodeId, level);
   return DialogueScene(
-    sceneId: 'network_milestone:$nodeId:$level',
-    contactId: normalizedNode,
+    sceneId: CampusMilestoneCopyCatalog.sceneId(nodeId, level),
+    contactId: nodeId,
     speakerNameZh: _networkName(run, nodeId),
     speakerNameEn: _networkNameEn(run, nodeId),
     expressionTag: 'bond_level_$level',
-    linesZh: [copy.setupZh, copy.lineZh],
-    linesEn: [copy.setupEn, copy.lineEn],
+    linesZh: [copy.setup.$2, copy.line.$2],
+    linesEn: [copy.setup.$1, copy.line.$1],
     choices: [
       DialogueChoice(
         choiceId: 'network_reply:$nodeId:$level',
-        labelZh: copy.replyZh,
-        labelEn: copy.replyEn,
+        labelZh: copy.reply.$2,
+        labelEn: copy.reply.$1,
         requiredContactId: nodeId,
         contactDelta: 5,
         statDeltas: const {'social': 2},
-        resultTextZh: copy.replyResultZh,
-        resultTextEn: copy.replyResultEn,
+        resultTextZh: copy.replyResult.$2,
+        resultTextEn: copy.replyResult.$1,
       ),
       DialogueChoice(
         choiceId: 'network_keep:$nodeId:$level',
-        labelZh: copy.keepZh,
-        labelEn: copy.keepEn,
-        resultTextZh: copy.keepResultZh,
-        resultTextEn: copy.keepResultEn,
+        labelZh: copy.keep.$2,
+        labelEn: copy.keep.$1,
+        resultTextZh: copy.keepResult.$2,
+        resultTextEn: copy.keepResult.$1,
       ),
     ],
   );
 }
 
 String _networkName(CampusRun run, String id) {
-  final normalized = id.startsWith('crush_') ? 'crush' : id;
-  final person = run.classmateName(normalized).$2;
+  final normalized = CampusMilestoneCopyCatalog.roleForNode(id) ?? id;
+  final person = run.classmateName(id).$2;
   return switch (normalized) {
     'roommate' => '室友 · $person',
     'study_partner' => '学习搭子 · $person',
@@ -955,8 +940,8 @@ String _networkName(CampusRun run, String id) {
 }
 
 String _networkNameEn(CampusRun run, String id) {
-  final normalized = id.startsWith('crush_') ? 'crush' : id;
-  final person = run.classmateName(normalized).$1;
+  final normalized = CampusMilestoneCopyCatalog.roleForNode(id) ?? id;
+  final person = run.classmateName(id).$1;
   return switch (normalized) {
     'roommate' => 'Roommate · $person',
     'study_partner' => 'Study buddy · $person',
@@ -979,24 +964,25 @@ void _applyContactDelta(
       campusNetworkTaskIds.containsKey(nodeId) ||
       campusPeers.containsKey(nodeId) ||
       nodeId.startsWith('professor:')) {
-    final target = run.socialNetwork.putIfAbsent(nodeId, CampusNetworkNode.new);
-    final previousLevel = target.level;
-    target.addInteraction(actionId, points: points);
+    final previousLevel = node?.level ?? 0;
+    final target = recordCampusContactInteraction(
+      run.socialNetwork, nodeId, actionId, points,
+    );
     scheduleCampusNetworkReferral(run, nodeId, previousLevel, target.level);
     if (nodeId == 'crush') {
       final targetId = run.crushTargets.isNotEmpty
           ? run.crushTargets.keys.first
-          : 'crush_1';
-      run.crushTargets
-          .putIfAbsent(targetId, CampusNetworkNode.new)
-          .addInteraction(actionId, points: points);
+          : CampusClassmateRoster.primaryCrushSlot;
+      recordCampusContactInteraction(
+        run.crushTargets, targetId, actionId, points,
+      );
     }
     return;
   }
-  if (nodeId.startsWith('crush_')) {
-    run.crushTargets
-        .putIfAbsent(nodeId, CampusNetworkNode.new)
-        .addInteraction(actionId, points: points);
+  if (CampusClassmateRoster.crushSlots.contains(nodeId)) {
+    recordCampusContactInteraction(
+      run.crushTargets, nodeId, actionId, points,
+    );
   }
 }
 
@@ -1049,8 +1035,8 @@ String? _networkRescueText(
   String id, {
   required bool chinese,
 }) {
-  final normalized = id.startsWith('crush_') ? 'crush' : id;
-  final name = run.classmateName(normalized);
+  final normalized = CampusMilestoneCopyCatalog.roleForNode(id) ?? id;
+  final name = run.classmateName(id);
   final zh = name.$2;
   final en = name.$1;
   if (chinese) {

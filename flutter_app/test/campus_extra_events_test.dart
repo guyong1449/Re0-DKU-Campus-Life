@@ -588,7 +588,6 @@ void main() {
     const success = DialogueRiskResolution(
       outcome: DialogueRiskOutcome.success,
       successChance: 1,
-      insightBoosted: false,
       feedbackZh: '成功',
       feedbackEn: 'Success',
     );

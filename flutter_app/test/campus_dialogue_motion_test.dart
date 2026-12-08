@@ -81,8 +81,8 @@ CampusDialogueOverlay _overlay({
       run: run,
       appearance: const CampusAppearance(character: CampusCharacter.bubblegum),
       onUseItem: onUseItem,
-      onChoice: (chosen, insight) async {
-        final risk = resolveDialogueRisk(run, chosen, insightBoosted: insight);
+      onChoice: (chosen) async {
+        final risk = resolveDialogueRisk(run, chosen);
         return CampusDialogueSettlement(
           expression: campusReactionFace(
             'scene-${choice.choiceId}',
@@ -362,7 +362,7 @@ void main() {
             scene: _scene(choice),
             appearance: const CampusAppearance(),
             settlement: receipt,
-            onChoice: (choice, boosted) => pending.future,
+            onChoice: (choice) => pending.future,
           ),
         ),
         disableAnimations: true));
@@ -516,7 +516,7 @@ void main() {
           run: run,
           scene: _scene(choice, id: 'spark-receipt-scene'),
           appearance: const CampusAppearance(),
-          onChoice: (_, __) async => settlement,
+          onChoice: (_) async => settlement,
           onContinue: () {},
         );
 

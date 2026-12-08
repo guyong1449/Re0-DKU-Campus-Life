@@ -649,9 +649,8 @@ class _PersonRow extends StatelessWidget {
                     ],
                   );
                 }),
-              ],
-            ],
-          );
+      ],
+    );
     final coreHistory = history.where((e) =>
         e.affinity != 0 ||
         e.romanticOutcome != null ||

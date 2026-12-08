@@ -165,6 +165,8 @@ CampusSceneSpec campusWeeklyClassSceneSpec(CampusWeeklyClassSession session) {
 }
 
 const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
+  'peerInvite': CampusSceneSpec(CampusSetting.cafe, CampusSceneActivity.drink, EventAct.chat,
+    isSolo: false, ambientLoop: CampusAmbientLoop.breathing, speaker: ('New classmate', '新认识的同学')),
   'orientation:key': CampusSceneSpec(CampusSetting.garden, CampusSceneActivity.find, EventAct.hunt,
     isSolo: false, ambientLoop: CampusAmbientLoop.working, speaker: ('Orientation leader', '迎新领队')),
   'orientation:class': CampusSceneSpec(CampusSetting.lecture, CampusSceneActivity.ask, EventAct.talk,
@@ -1789,11 +1791,49 @@ CampusSceneSpec campusSceneSpec(CampusTask task) =>
 
 CampusSetting eventSetting(CampusTask task) => campusSceneSpec(task).setting;
 
+CampusSceneSpec? _crushMilestoneScene(String nodeId, int level) {
+  const dusk = CampusSceneLighting.evening;
+  const night = CampusSceneLighting.midnight;
+  const day = CampusSceneLighting.daylight;
+  final venue = switch ((nodeId, level)) {
+    ('crush_1', 1) => (CampusSetting.lake, CampusSceneActivity.tour, EventAct.walk, dusk),
+    ('crush_1', 2) => (CampusSetting.bayBalcony, CampusSceneActivity.drink, EventAct.chat, dusk),
+    ('crush_1', 3) => (CampusSetting.coveredWalk, CampusSceneActivity.doorRain, EventAct.chat, dusk),
+    ('crush_1', 4) => (CampusSetting.bayBalcony, CampusSceneActivity.tour, EventAct.walk, night),
+    ('crush_2', 1) => (CampusSetting.cafe, CampusSceneActivity.drink, EventAct.chat, day),
+    ('crush_2', 2) => (CampusSetting.bayBikePath, CampusSceneActivity.tour, EventAct.walk, dusk),
+    ('crush_2', 3) => (CampusSetting.convenienceStore, CampusSceneActivity.eat, EventAct.meal, night),
+    ('crush_2', 4) => (CampusSetting.bayBalcony, CampusSceneActivity.meet, EventAct.chat, dusk),
+    ('crush_3', 1) => (CampusSetting.coveredWalk, CampusSceneActivity.doorRain, EventAct.chat, night),
+    ('crush_3', 2) => (CampusSetting.seminarRoom, CampusSceneActivity.meet, EventAct.chat, day),
+    ('crush_3', 3) => (CampusSetting.treeAvenue, CampusSceneActivity.tour, EventAct.walk, night),
+    ('crush_3', 4) => (CampusSetting.readingSteps, CampusSceneActivity.meet, EventAct.chat, dusk),
+    _ => null,
+  };
+  if (venue == null) return null;
+  final (setting, activity, act, lighting) = venue;
+  return CampusSceneSpec(
+    setting,
+    activity,
+    act,
+    isSolo: false,
+    lighting: lighting,
+    ambientLoop: switch (activity) {
+      CampusSceneActivity.doorRain => CampusAmbientLoop.rain,
+      CampusSceneActivity.tour => CampusAmbientLoop.walking,
+      _ => CampusAmbientLoop.breathing,
+    },
+    speaker: ('Companion', '同伴'),
+  );
+}
+
 CampusSceneSpec _resolveScene(
     String id, String? source, String metric, String? courseId) {
-  final milestone = campusMilestoneContactId(id);
+  final milestone = CampusMilestoneCopyCatalog.parseSceneId(id);
   if (milestone != null) {
-    final (setting, action, act) = switch (milestone) {
+    final crushScene = _crushMilestoneScene(milestone.nodeId, milestone.level);
+    if (crushScene != null) return crushScene;
+    final (setting, action, act) = switch (milestone.roleId) {
       'roommate' => (CampusSetting.dorm, CampusSceneActivity.drink, EventAct.chat),
       'senior' => (CampusSetting.academicFront, CampusSceneActivity.meet, EventAct.walk),
       'rival' => (CampusSetting.cubicles, CampusSceneActivity.peerReview, EventAct.lab),
@@ -1802,7 +1842,7 @@ CampusSceneSpec _resolveScene(
       _ => (CampusSetting.cafe, CampusSceneActivity.meet, EventAct.chat),
     };
     return _scene(setting, action, act, false,
-        campusRecurringContacts[milestone] ?? ('Companion', '同伴'));
+        campusRecurringContacts[milestone.roleId] ?? ('Companion', '同伴'));
   }
   if (id == 'dateMeet' && source == 'fair') {
     return _scene(CampusSetting.posterHall, CampusSceneActivity.booth,

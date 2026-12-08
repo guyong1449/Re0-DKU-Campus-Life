@@ -518,7 +518,6 @@ List<String> campusItemEffectLines(model.CampusItem item, bool isChinese) {
       .join(' · ');
   return [
     if (statLine.isNotEmpty) statLine,
-    if (item.isConsumable) isChinese ? '揭晓高风险 +8%' : 'Reveal risky odds +8%',
   ];
 }
 

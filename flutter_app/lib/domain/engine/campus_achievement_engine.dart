@@ -340,7 +340,7 @@ final _achievementTracksWithTargets = <AchievementTrack>[
   _fiveTierTrack('energy_manager', 'life', '作息有度', [2, 5, 10, 16, 24]),
   _fiveTierTrack('rare_collector', 'collection', '稀有图鉴', [2, 5, 9, 14, 20]),
   _fiveTierTrack('gear_catalog', 'collection', '装备图鉴', [2, 5, 9, 14, 20]),
-  _fiveTierTrack('seven_week_explorer', 'endings', '短学期旅人', [1, 2, 3, 5, 7]),
+  _fiveTierTrack('seven_week_explorer', 'endings', 'Session 旅人', [1, 2, 3, 5, 7]),
 ];
 
 AchievementTrack _fiveTierTrack(

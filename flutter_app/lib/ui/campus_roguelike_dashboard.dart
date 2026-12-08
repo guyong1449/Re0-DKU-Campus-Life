@@ -25,7 +25,6 @@ class CampusRoguelikeDashboard extends StatefulWidget {
     this.onSettleAction,
     this.onDiscoverScene,
     this.onRenameContact,
-    this.onRiskInsight,
     this.catalog,
     this.onNewRun,
     this.readSettledRun,
@@ -49,8 +48,6 @@ class CampusRoguelikeDashboard extends StatefulWidget {
   final Future<bool> Function(String actionId, String source, String eventId,
       String sceneKey, int week)? onDiscoverScene;
   final Future<bool> Function(String id, String name)? onRenameContact;
-  final Future<bool> Function(String itemId, String sceneId, String choiceId)?
-      onRiskInsight;
   final CampusRun? Function()? readSettledRun;
   final Map<String, dynamic>? Function()? readAchievementState;
   final Future<bool> Function(List<String> courseIds)? onCourses;
@@ -787,7 +784,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       if (affordable.isNotEmpty) {
         final safe =
             affordable.where((c) => !c.isRisky).firstOrNull ?? affordable.first;
-        unawaited(_applyChoice(safe, false));
+        unawaited(_applyChoice(safe));
         return;
       }
     }
@@ -1985,7 +1982,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
 
   Future<CampusDialogueSettlement?> _applyChoice(
     DialogueChoice choice,
-    bool insightBoosted,
   ) async {
     if (_activeWeeklyClass != null) return _applyWeeklyClassChoice(choice);
     final scene = _dialogue;
@@ -2071,7 +2067,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       return null;
     }
     final risk =
-        resolveDialogueRisk(draft, choice, insightBoosted: insightBoosted);
+        resolveDialogueRisk(draft, choice);
     if (approved != null) {
       settleApprovedCampusOption(draft, approved, actionId, source, choice,
           earnedRewards:
@@ -2861,7 +2857,6 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           costForChoice: (choice) => _choiceCosts(context, choice),
           previewForChoice: _choicePreview,
           canChoose: _canAffordMealChoice,
-          onRiskInsight: widget.onRiskInsight,
           onUseItem: (id) =>
               _shopAction('roguelikeUseItem', id, itemFeedback: false),
           onChoice: _applyChoice,
@@ -3013,8 +3008,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         actionId: 'club',
         title: context.choose('Music & Drama Society', '音乐与戏剧社'),
         detail: context.choose(
-            'Rehearse in the black-box room or open-mic night',
-            '在排练厅合练演出，筹备校园开放麦'),
+            'Rehearse at the theater for campus Open Mic',
+            '在 theater 排练，准备校园 Open Mic'),
         icon: Icons.music_note_rounded,
         sceneSource: 'clubMusical',
         color: const Color(0xff168a78),
@@ -4391,7 +4386,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                 actionId: 'class',
                 title: context.choose(
                   'Office hours with $displayName',
-                  '给 $displayName 发邮件约答疑',
+                  '给 $displayName 发邮件约 Office Hours',
                 ),
                 detail: context.choose(
                   'Email $displayName for office hours or coffee chat',

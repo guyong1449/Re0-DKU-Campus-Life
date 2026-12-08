@@ -1,5 +1,4 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
@@ -174,7 +173,7 @@ void main() {
     }
   });
 
-  testWidgets('risk item opens in a side panel and refreshes the choice',
+  testWidgets('base odds fit on a narrow screen with a supply in the bag',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -209,35 +208,19 @@ void main() {
           scene: scene,
           run: run,
           appearance: const CampusAppearance(),
-          onChoice: (_, __) async => const CampusDialogueSettlement(),
+          onChoice: (_) async => const CampusDialogueSettlement(),
         ),
       ]),
       locale: const Locale('en'),
     ));
     await tester.pumpAndSettle();
 
-    final peek = find.byKey(const ValueKey('reveal-risk-mobile-risk'));
-    expect(peek, findsNothing);
-    final rail = find.byKey(const ValueKey('dialogue-risk-item-rail'));
-    await tester.ensureVisible(rail);
-    await tester.tap(rail);
-    await tester.pumpAndSettle();
-    final odds = find.descendant(
-        of: find.byKey(const ValueKey('dialogue-risk-hint-mobile-risk')),
-        matching: find.textContaining(RegExp(r'\b\d+%')));
-    expect(tester.widget<OutlinedButton>(peek).onPressed, isNotNull);
-    expect(find.textContaining(
-        '+${CampusShopEngine.riskInsightBonusPoints} percentage points'), findsOneWidget);
-    expect(tester.widget<Text>(odds).data, contains('50%'));
-    _expectNoHan(tester);
-
-    await tester.ensureVisible(peek);
-    await tester.tap(peek);
-    await tester.pumpAndSettle();
-    expect(peek, findsNothing);
+    final odds = find.byKey(const ValueKey('dialogue-risk-hint-mobile-risk'));
     expect(odds, findsOneWidget);
-    expect(tester.widget<Text>(odds).data, contains('70%'));
-    expect(run.consumables['pocket_mint_tin'], isNull);
+    expect(find.descendant(of: odds, matching: find.textContaining('50%')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-risk-item-rail')), findsNothing);
+    expect(run.consumables['pocket_mint_tin'], 1);
     _expectNoHan(tester);
   });
 }

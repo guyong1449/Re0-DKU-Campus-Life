@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_item.dart' as model;
-import '../../domain/engine/campus_shop_engine.dart';
 import '../language.dart';
 import 'campus_stat_value.dart';
 
@@ -41,7 +40,6 @@ class _ItemBonus extends StatelessWidget {
     required this.value,
     required this.suffix,
     this.label,
-    this.prefix = '',
     this.multiplier = false,
     required this.detailed,
     required this.compact,
@@ -51,7 +49,6 @@ class _ItemBonus extends StatelessWidget {
   final int value;
   final String suffix;
   final String? label;
-  final String prefix;
   final bool multiplier;
   final bool detailed;
   final bool compact;
@@ -78,7 +75,6 @@ class _ItemBonus extends StatelessWidget {
             stat: stat,
             value: value,
             suffix: suffix,
-            prefix: prefix,
             label: title,
             compact: compact,
           );
@@ -147,23 +143,6 @@ List<Widget> _itemBonuses(BuildContext context, model.CampusItem item,
               _ => null,
             },
           ),
-      if (item.isConsumable)
-        _ItemBonus(
-            stat: CampusStatMark.chance,
-            value: CampusShopEngine.riskInsightBonusPoints,
-            suffix: '%',
-            prefix: '',
-            label: detailed
-                ? context.choose(
-                    'Risky event choice · Use 1 item',
-                    '事件冒险选项 · 消耗 1 件',
-                  )
-                : context.choose(
-                    'Risky choice boost (uses 1)',
-                    '冒险选项 · 消耗 1 件',
-                  ),
-            detailed: detailed,
-            compact: compact),
     ];
 
 CampusStatMark? _shopStat(String key) => switch (key) {

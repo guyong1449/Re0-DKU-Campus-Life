@@ -232,12 +232,12 @@ int _castHash(String text) {
 String? _classmateSlotIdFromStyleKey(String key) {
   if (key.startsWith('peer:')) {
     final id = key.substring(5);
-    return id == 'crush' || id.startsWith('crush_') ? 'crush' : id;
+    return id;
   }
   if (key.startsWith('contact-')) {
     final raw = key.substring(8);
-    if (raw == 'romance' || raw == 'crush' || raw.startsWith('crush_')) {
-      return 'crush';
+    if (raw == 'crush' || CampusClassmateRoster.crushSlots.contains(raw)) {
+      return raw;
     }
     if (campusRecurringContacts.containsKey(raw)) return raw;
   }
@@ -263,8 +263,11 @@ CampusNpcStyle campusPersonStyle(CampusRun? run, String key,
         namedPortrait: CampusPortraitLook.f04);
   }
   // Canonicalize crush keys so relationship sheet, dialogue, and scenes match.
-  final canonicalKey =
-      key == 'peer:crush' || key == 'contact-romance' ? 'contact-crush' : key;
+  final canonicalKey = switch (key) {
+    'peer:crush' || 'contact-romance' ||
+    'contact-${CampusClassmateRoster.primaryCrushSlot}' => 'contact-crush',
+    _ => key,
+  };
   final faculty = canonicalKey.startsWith('professor:');
   final isTa = canonicalKey.startsWith('ta:');
   final classmateId = _classmateSlotIdFromStyleKey(canonicalKey);

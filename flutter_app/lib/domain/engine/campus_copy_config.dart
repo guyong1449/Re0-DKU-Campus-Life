@@ -1,3 +1,7 @@
+import 'campus_balance_config.dart';
+
+part 'campus_milestone_copy.dart';
+
 /// Centralized bilingual copy configuration and roster table for DKU Campus Life.
 ///
 /// This file serves two roles:
@@ -319,6 +323,9 @@ class CampusClassmateRoster {
     'crush',
   ];
 
+  static const primaryCrushSlot = 'crush_1';
+  static const crushSlots = <String>[primaryCrushSlot, 'crush_2', 'crush_3'];
+
   /// Chinese classmate surnames rendered in natural "Xiao <Pinyin>" / "小<姓>".
   static const List<(String en, String zh)> chineseSurnames = <(String, String)>[
     ('Lin', '林'),
@@ -411,10 +418,10 @@ class CampusClassmateRoster {
     String slotId, {
     bool? roommateIsWoman,
   }) {
-    final normalizedSlot =
-        slotId.startsWith('crush_') ? 'crush' : slotId;
+    final normalizedSlot = slotId == primaryCrushSlot ? 'crush' : slotId;
     final slotIndex = canonicalSlots.indexOf(normalizedSlot);
-    if (slotIndex < 0) {
+    final crushIndex = crushSlots.indexOf(slotId);
+    if (slotIndex < 0 && crushIndex < 1) {
       // Fallback for ad-hoc classmate slots: still deterministic & bilingual.
       final h = _mixHash(seed, normalizedSlot);
       if (h % 5 < 2) {
@@ -525,7 +532,15 @@ class CampusClassmateRoster {
       }
       if (i == slotIndex) return identity;
     }
-    return intlPool.first;
+    // Additional crush slots draw from the unused ends of the roster pools.
+    if ((seed + crushIndex).isEven) return intlPool[intlCursor];
+    final (en, zh) = zhPool[zhCursor];
+    return (
+      en: 'Xiao $en',
+      zh: '小$zh',
+      isWoman: (seed + crushIndex).isOdd,
+      heritage: CampusNpcHeritage.eastAsian,
+    );
   }
 
   static CampusClassmateIdentity? lookup(String raw) {
@@ -779,9 +794,9 @@ class CampusRoutineCopyCatalog {
       category: 'club',
       speakerZh: '音乐与戏剧社',
       speakerEn: 'Music & Drama Society',
-      setupZh: '音乐与戏剧社正在黑匣子排练厅为校园开放麦合练，舞台灯光刚调好，社长招呼大家准备走一遍完整流程。',
+      setupZh: '音乐与戏剧社正在 theater 为校园 Open Mic 排练，舞台灯光刚调好，社长招呼大家准备走一遍完整流程。',
       setupEn:
-          'The Music & Drama Society is rehearsing for campus open-mic night in the black-box room, and the stage lights are set for a full run-through.',
+          'The Music & Drama Society is rehearsing at the theater for campus Open Mic, and the stage lights are set for a full run-through.',
       promptZh: '直接上台跟着大家合练一段，还是留在后台帮忙调音控光顺便聊聊天？',
       promptEn:
           'Step onstage for a rehearsal run, or help with sound and lighting backstage while chatting?',
@@ -846,146 +861,50 @@ class CampusRoutineCopyCatalog {
 
 /// Structured bilingual copy for relationship level-up milestone dialogues.
 typedef CampusMilestoneSceneCopy = ({
-  String setupZh,
-  String setupEn,
-  String lineZh,
-  String lineEn,
-  String replyZh,
-  String replyEn,
-  String replyResultZh,
-  String replyResultEn,
-  String keepZh,
-  String keepEn,
-  String keepResultZh,
-  String keepResultEn,
+  (String en, String zh) setup,
+  (String en, String zh) line,
+  (String en, String zh) reply,
+  (String en, String zh) replyResult,
+  (String en, String zh) keep,
+  (String en, String zh) keepResult,
 });
 
-/// Single source of truth for the 6 relationship milestone scenes.
-/// Silent fallback copy is disabled: every canonical contact node must be authored here.
 class CampusMilestoneCopyCatalog {
   const CampusMilestoneCopyCatalog._();
 
-  static const Map<String, CampusMilestoneSceneCopy> byNodeId =
-      <String, CampusMilestoneSceneCopy>{
-    'roommate': (
-      setupZh: '晚课结束回到宿舍，室友刚从楼下便利店回来，顺手拎了两罐冰饮料。',
-      setupEn:
-          'Back in the dorm after evening class, your roommate returns from the convenience store downstairs with two cold cans.',
-      lineZh: '室友往你桌上放了罐冰可乐：“这几周跟你合拍得很，下回组队别忘了叫我。”',
-      lineEn:
-          'Your roommate sets a cold soda on your desk: “We make a solid team—count me in next time.”',
-      replyZh: '碰一罐，顺便约好这周末一起打两局',
-      replyEn: 'Clink cans and set up a weekend game',
-      replyResultZh: '两罐可乐轻轻一碰，你们当场把周末双排和夜宵时间都敲定了。',
-      replyResultEn:
-          'You clink cans and lock in both a weekend queue and a late-night snack run.',
-      keepZh: '道声谢收下，说有空请对方吃夜宵',
-      keepEn: 'Say thanks and promise a late-night snack soon',
-      keepResultZh: '室友摆摆手说不急，顺手把多带的一包零食也分了你一半。',
-      keepResultEn:
-          'Your roommate waves it off and splits an extra pack of snacks onto your desk.',
-    ),
-    'study_partner': (
-      setupZh: '在图书馆对完这周最后一道题，学习搭子合上平板，把一份整理好的章节目录顺手转给了你。',
-      setupEn:
-          'After checking the last problem at the Library, your study partner closes their tablet and sends over a neat chapter outline.',
-      lineZh: '对方把整理好的复习提纲发给了你：“以后有硬课咱们还坐一排？”',
-      lineEn:
-          'Your study partner sends over their review notes: “Same row next tough class?”',
-      replyZh: '爽快答应，把自己的笔记也同步过去',
-      replyEn: 'Agree and share your own notes back',
-      replyResultZh: '两份笔记合并进同一个共享文件夹，后面的复习进度条一下稳了不少。',
-      replyResultEn:
-          'Both sets of notes land in one shared folder, making the rest of the term feel far steadier.',
-      keepZh: '回个点赞，说期中前一起去图书馆占座',
-      keepEn: 'Give a thumbs-up and plan a library session',
-      keepResultZh: '对方笑着比了个 OK，提前把靠窗有插座的那排座位写进了待办。',
-      keepResultEn:
-          'They flash an OK sign and pencil in the window row with outlets for midterm week.',
-    ),
-    'senior': (
-      setupZh: '活动散场后天色已经暗下来，学长/学姐刚好和你同路往宿舍方向走，一路聊起前两年的选课经历。',
-      setupEn:
-          'As the event wraps up after dusk, the senior walks the same way toward the dorms, sharing tips from earlier terms.',
-      lineZh: '对方顺路陪你走了一段：“你上手挺快的，有需要随时问我。”',
-      lineEn:
-          'The senior walks with you for a bit: “You pick things up fast—message me anytime.”',
-      replyZh: '顺势请教一条选课和科研避坑经验',
-      replyEn: 'Ask for one practical tip on courses and research',
-      replyResultZh: '学长/学姐直接掏出手机给你划了两条最容易踩的坑，省掉了大半学期弯路。',
-      replyResultEn:
-          'They pull out their phone and flag two pitfalls on the spot, saving you half a term of detours.',
-      keepZh: '道谢记下，约好有进展了再发消息汇报',
-      keepEn: 'Thank them and promise to share an update later',
-      keepResultZh: '到宿舍路口挥手道别时，对方顺手给你推了一份往届课程参考目录。',
-      keepResultEn:
-          'At the dorm turnoff, they wave goodbye and forward a handy reading list from previous years.',
-    ),
-    'rival': (
-      setupZh: '在 IB 实验室讨论完这轮实验结果，科研搭子盯着白板上的对照曲线琢磨了两秒，合上了电脑。',
-      setupEn:
-          'After comparing results in the IB lab, your research partner studies the curves on the whiteboard for a moment and closes their laptop.',
-      lineZh: '对方冲你点点头：“你这版思路挺扎实，下次接着切磋。”',
-      lineEn:
-          'They nod at you: “Solid approach—let’s compare notes again next time.”',
-      replyZh: '笑着应下来，顺便交换一下参考资料',
-      replyEn: 'Accept with a smile and swap references',
-      replyResultZh: '你们各自发过去两篇压箱底的基线论文，约好下轮跑完再在白板前碰一次。',
-      replyResultEn:
-          'You each send over two favorite baseline papers and agree to compare curves again next round.',
-      keepZh: '点点头收好笔记，心里暗暗记下一笔',
-      keepEn: 'Nod back and save your notes for the next round',
-      keepResultZh: '对方临走时顺手把白板拍了张照发给你，留了一句“下回看你的新结果”。',
-      keepResultEn:
-          'Before heading out, they snap a photo of the whiteboard for you: “Looking forward to your next run.”',
-    ),
-    'mentor_club': (
-      setupZh: '社团活动收尾清点完器材，负责人把最后一张签到表收进文件夹，走到你旁边喘了口气。',
-      setupEn:
-          'After packing up club gear and tucking away the last sign-in sheet, the club organizer walks over to catch a breath.',
-      lineZh: '对方拍拍你肩膀：“有你在现场踏实多了，后面有活动优先找你。”',
-      lineEn:
-          'They pat your shoulder: “Having you around makes things run smoothly.”',
-      replyZh: '答应下来，顺手问问下次活动的安排',
-      replyEn: 'Say yes and ask about the next event schedule',
-      replyResultZh: '负责人把下个月的活动排期发进小群，顺手给你留了个最核心的策划位。',
-      replyResultEn:
-          'They drop next month’s schedule in the core chat and save a key planning role for you.',
-      keepZh: '笑着说应该的，有空一定继续来搭把手',
-      keepEn: 'Smile and say you will gladly help when free',
-      keepResultZh: '负责人笑着把剩下两瓶没开的饮料塞进你包里，说下次排练见。',
-      keepResultEn:
-          'They tuck two unopened drinks into your bag with a grin and say see you at the next rehearsal.',
-    ),
-    'crush': (
-      setupZh: '傍晚从图书馆出来时天边还留着一点橘色，你们沿着湖心亭步道慢慢走了半圈，话比前几周自然了许多。',
-      setupEn:
-          'Stepping out of the Library under a strip of dusk orange, you walk halfway around the Water Pavilion path together, the conversation coming far more easily than before.',
-      lineZh: '对方停在路灯下回头看你：“最近每次碰上你，感觉这一天都会顺一点。周末要一起去大渔湾走走吗？”',
-      lineEn:
-          'They pause under a lamp and look back at you: “Every time I run into you lately, the day gets better. Want to walk around Dayu Bay this weekend?”',
-      replyZh: '笑着答应下来，顺手定好周末见面的时间',
-      replyEn: 'Say yes with a smile and pick a time for the weekend',
-      replyResultZh: '你们在路灯下敲定了周六傍晚的时间，分开走了几步后手机里很快又弹出一条确认消息。',
-      replyResultEn:
-          'You lock in Saturday evening under the streetlight, and a warm follow-up message pops up minutes after parting.',
-      keepZh: '轻声应好，说忙完这周的截止日期就发消息',
-      keepEn: 'Agree softly and say you will message right after this week’s deadline',
-      keepResultZh: '对方点点头说不急，挥手道别前提醒你这周别熬太晚。',
-      keepResultEn:
-          'They nod with an easy smile and remind you not to stay up too late before waving goodnight.',
-    ),
-  };
+  static String _trackId(String nodeId) =>
+      nodeId == CampusClassmateRoster.primaryCrushSlot ? 'crush' : nodeId;
 
-  static CampusMilestoneSceneCopy forNode(String nodeId) {
-    final normalized = nodeId.startsWith('crush_') ? 'crush' : nodeId;
-    final copy = byNodeId[normalized];
-    if (copy == null) {
-      throw StateError(
-        'Missing authored milestone copy for contact node "$nodeId". '
-        'Silent fallback copy is disabled.',
-      );
+  static String? roleForNode(String nodeId) {
+    if (!_campusMilestoneTracks.containsKey(_trackId(nodeId))) return null;
+    return CampusClassmateRoster.crushSlots.contains(nodeId) ? 'crush' : nodeId;
+  }
+
+  static String sceneId(String nodeId, int level) =>
+      'network_milestone:$nodeId:$level';
+
+  static ({String nodeId, String roleId, int level})? parseSceneId(
+    String sceneId,
+  ) {
+    final parts = sceneId.split(':');
+    if (parts.length != 3 || parts.first != 'network_milestone') return null;
+    final nodeId = parts[1];
+    final roleId = roleForNode(nodeId);
+    final level = int.tryParse(parts[2]);
+    if (roleId == null ||
+        level == null ||
+        !CampusNetworkBalance.milestoneLevels.contains(level)) {
+      return null;
     }
-    return copy;
+    return (nodeId: nodeId, roleId: roleId, level: level);
+  }
+
+  static CampusMilestoneSceneCopy forNode(String nodeId, int level) {
+    final track = _campusMilestoneTracks[_trackId(nodeId)];
+    final index = CampusNetworkBalance.milestoneLevels.indexOf(level);
+    if (track == null || index < 0 || index >= track.length) {
+      throw StateError('Missing authored milestone for $nodeId at Lv.$level.');
+    }
+    return track[index];
   }
 }

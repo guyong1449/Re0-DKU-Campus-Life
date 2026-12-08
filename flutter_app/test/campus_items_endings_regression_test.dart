@@ -16,7 +16,6 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_ending_scene.dart';
 import 'package:dku_amcs_os_simulator/workers/scheduler_isolate.dart';
-import 'package:dku_amcs_os_simulator/workers/storage_isolate.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -141,7 +140,6 @@ void main() {
         riskResolution: const DialogueRiskResolution(
           outcome: DialogueRiskOutcome.miss,
           successChance: .55,
-          insightBoosted: false,
           feedbackZh: '没约成',
           feedbackEn: 'Not this time',
         ));
@@ -150,7 +148,6 @@ void main() {
         riskResolution: const DialogueRiskResolution(
           outcome: DialogueRiskOutcome.success,
           successChance: .55,
-          insightBoosted: false,
           feedbackZh: '约好了',
           feedbackEn: 'It is a date',
         ));
@@ -195,53 +192,31 @@ void main() {
     expect(run.consumables.containsKey('energy_drink'), isFalse);
   });
 
-  test('risk item spends once, survives reload, then expires on commit',
-      () async {
-    final temp = await Directory.systemTemp.createTemp('cs306-item-save-');
-    addTearDown(() => temp.delete(recursive: true));
-    final path = '${temp.path}/save.json';
+  test('removed risk insight action cannot spend a consumable', () async {
     final catalog = GameCatalog(
       File('assets/curriculum.json').readAsStringSync(),
       File('assets/events.json').readAsStringSync(),
     );
-    final original = GameSave()
+    final save = GameSave()
       ..campus = (CampusRun.fresh(42)
         ..enrolledCourseIds = ['MATH105', 'CS101']
         ..consumables = {'energy_drink': 2});
-    final consumed = await SchedulerWorker.execute(
-      catalog,
-      original,
-      GameAction.campus,
-      const {
-        'action': 'roguelikeRiskInsight',
-        'itemId': 'energy_drink',
-        'sceneId': 'regular:gcc',
-        'choiceId': 'risk',
-      },
-      1001,
+
+    await expectLater(
+      SchedulerWorker.execute(
+        catalog,
+        save,
+        GameAction.campus,
+        const {
+          'action': 'roguelikeRiskInsight',
+          'itemId': 'energy_drink',
+          'sceneId': 'regular:gcc',
+          'choiceId': 'risk',
+        },
+        1001,
+      ),
+      throwsA(isA<FormatException>().having((e) => e.message, 'message', '未知的校园操作')),
     );
-    expect(original.campus!.consumables['energy_drink'], 2);
-    await StorageWorker.write(path, consumed);
-    final restored = await StorageWorker.load(path);
-    expect(restored.campus!.consumables['energy_drink'], 1);
-    expect(
-        CampusShopEngine.hasRiskInsight(
-            restored.campus!, 'regular:gcc', 'risk'),
-        isTrue);
-    expect(
-        CampusShopEngine.revealRisk(
-            restored.campus!, 'energy_drink', 'regular:gcc', 'risk'),
-        isFalse);
-    expect(restored.campus!.consumables['energy_drink'], 1);
-    final next = await SchedulerWorker.execute(
-      catalog,
-      restored,
-      GameAction.campus,
-      const {'action': 'roguelikeAction', 'taskId': 'class'},
-      1002,
-    );
-    expect(CampusShopEngine.hasRiskInsight(next.campus!, 'regular:gcc', 'risk'),
-        isFalse);
-    expect(next.campus!.consumables['energy_drink'], 1);
+    expect(save.campus!.consumables['energy_drink'], 2);
   });
 }

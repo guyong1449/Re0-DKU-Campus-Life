@@ -163,7 +163,7 @@ void main() {
             scene: scene,
             run: run,
             appearance: const CampusAppearance(),
-            onChoice: (_, __) async => const CampusDialogueSettlement(),
+            onChoice: (_) async => const CampusDialogueSettlement(),
           ),
         ),
       ));
@@ -202,7 +202,7 @@ void main() {
             appearance: const CampusAppearance(),
             contact: null,
             castResolved: true,
-            onChoice: (_, __) async => const CampusDialogueSettlement(),
+            onChoice: (_) async => const CampusDialogueSettlement(),
           ),
         ),
       ),
