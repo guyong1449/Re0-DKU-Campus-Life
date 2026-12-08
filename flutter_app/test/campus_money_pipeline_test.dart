@@ -139,6 +139,7 @@ void main() {
 
     expect(CampusBalanceConfig.gpaAcademicScaleMax, 360);
     expect(CampusRoguelikeEngine.gpaForAcademic(360), 4.0);
+    expect(CampusEndingBalance.academicMinFull, 100);
     expect(CampusEndingBalance.academicPeakFull, 360);
     expect(CampusEndingBalance.academicPeakSprint, 170);
     expect(CampusModifierCaps.performanceChancePercentCap, 60);

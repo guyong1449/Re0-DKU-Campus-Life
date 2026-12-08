@@ -466,7 +466,7 @@ class CampusNetworkBalance {
 class CampusEndingBalance {
   const CampusEndingBalance._();
 
-  static const int academicMinFull = 110;
+  static const int academicMinFull = 100;
   static const int academicMinSprint = 60;
 
   static const int academicPeakFull = 360;
