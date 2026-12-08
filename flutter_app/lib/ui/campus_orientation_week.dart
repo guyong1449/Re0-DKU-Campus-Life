@@ -13,8 +13,8 @@ const campusOrientationScenes = <CampusTask>[
       'orientation:key',
       ("Move-In & Campus Hunt", "报到认路"),
       (
-        "Kunshan in August is brutal. You've already been in the dorm for a day or two, so faces look familiar from the hallway and group chat, though hardly any names stick yet. Your OL rounds everyone up with a map and a stamp booklet, leading the group from IB through AB to the Library. Only when everyone crowds around the first stamp booth behind the flowerbed do a few names finally click.",
-        "八月昆山热得离谱。住进宿舍一两天了，群里和走廊上大概混了个脸熟，但名字基本还对不上号。OL 把人叫齐，发了校园地图和集章册，带着大家从 IB 走到 AB 又转到图书馆。在花坛后面找到第一个盖章点的时候，大家凑一块抢印章，才算勉强记住了几个人的名字。"
+        "August in Kunshan is sweltering, right as the early term kicks off. After a day or two in the dorm, a few faces look familiar from the hallway and group chat, yet names still refuse to stick, much like telling DKU's buildings apart. It isn't until the stamp hunt behind the flowerbed, crowding around the first booth for a stamp, that this place slowly starts feeling familiar.",
+        "八月的昆山热得厉害，偏偏又赶上早早开学。住进宿舍一两天了，和几个同学在走廊和群里混了个脸熟，名字却基本还对不上号，就跟认 DKU 的各栋楼一样。直到集章活动时在花坛后面找到第一个盖章点，大家凑一块抢着盖章，才慢慢有了点对这里熟悉起来的实感。"
       ),
       'life',
       0,
