@@ -456,9 +456,9 @@ class ItemModifierPipeline {
         id: 'ai_efficiency_overclock',
         nameZh: '效率超频',
         nameEn: 'Efficiency Overclock',
-        effectZh: '火花返还 +4 精力并送 1 次免费换一批任务 · 火花倍率 +0.25×',
-        effectEn: 'Spark refunds +4 Energy & grants 1 free task refresh · +0.25× Spark',
-        sparkEnergyRecovery: 4,
+        effectZh: '火花返还 +6 精力并送 1 次免费换一批任务 · 火花倍率 +0.25×',
+        effectEn: 'Spark refunds +6 Energy & grants 1 free task refresh · +0.25× Spark',
+        sparkEnergyRecovery: 6,
         sparkMultiplierPoints: 25,
         sparkAutoRefreshBoard: true,
       ));
@@ -468,9 +468,9 @@ class ItemModifierPipeline {
         id: 'hardware_resonance',
         nameZh: '算力共振',
         nameEn: 'Compute Resonance',
-        effectZh: '火花返还 +4 精力与 +¥25 并送 1 次免费换一批 · 技能 +18%',
-        effectEn: 'Spark refunds +4 Energy, +¥25 & 1 free refresh · Skill +18%',
-        sparkEnergyRecovery: 4,
+        effectZh: '火花返还 +6 精力与 +¥25 并送 1 次免费换一批 · 技能 +18%',
+        effectEn: 'Spark refunds +6 Energy, +¥25 & 1 free refresh · Skill +18%',
+        sparkEnergyRecovery: 6,
         sparkMoneyBonus: 25,
         sparkAutoRefreshBoard: true,
         statPercentBonuses: {'tech': 18},
@@ -504,9 +504,9 @@ class ItemModifierPipeline {
         id: 'hustle_flywheel',
         nameZh: '搞钱飞轮',
         nameEn: 'Side-Hustle Flywheel',
-        effectZh: '火花返还 +4 精力与 +¥35 · 金钱收益 +20%',
-        effectEn: 'Spark refunds +4 Energy & +¥35 · Money gain +20%',
-        sparkEnergyRecovery: 4,
+        effectZh: '火花返还 +6 精力与 +¥35 · 金钱收益 +20%',
+        effectEn: 'Spark refunds +6 Energy & +¥35 · Money gain +20%',
+        sparkEnergyRecovery: 6,
         sparkMoneyBonus: 35,
         moneyGainPercent: 20,
       ));
@@ -516,9 +516,9 @@ class ItemModifierPipeline {
         id: 'versatile_trio',
         nameZh: '跨界全能',
         nameEn: 'Cross-Track Flow',
-        effectZh: '火花返还 +3 精力并送 1 次免费换一批 · 火花概率 +8%',
-        effectEn: 'Spark refunds +3 Energy & 1 free refresh · Spark +8%',
-        sparkEnergyRecovery: 3,
+        effectZh: '火花返还 +5 精力并送 1 次免费换一批 · 火花概率 +8%',
+        effectEn: 'Spark refunds +5 Energy & 1 free refresh · Spark +8%',
+        sparkEnergyRecovery: 5,
         inspirationPercent: 8,
         sparkAutoRefreshBoard: true,
       ));
@@ -573,16 +573,24 @@ class ItemModifierPipeline {
       (1 - achievementDiscount);
 
   double get inspirationChanceBonus =>
-      (_sumModifier('inspirationPercent') + activeSynergies.fold<int>(0, (s, x) => s + x.inspirationPercent)).clamp(0, CampusModifierCaps.inspirationPercentCap) / 100;
+      max(
+        0,
+        _sumModifier('inspirationPercent') +
+            activeSynergies.fold<int>(0, (s, x) => s + x.inspirationPercent),
+      ) /
+      100;
 
   double get sparkMultiplierBonus =>
-      (_sumModifier('sparkMultiplierPoints') + activeSynergies.fold<int>(0, (s, x) => s + x.sparkMultiplierPoints)).clamp(0, CampusModifierCaps.sparkMultiplierPointsCap) / 100;
+      max(
+        0,
+        _sumModifier('sparkMultiplierPoints') +
+            activeSynergies.fold<int>(0, (s, x) => s + x.sparkMultiplierPoints),
+      ) /
+      100;
 
   double lowEnergySparkMultiplierBonus(int energy) =>
       energy < CampusModifierCaps.lowEnergySparkThreshold
-          ? _sumModifier('lowEnergySparkMultiplierPoints')
-                  .clamp(0, CampusModifierCaps.lowEnergySparkMultiplierPointsCap) /
-              100
+          ? max(0, _sumModifier('lowEnergySparkMultiplierPoints')) / 100
           : 0;
 
   int get sparkEnergyRecoveryBonus =>

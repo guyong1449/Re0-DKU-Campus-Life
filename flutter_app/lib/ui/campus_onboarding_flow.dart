@@ -231,7 +231,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
 
   void _selectLook(CampusPortraitLook look) {
     FocusScope.of(context).unfocus();
-    CampusAudio.playHeadPat();
+    CampusAudio.feedbackForHeadPat();
     if (_appearance.look == look) return;
     setState(() {
       _appearance = _appearance

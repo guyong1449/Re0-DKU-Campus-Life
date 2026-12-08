@@ -171,7 +171,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
       }
     });
     if (unlocked.isNotEmpty) {
-      CampusAudio.playChoiceUnlock();
+      CampusAudio.feedbackForChoiceUnlock();
     } else if (changed) {
       CampusAudio.playChoiceTap();
     }
@@ -569,9 +569,6 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                     choiceMeetsStatRequirements(widget.run, choice)
                 ? () => _choose(choice)
                 : null,
-            onLockedTap: _usingItem || _submitting
-                ? null
-                : CampusAudio.playLockedChoiceTap,
             unlockPulse: _unlockPulseChoices.contains(choice.choiceId)
                 ? _unlockPulseToken
                 : 0,
@@ -1522,7 +1519,6 @@ class _DialogueChoiceButton extends StatelessWidget {
     this.preview,
     required this.chance,
     required this.onPressed,
-    this.onLockedTap,
     this.unlockPulse = 0,
   });
 
@@ -1533,7 +1529,6 @@ class _DialogueChoiceButton extends StatelessWidget {
   final CampusChoicePreview? preview;
   final double? chance;
   final VoidCallback? onPressed;
-  final VoidCallback? onLockedTap;
   final int unlockPulse;
 
   String _statName(BuildContext context, String stat) => switch (stat) {
@@ -1828,24 +1823,16 @@ class _DialogueChoiceButton extends StatelessWidget {
             ),
       trailing: trailingBadge,
     );
-    final button = statLocked && onLockedTap != null
-        ? GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onTap: onLockedTap,
-            child: card,
-          )
-        : card;
     final accent = statChecks.isEmpty
         ? choiceAccent
         : campusStatInk(statChecks.first.stat);
     return unlockPulse <= 0 || MediaQuery.disableAnimationsOf(context)
-        ? button
+        ? card
         : _UnlockedChoiceReveal(
             key: ValueKey('dialogue-choice-unlock-${choice.choiceId}'),
             token: unlockPulse,
             color: accent,
-            child: button,
+            child: card,
           );
   }
 }

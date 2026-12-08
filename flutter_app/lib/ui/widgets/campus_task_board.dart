@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_item_catalog.dart';
+import '../../domain/engine/campus_shop_engine.dart';
 import '../../domain/engine/campus_task_board.dart';
 import '../../domain/models/campus_item.dart';
 import '../../domain/models/campus_run.dart';
@@ -17,8 +18,11 @@ import 'campus_stat_value.dart';
 
 Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
   final spark = CampusTaskBoardEngine.inspirationBreakdown(run);
+  final pipeline = ItemModifierPipeline.forRun(run);
   int percent(double value) => (value * 100).round();
   final chance = spark.chance;
+  final rawChance = CampusTaskBoardEngine.rawInspirationChance(run);
+  final overflowPercent = percent((rawChance - 1.0).clamp(0.0, 99.0));
   final chancePercent = percent(chance);
   final base = percent(spark.base);
   final combo = percent(spark.combo);
@@ -31,6 +35,8 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
   final multiplier = CampusTaskBoardEngine.sparkMultiplierLabel(
     CampusTaskBoardEngine.totalSparkMultiplier(run, chance),
   );
+  final sparkEnergy = pipeline.sparkEnergyRecoveryBonus;
+  final sparkMoney = pipeline.sparkMoneyBonus;
 
   return showDialog<void>(
     context: context,
@@ -77,8 +83,8 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
             const SizedBox(height: 10),
             Text(
               context.choose(
-                'Current multiplier ×$multiplier · Boosted gains + 1 guaranteed drop on eligible actions',
-                '当前倍率 ×$multiplier · 收益提升且符合掉落条件的行动保底 1 件道具',
+                'Current multiplier ×$multiplier${overflowPercent > 0 ? ' (incl. +$overflowPercent% overflow)' : ''} · Boosted gains + 1 guaranteed drop on eligible actions',
+                '当前倍率 ×$multiplier${overflowPercent > 0 ? '（含溢出概率转 +${(overflowPercent / 100).toStringAsFixed(2)}×）' : ''} · 收益提升且符合掉落条件的行动保底 1 件道具',
               ),
               key: const ValueKey('campus-spark-help-effect'),
               style: const TextStyle(
@@ -87,6 +93,20 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
                 height: 1.4,
               ),
             ),
+            if (sparkEnergy > 0 || sparkMoney > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                context.choose(
+                  'Spark refund active: ${sparkEnergy > 0 ? '+$sparkEnergy Energy' : ''}${sparkEnergy > 0 && sparkMoney > 0 ? ' · ' : ''}${sparkMoney > 0 ? '+¥$sparkMoney' : ''}',
+                  '当前火花返还：${sparkEnergy > 0 ? '+$sparkEnergy 精力' : ''}${sparkEnergy > 0 && sparkMoney > 0 ? ' · ' : ''}${sparkMoney > 0 ? '+¥$sparkMoney' : ''}',
+                ),
+                style: const TextStyle(
+                  color: energyAccent,
+                  fontWeight: FontWeight.w800,
+                  height: 1.4,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -186,34 +206,115 @@ class _CampusTaskBoardState extends State<CampusTaskBoard> {
     final run = widget.run;
     final refreshPrice = CampusTaskBoardEngine.refreshPrice(run);
     final locked = run.lockedTaskCard;
+    final pipeline = ItemModifierPipeline.forRun(run);
+    final combo = run.flowCombo.clamp(0, CampusSparkAndTaskBalance.maxFlowCombo);
+    final comboSparkPct =
+        (combo * CampusSparkAndTaskBalance.comboInspirationBonus * 100).round();
+    final sparkEnergy = pipeline.sparkEnergyRecoveryBonus;
+    final sparkMoney = pipeline.sparkMoneyBonus;
     return Column(
       key: const ValueKey('campus-task-board'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.showDailyCards) ...[
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: OutlinedButton.icon(
-              key: const ValueKey('campus-task-refresh'),
-              onPressed: _busy || run.money < refreshPrice ? null : _refresh,
-              icon: const Icon(Icons.sync_rounded, size: 17),
-              label: Text(
-                refreshPrice == 0
-                    ? context.choose('Free', '免费')
-                    : '¥$refreshPrice',
-                semanticsLabel: refreshPrice == 0
-                    ? context.choose('Refresh tasks for free', '免费换一批任务')
-                    : context.choose(
-                        'Refresh tasks for ¥$refreshPrice',
-                        '花费 ¥$refreshPrice 换一批任务',
+          Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (combo > 0)
+                      Container(
+                        key: const ValueKey('campus-flow-combo-badge'),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: moneyAccent.withValues(alpha: .14),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: moneyAccent.withValues(alpha: .42),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.local_fire_department_rounded,
+                                size: 14, color: moneyAccent),
+                            const SizedBox(width: 4),
+                            Text(
+                              context.choose(
+                                'Flow ×$combo (+$comboSparkPct%)',
+                                '心流 ×$combo (+$comboSparkPct% 火花)',
+                              ),
+                              style: const TextStyle(
+                                color: moneyAccent,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                maxLines: 1,
+                    if (sparkEnergy > 0 || sparkMoney > 0)
+                      Container(
+                        key: const ValueKey('campus-spark-refund-badge'),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: energyAccent.withValues(alpha: .12),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: energyAccent.withValues(alpha: .35),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.bolt_rounded,
+                                size: 14, color: energyAccent),
+                            const SizedBox(width: 3),
+                            Text(
+                              context.choose(
+                                'Spark ${sparkEnergy > 0 ? '+$sparkEnergy E' : ''}${sparkEnergy > 0 && sparkMoney > 0 ? ' · ' : ''}${sparkMoney > 0 ? '+¥$sparkMoney' : ''}',
+                                '火花返 ${sparkEnergy > 0 ? '+$sparkEnergy 精' : ''}${sparkEnergy > 0 && sparkMoney > 0 ? ' · ' : ''}${sparkMoney > 0 ? '+¥$sparkMoney' : ''}',
+                              ),
+                              style: const TextStyle(
+                                color: energyAccent,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 9),
-                minimumSize: const Size(44, 44),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                key: const ValueKey('campus-task-refresh'),
+                onPressed: _busy || run.money < refreshPrice ? null : _refresh,
+                icon: const Icon(Icons.sync_rounded, size: 17),
+                label: Text(
+                  refreshPrice == 0
+                      ? context.choose('Free', '免费')
+                      : '¥$refreshPrice',
+                  semanticsLabel: refreshPrice == 0
+                      ? context.choose('Refresh tasks for free', '免费换一批任务')
+                      : context.choose(
+                          'Refresh tasks for ¥$refreshPrice',
+                          '花费 ¥$refreshPrice 换一批任务',
+                        ),
+                  maxLines: 1,
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                  minimumSize: const Size(44, 44),
+                ),
               ),
-            ),
+            ],
           ),
           const SizedBox(height: 8),
         ],
@@ -434,7 +535,7 @@ class _LockedTaskCardState extends State<_LockedTaskCard> {
       _armedUnlock = false;
       _unlockPulse = true;
     });
-    CampusAudio.playShopBuy();
+    CampusAudio.feedbackForShopPurchase();
     await widget.onUnlock(itemId);
     if (mounted) {
       _pulseTimer?.cancel();

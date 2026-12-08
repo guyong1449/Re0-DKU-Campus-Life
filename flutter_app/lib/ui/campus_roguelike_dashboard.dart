@@ -2303,9 +2303,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       );
     } else if (drops.isEmpty) {
       if (inspired) {
-        CampusAudio.playSparkBurst();
+        CampusAudio.feedbackForSparkBurst();
       } else {
-        CampusAudio.playChoiceSettlement(
+        CampusAudio.feedbackForChoiceSettlement(
           affinity: added ? episode.affinity : 0,
           recovery: actionId == 'meal' || actionId == 'rest',
         );
@@ -2377,7 +2377,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       affinityChange: choice.contactDelta,
       rewardsRun: settled,
     );
-    CampusAudio.playChoiceSettlement(affinity: choice.contactDelta);
+    CampusAudio.feedbackForChoiceSettlement(affinity: choice.contactDelta);
     setState(() {
       _settlingChoice = false;
       _settledEventRun = settled;
@@ -3227,7 +3227,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                       child: OutlinedButton.icon(
                         key: const ValueKey('activity-low-energy-jump'),
                         onPressed: () {
-                          CampusAudio.playTabSwitch();
+                          CampusAudio.feedbackForTabSwitch();
                           setState(() {
                             _selectedActivityArea = 'meal';
                             _armedOptionKey = null;
@@ -3476,7 +3476,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             key: const ValueKey('campus-people-invite-toggle'),
             borderRadius: BorderRadius.circular(8),
             onTap: () {
-              CampusAudio.playTabSwitch();
+              CampusAudio.feedbackForTabSwitch();
               setState(() => _peopleOpenRequest++);
               _selectTab(CampusTab.collection.index);
             },
@@ -3556,7 +3556,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             onTap: _settlingChoice
                 ? null
                 : () {
-                    CampusAudio.playTabSwitch();
+                    CampusAudio.feedbackForTabSwitch();
                     setState(() => _backpackOpen = true);
                   },
           ),
@@ -4087,7 +4087,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         peopleOpenRequest: _peopleOpenRequest,
         onInviteContact: (targetId, displayName, isProfessor) {
           if (_busy || _weekendPromptScheduled) return;
-          CampusAudio.playTabSwitch();
+          CampusAudio.feedbackForTabSwitch();
           _selectTab(CampusTab.campus.index);
           if (isProfessor) {
             final cleanId = targetId.startsWith('professor:')
@@ -4252,13 +4252,11 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       final unlocks = _settledAchievementUnlocks(achievementsBefore, settled);
       final purchase = action == 'roguelikePurchase';
       if (purchase) {
-        final rarity = campusItemsById[itemId]?.rarity;
-        CampusAudio.playShopBuy(
-            rare: rarity != null && rarity.name != 'common');
+        CampusAudio.feedbackForShopPurchase();
       } else if (unlocks.isEmpty && itemFeedback) {
         if (action == 'roguelikeEquip') {
           final r = campusItemsById[itemId]?.rarity;
-          CampusAudio.playItemDrop(
+          CampusAudio.feedbackForItemRarity(
               rare: r != null && r.name != 'common', epic: r?.name == 'epic');
         } else {
           CampusAudio.playSoftTap();
@@ -4291,7 +4289,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
               child: FilledButton.icon(
                 key: const ValueKey('shop-next-week-button'),
                 onPressed: () {
-                  CampusAudio.playTabSwitch();
+                  CampusAudio.feedbackForTabSwitch();
                   _selectTab(CampusTab.campus.index);
                 },
                 style: FilledButton.styleFrom(

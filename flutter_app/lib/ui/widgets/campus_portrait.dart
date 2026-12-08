@@ -119,7 +119,6 @@ const campusReservedPortraitLooks = {
     CampusPortraitLook.f04,
     CampusPortraitLook.m14,
     CampusPortraitLook.m15,
-    CampusPortraitLook.m16,
 };
 
 class _CampusWardrobe extends StatefulWidget {

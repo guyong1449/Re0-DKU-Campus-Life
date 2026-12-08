@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
@@ -24,7 +23,6 @@ class CampusAudio {
   static int _sfxSlot = 0;
   static bool _bgmRequested = false;
   static bool _foreground = true;
-  static int _chimeIndex = 0;
   static CampusBgmScene _scene = CampusBgmScene.daily;
   static CampusBgmScene? _loadedScene;
   static Duration? _dailyPosition;
@@ -176,15 +174,13 @@ class CampusAudio {
     if (!muted && _foreground) playSoftTap();
   }
 
-  static void playHeadPat({bool angry = false}) {
+  static void feedbackForHeadPat({bool angry = false}) {
     if (muted) return;
     unawaited(ensureBgmStarted());
     if (angry) {
       HapticFeedback.mediumImpact();
-      _cue(CampusSoundCue.headPatAngry);
     } else {
       HapticFeedback.lightImpact();
-      _cue(CampusSoundCue.headPat);
     }
   }
 
@@ -196,19 +192,17 @@ class CampusAudio {
 
   static void playChoiceTap() => _cue(CampusSoundCue.softTap);
 
-  static void playLockedChoiceTap() => _cue(CampusSoundCue.lockedChoiceTap);
-
-  static void playChoiceSettlement({int affinity = 0, bool recovery = false}) {
+  static void feedbackForChoiceSettlement({
+    int affinity = 0,
+    bool recovery = false,
+  }) {
     if (muted) return;
     if (affinity >= 5) {
       HapticFeedback.mediumImpact();
     } else if (affinity > 0 || recovery) {
       HapticFeedback.lightImpact();
     }
-    _cue(CampusSoundCue.choiceSettlement);
   }
-
-  static void playEnter() => _cue(CampusSoundCue.enter);
 
   static void playCheckResult({required bool success}) => _cue(
         success ? CampusSoundCue.checkSuccess : CampusSoundCue.checkMiss,
@@ -220,17 +214,15 @@ class CampusAudio {
         milestone ? CampusSoundCue.stageComplete : CampusSoundCue.weekRecap,
       );
 
-  static void playTabSwitch() {
+  static void feedbackForTabSwitch() {
     if (muted) return;
     unawaited(ensureBgmStarted());
     HapticFeedback.selectionClick();
-    _cue(CampusSoundCue.tabSwitch);
   }
 
-  static void playShopBuy({bool rare = false}) {
+  static void feedbackForShopPurchase() {
     if (muted) return;
     HapticFeedback.lightImpact();
-    _playPickup(rare);
   }
 
   static void playAchievementUnlock() {
@@ -239,7 +231,12 @@ class CampusAudio {
     _cue(CampusSoundCue.achievement);
   }
 
-  static void playItemDrop({bool rare = false, bool epic = false}) {
+  static void playItemDrop({required bool rare, required bool epic}) {
+    feedbackForItemRarity(rare: rare, epic: epic);
+    if (rare || epic) _cue(CampusSoundCue.rarePickup);
+  }
+
+  static void feedbackForItemRarity({required bool rare, required bool epic}) {
     if (muted) return;
     if (epic) {
       HapticFeedback.heavyImpact();
@@ -248,34 +245,24 @@ class CampusAudio {
     } else {
       HapticFeedback.lightImpact();
     }
-    _playPickup(rare || epic);
   }
 
-  static void _playPickup(bool rare) => _cue(
-        rare ? CampusSoundCue.rarePickup : CampusSoundCue.normalPickup,
-      );
-
-  static void playSparkBurst() {
+  static void feedbackForSparkBurst() {
     if (muted) return;
     unawaited(ensureBgmStarted());
     HapticFeedback.lightImpact();
-    _cue(CampusSoundCue.spark);
   }
 
-  static void playChoiceUnlock() {
+  static void feedbackForChoiceUnlock() {
     if (muted) return;
     HapticFeedback.mediumImpact();
-    _cue(CampusSoundCue.choiceUnlock);
   }
 
   static void _cue(CampusSoundCue cue) {
     if (muted || !_foreground) return;
-    final variants = cue.alternates;
-    final index = variants.isEmpty
-        ? 0
-        : (_chimeIndex++ + math.Random().nextInt(2)) % (variants.length + 1);
-    final file = index == 0 ? cue.file : variants[index - 1];
-    unawaited(_playSfx('$campusAudioAssetDirectory$file', volume: cue.volume));
+    unawaited(
+      _playSfx('$campusAudioAssetDirectory${cue.file}', volume: cue.volume),
+    );
   }
 
   static Future<void> _playSfx(String assetPath,

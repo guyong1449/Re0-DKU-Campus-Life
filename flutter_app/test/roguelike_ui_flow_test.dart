@@ -178,6 +178,18 @@ void main() {
     expect(tester.widget<TextField>(name).controller?.text, 'Ray');
     expect((tester.widget<Image>(image).image as AssetImage).assetName,
         look.asset(newFace));
+
+    final cardigan = find.byKey(const ValueKey('onboarding-look:m16'));
+    final characterGrid =
+        find.byKey(const ValueKey('onboarding-character-grid'));
+    await tester.scrollUntilVisible(cardigan, 75,
+        scrollable:
+            find.descendant(of: characterGrid, matching: find.byType(Scrollable)));
+    await Scrollable.ensureVisible(tester.element(cardigan), alignment: .5);
+    await tester.pumpAndSettle();
+    await tester.tap(cardigan.hitTestable());
+    await tester.pump();
+    expect(find.byKey(const ValueKey('onboarding-preview:m16')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

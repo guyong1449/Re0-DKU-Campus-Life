@@ -361,7 +361,7 @@ class _CampusHalfPortraitState extends State<CampusHalfPortrait>
           ? look.welcomeSmileFrame
           : happyPool[rng.nextInt(happyPool.length)];
     }
-    CampusAudio.playHeadPat(angry: angry);
+    CampusAudio.feedbackForHeadPat(angry: angry);
     _tapResetTimer?.cancel();
     setState(() {
       _tapFrame = nextFrame;

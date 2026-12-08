@@ -1,7 +1,7 @@
 name: dku_amcs_os_simulator
 description: "DKU AMCS Life from Zero — A DKU AMCS Life Simulator (CS-306 Final Project, Multithreaded Flutter App)"
 publish_to: 'none'
-version: 2.4.3+47
+version: 2.4.3+49
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -29,7 +29,22 @@ flutter:
     - assets/fonts/CampusTitle-OFL.txt
     - assets/curriculum.json
     - assets/events.json
-    - assets/audio/
+    - assets/audio/bgm_future_juice_daily.flac
+    - assets/audio/bgm_future_juice_cafe.flac
+    - assets/audio/bgm_future_juice_festival.flac
+    - assets/audio/bgm_future_juice_mixer.flac
+    - assets/audio/bgm_future_juice_night.flac
+    - assets/audio/bgm_future_juice_recap.flac
+    - assets/audio/bgm_future_juice_finale.flac
+    - assets/audio/sfx_check_success_marimba.ogg
+    - assets/audio/sfx_check_miss_down.ogg
+    - assets/audio/sfx_rare_pickup.ogg
+    - assets/audio/sfx_achievement_star.ogg
+    - assets/audio/sfx_week_start.ogg
+    - assets/audio/sfx_week_recap.ogg
+    - assets/audio/sfx_stage_complete.ogg
+    - assets/audio/sfx_soft_tap.ogg
+    - assets/audio/CREDITS.md
     - assets/ui/wataokiba/
     - assets/ui/wataokiba/result/
     - assets/ui/wataokiba/full/

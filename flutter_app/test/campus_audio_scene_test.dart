@@ -16,12 +16,12 @@ void main() {
     expect(campusPlaybackVolume(0), 0);
     expect(campusPlaybackVolume(CampusBgmScene.daily.volume),
         closeTo(.2025, 1e-9));
-    expect(
-        campusPlaybackVolume(CampusSoundCue.enter.volume), closeTo(.33, 1e-9));
+    expect(campusPlaybackVolume(CampusSoundCue.weekStart.volume),
+        closeTo(.315, 1e-9));
     expect(campusPlaybackVolume(CampusSoundCue.softTap.volume),
         closeTo(.2055, 1e-9));
-    expect(campusPlaybackVolume(CampusSoundCue.lockedChoiceTap.volume),
-        closeTo(.975, 1e-9));
+    expect(campusPlaybackVolume(CampusSoundCue.rarePickup.volume),
+        closeTo(.225, 1e-9));
     expect(campusPlaybackVolume(.9), 1);
   });
 
@@ -29,7 +29,7 @@ void main() {
       () async {
     final files = {
       for (final scene in CampusBgmScene.values) scene.file,
-      for (final cue in CampusSoundCue.values) ...[cue.file, ...cue.alternates],
+      for (final cue in CampusSoundCue.values) cue.file,
     };
     for (final file in files) {
       final data =

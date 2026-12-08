@@ -243,7 +243,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
         ],
         selected: {_showProfessors},
         onSelectionChanged: (v) {
-          CampusAudio.playTabSwitch();
+          CampusAudio.feedbackForTabSwitch();
           setState(() => _showProfessors = v.single);
         },
       ),

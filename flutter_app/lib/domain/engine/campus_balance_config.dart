@@ -386,11 +386,11 @@ class CampusSparkAndTaskBalance {
   static const int lowEnergyAdrenalineThreshold = 25;
   static const double lowEnergyAdrenalineBonus = 0.0;
   static const double comboInspirationBonus = 0.05;
-  static const int maxFlowCombo = 3;
+  static const int maxFlowCombo = 10;
   static const double sparkMissStreakBonus = 0.10;
   static const int maxSparkMissStreak = 9;
   static const double baseSparkMultiplier = 1.50;
-  static const double maxSparkMultiplier = 3.0;
+  static const double maxSparkMultiplier = double.infinity;
 
   static const int commonLockedTaskReward = 4;
   static const int rareLockedTaskReward = 8;
@@ -417,7 +417,7 @@ class CampusModifierCaps {
   static const int sparkMultiplierPointsCap = 150;
   static const int lowEnergySparkThreshold = 40;
   static const int lowEnergySparkMultiplierPointsCap = 50;
-  static const int sparkEnergyRecoveryCap = 10;
+  static const int sparkEnergyRecoveryCap = 16;
   static const int sparkMoneyBonusCap = 60;
   static const int restBonusCap = 30;
   static const double ifAffinityPerItem = 0.15;

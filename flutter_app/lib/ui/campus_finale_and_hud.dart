@@ -429,10 +429,14 @@ class _RoguelikeHud extends StatelessWidget {
                 sparkMist,
                 key: const ValueKey('campus-spark-stat'),
                 suffix: '% · ×$sparkMult',
+                flameCombo: run.flowCombo.clamp(
+                  0,
+                  CampusSparkAndTaskBalance.maxFlowCombo,
+                ),
                 onTap: onSparkTap,
                 semanticActionLabel: context.choose(
-                  'Spark $sparkPercent percent, multiplier $sparkMult. Show Spark rules',
-                  '火花 $sparkPercent%，倍率 $sparkMult，查看火花规则',
+                  'Spark $sparkPercent percent, multiplier $sparkMult, flow combo ${run.flowCombo}. Show Spark rules',
+                  '火花 $sparkPercent%，倍率 $sparkMult，连击 ${run.flowCombo} 次，查看火花规则',
                 ),
                 showInfo: true,
               ),
@@ -552,6 +556,7 @@ class _GrowthStat extends StatefulWidget {
       this.prefix = '',
       this.suffix = '',
       this.multiplier,
+      this.flameCombo,
       this.onTap,
       this.semanticActionLabel,
       this.showInfo = false,
@@ -565,6 +570,7 @@ class _GrowthStat extends StatefulWidget {
   final String prefix;
   final String suffix;
   final String? multiplier;
+  final int? flameCombo;
   final VoidCallback? onTap;
   final String? semanticActionLabel;
   final bool showInfo;
@@ -619,7 +625,8 @@ class _GrowthStatState extends State<_GrowthStat>
     super.didUpdateWidget(oldWidget);
     _syncPulse();
     final secondaryChanged = oldWidget.suffix != widget.suffix ||
-        oldWidget.multiplier != widget.multiplier;
+        oldWidget.multiplier != widget.multiplier ||
+        oldWidget.flameCombo != widget.flameCombo;
     if (oldWidget.value != widget.value || secondaryChanged) {
       _fromValue = oldWidget.value;
       _fromMultiplier = oldWidget.multiplier;
@@ -703,6 +710,43 @@ class _GrowthStatState extends State<_GrowthStat>
                       color: widget.accent.withValues(alpha: .78),
                       fontWeight: FontWeight.w700,
                       fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                if (widget.flameCombo case final combo?)
+                  Container(
+                    key: const ValueKey('campus-hud-spark-combo'),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: (combo > 0
+                              ? const Color(0xffd95b16)
+                              : widget.accent)
+                          .withValues(alpha: combo > 0 ? .16 : .08),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.local_fire_department_rounded,
+                          size: 11,
+                          color: combo > 0
+                              ? const Color(0xffd95b16)
+                              : widget.accent.withValues(alpha: .55),
+                        ),
+                        const SizedBox(width: 1),
+                        Text(
+                          '×$combo',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: combo > 0
+                                ? const Color(0xffc2490d)
+                                : widget.accent.withValues(alpha: .6),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 if (widget.showInfo)

@@ -2339,8 +2339,9 @@ class CampusRoguelikeEngine {
       primaryCardId: taskCard?.id,
     );
     if (matchedCards.isNotEmpty) {
-      final didFlip = actionFlipped ||
+      final isDistracted =
           performance.tier == RoguelikePerformanceTier.distracted;
+      final comboBeforeAction = run.flowCombo;
       var totalTaskReward = 0;
       int? firstComboBefore;
       var latestComboAfter = run.flowCombo;
@@ -2349,11 +2350,15 @@ class CampusRoguelikeEngine {
           run,
           matched,
           sparkMultiplier: spark,
-          flipped: didFlip,
+          flipped: actionFlipped,
         );
         firstComboBefore ??= completion.comboBefore;
         latestComboAfter = completion.comboAfter;
         totalTaskReward += completion.rewardAmount;
+      }
+      if (!actionFlipped && isDistracted) {
+        run.flowCombo = max(0, comboBeforeAction - 1);
+        latestComboAfter = run.flowCombo;
       }
       run.roguelikeCounters
         ..['lastTaskComboBefore'] = firstComboBefore ?? 0
@@ -2361,9 +2366,10 @@ class CampusRoguelikeEngine {
         ..['lastTaskRewardAmount'] = totalTaskReward
         ..['lastTasksCompletedCount'] = matchedCards.length;
       comboAdvanced = latestComboAfter > (firstComboBefore ?? 0);
-    } else if (actionFlipped ||
-        performance.tier == RoguelikePerformanceTier.distracted) {
+    } else if (actionFlipped) {
       run.flowCombo = 0;
+    } else if (performance.tier == RoguelikePerformanceTier.distracted) {
+      run.flowCombo = max(0, run.flowCombo - 1);
     }
     if (performance.tier == RoguelikePerformanceTier.exceptional ||
         comboAdvanced) {

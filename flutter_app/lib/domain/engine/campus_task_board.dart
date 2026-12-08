@@ -282,18 +282,35 @@ class CampusTaskBoardEngine {
       'social',
       'money',
     ].map(pipeline.performanceChanceBonus).fold<double>(0, max);
-    return (bestAttribute + pipeline.inspirationChanceBonus).clamp(0, CampusModifierCaps.inspirationPercentCap / 100);
+    return max(0.0, bestAttribute + pipeline.inspirationChanceBonus);
+  }
+
+  static double rawInspirationChance(CampusRun run,
+      {double? equipmentBonus, bool isStudy = false}) {
+    final parts = inspirationBreakdown(run,
+        equipmentBonus: equipmentBonus, isStudy: isStudy);
+    return max(
+      0.0,
+      parts.base +
+          parts.earlyRest +
+          parts.lowEnergy +
+          parts.combo +
+          parts.gearAndDrink +
+          parts.missStreak,
+    );
   }
 
   static double totalSparkMultiplier(CampusRun run, double chance) {
     final pipeline = ItemModifierPipeline.forRun(run);
-    return (sparkRewardMultiplier(chance) +
-            pipeline.sparkMultiplierBonus +
-            pipeline.lowEnergySparkMultiplierBonus(run.energy) +
-            AchievementBonusSnapshot.fromRun(run)
-                .fraction(AchievementBonusKind.researchSpark) +
-            (run.roguelikeCounters['sparkIgnitionMultiplierPoints'] ?? 0) / 100)
-        .clamp(baseSparkMultiplier, maxSparkMultiplier);
+    final overflowChance = max(0.0, rawInspirationChance(run) - 1.0);
+    final total = sparkRewardMultiplier(chance) +
+        overflowChance +
+        pipeline.sparkMultiplierBonus +
+        pipeline.lowEnergySparkMultiplierBonus(run.energy) +
+        AchievementBonusSnapshot.fromRun(run)
+            .fraction(AchievementBonusKind.researchSpark) +
+        (run.roguelikeCounters['sparkIgnitionMultiplierPoints'] ?? 0) / 100;
+    return max(baseSparkMultiplier, total);
   }
 
   static const sparkStats = {'academic', 'tech', 'social', 'money', 'affinity'};
