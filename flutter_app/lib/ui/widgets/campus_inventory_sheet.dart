@@ -456,138 +456,183 @@ class _InventoryItemCard extends StatefulWidget {
 
 class _InventoryItemCardState extends State<_InventoryItemCard>
     with _InventoryCommit<_InventoryItemCard> {
+  bool _expanded = false;
+
   @override
   Widget build(BuildContext context) {
     final itemId = widget.itemId;
-    final expandable = widget.expandable;
     final equipped = widget.equipped;
     final count = widget.count;
-    final actionLabel = widget.actionLabel;
     final onTap = guardInventoryAction(widget.onTap);
     final item = campusItemsById[itemId]!;
     final name = context.isChinese ? item.nameZh : item.nameEn;
+    final isEpic = item.rarity == CampusItemRarity.epic;
+    final rarityAccent = campusItemRarityAccent(item.rarity);
+    final stripeColor = Color.lerp(panelInk, rarityAccent, .22)!;
+    final flavor = context.choose(item.flavorTextEn, item.flavorTextZh);
+    final selected = _expanded;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
-      child: Material(
-        color: panelInk,
+      padding: const EdgeInsets.only(bottom: 5),
+      child: Card(
+        key: ValueKey('owned-expand-$itemId'),
+        color: isEpic ? Color.lerp(panelInk, moneyAccent, .07) : panelInk,
+        elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
-            color: equipped ? eventSage : cardLine,
+            color: selected
+                ? rarityAccent.withValues(alpha: .65)
+                : equipped
+                    ? eventSage
+                    : isEpic
+                        ? moneyAccent.withValues(alpha: .55)
+                        : cardLine,
+            width: (selected || isEpic) ? 1.3 : 1.0,
           ),
         ),
+        margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
-        child: expandable
-            ? ExpansionTile(
-                key: ValueKey('owned-expand-$itemId'),
-                tilePadding: const EdgeInsets.symmetric(horizontal: 10),
-                leading:
-                    CampusProductIcon(item: item, size: 36),
-                shape: const Border(),
-                collapsedShape: const Border(),
-                title: Text(name,
-                    style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Row(children: [
-                    Flexible(child: CampusItemBonuses(item: item)),
-                    if (equipped) ...[
-                      const SizedBox(width: 8),
-                      Tooltip(
-                        message: context.choose('Equipped', '已佩戴'),
-                        child: const Icon(Icons.check_circle_rounded,
-                            color: seafoam, size: 16),
-                      ),
-                    ],
-                  ]),
-                ),
-                childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+        child: InkWell(
+          onTap: () {
+            CampusAudio.playSoftTap();
+            setState(() => _expanded = !_expanded);
+          },
+          child: Stack(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Divider(color: cardLine, height: 1),
-                  if (context.choose(item.flavorTextEn, item.flavorTextZh).isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 7, bottom: 4),
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          context.choose(item.flavorTextEn, item.flavorTextZh),
-                          style: const TextStyle(
-                            color: eventInk,
-                            fontSize: 12.5,
-                            height: 1.4,
-                          ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      CampusProductIcon(item: item, size: 42),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                if (isEpic) ...[
+                                  const Icon(Icons.auto_awesome_rounded,
+                                      size: 13, color: moneyAccent),
+                                  const SizedBox(width: 4),
+                                ],
+                                Expanded(
+                                  child: Text(
+                                    '$name${count == null ? '' : ' × $count'}',
+                                    style: TextStyle(
+                                      color: isEpic ? moneyAccent : eventInk,
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            CampusItemBonuses(item: item, compact: true),
+                          ],
                         ),
                       ),
-                    ),
-                  CampusItemBonuses(
-                    key: ValueKey('owned-bonuses-$itemId'),
-                    item: item,
-                    detailed: true,
+                      const SizedBox(width: 8),
+                      if (equipped)
+                        Tooltip(
+                          message: context.choose('Equipped', '已佩戴'),
+                          child: Container(
+                            width: 56,
+                            height: 32,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: surfaceCardMuted,
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            child: const Icon(Icons.check_rounded,
+                                size: 17, color: softInk),
+                          ),
+                        )
+                      else
+                        FilledButton.tonal(
+                          key: ValueKey(
+                              widget.expandable ? 'equip-$itemId' : 'use-$itemId'),
+                          onPressed: onTap,
+                          style: FilledButton.styleFrom(
+                            backgroundColor:
+                                selected ? rarityAccent : surfaceCard,
+                            foregroundColor:
+                                selected ? surfaceCard : eventInk,
+                            disabledBackgroundColor: surfaceCardMuted,
+                            disabledForegroundColor: softInk,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(9),
+                              side: BorderSide(
+                                color: selected
+                                    ? rarityAccent
+                                    : borderDefault,
+                              ),
+                            ),
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 10),
+                            minimumSize: const Size(56, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: const Text(
+                            'USE',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                  if (onTap != null)
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: TextButton.icon(
-                        key: ValueKey('equip-$itemId'),
-                        onPressed: onTap,
-                        icon: const Icon(Icons.add_circle_outline_rounded,
-                            size: 18),
-                        label: Text(context.choose('Equip', '装备')),
+                  if (selected && flavor.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    const Divider(color: borderSubtle, height: 1),
+                    Padding(
+                      key: ValueKey('owned-flavor-$itemId'),
+                      padding: const EdgeInsets.only(top: 7),
+                      child: Text(
+                        flavor,
+                        style: const TextStyle(
+                          color: eventInk,
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
                       ),
                     ),
+                  ],
                 ],
-              )
-            : InkWell(
-                onTap: onTap,
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-                  child: Row(children: [
-                    CampusProductIcon(item: item, size: 38),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('$name${count == null ? '' : ' × $count'}',
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 3),
-                          CampusItemBonuses(item: item),
-                        ],
-                      ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: -1,
+              height: 6,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        stripeColor.withValues(alpha: .24),
+                        stripeColor.withValues(alpha: .06),
+                        Colors.transparent,
+                      ],
                     ),
-                    if (equipped) ...[
-                      const SizedBox(width: 8),
-                      Tooltip(
-                        message: context.choose('Equipped', '已佩戴'),
-                        child: const Icon(Icons.check_circle_rounded,
-                            color: seafoam, size: 19),
-                      ),
-                    ],
-                    if (actionLabel case final label?) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: seafoam,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          label,
-                          style: const TextStyle(
-                            color: surfaceCard,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ]),
+                  ),
                 ),
               ),
+            ),
+          ]),
+        ),
       ),
     );
   }

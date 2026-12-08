@@ -67,15 +67,12 @@ void main() {
     await tester.tap(find.text('Takoyaki'));
     await tester.pumpAndSettle();
     expect(tester.widget<CampusItemBonuses>(effects).detailed, isFalse);
-    expect(tester.widget<CampusItemBonuses>(detailedEffects).detailed, isTrue);
+    expect(flavor, findsOneWidget);
     final socialValue = find.descendant(of: effects, matching: find.text('+2'));
     expect(tester.getCenter(energyValue).dy, tester.getCenter(socialValue).dy);
-    expect(find.descendant(of: detailedEffects, matching: find.text('Energy')),
-        findsOneWidget);
+    expect(detailedEffects, findsNothing);
     expect(tester.getBottomLeft(effects).dy,
         lessThan(tester.getTopLeft(flavor).dy));
-    expect(tester.getBottomLeft(flavor).dy,
-        lessThan(tester.getTopLeft(detailedEffects).dy));
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('Takoyaki'));

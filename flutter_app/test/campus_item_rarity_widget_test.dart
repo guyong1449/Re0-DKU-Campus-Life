@@ -140,7 +140,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('owned-expand-$id')));
     await tester.pumpAndSettle();
     expect(run.equippedItemIds, isEmpty);
-    expect(find.byKey(const ValueKey('owned-bonuses-$id')), findsOneWidget);
+    expect(find.byKey(const ValueKey('owned-flavor-$id')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('equip-$id')));
     await tester.pumpAndSettle();
     expect(run.equippedItemIds, [id]);

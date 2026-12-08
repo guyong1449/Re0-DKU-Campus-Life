@@ -69,7 +69,7 @@ void main() {
       find.descendant(
         of: details,
         matching: find.byKey(
-          const ValueKey('shop-item-detailed-bonuses-latex_notion_library'),
+          const ValueKey('shop-item-flavor-latex_notion_library'),
         ),
       ),
       findsOneWidget,

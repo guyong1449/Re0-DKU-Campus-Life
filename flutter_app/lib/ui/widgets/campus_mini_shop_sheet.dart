@@ -459,7 +459,7 @@ class _ShopOfferCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (flavor.isNotEmpty) ...[
+                          if (flavor.isNotEmpty)
                             Text(
                               flavor,
                               key: ValueKey('shop-item-flavor-$itemId'),
@@ -469,13 +469,6 @@ class _ShopOfferCard extends StatelessWidget {
                                 height: 1.4,
                               ),
                             ),
-                            const SizedBox(height: 5),
-                          ],
-                          CampusItemBonuses(
-                            key: ValueKey('shop-item-detailed-bonuses-$itemId'),
-                            item: item,
-                            detailed: true,
-                          ),
                           if (item.unlockedChoiceTag != null) ...[
                             const SizedBox(height: 4),
                             Row(
