@@ -64,6 +64,18 @@ void main() {
       );
     });
 
+    test('session one swaps MATH 105 and CS 101 instead of adding both', () {
+      const invalid = ['MATH105', 'CS101'];
+      expect(selectedCourseCredits(invalid), campusRoguelikeCreditLimit(1));
+      expect(fitsCampusCourseLoad(invalid, sessionIndex: 1), isFalse);
+      expect(isValidCourseSelection('amcs', invalid, sessionIndex: 1), isFalse);
+
+      const before = {'MATH105', 'EAP101A', 'WRIT101'};
+      final selected = campusCoursesAfterTap(before, 'CS101', 1);
+      expect(selected, {'CS101', 'EAP101A', 'WRIT101'});
+      expect(isValidCourseSelection('amcs', selected, sessionIndex: 1), isTrue);
+    });
+
     test('validates per-session credit caps and cross-major progress', () {
       const selection = ['MATH105', 'DS101', 'MEDIART101'];
       expect(

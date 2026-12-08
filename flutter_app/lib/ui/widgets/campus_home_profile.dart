@@ -159,9 +159,9 @@ class CampusHomeProfile extends StatelessWidget {
                               for (final id in courses)
                                 Text(courseCode(id),
                                     key: ValueKey('home-course-$id'),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11.5,
-                                      color: softInk,
+                                      color: Color.lerp(charColor, gameInk, 0.50)!,
                                     )),
                             ],
                           ),
