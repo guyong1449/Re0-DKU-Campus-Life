@@ -119,23 +119,18 @@ void main() {
     expect(run.totalMoneyEarned, 20);
   });
 
-  test('low-energy fatigue keeps 20% distracted floor and 360 GPA/ending alignment', () {
+  test('spark chance stays intact without random distraction and 360 GPA/ending alignment', () {
     final fatigued = CampusRoguelikeEngine.rollActionPerformance(
       energyBeforeAction: CampusBalanceConfig.riskLowEnergyThreshold,
       inspirationChance: 0.95,
     );
-    expect(
-      fatigued.distractedChance,
-      greaterThanOrEqualTo(CampusBalanceConfig.lowEnergyMinDistractedChance),
-    );
-    expect(fatigued.exceptionalChance, closeTo(0.80, 1e-9));
+    expect(fatigued.exceptionalChance, closeTo(0.95, 1e-9));
 
     final rested = CampusRoguelikeEngine.rollActionPerformance(
       energyBeforeAction: 80,
       inspirationChance: 0.95,
     );
     expect(rested.exceptionalChance, closeTo(0.95, 1e-9));
-    expect(rested.distractedChance, closeTo(0.05, 1e-9));
 
     expect(CampusBalanceConfig.gpaAcademicScaleMax, 360);
     expect(CampusRoguelikeEngine.gpaForAcademic(360), 4.0);

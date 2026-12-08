@@ -93,7 +93,6 @@ class CampusBalanceConfig {
   static const int riskSuccessAffinityBonus = 2;
   static const int tailwindRiskBonusPercent = 15;
   static const double hotStreakMultiplier = 1.25;
-  static const double distractedPerformanceMultiplier = 0.60;
 
   static const int riskStatMidpoint = 50;
   static const double riskStatSlope = 0.005;
@@ -101,7 +100,6 @@ class CampusBalanceConfig {
   static const double riskHighEnergyBonus = 0.08;
   static const int riskLowEnergyThreshold = 25;
   static const double riskLowEnergyPenalty = -0.12;
-  static const double lowEnergyMinDistractedChance = 0.20;
   static const int riskSupportMinLevel = 3;
   static const double riskSupportLevelBonus = 0.08;
   static const double riskChanceMin = 0.15;

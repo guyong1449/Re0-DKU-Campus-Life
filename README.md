@@ -20,7 +20,7 @@
 
 #### 2. 肉鸽式构筑、心流连击与“火花”叠层
 - **无上限火花倍率 & 溢出转化**：通过装备词条、羁绊、消耗品与任务板连击不断拉高火花概率与倍率；当火花概率超过 100% 时，溢出部分会按 `1:1` 转化为额外火花倍率。
-- **心流连击（Flow Combo，最高 ×10）**：顺着周任务板连续行动可叠加心流连击（每层 `+5%` 火花概率），随机分心仅小幅回落 1 层而不再直接清零；顶部火花栏（`🔥×N`）与任务板均实时展示当前火焰连击数与火花返还状态。
+- **心流连击（Flow Combo，最高 ×10）**：顺着周任务板连续行动可叠加心流连击（每层 `+5%` 火花概率），仅事件翻车会重置连击（无随机分心惩罚）；顶部火花栏（`🔥×N`）与任务板均实时展示当前火焰连击数与火花返还状态。
 - **装备羁绊与“电表倒转”永动流**：搭配 **续航永动机**、**算力共振**、**效率超频**、**搞钱飞轮**、**跨界全能** 等羁绊，以及 **肩颈按摩仪**、**电动滑板车**、**快充充电器**、**降噪耳机** 等核心装备，中后期可凑出单次火花返还精力大于行动耗能的“电表倒转”滚雪球构筑。
 
 #### 3. 致敬《Re:从零开始》的七条隐藏 IF 线结局
@@ -72,7 +72,7 @@ Your story begins the day you arrive at Duke Kunshan University (DKU). Name your
 
 #### 2. Roguelike Builds, Flow Combo & Uncapped Spark Stacking
 - **Uncapped Spark Multiplier & Overflow Conversion**: Stack Spark chance and multiplier through equipment, synergies, consumables, and task-board combos; Spark chance above 100% converts `1:1` into extra Spark multiplier.
-- **Flow Combo (Up to ×10)**: Completing task-board actions in sequence builds Flow Combo (`+5%` Spark chance per stack). Random distraction only softens momentum by `-1` instead of wiping the streak, and both the top HUD Spark pill (`🔥×N`) and the task board display live combo and Spark refund badges.
+- **Flow Combo (Up to ×10)**: Completing task-board actions in sequence builds Flow Combo (`+5%` Spark chance per stack). No random distraction interrupts your streak (only failed event checks reset it), and both the top HUD Spark pill (`🔥×N`) and the task board display live combo and Spark refund badges.
 - **Equipment Synergies & Perpetual Energy-Refund Loops**: Combine synergies (**Perpetual Stamina**, **Compute Resonance**, **Efficiency Overclock**, **Side-Hustle Flywheel**, **Cross-Track Flow**) with key gear (**Neck Massager**, **Electric Scooter**, **Fast Charger**, **Noise-cancelling Headphones**) to build late-game setups where Spark Energy refunds exceed action costs for net-positive snowballs.
 
 #### 3. Seven Hidden *Re:Zero*-Inspired IF Routes

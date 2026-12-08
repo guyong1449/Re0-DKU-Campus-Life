@@ -1594,30 +1594,26 @@ class EnergySafetyResult {
   final bool triggeredSleepIn;
 }
 
-enum RoguelikePerformanceTier { distracted, normal, exceptional }
+enum RoguelikePerformanceTier { normal, exceptional }
 
 class RoguelikePerformanceResult {
   const RoguelikePerformanceResult({
     required this.tier,
     required this.exceptionalChance,
-    required this.distractedChance,
     this.sparkMultiplier,
   });
 
   final RoguelikePerformanceTier tier;
   final double exceptionalChance;
-  final double distractedChance;
   final double? sparkMultiplier;
 
   double get gainMultiplier => switch (tier) {
-        RoguelikePerformanceTier.distracted => .60,
         RoguelikePerformanceTier.normal => 1.0,
         RoguelikePerformanceTier.exceptional => sparkMultiplier ??
             CampusTaskBoardEngine.sparkRewardMultiplier(exceptionalChance),
       };
 
   int get storageCode => switch (tier) {
-        RoguelikePerformanceTier.distracted => -1,
         RoguelikePerformanceTier.normal => 0,
         RoguelikePerformanceTier.exceptional => 1,
       };
@@ -2177,16 +2173,13 @@ class CampusRoguelikeEngine {
     final sparkEligible = actionId != 'rest' && actionId != 'meal';
     final performance = !sparkEligible
         ? const RoguelikePerformanceResult(tier: RoguelikePerformanceTier.normal,
-            exceptionalChance: 0, distractedChance: 0)
+            exceptionalChance: 0)
         : counters['pendingSparkRoll'] == 1
         ? RoguelikePerformanceResult(
-            tier: switch (counters['lastActionPerformance']) {
-              1 => RoguelikePerformanceTier.exceptional,
-              -1 => RoguelikePerformanceTier.distracted,
-              _ => RoguelikePerformanceTier.normal,
-            },
+            tier: counters['lastActionPerformance'] == 1
+                ? RoguelikePerformanceTier.exceptional
+                : RoguelikePerformanceTier.normal,
             exceptionalChance: (counters['lastInspirationBps'] ?? 0) / 10000,
-            distractedChance: 0,
             sparkMultiplier: (counters['lastSparkMultiplier'] ??
                     (CampusSparkAndTaskBalance.baseSparkMultiplier * 100).round()) /
                 100,
@@ -2198,11 +2191,7 @@ class CampusRoguelikeEngine {
         : 1.0;
     final academicAction = actionId == 'class' || actionId == 'research';
     final notesBoosted = academicAction && WeeklyClassBuff.notes.remaining(run) > 0;
-    final baselinePerformance =
-        (performance.tier == RoguelikePerformanceTier.distracted
-                ? CampusBalanceConfig.distractedPerformanceMultiplier
-                : 1.0) *
-            sprintTransitionGainMultiplier(run);
+    final baselinePerformance = sprintTransitionGainMultiplier(run);
     int applySpark(String stat, int base) =>
         CampusTaskBoardEngine.boostPositiveReward(run, stat, base, spark,
             eligibleAtZero: true);
@@ -2339,9 +2328,6 @@ class CampusRoguelikeEngine {
       primaryCardId: taskCard?.id,
     );
     if (matchedCards.isNotEmpty) {
-      final isDistracted =
-          performance.tier == RoguelikePerformanceTier.distracted;
-      final comboBeforeAction = run.flowCombo;
       var totalTaskReward = 0;
       int? firstComboBefore;
       var latestComboAfter = run.flowCombo;
@@ -2356,10 +2342,6 @@ class CampusRoguelikeEngine {
         latestComboAfter = completion.comboAfter;
         totalTaskReward += completion.rewardAmount;
       }
-      if (!actionFlipped && isDistracted) {
-        run.flowCombo = max(0, comboBeforeAction - 1);
-        latestComboAfter = run.flowCombo;
-      }
       run.roguelikeCounters
         ..['lastTaskComboBefore'] = firstComboBefore ?? 0
         ..['lastTaskComboAfter'] = latestComboAfter
@@ -2368,8 +2350,6 @@ class CampusRoguelikeEngine {
       comboAdvanced = latestComboAfter > (firstComboBefore ?? 0);
     } else if (actionFlipped) {
       run.flowCombo = 0;
-    } else if (performance.tier == RoguelikePerformanceTier.distracted) {
-      run.flowCombo = max(0, run.flowCombo - 1);
     }
     if (performance.tier == RoguelikePerformanceTier.exceptional ||
         comboAdvanced) {
@@ -2694,36 +2674,16 @@ class CampusRoguelikeEngine {
     double? sparkMultiplier,
     Random? rng,
   }) {
-    var exceptionalChance = inspirationChance ??
-        CampusTaskBoardEngine.baseInspirationChance + equipmentChanceBonus;
-    var distractedChance = .15;
-    if (energyBeforeAction >= 75) {
-      distractedChance -= .06;
-    } else if (energyBeforeAction <= 25) {
-      distractedChance += .20;
-    }
-    exceptionalChance = exceptionalChance.clamp(0.0, 1.0);
-    final clampedDistracted = distractedChance.clamp(.06, .42);
-    if (energyBeforeAction <= CampusBalanceConfig.riskLowEnergyThreshold) {
-      distractedChance = max(
-        CampusBalanceConfig.lowEnergyMinDistractedChance,
-        min(clampedDistracted, 1 - exceptionalChance),
-      );
-      exceptionalChance = min(exceptionalChance, 1 - distractedChance);
-    } else {
-      // Keep the shown spark rate attainable above the fatigue threshold.
-      distractedChance = min(clampedDistracted, 1 - exceptionalChance);
-    }
+    final exceptionalChance = (inspirationChance ??
+            CampusTaskBoardEngine.baseInspirationChance + equipmentChanceBonus)
+        .clamp(0.0, 1.0);
     final roll = (rng ?? Random()).nextDouble();
-    final tier = roll < distractedChance
-        ? RoguelikePerformanceTier.distracted
-        : roll < distractedChance + exceptionalChance || exceptionalChance == 1
-            ? RoguelikePerformanceTier.exceptional
-            : RoguelikePerformanceTier.normal;
+    final tier = roll < exceptionalChance || exceptionalChance == 1
+        ? RoguelikePerformanceTier.exceptional
+        : RoguelikePerformanceTier.normal;
     return RoguelikePerformanceResult(
       tier: tier,
       exceptionalChance: exceptionalChance,
-      distractedChance: distractedChance,
       sparkMultiplier: sparkMultiplier,
     );
   }
