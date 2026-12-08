@@ -55,7 +55,6 @@ class CampusShopEngine {
   ];
   static const eventCapUpgradeIds = <String>[
     'campus_radar_pass',
-    'multithread_calendar',
   ];
   static const permanentAccountUpgradeIds = <String>[
     ...actionPointUpgradeIds,
@@ -197,10 +196,6 @@ class CampusShopEngine {
         !run.ownedItemIds.contains('time_block_planner')) {
       return false;
     }
-    if (itemId == 'multithread_calendar' &&
-        !run.ownedItemIds.contains('campus_radar_pass')) {
-      return false;
-    }
     if (!item.isConsumable && run.ownedItemIds.contains(itemId)) return false;
     final price = ItemModifierPipeline.forRun(run).purchasePrice(item);
     if (!CampusRoguelikeEngine.spendMoney(run, price)) return false;
@@ -236,13 +231,8 @@ class CampusShopEngine {
         !run.ownedItemIds.contains('time_block_planner')) {
       return false;
     }
-    if (itemId == 'multithread_calendar' &&
-        !run.ownedItemIds.contains('campus_radar_pass')) {
-      return false;
-    }
     final unlockWeek = switch (itemId) {
       'dual_core_schedule' => 3,
-      'multithread_calendar' => 2,
       'pomodoro_timer' => 1,
       'neck_massager' => 3,
       'gan_fast_charger' => 4,

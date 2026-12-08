@@ -67,18 +67,12 @@ void main() {
     expect(weeklyExtraEventCap(run), 4);
     expect(run.equippedItemIds, contains('campus_radar_pass'));
 
-    final offers2 = CampusShopEngine.refreshWeeklyOffers(run, seed: 12);
-    expect(offers2.map((i) => i.id), contains('multithread_calendar'));
-    expect(CampusShopEngine.purchase(run, 'multithread_calendar'), isTrue);
-    expect(weeklyExtraEventCap(run), 5);
-    expect(run.equippedItemIds, contains('multithread_calendar'));
-
     run
       ..scheduledRandomEventWeek = 0
       ..scheduledRandomEventIds = [];
     final scheduled =
         campusExtraEventsForWeek(run, week: 6, rng: const _ZeroRandom());
-    expect(scheduled.length, inInclusiveRange(4, 5));
+    expect(scheduled.length, inInclusiveRange(3, 4));
   });
 
   test('multiple IF routes complete Stage 3 and return to main story', () {
