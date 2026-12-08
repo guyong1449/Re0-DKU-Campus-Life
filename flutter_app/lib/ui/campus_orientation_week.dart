@@ -23,8 +23,8 @@ const campusOrientationScenes = <CampusTask>[
       'orientation:class',
       ("Course Planning in IB", "在 IB 听课程安排"),
       (
-        "The next morning in IB, your OL walks everyone through four-year course planning, how to pick classes, and the CR process. Once the session lets out, the whole group goes straight to CCTW for lunch, comparing schedules over trays to see who shares classes next week.",
-        "第二天上午在 IB 教室听 OL 讲四年课程安排、怎么选课还有 CR 流程，记了一页笔记。散会铃一响，一桌人直接去 CCTW 吃饭，端着餐盘就开始互相打听下周都上哪门课、谁跟谁同班。"
+        "The next morning in IB, your OL walks everyone through four-year course planning, how to pick classes, and the CR process, filling pages of notes. Still buzzing after the session, the group keeps chatting all the way to lunch at CCTW, asking around the table about next week's classes and what the professors are like.",
+        "第二天上午在 IB 教室听 OL 讲四年课程安排、怎么选课还有 CR 流程，记了好多页笔记。散会后，一桌人还兴趣勃勃，继续聊着去 CCTW 吃饭，饭桌上还在互相打听下周都准备上哪门课，教授怎么样。"
       ),
       'life',
       0,
