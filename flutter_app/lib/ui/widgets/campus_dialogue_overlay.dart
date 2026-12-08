@@ -2448,10 +2448,8 @@ class _SparkRaysPainter extends CustomPainter {
       old.clock != clock || old.accent != accent;
 }
 
-/// Uses the same star glyph and color mixing as the portrait tap effect.
-/// Animated settlement portrait: reuses lively breathing, blink, and happy smile
-/// expression cycling on victory/normal settlement (and gentle sigh sway on miss).
-class _AnimatedOutcomePortrait extends StatefulWidget {
+/// A settlement supplies its own resting mood; animation lives in the shared portrait.
+class _AnimatedOutcomePortrait extends StatelessWidget {
   const _AnimatedOutcomePortrait({
     super.key,
     required this.size,
@@ -2466,202 +2464,40 @@ class _AnimatedOutcomePortrait extends StatefulWidget {
   final DialogueRiskOutcome? outcome;
 
   @override
-  State<_AnimatedOutcomePortrait> createState() =>
-      _AnimatedOutcomePortraitState();
-}
-
-class _AnimatedOutcomePortraitState extends State<_AnimatedOutcomePortrait>
-    with TickerProviderStateMixin {
-  late final AnimationController _clock = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 5200),
-  );
-  late final AnimationController _fxClock = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1150),
-  );
-  final List<DateTime> _recentTaps = [];
-  CampusPortraitFrame? _tapFrame;
-  bool _tapAngry = false;
-  int _tapSeed = 0;
-  Timer? _tapResetTimer;
-
-  bool get _isFailure => _isFailureMood(widget.outcome, widget.expression);
-
-  CampusPortraitFrame _stableRestingFrame() {
-    final look = widget.appearance.look;
-    if (_isFailure) {
-      final mood = CampusPortraitMood.fromExpression(widget.expression);
-      if (mood == CampusPortraitMood.sad ||
-          mood == CampusPortraitMood.tired ||
-          mood == CampusPortraitMood.angry ||
-          mood == CampusPortraitMood.surprised) {
-        return campusReactionFrame(look, widget.expression);
-      }
-      return look.frameFor(CampusExpression.sad);
-    }
-    final mood = CampusPortraitMood.fromExpression(widget.expression);
-    if (mood == CampusPortraitMood.smile ||
-        mood == CampusPortraitMood.openSmile ||
-        mood == CampusPortraitMood.joy) {
-      return campusReactionFrame(look, widget.expression);
-    }
-    return look.welcomeSmileFrame;
-  }
-
-  void _handlePortraitTap() {
-    final now = DateTime.now();
-    _recentTaps.removeWhere((t) => now.difference(t).inMilliseconds > 4200);
-    _recentTaps.add(now);
-    final look = widget.appearance.look;
-    final rng = math.Random(++_tapSeed ^ now.microsecondsSinceEpoch);
-    final angry = _recentTaps.length >= 5;
-    final CampusPortraitFrame nextFrame;
-    if (angry) {
-      final annoyedPool = [
-        look.frameFor(CampusExpression.angry),
-        look.frameFor(CampusExpression.angryTalk),
-        look.frameFor(CampusExpression.sad),
-      ];
-      nextFrame = annoyedPool[rng.nextInt(annoyedPool.length)];
-    } else {
-      final happyPool = {
-        look.welcomeSmileFrame,
-        look.openSmileFrame,
-        look.frameFor(CampusExpression.smile),
-        look.frameFor(CampusExpression.surprised),
-        ...look.idleExpressionFrames,
-      }.where((f) => f != look.idleBlinkFrame).toList(growable: false);
-      nextFrame = happyPool.isEmpty
-          ? look.welcomeSmileFrame
-          : happyPool[rng.nextInt(happyPool.length)];
-    }
-    CampusAudio.feedbackForHeadPat(angry: angry);
-    _tapResetTimer?.cancel();
-    setState(() {
-      _tapFrame = nextFrame;
-      _tapAngry = angry;
-    });
-    _fxClock.forward(from: 0);
-    _tapResetTimer = Timer(Duration(milliseconds: angry ? 2200 : 1500), () {
-      if (!mounted) return;
-      setState(() {
-        _tapFrame = null;
-        _tapAngry = false;
-      });
-    });
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final animate =
-        !MediaQuery.disableAnimationsOf(context) && TickerMode.of(context);
-    if (animate && !_clock.isAnimating) {
-      _clock.repeat();
-    } else if (!animate && _clock.isAnimating) {
-      _clock.stop();
-      _clock.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _tapResetTimer?.cancel();
-    _fxClock.dispose();
-    _clock.dispose();
-    super.dispose();
-  }
-
-  CampusPortraitFrame _frameFor(double t) {
-    if (_tapFrame != null) return _tapFrame!;
-    final look = widget.appearance.look;
-    final resting = _stableRestingFrame();
-    final blink = look.idleBlinkPartner(resting) ?? look.idleBlinkFrame;
-    if (blink != null && t >= 0.44 && t < 0.48) return blink;
-    return resting;
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    final isMiss = _isFailure;
-    final size = widget.size;
-    final portrait = reduced
-        ? CampusPortrait(
-            size: size,
-            appearance: widget.appearance,
-            expression: widget.expression,
-            frame: _tapFrame ?? _stableRestingFrame(),
-            resultFraming: true,
-          )
-        : AnimatedBuilder(
-            animation: Listenable.merge([_clock, _fxClock]),
-            builder: (context, _) {
-              final t = _clock.value;
-              double skewX;
-              double breathY;
-              if (_tapFrame != null) {
-                final ft = _fxClock.value;
-                final active = ft > 0 && ft < 0.72;
-                final u = active ? (ft / 0.72).clamp(0.0, 1.0) : 0.0;
-                final decay = active ? math.exp(-3.4 * u) : 0.0;
-                final dir = _tapSeed.isEven ? 1.0 : -1.0;
-                skewX = active
-                    ? math.sin(u * math.pi * (_tapAngry ? 4.0 : 2.5)) *
-                        (_tapAngry ? 0.036 : 0.026) *
-                        decay *
-                        dir
-                    : 0.0;
-                breathY = active
-                    ? 1.0 +
-                        math.sin(u * math.pi) *
-                            (_tapAngry ? 0.012 : 0.020) *
-                            decay
-                    : 1.0;
-              } else {
-                final wave = math.sin(t * math.pi * 2);
-                breathY =
-                    1.0 + (isMiss ? 0.008 : 0.016) * (0.5 + 0.5 * wave);
-                skewX = (isMiss ? 0.010 : 0.018) * wave;
-              }
-              final matrix = Matrix4.identity()
-                ..setEntry(0, 1, skewX)
-                ..scale(1.0, breathY, 1.0);
-              return Transform(
-                alignment: Alignment.bottomCenter,
-                transform: matrix,
-                child: CampusPortrait(
-                  size: size,
-                  appearance: widget.appearance,
-                  expression: widget.expression,
-                  frame: _frameFor(t),
-                  resultFraming: true,
-                ),
-              );
-            },
-          );
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        fit: StackFit.expand,
-        clipBehavior: Clip.none,
-        children: [
-          portrait,
-          Positioned(
-            left: size * 0.24,
-            top: size * 0.14,
-            width: size * 0.52,
-            height: size * 0.44,
-            child: GestureDetector(
-              key: const ValueKey('dialogue-outcome-portrait-head-hit'),
-              behavior: HitTestBehavior.opaque,
-              onTap: _handlePortraitTap,
-            ),
-          ),
-        ],
-      ),
+    final look = appearance.look;
+    final failure = _isFailureMood(outcome, expression);
+    final mood = CampusPortraitMood.fromExpression(expression);
+    final hasOutcomeMood = failure
+        ? switch (mood) {
+            CampusPortraitMood.sad || CampusPortraitMood.tired ||
+            CampusPortraitMood.angry || CampusPortraitMood.surprised => true,
+            _ => false,
+          }
+        : switch (mood) {
+            CampusPortraitMood.smile || CampusPortraitMood.openSmile ||
+            CampusPortraitMood.joy => true,
+            _ => false,
+          };
+    final baseFrame = hasOutcomeMood
+        ? campusReactionFrame(look, expression)
+        : failure
+            ? look.frameForMood(CampusPortraitMood.sad)
+            : look.welcomeSmileFrame;
+    return CampusHalfPortrait(
+      key: ValueKey(('settlement-portrait', outcome, expression)),
+      size: size,
+      resultHeight: size,
+      appearance: appearance,
+      baseFrame: baseFrame,
+      cheerful: !failure,
+      variationFrames: failure
+          ? [
+              look.frameForMood(CampusPortraitMood.sad),
+              look.frameForMood(CampusPortraitMood.tired),
+            ]
+          : look.happyPortraitFrames.toList(),
+      hitKey: const ValueKey('dialogue-outcome-portrait-head-hit'),
     );
   }
 }

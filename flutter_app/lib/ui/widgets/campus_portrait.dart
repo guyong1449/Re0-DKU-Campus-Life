@@ -1,11 +1,123 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_appearance.dart';
+import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
+import 'campus_character_fx_palette.dart';
+
+part 'campus_portrait_idle.dart';
+
+const campusPortraitIdleCycleMs = 8800;
+const _portraitIdleBlinkBeatsMs = [1950, 3500, 5050];
+const _portraitIdleExpressionStartMs = 6650;
+const _portraitIdleExpressionHoldMs = 1350;
+const _noBlinkExpressionIntervalMs = 4400;
+const _noBlinkExpressionHoldMs = 2600;
+
+// These looks alternate among existing closed-mouth expressions instead of blinking.
+const _idleLooksWithoutBlink = {
+  CampusPortraitLook.m03: [
+    CampusPortraitFrame.a,
+    CampusPortraitFrame.f,
+    CampusPortraitFrame.g,
+  ],
+  CampusPortraitLook.f04: [
+    CampusPortraitFrame.d,
+    CampusPortraitFrame.e,
+    CampusPortraitFrame.g,
+  ],
+};
+
+({int beat, int start, int end})? _portraitExpressionWindow(
+    CampusPortraitLook look, int elapsed) {
+  final noBlink = _idleLooksWithoutBlink.containsKey(look);
+  final interval =
+      noBlink ? _noBlinkExpressionIntervalMs : campusPortraitIdleCycleMs;
+  final beat = elapsed ~/ interval;
+  if (noBlink && beat == 0) return null;
+  final start =
+      beat * interval + (noBlink ? 0 : _portraitIdleExpressionStartMs);
+  final end = start +
+      (noBlink ? _noBlinkExpressionHoldMs : _portraitIdleExpressionHoldMs);
+  return elapsed >= start && elapsed < end
+      ? (beat: beat, start: start, end: end)
+      : null;
+}
+
+enum CampusPortraitAssetPose { original, blink, openHappy }
+
+class CampusPortraitIdleCycle {
+  final _random = math.Random();
+  int? _beat;
+  CampusPortraitFrame? _variation;
+
+  void reset() {
+    _beat = null;
+    _variation = null;
+  }
+
+  (CampusPortraitFrame, CampusPortraitAssetPose) pose(
+      CampusPortraitLook look, CampusPortraitFrame normal, int elapsed,
+      {List<CampusPortraitFrame>? variants, bool cheerful = true}) {
+    final time = elapsed % campusPortraitIdleCycleMs;
+    if (_portraitIdleBlinkBeatsMs
+            .any((start) => time >= start && time < start + 120) &&
+        look.hasPreparedBlink(normal)) {
+      return (normal, CampusPortraitAssetPose.blink);
+    }
+    final window = _portraitExpressionWindow(look, elapsed);
+    if (window == null) return (normal, CampusPortraitAssetPose.original);
+    final beat = window.beat;
+    if (_beat != beat) {
+      final closedMouth = _idleLooksWithoutBlink[look];
+      bool differs(CampusPortraitFrame face) => face != normal;
+      final candidates = variants != null && !cheerful
+          ? variants.where(differs).toList()
+          : closedMouth != null
+              ? closedMouth.where(differs).toList()
+              : (variants ?? look.happyPortraitFrames.toList())
+                  .where(differs)
+                  .toList();
+      if (candidates.length > 1) candidates.remove(_variation);
+      _variation = candidates.isEmpty
+          ? null
+          : candidates[_random.nextInt(candidates.length)];
+      _beat = beat;
+    }
+    final variation = _variation;
+    return (
+      variation ?? normal,
+      variation != null && cheerful && look.hasPreparedOpenEyes(variation)
+          ? CampusPortraitAssetPose.openHappy
+          : CampusPortraitAssetPose.original,
+    );
+  }
+}
+
+String _portraitAssetPath(
+  CampusPortraitLook look,
+  CampusPortraitFrame frame,
+  CampusPortraitAssetPose pose, {
+  bool fullBody = false,
+  bool resultFraming = false,
+}) {
+  final hasFull = fullBody && look.hasFullPortrait(frame);
+  final result = !hasFull && (fullBody || resultFraming);
+  return switch (pose) {
+    CampusPortraitAssetPose.blink => look.preparedEyeAsset(frame,
+        closed: true, fullBody: hasFull, resultFraming: result),
+    CampusPortraitAssetPose.openHappy => look.preparedEyeAsset(frame,
+        closed: false, fullBody: hasFull, resultFraming: result),
+    CampusPortraitAssetPose.original => hasFull
+        ? look.fullAsset(frame)
+        : (result ? look.resultAsset(frame) : look.asset(frame)),
+  };
+}
 
 class CampusPortrait extends StatelessWidget {
   const CampusPortrait({
@@ -14,6 +126,7 @@ class CampusPortrait extends StatelessWidget {
     required this.appearance,
     this.expression,
     this.frame,
+    this.assetPose = CampusPortraitAssetPose.original,
     this.resultFraming = false,
     this.resultHeight,
     this.fullBody = false,
@@ -23,6 +136,7 @@ class CampusPortrait extends StatelessWidget {
   final CampusAppearance appearance;
   final CampusExpression? expression;
   final CampusPortraitFrame? frame;
+  final CampusPortraitAssetPose assetPose;
   final bool resultFraming;
   final double? resultHeight;
   final bool fullBody;
@@ -31,28 +145,24 @@ class CampusPortrait extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = appearance.look;
     final frame = this.frame ?? appearance.frameFor(expression);
-    if (fullBody) {
+    final assetPath = _portraitAssetPath(look, frame, assetPose,
+        fullBody: fullBody, resultFraming: resultFraming);
+
+    if (fullBody && look.hasFullPortrait(frame)) {
       return SizedBox(
         height: resultHeight ?? size,
         child: Image.asset(
-          look.fullAsset(frame),
+          assetPath,
           key: ValueKey('wata-full:${look.name}:${frame.name}'),
           fit: BoxFit.contain,
           alignment: Alignment.bottomCenter,
           filterQuality: FilterQuality.high,
           gaplessPlayback: true,
           excludeFromSemantics: true,
-          errorBuilder: (_, __, ___) => CampusPortrait(
-            size: size,
-            appearance: appearance,
-            frame: frame,
-            resultFraming: true,
-            resultHeight: resultHeight,
-          ),
         ),
       );
     }
-    if (resultFraming) {
+    if (resultFraming || fullBody) {
       return LayoutBuilder(
         builder: (context, constraints) {
           final height = math.min(resultHeight ?? size, constraints.maxHeight);
@@ -67,20 +177,13 @@ class CampusPortrait extends StatelessWidget {
               minHeight: height,
               maxHeight: height,
               child: Image.asset(
-                look.resultAsset(frame),
+                assetPath,
                 key: ValueKey('wata-result:${look.name}'),
                 fit: BoxFit.contain,
                 alignment: Alignment.bottomCenter,
                 filterQuality: FilterQuality.high,
                 gaplessPlayback: true,
                 excludeFromSemantics: true,
-                errorBuilder: (_, __, ___) => Center(
-                  child: CampusPortrait(
-                    size: size,
-                    appearance: appearance,
-                    frame: frame,
-                  ),
-                ),
               ),
             ),
           );
@@ -89,7 +192,7 @@ class CampusPortrait extends StatelessWidget {
     }
     return ClipRect(
       child: Image.asset(
-        look.asset(frame),
+        assetPath,
         key: ValueKey('wata-face:${look.name}'),
         width: size,
         height: size,
@@ -116,9 +219,9 @@ Future<CampusAppearance?> chooseCampusAppearance(
     );
 
 const campusReservedPortraitLooks = {
-    CampusPortraitLook.f04,
-    CampusPortraitLook.m14,
-    CampusPortraitLook.m15,
+  CampusPortraitLook.f04,
+  CampusPortraitLook.m14,
+  CampusPortraitLook.m15,
 };
 
 class _CampusWardrobe extends StatefulWidget {
@@ -142,7 +245,8 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
     for (final isWoman in [_appearance.look.isWoman, !_appearance.look.isWoman])
       ...CampusPortraitLook.values.where((look) =>
           look.isWoman == isWoman &&
-          (!campusReservedPortraitLooks.contains(look) || (!widget.starting && look == widget.initial.look))),
+          (!campusReservedPortraitLooks.contains(look) ||
+              (!widget.starting && look == widget.initial.look))),
   ];
   CampusPortraitLook? _smilingLook;
   Timer? _smileTimer;
@@ -188,30 +292,30 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
       backgroundColor: pageInk,
       appBar: AppBar(title: Text(context.choose('Choose a character', '选角色'))),
       body: SafeArea(
-              bottom: false,
-              child: GridView.builder(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 124,
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 8,
-                ),
-                itemCount: _looks.length,
-                itemBuilder: (context, index) {
-                  final candidate = _looks[index];
-                  final selected = look == candidate;
-                  return _PortraitChoice(
-                    key: ValueKey('wardrobe-look:${candidate.name}'),
-                    look: candidate,
-                    frame: _smilingLook == candidate
-                        ? candidate.openSmileFrame
-                        : candidate.welcomeSmileFrame,
-                    selected: selected,
-                    onTap: () => _select(candidate),
-                  );
-                },
-              ),
-            ),
+        bottom: false,
+        child: GridView.builder(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 124,
+            crossAxisSpacing: 8,
+            mainAxisSpacing: 8,
+          ),
+          itemCount: _looks.length,
+          itemBuilder: (context, index) {
+            final candidate = _looks[index];
+            final selected = look == candidate;
+            return _PortraitChoice(
+              key: ValueKey('wardrobe-look:${candidate.name}'),
+              look: candidate,
+              frame: _smilingLook == candidate
+                  ? candidate.openSmileFrame
+                  : candidate.welcomeSmileFrame,
+              selected: selected,
+              onTap: () => _select(candidate),
+            );
+          },
+        ),
+      ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 10),
         child: FilledButton(
@@ -260,8 +364,8 @@ class _PortraitChoice extends StatelessWidget {
           onTap: onTap,
           child: LayoutBuilder(
             builder: (context, bounds) => CampusPortrait(
-              appearance:
-                  CampusAppearance(portraitLook: look, portraitFrame: frame),
+              appearance: CampusAppearance(portraitLook: look),
+              frame: frame,
               size: bounds.maxHeight,
             ),
           ),

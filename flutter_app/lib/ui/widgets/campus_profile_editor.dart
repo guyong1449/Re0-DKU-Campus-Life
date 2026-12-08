@@ -98,11 +98,12 @@ class _ProfileEditorState extends State<_ProfileEditor> {
               ),
               const SizedBox(height: 6),
               Center(
-                child: CampusPortrait(
+                child: CampusHalfPortrait(
                   key: const ValueKey('campus-profile-face-preview'),
                   size: 68,
                   appearance: _appearance,
-                  frame: _appearance.preferredIdleFace,
+                  headshot: true,
+                  interactive: false,
                 ),
               ),
               const SizedBox(height: 12),

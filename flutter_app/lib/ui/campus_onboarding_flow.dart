@@ -11,7 +11,6 @@ import '../domain/models/major_pack.dart';
 import 'campus_tree.dart';
 import 'campus_audio.dart';
 import 'campus_orientation_week.dart';
-import 'widgets/campus_home_profile.dart' show CampusHalfPortrait;
 import 'widgets/campus_idle_face_picker.dart';
 import 'language.dart';
 import 'theme.dart';
@@ -398,6 +397,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
           appearance: _appearance,
           size: previewHeight,
           headshot: true,
+          interactive: false,
         );
         final name = TextField(
           key: const ValueKey('onboarding-student-name'),
@@ -442,11 +442,12 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                     offset: Offset(0, 12 * progress),
                     child: child,
                   ),
-                  child: CampusPortrait(
+                  child: CampusHalfPortrait(
                     appearance: _appearance,
-                    frame: _appearance.look.welcomeSmileFrame,
+                    baseFrame: _appearance.look.welcomeSmileFrame,
                     size: greetingHeight,
                     fullBody: true,
+                    interactive: false,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -503,8 +504,12 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                       onTap: () => _selectLook(look),
                       child: LayoutBuilder(
                         builder: (context, bounds) => CampusPortrait(
-                          appearance: CampusAppearance(portraitLook: look),
-                          frame: look.welcomeSmileFrame,
+                          appearance: selected
+                              ? _appearance
+                              : CampusAppearance(portraitLook: look),
+                          frame: selected
+                              ? _appearance.preferredIdleFace
+                              : look.welcomeSmileFrame,
                           size: bounds.maxHeight,
                         ),
                       ),

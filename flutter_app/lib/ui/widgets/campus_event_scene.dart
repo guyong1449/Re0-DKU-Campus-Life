@@ -678,12 +678,17 @@ class _SceneResult extends StatelessWidget {
                             width: portraitSize,
                             child: Align(
                               alignment: Alignment.bottomCenter,
-                              child: CampusPortrait(
+                              child: CampusHalfPortrait(
                                   size: portraitSize,
+                                  resultHeight: portraitSize,
                                   appearance: appearance,
-                                  resultFraming: true,
-                                  frame: appearance.frameFor(resultFace),
-                                  expression: resultFace),
+                                  interactive: false,
+                                  baseFrame: appearance.frameFor(resultFace),
+                                  variationFrames: [
+                                    appearance.look.frameForMood(
+                                      CampusPortraitMood.fromExpression(resultFace),
+                                    ),
+                                  ]),
                             ),
                           ),
                           Positioned(

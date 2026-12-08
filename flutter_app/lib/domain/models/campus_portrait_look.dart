@@ -185,6 +185,24 @@ enum CampusPortraitLook {
   String resultAsset(CampusPortraitFrame frame) =>
       'assets/ui/wataokiba/result/$name-${frame.name}.png';
 
+  bool hasFullPortrait(CampusPortraitFrame frame) => (switch (this) {
+        f01 || f05 || f07 || m01 => 'abdeh',
+        f03 || f06 => 'abcdh',
+        f09Black => 'acgh',
+        f09White => 'abcgh',
+        f11 => 'abcgh',
+        f20 => 'acefg',
+        m03 => 'adgh',
+        m04 => 'adefh',
+        m05 => 'cdgh',
+        m06 => 'adfg',
+        m07Black => 'aeg',
+        m07White => 'abeg',
+        m09 => 'cdgh',
+        m16 => 'abcdefgh',
+        _ => '',
+      }).contains(frame.name);
+
   String fullAsset(CampusPortraitFrame frame) =>
       'assets/ui/wataokiba/full/$name-${frame.name}.png';
 
@@ -229,12 +247,20 @@ enum CampusPortraitLook {
     };
   }
 
-  CampusPortraitFrame? idleBlinkPartner(CampusPortraitFrame current) {
-    if (!isClosedEyeFrame(current)) return idleBlinkFrame;
-    return [openSmileFrame, welcomeSmileFrame, idleNeutralFrame]
-        .where((frame) => !isClosedEyeFrame(frame))
-        .firstOrNull;
-  }
+  /// The prepared files are complete portraits, not eye overlays.
+  bool hasPreparedBlink(CampusPortraitFrame frame) =>
+      idleBlinkFrame != null && !isClosedEyeFrame(frame);
+
+  bool hasPreparedOpenEyes(CampusPortraitFrame frame) =>
+      idleBlinkFrame != null && isClosedEyeFrame(frame);
+
+  Set<CampusPortraitFrame> get happyPortraitFrames => switch (this) {
+        m04 => {CampusPortraitFrame.e, CampusPortraitFrame.a, CampusPortraitFrame.b},
+        m07Black || m07White => {CampusPortraitFrame.a, CampusPortraitFrame.b},
+        m09 => {CampusPortraitFrame.c, CampusPortraitFrame.d},
+        m16 => {CampusPortraitFrame.f, CampusPortraitFrame.g},
+        _ => {welcomeSmileFrame, openSmileFrame, openLaughFrame},
+      };
 
   CampusPortraitFrame get idleBrightFrame => switch (this) {
         m14 => welcomeSmileFrame,
@@ -305,6 +331,17 @@ enum CampusPortraitLook {
             frame != idleBlinkFrame &&
             !reservedForStory.contains(frame))
         .toList(growable: false);
+  }
+
+  String preparedEyeAsset(
+    CampusPortraitFrame frame, {
+    required bool closed,
+    bool fullBody = false,
+    bool resultFraming = false,
+  }) {
+    final folder = fullBody ? 'full/' : (resultFraming ? 'result/' : '');
+    final pose = closed ? 'blink' : 'open';
+    return 'assets/ui/wataokiba/$folder$name-$pose-${frame.name}.webp';
   }
 
   String assetForMood(CampusPortraitMood mood) => asset(frameForMood(mood));

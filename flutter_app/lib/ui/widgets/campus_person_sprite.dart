@@ -467,7 +467,8 @@ mixin _CampusPersonSprite on _CampusBrushes {
     final eyeFrame = _spriteEyeFrame(
         (friend, crowdStyle ?? style, character), face, allowWide: wideSurprise);
     _drawSpriteEyes(
-        c, eyes, crowdStyle?.hair ?? style?.iris ?? palette.iris, eyeFrame);
+        c, eyes, crowdStyle?.hair ?? style?.iris ?? palette.iris,
+        eyes == CampusSpriteExpression.blink ? null : eyeFrame);
     if (crowdStyle?.glasses ?? style?.glasses ?? (bond == CampusBond.mentor)) {
       final glasses = Path()
         ..addOval(
@@ -678,8 +679,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
             _ink,
             .92);
       case CampusSpriteExpression.smile ||
-            CampusSpriteExpression.bright ||
-            CampusSpriteExpression.blink:
+            CampusSpriteExpression.bright:
         outline(
             c,
             Path()
@@ -687,7 +687,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
               ..quadraticBezierTo(4.8, -27.25, 6.55, -29.15),
             _ink,
             .95);
-      case CampusSpriteExpression.calm:
+      case CampusSpriteExpression.calm || CampusSpriteExpression.blink:
         line(c, 4.1, -28.55, 5.6, -28.55, _ink, .85);
     }
   }

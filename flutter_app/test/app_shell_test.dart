@@ -9,7 +9,6 @@ import 'package:dku_amcs_os_simulator/main.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
 import 'package:dku_amcs_os_simulator/ui/game_controller.dart';
 import 'package:dku_amcs_os_simulator/workers/storage_isolate.dart';
-import 'package:dku_amcs_os_simulator/ui/widgets/campus_home_profile.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -76,7 +75,7 @@ void main() {
     expect(find.byKey(const ValueKey('campus-play-navigation')), findsNothing);
   });
 
-  testWidgets('headshot briefly reverses the eye pose of the chosen idle face',
+  testWidgets('headshot blinks a matched open face and preserves an authored closed face',
       (tester) async {
     const look = CampusPortraitLook.f03;
     const open = CampusPortraitFrame.a;
@@ -98,16 +97,16 @@ void main() {
     await tester.pumpWidget(portrait(open));
     await tester.pump();
     expect(visibleAsset(), look.asset(open));
-    await tester.pump(const Duration(milliseconds: 2890));
-    expect(visibleAsset(), look.asset(look.idleBlinkFrame!));
+    await tester.pump(const Duration(milliseconds: 2000));
+    expect(visibleAsset(), look.preparedEyeAsset(open, closed: true));
     await tester.pump(const Duration(milliseconds: 110));
     expect(visibleAsset(), look.asset(open));
 
     await tester.pumpWidget(portrait(closed));
     await tester.pump();
     expect(visibleAsset(), look.asset(closed));
-    await tester.pump(const Duration(milliseconds: 2890));
-    expect(visibleAsset(), look.asset(look.openSmileFrame));
+    await tester.pump(const Duration(milliseconds: 2000));
+    expect(visibleAsset(), look.asset(closed));
     await tester.pump(const Duration(milliseconds: 2310));
     expect(visibleAsset(), look.asset(closed));
   });
@@ -148,7 +147,11 @@ void main() {
     await tester.tap(smile);
     await tester.pump(const Duration(milliseconds: 350));
     final preview = find.byKey(const ValueKey('campus-profile-face-preview'));
-    expect(tester.widget<CampusPortrait>(preview).frame, CampusPortraitFrame.g);
+    expect(tester.widget<CampusHalfPortrait>(preview).appearance.preferredIdleFace,
+        CampusPortraitFrame.g);
+    expect(tester.widget<CampusPortrait>(find.descendant(
+      of: preview, matching: find.byType(CampusPortrait),
+    )).frame, CampusPortraitFrame.g);
     expect(find.byKey(const ValueKey('campus-profile-courses')), findsNothing);
     final saveProfile = find.byKey(const ValueKey('campus-profile-save'));
     await tester.tap(saveProfile);
