@@ -52,26 +52,45 @@ class GameCatalog {
   final Map<int, EventCard> events;
 
   GameCatalog(String curriculum, String events)
-      : courses = {
-          for (final row in (jsonDecode(curriculum) as Json)['courses'] as List)
-            row['id'] as String: CourseDefinition(row as Json),
-          'EASTER': CourseDefinition({
-            'id': 'EASTER',
-            'code': 'OS 000',
-            'name': '调度器生存指南',
-            'nameEn': 'Scheduler Survival Guide',
-            'credits': 4,
-            'w': 2,
-            'diff': 1,
-            'group': false,
-            'cat': 'bonus',
-          }),
-        },
-        events = {
-          for (final row in jsonDecode(events) as List)
-            row['id'] as int: EventCard(row as Json),
-        };
+      : courses = _index(
+          (jsonDecode(curriculum) as Json)['courses'],
+          'assets/curriculum.json',
+          CourseDefinition.new,
+          (course) => course.id,
+        ),
+        events = _index(
+          jsonDecode(events),
+          'assets/events.json',
+          EventCard.new,
+          (event) => event.id,
+        );
 
+  static Map<K, T> _index<K, T>(
+    Object? rows,
+    String source,
+    T Function(Json row) decode,
+    K Function(T item) id,
+  ) {
+    if (rows is! List) throw FormatException('Expected a list in $source');
+    final index = <K, T>{};
+    for (final (position, row) in rows.indexed) {
+      if (row is! Json) {
+        throw FormatException('Expected an object at $source row $position');
+      }
+      final T item;
+      try {
+        item = decode(row);
+      } on TypeError {
+        throw FormatException('Invalid fields at $source row $position');
+      }
+      final key = id(item);
+      if (index.containsKey(key)) {
+        throw FormatException('Duplicate ID $key in $source');
+      }
+      index[key] = item;
+    }
+    return Map<K, T>.unmodifiable(index);
+  }
 }
 
 class GameSave {

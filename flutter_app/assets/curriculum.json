@@ -496,6 +496,17 @@
       "diff": 1,
       "group": false,
       "cat": "any"
+    },
+    {
+      "id": "EASTER",
+      "code": "OS 000",
+      "name": "调度器生存指南",
+      "nameEn": "Scheduler Survival Guide",
+      "credits": 4,
+      "w": 2,
+      "diff": 1,
+      "group": false,
+      "cat": "bonus"
     }
   ]
 }
