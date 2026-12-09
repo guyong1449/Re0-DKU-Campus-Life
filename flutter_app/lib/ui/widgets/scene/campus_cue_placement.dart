@@ -8,8 +8,9 @@ Iterable<Rect> campusOutsideFirst(
   Rect? nearest;
   var closest = double.infinity;
   for (final other in cast) {
-    if (other == actor || (other.center.dx - actor.center.dx).abs() < 4)
+    if (other == actor || (other.center.dx - actor.center.dx).abs() < 4) {
       continue;
+    }
     final distance = (other.center - actor.center).distanceSquared;
     if (distance < closest) {
       closest = distance;
