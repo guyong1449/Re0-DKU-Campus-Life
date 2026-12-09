@@ -1,90 +1,6 @@
 part of 'campus_event_scene.dart';
 
-enum _ActivityFamily { academic, social, daily, special }
-
 enum _HeldFood { lollipop, sandwich, pizza, drumstick, chopsticks, fork }
-
-enum CampusSceneActivity {
-  doorRain(_ActivityFamily.daily),
-  microwave(_ActivityFamily.daily),
-  serveOden(_ActivityFamily.daily),
-  wakeRush(_ActivityFamily.daily),
-  write(_ActivityFamily.academic),
-  peerReview(_ActivityFamily.academic),
-  compute(_ActivityFamily.academic),
-  compare(_ActivityFamily.academic),
-  debug(_ActivityFamily.academic),
-  present(_ActivityFamily.academic),
-  listen(_ActivityFamily.academic),
-  ask(_ActivityFamily.academic),
-  poster(_ActivityFamily.academic),
-  submit(_ActivityFamily.academic),
-  revision(_ActivityFamily.academic),
-  accept(_ActivityFamily.academic),
-  mentor(_ActivityFamily.academic),
-  contest(_ActivityFamily.academic),
-  model(_ActivityFamily.academic),
-  interview(_ActivityFamily.academic),
-  meet(_ActivityFamily.academic),
-  prototype(_ActivityFamily.academic),
-  audience(_ActivityFamily.social),
-  backstage(_ActivityFamily.social),
-  soundcheck(_ActivityFamily.social),
-  perform(_ActivityFamily.social),
-  hangPhoto(_ActivityFamily.social),
-  viewPhoto(_ActivityFamily.social),
-  portrait(_ActivityFamily.social),
-  booth(_ActivityFamily.social),
-  packBooth(_ActivityFamily.social),
-  career(_ActivityFamily.social),
-  gameTable(_ActivityFamily.social),
-  arcadePlay(_ActivityFamily.social),
-  pizza(_ActivityFamily.social),
-  chicken(_ActivityFamily.social),
-  eat(_ActivityFamily.social),
-  drink(_ActivityFamily.social),
-  cart(_ActivityFamily.social),
-  prep(_ActivityFamily.social),
-  dumpling(_ActivityFamily.social),
-  zongzi(_ActivityFamily.social),
-  mooncake(_ActivityFamily.social),
-  pumpkin(_ActivityFamily.social),
-  couplet(_ActivityFamily.social),
-  card(_ActivityFamily.social),
-  sleep(_ActivityFamily.daily),
-  remote(_ActivityFamily.daily),
-  pickup(_ActivityFamily.daily),
-  roommateParcels(_ActivityFamily.daily),
-  roommatePacking(_ActivityFamily.daily),
-  watchSunset(_ActivityFamily.daily),
-  boardTrain(_ActivityFamily.daily),
-  leaveCrossing(_ActivityFamily.daily),
-  listenToRain(_ActivityFamily.daily),
-  phone(_ActivityFamily.daily),
-  wash(_ActivityFamily.daily),
-  dry(_ActivityFamily.daily),
-  payment(_ActivityFamily.daily),
-  water(_ActivityFamily.daily),
-  record(_ActivityFamily.daily),
-  volunteerRun(_ActivityFamily.daily),
-  picnic(_ActivityFamily.daily),
-  tour(_ActivityFamily.daily),
-  sportsWatch(_ActivityFamily.daily),
-  travelPhoto(_ActivityFamily.daily),
-  catMeet(_ActivityFamily.daily),
-  find(_ActivityFamily.daily),
-  countdown(_ActivityFamily.daily),
-  ride(_ActivityFamily.daily),
-  swim(_ActivityFamily.daily),
-  part(_ActivityFamily.daily),
-  piano(_ActivityFamily.special),
-  jog(_ActivityFamily.special),
-  riddle(_ActivityFamily.special),
-  watchScare(_ActivityFamily.special);
-
-  const CampusSceneActivity(this._family);
-  final _ActivityFamily _family;
-}
 
 @visibleForTesting
 bool campusSceneUsesAmbientLocomotion(
@@ -348,7 +264,19 @@ extension _EventChoreography on _EventPainter {
           CampusSceneActivity.mentor
         }.contains(action);
     final stage = setting.stageAnchors;
-    final hasSurface = stage.surfaceRect != null;
+    final needsTemporaryTable = const {
+      CampusSceneActivity.booth,
+      CampusSceneActivity.packBooth,
+      CampusSceneActivity.gameTable,
+      CampusSceneActivity.prep,
+      CampusSceneActivity.dumpling,
+      CampusSceneActivity.zongzi,
+      CampusSceneActivity.pumpkin,
+      CampusSceneActivity.couplet,
+    }.contains(action);
+    final drawTemporaryTable =
+        !stage.hasBuiltInSurface && stage.allowTemporaryTable && needsTemporaryTable;
+    final hasSurface = stage.hasBuiltInSurface || drawTemporaryTable;
     final seated = homeGame ||
         switch (action) {
           CampusSceneActivity.audience || CampusSceneActivity.ride => true,
@@ -402,7 +330,7 @@ extension _EventChoreography on _EventPainter {
     }
     final solo = !hasScenePartner;
     final atTable = homeGame ||
-        action._family == _ActivityFamily.academic ||
+        action.family == CampusActivityFamily.academic ||
         {
           CampusSceneActivity.booth,
           CampusSceneActivity.packBooth,
@@ -451,26 +379,14 @@ extension _EventChoreography on _EventPainter {
     const arrival = .24;
     final a = Curves.easeInOut.transform((t / arrival).clamp(0.0, 1.0));
     c.save();
-    final needsTemporaryTable = const {
-      CampusSceneActivity.booth,
-      CampusSceneActivity.packBooth,
-      CampusSceneActivity.gameTable,
-      CampusSceneActivity.prep,
-      CampusSceneActivity.dumpling,
-      CampusSceneActivity.zongzi,
-      CampusSceneActivity.pumpkin,
-      CampusSceneActivity.couplet,
-    }.contains(action);
-    final drawTemporaryTable =
-        !stage.hasBuiltInSurface && stage.allowTemporaryTable && needsTemporaryTable;
-    if (atTable) {
+    if (atTable && drawTemporaryTable) {
       final offset = switch (entrance) {
         CampusEntrance.leftTogether || CampusEntrance.waitForFriend => -18.0,
         CampusEntrance.rightTogether || CampusEntrance.joinFriend => 19.0,
         _ => 0.0
       };
       c.translate(offset, 0);
-      if (drawTemporaryTable) _drawEventTable(c);
+      _drawEventTable(c);
     }
     if (seated &&
         drawTemporaryTable &&
@@ -483,8 +399,8 @@ extension _EventChoreography on _EventPainter {
       }
     }
     // Screens, poster stands and the volunteer counter sit behind the actors.
-    if (action._family == _ActivityFamily.academic) {
-      _drawAcademicAction(c, action.name, t);
+    if (action.family == CampusActivityFamily.academic) {
+      _drawAcademicAction(c, action, t, hasSurface: hasSurface);
     }
     if (action == CampusSceneActivity.volunteerRun) {
       _drawDailyAction(c, action.name, t, x, fx);
@@ -623,17 +539,19 @@ extension _EventChoreography on _EventPainter {
       c.restore();
       return;
     }
-    switch (action._family) {
-      case _ActivityFamily.academic:
+    switch (action.family) {
+      case CampusActivityFamily.academic:
         break;
-      case _ActivityFamily.social:
-        if (!theatreAudience) _drawSocialAction(c, action.name, t, x, fx);
-      case _ActivityFamily.daily:
+      case CampusActivityFamily.social:
+        if (!theatreAudience) {
+          _drawSocialAction(c, action, t, x, fx, hasSurface: hasSurface);
+        }
+      case CampusActivityFamily.daily:
         if (action != CampusSceneActivity.volunteerRun &&
             action != CampusSceneActivity.pickup) {
           _drawDailyAction(c, action.name, t, x, fx);
         }
-      case _ActivityFamily.special:
+      case CampusActivityFamily.special:
         if (action == CampusSceneActivity.piano) {
           if (t > .44 && t < .80) {
             final lift = math.sin((t - .44) / .36 * math.pi);
@@ -667,6 +585,7 @@ extension _EventChoreography on _EventPainter {
 
 extension _EventFurniture on _CampusBrushes {
   void _drawEventTable(Canvas c) {
+    _occupyProp(c, const Rect.fromLTRB(117, 116, 183, 129));
     const top = Color(0xffbc906a), edge = Color(0xff885d47);
     for (final x in [127.0, 173.0]) {
       box(c, x, 128, 3, 18, 1, edge);

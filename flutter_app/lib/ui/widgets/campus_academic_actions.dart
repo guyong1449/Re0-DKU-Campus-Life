@@ -15,7 +15,7 @@ extension _AcademicActions on _EventPainter {
     const chalk = Color(0xff557d70);
 
     // A narrow aluminum frame around a clean, readable white writing surface.
-    box(c, 91, 62, 118, 76, 2, frame);
+    _propBox(c, 91, 62, 118, 76, 2, frame);
     box(c, 95, 66, 110, 68, 1, const Color(0xfffafbf5));
     line(c, 102, 82, 157, 82, const Color(0xff77a392), 1.3);
     line(c, 102, 91, 181, 91, const Color(0xff77a392), 1.3);
@@ -40,20 +40,21 @@ extension _AcademicActions on _EventPainter {
         const Color(0xffb66f58), 2);
   }
 
-  void _drawAcademicAction(Canvas c, String action, double t) {
-    if (setting.stageAnchors.surfaceRect == null) return;
+  void _drawAcademicAction(
+      Canvas c, CampusSceneActivity action, double t, {required bool hasSurface}) {
+    if (!hasSurface) return;
     const paper = Color(0xfffff5d8);
     const ink = Color(0xff354840);
     const teal = Color(0xff4b8d7d);
     final pulse = math.sin(t * math.pi * 8);
     final step = (t * 7).floor();
     void sheet(double sx, double sy, double w, double h) {
-      box(c, sx, sy, w, h, 1, const Color(0xffd7c9a9));
+      _propBox(c, sx, sy, w, h, 1, const Color(0xffd7c9a9));
       box(c, sx + 1, sy - 1, w - 2, h - 2, 0, paper);
     }
 
     void screen(double sx, double sy, double w, double h) {
-      box(c, sx, sy, w, h, 2, ink);
+      _propBox(c, sx, sy, w, h, 2, ink);
       box(c, sx + 2, sy + 2, w - 4, h - 5, 1, const Color(0xffc5e3d3));
       box(c, sx + w * .35, sy + h - 3, w * .3, 2, 1, ink);
     }
@@ -66,7 +67,7 @@ extension _AcademicActions on _EventPainter {
     }
 
     switch (action) {
-      case 'write':
+      case CampusSceneActivity.write:
         sheet(128, 119, 38, 8);
         for (var i = 0; i < 3; i++) {
           line(c, 132, 121 + i * 2.0, 158 - (i % 2) * 4, 121 + i * 2.0, teal,
@@ -74,13 +75,13 @@ extension _AcademicActions on _EventPainter {
         }
         final pen = 141 + (step % 3) * 2.0;
         line(c, pen - 5, 117 + pulse * .3, pen, 120, ink, 1.3);
-      case 'peerReview':
+      case CampusSceneActivity.peerReview:
         sheet(132, 118, 32, 9);
         // Keep the second book resting on the tabletop; the characters' hand
         // gestures provide the motion for this discussion scene.
         sheet(106, 116, 20, 8);
         ruledLines(136, 120, 3, 2.0, 21);
-      case 'compute':
+      case CampusSceneActivity.compute:
         // adventGlowingScreen 的 IDE/Terminal 由背景层自绘，抑制共享通用显示器避免叠第二台。
         final suppressSharedMonitor = const {
           'adventGlowingScreen',
@@ -95,7 +96,7 @@ extension _AcademicActions on _EventPainter {
                 114 + (step % 2), teal, 1);
           }
         }
-      case 'compare':
+      case CampusSceneActivity.compare:
         screen(116, 104, 69, 28);
         line(c, 150, 107, 150, 128, const Color(0xff8fa69a), .8);
         for (var side = 0; side < 2; side++) {
@@ -112,14 +113,14 @@ extension _AcademicActions on _EventPainter {
             }
           }
         }
-      case 'debug':
+      case CampusSceneActivity.debug:
         screen(127, 106, 45, 22);
         final bad = t < .48;
         box(c, 132, 113, bad ? 23 : 18, 2, 1,
             bad ? const Color(0xffc16d59) : teal);
         box(c, 132, 118, 26, 2, 1, teal);
         if (!bad) glyph(c, Icons.check_rounded, 163, 116, 10, teal);
-      case 'present':
+      case CampusSceneActivity.present:
         box(c, 121, 91, 58, 34, 2, ink);
         box(c, 124, 94, 52, 28, 1, const Color(0xfff7f8f4));
         box(c, 124, 94, 52, 5, 0, _campusBlue);
@@ -129,14 +130,14 @@ extension _AcademicActions on _EventPainter {
         }
         box(c, 156, 102, 13, 9, 1, const Color(0xffdce9db));
         line(c, 150, 106.5, 156, 106.5, const Color(0xff8a9785), 1);
-      case 'listen':
+      case CampusSceneActivity.listen:
         sheet(122, 117, 30, 10);
         ruledLines(126, 119.5, 3, 2.1, 20);
         glyph(c, Icons.volume_up_rounded, 191, 92, 12, const Color(0xff748c7c));
-      case 'ask':
+      case CampusSceneActivity.ask:
         sheet(145, 119, 28, 8);
         ruledLines(149, 121, 2, 2.0, 16);
-      case 'poster':
+      case CampusSceneActivity.poster:
         box(c, 109, 83, 83, 43, 1, ink);
         box(c, 112, 86, 77, 37, 0, paper);
         for (var i = 0; i < 3; i++) {
@@ -145,7 +146,7 @@ extension _AcademicActions on _EventPainter {
           line(c, 118 + i * 21.0, 111, 132 + i * 21.0, 111,
               const Color(0xff8a9785), 1);
         }
-      case 'submit':
+      case CampusSceneActivity.submit:
         screen(126, 106, 43, 22);
         box(c, 132, 112, 16, 2, 1, teal);
         box(c, 132, 117, 27, 2, 1, teal);
@@ -159,7 +160,7 @@ extension _AcademicActions on _EventPainter {
           line(c, 151, 107, 169, 107, teal, 1);
           c.restore();
         }
-      case 'revision':
+      case CampusSceneActivity.revision:
         sheet(128, 110, 43, 17);
         for (var i = 0; i < 3; i++) {
           box(c, 132, 113 + i * 4.0, 3, 3, .5, const Color(0xffb4c6b0));
@@ -169,7 +170,7 @@ extension _AcademicActions on _EventPainter {
           line(c, 139, 114 + i * 4.0, 164, 114 + i * 4.0,
               const Color(0xff89958a), .7);
         }
-      case 'accept':
+      case CampusSceneActivity.accept:
         sheet(130, 111, 39, 16);
         box(c, 128, 108, 43, 3, 1, const Color(0xffd6ba7a));
         if (t > .3) {
@@ -184,36 +185,36 @@ extension _AcademicActions on _EventPainter {
                 const Color(0xffe1b95d));
           }
         }
-      case 'mentor':
+      case CampusSceneActivity.mentor:
         screen(129, 106, 43, 22);
         for (var i = 0; i < 3; i++) {
           line(c, 134, 112 + i * 4.0, 150 + i * 3.0, 112 + i * 4.0, teal, 1);
         }
-      case 'contest':
+      case CampusSceneActivity.contest:
         sheet(105, 113, 24, 12);
         ruledLines(108, 116, 3, 3.0, 16);
         screen(147, 108, 34, 20);
         ruledLines(152, 114, 3, 4.0, 18, width: .8);
         box(c, 179, 98, 18, 10, 2, const Color(0xfffff1c9));
         glyph(c, Icons.timer_rounded, 188, 103, 8, const Color(0xffbd7958));
-      case 'model':
+      case CampusSceneActivity.model:
         sheet(111, 115, 29, 10);
         ruledLines(115, 118, 3, 2.5, 19);
         screen(150, 106, 36, 22);
         for (var i = 0; i < 3; i++) {
           box(c, 155, 112 + i * 4.0, 7 + ((step + i) % 3) * 3.0, 1.5, .5, teal);
         }
-      case 'interview':
+      case CampusSceneActivity.interview:
         box(c, 132, 115, 19, 12, 1, const Color(0xffb6a27f));
         sheet(134, 116, 15, 9);
         ruledLines(137, 118, 3, 2.0, 8, width: .6);
         glyph(c, Icons.mic_rounded, 177, 115, 11, const Color(0xff77928a));
-      case 'meet':
+      case CampusSceneActivity.meet:
         sheet(137, 118, 27, 8);
         if (t > .55) {
           glyph(c, Icons.person_add_alt_1_rounded, 201, 105, 10, teal);
         }
-      case 'prototype':
+      case CampusSceneActivity.prototype:
         box(c, 126, 122, 48, 4, 1, const Color(0xffc6b38e));
         for (var i = 0; i < 4; i++) {
           final px = 132 + i * 10.0;
@@ -233,6 +234,8 @@ extension _AcademicActions on _EventPainter {
               ][i]);
           if (assembled) dot(c, px + 4, 111 + (i % 2) * 4.0, 1, paper);
         }
+      default:
+        break;
     }
   }
 }

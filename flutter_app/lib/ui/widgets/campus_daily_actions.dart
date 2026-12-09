@@ -20,11 +20,11 @@ extension _EventSearchScenes on _EventPainter {
     final moving = find > 0 && find < 1;
     runner(c, left, false, true,
         moving ? campusActorTravelStride(find * 64, 1) : 0, false, character,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression: t >= .72 ? finishFace(false) : CampusSpriteExpression.calm);
     runner(c, right, true, t < .72,
         moving ? campusActorTravelStride(find * 25, 1) : 0, false,
-        companion ?? character, lockPosition: true,
+        companion ?? character, blocking: CampusActorBlocking.fixedMark,
         expression: t >= .72 ? finishFace(true) : CampusSpriteExpression.calm,
         frontHand: t >= .72 ? CampusHandPose.hold : null,
         heldProp: t < .72 ? null : (canvas, grip) => glyph(canvas,
@@ -79,7 +79,7 @@ extension _DailyActions on _EventPainter {
     runner(c, feet, companionActor, true, 0, false,
         companionActor ? companion ?? character : character,
         lyingDown: true,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         scale: scale,
         expression: peeking
             ? CampusSpriteExpression.smirk

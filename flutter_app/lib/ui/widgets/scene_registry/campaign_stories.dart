@@ -1,6 +1,6 @@
-part of '../campus_event_scene.dart';
+import '../scene/campus_scene_spec.dart';
 
-const _campaignStories = <String, CampusSceneSpec>{
+const campaignStories = <String, CampusSceneSpec>{
   // The current campaign catalog, authored by event ID.
   'reaction_time_calibration': CampusSceneSpec(
       CampusSetting.digitalHub, CampusSceneActivity.compare, EventAct.lab,

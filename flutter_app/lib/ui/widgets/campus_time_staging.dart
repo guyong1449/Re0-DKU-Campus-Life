@@ -277,7 +277,7 @@ extension _CampusTimeStaging on _EventPainter {
     runner(c, Offset(pose.x, 149), false, pose.facingRight, pose.stride,
         false, character,
         scale: .83,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression: CampusSpriteExpression.calm,
         frontHand: pose.reach > 0
             ? CampusHandPose.hold

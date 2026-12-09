@@ -32,22 +32,11 @@ class _ActorCueTrack {
   }
 }
 
-typedef _SceneEffect = ({List<Rect> candidates, void Function(Canvas, Rect) draw});
-
-/// Skip decorative cues rather than put them on a face, prop, or other cue.
-@visibleForTesting
-Rect? campusFreeSceneCue(
-    Iterable<Rect> candidates, Iterable<Rect> occupied) {
-  const frame = Rect.fromLTRB(2, 36, 298, 160);
-  for (final rect in candidates) {
-    if (frame.contains(rect.topLeft) &&
-        frame.contains(rect.bottomRight) &&
-        !occupied.any((other) => other.overlaps(rect.inflate(2)))) {
-      return rect;
-    }
-  }
-  return null;
-}
+typedef _SceneEffect = ({
+  List<Rect> candidates,
+  Rect? actor,
+  void Function(Canvas, Rect) draw,
+});
 
 /// Pavilion extras keep room between them even at the center of the path.
 ({double x, bool right, double stride})? campusPavilionWalkPose(
@@ -413,11 +402,12 @@ extension _ContextualSolo on _EventPainter {
           : campusTrackLaneY(x, other ? 1.5 : 2.5);
       if (x < -22 || x > 322) continue;
       final travelled = (300 + 2 * margin) * campusOneWayTravelProgress(phase % 1);
-      final stride = moving ? campusActorTravelStride(travelled, .86) * .82 : 0.0;
+      const depth = CampusActorDepth.mid;
+      final stride = moving ? campusActorTravelStride(travelled, depth.scale) * .82 : 0.0;
       runner(c, Offset(x, y), other, right, stride, false,
         other ? companion ?? character : character,
-        castFriend: other, scale: .86, gesture: stride.abs() * 2.5,
-        lockPosition: true);
+        castFriend: other, scale: depth.scale, gesture: stride.abs() * 2.5,
+        blocking: CampusActorBlocking.fixedMark);
       if (moving && stride.abs() > .6) {
         final tip = x + (right ? -18 : 18);
         _drawScenePuff(c, tip, y - 2, 1.9,
@@ -439,7 +429,7 @@ extension _ContextualSolo on _EventPainter {
         runner(c, Offset(x, guide ? 136 : 148), guide, true,
             active ? walk.stride : 0, false,
             guide ? companion ?? character : character,
-            scale: .85, castFriend: guide, lockPosition: active,
+            scale: .85, castFriend: guide, blocking: active ? CampusActorBlocking.fixedMark : CampusActorBlocking.adaptive,
             expression: paused
                 ? (guide ? CampusSpriteExpression.talk : CampusSpriteExpression.smirk)
                 : null,
@@ -468,7 +458,7 @@ extension _ContextualSolo on _EventPainter {
           : null;
       runner(c, Offset(x, guide ? 132 : 148), guide, true, stride, false,
           guide ? companion ?? character : character, scale: .85,
-          castFriend: guide, lockPosition: true, expression: face);
+          castFriend: guide, blocking: CampusActorBlocking.fixedMark, expression: face);
     }
   }
 
@@ -479,10 +469,10 @@ extension _ContextualSolo on _EventPainter {
         progress >= _resultStart) {
       return;
     }
-    final age = seconds % CampusSceneCueTiming.period - delay;
-    final opacity = CampusSceneCueTiming.opacity(age);
+    final cue = CampusSceneCueTiming.sample(seconds, delay: delay);
+    final opacity = cue.opacity;
     if (opacity <= 0) return;
-    final yy = y - 10 * age / CampusSceneCueTiming.duration;
+    final yy = y - 10 * cue.progress;
     final shade = color.withValues(alpha: opacity * color.a);
     _queuePropEffect(c, Rect.fromLTRB(x - 5, yy - 5, x + 6, yy + 6), (canvas) {
       oval(canvas, x - 1.6, yy + 3.8, 4.7, 3.4, shade);
@@ -531,7 +521,7 @@ extension _ContextualSolo on _EventPainter {
     drawBoard(155, 139, const Color(0xffb27c62));
     drawBoard(153, 150, const Color(0xff6585a2));
     runner(c, Offset(playerX, 150), false, phase < .75, stride, false,
-        character, lockPosition: true,
+        character, blocking: CampusActorBlocking.fixedMark,
         frontHand: reaching ? CampusHandPose.hold : null,
         expression: lift > .5 ? CampusSpriteExpression.smile : null);
 
@@ -543,7 +533,7 @@ extension _ContextualSolo on _EventPainter {
     final phase = sceneAmbientPhase ?? .35;
     final lift = math.sin(phase * 2 * math.pi) * 2;
     runner(c, const Offset(120, 145), false, true, 0, false, character,
-      lockPosition: true, frontHand: CampusHandPose.hold, handMotion: lift.clamp(0.0, 1.0),
+      blocking: CampusActorBlocking.fixedMark, frontHand: CampusHandPose.hold, handMotion: lift.clamp(0.0, 1.0),
       heldCloth: true,
       expression: phase > .32 && phase < .61
           ? CampusSpriteExpression.squeeze : CampusSpriteExpression.calm);
@@ -554,11 +544,11 @@ extension _ContextualSolo on _EventPainter {
     final talking = t > .20 && t < .62;
     const tone = Color(0xff3b556c);
     runner(c, const Offset(110, 147), false, true, 0, false, character,
-      seated: true, lockPosition: true,
+      seated: true, blocking: CampusActorBlocking.fixedMark,
       expression: talking ? CampusSpriteExpression.talk : CampusSpriteExpression.calm);
     if (hasScenePartner) {
       runner(c, const Offset(188, 147), true, false, 0, false,
-        companion ?? character, seated: true, lockPosition: true,
+        companion ?? character, seated: true, blocking: CampusActorBlocking.fixedMark,
         castFriend: true, expression: !talking && t > .50
             ? CampusSpriteExpression.talk : CampusSpriteExpression.calm);
     }
@@ -577,7 +567,7 @@ extension _ContextualSolo on _EventPainter {
     final p = sceneAmbientPhase ?? 0;
     final sway = math.sin(p * 2 * math.pi);
     runner(c, const Offset(100, 146), false, true, 0, false, character,
-        seated: true, lockPosition: true, frontHand: CampusHandPose.hold,
+        seated: true, blocking: CampusActorBlocking.fixedMark, frontHand: CampusHandPose.hold,
         handMotion: (sway + 1) / 2,
         heldProp: (canvas, grip) => _heldStoryPhone(canvas, grip, angle: .12));
   }
@@ -655,7 +645,7 @@ extension _ContextualSolo on _EventPainter {
       runner(c, Offset(walking ? pose.x : 148 + laneOffset, friend ? 142 : 150),
           friend, !walking || pose.right, walking ? pose.stride : 0, false,
           friend ? companion ?? character : character,
-          scale: scale, lockPosition: true, castFriend: friend,
+          scale: scale, blocking: CampusActorBlocking.fixedMark, castFriend: friend,
           headTilt: -.105 * glance,
           headShift: -.65 * glance,
           expression: glance > .55 ? CampusSpriteExpression.smile : null,
@@ -734,7 +724,7 @@ extension _ContextualSolo on _EventPainter {
     final mark = effect;
     final alpha = opacity;
     final queue = speaking ? _sceneSpeech : _sceneActorEffects;
-    queue.add((candidates: candidates, draw: (canvas, slot) {
+    queue.add((candidates: candidates, actor: actor, draw: (canvas, slot) {
       final at = slot.center;
       if (speaking) {
         _drawActorBubble(canvas, at, actor.center.dx, mark, alpha);
@@ -796,10 +786,10 @@ extension _ContextualSolo on _EventPainter {
         progress >= _resultStart) {
       return;
     }
-    final age = (seconds % CampusSceneCueTiming.period) - delay;
-    final alpha = CampusSceneCueTiming.opacity(age);
+    final cue = CampusSceneCueTiming.sample(seconds, delay: delay);
+    final alpha = cue.opacity;
     if (alpha == 0) return;
-    final drift = age / CampusSceneCueTiming.duration;
+    final drift = cue.progress;
     _drawSceneGlint(c, at.dx + drift * 2, at.dy - rise * drift, radius,
         shade.withValues(alpha: alpha * shade.a));
   }
@@ -814,12 +804,11 @@ extension _ContextualSolo on _EventPainter {
             progress >= _resultStart)) {
       return;
     }
-    final phase = living ??
-        (progress - campusEntranceEnd) / (_resultStart - campusEntranceEnd);
-    final p = (phase + (_castHash(id) % 31) / 31) % 1;
-    final cueAge = ((spriteMotionSeconds ?? timelineMilliseconds / 1000) +
-            (_castHash(id) % 13) * .08) % CampusSceneCueTiming.period - .55;
-    final strength = CampusSceneCueTiming.opacity(cueAge);
+    final seconds = spriteMotionSeconds ?? timelineMilliseconds / 1000;
+    final offset = (_castHash(id) % 13) * .08;
+    final cue = CampusSceneCueTiming.sample(seconds, delay: .55, offset: offset);
+    final p = cue.progress;
+    final strength = cue.opacity;
     final amber = const Color(0xffc18b39).withValues(alpha: strength * .88);
     final light = const Color(0xfffcf1cc).withValues(alpha: strength * .92);
     final action = spec.activity;
@@ -829,9 +818,10 @@ extension _ContextualSolo on _EventPainter {
             CampusSceneActivity.soundcheck ||
             CampusSceneActivity.audience:
         for (var i = 0; i < 2; i++) {
-          final age = cueAge - i * .72;
-          final q = (age / CampusSceneCueTiming.duration).clamp(0.0, 1.0);
-          final alpha = CampusSceneCueTiming.opacity(age);
+          final note = CampusSceneCueTiming.sample(seconds,
+              delay: .55 + i * .72, offset: offset);
+          final q = note.progress;
+          final alpha = note.opacity;
           if (alpha == 0) continue;
           final x = 158 + i * 17 + 8 * q, y = 101 - 27 * q;
           final ink = (i.isEven ? const Color(0xffc9811c) : const Color(0xff357fac))
@@ -859,7 +849,10 @@ extension _ContextualSolo on _EventPainter {
         }
         final oven = action == CampusSceneActivity.microwave;
         for (var i = 0; i < 2; i++) {
-          final q = (p + i * .23) % 1;
+          final puff = CampusSceneCueTiming.sample(seconds,
+              delay: .55 + i * .50, offset: offset);
+          if (puff.opacity == 0) continue;
+          final q = puff.progress;
           final x = (oven ? 184.0 : 141.0) + i * 10;
           final y = (oven ? 83.0 : 115.0) - q * 13;
           final bend = 3 * math.sin(q * math.pi * 2 + i);
@@ -869,7 +862,7 @@ extension _ContextualSolo on _EventPainter {
                 ..moveTo(x, y + 6)
                 ..cubicTo(x + bend, y + 1, x - bend, y - 2, x - 1, y - 6),
               const Color(0xffefd9a8)
-                  .withValues(alpha: .90 * math.sin(q * math.pi)),
+                  .withValues(alpha: .90 * puff.opacity),
               1.55);
         }
       case CampusSceneActivity.write ||
@@ -894,7 +887,7 @@ extension _ContextualSolo on _EventPainter {
             CampusSceneActivity.prototype:
         if (setting == CampusSetting.workshop ||
             setting == CampusSetting.innovationStudio) {
-          final drift = (cueAge / CampusSceneCueTiming.duration).clamp(0.0, 1.0);
+          final drift = cue.progress;
           if (strength > 0) {
             _drawSceneGlint(c, 154 + 10 * drift, 111 - 10 * drift, 4.2, amber);
           }
@@ -918,7 +911,10 @@ extension _ContextualSolo on _EventPainter {
       case CampusSceneActivity.doorRain:
         for (var i = 0; i < 2; i++) {
           final dx = i * 32.0;
-          final q = (p + i * .4) % 1;
+          final ripple = CampusSceneCueTiming.sample(seconds,
+              delay: .55 + i * .50, offset: offset);
+          if (ripple.opacity == 0) continue;
+          final q = ripple.progress;
           outline(
               c,
               Path()
@@ -928,7 +924,7 @@ extension _ContextualSolo on _EventPainter {
                   height: 2 + q * 3,
                 )),
               const Color(0xffc7dce0)
-                  .withValues(alpha: .65 * math.sin(q * math.pi)),
+                  .withValues(alpha: .65 * ripple.opacity),
               .9);
         }
       default:

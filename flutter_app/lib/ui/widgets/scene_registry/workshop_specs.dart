@@ -1,6 +1,15 @@
-part of '../campus_event_scene.dart';
+import '../scene/campus_scene_spec.dart';
 
-const _workshopSceneSpecs = <String, CampusSceneSpec>{
+abstract final class _WorkshopSpeakers {
+  static const code = ('Groupmate', '同组同学');
+  static const film = ('Editing partner', '剪辑搭档');
+  static const interview = ('Interview partner', '访谈搭档');
+  static const photo = ('Photography club member', '摄影社同学');
+  static const reading = ('Reading group member', '读书会同学');
+  static const research = ('Research partner', '科研搭档');
+}
+
+const workshopSceneSpecs = <String, CampusSceneSpec>{
   'workshop/code/computerClass/0': CampusSceneSpec(CampusSetting.computerClass,
       CampusSceneActivity.compute, EventAct.homework,
       isSolo: false, ambientLoop: CampusAmbientLoop.working,

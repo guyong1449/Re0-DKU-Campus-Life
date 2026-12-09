@@ -4,16 +4,12 @@ import '../../domain/models/campus_run.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import '../../domain/engine/campus_weekly_class.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../domain/engine/campus_catalog.dart';
 import '../../domain/engine/campus_copy_config.dart';
-import '../../domain/engine/campus_fallback_policy.dart';
-import '../../domain/events/event_registry.dart';
 import '../../domain/engine/campus_portrait_reactions.dart';
 import '../../domain/models/campus_appearance.dart';
-import '../../domain/models/campus_dialogue.dart';
 import '../language.dart';
 import '../../domain/models/campus_relationship.dart';
 
@@ -22,11 +18,19 @@ import 'campus_sprite_expression.dart';
 export 'campus_sprite_expression.dart';
 
 import 'scene/campus_actor_rig.dart';
+import 'campus_scene_registry.dart';
+import 'scene/campus_actor_placement.dart';
+import 'scene/campus_scene_spec.dart';
+import 'scene/campus_cue_placement.dart';
 import 'scene/campus_scene_cue_timing.dart';
 import 'scene/campus_scene_palette.dart';
 import 'scene/campus_scene_wardrobe.dart';
 import 'scene/campus_walk_motion.dart';
 
+export 'scene/campus_actor_placement.dart' hide nextCampusEntrance;
+export 'scene/campus_scene_spec.dart';
+export 'scene/campus_cue_placement.dart' show campusFreeSceneCue;
+export 'campus_scene_registry.dart';
 export 'scene/campus_actor_rig.dart' show CampusHandPose, campusActorTravelStride;
 export 'scene/campus_scene_cue_timing.dart';
 export 'scene/campus_walk_motion.dart';
@@ -35,19 +39,12 @@ part 'campus_npc_style.dart';
 part 'campus_person_sprite.dart';
 part 'campus_sprite_wardrobe.dart';
 part 'campus_event_sets.dart';
-part 'campus_scene_registry.dart';
+part 'scene_registry/drawer_helpers.dart';
 part 'scene_registry/authored_drawers.dart';
-part 'scene_registry/if_stage_specs.dart';
-part 'scene_registry/dining_and_locations.dart';
-part 'scene_registry/campaign_stories.dart';
-part 'scene_registry/daily_and_social.dart';
-part 'scene_registry/workshop_specs.dart';
-part 'scene_registry/approved_and_core.dart';
 part 'campus_scene_live.dart';
 part 'campus_learning_spaces.dart';
 part 'campus_teaching_rooms.dart';
 part 'campus_event_interaction.dart';
-part 'campus_scene_motion.dart';
 part 'campus_landmarks.dart';
 part 'campus_dku_photo_sets.dart';
 part 'campus_academic_actions.dart';
@@ -75,23 +72,6 @@ part 'campus_if_scene_art.dart';
 part 'campus_featured_event_art.dart';
 part 'campus_story_keyframes.dart';
 part 'campus_story_detail_props.dart';
-
-enum EventAct {
-  homework,
-  chat,
-  lab,
-  date,
-  music,
-  game,
-  meal,
-  repair,
-  walk,
-  laundry,
-  talk,
-  cat,
-  hunt,
-  readRiddle
-}
 
 EventAct eventAct(CampusTask task) => campusSceneSpec(task).act;
 
@@ -847,7 +827,7 @@ class _SceneDrawing extends StatefulWidget {
 }
 
 class _SceneDrawingState extends State<_SceneDrawing> {
-  late final entrance = widget.motion ?? _nextCampusEntrance();
+  late final entrance = widget.motion ?? nextCampusEntrance();
   final _travel = <_SpriteMotionIdentity, _SpriteTravel>{};
   (String, String?, CampusSceneSpec, CampusPortraitLook, CampusNpcStyle?,
       CampusCharacter?)? _castKey;
@@ -1082,6 +1062,20 @@ mixin _CampusBrushes {
           _paint
             ..style = PaintingStyle.fill
             ..color = color);
+  void _occupyProp(Canvas c, Rect bounds) {
+    final painter = this;
+    if (painter is! _EventPainter) return;
+    final area = painter._sceneBounds(c, bounds)
+        .intersect(const Rect.fromLTRB(0, 40, 300, 136));
+    if (!area.isEmpty) painter._sceneOccupied.add(area);
+  }
+
+  void _propBox(
+      Canvas c, double x, double y, double w, double h, double r, Color color) {
+    _occupyProp(c, Rect.fromLTWH(x, y, w, h));
+    box(c, x, y, w, h, r, color);
+  }
+
   void line(Canvas c, double x, double y, double a, double b, Color color,
           double width) =>
       outline(
@@ -1198,7 +1192,9 @@ class _EventPainter extends CustomPainter
   Color _shirtForActor(_SpriteMotionIdentity key, Color preferred) {
     final (partner, style, _, occurrence) = key;
     if (style == null && occurrence == 0) {
-      return partner ? sceneWardrobe.partnerShirt! : sceneWardrobe.playerShirt;
+      if (!partner) return sceneWardrobe.playerShirt;
+      return sceneWardrobe.partnerShirt ??
+          sceneWardrobe.shirtForExtra(key, preferred);
     }
     return sceneWardrobe.shirtForExtra(key, preferred);
   }
@@ -1486,7 +1482,7 @@ class _EventPainter extends CustomPainter
           friend ? companion ?? character : character,
           bond: bond,
           castFriend: friend && companion != null,
-          lockPosition: true,
+          blocking: CampusActorBlocking.fixedMark,
           paintGroundShadow: false,
           frontHand: CampusHandPose.raise);
       c.restore();
@@ -1500,6 +1496,7 @@ class _EventPainter extends CustomPainter
   }
 
   final _sceneOccupied = <Rect>[];
+  final _sceneActors = <Rect>[];
   final _sceneSpeech = <_SceneEffect>[];
   final _scenePropEffects = <_SceneEffect>[];
   final _sceneActorEffects = <_SceneEffect>[];
@@ -1518,6 +1515,7 @@ class _EventPainter extends CustomPainter
     final transform = _localToScene(c);
     _scenePropEffects.add((
       candidates: [MatrixUtils.transformRect(transform, local)],
+      actor: null,
       draw: (canvas, _) {
         canvas.save();
         canvas.transform(transform.storage);
@@ -1531,6 +1529,7 @@ class _EventPainter extends CustomPainter
   void paint(Canvas c, Size size) {
     if (size.isEmpty) return;
     _sceneOccupied.clear();
+    _sceneActors.clear();
     _sceneSpeech.clear();
     _scenePropEffects.clear();
     _sceneActorEffects.clear();
@@ -1548,7 +1547,10 @@ class _EventPainter extends CustomPainter
     c.translate(0, -34);
     c.clipRect(const Rect.fromLTWH(0, 34, 300, 128));
     for (final effect in [..._sceneSpeech, ..._scenePropEffects, ..._sceneActorEffects]) {
-      final free = campusFreeSceneCue(effect.candidates, _sceneOccupied);
+      final free = campusFreeSceneCue(
+        campusOutsideFirst(effect.candidates, effect.actor, _sceneActors),
+        _sceneOccupied,
+      );
       if (free == null) continue;
       effect.draw(c, free);
       _sceneOccupied.add(free);

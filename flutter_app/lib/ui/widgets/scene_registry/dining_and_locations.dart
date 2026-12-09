@@ -1,6 +1,7 @@
-part of '../campus_event_scene.dart';
+import '../scene/campus_scene_spec.dart';
+import '../scene/campus_walk_motion.dart';
 
-const _diningAndLocations = <String, CampusSceneSpec>{
+const diningAndLocations = <String, CampusSceneSpec>{
   'peerInvite': CampusSceneSpec(CampusSetting.cafe, CampusSceneActivity.drink, EventAct.chat,
     isSolo: false, ambientLoop: CampusAmbientLoop.breathing, speaker: ('New classmate', '新认识的同学')),
   'orientation:key': CampusSceneSpec(CampusSetting.garden, CampusSceneActivity.find, EventAct.hunt,

@@ -22,13 +22,13 @@ extension _StoryKeyframes on _EventPainter {
     final walking = step > 0 && step < 1;
     runner(c, them, true, false, walking
         ? campusActorTravelStride(27 * step, .90) : 0, false,
-        companion ?? character, scale: .90, lockPosition: true,
+        companion ?? character, scale: .90, blocking: CampusActorBlocking.fixedMark,
         bagOverride: _SpriteBag.none, expression: CampusSpriteExpression.smirk,
         frontHand: CampusHandPose.hold,
         heldProp: takesCan ? null : can);
     runner(c, us, false, true, walking
         ? campusActorTravelStride(24 * step, .92) : 0, false, character,
-        scale: .92, lockPosition: true, bagOverride: _SpriteBag.none,
+        scale: .92, blocking: CampusActorBlocking.fixedMark, bagOverride: _SpriteBag.none,
         expression: takesCan ? CampusSpriteExpression.smile : CampusSpriteExpression.calm,
         frontHand: CampusHandPose.hold,
         heldProp: takesCan ? can : null);
@@ -58,14 +58,14 @@ extension _StoryKeyframes on _EventPainter {
     const player = Offset(105, 152), teammate = Offset(199, 151);
     runner(c, teammate, true, false, 0, false, companion ?? character,
         seated: true,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         scale: .89,
         expression: CampusSpriteExpression.calm,
         headTilt: .20 * (1 - speak) + .17 * nod,
         frontHand: CampusHandPose.chest);
     runner(c, player, false, true, 0, false, character,
         seated: true,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         scale: .91,
         expression: speak > .40
             ? CampusSpriteExpression.talk
@@ -91,13 +91,13 @@ extension _StoryKeyframes on _EventPainter {
         walk > 0 && walk < 1 ? campusActorTravelStride(distance, .90) : 0.0;
     runner(c, const Offset(170, 148), true, false, 0, false,
         companion ?? character,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         scale: .91,
         expression: CampusSpriteExpression.sad,
         headTilt: .15,
         frontHand: CampusHandPose.desk);
     runner(c, Offset(59 + distance, 151), false, true, stride, false, character,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         scale: .90,
         expression: CampusSpriteExpression.calm,
         frontHand: walk >= .94 ? CampusHandPose.desk : null);
@@ -125,7 +125,7 @@ extension _StoryKeyframes on _EventPainter {
     runner(c, const Offset(239, 139), true, false, 0, false,
         companion ?? character,
         scale: .86,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression: CampusSpriteExpression.smile,
         frontHand: CampusHandPose.raise);
     final distance = 126 * join - 100 * leave;
@@ -141,7 +141,7 @@ extension _StoryKeyframes on _EventPainter {
         false,
         character,
         scale: .88,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         bagOverride: _SpriteBag.none,
         expression: join > 0
             ? CampusSpriteExpression.smile
@@ -292,7 +292,7 @@ extension _StoryKeyframes on _EventPainter {
       final lean = _cue(_highlightProgress(.73), .05, .63);
       final mate = Offset(239 - 19 * lean, 149);
       runner(c, mate, true, false, 0, false, companion ?? character,
-          lockPosition: true,
+          blocking: CampusActorBlocking.fixedMark,
           scale: .90,
           bagOverride: _SpriteBag.none,
           expression: CampusSpriteExpression.surprise,
@@ -302,7 +302,7 @@ extension _StoryKeyframes on _EventPainter {
     runner(c, player, false, true, 0, false, character,
         scale: .92,
         seated: true,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression:
             notes ? CampusSpriteExpression.tired : CampusSpriteExpression.calm,
         headTilt: .12 + .13 * rub,
@@ -397,13 +397,13 @@ extension _StoryKeyframes on _EventPainter {
     const roommate = Offset(220, 147);
     Offset? clothGrip;
     runner(c, player, false, true, 0, false, character,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         scale: .9,
         bagOverride: _SpriteBag.none,
         expression: CampusSpriteExpression.tired,
         frontHand: CampusHandPose.desk);
     runner(c, roommate, true, false, 0, false, companion ?? character,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         scale: .87,
         bagOverride: _SpriteBag.none,
         expression: CampusSpriteExpression.calm,
@@ -445,13 +445,13 @@ extension _StoryKeyframes on _EventPainter {
     late Offset frontGrip;
     runner(c, lead, true, true, gait, false, companion ?? character,
         scale: .86,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         bagOverride: _SpriteBag.none,
         rearHand: CampusHandPose.hold,
         onRearWorldGrip: (grip) => rearGrip = grip);
     runner(c, follow, false, true, gait, false, character,
         scale: .88,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         bagOverride: _SpriteBag.none,
         frontHand: CampusHandPose.hold,
         onWorldGrip: (grip) => frontGrip = grip);
@@ -465,13 +465,13 @@ extension _StoryKeyframes on _EventPainter {
     final swap = _cue(p, .26, .76);
     const player = Offset(100, 150), stageMate = Offset(203, 150);
     runner(c, player, false, true, 0, false, character,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         scale: .9,
         bagOverride: _SpriteBag.none,
         expression: CampusSpriteExpression.calm,
         frontHand: CampusHandPose.hold);
     runner(c, stageMate, true, false, 0, false, companion ?? character,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         scale: .91,
         bagOverride: _SpriteBag.none,
         expression: CampusSpriteExpression.talk,
@@ -506,7 +506,7 @@ extension _StoryKeyframes on _EventPainter {
     runner(c, player, false, true,
         walking ? campusActorTravelStride(distance, .88) : 0, false, character,
         scale: .88,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         headTilt: .17 * tap,
         frontHand: CampusHandPose.hold,
         handMotion: tap,
@@ -529,12 +529,12 @@ extension _StoryKeyframes on _EventPainter {
     }
     runner(c, player, false, true, 0, false, character,
         scale: .87,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         seated: true,
         frontHand: CampusHandPose.hold, handMotion: point.clamp(0.0, 1.0));
     runner(c, senior, true, false, 0, false, companion ?? character,
         scale: .90,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         seated: true,
         expression: CampusSpriteExpression.talk,
         frontHand: CampusHandPose.hold);
@@ -542,7 +542,7 @@ extension _StoryKeyframes on _EventPainter {
 
   void _majorRoundtableBoard(Canvas c, double p) {
     const ink = Color(0xff5b646d);
-    box(c, 109, 52, 83, 55, 1.7, ink);
+    _propBox(c, 109, 52, 83, 55, 1.7, ink);
     box(c, 112, 55, 77, 49, 1.1, const Color(0xffe5dcc4));
     line(c, 115, 104, 112, 129, ink, 1.5);
     line(c, 185, 104, 189, 129, ink, 1.5);
@@ -564,6 +564,7 @@ extension _StoryKeyframes on _EventPainter {
     _drawCrowdMember(c, const Offset(181, 140), 10,
         right: false, scale: .65, seated: true);
     oval(c, 150, 134, 122, 20, const Color(0xff9a796c));
+    _occupyProp(c, const Rect.fromLTWH(89, 122.5, 122, 15));
     oval(c, 150, 130, 122, 15, const Color(0xffc2a58c));
     for (final x in [127.0, 149.0, 171.0]) {
       box(c, x - 7, 127, 14, 5.7, .6, const Color(0xffe8dac3));
@@ -571,13 +572,13 @@ extension _StoryKeyframes on _EventPainter {
     final point = math.sin(p * math.pi);
     runner(c, const Offset(90, 151), false, true, 0, false, character,
         scale: .92,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         seated: true,
         frontHand: CampusHandPose.hold, handMotion: point.clamp(0.0, 1.0));
     runner(c, const Offset(211, 150), true, false, 0, false,
         companion ?? character,
         scale: .9,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         seated: true,
         expression: CampusSpriteExpression.talk,
         frontHand: CampusHandPose.chest);
@@ -599,11 +600,11 @@ extension _StoryKeyframes on _EventPainter {
     dot(c, 171, 122, .8, const Color(0xffa2c880));
     const player = Offset(109, 151), seller = Offset(198, 151);
     runner(c, player, false, true, 0, false, character,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression: check < .5 ? CampusSpriteExpression.calm : CampusSpriteExpression.smile,
         frontHand: CampusHandPose.desk);
     runner(c, seller, true, false, 0, false, companion ?? character,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression: CampusSpriteExpression.talk,
         frontHand: CampusHandPose.hold);
   }
@@ -632,11 +633,11 @@ extension _StoryKeyframes on _EventPainter {
     }
     const player = Offset(80, 151), peer = Offset(222, 151);
     runner(c, player, false, true, 0, false, character,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression: CampusSpriteExpression.talk,
         frontHand: CampusHandPose.hold);
     runner(c, peer, true, false, 0, false, companion ?? character,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression: beat > .6 ? CampusSpriteExpression.smile : CampusSpriteExpression.calm,
         frontHand: CampusHandPose.hold);
   }
@@ -651,7 +652,7 @@ extension _StoryKeyframes on _EventPainter {
       final reply = .5 - .5 * math.cos((p + .2) * math.pi * 2);
       runner(c, const Offset(150, 142), false, false, 0, false, character,
           actorStyle: campusPersonStyle(null, 'npc:community-host'),
-          scale: .83, lockPosition: true,
+          scale: .83, blocking: CampusActorBlocking.fixedMark,
           headTilt: -.04 + .09 * reply,
           expression: reply > .41
               ? CampusSpriteExpression.talk
@@ -659,7 +660,7 @@ extension _StoryKeyframes on _EventPainter {
           frontHand: CampusHandPose.desk);
     }
     runner(c, student, false, true, 0, false, character,
-        scale: .90, lockPosition: true,
+        scale: .90, blocking: CampusActorBlocking.fixedMark,
         headTilt: .07 + .07 * glance,
         expression: glance > .58
             ? CampusSpriteExpression.smile
@@ -669,7 +670,7 @@ extension _StoryKeyframes on _EventPainter {
             _drawInterviewPaper(canvas, grip, glance, photo: historicalPhoto));
     final nod = .5 - .5 * math.cos((p + .38) * math.pi * 2);
     runner(c, companionAt, true, false, 0, false, companion ?? character,
-        scale: .88, lockPosition: true,
+        scale: .88, blocking: CampusActorBlocking.fixedMark,
         headTilt: -.05 + .09 * nod,
         expression: nod > .54
             ? CampusSpriteExpression.talk
@@ -715,7 +716,7 @@ extension _StoryKeyframes on _EventPainter {
     _drawAmbientCat(c, headTilt: .30 * tilt);
     runner(c, actor, false, facesRight, 0, false, character,
         scale: .9,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         cameraLift: shot
             ? .4 + .6 * _resultCue('photo_cat:baySunset', to: .52)
             : .18 + .1 * math.sin(p * 2 * math.pi),

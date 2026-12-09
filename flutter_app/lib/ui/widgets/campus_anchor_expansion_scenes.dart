@@ -296,7 +296,7 @@ extension _CampusAnchorScenePainter on _EventPainter {
             partner ? companion ?? character : character,
             castFriend: partner && companion != null,
             seated: sitting,
-            lockPosition: true,
+            blocking: CampusActorBlocking.fixedMark,
             scale: scale,
             frontHand: hand,
             handMotion: (pulse + 1) / 2,
@@ -312,7 +312,7 @@ extension _CampusAnchorScenePainter on _EventPainter {
     }
 
     void notebook(double x, double y, {double width = 24}) {
-      box(c, x, y, width, 7, 1, paper);
+      _propBox(c, x, y, width, 7, 1, paper);
       line(c, x + width * .5, y, x + width * .5, y + 6, sage, .65);
       rule(x + 3, y + 2, width * .32, clay);
       rule(x + width * .58, y + 4, width * .29, sage);
@@ -320,7 +320,7 @@ extension _CampusAnchorScenePainter on _EventPainter {
 
     void phone(Offset contact, {required String mode}) {
       final x = contact.dx - 1.1, y = contact.dy - 10;
-      box(c, x, y, 7.8, 13.4, 1.65, ink);
+      _propBox(c, x, y, 7.8, 13.4, 1.65, ink);
       box(c, x + .8, y + 1, 6.2, 10.6, 1, paper);
       if (mode == 'stream') {
         dot(c, x + 2, y + 3, .7, clay);
@@ -337,7 +337,7 @@ extension _CampusAnchorScenePainter on _EventPainter {
     void laptop(double x, double y, {String mode = 'notes', double drift = 0}) {
       final gaming = mode == 'game' || mode == 'replay';
       final width = gaming ? 30.0 : 26.0;
-      box(c, x, y - 15, width, 14, 1.6, ink);
+      _propBox(c, x, y - 15, width, 14, 1.6, ink);
       box(c, x + 1.5, y - 13.5, width - 3, 11, .8, paper);
       box(c, x - 2, y - 1.6, width + 4, 2.6, .75, const Color(0xff554f49));
       if (gaming) {

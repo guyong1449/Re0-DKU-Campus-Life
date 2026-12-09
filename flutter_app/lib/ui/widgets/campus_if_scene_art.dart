@@ -206,7 +206,7 @@ extension _IfHighlightArt on _EventPainter {
     runner(
         c, Offset(141 + distance, 153), false, true, stride, false, character,
         scale: .83,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         bagOverride: _SpriteBag.none,
         expression: CampusSpriteExpression.sad,
         headYaw: -1 + 2 * turn,
@@ -351,7 +351,7 @@ extension _IfHighlightArt on _EventPainter {
         const Color(0xb1bc655f));
     runner(c, Offset(x, y), false, true, 0, false, character,
         scale: .77 - .08 * pass,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         bagOverride: _SpriteBag.backpack,
         expression: CampusSpriteExpression.calm,
         frontHand: reach > 0 ? CampusHandPose.desk : null,
@@ -490,7 +490,7 @@ extension _IfHighlightArt on _EventPainter {
     runner(c, Offset(groupX, groupY), true, false, .43 * wave, false,
         companion ?? character,
         scale: .72,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression: CampusSpriteExpression.calm,
         frontHand: CampusHandPose.raise);
     final approach = (p / .21).clamp(0.0, 1.0);
@@ -500,7 +500,7 @@ extension _IfHighlightArt on _EventPainter {
     final walking = p < .21 || leave > 0 && leave < 1;
     runner(c, Offset(x, 153), false, waits || p < .30,
         walking ? campusActorTravelStride(distance, .87) : 0, false, character,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         scale: .87,
         expression: walking
             ? CampusSpriteExpression.stern
@@ -606,7 +606,7 @@ extension _IfHighlightArt on _EventPainter {
     line(c, 228, 147, 230, 153, const Color(0xff705b5c), 2.9);
     runner(c, Offset(171, 129 + .4 * breath), false, true, 0, false, character,
         lyingDown: true,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         scale: .98,
         expression: phase != null && phase > .66 && phase < .89
             ? CampusSpriteExpression.calm
@@ -680,13 +680,13 @@ extension _IfHighlightArt on _EventPainter {
     final point = math.sin(phase * math.pi) * 7;
     runner(c, const Offset(132, 151), false, true, 0, false, character,
         scale: .88,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         bagOverride: _SpriteBag.none,
         expression: spriteExpression(false));
     runner(c, const Offset(181, 147), true, phase > .55, 0, false,
         companion ?? character,
         scale: .88,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         bagOverride: _SpriteBag.none,
         frontHand: CampusHandPose.desk, handMotion: point.clamp(0.0, 1.0),
         expression: spriteExpression(true));
@@ -702,7 +702,7 @@ extension _IfHighlightArt on _EventPainter {
     final lift = math.sin(phase * math.pi);
     runner(c, const Offset(113, 148), false, true, 0, false, character,
         scale: .87,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         bagOverride: _SpriteBag.none,
         frontHand: CampusHandPose.desk, handMotion: lift.clamp(0.0, 1.0),
         heldCloth: true,
@@ -710,7 +710,7 @@ extension _IfHighlightArt on _EventPainter {
     runner(c, const Offset(207, 148), true, false, 0, false,
         companion ?? character,
         scale: .87,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         bagOverride: _SpriteBag.none,
         frontHand: CampusHandPose.raise,
         expression: spriteExpression(true));

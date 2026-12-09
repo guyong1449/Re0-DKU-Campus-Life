@@ -6,8 +6,6 @@ part of 'campus_event_scene.dart';
 // 动作枚举入口：campus_choreography.dart 的 _Activity 映射；本文件负责对应分支的人物姿势与手部道具。
 // QA 重点：多人间距不压团、递物前后手物闭合、人物与背景层级正确（见方案第 5 节 A1–A7）。
 
-enum CampusWalkingInteraction { soundcheck, trays, rollingToken }
-
 extension _SocialActions on _EventPainter {
   /// The project fair's display board and the two students discussing it.
   // ignore: unused_element
@@ -113,7 +111,7 @@ extension _SocialActions on _EventPainter {
     c.translate(-foot.dx, -foot.dy);
     var grip = foot;
     runner(c, foot, false, right, stride, false, character,
-        frontHand: hand, lockPosition: true,
+        frontHand: hand, blocking: CampusActorBlocking.fixedMark,
         onGrip: (canvas, local) {
           grip = _scenePoint(canvas, local);
         },
@@ -189,7 +187,7 @@ extension _SocialActions on _EventPainter {
       box(c, seat - 12, 130, 24, 3, 1.2, blueSeat);
       runner(c, Offset(x, 144), teacher, !teacher, 0, false,
           teacher ? companion ?? character : character,
-          seated: true, lockPosition: true, scale: .85, castFriend: teacher,
+          seated: true, blocking: CampusActorBlocking.fixedMark, scale: .85, castFriend: teacher,
           headTilt: wave * .035,
           gesture: wave > 0 ? wave * 2.2 : 0,
           expression: wave > .55
@@ -218,7 +216,7 @@ extension _SocialActions on _EventPainter {
       oval(c, micX, 90, 9, 12, plum);
       runner(c, Offset(other ? 226 : 74, 146), other, !other, 0, false,
           other ? companion ?? character : character,
-          lockPosition: true,
+          blocking: CampusActorBlocking.fixedMark,
           castFriend: other,
           gesture: pulse * 2.5,
           expression: pulse > .63
@@ -357,16 +355,16 @@ extension _SocialActions on _EventPainter {
   }
 
   void _drawSocialAction(
-      Canvas c, String action, double t, double x, double fx) {
+      Canvas c, CampusSceneActivity action, double t, double x, double fx,
+      {required bool hasSurface}) {
     const wood = Color(0xff9a684b);
     const paper = Color(0xfffff4d5);
     const accent = Color(0xffc66f50);
     final pulse = math.sin(t * math.pi * 4);
     final left = math.min(x, fx), right = math.max(x, fx);
     final mid = (left + right) / 2;
-    final hasSurface = setting.stageAnchors.surfaceRect != null;
     switch (action) {
-      case 'audience':
+      case CampusSceneActivity.audience:
         if ({
           CampusSetting.tieredCinema,
           CampusSetting.screeningRoom,
@@ -394,7 +392,7 @@ extension _SocialActions on _EventPainter {
               seated: true,
               gesture: pulse.abs() * 4);
         }
-      case 'backstage':
+      case CampusSceneActivity.backstage:
         line(c, 122, 77, 122, 115, wood, 3);
         line(c, 179, 77, 179, 115, wood, 3);
         line(c, 122, 78, 179, 78, wood, 2);
@@ -410,7 +408,7 @@ extension _SocialActions on _EventPainter {
         final pull = 3 * pulse;
         line(c, 138, 83, 143 + pull, 107, const Color(0xffead6a5), 1.5);
         box(c, 151, 108, 11, 6, 1, const Color(0xffd59a54));
-      case 'soundcheck':
+      case CampusSceneActivity.soundcheck:
         line(c, mid, 93, mid, 118, _ink, 2);
         line(c, mid - 8, 118, mid + 8, 118, _ink, 2);
         oval(c, mid, 92, 10, 13, const Color(0xff6e657c));
@@ -421,7 +419,7 @@ extension _SocialActions on _EventPainter {
           box(c, mid + 10 + i * 4.0, 119 - (h + (i % 2) * 2), 2.5,
               h + (i % 2) * 2, 1, accent);
         }
-      case 'perform':
+      case CampusSceneActivity.perform:
         line(c, mid + 12, 90, mid + 12, 120, _ink, 2);
         line(c, mid + 4, 120, mid + 20, 120, _ink, 2);
         oval(c, mid + 12, 90, 9, 12, const Color(0xff665b76));
@@ -432,19 +430,19 @@ extension _SocialActions on _EventPainter {
           glyph(c, Icons.music_note_rounded, mid - 21 + i * 12.0, 87 - i * 3,
               12, const Color(0xff85688b));
         }
-      case 'hangPhoto':
+      case CampusSceneActivity.hangPhoto:
         box(c, mid - 17, 83, 34, 29, 2, wood);
         box(c, mid - 13, 87, 26, 21, 1, paper);
         line(c, mid - 9, 103, mid - 1, 94, const Color(0xff79a08b), 2);
         line(c, mid - 1, 94, mid + 8, 103, const Color(0xff79a08b), 2);
         dot(c, mid + 5, 92, 2, accent);
-      case 'portrait':
+      case CampusSceneActivity.portrait:
         box(c, left + 10, 104, 17, 11, 2, const Color(0xff4c5963));
         dot(c, left + 19, 109, 4, const Color(0xffa9d2d0));
         if (t > .46 && t < .55) {
           dot(c, left + 19, 109, 7, const Color(0xffffefb1));
         }
-      case 'booth':
+      case CampusSceneActivity.booth:
         if (id == 'dateMeet' && setting == CampusSetting.posterHall) {
           _drawProjectRecruitmentBooth(c, t);
           break;
@@ -468,13 +466,13 @@ extension _SocialActions on _EventPainter {
         box(c, mid - 15, 108, 24, 13, 1, paper);
         line(c, mid - 10, 112, mid + 5, 112, const Color(0xff89a494), 1);
         line(c, mid - 10, 116, mid + 2, 116, const Color(0xff89a494), 1);
-      case 'packBooth':
+      case CampusSceneActivity.packBooth:
         if (!hasSurface) break;
         box(c, mid - 34, 111, 24, 5, 2, const Color(0xff79958b));
         line(c, mid - 10, 112, mid - 2, 120 + pulse.abs(), accent, 2);
         box(c, mid + 9, 108, 21, 14, 2, const Color(0xffd49b59));
         line(c, mid + 11, 108, mid + 28, 108, const Color(0xfff0d6a0), 1.5);
-      case 'career':
+      case CampusSceneActivity.career:
         if (!hasSurface) break;
         box(c, mid - 17, 101, 32, 20, 1, paper);
         box(c, mid - 8, 97, 14, 5, 1, const Color(0xff73988a));
@@ -482,7 +480,7 @@ extension _SocialActions on _EventPainter {
           line(c, mid - 12, 106 + i * 4.0, mid + 9, 106 + i * 4.0,
               const Color(0xff87978a), 1);
         }
-      case 'gameTable':
+      case CampusSceneActivity.gameTable:
         if (!hasSurface) break;
         box(c, mid - 25, 115, 50, 4, 2, const Color(0xff6f967e));
         for (var i = 0; i < 3; i++) {
@@ -500,7 +498,7 @@ extension _SocialActions on _EventPainter {
         dot(c, -1.5, -1.5, 1, _ink);
         dot(c, 1.5, 1.5, 1, _ink);
         c.restore();
-      case 'arcadePlay':
+      case CampusSceneActivity.arcadePlay:
         if (setting == CampusSetting.dormGaming ||
             setting == CampusSetting.groupGaming) {
           // Two seats share a screen mounted on the table; both controllers stay in reach.
@@ -530,12 +528,12 @@ extension _SocialActions on _EventPainter {
         line(c, left + 11, 119, left + 11 + pulse, 112, _ink, 2);
         dot(c, right - 11, 119, 2.4, wood);
         line(c, right - 11, 119, right - 11 - pulse, 112, _ink, 2);
-      case 'drink':
+      case CampusSceneActivity.drink:
         if (hasSurface && sceneAmbientPhase == null) {
           box(c, mid - 5, 107, 11, 16, 2, const Color(0xff8dc1ae));
           line(c, mid + 1, 107, mid + 4, 100, paper, 1.4);
         }
-      case 'cart':
+      case CampusSceneActivity.cart:
         final pass =
             Curves.easeInOut.transform(((t - .35) / .45).clamp(0.0, 1.0));
         final bagX = right - 8 + (left + 8 - (right - 8)) * pass;
@@ -548,18 +546,18 @@ extension _SocialActions on _EventPainter {
               ..quadraticBezierTo(bagX, bagY - 5, bagX + 2, bagY),
             _ink,
             1);
-      case 'prep':
-      case 'dumpling':
-      case 'zongzi':
+      case CampusSceneActivity.prep:
+      case CampusSceneActivity.dumpling:
+      case CampusSceneActivity.zongzi:
         if (!hasSurface) break;
         c.save();
         c.translate(0, 6);
         box(c, mid - 23, 114, 46, 5, 2, const Color(0xffd5b783));
-        if (action == 'prep') {
+        if (action == CampusSceneActivity.prep) {
           oval(c, mid - 10, 110, 11, 7, const Color(0xff7f9e6c));
           box(c, mid + 2, 106, 15, 8, 2, const Color(0xffd49c55));
           line(c, mid - 3, 102, mid + 5, 110, _ink, 2);
-        } else if (action == 'dumpling') {
+        } else if (action == CampusSceneActivity.dumpling) {
           for (var i = 0; i < 3; i++) {
             fill(
                 c,
@@ -584,7 +582,7 @@ extension _SocialActions on _EventPainter {
           line(c, mid, 102, mid, 114, const Color(0xffe2d69a), 1.2);
         }
         c.restore();
-      case 'pumpkin':
+      case CampusSceneActivity.pumpkin:
         if (!hasSurface) break;
         // A contrasting cutting board separates the work surface from the rear counter.
         fill(
@@ -625,7 +623,7 @@ extension _SocialActions on _EventPainter {
             1.5);
 
         c.restore();
-      case 'couplet':
+      case CampusSceneActivity.couplet:
         box(c, mid - 29, 81, 14, 39, 1, const Color(0xffb95143));
         box(c, mid + 15, 81, 14, 39, 1, const Color(0xffb95143));
         box(c, mid - 16, 80, 32, 13, 1, const Color(0xffc95e48));
@@ -636,11 +634,13 @@ extension _SocialActions on _EventPainter {
         line(c, left + 9, 123, mid - 13, 104, const Color(0xff443e38), 2);
         line(c, mid - 13, 104, mid - 5, 104 + pulse, const Color(0xff443e38),
             1.4);
-      case 'card':
+      case CampusSceneActivity.card:
         box(c, mid - 12, 103, 13, 18, 2, const Color(0xff9bb9ae));
         box(c, mid + 1, 101, 13, 18, 2, const Color(0xffdca27d));
         dot(c, mid - 5, 109, 2, const Color(0xffffe6ad));
         dot(c, mid + 8, 107, 2, const Color(0xffffe6ad));
+      default:
+        break;
     }
   }
 }

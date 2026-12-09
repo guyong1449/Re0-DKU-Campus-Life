@@ -1,6 +1,7 @@
-part of '../campus_event_scene.dart';
+import '../scene/campus_scene_spec.dart';
+import '../scene/campus_walk_motion.dart';
 
-const _approvedAndCore = <String, CampusSceneSpec>{
+const approvedAndCore = <String, CampusSceneSpec>{
   // Dedicated locked scene keys for aligned approved events.
   'dormMooncake': CampusSceneSpec(
       CampusSetting.dorm, CampusSceneActivity.mooncake, EventAct.meal,

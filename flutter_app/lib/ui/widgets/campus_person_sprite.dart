@@ -186,7 +186,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
       bool paintGroundShadow = true,
       bool naturalPalette = false,
       bool wideSurprise = false,
-      bool lockPosition = false,
+      CampusActorBlocking blocking = CampusActorBlocking.adaptive,
       (Offset, Offset)? pedalFeet,
       bool heldLetter = false,
       bool heldCloth = false,
@@ -201,6 +201,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
       _HeldFood? food,
       double bite = 0}) {
     if (friend && !hasScenePartner) return;
+    final fixedMark = blocking == CampusActorBlocking.fixedMark;
     final pedaling = pedalFeet != null;
     recordSpriteActor(
         friend: friend, actorStyle: actorStyle, crowdStyle: crowdStyle);
@@ -227,7 +228,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
                 motionSlot * campusActorBeatGapSeconds * spriteMotionSpeed /
                     spriteLoopSeconds) %
             1;
-    final actor = !lockPosition &&
+    final actor = !fixedMark &&
             !friend &&
             !seated &&
             crowdStyle == null &&
@@ -237,7 +238,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
             stride.abs() < .15
         ? ambientActor
         : null;
-    if (!lyingDown && !(seated && lockPosition)) {
+    if (!lyingDown && !(seated && fixedMark)) {
       at += campusSpriteAmbientOffset(
           phase: actorPhase, companion: false, actorPoint: actor?.point);
     }
@@ -261,7 +262,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
       // follows the distance of its blocking, not an unrelated time wave.
       if (gait != null && stride.abs() < .12) stride = gait;
     }
-    final reaction = !lockPosition &&
+    final reaction = !fixedMark &&
             !friend &&
             !seated &&
             crowdStyle == null &&
@@ -307,7 +308,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
     // Shift weight above planted shoes; walking, seated poses and prop contact
     // keep their own blocking. Each standing actor follows its own beat.
     final standingMotion = castIdle != null &&
-        !seated && !pedaling && !lockPosition &&
+        !seated && !pedaling && !fixedMark &&
         stride.abs() < .23 &&
         frontHand == null && rearHand == null && plate == null && food == null;
     final stance = standingMotion
@@ -485,7 +486,11 @@ mixin _CampusPersonSprite on _CampusBrushes {
         c, const Rect.fromLTRB(-16, -48, 16, -21),
       ),
     );
-    if (actorBounds != null) (painter as _EventPainter)._sceneOccupied.add(actorBounds);
+    if (actorBounds != null) {
+      final scene = painter as _EventPainter;
+      scene._sceneActors.add(actorBounds);
+      scene._sceneOccupied.add(actorBounds);
+    }
     oval(c, 1.2, -33, 25, 23, _ink);
     oval(c, 1.4, -33, 23.4, 21.4, skin);
     _drawFringe(c, wardrobe.hair, hair, detailed: crowdStyle == null);

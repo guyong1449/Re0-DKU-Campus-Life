@@ -89,7 +89,7 @@ extension _StoryActionFixes on _EventPainter {
     final widen = sceneAmbientPhase != null && timelineMilliseconds < 1450 &&
         phase > .31 && phase < .365;
     runner(c, const Offset(86, 150), false, true, 0, false, character,
-        scale: 1.16, lockPosition: true, gesture: surprised ? 2 : 0,
+        scale: 1.16, blocking: CampusActorBlocking.fixedMark, gesture: surprised ? 2 : 0,
         wideSurprise: widen,
         expression: surprised ? CampusSpriteExpression.surprise : null);
   }
@@ -118,7 +118,7 @@ extension _StoryActionFixes on _EventPainter {
         gesture: gesture,
         frontHand: frontHand,
         expression: expression,
-        lockPosition: true);
+        blocking: CampusActorBlocking.fixedMark);
   }
 
   void _rallyRacket(Canvas c, Offset hand, double side, double swing) {
@@ -692,7 +692,7 @@ extension _FinalReviewScenes on _EventPainter {
           seated: seated,
           scale: .82,
           gesture: gesture,
-          lockPosition: true,
+          blocking: CampusActorBlocking.fixedMark,
           expression: face ?? spriteExpression(other));
     }
 
@@ -855,7 +855,7 @@ extension _FinalReviewScenes on _EventPainter {
         if (hasScenePartner) {
           runner(c, const Offset(149, 122), false, false, 0, false, character,
               actorStyle: campusPersonStyle(null, 'npc:canteen-server'),
-              scale: .8, lockPosition: true, frontHand: CampusHandPose.desk);
+              scale: .8, blocking: CampusActorBlocking.fixedMark, frontHand: CampusHandPose.desk);
         }
         box(c, 107, 109, 85, 18, 1, const Color(0xffa88e72));
         box(c, 105, 107, 89, 5, 1, const Color(0xffd8d3c4));

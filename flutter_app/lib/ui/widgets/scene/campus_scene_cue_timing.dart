@@ -11,6 +11,19 @@ class CampusSceneCueTiming {
   static const actorStartGap = .5;
   static const duration = fadeIn + hold + fadeOut;
 
+  /// Uses elapsed seconds so course, stroll and short-scene loops share timing.
+  static ({double opacity, double progress}) sample(
+    double seconds, {
+    double delay = 0,
+    double offset = 0,
+  }) {
+    final age = (seconds + offset) % period - delay;
+    return (
+      opacity: opacity(age),
+      progress: (age / duration).clamp(0.0, 1.0),
+    );
+  }
+
   static double opacity(double age) {
     if (age < 0 || age >= duration) return 0;
     if (age < fadeIn) return Curves.easeOut.transform(age / fadeIn);

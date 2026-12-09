@@ -120,7 +120,7 @@ extension _DkuReferenceSets on _EventPainter {
           frontHand: hand,
           castFriend: peer,
           scale: .83,
-          lockPosition: true,
+          blocking: CampusActorBlocking.fixedMark,
           expression: spriteExpression(peer));
     }
 
@@ -310,6 +310,8 @@ extension _DkuReferenceSets on _EventPainter {
         {bool peer = false, int? member, CampusHandPose? hand, double stride = 0,
         void Function(Canvas, Offset)? heldProp, double handMotion = 0,
         bool? facingRight, bool applyPageTravel = true}) {
+      assert(hand != CampusHandPose.hold || heldProp != null,
+          'Orientation handouts and maps must use the actor grip.');
       var drawX = x;
       var drawStride = stride;
       var drawFacingRight = facingRight ?? !peer;
@@ -337,7 +339,7 @@ extension _DkuReferenceSets on _EventPainter {
           heldProp: drawHand == null ? null : heldProp,
           castFriend: peer,
           scale: .8,
-          lockPosition: true,
+          blocking: CampusActorBlocking.fixedMark,
           expression: spriteExpression(peer));
     }
 
@@ -345,7 +347,7 @@ extension _DkuReferenceSets on _EventPainter {
       oval(c, x + 17, y + 45, 43, 4, const Color(0x46715d49));
       line(c, x + 2, y + 34, x - 1, y + 45, ink, 1.2);
       line(c, x + 32, y + 34, x + 35, y + 45, ink, 1.2);
-      box(c, x, y, 34, 36, 1, const Color(0xff98725e));
+      _propBox(c, x, y, 34, 36, 1, const Color(0xff98725e));
       box(c, x + 1.5, y + 1.5, 31, 33, .6, paper);
       line(c, x + 5, y + 10, x + 24, y + 10, const Color(0xff6b8f84), 1.4);
       for (var i = 0; i < 4; i++) {
@@ -362,28 +364,32 @@ extension _DkuReferenceSets on _EventPainter {
         actor(92, 150, hand: CampusHandPose.hold, handMotion: (wave + 1) / 2,
             heldProp: (canvas, grip) {
           final x = grip.dx - 1, y = grip.dy - 8;
-          box(canvas, x, y, 16, 12, .65, paper);
+          _propBox(canvas, x, y, 16, 12, .65, paper);
           line(canvas, x + 7, y + 1, x + 7, y + 11, const Color(0xffbaab93), .7);
           line(canvas, x + 3, y + 8, x + 12, y + 4, const Color(0xff6a8c77), .8);
           dot(canvas, x + 4, y + 7, 1, const Color(0xffbc866d));
           dot(canvas, x + 12, y + 4, 1, const Color(0xffbc866d));
         });
         actor(125, 150, peer: true, hand: CampusHandPose.chest);
-        actor(188, 150, member: 2, hand: CampusHandPose.hold);
-        box(c, 146, 110, 18, 18, 1, const Color(0xff657e72));
+        actor(188, 150, member: 2, hand: CampusHandPose.raise);
+        _propBox(c, 146, 110, 18, 18, 1, const Color(0xff657e72));
         box(c, 148, 112, 14, 11, .6, paper);
         dot(c, 155, 117, 2.5, const Color(0xffc18e66));
         line(c, 154, 128, 154, 142, ink, 1.1);
         _photoSparkles(c, const Offset(156, 107), p, power: .5);
       case 'orientation:class':
         _dkuPhotoWhiteRoom(c);
-        actor(131, 150, peer: true, hand: CampusHandPose.hold);
-        actor(92, 152, hand: CampusHandPose.hold);
+        actor(131, 150, peer: true, hand: CampusHandPose.hold,
+            handMotion: (wave + 1) / 2, heldProp: (canvas, grip) {
+          final x = grip.dx - 2, y = grip.dy - 3;
+          _propBox(canvas, x, y, 14, 10, .8, paper);
+          for (var n = 0; n < 3; n++) {
+            line(canvas, x + 2, y + 2.5 + n * 2.2,
+                x + 11 - (n.isOdd ? 2 : 0), y + 2.5 + n * 2.2, ink, .6);
+          }
+        });
+        actor(92, 152, hand: CampusHandPose.chest);
         actor(188, 150, member: 2);
-        box(c, 151, 110, 24, 16, 1, paper);
-        for (var n = 0; n < 4; n++) {
-          line(c, 154, 112 + n * 3.0, 172, 112 + n * 3.0, ink, .6);
-        }
       case 'orientation:walk':
         _dkuPhotoLotus(c);
         void walkActor(double restX, double y, int slot,
@@ -409,13 +415,13 @@ extension _DkuReferenceSets on _EventPainter {
         drawSetting(c, CampusSetting.atrium, t);
         board(143, 104);
         actor(126, 149, hand: CampusHandPose.chest);
-        actor(192, 149, peer: true, hand: CampusHandPose.hold);
+        actor(192, 149, peer: true, hand: CampusHandPose.raise);
         actor(95, 150, member: 2);
       case 'orientation:show':
         _dkuPhotoCafeStage(c);
         _photoSparkles(c, const Offset(98, 93), p, power: .55);
         _photoSparkles(c, const Offset(201, 95), (p + .24) % 1, power: .55);
-        box(c, 73, 56, 154, 29, 1.5, const Color(0xff6f9cc4));
+        _propBox(c, 73, 56, 154, 29, 1.5, const Color(0xff6f9cc4));
         _photoSign(c, 'TALENT SHOW', 108, 63, 12, paper);
         board(133, 85);
         for (var i = 0; i < 5; i++) {
@@ -438,8 +444,7 @@ extension _DkuReferenceSets on _EventPainter {
         actor(122, 150, peer: true);
         for (var n = 0; n < 4; n++) {
           actor(149 + n * 26.0, 151 + (n % 2) * 2,
-              member: n + 2,
-              hand: CampusHandPose.hold);
+              member: n + 2);
         }
       default:
         return false;
@@ -654,7 +659,7 @@ extension _DkuReferenceSets on _EventPainter {
             friend ? companion ?? character : character,
             actorStyle: player || friend
                 ? null : campusPersonStyle(null, 'npc:trip-group-$i'),
-            castFriend: friend, lockPosition: true, scale: .69);
+            castFriend: friend, blocking: CampusActorBlocking.fixedMark, scale: .69);
       }
       // A short fade cuts from the rendezvous to the real venue.
       if (seconds > 3.43) {
@@ -672,7 +677,7 @@ extension _DkuReferenceSets on _EventPainter {
       runner(c, Offset(x, y), peer, right ?? x < 150, 0, false,
           peer ? companion ?? character : character,
           actorStyle: index < 2 ? null : campusPersonStyle(null, 'npc:trip-group-$index'),
-          seated: sit, scale: index < 2 ? .78 : .60, lockPosition: true,
+          seated: sit, scale: index < 2 ? .78 : .60, blocking: CampusActorBlocking.fixedMark,
           castFriend: peer, frontHand: hand);
     }
     if (key == 'fieldTripWanxiang') {
@@ -750,7 +755,7 @@ extension _DkuReferenceSets on _EventPainter {
                   ? .45
                   : .60),
           seated: seated,
-          lockPosition: true,
+          blocking: CampusActorBlocking.fixedMark,
           castFriend: peer,
           frontHand: CampusHandPose.desk);
     }
@@ -1004,7 +1009,7 @@ extension _DkuReferenceSets on _EventPainter {
           heldLetter: accepted && p >= .09,
           scale: .83,
           paintGroundShadow: false,
-          lockPosition: true);
+          blocking: CampusActorBlocking.fixedMark);
     }
 
     if (pos.dy < 137) student();
@@ -1074,7 +1079,7 @@ extension _DkuReferenceSets on _EventPainter {
       line(c, x + dx, y + h - 2, x + dx, foot, blue, .95);
       line(c, x + dx - 2.4, foot, x + dx + 2.4, foot, blue, .9);
     }
-    box(c, x, y, w, h, .8, blue);
+    _propBox(c, x, y, w, h, .8, blue);
     box(c, x + .9, y + .9, w - 1.8, h - 1.8, .5, white);
     final inset = w * .08;
     box(c, x + inset, y + h * .075, w - inset * 2, h * .14, .35, blue);

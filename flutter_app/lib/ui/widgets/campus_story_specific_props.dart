@@ -41,7 +41,7 @@ extension _SpecificStoryProps on _EventPainter {
   void _storyWorktop(Canvas c, double x, double y, double width, Color top) {
     box(c, x + 5, y + 3, 3, 27, .8, const Color(0xffa7a8a5));
     box(c, x + width - 8, y + 3, 3, 27, .8, const Color(0xffa7a8a5));
-    box(c, x, y, width, 7, 2, top);
+    _propBox(c, x, y, width, 7, 2, top);
     line(c, x + 2, y + 6, x + width - 2, y + 6, const Color(0x52757369), 1);
   }
 

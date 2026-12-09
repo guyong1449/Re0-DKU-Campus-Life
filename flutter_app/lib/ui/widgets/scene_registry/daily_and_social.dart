@@ -1,6 +1,8 @@
-part of '../campus_event_scene.dart';
+import 'workshop_specs.dart';
+import '../scene/campus_scene_spec.dart';
+import '../scene/campus_walk_motion.dart';
 
-const _dailyAndSocial = <String, CampusSceneSpec>{
+const dailyAndSocial = <String, CampusSceneSpec>{
   // Authored daily actions and earlier standalone scene variants.
   'ac': CampusSceneSpec(
       CampusSetting.dorm, CampusSceneActivity.remote, EventAct.repair,
@@ -772,7 +774,7 @@ const _dailyAndSocial = <String, CampusSceneSpec>{
       CampusSetting.dorm, CampusSceneActivity.card, EventAct.chat,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing,
       speaker: ('Friend', '朋友')),
-  ..._workshopSceneSpecs,
+  ...workshopSceneSpecs,
   'wuhanCherryLane': CampusSceneSpec(
       CampusSetting.wuhanCherryLane, CampusSceneActivity.travelPhoto, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),

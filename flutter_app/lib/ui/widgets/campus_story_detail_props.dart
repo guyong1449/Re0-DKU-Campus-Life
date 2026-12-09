@@ -21,13 +21,13 @@ extension _RelationshipStoryProps on _EventPainter {
     const player = Offset(120, 146);
     runner(c, player, false, true, 0, false, character,
         scale: .94,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression: CampusSpriteExpression.talk,
         frontHand: CampusHandPose.hold);
     runner(c, const Offset(227, 151), true, false, 0, false,
         companion ?? character,
         scale: .85,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression: CampusSpriteExpression.calm,
         headTilt: -.13 * rise);
   }
@@ -65,13 +65,13 @@ extension _RelationshipStoryProps on _EventPainter {
     c.restore();
     runner(c, const Offset(92, 150), false, true, 0, false, character,
         scale: .87,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         headTilt: .12,
         frontHand: CampusHandPose.hold);
     runner(c, const Offset(213, 149), true, false, 0, false,
         companion ?? character,
         scale: .87,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression: CampusSpriteExpression.calm,
         frontHand: CampusHandPose.hold);
   }
@@ -99,7 +99,7 @@ extension _RelationshipStoryProps on _EventPainter {
     runner(c, const Offset(180, 132), true, false, 0, false,
         companion ?? character,
         scale: .79,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression: CampusSpriteExpression.smile,
         frontHand: CampusHandPose.raise, handMotion: (wave + 1) / 2);
     final advance = _cue(_highlightProgress(.52), .43, .94);
@@ -114,7 +114,7 @@ extension _RelationshipStoryProps on _EventPainter {
         false,
         character,
         scale: .79,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression: CampusSpriteExpression.smile);
   }
 
@@ -140,13 +140,13 @@ extension _RelationshipStoryProps on _EventPainter {
     }
     runner(c, const Offset(88, 151), false, true, 0, false, character,
         scale: .89,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression: CampusSpriteExpression.calm,
         frontHand: CampusHandPose.hold);
     runner(c, const Offset(207, 151), true, false, 0, false,
         companion ?? character,
         scale: .89,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression: CampusSpriteExpression.talk,
         frontHand: CampusHandPose.raise);
   }
@@ -209,12 +209,12 @@ extension _RelationshipStoryProps on _EventPainter {
       line(canvas, fork.dx, fork.dy, grip.dx, grip.dy, frame, 1.4);
     }
     runner(c, friend, true, true, live ? mate.stride : 0, false, companion ?? character,
-        scale: .86, lockPosition: true, expression: CampusSpriteExpression.smile,
+        scale: .86, blocking: CampusActorBlocking.fixedMark, expression: CampusSpriteExpression.smile,
         rearHand: holdingHands ? CampusHandPose.desk : null,
         frontHand: pushBike ? CampusHandPose.hold : null,
         heldProp: pushBike ? bicycle : null);
     runner(c, player, false, true, live ? hero.stride : 0, false, character,
-        scale: .88, lockPosition: true, expression: CampusSpriteExpression.smile,
+        scale: .88, blocking: CampusActorBlocking.fixedMark, expression: CampusSpriteExpression.smile,
         frontHand: holdingHands ? CampusHandPose.hold : null);
   }
 
@@ -231,11 +231,11 @@ extension _RelationshipStoryProps on _EventPainter {
     }
     runner(c, Offset(105 + 24 * step, 151), false, true,
         moving ? campusActorTravelStride(24 * step, .90) : 0, false, character,
-        scale: .90, lockPosition: true, expression: CampusSpriteExpression.smile,
+        scale: .90, blocking: CampusActorBlocking.fixedMark, expression: CampusSpriteExpression.smile,
         frontHand: CampusHandPose.hold, heldProp: take ? bag : null);
     runner(c, Offset(181 - 28 * step, 151), true, false,
         moving ? campusActorTravelStride(28 * step, .88) : 0, false,
-        companion ?? character, scale: .88, lockPosition: true,
+        companion ?? character, scale: .88, blocking: CampusActorBlocking.fixedMark,
         expression: CampusSpriteExpression.smile,
         frontHand: CampusHandPose.hold, heldProp: take ? null : bag);
   }
@@ -243,11 +243,11 @@ extension _RelationshipStoryProps on _EventPainter {
   void _drawMilkTeaArrival(Canvas c, double p) {
     final wave = math.sin(p * math.pi * 2);
     runner(c, const Offset(106, 151), false, true, 0, false, character,
-        scale: .88, lockPosition: true, gesture: 2 + wave,
+        scale: .88, blocking: CampusActorBlocking.fixedMark, gesture: 2 + wave,
         expression: CampusSpriteExpression.smile);
     if (hasScenePartner) {
       runner(c, const Offset(174, 150), true, false, 0, false,
-          companion ?? character, scale: .87, lockPosition: true,
+          companion ?? character, scale: .87, blocking: CampusActorBlocking.fixedMark,
           frontHand: CampusHandPose.chest, heldProp: (canvas, grip) {
         box(canvas, grip.dx - 3.2, grip.dy - 4.7, 6.6, 9.0, .9,
             const Color(0xffd4ae88));
@@ -266,12 +266,12 @@ extension _RelationshipStoryProps on _EventPainter {
     line(c, 186, 138, 187, 152, const Color(0xff716b72), 1.6);
     runner(c, player, false, true, 0, false, character,
         scale: .92,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         seated: true,
         headTilt: .08 + .03 * sway);
     runner(c, friend, true, false, 0, false, companion ?? character,
         scale: .9,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         seated: true,
         headTilt: .08 - .03 * sway,
         frontHand: CampusHandPose.desk);

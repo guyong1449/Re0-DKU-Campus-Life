@@ -259,7 +259,7 @@ extension _CampusLocationRevamps on _EventPainter {
             partner ? companion ?? character : character,
             scale: row == 0 ? .44 : .56,
             seated: seated,
-            lockPosition: true,
+            blocking: CampusActorBlocking.fixedMark,
             headTilt: sway * .085,
             headShift: sway * .6,
             actorStyle: player || partner
@@ -295,7 +295,7 @@ extension _CampusLocationRevamps on _EventPainter {
         : Curves.easeOutCubic.transform((timelineMilliseconds / 1650).clamp(0.0, 1.0));
     final stride = u < .99 ? .46 * math.sin(u * 5 * math.pi) : 0.0;
     runner(c, Offset(74 + 45 * u, 151), false, true, stride, false, character,
-        lockPosition: true);
+        blocking: CampusActorBlocking.fixedMark);
     if (hasScenePartner) {
       final join = sceneAmbientPhase == null || progress >= _resultStart
           ? 1.0
@@ -305,7 +305,7 @@ extension _CampusLocationRevamps on _EventPainter {
           ? campusActorTravelStride(42 * join, 1)
           : 0.0;
       runner(c, Offset(225 - 42 * join, 149), true, false, step, false,
-          companion ?? character, lockPosition: true);
+          companion ?? character, blocking: CampusActorBlocking.fixedMark);
     }
   }
 

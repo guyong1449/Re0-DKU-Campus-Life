@@ -75,7 +75,7 @@ extension _AdditionalCampusStory on _EventPainter {
           false,
           other ? companion ?? character : character,
           castFriend: other,
-          lockPosition: true,
+          blocking: CampusActorBlocking.fixedMark,
           expression: looking
               ? CampusSpriteExpression.smile
               : CampusSpriteExpression.calm,
@@ -129,7 +129,7 @@ extension _AdditionalCampusStory on _EventPainter {
           scale: .88,
           seated: true,
           pedalFeet: ((near - seat) / .88, (far - seat) / .88),
-          lockPosition: true,
+          blocking: CampusActorBlocking.fixedMark,
           frontHand: CampusHandPose.desk,
           onGrip: (canvas, local) {
             grip = _scenePoint(canvas, local);
@@ -226,7 +226,7 @@ extension _AdditionalCampusStory on _EventPainter {
     bay(const Rect.fromLTWH(122, 97, 25, 13), inset: false);
     final reaching = math.sin(math.pi * opening);
     runner(c, const Offset(66, 146), false, true, 0, false, character,
-        lockPosition: true,
+        blocking: CampusActorBlocking.fixedMark,
         expression: face,
         frontHand: CampusHandPose.desk, handMotion: reaching.clamp(0.0, 1.0),
         headTilt: -.08 * opening);

@@ -1,6 +1,26 @@
-part of 'campus_event_scene.dart';
+import 'dart:math' as math;
+
+import 'package:flutter/animation.dart';
+
+import 'campus_scene_spec.dart';
 
 const campusEntranceEnd = .29;
+
+/// Whether scenery owns the actor's exact mark or ambient movement may
+/// steer their body. Offscreen travel and furniture contact use fixed marks.
+enum CampusActorBlocking { adaptive, fixedMark }
+
+/// Intentional scales for shared blocking. Bespoke frame-matched art can still
+/// supply a measured scale rather than silently changing its composition.
+enum CampusActorDepth {
+  near(1),
+  mid(.86),
+  far(.75),
+  crowd(.68);
+
+  const CampusActorDepth(this.scale);
+  final double scale;
+}
 
 // Bounds describe foot centres in the 300-unit design viewport. They include
 // clearance for the shoes and shadow, measured from the painted floor edge.
@@ -17,6 +37,9 @@ enum CampusFloor {
   const CampusFloor(this.edge, this.back, this.front);
   final double edge, back, front;
 
+  Offset frontRow(double x) => Offset(x, front);
+  Offset backRow(double x) => Offset(x, back);
+
   Offset place(Offset mark, {required bool seated, required bool companion}) {
     final depth = ((mark.dy - 115) / 34).clamp(0.0, 1.0);
     // A seated pair approaches from its respective side of the table.
@@ -29,7 +52,12 @@ enum CampusFloor {
 }
 
 CampusFloor campusFloorFor(CampusSetting setting) => switch (setting) {
-      CampusSetting.bayBikePath || CampusSetting.bayBalcony || CampusSetting.overpassSunset || CampusSetting.shanghai || CampusSetting.hangzhou => CampusFloor.promenade,
+      CampusSetting.bayBikePath ||
+      CampusSetting.bayBalcony ||
+      CampusSetting.overpassSunset ||
+      CampusSetting.shanghai ||
+      CampusSetting.hangzhou =>
+        CampusFloor.promenade,
       CampusSetting.lake => CampusFloor.lakeside,
       CampusSetting.pool => CampusFloor.poolDeck,
       CampusSetting.coveredWalk ||
@@ -38,7 +66,8 @@ CampusFloor campusFloorFor(CampusSetting setting) => switch (setting) {
       CampusSetting.sportsLawn ||
       CampusSetting.campusGate ||
       CampusSetting.roofGarden ||
-      CampusSetting.courtyard => CampusFloor.courtyard,
+      CampusSetting.courtyard =>
+        CampusFloor.courtyard,
       CampusSetting.track => CampusFloor.track,
       CampusSetting.nyuQiantan ||
       CampusSetting.xjtluCentral ||
@@ -177,7 +206,7 @@ enum CampusEntrance {
 final _motionRandom = math.Random();
 final _entrances = <CampusEntrance>[];
 CampusEntrance? _lastEntrance;
-CampusEntrance _nextCampusEntrance() {
+CampusEntrance nextCampusEntrance() {
   if (_entrances.isEmpty) {
     _entrances.addAll(CampusEntrance.values.toList()..shuffle(_motionRandom));
     if (_entrances.last == _lastEntrance) {
