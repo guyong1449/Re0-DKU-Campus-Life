@@ -50,6 +50,7 @@ class CampusSceneSpec {
     this.posterStyle = CampusPosterStyle.exhibition,
     this.photographyWorkshop = false,
     this.playbackOverride,
+    this.matchingUniformShirt,
   });
 
   final CampusSetting setting;
@@ -65,6 +66,7 @@ class CampusSceneSpec {
   final CampusPosterStyle posterStyle;
   final bool photographyWorkshop;
   final CampusScenePlayback? playbackOverride;
+  final Color? matchingUniformShirt;
 
   CampusScenePlayback get playback {
     if (playbackOverride case final mode?) return mode;
@@ -110,12 +112,13 @@ class CampusSceneSpec {
       cueMode == other.cueMode &&
       posterStyle == other.posterStyle &&
       photographyWorkshop == other.photographyWorkshop &&
-      playbackOverride == other.playbackOverride;
+      playbackOverride == other.playbackOverride &&
+      matchingUniformShirt == other.matchingUniformShirt;
 
   @override
   int get hashCode => Object.hash(setting, activity, act, isSolo, ambientLoop,
       lighting, speaker, interaction, walkingRoute, cueMode, posterStyle,
-      photographyWorkshop, playbackOverride);
+      photographyWorkshop, playbackOverride, matchingUniformShirt);
 }
 
 CampusSetting _classroomSettingForCourse(String rawCourse,
@@ -343,7 +346,8 @@ CampusSceneSpec _resolveScene(
           cueMode: variant.cueMode,
           posterStyle: variant.posterStyle,
           photographyWorkshop: variant.photographyWorkshop,
-          playbackOverride: variant.playbackOverride);
+          playbackOverride: variant.playbackOverride,
+          matchingUniformShirt: variant.matchingUniformShirt);
     }
   }
   if (campusIfRouteIdFromSceneId(id) != null) {

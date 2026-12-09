@@ -24,6 +24,7 @@ export 'campus_sprite_expression.dart';
 import 'scene/campus_actor_rig.dart';
 import 'scene/campus_scene_cue_timing.dart';
 import 'scene/campus_scene_palette.dart';
+import 'scene/campus_scene_wardrobe.dart';
 import 'scene/campus_walk_motion.dart';
 
 export 'scene/campus_actor_rig.dart' show CampusHandPose, campusActorTravelStride;
@@ -848,12 +849,35 @@ class _SceneDrawing extends StatefulWidget {
 class _SceneDrawingState extends State<_SceneDrawing> {
   late final entrance = widget.motion ?? _nextCampusEntrance();
   final _travel = <_SpriteMotionIdentity, _SpriteTravel>{};
-  String? _taskId;
+  (String, String?, CampusSceneSpec, CampusPortraitLook, CampusNpcStyle?,
+      CampusCharacter?)? _castKey;
+  late CampusSceneWardrobe _wardrobe;
+
   @override
   Widget build(BuildContext context) {
-    if (_taskId != widget.task.id) {
+    final look = widget.appearance.look;
+    final castKey = (widget.task.id, widget.task.sceneSource, widget.spec,
+        look, widget.npc, widget.companion);
+    if (_castKey != castKey) {
       _travel.clear();
-      _taskId = widget.task.id;
+      _castKey = castKey;
+      final partner = widget.npc;
+      final hasPartner =
+          !widget.spec.isSolo && (partner != null || widget.companion != null);
+      _wardrobe = CampusSceneWardrobe(
+        player: _sceneActorShirt(look, null),
+        partner: hasPartner
+            ? _sceneActorShirt(
+                partner?.portrait ??
+                    CampusAppearance(
+                      character: widget.companion ?? widget.appearance.character,
+                    ).look,
+                partner,
+              )
+            : null,
+        alternatives: _sceneShirtAlternatives,
+        matchingUniformShirt: widget.spec.matchingUniformShirt,
+      );
     }
     final bond = widget.task.id == 'contact'
         ? CampusBond.mentor
@@ -881,6 +905,7 @@ class _SceneDrawingState extends State<_SceneDrawing> {
         widget.ambientActor,
         widget.actorReaction,
         _travel,
+        _wardrobe,
         widget.motionSpeed,
         widget.spec.lighting,
         widget.catCoat,
@@ -1089,6 +1114,7 @@ class _EventPainter extends CustomPainter
     this.ambientActor,
     this.actorReaction,
     this.spriteTravel,
+    this.sceneWardrobe,
     this.spriteMotionSpeed, [
     this.sceneLighting = CampusSceneLighting.daylight,
     this.catCoat,
@@ -1167,6 +1193,15 @@ class _EventPainter extends CustomPainter
   final CampusCharacter? companion;
   @override
   final Map<_SpriteMotionIdentity, _SpriteTravel> spriteTravel;
+  final CampusSceneWardrobe sceneWardrobe;
+
+  Color _shirtForActor(_SpriteMotionIdentity key, Color preferred) {
+    final (partner, style, _, occurrence) = key;
+    if (style == null && occurrence == 0) {
+      return partner ? sceneWardrobe.partnerShirt! : sceneWardrobe.playerShirt;
+    }
+    return sceneWardrobe.shirtForExtra(key, preferred);
+  }
   @override
   final double spriteMotionSpeed;
   @override

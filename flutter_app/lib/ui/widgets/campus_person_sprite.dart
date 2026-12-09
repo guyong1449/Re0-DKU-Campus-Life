@@ -68,6 +68,25 @@ class _SpriteTravel {
 typedef _SpriteEyeIdentity = (bool, CampusNpcStyle?, CampusCharacter);
 typedef _SpriteEyeTracks = Map<(_SpriteEyeIdentity, int), CampusSpriteEyeMotion>;
 
+Color _sceneActorShirt(CampusPortraitLook look, CampusNpcStyle? style,
+    {CampusNpcStyle? crowd}) {
+  final base = crowd?.shirt ??
+      (style?.featuredPeer == false ? style?.shirt : null) ??
+      look.spritePalette.shirt;
+  if (style == null && crowd == null) return base;
+  final tone = HSLColor.fromColor(base);
+  return tone
+      .withSaturation(tone.saturation.clamp(0.0, .44))
+      .withLightness(tone.lightness.clamp(.24, .82))
+      .toColor();
+}
+
+final _sceneShirtAlternatives = List<Color>.unmodifiable({
+  for (final outfit in CampusNpcStyle._outfits) Color(outfit.$1),
+  for (final shirt in CampusClassmateShirt.values) shirt.color,
+  for (final look in CampusPortraitLook.values) look.spritePalette.shirt,
+});
+
 mixin _CampusPersonSprite on _CampusBrushes {
   _SpriteEyeTracks? get eyeTracks => null;
   double? get eyeTime => null;
@@ -304,10 +323,8 @@ mixin _CampusPersonSprite on _CampusBrushes {
     // classmates & faculty use their curated warm paper-ink heritage skin tone;
     // room/material styling never grades skin.
     final skin = campusSpriteSkin(look, crowd: crowdStyle, style: plainStyle ?? style);
-    final baseShirt = crowdStyle?.shirt ?? plainStyle?.shirt ?? palette.shirt;
     final baseCollar = crowdStyle?.collar ?? plainStyle?.collar ?? palette.collar;
     final isNpc = style != null || crowdStyle != null;
-    final shirtTone = HSLColor.fromColor(baseShirt);
     final hairTone = HSLColor.fromColor(baseHair);
     final preserveHeritageHair =
         (crowdStyle?.isInternational ?? false) || (style?.isInternational ?? false);
@@ -323,10 +340,10 @@ mixin _CampusPersonSprite on _CampusBrushes {
                 < .58 => const Color(0xff6b564e),
                 _ => const Color(0xff7f7872),
               };
-    final shirt = !isNpc
-        ? baseShirt
-        : shirtTone.withSaturation(shirtTone.saturation.clamp(0.0, .44))
-            .withLightness(shirtTone.lightness.clamp(.24, .82)).toColor();
+    final preferredShirt = _sceneActorShirt(look, style, crowd: crowdStyle);
+    final shirt = painter is _EventPainter
+        ? painter._shirtForActor(motionKey, preferredShirt)
+        : preferredShirt;
     final collar = isNpc && style?.faculty != true
         ? Color.lerp(shirt, baseCollar, .46)!
         : baseCollar;
