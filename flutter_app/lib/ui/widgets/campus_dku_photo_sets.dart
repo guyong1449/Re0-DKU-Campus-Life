@@ -305,7 +305,7 @@ extension _DkuReferenceSets on _EventPainter {
     final wave = math.sin(p * 2 * math.pi);
     final travel = orientationTravel ?? 0.0;
     final playerWalking = travel.abs() > 0.001;
-    const paper = Color(0xfff7f0df), ink = Color(0xff405262);
+    const paper = CampusScenePalette.cuePaper, ink = CampusScenePalette.cueInk;
     void actor(double x, double y,
         {bool peer = false, int? member, CampusHandPose? hand, double stride = 0,
         void Function(Canvas, Offset)? heldProp, double handMotion = 0,

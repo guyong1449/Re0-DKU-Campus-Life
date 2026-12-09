@@ -1,24 +1,5 @@
 part of 'campus_event_scene.dart';
 
-/// Shared by all small foreground cues in the event viewport.
-class CampusSceneCueTiming {
-  const CampusSceneCueTiming._();
-
-  static const fadeIn = .32;
-  static const hold = 1.15;
-  static const fadeOut = .75;
-  static const period = 4.4;
-  static const actorStartGap = .5;
-  static const duration = fadeIn + hold + fadeOut;
-
-  static double opacity(double age) {
-    if (age < 0 || age >= duration) return 0;
-    if (age < fadeIn) return Curves.easeOut.transform(age / fadeIn);
-    final fade = age - fadeIn - hold;
-    return fade <= 0 ? 1 : 1 - Curves.easeInOut.transform(fade / fadeOut);
-  }
-}
-
 // Sample real elapsed seconds. Once started, a cue finishes even if the
 // expression changes; scene progress looping does not restart this timer.
 class _ActorCueTrack {
@@ -68,98 +49,11 @@ Rect? campusFreeSceneCue(
   return null;
 }
 
-/// Walking uses a separate stagger so expressions and gesture timing stay put.
-const campusGroupWalkGapSeconds = .5;
-const campusOffscreenReentrySeconds = 1.5;
-const campusWalkPace = .8;
-double campusRegularWalkPeriod(double seconds) => seconds / campusWalkPace;
-const campusPavilionWalkPeriodSeconds = 8.8;
-
-/// A delay derived from the slowest point, not the average speed.
-double campusFormationGapSeconds({
-  required double distance,
-  required double period,
-  required double minPixelSpacing,
-  double paceVariation = .48,
-  double speed = 1,
-}) {
-  assert(distance > 0 && period > 0 && paceVariation >= 0 && paceVariation < 1);
-  return math.max(campusGroupWalkGapSeconds * speed,
-      minPixelSpacing / (distance / period * (1 - paceVariation)));
-}
-
-double campusOneWayFormationPhase(double seconds, int slot, {
-  required double distance, required double period, required double minPixelSpacing,
-  double paceVariation = .48, double speed = 1,
-  int? castCount,
-}) {
-  final gap = campusFormationGapSeconds(
-    distance: distance, period: period, minPixelSpacing: minPixelSpacing,
-    paceVariation: paceVariation, speed: speed,
-  );
-  // One clock for the whole formation: the pause begins when the last
-  // person has cleared the right edge, not when the leader leaves.
-  final local = castCount == null || seconds < 0 ? seconds : seconds %
-      (period + (castCount - 1) * gap + campusOffscreenReentrySeconds * speed);
-  return (local - slot * gap) / period;
-}
-
-double campusGroupWalkElapsed(double seconds, int slot, {double speed = 1}) =>
-    seconds - slot * campusGroupWalkGapSeconds * speed;
-
-/// Takes elapsed time, never a folded scene pose. Positions and facing are
-/// sampled together: a one-way reset occurs outside the frame; a return walk
-/// pauses and faces the other way before moving back.
-@visibleForTesting
-({double x, bool right, double stride}) campusWalkingRoutePose(
-  double elapsed, {
-  required double period,
-  required CampusWalkingRoute route,
-  required double from,
-  required double to,
-  double spriteScale = 1,
-  double paceVariation = .48,
-  int gaitSlot = 0,
-}) {
-  final p = (math.max(0.0, elapsed) / period) % 1;
-  final distance = (to - from).abs();
-  if (route == CampusWalkingRoute.offscreenWrap) {
-    final walk = campusOneWayTravelProgress(p, paceVariation: paceVariation);
-    final speed = 1 + paceVariation * math.cos(2 * math.pi * p);
-    // Give each actor a stable stride length and lead foot, not just a
-    // delayed copy of the same walk. Position and spacing are unaffected.
-    final strideScale = spriteScale * switch (gaitSlot % 3) {
-      1 => 1.13,
-      2 => .91,
-      _ => 1.0,
-    };
-    final lead = switch (gaitSlot % 3) { 1 => 7.0, 2 => 2.4, _ => 0.0 };
-    return (
-      x: from + (to - from) * walk,
-      right: to > from,
-      stride: campusActorTravelStride(distance * walk + lead, strideScale) *
-          .55 * math.sqrt(speed),
-    );
-  }
-  final returning = p >= .5;
-  final local = (p % .5) / .5;
-  final u = ((local - .09) / .82).clamp(0.0, 1.0);
-  final walk = Curves.easeInOut.transform(u);
-  final x = from + (to - from) * (returning ? 1 - walk : walk);
-  final stride = u == 0 || u == 1
-      ? 0.0
-      : campusActorTravelStride(
-              distance * (returning ? 1 + walk : walk), spriteScale) *
-          math.sin(math.pi * u).clamp(0.0, 1.0);
-  return (x: x, right: returning ? to < from : to > from, stride: stride);
-}
-
-
 /// Pavilion extras keep room between them even at the center of the path.
 ({double x, bool right, double stride})? campusPavilionWalkPose(
   double seconds, int slot, {double speed = 1, int castCount = 3}
 ) {
-  const from = -42.0, to = 342.0, variation = .32;
+  const from = -20.0, to = 320.0, variation = .32;
   const startOffset = 1.25;
   final phase = campusOneWayFormationPhase(seconds + startOffset, slot,
       distance: to - from, period: campusPavilionWalkPeriodSeconds,
@@ -249,16 +143,6 @@ double campusSportLaneX(double phase, {required bool right,
   final low = left - margin;
   final high = rightEdge + margin;
   return right ? low + (high - low) * distance : high - (high - low) * distance;
-}
-
-/// Ease a bounded travel leg; only looping routes wrap their own clock.
-@visibleForTesting
-double campusOneWayTravelProgress(double phase, {double paceVariation = .48}) {
-  if (phase <= 0) return 0;
-  if (phase >= 1) return 1;
-  final p = phase;
-  // The derivative stays positive: fast, slow, fast, without reversing.
-  return p + paceVariation * math.sin(2 * math.pi * p) / (2 * math.pi);
 }
 
 /// Follow one lane from outside the frame to outside the other end.
@@ -564,7 +448,7 @@ extension _ContextualSolo on _EventPainter {
             gesture: guide && paused ? 4.5 : 0);
         continue;
       }
-      const from = -42.0, to = 342.0, variation = .15;
+      const from = -22.0, to = 322.0, variation = .15;
       final period = campusRegularWalkPeriod(spriteLoopSeconds);
       final routePhase = campusOneWayFormationPhase(
           timelineMilliseconds / 1000, guide ? 0 : 1,
@@ -747,7 +631,7 @@ extension _ContextualSolo on _EventPainter {
     for (final friend in [if (hasScenePartner) true, false]) {
       final slot = friend ? 1 : 0;
       final oneWay = spec.walkingRoute == CampusWalkingRoute.offscreenWrap;
-      const margin = 42.0;
+      const margin = 20.0;
       final laneOffset = friend ? 43.0 : -25.0;
       final elapsed = walking ? (oneWay
           ? campusOneWayFormationPhase(seconds + 1.05, slot,
@@ -855,7 +739,7 @@ extension _ContextualSolo on _EventPainter {
       if (speaking) {
         _drawActorBubble(canvas, at, actor.center.dx, mark, alpha);
       } else if (smiling) {
-        final shade = const Color(0xfff4de9a).withValues(alpha: alpha * .90);
+        final shade = CampusScenePalette.warmStar.withValues(alpha: alpha * .90);
         final towardActor = at.dx < actor.center.dx ? 1.0 : -1.0;
         _paintSceneGlint(canvas, at.dx + towardActor, at.dy, 4.4, shade);
         dot(canvas, at.dx - 5.3 * towardActor, at.dy - 3, 1.15, shade);
@@ -871,7 +755,7 @@ extension _ContextualSolo on _EventPainter {
       double opacity) {
     if (opacity <= 0) return;
     final tail = feetX < center.dx ? -1.0 : 1.0;
-    final border = const Color(0xff65b8ef).withValues(alpha: opacity * .92);
+    final border = CampusScenePalette.bubbleOutline.withValues(alpha: opacity * .92);
     final ink = const Color(0xff485863).withValues(alpha: opacity);
     c.save();
     c.translate(center.dx, center.dy);

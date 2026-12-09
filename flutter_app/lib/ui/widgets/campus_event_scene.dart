@@ -21,6 +21,15 @@ import 'campus_sprite_expression.dart';
 
 export 'campus_sprite_expression.dart';
 
+import 'scene/campus_actor_rig.dart';
+import 'scene/campus_scene_cue_timing.dart';
+import 'scene/campus_scene_palette.dart';
+import 'scene/campus_walk_motion.dart';
+
+export 'scene/campus_actor_rig.dart' show CampusHandPose, campusActorTravelStride;
+export 'scene/campus_scene_cue_timing.dart';
+export 'scene/campus_walk_motion.dart';
+
 part 'campus_npc_style.dart';
 part 'campus_person_sprite.dart';
 part 'campus_sprite_wardrobe.dart';

@@ -1,19 +1,5 @@
 part of 'campus_event_scene.dart';
 
-/// The four contact poses allowed by the short, armless sprite rig.
-enum CampusHandPose { hold, raise, desk, chest }
-
-Offset _poseHand(CampusHandPose pose, double motion, {bool rear = false}) {
-  final u = motion.clamp(0.0, 1.0);
-  final hand = switch (pose) {
-    CampusHandPose.hold => Offset(10.4 + u, -21 - 1.7 * u),
-    CampusHandPose.raise => Offset(9 + 1.7 * u, -22 - 5 * u),
-    CampusHandPose.desk => Offset(8.8 + 2 * u, -16.0 - 2.2 * u),
-    CampusHandPose.chest => Offset(7.1 + .9 * u, -24.2 - 2 * u),
-  };
-  return rear ? Offset(-hand.dx * .84, hand.dy + 1.2) : hand;
-}
-
 /// Artist-authored beats are spaced in wall-clock time, even on fast replays.
 const campusActorBeatGapSeconds = .35;
 
@@ -38,10 +24,6 @@ double campusActorBeatSeconds(double seconds, int slot, {double speed = 1}) =>
     expressionBeat: beat >= .18 && beat < .86,
   );
 }
-
-@visibleForTesting
-double campusActorTravelStride(double distance, double scale) =>
-    .64 * math.sin(distance * math.pi / (8 * math.max(.4, scale)) + .6);
 
 /// Resolve one skin swatch for the face, neck and hands. Costume and scene
 /// tint are intentionally not inputs.
@@ -449,7 +431,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
     final restingHand = _nearTorsoHand(carryingPlate
         ? Offset(11, -24 + 3 * plate.placement)
         : frontHand != null
-            ? _poseHand(frontHand, handMotion)
+            ? campusHandPoseOffset(frontHand, handMotion)
             : Offset(joyful ? 9 : 7.8 + stride * .7 + checkingMotion * 3,
                 joyful ? -24 : handLift - checkingMotion * 7));
     onGrip?.call(c, restingHand);
@@ -460,7 +442,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
       _roundHand(c, restingHand, skin, 2.45);
     }
     final backHand = rearHand != null
-        ? _poseHand(rearHand, rearHandMotion, rear: true)
+        ? campusHandPoseOffset(rearHand, rearHandMotion, rear: true)
         : switch (bag) {
           _SpriteBag.satchel => Offset(-12 + stride * .75, -13.2),
           _SpriteBag.drawstring => const Offset(-11.2, -15.5),

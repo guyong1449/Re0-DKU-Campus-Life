@@ -16,9 +16,6 @@ enum CampusAmbientLoop {
 
 enum CampusScenePlayback { pingPong, forward, offscreenWrap }
 
-/// How a pedestrian repeats their route, independently of the scene pose.
-enum CampusWalkingRoute { turnBack, offscreenWrap }
-
 enum CampusSceneLighting { daylight, morning, evening, midnight }
 
 enum CampusSceneCueMode { expression, classroom, phoneMessage }
