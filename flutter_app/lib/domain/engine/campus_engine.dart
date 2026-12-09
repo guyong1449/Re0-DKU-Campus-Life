@@ -20,19 +20,13 @@ import 'campus_achievement_engine.dart';
 import 'campus_task_board.dart';
 import 'campus_weekly_rewards.dart';
 import 'major_catalog.dart';
+import 'handlers/campus_slot_handler.dart';
+import 'handlers/campus_inventory_handler.dart';
 
 class CampusEngine {
   static CampusRun _requireRun(GameSave save, bool demo) =>
       (demo ? save.campusDemo : save.campus) ??
       (throw const CampusActionError("No campus save is available", "没有可用的校园存档"));
-
-  static String _requireStringArg(Map<String, dynamic> args, String name) {
-    final value = args[name];
-    if (value is! String || value.trim().isEmpty) {
-      throw CampusActionError("Invalid argument: $name", "无效的参数：$name");
-    }
-    return value;
-  }
 
   static void _requirePlayableRun(CampusRun run) {
     if (run.demo ||
@@ -49,53 +43,9 @@ class CampusEngine {
   GameSave apply(GameSave save, Json args, {void Function(CampusActionMetrics)? onActionSettled}) {
     final demo = args['demo'] == true;
     final action = args['action'];
-    if (action == 'selectSlot') {
-      final slotId = args['slotId'];
-      if (slotId is! String || !GameSave.isValidCampusSlotId(slotId)) {
-        throw const CampusActionError("Select a valid save slot", "请选择有效的存档槽位");
-      }
-      save.syncActiveCampusSlot();
-      save.activeCampusSlot = slotId;
-      save.campus = save.campusSlots[slotId];
-      if (save.campus case final selected?) {
-        syncAchievementState(save, selected, catalog);
-      }
-      return save;
-    }
-    if (action == 'saveAsNewSlot') {
-      save.syncActiveCampusSlot();
-      final sourceSlot = args['sourceSlotId'] as String?;
-      final sourceRun = sourceSlot != null
-          ? save.campusSlots[sourceSlot]
-          : save.campus;
-      if (sourceRun == null) {
-        throw const CampusActionError("There is no active save to copy.", "当前没有可另存的存档");
-      }
-      final requestedTarget = args['slotId'];
-      final targetSlot = GameSave.isValidCampusSlotId(requestedTarget)
-          ? requestedTarget as String
-          : save.nextAvailableCampusSlotId();
-      final cloned = CampusRun.fromJson(
-        Map<String, dynamic>.from(sourceRun.toJson()),
-      );
-      save.campusSlots[targetSlot] = cloned;
-      if (args['switchToNew'] == true) {
-        save.activeCampusSlot = targetSlot;
-        save.campus = cloned;
-      }
-      return save;
-    }
-    if (action == 'deleteSlot') {
-      final slotId = (args['slotId'] as String?) ?? save.activeCampusSlot;
-      if (!GameSave.isValidCampusSlotId(slotId)) {
-        throw const CampusActionError("Select a valid save slot", "请选择有效的存档槽位");
-      }
-      save.syncActiveCampusSlot();
-      save.campusSlots.remove(slotId);
-      if (save.activeCampusSlot == slotId) {
-        save.campus = null;
-      }
-      return save;
+    final slotCommand = CampusSlotCommand.decode(action, args);
+    if (slotCommand != null) {
+      return CampusSlotHandler(catalog).apply(save, slotCommand);
     }
     if (action == 'start') {
       final requestedSlot = args['slotId'];
@@ -327,44 +277,22 @@ class CampusEngine {
         run.roguelikeCounters.remove('weekendShopPromptPending');
         acknowledgeWeeklyRewards(run);
       case 'roguelikePurchase':
-        _requirePlayableRun(run);
-        if (!CampusShopEngine.purchase(
-            run, _requireStringArg(args, 'itemId'))) {
-          throw const CampusActionError("Not enough funds or this item is unavailable", "余额不足或商品不可购买");
-        }
       case 'roguelikeToggleLock':
-        _requirePlayableRun(run);
-        if (!CampusShopEngine.toggleOfferLock(
-            run, _requireStringArg(args, 'itemId'))) {
-          throw const CampusActionError("Not enough funds, or this item cannot be reserved.", "余额不足或商品不可锁定");
-        }
       case 'roguelikeShopRefresh':
+      case 'roguelikeEquip':
+      case 'roguelikeUnequip':
+      case 'roguelikeUseItem':
         _requirePlayableRun(run);
-        if (!CampusShopEngine.restockOffers(run)) {
-          throw const CampusActionError("Not enough funds to refresh stock.", "余额不足，无法刷新补货");
-        }
+        CampusInventoryHandler.apply(
+          run,
+          CampusInventoryCommand.decode(action, args),
+        );
       case 'roguelikeExtendSprint':
         CampusRoguelikeEngine.extendSprintToFullCampaign(run);
       case 'roguelikeSelectPrimaryEnding':
         final endingId = args['itemId'];
         if (endingId is String && endingId.isNotEmpty) {
           run.primaryEndingOverrideId = endingId;
-        }
-      case 'roguelikeEquip':
-        _requirePlayableRun(run);
-        if (!CampusShopEngine.equip(run, _requireStringArg(args, 'itemId'))) {
-          throw const CampusActionError("This item cannot be equipped right now", "当前无法佩戴这件物品");
-        }
-      case 'roguelikeUnequip':
-        _requirePlayableRun(run);
-        if (!CampusShopEngine.unequip(run, _requireStringArg(args, 'itemId'))) {
-          throw const CampusActionError("This item cannot be unequipped right now", "当前无法卸下这件物品");
-        }
-      case 'roguelikeUseItem':
-        _requirePlayableRun(run);
-        if (!CampusShopEngine.useConsumable(
-            run, _requireStringArg(args, 'itemId'))) {
-          throw const CampusActionError("This item cannot be used right now", "当前无法使用这件物品");
         }
       case 'cashOutFlowCombo':
         _requirePlayableRun(run);
