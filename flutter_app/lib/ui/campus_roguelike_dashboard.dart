@@ -170,7 +170,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
 
   @override
   void dispose() {
-    _sceneSession.routineIntroTimer?.cancel();
+    _sceneSession.cancelRoutineIntro();
     CampusAudio.setScene(CampusBgmScene.daily);
 
     _weekNotices.dispose();

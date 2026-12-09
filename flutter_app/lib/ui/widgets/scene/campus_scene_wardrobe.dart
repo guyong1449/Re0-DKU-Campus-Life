@@ -62,10 +62,9 @@ final class CampusSceneWardrobe {
         displacement = delta;
       }
     }
-    final assigned = choice ?? mostDistinct;
-    if (assigned == null) {
-      throw StateError('Not enough distinct shirt colors for the scene cast.');
-    }
+    // Crowds can outlive the palette (including an intentionally empty
+    // candidate set). Keep the slot stable and the scene drawable.
+    final assigned = choice ?? mostDistinct ?? preferred;
     _used.add(assigned);
     return assigned;
   }

@@ -824,7 +824,7 @@ String? campusActivityPeer(CampusRun run, String source) {
   final meeting = _meetings[source] ?? _workshopEncounter(source);
   if (meeting == null) return null;
   final familiar = meeting.people
-      .where((id) => run.studentHistory[id]?.isNotEmpty ?? false)
+      .where(run.hasMetClassmate)
       .toList(growable: false);
   final pool = familiar.isEmpty ? meeting.people : familiar;
   if (campusWorkshopEditions.containsKey(source)) {

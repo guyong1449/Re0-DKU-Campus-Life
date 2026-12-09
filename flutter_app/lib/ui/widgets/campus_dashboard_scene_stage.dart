@@ -41,7 +41,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
   }
 
   void _enterWeeklyRoutineFromIntro() {
-    _sceneSession.routineIntroTimer?.cancel();
+    _sceneSession.cancelRoutineIntro();
     if (!mounted) return;
     if (CampusWeeklyClassEngine.needsClass(run)) {
       _updateDashboard(() {
@@ -72,7 +72,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
       });
       return;
     }
-    _sceneSession.routineIntroTimer?.cancel();
+    _sceneSession.cancelRoutineIntro();
     _updateDashboard(() {
       _sceneSession.routineIntroShownWeek = run.totalWeekPlayed;
       _sceneSession.showingRoutineIntro = true;

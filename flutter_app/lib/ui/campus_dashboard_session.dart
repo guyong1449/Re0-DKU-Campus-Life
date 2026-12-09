@@ -37,7 +37,15 @@ final class CampusDashboardSceneSession {
     settledEventRun = null;
   }
 
+  void cancelRoutineIntro() {
+    routineIntroTimer?.cancel();
+    routineIntroTimer = null;
+  }
+
   void clearAction() {
+    cancelRoutineIntro();
+    showingRoutineIntro = false;
+    settlingChoice = false;
     activeTask = null;
     activeWeeklyClass = null;
     dialogue = null;
