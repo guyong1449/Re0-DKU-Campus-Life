@@ -311,11 +311,9 @@ extension _ContextualSolo on _EventPainter {
   // Draw at most a few unobtrusive marks, and only where the artwork supports
   // them. Neither the shimmer nor its position is reused across all activities.
   void _drawAmbientDetail(Canvas c) {
-    final time = sceneAmbientPhase;
-    if (time == null) return;
+    final seconds = spriteMotionSeconds;
+    if (sceneAmbientPhase == null || seconds == null) return;
     final offset = (_castHash(id) % 97) / 97;
-    final p = (time + offset) % 1;
-    final wave = math.sin(p * math.pi);
     switch (setting) {
       case CampusSetting.garden ||
             CampusSetting.treeAvenue ||
@@ -323,6 +321,8 @@ extension _ContextualSolo on _EventPainter {
             CampusSetting.wuhanCherryLane ||
             CampusSetting.roofGarden ||
             CampusSetting.bayBikePath:
+        final p = CampusAmbientEffect.foliage.phase(seconds, offset: offset);
+        final wave = math.sin(p * math.pi);
         final x = 49 + p * 70, y = 52 + p * 45;
         final drift = math.sin(p * 4 * math.pi) * 5;
         fill(
@@ -337,7 +337,7 @@ extension _ContextualSolo on _EventPainter {
             CampusSetting.quietCarrels ||
             CampusSetting.readingSteps:
         for (var i = 0; i < 3; i++) {
-          final q = (p + i * .24) % 1;
+          final q = CampusAmbientEffect.dust.phase(seconds, offset: offset + i * .24);
           dot(
               c,
               205 + i * 7 - q * 10,
@@ -351,6 +351,8 @@ extension _ContextualSolo on _EventPainter {
             CampusSetting.dormGaming ||
             CampusSetting.groupGaming:
         if (spec.activity == CampusSceneActivity.catMeet) break;
+        final p = CampusAmbientEffect.indicator.phase(seconds, offset: offset);
+        final wave = math.sin(p * math.pi);
         final pulse = math.sin(p * 2 * math.pi);
         for (var i = 0; i < 3; i++) {
           final width = 4.0 + 3 * i + pulse * 1.4;
@@ -360,6 +362,8 @@ extension _ContextualSolo on _EventPainter {
       case CampusSetting.cafe || CampusSetting.teaRoom:
         if (spec.activity != CampusSceneActivity.drink) break;
         for (var i = 0; i < (hasScenePartner ? 2 : 1); i++) {
+          final p = CampusAmbientEffect.steam.phase(seconds, offset: offset + i * .34);
+          final wave = math.sin(p * math.pi);
           final x = i == 0 ? 139.0 : 162.0, y = 108 - 8 * p;
           final curve = math.sin(p * math.pi * 2 + i) * 3;
           final trail = Path()
@@ -370,6 +374,8 @@ extension _ContextualSolo on _EventPainter {
         }
       case CampusSetting.dorm:
         if (spec.activity == CampusSceneActivity.phone) {
+          final p = CampusAmbientEffect.indicator.phase(seconds, offset: offset);
+          final wave = math.sin(p * math.pi);
           dot(c, 139, 122, 1.3,
               const Color(0xffcce5f0).withValues(alpha: .42 * wave));
         }

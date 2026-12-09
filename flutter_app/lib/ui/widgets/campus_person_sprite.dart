@@ -151,13 +151,19 @@ mixin _CampusPersonSprite on _CampusBrushes {
       double gesture = 0,
       bool seated = false,
       bool cheerful = false,
-      bool authoredBackground = false}) {
+      bool authoredBackground = false,
+      CampusHandPose? handPose,
+      double handMotion = 0,
+      void Function(Canvas, Offset)? heldProp}) {
     if (!hasScenePartner && !authoredBackground) return;
     final style = campusPersonStyle(null, 'crowd:$_crowdSeed:$slot');
     runner(c, at, false, right, stride, false, CampusCharacter.brunet,
         scale: scale,
         gesture: gesture,
         seated: seated,
+        frontHand: handPose,
+        handMotion: handMotion,
+        heldProp: heldProp,
         expression: cheerful
             ? CampusSpriteExpression.smile
             : CampusSpriteExpression.calm,

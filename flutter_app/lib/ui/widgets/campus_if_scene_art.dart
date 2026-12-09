@@ -541,10 +541,13 @@ extension _IfHighlightArt on _EventPainter {
       oval(c, 53 + i * 12.9, 102 - i * 13 % 11, 25, 17 + i % 4 * 4,
           i.isEven ? const Color(0x8e354e58) : const Color(0x8e46626a));
     }
-    final phase = sceneAmbientPhase ?? .32;
+    final seconds = spriteMotionSeconds;
+    final phase = sceneAmbientPhase == null || seconds == null
+        ? .32
+        : CampusAmbientEffect.rain.phase(seconds);
     for (var i = 0; i < 50; i++) {
       final x = 51 + (i * 41 % 202).toDouble();
-      final y = 39 + ((i * 19.0 + phase * (i.isEven ? 224 : 149)) % 74);
+      final y = 39 + ((i * 19.0 + phase * 74 * (i.isEven ? 3 : 2)) % 74);
       line(
           c,
           x,
@@ -555,7 +558,7 @@ extension _IfHighlightArt on _EventPainter {
           i % 4 == 0 ? .87 : .48);
     }
     for (var i = 0; i < 15; i++) {
-      final dy = 50 + ((i * 17.0 + phase * 65) % 63);
+      final dy = 50 + ((i * 17.0 + phase * 63) % 63);
       final dx = 59.0 + i * 12.5;
       outline(
           c,
@@ -645,7 +648,7 @@ extension _IfHighlightArt on _EventPainter {
           Offset(x, y + h),
         ]),
         const Color(0xffa77959));
-    box(c, x, y, w, h, .9, const Color(0xffc59a74));
+    _propBox(c, x, y, w, h, .9, const Color(0xffc59a74));
     fill(
         c,
         _storyPolygon([

@@ -1076,6 +1076,17 @@ mixin _CampusBrushes {
     box(c, x, y, w, h, r, color);
   }
 
+  void _propFill(Canvas c, Path path, Color color) {
+    _occupyProp(c, path.getBounds());
+    fill(c, path, color);
+  }
+
+  void _propOval(
+      Canvas c, double x, double y, double w, double h, Color color) {
+    _occupyProp(c, Rect.fromCenter(center: Offset(x, y), width: w, height: h));
+    oval(c, x, y, w, h, color);
+  }
+
   void line(Canvas c, double x, double y, double a, double b, Color color,
           double width) =>
       outline(

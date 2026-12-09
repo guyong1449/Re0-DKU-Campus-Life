@@ -65,7 +65,7 @@ extension _CampusPhoneStoryProps on _EventPainter {
     c.save();
     c.translate(top.dx, top.dy);
     c.rotate(.17);
-    box(c, 0, 0, 8.1, 12, 1.75, const Color(0xff374044));
+    _propBox(c, 0, 0, 8.1, 12, 1.75, const Color(0xff374044));
     box(c, .85, .95, 6.4, 9.9, .95, const Color(0xffe6f3ee));
     if (gallery) {
       const tiles = [Color(0xff92b9ad), Color(0xffefc38a), Color(0xff9eaec8)];
@@ -85,7 +85,7 @@ extension _CampusPhoneStoryProps on _EventPainter {
   void _drawAnonymizedScreenshot(Canvas c, double wave) {
     final y = 58 + wave * .65;
     box(c, 179, y + 3, 92, 62, 7, const Color(0x24434d54));
-    box(c, 176, y, 92, 62, 7, const Color(0xfffaf9f6));
+    _propBox(c, 176, y, 92, 62, 7, const Color(0xfffaf9f6));
     box(c, 182, y + 5, 80, 11, 4, const Color(0xffe8edeb));
     dot(c, 189, y + 10.5, 2.6, const Color(0xff8aa899));
     box(c, 195, y + 9, 23, 3, 1.5, const Color(0xffadbcb5));
@@ -103,7 +103,7 @@ extension _CampusPhoneStoryProps on _EventPainter {
   void _drawTicketChat(Canvas c, double t) {
     const x = 171.0, y = 51.0, w = 103.0;
     box(c, x + 3, y + 4, w, 85, 7, const Color(0x28434d54));
-    box(c, x, y, w, 85, 7, const Color(0xfffdfcf9));
+    _propBox(c, x, y, w, 85, 7, const Color(0xfffdfcf9));
     box(c, x + 1, y + 1, w - 2, 13, 6, const Color(0xfff3f5f2));
     oval(c, x + 15, y + 7, 9, 6, const Color(0xff5eaa72));
     oval(c, x + 18, y + 9, 6, 4.8, const Color(0xff86c78b));

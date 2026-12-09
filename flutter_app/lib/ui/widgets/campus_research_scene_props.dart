@@ -39,11 +39,15 @@ extension _ResearchSceneProps on _EventPainter {
       bool seated = false,
       double size = .78,
       double gesture = 0,
+      CampusHandPose? hand,
+      double handMotion = 0,
+      void Function(Canvas, Offset)? heldProp,
       CampusSpriteExpression face = CampusSpriteExpression.calm}) {
     if (!hasScenePartner) return;
     if (!primary) {
       _drawCrowdMember(c, at, crowdSlot,
-          right: right, scale: size, seated: seated, gesture: gesture);
+          right: right, scale: size, seated: seated, gesture: gesture,
+          handPose: hand, handMotion: handMotion, heldProp: heldProp);
       return;
     }
     runner(c, at, true, right, 0, false, companion ?? character,
@@ -51,6 +55,10 @@ extension _ResearchSceneProps on _EventPainter {
         seated: seated,
         bond: bond,
         castFriend: companion != null,
+        blocking: seated ? CampusActorBlocking.fixedMark : CampusActorBlocking.adaptive,
+        frontHand: hand,
+        handMotion: handMotion,
+        heldProp: heldProp,
         gesture: gesture,
         expression: face);
   }
@@ -58,7 +66,7 @@ extension _ResearchSceneProps on _EventPainter {
   void _researchTable(Canvas c, double x, double y, double w) {
     line(c, x + 7, y, x + 7, y + 23, _rsWood, 3);
     line(c, x + w - 7, y, x + w - 7, y + 23, _rsWood, 3);
-    box(c, x, y, w, 6, 2, _rsWood);
+    _propBox(c, x, y, w, 6, 2, _rsWood);
   }
 
   void _researchRobot(Canvas c, double p) {
@@ -174,7 +182,7 @@ extension _ResearchSceneProps on _EventPainter {
     c.scale(.55, .32);
     _researchOpenManuscript(c);
     c.restore();
-    box(c, 175, 60, 109, 76, 6, const Color(0xffc1ae92));
+    _propBox(c, 175, 60, 109, 76, 6, const Color(0xffc1ae92));
     box(c, 180, 65, 99, 66, 4, _rsPaper);
     line(c, 142, 116, 175, 106, _rsClay, 1.2);
     c.save();
@@ -211,7 +219,7 @@ extension _ResearchSceneProps on _EventPainter {
         : p;
     _researchRoom(c, const Color(0xffdfe1d7), const Color(0xffb6c0b1));
     box(c, 24, 49, 247, 59, 4, const Color(0xffc1ccc4));
-    box(c, 70, 61, 54, 35, 3, _rsInk);
+    _propBox(c, 70, 61, 54, 35, 3, _rsInk);
     box(c, 73, 64, 48, 29, 1, const Color(0xfff0e7d1));
     dot(c, 83, 76, 3 + tap.abs(), _rsClay);
     box(c, 100, 73, 8, 8, 1, _rsSage);
@@ -238,11 +246,21 @@ extension _ResearchSceneProps on _EventPainter {
     }
     line(c, 96, 96, 96, 110, _rsInk, 2);
     runner(c, const Offset(64, 150), false, true, 0, false, character,
-        seated: true, scale: .84, frontHand: CampusHandPose.hold);
+        seated: true, scale: .84, frontHand: CampusHandPose.desk,
+        blocking: CampusActorBlocking.fixedMark);
     _researchPerson(c, const Offset(205, 149),
         seated: true,
         size: .83,
-        gesture: 3 + math.sin((p - .08) * 6 * math.pi),
+        hand: CampusHandPose.hold,
+        handMotion: (1 + math.sin((p - .08) * 6 * math.pi)) / 2,
+        heldProp: (canvas, grip) {
+          final x = grip.dx - 2, y = grip.dy - 6;
+          _propBox(canvas, x, y, 14, 11, 1, _rsPaper);
+          for (var i = 0; i < 3; i++) {
+            line(canvas, x + 2, y + 3 + i * 2, x + 11, y + 3 + i * 2,
+                _rsWood, .6);
+          }
+        },
         face: reactionTimeTrial && testing < .25
             ? CampusSpriteExpression.surprise
             : CampusSpriteExpression.calm);
@@ -251,16 +269,12 @@ extension _ResearchSceneProps on _EventPainter {
     for (var i = 0; i < 3; i++) {
       dot(c, 93.0 + 6 * i, 124, 1.2, _rsPaper);
     }
-    box(c, 165, 116, 20, 13, 1.4, _rsPaper);
-    for (var i = 0; i < 4; i++) {
-      line(c, 168, 119.0 + i * 2, 181, 119.0 + i * 2, _rsWood, .6);
-    }
   }
 
   void _researchArgument(Canvas c, double p) {
     final turn = math.sin(p * math.pi * 2);
     _researchRoom(c, const Color(0xffe4decf), const Color(0xffbfb19e));
-    box(c, 76, 42, 147, 65, 3, _rsWood);
+    _propBox(c, 76, 42, 147, 65, 3, _rsWood);
     box(c, 80, 46, 139, 57, 1, const Color(0xffedf0e4));
     box(c, 134, 53, 31, 12, 2, _rsInk);
     for (var i = 0; i < 3; i++) {

@@ -31,3 +31,19 @@ class CampusSceneCueTiming {
     return fade <= 0 ? 1 : 1 - Curves.easeInOut.transform(fade / fadeOut);
   }
 }
+
+/// Physical loops are continuous; unlike cue envelopes, their timing is not
+/// tied to the animation period of a nearby actor or dialogue.
+enum CampusAmbientEffect {
+  foliage(5.6),
+  dust(6.4),
+  indicator(4.4),
+  steam(3.8),
+  rain(4.2);
+
+  const CampusAmbientEffect(this.period);
+  final double period;
+
+  double phase(double seconds, {double offset = 0}) =>
+      (seconds / period + offset) % 1;
+}

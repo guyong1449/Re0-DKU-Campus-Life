@@ -459,7 +459,7 @@ extension _FeaturedEventArt on _EventPainter {
     box(c, 0, 155, 300, 7, 0, const Color(0xffd4c3a5));
     line(c, 0, 155, 300, 155, const Color(0xff8da778), .7);
     for (final (x, color) in [(14.0, colors[3]), (216.0, colors[2])]) {
-      box(c, x, 86, 69, 43, 1.6, wood);
+      _propBox(c, x, 86, 69, 43, 1.6, wood);
       box(c, x + 3, 88, 63, 27, 1, const Color(0xffb8a08a));
       fill(
           c,
@@ -522,7 +522,7 @@ extension _FeaturedEventArt on _EventPainter {
         frontHand: CampusHandPose.hold, handMotion: give,
         onWorldGrip: (grip) => hostGrip = grip);
     box(c, 119, 122, 97, 25, 1.7, textile);
-    box(c, 116, 119, 104, 6, 1.3, wood);
+    _propBox(c, 116, 119, 104, 6, 1.3, wood);
     for (var i = 0; i < 7; i++) {
       line(c, 124 + i * 13, 125, 124 + i * 13, 145,
           colors[(i + 1) % colors.length], 2);
@@ -653,7 +653,7 @@ extension _FeaturedEventArt on _EventPainter {
   }
 
   void _delegatePlacard(Canvas c, String name, Offset at, Color paper) {
-    fill(
+    _propFill(
         c,
         _storyPolygon([
           at + const Offset(-15, 4),
@@ -824,7 +824,7 @@ extension _FeaturedEventArt on _EventPainter {
   void _drawRegressionCheck(Canvas c, double phase) {
     final wave = math.sin(phase * 2 * math.pi);
     _storyWorktop(c, 124, 124, 130, const Color(0xffd0b390));
-    box(c, 149, 95, 56, 28, 2, const Color(0xff4f565a));
+    _propBox(c, 149, 95, 56, 28, 2, const Color(0xff4f565a));
     box(c, 152, 98, 50, 21, 1, const Color(0xffe3ebe5));
     line(c, 156, 108, 198, 108, const Color(0xff9aa9a0), .7);
     line(c, 160, 108 + wave * 7, 194, 108 - wave * 7,
@@ -1041,7 +1041,7 @@ extension _FeaturedEventArt on _EventPainter {
     final close = ((seconds - .25) / .48).clamp(0.0, 1.0);
     final h = 17 - 14 * close;
     _storyWorktop(c, 91, 123, 82, wood);
-    box(c, 129, 120 - h, 27, h, 1, const Color(0xff506172));
+    _propBox(c, 129, 120 - h, 27, h, 1, const Color(0xff506172));
     box(c, 125, 120, 33, 3, 1, const Color(0xff475662));
     runner(c, const Offset(88, 147), false, true, 0, false, character,
         seated: true, scale: .84, blocking: CampusActorBlocking.fixedMark,
@@ -1088,7 +1088,7 @@ extension _FeaturedEventArt on _EventPainter {
           });
     } else {
       _storyWorktop(c, 208, 117, 61, wood);
-      oval(c, 239, 115, 38, 7, const Color(0xff685a50));
+      _propOval(c, 239, 115, 38, 7, const Color(0xff685a50));
       for (final x in [227.0, 236.0, 245.0]) {
         box(c, x, 109, 7, 6, 1.5, const Color(0xffc28f62));
         box(c, x + 1, 110, 5, 4, 1, const Color(0xffedcca0));
@@ -1124,7 +1124,7 @@ extension _FeaturedEventArt on _EventPainter {
     const ink = Color(0xff53646b);
     final pulse = math.sin(2 * math.pi * phase);
     _storyWorktop(c, 99, 124, 106, const Color(0xffaf997e));
-    box(c, 126, 91, 51, 28, 2, ink);
+    _propBox(c, 126, 91, 51, 28, 2, ink);
     box(c, 129, 94, 45, 22, 1, const Color(0xffdce8df));
     for (var i = 0; i < 3; i++) {
       final y = 99.0 + i * 5;
@@ -1255,42 +1255,56 @@ extension _FeaturedEventArt on _EventPainter {
 
   void _delegatePlacards(Canvas c, double phase) {
     const paper = Color(0xffecd9b5);
-    final lift =
-        (math.sin(phase * 2 * math.pi - .65) * .55 + .45).clamp(0.0, 1.0);
+    double liftFor(int slot) {
+      final wave = math.sin((phase - slot * .07) * 2 * math.pi);
+      return Curves.easeOut.transform(wave.clamp(0.0, 1.0));
+    }
+
+    void placardAtGrip(
+        Canvas canvas, Offset hand, String label, bool right, Color stock) {
+      canvas.save();
+      // Keep the solid placard next to the grip, outside the face,
+      // and unmirror the text when its holder faces left.
+      canvas.translate(hand.dx + 13, hand.dy - 4);
+      if (!right) canvas.scale(-1, 1);
+      _delegatePlacard(canvas, label, Offset.zero, stock);
+      canvas.restore();
+    }
+
     for (final (i, (x, label)) in const [
       (62.0, 'JPN'),
       (111.0, 'FRA'),
       (175.0, 'BRA'),
       (235.0, 'KEN'),
     ].indexed) {
+      final right = i.isEven;
+      final lift = liftFor(i + 2);
       _drawCrowdMember(c, Offset(x, 105), i,
-          right: i.isEven, scale: .48, seated: true, gesture: 3 * lift);
-      final height =
-          12 * math.sin(phase * 2 * math.pi - .42 * i).clamp(0.0, 1.0);
-      final mark = Offset(x, 90 - height);
-      line(c, x, mark.dy + 2, x, 98, const Color(0xff8c7771), 1);
-      _delegatePlacard(c, label, mark, const Color(0xffd3c2a4));
+          right: right,
+          scale: .48,
+          seated: true,
+          handPose: CampusHandPose.raise,
+          handMotion: lift,
+          heldProp: (canvas, hand) => placardAtGrip(
+              canvas, hand, label, right, const Color(0xffd3c2a4)));
     }
     _storyWorktop(c, 53, 130, 85, const Color(0xffb79c83));
     _storyWorktop(c, 159, 130, 86, const Color(0xffb79c83));
-    _delegatePlacard(c, 'CHN', const Offset(109, 127), paper);
-    _delegatePlacard(c, 'MEX', const Offset(192, 127), paper);
-    runner(c, const Offset(87, 153), false, true, 0, false, character,
+    final floor = campusFloorFor(setting);
+    runner(c, floor.frontRow(87), false, true, 0, false, character,
         seated: true,
         blocking: CampusActorBlocking.fixedMark,
-        scale: .91,
+        scale: CampusActorDepth.mid.scale,
         expression: CampusSpriteExpression.stern,
-        frontHand: CampusHandPose.desk);
-    runner(c, const Offset(215, 153), true, false, 0, false,
+        frontHand: CampusHandPose.raise, handMotion: liftFor(0),
+        heldProp: (canvas, hand) => placardAtGrip(canvas, hand, 'CHN', true, paper));
+    runner(c, floor.frontRow(215), true, false, 0, false,
         companion ?? character,
         seated: true,
         blocking: CampusActorBlocking.fixedMark,
-        scale: .90,
+        scale: CampusActorDepth.mid.scale,
         expression: CampusSpriteExpression.talk,
-        frontHand: CampusHandPose.raise);
-    _delegatePlacard(c, 'CHN', Offset(99, 132 - 26 * lift), paper);
-    if (hasScenePartner) {
-      _delegatePlacard(c, 'MEX', Offset(203, 107 + 23 * lift), paper);
-    }
+        frontHand: CampusHandPose.raise, handMotion: liftFor(1),
+        heldProp: (canvas, hand) => placardAtGrip(canvas, hand, 'MEX', false, paper));
   }
 }

@@ -3,7 +3,7 @@ part of 'campus_event_scene.dart';
 extension _RelationshipStoryProps on _EventPainter {
   void _leadWhiteboardReview(Canvas c, double p) {
     const ink = Color(0xff596c72);
-    box(c, 88, 54, 124, 63, 1.7, const Color(0xff968f85));
+    _propBox(c, 88, 54, 124, 63, 1.7, const Color(0xff968f85));
     box(c, 91, 57, 118, 56, 1.1, const Color(0xffe8e7de));
     line(c, 148, 66, 148, 106, const Color(0xffc4bfab), .8);
     for (var row = 0; row < 4; row++) {
@@ -35,7 +35,7 @@ extension _RelationshipStoryProps on _EventPainter {
   void _comparePrinterPlots(Canvas c, double p) {
     const ink = Color(0xff5e6878);
     _storyWorktop(c, 114, 134, 80, const Color(0xffaa9581));
-    box(c, 119, 90, 69, 36, 2.8, const Color(0xffa1aba9));
+    _propBox(c, 119, 90, 69, 36, 2.8, const Color(0xffa1aba9));
     box(c, 123, 108, 60, 11, 1, ink);
     box(c, 122, 119, 64, 8, 1.1, const Color(0xff818b94));
     dot(c, 178, 101, 1.3, const Color(0xffd4d9b6));
@@ -44,7 +44,7 @@ extension _RelationshipStoryProps on _EventPainter {
     c.clipRect(const Rect.fromLTRB(123, 114, 184, 137));
     for (final (i, x) in [127.0, 154.0].indexed) {
       final y = 97 + 20 * printOut + 3 * i;
-      box(c, x, y, 25, 16, 1, const Color(0xffece4cc));
+      _propBox(c, x, y, 25, 16, 1, const Color(0xffece4cc));
       outline(
           c,
           Path()
@@ -126,29 +126,34 @@ extension _RelationshipStoryProps on _EventPainter {
     if (planning) {
       _computerWindow(c, const Rect.fromLTWH(120, 87, 58, 36),
           const Color(0xff788893), chinese ? '下学期策划' : 'Next term planning');
-      box(c, 135, 101, 24, 14, 1, cover);
+      _propBox(c, 135, 101, 24, 14, 1, cover);
       box(c, 135, 98, 11, 5, .6, cover);
       dot(c, 162, 102, 1.8 + move, const Color(0xffa7b79a));
     } else {
-      box(c, 122, 123, 57, 7, 1, cover);
+      _propBox(c, 122, 123, 57, 7, 1, cover);
       box(c, 122, 120, 21, 6, .7, cover);
-      final x = 163 - 22 * move, y = 102 + 17 * move;
-      box(c, x, y, 26, 16 - 11 * move, 1, paper);
-      _featuredLabel(c, chinese ? '签到表' : 'Sign-in', Offset(x + 13, y + 3), 4.6,
-          const Color(0xff816f69));
-      line(c, x + 3, y + 7, x + 20, y + 7, const Color(0xff9d8277), .6);
     }
-    runner(c, const Offset(88, 151), false, true, 0, false, character,
-        scale: .89,
+    final floor = campusFloorFor(setting);
+    runner(c, floor.frontRow(88), false, true, 0, false, character,
+        scale: CampusActorDepth.mid.scale,
         blocking: CampusActorBlocking.fixedMark,
         expression: CampusSpriteExpression.calm,
-        frontHand: CampusHandPose.hold);
-    runner(c, const Offset(207, 151), true, false, 0, false,
+        frontHand: CampusHandPose.chest);
+    runner(c, floor.frontRow(207), true, false, 0, false,
         companion ?? character,
-        scale: .89,
+        scale: CampusActorDepth.mid.scale,
         blocking: CampusActorBlocking.fixedMark,
         expression: CampusSpriteExpression.talk,
-        frontHand: CampusHandPose.raise);
+        frontHand: planning ? CampusHandPose.raise : CampusHandPose.hold,
+        handMotion: move,
+        heldProp: planning ? null : (canvas, grip) {
+          final x = grip.dx - 2, y = grip.dy - 4;
+          _propBox(canvas, x, y, 14, 10, .7, paper);
+          for (var i = 0; i < 3; i++) {
+            line(canvas, x + 2 + i % 2, y + 2.5 + i * 2.1,
+                x + 11, y + 2.5 + i * 2.1, const Color(0xff9d8277), .55);
+          }
+        });
   }
 
   void _walkBeside(Canvas c, double p,
