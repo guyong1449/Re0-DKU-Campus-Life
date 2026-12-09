@@ -280,7 +280,7 @@ extension _CampusTimeStaging on _EventPainter {
         lockPosition: true,
         expression: CampusSpriteExpression.calm,
         frontHand: pose.reach > 0
-            ? Offset(8 + 5 * pose.reach, -19 - 8 * pose.reach)
+            ? CampusHandPose.hold
             : null);
   }
 
@@ -378,8 +378,8 @@ extension _CampusTimeStaging on _EventPainter {
         scale: campusWakeSpriteScale,
         expression: pose.face,
         paintGroundShadow: phase >= .79,
-        frontHand: pose.jumping ? const Offset(12, -27) : null,
-        rearHand: pose.jumping ? const Offset(-11, -25) : null);
+        frontHand: pose.jumping ? CampusHandPose.raise : null,
+        rearHand: pose.jumping ? CampusHandPose.raise : null);
     c.restore();
     if (anim && phase > .79 && phase < .94) {
       final fade = 1 - (phase - .79) / .15;

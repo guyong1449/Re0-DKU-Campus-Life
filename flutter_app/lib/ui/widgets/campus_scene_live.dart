@@ -70,6 +70,7 @@ Rect? campusFreeSceneCue(
 
 /// Walking uses a separate stagger so expressions and gesture timing stay put.
 const campusGroupWalkGapSeconds = .5;
+const campusOffscreenReentrySeconds = 1.5;
 const campusWalkPace = .8;
 double campusRegularWalkPeriod(double seconds) => seconds / campusWalkPace;
 const campusPavilionWalkPeriodSeconds = 8.8;
@@ -90,10 +91,18 @@ double campusFormationGapSeconds({
 double campusOneWayFormationPhase(double seconds, int slot, {
   required double distance, required double period, required double minPixelSpacing,
   double paceVariation = .48, double speed = 1,
-}) => (seconds - slot * campusFormationGapSeconds(
-        distance: distance, period: period, minPixelSpacing: minPixelSpacing,
-        paceVariation: paceVariation, speed: speed,
-      )) / period;
+  int? castCount,
+}) {
+  final gap = campusFormationGapSeconds(
+    distance: distance, period: period, minPixelSpacing: minPixelSpacing,
+    paceVariation: paceVariation, speed: speed,
+  );
+  // One clock for the whole formation: the pause begins when the last
+  // person has cleared the right edge, not when the leader leaves.
+  final local = castCount == null || seconds < 0 ? seconds : seconds %
+      (period + (castCount - 1) * gap + campusOffscreenReentrySeconds * speed);
+  return (local - slot * gap) / period;
+}
 
 double campusGroupWalkElapsed(double seconds, int slot, {double speed = 1}) =>
     seconds - slot * campusGroupWalkGapSeconds * speed;
@@ -148,14 +157,14 @@ double campusGroupWalkElapsed(double seconds, int slot, {double speed = 1}) =>
 
 /// Pavilion extras keep room between them even at the center of the path.
 ({double x, bool right, double stride})? campusPavilionWalkPose(
-  double seconds, int slot, {double speed = 1}
+  double seconds, int slot, {double speed = 1, int castCount = 3}
 ) {
   const from = -42.0, to = 342.0, variation = .32;
   const startOffset = 1.25;
   final phase = campusOneWayFormationPhase(seconds + startOffset, slot,
       distance: to - from, period: campusPavilionWalkPeriodSeconds,
-      minPixelSpacing: 50, paceVariation: variation, speed: speed);
-  if (phase < 0) return null;
+      minPixelSpacing: 50, paceVariation: variation, speed: speed, castCount: castCount);
+  if (phase < 0 || phase >= 1) return null;
   return campusWalkingRoutePose(
     phase * campusPavilionWalkPeriodSeconds,
     period: campusPavilionWalkPeriodSeconds,
@@ -256,11 +265,14 @@ double campusOneWayTravelProgress(double phase, {double paceVariation = .48}) {
 @visibleForTesting
 double campusSwimLaneX(double elapsed,
     {required double period, required bool right, bool companion = false,
-    double speed = 1}) {
+    double speed = 1, int? castCount}) {
   const margin = 34.0;
   final phase = campusOneWayFormationPhase(elapsed * speed, companion ? 1 : 0,
       distance: 300 + 2 * margin, period: period,
-      minPixelSpacing: 54, speed: speed);
+      minPixelSpacing: 54, speed: speed, castCount: castCount);
+  if (castCount != null && (phase < 0 || phase >= 1)) {
+    return right ? -margin : 300 + margin;
+  }
   return campusSportLaneX(math.max(0.0, phase), right: right, margin: margin);
 }
 
@@ -507,8 +519,8 @@ extension _ContextualSolo on _EventPainter {
       final phase = campusOneWayFormationPhase(timelineMilliseconds / 1000,
           other ? 1 : 0, distance: 300 + 2 * margin,
           period: spriteLoopSeconds, minPixelSpacing: 52,
-          speed: spriteMotionSpeed);
-      if (moving && phase < 0) continue;
+          speed: spriteMotionSpeed, castCount: hasScenePartner ? 2 : 1);
+      if (moving && (phase < 0 || phase >= 1)) continue;
       final x = moving
           ? campusSportLaneX(phase, right: right, margin: margin)
           : (other ? 174.0 : 112.0);
@@ -532,7 +544,7 @@ extension _ContextualSolo on _EventPainter {
 
   void _drawFoldingGalleryVisit(Canvas c) {
     final active = sceneAmbientPhase != null && progress < _resultStart;
-    final photography = _isPhotographyWorkshop(id, source);
+    final photography = spec.photographyWorkshop;
     for (final guide in [if (hasScenePartner) true, false]) {
       if (photography) {
         final walk = campusPhotographyWorkshopWalk(timelineMilliseconds / 1000,
@@ -557,8 +569,9 @@ extension _ContextualSolo on _EventPainter {
       final routePhase = campusOneWayFormationPhase(
           timelineMilliseconds / 1000, guide ? 0 : 1,
           distance: to - from, period: period, minPixelSpacing: 48,
-          paceVariation: variation, speed: spriteMotionSpeed);
-      if (active && routePhase < 0) continue;
+          paceVariation: variation, speed: spriteMotionSpeed,
+          castCount: hasScenePartner ? 2 : 1);
+      if (active && (routePhase < 0 || routePhase >= 1)) continue;
       final walk = campusWalkingRoutePose(routePhase * period,
           period: period, route: CampusWalkingRoute.offscreenWrap,
           from: from, to: to, spriteScale: .85, paceVariation: variation);
@@ -635,7 +648,7 @@ extension _ContextualSolo on _EventPainter {
     drawBoard(153, 150, const Color(0xff6585a2));
     runner(c, Offset(playerX, 150), false, phase < .75, stride, false,
         character, lockPosition: true,
-        frontHand: reaching ? Offset(13, -22 - 13 * lift) : null,
+        frontHand: reaching ? CampusHandPose.hold : null,
         expression: lift > .5 ? CampusSpriteExpression.smile : null);
 
     // Only the top board follows the hand; the lower tiers stay occupied.
@@ -646,7 +659,7 @@ extension _ContextualSolo on _EventPainter {
     final phase = sceneAmbientPhase ?? .35;
     final lift = math.sin(phase * 2 * math.pi) * 2;
     runner(c, const Offset(120, 145), false, true, 0, false, character,
-      lockPosition: true, frontHand: Offset(12, -20 - lift),
+      lockPosition: true, frontHand: CampusHandPose.hold, handMotion: lift.clamp(0.0, 1.0),
       heldCloth: true,
       expression: phase > .32 && phase < .61
           ? CampusSpriteExpression.squeeze : CampusSpriteExpression.calm);
@@ -680,12 +693,9 @@ extension _ContextualSolo on _EventPainter {
     final p = sceneAmbientPhase ?? 0;
     final sway = math.sin(p * 2 * math.pi);
     runner(c, const Offset(100, 146), false, true, 0, false, character,
-        seated: true, lockPosition: true, frontHand: Offset(12, -21 + sway));
-    final y = 120.0 + sway;
-    box(c, 112, y, 6.8, 12.2, 1.3, const Color(0xff405768));
-    box(c, 113, y + 1.1, 4.8, 8.7, .7, const Color(0xffc4dbd8));
-    box(c, 113.5, y + 3, 2.8, 1.25, .5, const Color(0xff71978c));
-    box(c, 114.5, y + 5.3, 2.8, 1.25, .5, const Color(0xffd6a66c));
+        seated: true, lockPosition: true, frontHand: CampusHandPose.hold,
+        handMotion: (sway + 1) / 2,
+        heldProp: (canvas, grip) => _heldStoryPhone(canvas, grip, angle: .12));
   }
 
   ({double rise, double tilt, bool expressionBeat})? _castIdle(int slot) {
@@ -723,8 +733,12 @@ extension _ContextualSolo on _EventPainter {
         cutProgress: progress - offset);
   }
 
-  void _drawTourWalk(Canvas c) {
-    final seconds = spriteMotionSeconds;
+  void _drawTourWalk(Canvas c, {
+    double startSeconds = 0,
+    void Function(Canvas, Offset)? playerProp,
+  }) {
+    final time = spriteMotionSeconds;
+    final seconds = time == null ? null : (time - startSeconds).clamp(0.0, double.infinity);
     final walking = sceneAmbientPhase != null &&
         seconds != null && progress < _resultStart;
     final period = campusRegularWalkPeriod(spriteLoopSeconds);
@@ -738,9 +752,10 @@ extension _ContextualSolo on _EventPainter {
       final elapsed = walking ? (oneWay
           ? campusOneWayFormationPhase(seconds + 1.05, slot,
               distance: 300 + margin * 2, period: period,
-              minPixelSpacing: 50, paceVariation: throughPace) * period
+              minPixelSpacing: 50, paceVariation: throughPace,
+              speed: spriteMotionSpeed, castCount: hasScenePartner ? 2 : 1) * period
           : campusGroupWalkElapsed(seconds + period * .16, slot)) : 0.0;
-      if (walking && oneWay && elapsed < 0) continue;
+      if (walking && oneWay && (elapsed < 0 || elapsed >= period)) continue;
       final pose = campusWalkingRoutePose(elapsed, period: period,
           route: spec.walkingRoute, spriteScale: scale,
           from: oneWay ? -margin : 94 + laneOffset,
@@ -759,7 +774,9 @@ extension _ContextualSolo on _EventPainter {
           scale: scale, lockPosition: true, castFriend: friend,
           headTilt: -.105 * glance,
           headShift: -.65 * glance,
-          expression: glance > .55 ? CampusSpriteExpression.smile : null);
+          expression: glance > .55 ? CampusSpriteExpression.smile : null,
+          frontHand: !friend && playerProp != null ? CampusHandPose.hold : null,
+          heldProp: !friend ? playerProp : null);
     }
   }
 
@@ -772,10 +789,8 @@ extension _ContextualSolo on _EventPainter {
         progress >= _resultStart || feet.dx < 18 || feet.dx > 282) {
       return;
     }
-    final classroom = id.startsWith('classroom:') || id.startsWith('weekly_class:');
-    final phoneChat = spec.activity == CampusSceneActivity.phone &&
-        const {'family', 'ev_midnight_dm', 'podcast_comment_dm',
-          'roommate_late_night_takeout'}.contains(id);
+    final classroom = spec.cueMode == CampusSceneCueMode.classroom;
+    final phoneChat = spec.cueMode == CampusSceneCueMode.phoneMessage;
     String? message;
     var opacity = 0.0;
     if (classroom) {

@@ -18,13 +18,15 @@ const _dailyAndSocial = <String, CampusSceneSpec>{
       isSolo: false,
       ambientLoop: CampusAmbientLoop.breathing,
       interaction: CampusWalkingInteraction.rollingToken,
-      speaker: ('Companion', '同伴')),
+      speaker: ('Companion', '同伴'),
+      playbackOverride: CampusScenePlayback.pingPong),
   'arcadeSnake': CampusSceneSpec(
       CampusSetting.trayReturn, CampusSceneActivity.pickup, EventAct.walk,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.breathing,
       interaction: CampusWalkingInteraction.trays,
-      speaker: ('Friend', '朋友')),
+      speaker: ('Friend', '朋友'),
+      playbackOverride: CampusScenePlayback.pingPong),
   'archive': CampusSceneSpec(
       CampusSetting.cubicles, CampusSceneActivity.compare, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
@@ -118,7 +120,8 @@ const _dailyAndSocial = <String, CampusSceneSpec>{
   'conference': CampusSceneSpec(
       CampusSetting.posterHall, CampusSceneActivity.present, EventAct.lab,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing,
-      speaker: ('Conference attendee', '参会同学')),
+      speaker: ('Conference attendee', '参会同学'),
+      posterStyle: CampusPosterStyle.scientific),
   'contact': CampusSceneSpec(
       CampusSetting.facultyOffice, CampusSceneActivity.ask, EventAct.chat,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing,
@@ -164,7 +167,8 @@ const _dailyAndSocial = <String, CampusSceneSpec>{
       CampusSetting.academicWaterCourt, CampusSceneActivity.tour, EventAct.date,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.walking,
-      speaker: ('Companion', '同伴')),
+      speaker: ('Companion', '同伴'),
+      walkingRoute: CampusWalkingRoute.offscreenWrap),
   'demoLab': CampusSceneSpec(
       CampusSetting.digitalHub, CampusSceneActivity.compute, EventAct.walk,
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
@@ -248,7 +252,8 @@ const _dailyAndSocial = <String, CampusSceneSpec>{
       speaker: ('Alumnus', '校友')),
   'family': CampusSceneSpec(
       CampusSetting.dorm, CampusSceneActivity.phone, EventAct.chat,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working),
+      isSolo: true, ambientLoop: CampusAmbientLoop.working,
+      cueMode: CampusSceneCueMode.phoneMessage),
   'farewell': CampusSceneSpec(
       CampusSetting.clubroom, CampusSceneActivity.gameTable, EventAct.walk,
       isSolo: false,
@@ -311,7 +316,8 @@ const _dailyAndSocial = <String, CampusSceneSpec>{
   'srsPoster': CampusSceneSpec(
       CampusSetting.posterHall, CampusSceneActivity.present, EventAct.talk,
       isSolo: false, ambientLoop: CampusAmbientLoop.working,
-      speaker: ('Poster visitor', '看展的同学')),
+      speaker: ('Poster visitor', '看展的同学'),
+      posterStyle: CampusPosterStyle.scientific),
   'ballroomConference': CampusSceneSpec(
       CampusSetting.atrium, CampusSceneActivity.listen, EventAct.talk,
       isSolo: false, ambientLoop: CampusAmbientLoop.working, speaker: ('Tablemate', '同桌')),
@@ -400,7 +406,8 @@ const _dailyAndSocial = <String, CampusSceneSpec>{
       isSolo: true, ambientLoop: CampusAmbientLoop.working),
   'lake': CampusSceneSpec(
       CampusSetting.lake, CampusSceneActivity.tour, EventAct.walk,
-      isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
+      isSolo: true, ambientLoop: CampusAmbientLoop.breathing,
+      walkingRoute: CampusWalkingRoute.offscreenWrap),
   'lakePicnic': CampusSceneSpec(
       CampusSetting.lake, CampusSceneActivity.picnic, EventAct.meal,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing,
@@ -456,7 +463,8 @@ const _dailyAndSocial = <String, CampusSceneSpec>{
       isSolo: false,
       ambientLoop: CampusAmbientLoop.breathing,
       interaction: CampusWalkingInteraction.soundcheck,
-      speaker: ('Club member', '社团同学')),
+      speaker: ('Club member', '社团同学'),
+      playbackOverride: CampusScenePlayback.pingPong),
   'midAutumn': CampusSceneSpec(
       CampusSetting.lanterns, CampusSceneActivity.riddle, EventAct.readRiddle,
       isSolo: false, ambientLoop: CampusAmbientLoop.breathing, lighting: CampusSceneLighting.evening,
@@ -538,7 +546,8 @@ const _dailyAndSocial = <String, CampusSceneSpec>{
       speaker: ('Activity teammate', '活动搭档')),
   'parkRun': CampusSceneSpec(
       CampusSetting.sportsLawn, CampusSceneActivity.volunteerRun, EventAct.walk,
-      isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
+      isSolo: true, ambientLoop: CampusAmbientLoop.breathing,
+      walkingRoute: CampusWalkingRoute.offscreenWrap),
   'peer': CampusSceneSpec(
       CampusSetting.seminarRoom, CampusSceneActivity.peerReview, EventAct.walk,
       isSolo: false,
@@ -746,7 +755,8 @@ const _dailyAndSocial = <String, CampusSceneSpec>{
       CampusSetting.lake, CampusSceneActivity.tour, EventAct.walk,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.walking,
-      speaker: ('Visiting friend', '外校朋友')),
+      speaker: ('Visiting friend', '外校朋友'),
+      walkingRoute: CampusWalkingRoute.offscreenWrap),
   'volunteer': CampusSceneSpec(
       CampusSetting.atrium, CampusSceneActivity.mentor, EventAct.walk,
       isSolo: false,
@@ -768,7 +778,8 @@ const _dailyAndSocial = <String, CampusSceneSpec>{
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),
   'xjtluCentral': CampusSceneSpec(
       CampusSetting.xjtluCentral, CampusSceneActivity.tour, EventAct.walk,
-      isSolo: true, ambientLoop: CampusAmbientLoop.walking),
+      isSolo: true, ambientLoop: CampusAmbientLoop.walking,
+      walkingRoute: CampusWalkingRoute.offscreenWrap),
   'xjtluCup': CampusSceneSpec(CampusSetting.stadiumStand,
       CampusSceneActivity.sportsWatch, EventAct.walk,
       isSolo: false,

@@ -285,13 +285,12 @@ extension _CampusAnchorScenePainter on _EventPainter {
     Offset actor(double x,
         {bool partner = false,
         bool sitting = true,
-        Offset hand = const Offset(11, -17),
+        CampusHandPose hand = CampusHandPose.desk,
         double y = 151}) {
       const scale = .86;
       final at = Offset(x, y);
       final right = !partner;
-      final micro = campusSpriteAmbientOffset(
-          phase: sceneAmbientPhase, companion: partner, actorPoint: null);
+      var grip = at;
       if (!partner || hasScenePartner) {
         runner(c, at, partner, right, 0, false,
             partner ? companion ?? character : character,
@@ -300,11 +299,12 @@ extension _CampusAnchorScenePainter on _EventPainter {
             lockPosition: true,
             scale: scale,
             frontHand: hand,
+            handMotion: (pulse + 1) / 2,
+            onWorldGrip: (value) => grip = value,
             naturalPalette: true,
             expression: spriteExpression(partner));
       }
-      final palm = _nearTorsoHand(hand);
-      return at + micro + Offset(right ? palm.dx : -palm.dx, palm.dy) * scale;
+      return grip;
     }
 
     void rule(double x, double y, double w, Color color) {
@@ -376,7 +376,7 @@ extension _CampusAnchorScenePainter on _EventPainter {
       case 'late_study_stream_first':
         lamp(135, 130);
         chair(72, 151);
-        actor(72, hand: Offset(14 + 3 * pulse, -20));
+        actor(72, hand: CampusHandPose.hold);
         table(77, 68);
         notebook(89, 126);
         line(c, 120, 111, 120, 131, ink, 1);
@@ -387,21 +387,21 @@ extension _CampusAnchorScenePainter on _EventPainter {
         lamp(99, 133);
         table(91, 23, y: 134);
         chair(69, 151);
-        phone(actor(69, hand: Offset(12 + pulse, -24)), mode: 'message');
+        phone(actor(69, hand: CampusHandPose.chest), mode: 'message');
         break;
       case 'top_student_notes_share':
         chair(62, 151);
         chair(142, 151);
-        actor(62, hand: const Offset(18, -21));
-        actor(142, partner: true, hand: const Offset(17, -21));
+        actor(62, hand: CampusHandPose.hold);
+        actor(142, partner: true, hand: CampusHandPose.hold);
         table(69, 67);
         notebook(76 + 8 * pulse, 126);
         notebook(109, 126, width: 19);
         break;
       case 'copy_mentor_schedule':
-        final hand = actor(84, sitting: false, hand: Offset(8 + pulse, -18));
+        final hand = actor(84, sitting: false, hand: CampusHandPose.desk);
         actor(132,
-            partner: true, sitting: false, hand: Offset(7 + pulse * 4, -19));
+            partner: true, sitting: false, hand: CampusHandPose.hold);
         // An upright, pocket-size notebook held by its bottom corner.
         box(c, hand.dx - 2, hand.dy - 10, 7, 11, 1, const Color(0xff6f8a80));
         rule(hand.dx, hand.dy - 7, 3, paper);
@@ -409,8 +409,8 @@ extension _CampusAnchorScenePainter on _EventPainter {
       case 'library_opposite_seat':
         chair(74, 151);
         chair(164, 151);
-        actor(74, hand: const Offset(11, -21));
-        actor(164, partner: true, hand: const Offset(11, -21));
+        actor(74, hand: CampusHandPose.hold);
+        actor(164, partner: true, hand: CampusHandPose.hold);
         table(80, 78);
         notebook(84, 126);
         notebook(131, 126, width: 19);
@@ -421,9 +421,9 @@ extension _CampusAnchorScenePainter on _EventPainter {
       case 'extra_iced_coffee':
         final x = 74 + pulse * 2;
         final first =
-            actor(x, sitting: false, hand: Offset(12 + pulse * 6, -19));
+            actor(x, sitting: false, hand: CampusHandPose.hold);
         final second = actor(104,
-            partner: true, sitting: false, hand: Offset(9 + pulse * 5, -19));
+            partner: true, sitting: false, hand: CampusHandPose.hold);
         // At the reach peak the two palms meet. Keep the cup on a palm
         // throughout the pass instead of tweening it in open space.
         cup(hasScenePartner && pulse >= .94 ? second : first, gold);
@@ -445,7 +445,7 @@ extension _CampusAnchorScenePainter on _EventPainter {
       case 'semester_notes_rag':
         lamp(127, 132);
         chair(73, 151);
-        actor(73, hand: Offset(17 + 2 * pulse, -21));
+        actor(73, hand: CampusHandPose.hold);
         table(80, 56);
         laptop(88, 132, mode: id == 'semester_notes_rag' ? 'graph' : 'notes');
         notebook(112, 127, width: 18);
@@ -454,7 +454,7 @@ extension _CampusAnchorScenePainter on _EventPainter {
         lamp(110, 130);
         table(103, 25);
         chair(75, 151);
-        phone(actor(75, hand: Offset(11 + pulse * 2, -24)), mode: 'trip');
+        phone(actor(75, hand: CampusHandPose.chest), mode: 'trip');
         break;
     }
   }

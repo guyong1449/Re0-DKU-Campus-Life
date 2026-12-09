@@ -259,8 +259,8 @@ mixin _AmbientActorDrawing on _CampusBrushes, _CampusPersonSprite {
     double gesture = 0,
     double headTilt = 0,
     double headShift = 0,
-    Offset? frontHand,
-    Offset? rearHand,
+    CampusHandPose? frontHand,
+    CampusHandPose? rearHand,
   }) {
     oval(canvas, feet.dx, feet.dy + scale, 37 * scale, 7 * scale,
         const Color(0x32776248));

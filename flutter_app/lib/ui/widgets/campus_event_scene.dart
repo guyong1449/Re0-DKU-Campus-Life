@@ -1431,7 +1431,7 @@ class _EventPainter extends CustomPainter
               period: spriteLoopSeconds,
               right: right,
               companion: friend,
-              speed: spriteMotionSpeed)
+              speed: spriteMotionSpeed, castCount: hasScenePartner ? 2 : 1)
           : (right ? (friend ? 120.0 : 174.0) : (friend ? 176.0 : 122.0));
       final y = friend ? 99.0 : 119.0;
       final seconds = castSeconds(friend ? 1 : 0);
@@ -1444,7 +1444,7 @@ class _EventPainter extends CustomPainter
           castFriend: friend && companion != null,
           lockPosition: true,
           paintGroundShadow: false,
-          frontHand: Offset(8 + stroke, -26.5 - stroke - stroke.abs()));
+          frontHand: CampusHandPose.raise);
       c.restore();
       final sign = right ? 1.0 : -1.0;
       c.save();
@@ -1616,7 +1616,7 @@ class _EventPainter extends CustomPainter
     }
     if (spec.activity == CampusSceneActivity.viewPhoto &&
         (setting == CampusSetting.gallery ||
-            _isPhotographyWorkshop(id, source))) {
+            spec.photographyWorkshop)) {
       _drawFoldingGalleryVisit(c);
       _drawAmbientCat(c);
       c.restore();

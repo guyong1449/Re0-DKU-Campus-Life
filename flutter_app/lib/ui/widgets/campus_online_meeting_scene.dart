@@ -84,7 +84,8 @@ extension _CampusTutoringArrivalScene on _EventPainter {
           companion ?? character,
           scale: 1.11,
           expression: CampusSpriteExpression.smile,
-          frontHand: Offset(9, -22 - wave * 5),
+          frontHand: CampusHandPose.raise,
+          handMotion: wave,
           paintGroundShadow: false);
     }
     c.restore();
@@ -112,7 +113,7 @@ extension _CampusTutoringArrivalScene on _EventPainter {
         expression: greet > 0
             ? CampusSpriteExpression.smile
             : CampusSpriteExpression.calm,
-        frontHand: wave > 0 ? Offset(10 + wave, -20 - wave * 8) : null);
+        frontHand: wave > 0 ? CampusHandPose.hold : null);
     return true;
   }
 }

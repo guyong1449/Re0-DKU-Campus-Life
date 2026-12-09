@@ -79,7 +79,7 @@ extension _AdditionalCampusStory on _EventPainter {
           expression: looking
               ? CampusSpriteExpression.smile
               : CampusSpriteExpression.calm,
-          frontHand: looking ? const Offset(12, -23) : null,
+          frontHand: looking ? CampusHandPose.chest : null,
           headTilt: looking ? -.13 : 0);
     }
 
@@ -95,8 +95,9 @@ extension _AdditionalCampusStory on _EventPainter {
           : campusOneWayFormationPhase(
               timelineMilliseconds / 1000, friend ? 1 : 0,
               distance: 396, period: spriteLoopSeconds,
-              minPixelSpacing: 74, speed: spriteMotionSpeed);
-      if (travel != null && travel < 0) return;
+              minPixelSpacing: 74, speed: spriteMotionSpeed,
+              castCount: hasScenePartner ? 2 : 1);
+      if (travel != null && (travel < 0 || travel >= 1)) return;
       final pose = travel == null
           ? (x: friend ? 96.0 : 169.0, bend: 0.0, stride: 0.0, wheel: 0.0)
           : campusBayRidePose(travel);
@@ -129,7 +130,7 @@ extension _AdditionalCampusStory on _EventPainter {
           seated: true,
           pedalFeet: ((near - seat) / .88, (far - seat) / .88),
           lockPosition: true,
-          frontHand: const Offset(12, -18),
+          frontHand: CampusHandPose.desk,
           onGrip: (canvas, local) {
             grip = _scenePoint(canvas, local);
           },
@@ -227,7 +228,7 @@ extension _AdditionalCampusStory on _EventPainter {
     runner(c, const Offset(66, 146), false, true, 0, false, character,
         lockPosition: true,
         expression: face,
-        frontHand: Offset(8 + 15 * reaching, -17 - 7 * reaching),
+        frontHand: CampusHandPose.desk, handMotion: reaching.clamp(0.0, 1.0),
         headTilt: -.08 * opening);
     line(c, 151, 103, 174, 99, cream, 1.1);
     dot(c, 151, 103, 1.6, cream);
@@ -265,8 +266,8 @@ extension _AdditionalCampusStory on _EventPainter {
         expression: p < .75
             ? CampusSpriteExpression.stern
             : CampusSpriteExpression.smile,
-        frontHand: Offset(12 + 12 * loft, -18 - 39 * loft * (1 - loft)),
-        rearHand: Offset(-4 + 15 * loft, -17 - 20 * loft * (1 - loft)));
+        frontHand: CampusHandPose.desk,
+        rearHand: CampusHandPose.desk);
     final x = 150 + 29 * loft, y = 116 - 38 * loft;
     c.save();
     c.translate(x, y);
@@ -304,7 +305,6 @@ extension _AdditionalCampusStory on _EventPainter {
     _drawDormLoft(c, dark);
     final phase = sceneAmbientPhase ?? .6;
     final glance = phase > .43 && phase < .79;
-    final typing = math.sin(phase * math.pi * 14) * 2;
     if (hasScenePartner) {
       _drawNappingActor(c, const Offset(106, 61),
           companionActor: true, scale: .55);
@@ -325,7 +325,7 @@ extension _AdditionalCampusStory on _EventPainter {
         expression:
             glance ? CampusSpriteExpression.smile : CampusSpriteExpression.calm,
         headTilt: glance ? -.19 : .11,
-        frontHand: glance ? const Offset(7, -19) : Offset(14, -20 + typing));
+        frontHand: glance ? CampusHandPose.hold : CampusHandPose.hold);
     box(c, 130, 112, 29, 15, 2, const Color(0xff3a4e60));
     box(c, 133, 114, 23, 10, 1, const Color(0xffb4cbc6));
     line(c, 135, 118, 154, 118, const Color(0xff739b93), 1);
@@ -336,7 +336,6 @@ extension _AdditionalCampusStory on _EventPainter {
     final phase = sceneAmbientPhase ?? 0;
     const ink = Color(0xff354858);
     const mint = Color(0xff73a897);
-    final p = math.sin((phase * 2 + .15) * math.pi);
     final think = phase > .38 && phase < .65;
     final face = switch (phase) {
       < .23 => CampusSpriteExpression.stern,
@@ -363,7 +362,7 @@ extension _AdditionalCampusStory on _EventPainter {
     runner(c, const Offset(98, 148), false, true, 0, false, character,
         seated: true,
         expression: face,
-        frontHand: think ? const Offset(6, -26) : Offset(10 + 8 * p.abs(), -17),
+        frontHand: think ? CampusHandPose.raise : CampusHandPose.desk,
         headTilt: think ? .24 : .11,
         headShift: think ? 2 : .4);
     if (hasScenePartner) {
@@ -374,7 +373,7 @@ extension _AdditionalCampusStory on _EventPainter {
           castFriend: true,
           seated: true,
           expression: CampusSpriteExpression.grin,
-          frontHand: Offset(10, -24 - 2.5 * cheer));
+          frontHand: CampusHandPose.chest, handMotion: cheer.clamp(0.0, 1.0));
       _drawTimedPropGlint(c, const Offset(204, 93), 3.2, mint);
     }
     if (phase > .20 && phase < .42) {

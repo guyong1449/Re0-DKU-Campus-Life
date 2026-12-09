@@ -7,11 +7,6 @@ extension _StoryKeyframes on _EventPainter {
   double _resultCue(String choice, {double from = 0, double to = 1}) =>
       storyChoice?.id == choice ? _cue(storyChoice!.phase, from, to) : 0;
 
-  Offset _storyHand(Offset feet, Offset prop, double scale,
-          {bool right = true}) =>
-      Offset((prop.dx - feet.dx) / (right ? scale : -scale),
-          (prop.dy - feet.dy) / scale);
-
   void _handoffCoffee(Canvas c, double p) {
     final step = _cue(p, .05, .48);
     final takesCan = p >= .53;
@@ -29,13 +24,13 @@ extension _StoryKeyframes on _EventPainter {
         ? campusActorTravelStride(27 * step, .90) : 0, false,
         companion ?? character, scale: .90, lockPosition: true,
         bagOverride: _SpriteBag.none, expression: CampusSpriteExpression.smirk,
-        frontHand: Offset(10 + 2 * step, -21),
+        frontHand: CampusHandPose.hold,
         heldProp: takesCan ? null : can);
     runner(c, us, false, true, walking
         ? campusActorTravelStride(24 * step, .92) : 0, false, character,
         scale: .92, lockPosition: true, bagOverride: _SpriteBag.none,
         expression: takesCan ? CampusSpriteExpression.smile : CampusSpriteExpression.calm,
-        frontHand: Offset(10 + 2 * step, -21),
+        frontHand: CampusHandPose.hold,
         heldProp: takesCan ? can : null);
   }
 
@@ -61,15 +56,13 @@ extension _StoryKeyframes on _EventPainter {
     }
     _storyWorktop(c, 73, 133, 157, const Color(0xffae957f));
     const player = Offset(105, 152), teammate = Offset(199, 151);
-    final hand =
-        Offset.lerp(const Offset(118, 128), const Offset(132, 132), speak)!;
     runner(c, teammate, true, false, 0, false, companion ?? character,
         seated: true,
         lockPosition: true,
         scale: .89,
         expression: CampusSpriteExpression.calm,
         headTilt: .20 * (1 - speak) + .17 * nod,
-        frontHand: const Offset(12, -24));
+        frontHand: CampusHandPose.chest);
     runner(c, player, false, true, 0, false, character,
         seated: true,
         lockPosition: true,
@@ -78,10 +71,14 @@ extension _StoryKeyframes on _EventPainter {
             ? CampusSpriteExpression.talk
             : CampusSpriteExpression.calm,
         headTilt: .22 * (1 - speak),
-        frontHand: _storyHand(player, hand, .91));
-    if (speak < .92) {
-      _heldStoryPhone(c, hand, angle: .17 + speak * 1.15);
-    } else {
+        frontHand: CampusHandPose.hold,
+        handMotion: speak,
+        heldProp: speak < .92
+            ? (canvas, grip) => _heldStoryPhone(
+                canvas, grip, angle: .17 + speak * 1.15,
+              )
+            : null);
+    if (speak >= .92) {
       box(c, 128, 130, 12, 4, 1, const Color(0xff4e4b56));
     }
     _heldStoryPhone(c, const Offset(185, 129), angle: -.25);
@@ -98,12 +95,12 @@ extension _StoryKeyframes on _EventPainter {
         scale: .91,
         expression: CampusSpriteExpression.sad,
         headTilt: .15,
-        frontHand: const Offset(8, -17));
+        frontHand: CampusHandPose.desk);
     runner(c, Offset(59 + distance, 151), false, true, stride, false, character,
         lockPosition: true,
         scale: .90,
         expression: CampusSpriteExpression.calm,
-        frontHand: walk >= .94 ? const Offset(8, -18) : null);
+        frontHand: walk >= .94 ? CampusHandPose.desk : null);
   }
 
   void _edgeOfCanteen(Canvas c, double p) {
@@ -130,12 +127,11 @@ extension _StoryKeyframes on _EventPainter {
         scale: .86,
         lockPosition: true,
         expression: CampusSpriteExpression.smile,
-        frontHand: Offset(16 + wave * .56, -43 + wave));
+        frontHand: CampusHandPose.raise);
     final distance = 126 * join - 100 * leave;
     final moving = join > 0 && join < 1 || leave > 0 && leave < 1;
     final player = Offset(80 + distance, 153 - 5 * join);
     final right = leave <= 0;
-    final tray = player + Offset(right ? 13 : -13, -22);
     runner(
         c,
         player,
@@ -150,11 +146,13 @@ extension _StoryKeyframes on _EventPainter {
         expression: join > 0
             ? CampusSpriteExpression.smile
             : CampusSpriteExpression.calm,
-        frontHand: _storyHand(player, tray, .88, right: right));
-    oval(c, tray.dx, tray.dy + 2.5, 25, 6, const Color(0xff635b65));
-    box(c, tray.dx - 9, tray.dy - 4, 18, 6.6, 1.2, const Color(0xffcfb692));
-    line(c, tray.dx - 8, tray.dy - 3.2, tray.dx + 7, tray.dy - 3.2,
-        const Color(0xffeed9af), .8);
+        frontHand: CampusHandPose.hold,
+        heldProp: (canvas, grip) {
+          oval(canvas, grip.dx, grip.dy + 2.5, 25, 6, const Color(0xff635b65));
+          box(canvas, grip.dx - 9, grip.dy - 4, 18, 6.6, 1.2, const Color(0xffcfb692));
+          line(canvas, grip.dx - 8, grip.dy - 3.2, grip.dx + 7, grip.dy - 3.2,
+              const Color(0xffeed9af), .8);
+        });
   }
 
   void _computerWindow(Canvas c, Rect at, Color title, String label) {
@@ -250,11 +248,6 @@ extension _StoryKeyframes on _EventPainter {
         117 + 21 * connected - 26 * pull, 130 - 2 * connected + 18 * pull);
     final cardAt = Offset(119 + 36 * tryout, 113 + 17 * tryout);
     final rub = notes ? math.sin(p * 2 * math.pi).clamp(0.0, 1.0) : 0.0;
-    final hand = trial && storyChoice?.id == 'if_stage3_enter:esports'
-        ? cardAt
-        : (inserting && connected < .99 || pull > 0)
-            ? driveAt
-            : Offset(108 + 23 * takeSeat, 129 - 20 * rub);
 
     _storyWorktop(c, 105, 131, 127, const Color(0xff9a8278));
     if (pull > 0) {
@@ -304,7 +297,7 @@ extension _StoryKeyframes on _EventPainter {
           bagOverride: _SpriteBag.none,
           expression: CampusSpriteExpression.surprise,
           headTilt: .18 + .12 * lean,
-          frontHand: Offset(10 + 6 * lean, -18 - 8 * lean));
+          frontHand: CampusHandPose.desk);
     }
     runner(c, player, false, true, 0, false, character,
         scale: .92,
@@ -313,7 +306,7 @@ extension _StoryKeyframes on _EventPainter {
         expression:
             notes ? CampusSpriteExpression.tired : CampusSpriteExpression.calm,
         headTilt: .12 + .13 * rub,
-        frontHand: _storyHand(player, hand, .92));
+        frontHand: CampusHandPose.hold);
     if (trial && storyChoice?.id == 'if_stage3_enter:esports') {
       box(c, cardAt.dx - 7, cardAt.dy - 4, 14.8, 8.2, 1,
           const Color(0xffead8b8));
@@ -402,24 +395,26 @@ extension _StoryKeyframes on _EventPainter {
         Color.lerp(const Color(0xff798384), const Color(0xffe4bf88), lit)!);
     const player = Offset(83, 149);
     const roommate = Offset(220, 147);
-    final cloth = Offset(200 - fold * 8, 123 + 5 * fold);
+    Offset? clothGrip;
     runner(c, player, false, true, 0, false, character,
         lockPosition: true,
         scale: .9,
         bagOverride: _SpriteBag.none,
         expression: CampusSpriteExpression.tired,
-        frontHand: Offset(10 + 18 * (1 - lit), -16 - 4 * (1 - lit)));
+        frontHand: CampusHandPose.desk);
     runner(c, roommate, true, false, 0, false, companion ?? character,
         lockPosition: true,
         scale: .87,
         bagOverride: _SpriteBag.none,
         expression: CampusSpriteExpression.calm,
-        frontHand: _storyHand(roommate, cloth + const Offset(6, -1), .87,
-            right: false),
-        rearHand: _storyHand(roommate, cloth + Offset(-7 + 3 * fold, 1), .87,
-            right: false));
-    if (hasScenePartner) {
+        frontHand: CampusHandPose.hold,
+        handMotion: fold,
+        rearHand: CampusHandPose.hold,
+        rearHandMotion: fold,
+        onWorldGrip: (grip) => clothGrip = grip);
+    if (clothGrip case final grip?) {
       final w = 15 - 7 * fold;
+      final cloth = grip.translate(-w * .56, -3);
       fill(
           c,
           _storyPolygon([
@@ -444,19 +439,26 @@ extension _StoryKeyframes on _EventPainter {
     final gait = move > 0 && move < 1 ? campusActorTravelStride(dx, .86) : 0.0;
     final lift = math.sin(p * 12.5) * .9;
     final boxCenter = Offset(106 + dx, 127 + lift);
-    final lead = boxCenter + const Offset(44, 22);
-    final follow = boxCenter + const Offset(-42, 23);
+    final lead = boxCenter + const Offset(28, 22);
+    final follow = boxCenter + const Offset(-28, 23);
+    Offset? rearGrip;
+    late Offset frontGrip;
     runner(c, lead, true, true, gait, false, companion ?? character,
         scale: .86,
         lockPosition: true,
         bagOverride: _SpriteBag.none,
-        rearHand: _storyHand(lead, boxCenter + const Offset(22, 5), .86));
+        rearHand: CampusHandPose.hold,
+        onRearWorldGrip: (grip) => rearGrip = grip);
     runner(c, follow, false, true, gait, false, character,
         scale: .88,
         lockPosition: true,
         bagOverride: _SpriteBag.none,
-        frontHand: _storyHand(follow, boxCenter + const Offset(-22, 5), .88));
-    _cardboardParcel(c, boxCenter.dx - 23, boxCenter.dy - 9, 39, 17);
+        frontHand: CampusHandPose.hold,
+        onWorldGrip: (grip) => frontGrip = grip);
+    final rightGrip = rearGrip ?? frontGrip.translate(22, 0);
+    final center = Offset.lerp(frontGrip, rightGrip, .5)!;
+    final width = (rightGrip.dx - frontGrip.dx).abs() + 3;
+    _cardboardParcel(c, center.dx - width / 2, center.dy - 8, width, 17);
   }
 
   void _swapShowOrder(Canvas c, double p) {
@@ -467,14 +469,13 @@ extension _StoryKeyframes on _EventPainter {
         scale: .9,
         bagOverride: _SpriteBag.none,
         expression: CampusSpriteExpression.calm,
-        frontHand: _storyHand(player, const Offset(136, 126), .9));
+        frontHand: CampusHandPose.hold);
     runner(c, stageMate, true, false, 0, false, companion ?? character,
         lockPosition: true,
         scale: .91,
         bagOverride: _SpriteBag.none,
         expression: CampusSpriteExpression.talk,
-        frontHand: _storyHand(stageMate, Offset(171, 112 + 10 * swap), .91,
-            right: false));
+        frontHand: CampusHandPose.hold);
     box(c, 133, 92, 45, 43, 2, const Color(0xff7d6869));
     box(c, 136, 96, 39, 36, 1, const Color(0xffe9d8bc));
     _featuredLabel(c, chinese ? '节目单' : 'Run of show', const Offset(155, 100),
@@ -498,7 +499,6 @@ extension _StoryKeyframes on _EventPainter {
     final distance = 58 * before + 104 * after;
     final walking = before > 0 && before < 1 || after > 0 && after < 1;
     final player = Offset(68 + distance, 151);
-    final card = player + Offset(9 + 11 * tap, -16 - 9 * tap);
     box(c, 148, 121, 7, 26, 1, const Color(0xff566274));
     box(c, 145, 118, 13, 10, 1.3, const Color(0xff465466));
     dot(c, 151, 122, 1.4,
@@ -508,10 +508,12 @@ extension _StoryKeyframes on _EventPainter {
         scale: .88,
         lockPosition: true,
         headTilt: .17 * tap,
-        frontHand: _storyHand(player, card, .88));
-    if (tap > .12) {
-      box(c, card.dx - 1, card.dy - 1.7, 5, 3.3, .6, const Color(0xffd7cead));
-    }
+        frontHand: CampusHandPose.hold,
+        handMotion: tap,
+        heldProp: tap > .12
+            ? (canvas, grip) => box(canvas, grip.dx - 1, grip.dy - 1.7,
+                5, 3.3, .6, const Color(0xffd7cead))
+            : null);
   }
 
   void _compareCourseSheets(Canvas c, double p) {
@@ -529,14 +531,13 @@ extension _StoryKeyframes on _EventPainter {
         scale: .87,
         lockPosition: true,
         seated: true,
-        frontHand: _storyHand(player, const Offset(119, 125), .87));
+        frontHand: CampusHandPose.hold, handMotion: point.clamp(0.0, 1.0));
     runner(c, senior, true, false, 0, false, companion ?? character,
         scale: .90,
         lockPosition: true,
         seated: true,
         expression: CampusSpriteExpression.talk,
-        frontHand: _storyHand(senior, Offset(177 - 10 * point, 125), .90,
-            right: false));
+        frontHand: CampusHandPose.hold);
   }
 
   void _majorRoundtableBoard(Canvas c, double p) {
@@ -572,14 +573,14 @@ extension _StoryKeyframes on _EventPainter {
         scale: .92,
         lockPosition: true,
         seated: true,
-        frontHand: const Offset(12, -20));
+        frontHand: CampusHandPose.hold, handMotion: point.clamp(0.0, 1.0));
     runner(c, const Offset(211, 150), true, false, 0, false,
         companion ?? character,
         scale: .9,
         lockPosition: true,
         seated: true,
         expression: CampusSpriteExpression.talk,
-        frontHand: Offset(17 + 6 * point, -24 - 13 * point));
+        frontHand: CampusHandPose.chest);
   }
 
   void _monitorAtCampusGate(Canvas c, double p) {
@@ -600,11 +601,11 @@ extension _StoryKeyframes on _EventPainter {
     runner(c, player, false, true, 0, false, character,
         lockPosition: true,
         expression: check < .5 ? CampusSpriteExpression.calm : CampusSpriteExpression.smile,
-        frontHand: Offset(13 + 8 * check, -17 - 7 * check));
+        frontHand: CampusHandPose.desk);
     runner(c, seller, true, false, 0, false, companion ?? character,
         lockPosition: true,
         expression: CampusSpriteExpression.talk,
-        frontHand: Offset(14 + 7 * check, -19 - 5 * check));
+        frontHand: CampusHandPose.hold);
   }
 
   void _policyWhiteboard(Canvas c, double p, {bool deliberation = false}) {
@@ -633,11 +634,11 @@ extension _StoryKeyframes on _EventPainter {
     runner(c, player, false, true, 0, false, character,
         lockPosition: true,
         expression: CampusSpriteExpression.talk,
-        frontHand: Offset(13 + 10 * beat, -22 - 20 * beat));
+        frontHand: CampusHandPose.hold);
     runner(c, peer, true, false, 0, false, companion ?? character,
         lockPosition: true,
         expression: beat > .6 ? CampusSpriteExpression.smile : CampusSpriteExpression.calm,
-        frontHand: Offset(12 + 8 * (1-beat), -22 - 10 * (1-beat)));
+        frontHand: CampusHandPose.hold);
   }
 
   void _communityInterview(Canvas c, double p, {required bool historicalPhoto}) {
@@ -655,7 +656,7 @@ extension _StoryKeyframes on _EventPainter {
           expression: reply > .41
               ? CampusSpriteExpression.talk
               : CampusSpriteExpression.smile,
-          frontHand: Offset(7 + 3 * reply, -16 - 6 * reply));
+          frontHand: CampusHandPose.desk);
     }
     runner(c, student, false, true, 0, false, character,
         scale: .90, lockPosition: true,
@@ -663,7 +664,7 @@ extension _StoryKeyframes on _EventPainter {
         expression: glance > .58
             ? CampusSpriteExpression.smile
             : CampusSpriteExpression.calm,
-        frontHand: Offset(9 + 2 * glance, -20 - 3 * glance),
+        frontHand: CampusHandPose.hold,
         heldProp: (canvas, grip) =>
             _drawInterviewPaper(canvas, grip, glance, photo: historicalPhoto));
     final nod = .5 - .5 * math.cos((p + .38) * math.pi * 2);
@@ -673,7 +674,7 @@ extension _StoryKeyframes on _EventPainter {
         expression: nod > .54
             ? CampusSpriteExpression.talk
             : CampusSpriteExpression.calm,
-        frontHand: Offset(7 + 3 * nod, -16 - 4 * nod));
+        frontHand: CampusHandPose.desk);
   }
 
   void _drawInterviewPaper(Canvas c, Offset grip, double phase,

@@ -144,7 +144,8 @@ const _campaignStories = <String, CampusSceneSpec>{
       speaker: ("Roommate", "室友")),
   'roommate_late_night_takeout': CampusSceneSpec(
       CampusSetting.dorm, CampusSceneActivity.phone, EventAct.chat,
-      isSolo: false, ambientLoop: CampusAmbientLoop.working, lighting: CampusSceneLighting.midnight, speaker: ('Roommate', '室友')),
+      isSolo: false, ambientLoop: CampusAmbientLoop.working, lighting: CampusSceneLighting.midnight, speaker: ('Roommate', '室友'),
+      cueMode: CampusSceneCueMode.phoneMessage),
   'badminton_court_opening': CampusSceneSpec(CampusSetting.badmintonHall,
       CampusSceneActivity.sportsWatch, EventAct.walk,
       isSolo: false,
@@ -242,7 +243,8 @@ const _campaignStories = <String, CampusSceneSpec>{
       isSolo: true, ambientLoop: CampusAmbientLoop.working, lighting: CampusSceneLighting.evening),
   'ev_midnight_dm': CampusSceneSpec(
       CampusSetting.dorm, CampusSceneActivity.phone, EventAct.walk,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working, lighting: CampusSceneLighting.midnight),
+      isSolo: true, ambientLoop: CampusAmbientLoop.working, lighting: CampusSceneLighting.midnight,
+      cueMode: CampusSceneCueMode.phoneMessage),
   'ev_ai_neuro_quip': CampusSceneSpec(
       CampusSetting.digitalHub, CampusSceneActivity.compute, EventAct.lab,
       isSolo: true, ambientLoop: CampusAmbientLoop.working, lighting: CampusSceneLighting.midnight),
@@ -350,7 +352,8 @@ const _campaignStories = <String, CampusSceneSpec>{
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing, lighting: CampusSceneLighting.evening),
   'laundry_rain_tumble': CampusSceneSpec(
       CampusSetting.laundry, CampusSceneActivity.dry, EventAct.laundry,
-      isSolo: true, lighting: CampusSceneLighting.evening, ambientLoop: CampusAmbientLoop.breathing),
+      isSolo: true, lighting: CampusSceneLighting.evening, ambientLoop: CampusAmbientLoop.breathing,
+      playbackOverride: CampusScenePlayback.pingPong),
   'roommate_late_lamp': CampusSceneSpec(
       CampusSetting.dorm, CampusSceneActivity.meet, EventAct.chat,
       isSolo: false,

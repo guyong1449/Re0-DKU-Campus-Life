@@ -21,18 +21,19 @@ enum CampusWalkingRoute { turnBack, offscreenWrap }
 
 enum CampusSceneLighting { daylight, morning, evening, midnight }
 
-bool campusUsesScientificPosters(String id, String? source) {
-  const science = {'srsPoster', 'acad:srsPoster'};
-  if (science.contains(id)) return true;
-  if (id == 'conference') return true;
-  // A borrowed source must not turn an authored humanities/photo scene blue.
-  return (id.startsWith('classroom:') || id.startsWith('weekly_class:')) &&
-      science.contains(source);
-}
+enum CampusSceneCueMode { expression, classroom, phoneMessage }
+enum CampusPosterStyle { exhibition, scientific }
 
-bool _isPhotographyWorkshop(String id, String? source) =>
-    [id, source].any((key) =>
-        key == 'workshop:photo' || key?.startsWith('workshop/photo/') == true);
+bool campusUsesScientificPosters(String id, String? source) {
+  final authored = (campusSceneRegistry[id] ??
+          campusSceneRegistry[approvedCampusEventsById[id]?.scene])
+      ?.posterStyle;
+  if (authored == CampusPosterStyle.scientific) return true;
+  // Classrooms are the only dynamic route allowed to inherit poster styling.
+  return (id.startsWith('classroom:') || id.startsWith('weekly_class:')) &&
+      campusSceneRegistry[source]?.posterStyle == CampusPosterStyle.scientific &&
+      source != 'conference';
+}
 
 CampusSceneLighting campusSceneLighting(CampusTask task) =>
     campusSceneSpec(task).lighting;
@@ -48,6 +49,10 @@ class CampusSceneSpec {
     this.speaker,
     this.interaction,
     this.walkingRoute = CampusWalkingRoute.turnBack,
+    this.cueMode = CampusSceneCueMode.expression,
+    this.posterStyle = CampusPosterStyle.exhibition,
+    this.photographyWorkshop = false,
+    this.playbackOverride,
   });
 
   final CampusSetting setting;
@@ -59,8 +64,13 @@ class CampusSceneSpec {
   final (String, String)? speaker;
   final CampusWalkingInteraction? interaction;
   final CampusWalkingRoute walkingRoute;
+  final CampusSceneCueMode cueMode;
+  final CampusPosterStyle posterStyle;
+  final bool photographyWorkshop;
+  final CampusScenePlayback? playbackOverride;
 
   CampusScenePlayback get playback {
+    if (playbackOverride case final mode?) return mode;
     if (walkingRoute == CampusWalkingRoute.offscreenWrap ||
         setting == CampusSetting.track ||
         activity == CampusSceneActivity.ride ||
@@ -99,11 +109,16 @@ class CampusSceneSpec {
       lighting == other.lighting &&
       speaker == other.speaker &&
       interaction == other.interaction &&
-      walkingRoute == other.walkingRoute;
+      walkingRoute == other.walkingRoute &&
+      cueMode == other.cueMode &&
+      posterStyle == other.posterStyle &&
+      photographyWorkshop == other.photographyWorkshop &&
+      playbackOverride == other.playbackOverride;
 
   @override
   int get hashCode => Object.hash(setting, activity, act, isSolo, ambientLoop,
-      lighting, speaker, interaction, walkingRoute);
+      lighting, speaker, interaction, walkingRoute, cueMode, posterStyle,
+      photographyWorkshop, playbackOverride);
 }
 
 CampusSetting _classroomSettingForCourse(String rawCourse,
@@ -168,6 +183,7 @@ CampusSceneSpec campusWeeklyClassSceneSpec(CampusWeeklyClassSession session) {
     isSolo: false,
     ambientLoop: CampusAmbientLoop.working,
     speaker: session.professor,
+    cueMode: CampusSceneCueMode.classroom,
   );
 }
 
@@ -275,6 +291,14 @@ CampusSceneSpec? _crushMilestoneScene(String nodeId, int level) {
       _ => CampusAmbientLoop.breathing,
     },
     speaker: ('Companion', '同伴'),
+    walkingRoute: activity == CampusSceneActivity.tour
+        ? CampusWalkingRoute.offscreenWrap
+        : CampusWalkingRoute.turnBack,
+    playbackOverride: switch ((nodeId, level)) {
+      ('crush_1', 3) || ('crush_3', 1) => CampusScenePlayback.pingPong,
+      ('crush_3', 2) => CampusScenePlayback.forward,
+      _ => null,
+    },
   );
 }
 
@@ -318,7 +342,11 @@ CampusSceneSpec _resolveScene(
               variant.speaker ??
               ('Companion', '同伴'),
           interaction: variant.interaction,
-          walkingRoute: variant.walkingRoute);
+          walkingRoute: variant.walkingRoute,
+          cueMode: variant.cueMode,
+          posterStyle: variant.posterStyle,
+          photographyWorkshop: variant.photographyWorkshop,
+          playbackOverride: variant.playbackOverride);
     }
   }
   if (campusIfRouteIdFromSceneId(id) != null) {
@@ -330,8 +358,15 @@ CampusSceneSpec _resolveScene(
     final parts = id.split(':');
     final course = courseId ?? (parts.length > 1 ? parts[1] : parts.last);
     final setting = _classroomSettingForCourse(course);
-    return _scene(setting, CampusSceneActivity.listen, EventAct.talk, false,
-        ('Instructor', '老师'));
+    return CampusSceneSpec(
+      setting, CampusSceneActivity.listen, EventAct.talk,
+      isSolo: false, ambientLoop: CampusAmbientLoop.working,
+      speaker: ('Instructor', '老师'),
+      cueMode: CampusSceneCueMode.classroom,
+      posterStyle: campusUsesScientificPosters(id, source)
+          ? CampusPosterStyle.scientific
+          : CampusPosterStyle.exhibition,
+    );
   }
   if (id.startsWith('dining:')) return campusSceneRegistry['meal']!;
   if (id.startsWith('peerMeal:')) {

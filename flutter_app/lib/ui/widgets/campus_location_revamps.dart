@@ -36,11 +36,11 @@ extension _CampusLocationRevamps on _EventPainter {
         dot(c, 159, 119, 2.7, const Color(0xffe7bd7b));
         runner(c, const Offset(94, 152), false, true, 0, false, character,
             expression: spriteExpression(false),
-            frontHand: Offset(14, -25 + wave * 1.6));
+            frontHand: CampusHandPose.raise);
         runner(c, const Offset(205, 150), true, false, 0, false,
             companion ?? character,
             expression: spriteExpression(true),
-            frontHand: Offset(14, -24 - wave * 1.6));
+            frontHand: CampusHandPose.chest);
         return true;
       case 'intern':
         runner(c, const Offset(110, 147), false, true, 0, false, character,
@@ -100,7 +100,7 @@ extension _CampusLocationRevamps on _EventPainter {
         // The classmate is on the campus radio, not physically at the lake.
         runner(c, const Offset(127, 145), false, true, 0, false, character,
             expression: spriteExpression(false),
-            frontHand: const Offset(10, -26));
+            frontHand: CampusHandPose.raise);
         box(c, 139, 113, 6, 10, 1, const Color(0xff465461));
         box(c, 140, 114, 4, 6, 1, const Color(0xffbfd6df));
         for (var i = 0; i < 4; i++) {
@@ -113,7 +113,7 @@ extension _CampusLocationRevamps on _EventPainter {
         runner(c, const Offset(97, 147), false, true, 0, false, character,
             seated: true,
             expression: spriteExpression(false),
-            frontHand: const Offset(11, -25));
+            frontHand: CampusHandPose.raise);
         _storyWorktop(c, 116, 125, 109, const Color(0xffd4b99c));
         box(c, 154, 100, 46, 25, 2, const Color(0xff585d66));
         box(c, 157, 103, 40, 19, 1, const Color(0xffdbe1e0));
@@ -141,7 +141,7 @@ extension _CampusLocationRevamps on _EventPainter {
         box(c, x + 17, y - 9, 7, 8, 2, const Color(0xffcf9857));
         runner(c, const Offset(137, 151), false, true, 0, false, character,
             expression: spriteExpression(false),
-            frontHand: Offset(13 + wave * 2, -25 - wave * 2));
+            frontHand: CampusHandPose.raise);
         for (var i = 0; i < 3; i++) {
           oval(c, 92.0 + i * 69, 153.0 - i * 4, 23, 2.5,
               const Color(0x5596bdb7));

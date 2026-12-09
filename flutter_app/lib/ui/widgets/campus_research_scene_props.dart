@@ -92,7 +92,7 @@ extension _ResearchSceneProps on _EventPainter {
     }
     runner(c, const Offset(79, 148), false, true, 0, false, character,
         scale: .88,
-        frontHand: Offset(16 + reach * 4, -24 - reach * 6),
+        frontHand: CampusHandPose.chest,
         expression: CampusSpriteExpression.stern);
     _researchPerson(c, const Offset(220, 146), gesture: 3 - reach * 2);
   }
@@ -125,7 +125,7 @@ extension _ResearchSceneProps on _EventPainter {
     box(c, 0, 112, 300, 18, 0, const Color(0xffd3c6ad));
     line(c, 0, 133, 300, 133, const Color(0xffddd6be), 1.4);
     runner(c, const Offset(89, 151), false, true, 0, false, character,
-        scale: .88, frontHand: Offset(17, -25 + nod * 2));
+        scale: .88, frontHand: CampusHandPose.raise);
     _researchPerson(c, const Offset(212, 148),
         gesture: 2 + nod * 2,
         face: nod > .2
@@ -164,7 +164,7 @@ extension _ResearchSceneProps on _EventPainter {
       }
     }
     runner(c, const Offset(61, 149), false, true, 0, false, character,
-        scale: .86, frontHand: Offset(18 + lean * 2, -25));
+        scale: .86, frontHand: CampusHandPose.raise, handMotion: (lean + 1) / 2);
     _researchTable(c, 86, 119, 76);
     for (var i = 0; i < 3; i++) {
       box(c, 88.0 + i * 2, 116.0 - i * 3, 28, 4, 1, _rsSage);
@@ -238,7 +238,7 @@ extension _ResearchSceneProps on _EventPainter {
     }
     line(c, 96, 96, 96, 110, _rsInk, 2);
     runner(c, const Offset(64, 150), false, true, 0, false, character,
-        seated: true, scale: .84, frontHand: Offset(20 + tap * 3, -22));
+        seated: true, scale: .84, frontHand: CampusHandPose.hold);
     _researchPerson(c, const Offset(205, 149),
         seated: true,
         size: .83,

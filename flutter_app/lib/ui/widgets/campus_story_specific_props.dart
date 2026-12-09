@@ -79,7 +79,7 @@ extension _SpecificStoryProps on _EventPainter {
             ? CampusSpriteExpression.surprise
             : CampusSpriteExpression.calm,
         gesture: p < .4 ? 2 + p * 7 : 5,
-        frontHand: p >= .82 ? const Offset(12, -27) : null,
+        frontHand: p >= .82 ? CampusHandPose.raise : null,
         onGrip: (canvas, grip) => hand = _scenePoint(canvas, grip));
     _storyWorktop(c, 130, 119, 117, const Color(0xffbe9d7e));
     c.save();

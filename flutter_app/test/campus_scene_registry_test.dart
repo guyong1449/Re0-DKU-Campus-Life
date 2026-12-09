@@ -673,8 +673,8 @@ void main() {
     ]) {
       final rest = campusSceneTaskGesture(action, 0)!;
       final busy = campusSceneTaskGesture(action, .26)!;
-      expect((busy.front - rest.front).distance, greaterThan(5),
-          reason: action.name);
+      expect(busy.motion, isNot(rest.motion), reason: action.name);
+      expect(busy.motion, inInclusiveRange(0.0, 1.0), reason: action.name);
       expect(campusSceneTaskGesture(action, 1), rest, reason: action.name);
       expect(campusSceneTaskGesture(action, .26, partner: true), isNot(busy),
           reason: action.name);

@@ -56,7 +56,7 @@ extension _SocialActions on _EventPainter {
     final viewing = (t >= .24 && t < .40) || (t >= .58 && t < .73);
     _drawWalkingActor(c, t, path,
         right: true,
-        hand: viewing ? const Offset(9, -27) : const Offset(8, -16),
+        hand: viewing ? CampusHandPose.raise : CampusHandPose.desk,
         satisfied: t >= .73);
   }
 
@@ -86,7 +86,7 @@ extension _SocialActions on _EventPainter {
 
   Offset _drawWalkingActor(Canvas c, double t, List<(double, Offset)> path,
       {required bool right,
-      required Offset hand,
+      required CampusHandPose hand,
       required bool satisfied,
       bool crouch = false}) {
     final foot = _sceneMark(t, path);
@@ -141,10 +141,10 @@ extension _SocialActions on _EventPainter {
     final tipping = t >= atBin && t < .59;
     final carrying = t >= pickUp && t < onBelt;
     final hand = pickingUp || tipping || onBelt - t <= .065 && t < .84
-        ? const Offset(10, -24)
+        ? CampusHandPose.chest
         : carrying
-            ? const Offset(10, -21)
-            : const Offset(8, -16);
+            ? CampusHandPose.hold
+            : CampusHandPose.desk;
     const deck = Offset(_DiningArt._returnBeltX, _DiningArt._returnBeltY);
     if (t < pickUp) {
       _drawReturnTray(c, const Offset(94, 121), hasScraps: true);
@@ -295,7 +295,7 @@ extension _SocialActions on _EventPainter {
     final grip = _drawWalkingActor(c, t, path,
         right: true,
         hand:
-            holding || t >= .58 ? const Offset(10, -23) : const Offset(8, -16),
+            holding || t >= .58 ? CampusHandPose.chest : CampusHandPose.desk,
         satisfied: t >= tested);
     if (holding) {
       outline(
@@ -336,7 +336,7 @@ extension _SocialActions on _EventPainter {
     final crouch = t >= .68 && t < .85;
     final grip = _drawWalkingActor(c, t, actorPath,
         right: t < .85,
-        hand: crouch ? const Offset(10, -12) : const Offset(9, -25),
+        hand: crouch ? CampusHandPose.desk : CampusHandPose.raise,
         satisfied: t >= catchAt,
         crouch: crouch);
     if (t < catchAt) {

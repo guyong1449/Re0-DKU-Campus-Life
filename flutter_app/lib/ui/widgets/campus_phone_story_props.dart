@@ -17,9 +17,7 @@ extension _CampusPhoneStoryProps on _EventPainter {
         (timelineMilliseconds > 0 ? t * timelineMilliseconds / 2550 : 0.0);
     final wave = math.sin(beat * 2 * math.pi);
     final lift = (1 - math.cos(beat * 2 * math.pi)) * 2.3;
-    final float = ambient == null ? 0.0 : wave * .65;
     final actor = Offset(variant == 0 ? 124 : 103, 148);
-    final hand = Offset(13.2 + lift * .25, -17.5 - lift);
     final worried = math.cos(beat * 2 * math.pi) < -.22;
     final look = worried
         ? switch (variant) {
@@ -32,12 +30,14 @@ extension _CampusPhoneStoryProps on _EventPainter {
     _drawPhoneSeat(c, actor);
     runner(c, actor, false, true, 0, false, character,
         seated: true,
-        frontHand: hand,
+        frontHand: CampusHandPose.hold,
+        handMotion: lift / 4.6,
+        heldProp: (canvas, grip) => _drawStoryHeldPhone(
+          canvas, grip.translate(-1.6, -10), gallery: variant == 0,
+        ),
         headTilt: -.06 + lift * .024,
         headShift: lift * .16,
         expression: settledPlayerFace ?? look);
-    _drawStoryHeldPhone(c, actor + hand + Offset(1.6, -10 + float),
-        gallery: variant == 0);
 
     if (variant == 1) _drawAnonymizedScreenshot(c, wave);
     if (variant == 2) {

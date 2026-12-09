@@ -23,7 +23,7 @@ extension _RelationshipStoryProps on _EventPainter {
         scale: .94,
         lockPosition: true,
         expression: CampusSpriteExpression.talk,
-        frontHand: _storyHand(player, Offset(150, 103 - 10 * rise), .94));
+        frontHand: CampusHandPose.hold);
     runner(c, const Offset(227, 151), true, false, 0, false,
         companion ?? character,
         scale: .85,
@@ -67,13 +67,13 @@ extension _RelationshipStoryProps on _EventPainter {
         scale: .87,
         lockPosition: true,
         headTilt: .12,
-        frontHand: Offset(11 + 20 * printOut, -20 - 12 * printOut));
+        frontHand: CampusHandPose.hold);
     runner(c, const Offset(213, 149), true, false, 0, false,
         companion ?? character,
         scale: .87,
         lockPosition: true,
         expression: CampusSpriteExpression.calm,
-        frontHand: Offset(13 + 18 * printOut, -19 - 11 * printOut));
+        frontHand: CampusHandPose.hold);
   }
 
   void _graduationPhotoGap(Canvas c, double p) {
@@ -101,7 +101,7 @@ extension _RelationshipStoryProps on _EventPainter {
         scale: .79,
         lockPosition: true,
         expression: CampusSpriteExpression.smile,
-        frontHand: Offset(12 + 4 * wave, -40 + 5 * wave));
+        frontHand: CampusHandPose.raise, handMotion: (wave + 1) / 2);
     final advance = _cue(_highlightProgress(.52), .43, .94);
     runner(
         c,
@@ -142,25 +142,35 @@ extension _RelationshipStoryProps on _EventPainter {
         scale: .89,
         lockPosition: true,
         expression: CampusSpriteExpression.calm,
-        frontHand: const Offset(12, -22));
+        frontHand: CampusHandPose.hold);
     runner(c, const Offset(207, 151), true, false, 0, false,
         companion ?? character,
         scale: .89,
         lockPosition: true,
         expression: CampusSpriteExpression.talk,
-        frontHand: Offset(17 + 13 * move, -28 + 4 * move));
+        frontHand: CampusHandPose.raise);
   }
 
   void _walkBeside(Canvas c, double p,
       {bool holdingHands = false,
       bool pushBike = false,
       bool lightPath = false}) {
-    final distance = 92 * _cue(_highlightProgress(.55), .05, .98);
-    final gait = distance > .1 && distance < 91.9
-        ? campusActorTravelStride(distance, .86) * .68
-        : 0.0;
-    final player = Offset(85 + distance, 150);
-    final friend = Offset((holdingHands ? 105 : 125) + distance, holdingHands ? 147 : 148);
+    final live = sceneAmbientPhase != null && progress < _resultStart;
+    const start = -83.0, end = 354.0, period = 8.8;
+    final seconds = timelineMilliseconds / 1000;
+    final local = seconds % (period + campusOffscreenReentrySeconds * spriteMotionSpeed);
+    final visibleCast = !live || local < period;
+    final hero = campusWalkingRoutePose(local,
+        period: period, route: CampusWalkingRoute.offscreenWrap,
+        from: start, to: end, spriteScale: .88, paceVariation: .33);
+    final mate = campusWalkingRoutePose(local,
+        period: period, route: CampusWalkingRoute.offscreenWrap,
+        from: start, to: end, spriteScale: .86, paceVariation: .33,
+        gaitSlot: 1);
+    final x = live ? hero.x : 85.0;
+    final distance = live ? hero.x - start : 0.0;
+    final player = Offset(x, 150);
+    final friend = Offset(x + (holdingHands ? 20 : 40), holdingHands ? 147 : 148);
     if (lightPath) {
       for (final (i, x) in [70.0, 113.0, 168.0, 233.0, 279.0].indexed) {
         final height = 15.0 + i * 2.5;
@@ -174,6 +184,7 @@ extension _RelationshipStoryProps on _EventPainter {
             Color.lerp(const Color(0xff7c7f88), const Color(0xffffe0a1), on)!);
       }
     }
+    if (!visibleCast) return;
     void bicycle(Canvas canvas, Offset grip) {
       const frame = Color(0xff72988f);
       const tyre = Color(0xff556776);
@@ -197,14 +208,14 @@ extension _RelationshipStoryProps on _EventPainter {
       line(canvas, fork.dx, fork.dy, front.dx, front.dy, frame, 1.4);
       line(canvas, fork.dx, fork.dy, grip.dx, grip.dy, frame, 1.4);
     }
-    runner(c, friend, true, true, gait, false, companion ?? character,
+    runner(c, friend, true, true, live ? mate.stride : 0, false, companion ?? character,
         scale: .86, lockPosition: true, expression: CampusSpriteExpression.smile,
-        rearHand: holdingHands ? const Offset(-11, -16) : null,
-        frontHand: pushBike ? const Offset(11, -22) : null,
+        rearHand: holdingHands ? CampusHandPose.desk : null,
+        frontHand: pushBike ? CampusHandPose.hold : null,
         heldProp: pushBike ? bicycle : null);
-    runner(c, player, false, true, gait, false, character,
+    runner(c, player, false, true, live ? hero.stride : 0, false, character,
         scale: .88, lockPosition: true, expression: CampusSpriteExpression.smile,
-        frontHand: holdingHands ? const Offset(11, -20) : null);
+        frontHand: holdingHands ? CampusHandPose.hold : null);
   }
 
   void _handOverCroissant(Canvas c, double p) {
@@ -221,12 +232,12 @@ extension _RelationshipStoryProps on _EventPainter {
     runner(c, Offset(105 + 24 * step, 151), false, true,
         moving ? campusActorTravelStride(24 * step, .90) : 0, false, character,
         scale: .90, lockPosition: true, expression: CampusSpriteExpression.smile,
-        frontHand: const Offset(11, -21), heldProp: take ? bag : null);
+        frontHand: CampusHandPose.hold, heldProp: take ? bag : null);
     runner(c, Offset(181 - 28 * step, 151), true, false,
         moving ? campusActorTravelStride(28 * step, .88) : 0, false,
         companion ?? character, scale: .88, lockPosition: true,
         expression: CampusSpriteExpression.smile,
-        frontHand: const Offset(11, -21), heldProp: take ? null : bag);
+        frontHand: CampusHandPose.hold, heldProp: take ? null : bag);
   }
 
   void _drawMilkTeaArrival(Canvas c, double p) {
@@ -237,7 +248,7 @@ extension _RelationshipStoryProps on _EventPainter {
     if (hasScenePartner) {
       runner(c, const Offset(174, 150), true, false, 0, false,
           companion ?? character, scale: .87, lockPosition: true,
-          frontHand: Offset(10 + wave, -23), heldProp: (canvas, grip) {
+          frontHand: CampusHandPose.chest, heldProp: (canvas, grip) {
         box(canvas, grip.dx - 3.2, grip.dy - 4.7, 6.6, 9.0, .9,
             const Color(0xffd4ae88));
         oval(canvas, grip.dx, grip.dy - 4.5, 6.6, 2.2, const Color(0xfff4e8cf));
@@ -263,7 +274,7 @@ extension _RelationshipStoryProps on _EventPainter {
         lockPosition: true,
         seated: true,
         headTilt: .08 - .03 * sway,
-        frontHand: const Offset(12, -16));
+        frontHand: CampusHandPose.desk);
     if (hasScenePartner) {
       final wire = Path()
         ..moveTo(137, 121)

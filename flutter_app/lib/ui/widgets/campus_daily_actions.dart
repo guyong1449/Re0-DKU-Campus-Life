@@ -26,7 +26,7 @@ extension _EventSearchScenes on _EventPainter {
         moving ? campusActorTravelStride(find * 25, 1) : 0, false,
         companion ?? character, lockPosition: true,
         expression: t >= .72 ? finishFace(true) : CampusSpriteExpression.calm,
-        frontHand: t >= .72 ? const Offset(10, -22) : null,
+        frontHand: t >= .72 ? CampusHandPose.hold : null,
         heldProp: t < .72 ? null : (canvas, grip) => glyph(canvas,
             Icons.vpn_key_rounded, grip.dx, grip.dy - 2, 9, keyColor));
   }
@@ -84,8 +84,8 @@ extension _DailyActions on _EventPainter {
         expression: peeking
             ? CampusSpriteExpression.smirk
             : CampusSpriteExpression.tired,
-        frontHand: const Offset(8, -22),
-        rearHand: const Offset(-7, -18));
+        frontHand: CampusHandPose.hold,
+        rearHand: CampusHandPose.desk);
   }
 
   void _drawDailyAction(

@@ -212,7 +212,7 @@ extension _IfHighlightArt on _EventPainter {
         headYaw: -1 + 2 * turn,
         headTilt: .14 - .20 * hesitation,
         headShift: 1.8,
-        frontHand: hesitation > 0 ? Offset(7, -16 - 8 * hesitation) : null);
+        frontHand: hesitation > 0 ? CampusHandPose.desk : null);
   }
 
   void _drawRailStation(Canvas c, double t) {
@@ -354,7 +354,7 @@ extension _IfHighlightArt on _EventPainter {
         lockPosition: true,
         bagOverride: _SpriteBag.backpack,
         expression: CampusSpriteExpression.calm,
-        frontHand: reach > 0 ? Offset(9 + 21 * reach, -15 - 7 * reach) : null,
+        frontHand: reach > 0 ? CampusHandPose.desk : null,
         headTilt: .17 * reach);
     if (reach > .72) {
       box(c, x + 22, y - 18, 5, 3, .65, const Color(0xfff3dfc8));
@@ -492,7 +492,7 @@ extension _IfHighlightArt on _EventPainter {
         scale: .72,
         lockPosition: true,
         expression: CampusSpriteExpression.calm,
-        frontHand: Offset(14 + wave, -40 + 4 * wave));
+        frontHand: CampusHandPose.raise);
     final approach = (p / .21).clamp(0.0, 1.0);
     final leave = waits ? 0.0 : ((p - .39) / .59).clamp(0.0, 1.0);
     final x = 172 + 30 * approach - 170 * leave * leave;
@@ -611,8 +611,8 @@ extension _IfHighlightArt on _EventPainter {
         expression: phase != null && phase > .66 && phase < .89
             ? CampusSpriteExpression.calm
             : CampusSpriteExpression.tired,
-        frontHand: const Offset(8, -21),
-        rearHand: const Offset(-7, -18));
+        frontHand: CampusHandPose.hold,
+        rearHand: CampusHandPose.desk);
     box(c, 149, 120 - breath, 78, 24 + breath, 6, const Color(0xff819ca7));
     box(c, 148, 121 - breath, 5, 22 + breath, 2, const Color(0xffadc0c5));
     for (final y in [131.0, 137.0]) {
@@ -688,7 +688,7 @@ extension _IfHighlightArt on _EventPainter {
         scale: .88,
         lockPosition: true,
         bagOverride: _SpriteBag.none,
-        frontHand: Offset(10 + point, -18 - point * .65),
+        frontHand: CampusHandPose.desk, handMotion: point.clamp(0.0, 1.0),
         expression: spriteExpression(true));
   }
 
@@ -704,7 +704,7 @@ extension _IfHighlightArt on _EventPainter {
         scale: .87,
         lockPosition: true,
         bagOverride: _SpriteBag.none,
-        frontHand: Offset(12 + 9 * lift, -18 - 7 * lift),
+        frontHand: CampusHandPose.desk, handMotion: lift.clamp(0.0, 1.0),
         heldCloth: true,
         expression: spriteExpression(false));
     runner(c, const Offset(207, 148), true, false, 0, false,
@@ -712,7 +712,7 @@ extension _IfHighlightArt on _EventPainter {
         scale: .87,
         lockPosition: true,
         bagOverride: _SpriteBag.none,
-        frontHand: const Offset(12, -25),
+        frontHand: CampusHandPose.raise,
         expression: spriteExpression(true));
 
     oval(c, 154, 153, 65, 9, const Color(0x5068545e));

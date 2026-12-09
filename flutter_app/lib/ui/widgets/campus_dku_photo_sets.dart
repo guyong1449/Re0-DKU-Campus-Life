@@ -114,7 +114,7 @@ extension _DkuReferenceSets on _EventPainter {
     final p = sceneAmbientPhase ?? t;
     const ink = Color(0xff354953);
     const paper = Color(0xfff8eee0);
-    void actor(double x, double y, {bool peer = false, Offset? hand}) {
+    void actor(double x, double y, {bool peer = false, CampusHandPose? hand}) {
       runner(c, Offset(x, y), peer, !peer, 0, false,
           peer ? companion ?? character : character,
           frontHand: hand,
@@ -139,7 +139,7 @@ extension _DkuReferenceSets on _EventPainter {
         box(c, x + 3, y + 4, 37, 7, .7, tone);
         box(c, x + 4, y - 3, 14, 3, .4, tone);
       }
-      actor(159, 134, peer: true, hand: const Offset(10, -19));
+      actor(159, 134, peer: true, hand: CampusHandPose.hold);
       oval(c, 155, 148, 85, 5, const Color(0x48715d49));
       box(c, 113, 117, 86, 5, .8, const Color(0xffb88863));
       for (final x in [117.0, 193.0]) {
@@ -164,7 +164,7 @@ extension _DkuReferenceSets on _EventPainter {
         box(c, 215, 120.0 + i * 5, 13 - i * 2.0, 1, 0, ink);
       }
       line(c, 232, 129, 239, 147, ink, 1.7);
-      actor(93, 152, hand: Offset(10 + 2 * math.sin(p * math.pi * 2), -20));
+      actor(93, 152, hand: CampusHandPose.hold);
       _photoSparkles(c, const Offset(102, 113), p, power: .46);
       return true;
     }
@@ -208,8 +208,8 @@ extension _DkuReferenceSets on _EventPainter {
           oval(c, x + 15, y + 49, 12, 15, const Color(0xff87b9d3));
         }
       }
-      actor(159, 151, hand: const Offset(11, -23));
-      actor(199, 150, peer: true, hand: const Offset(10, -22));
+      actor(159, 151, hand: CampusHandPose.chest);
+      actor(199, 150, peer: true, hand: CampusHandPose.hold);
       final micro = campusSpriteAmbientOffset(
           phase: sceneAmbientPhase, companion: false, actorPoint: null);
       line(c, 169 + micro.dx, 132 + micro.dy, 174 + micro.dx, 123 + micro.dy,
@@ -228,9 +228,7 @@ extension _DkuReferenceSets on _EventPainter {
     if (key == 'visitorDay') {
       _dkuPhotoLotus(c);
       _drawTimedEnvironment(c);
-      actor(105, 151, hand: const Offset(10, -22));
-      actor(163, 150,
-          peer: true, hand: Offset(10, -21 + 2 * math.sin(p * math.pi * 2)));
+      _drawTourWalk(c);
       return true;
     }
     if (key == 'paperSubmit' || key == 'paperDecision') {
@@ -240,8 +238,8 @@ extension _DkuReferenceSets on _EventPainter {
       return true;
     }
     _photoFireworks(c, p);
-    actor(127, 150, hand: const Offset(8, -22));
-    actor(171, 150, peer: true, hand: const Offset(11, -24));
+    actor(127, 150, hand: CampusHandPose.hold);
+    actor(171, 150, peer: true, hand: CampusHandPose.chest);
     return true;
   }
 
@@ -309,7 +307,8 @@ extension _DkuReferenceSets on _EventPainter {
     final playerWalking = travel.abs() > 0.001;
     const paper = Color(0xfff7f0df), ink = Color(0xff405262);
     void actor(double x, double y,
-        {bool peer = false, int? member, Offset? hand, double stride = 0,
+        {bool peer = false, int? member, CampusHandPose? hand, double stride = 0,
+        void Function(Canvas, Offset)? heldProp, double handMotion = 0,
         bool? facingRight, bool applyPageTravel = true}) {
       var drawX = x;
       var drawStride = stride;
@@ -334,6 +333,8 @@ extension _DkuReferenceSets on _EventPainter {
               ? null
               : campusPersonStyle(null, 'peer:orientation-member-$member'),
           frontHand: drawHand,
+          handMotion: handMotion,
+          heldProp: drawHand == null ? null : heldProp,
           castFriend: peer,
           scale: .8,
           lockPosition: true,
@@ -358,17 +359,17 @@ extension _DkuReferenceSets on _EventPainter {
     switch (id) {
       case 'orientation:key':
         drawSetting(c, CampusSetting.garden, t);
-        actor(92, 150, hand: const Offset(11, -20));
-        actor(125, 150, peer: true, hand: const Offset(11, -23));
-        actor(188, 150, member: 2, hand: Offset(11, -19 + wave * 2));
-        if (!playerWalking) {
-          final mapX = 100 + wave * 2;
-          box(c, mapX, 124, 16, 12, .65, paper);
-          line(c, mapX + 7, 125, mapX + 7, 135, const Color(0xffbaab93), .7);
-          line(c, mapX + 3, 132, mapX + 12, 128, const Color(0xff6a8c77), .8);
-          dot(c, mapX + 4, 131, 1, const Color(0xffbc866d));
-          dot(c, mapX + 12, 128, 1, const Color(0xffbc866d));
-        }
+        actor(92, 150, hand: CampusHandPose.hold, handMotion: (wave + 1) / 2,
+            heldProp: (canvas, grip) {
+          final x = grip.dx - 1, y = grip.dy - 8;
+          box(canvas, x, y, 16, 12, .65, paper);
+          line(canvas, x + 7, y + 1, x + 7, y + 11, const Color(0xffbaab93), .7);
+          line(canvas, x + 3, y + 8, x + 12, y + 4, const Color(0xff6a8c77), .8);
+          dot(canvas, x + 4, y + 7, 1, const Color(0xffbc866d));
+          dot(canvas, x + 12, y + 4, 1, const Color(0xffbc866d));
+        });
+        actor(125, 150, peer: true, hand: CampusHandPose.chest);
+        actor(188, 150, member: 2, hand: CampusHandPose.hold);
         box(c, 146, 110, 18, 18, 1, const Color(0xff657e72));
         box(c, 148, 112, 14, 11, .6, paper);
         dot(c, 155, 117, 2.5, const Color(0xffc18e66));
@@ -376,8 +377,8 @@ extension _DkuReferenceSets on _EventPainter {
         _photoSparkles(c, const Offset(156, 107), p, power: .5);
       case 'orientation:class':
         _dkuPhotoWhiteRoom(c);
-        actor(131, 150, peer: true, hand: Offset(10 + 2 * wave, -22));
-        actor(92, 152, hand: const Offset(9, -20));
+        actor(131, 150, peer: true, hand: CampusHandPose.hold);
+        actor(92, 152, hand: CampusHandPose.hold);
         actor(188, 150, member: 2);
         box(c, 151, 110, 24, 16, 1, paper);
         for (var n = 0; n < 4; n++) {
@@ -394,7 +395,7 @@ extension _DkuReferenceSets on _EventPainter {
             return;
           }
           final walk = campusPavilionWalkPose(timelineMilliseconds / 1000, slot,
-              speed: spriteMotionSpeed);
+              speed: spriteMotionSpeed, castCount: hasScenePartner ? 3 : 1);
           if (walk == null) return;
           actor(walk.x, y,
               peer: peer, member: member, stride: walk.stride,
@@ -407,8 +408,8 @@ extension _DkuReferenceSets on _EventPainter {
       case 'orientation:poster':
         drawSetting(c, CampusSetting.atrium, t);
         board(143, 104);
-        actor(126, 149, hand: Offset(10, -23 + 4 * wave));
-        actor(192, 149, peer: true, hand: Offset(10, -22 - 3 * wave));
+        actor(126, 149, hand: CampusHandPose.chest);
+        actor(192, 149, peer: true, hand: CampusHandPose.hold);
         actor(95, 150, member: 2);
       case 'orientation:show':
         _dkuPhotoCafeStage(c);
@@ -438,7 +439,7 @@ extension _DkuReferenceSets on _EventPainter {
         for (var n = 0; n < 4; n++) {
           actor(149 + n * 26.0, 151 + (n % 2) * 2,
               member: n + 2,
-              hand: Offset(10, -19 - 4 * math.sin(p * math.pi * 2 + n)));
+              hand: CampusHandPose.hold);
         }
       default:
         return false;
@@ -664,9 +665,8 @@ extension _DkuReferenceSets on _EventPainter {
     }
     drawSetting(c, setting, t);
     _drawTimedEnvironment(c);
-    final wave = phase == null ? 0.0 : math.sin(phase * 2 * math.pi);
     void student(double x, double y, int index, {bool sit = false, bool? right,
-        Offset? hand}) {
+        CampusHandPose? hand}) {
       if (index > 0 && !hasScenePartner) return;
       final peer = index == 1;
       runner(c, Offset(x, y), peer, right ?? x < 150, 0, false,
@@ -678,9 +678,9 @@ extension _DkuReferenceSets on _EventPainter {
     if (key == 'fieldTripWanxiang') {
       // Two students compare the actual receipts on a demo desk.
       student(92, 146, 0, sit: true, right: true,
-          hand: Offset(12, -16 - wave * 2));
+          hand: CampusHandPose.desk);
       student(204, 146, 1, sit: true, right: false,
-          hand: Offset(12, -17 + wave * 2));
+          hand: CampusHandPose.desk);
       box(c, 103, 120, 92, 6, 1.2, const Color(0xffe9e4d6));
       for (final x in [107.0, 190.0]) {
         line(c, x, 126, x, 144, const Color(0xff8c9a99), 1.8);
@@ -707,20 +707,19 @@ extension _DkuReferenceSets on _EventPainter {
       student(236, 126, 3, sit: true, right: false);
       student(91, 151, 0, sit: true, right: true);
       student(150, 151, 1, sit: true, right: false,
-          hand: Offset(8, -17 - wave * 1.5));
+          hand: CampusHandPose.desk);
       student(210, 152, 4, sit: true, right: false);
     } else if (key == 'fieldTripYipuGarden') {
-      student(207, 134, 2, right: false);
-      student(250, 143, 3, right: false);
-      student(76, 147, 0, right: true, hand: Offset(10, -22 - wave * 3));
-      student(126, 151, 1, right: true);
-      box(c, 88, 129 - wave * 2, 8, 4, 1, const Color(0xff5e777e));
-      dot(c, 94, 131 - wave * 2, 1.1, const Color(0xffc5dfe2));
+      // Rendezvous stays one-shot. At the garden, the group walks the path.
+      _drawTourWalk(c, startSeconds: 3.75, playerProp: (canvas, grip) {
+        box(canvas, grip.dx - 2, grip.dy - 2, 8, 4, 1, const Color(0xff5e777e));
+        dot(canvas, grip.dx + 4, grip.dy, 1.1, const Color(0xffc5dfe2));
+      });
     } else {
       student(67, 142, 2, right: true);
       student(239, 143, 3, right: false);
       student(103, 150, 0, right: true);
-      student(194, 150, 1, right: false, hand: Offset(12, -23 - wave * 2));
+      student(194, 150, 1, right: false, hand: CampusHandPose.chest);
       box(c, 128, 122, 43, 23, 2, const Color(0xffb8a893));
       box(c, 130, 96, 39, 26, 1, const Color(0x8eb4cfd0));
       oval(c, 149, 117, 23, 4, const Color(0xfff0e5d2));
@@ -753,7 +752,7 @@ extension _DkuReferenceSets on _EventPainter {
           seated: seated,
           lockPosition: true,
           castFriend: peer,
-          frontHand: Offset(9, -17 - 2 * math.sin(p * math.pi * 2 + index)));
+          frontHand: CampusHandPose.desk);
     }
 
     if (key == 'srsPoster') {
@@ -1000,8 +999,7 @@ extension _DkuReferenceSets on _EventPainter {
       oval(c, pos.dx, pos.dy, 22, 4, const Color(0x337a6758));
       runner(c, pos - Offset(0, bounce), false, right, stride, false, character,
           seated: sitting,
-          frontHand: Offset(
-              10, accepted && p >= .11 ? -25 : -19 + math.sin(p * 32) * 1.1),
+          frontHand: CampusHandPose.hold,
           expression: mood,
           heldLetter: accepted && p >= .09,
           scale: .83,

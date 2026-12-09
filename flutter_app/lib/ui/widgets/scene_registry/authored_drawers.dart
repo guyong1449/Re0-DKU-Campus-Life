@@ -131,7 +131,7 @@ final _sceneDrawers = <Object, (_AuthoredBackdrop, _AuthoredSceneDrawer)>{
   'network_milestone:roommate:3': (
     _AuthoredBackdrop.staged,
     (a, c, t, p) =>
-          a._foldClothesAfterDark(c, a._highlightProgress(.72)),
+          a._foldClothesAfterDark(c, a.sceneAmbientPhase ?? .72),
   ),
   'network_milestone:mentor_club:1': (
     _AuthoredBackdrop.staged,
@@ -214,7 +214,7 @@ final _sceneDrawers = <Object, (_AuthoredBackdrop, _AuthoredSceneDrawer)>{
   'network_milestone:crush_3:2': (
     _AuthoredBackdrop.staged,
     (a, c, t, p) =>
-          a._handOverCroissant(c, a.sceneAmbientPhase ?? .56),
+          a._handOverCroissant(c, a._highlightProgress(.74)),
   ),
   'network_milestone:crush_3:4': (
     _AuthoredBackdrop.staged,

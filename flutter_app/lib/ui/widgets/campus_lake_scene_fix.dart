@@ -6,37 +6,33 @@ extension _CampusLakeSceneFix on _EventPainter {
 
     final ambient = sceneAmbientPhase;
     final phase = ambient ?? (timelineMilliseconds > 0 ? t : .40);
-    final ripple = math.sin(phase * math.pi * 2);
     final reach = (.5 - .5 * math.cos(phase * math.pi * 2));
     _drawDayuBayWaterfront(c, phase);
 
     const hero = Offset(119, 142);
     const other = Offset(183, 142);
-    final heroHand = Offset(11.5 + reach * 5, -17 - reach * 7);
-    final otherHand = Offset(10 + reach * 5, -19 - (1 - reach) * 5);
-    final bob = ambient == null ? 0.0 : ripple * .65;
+    final partnerReach = .5 - .5 * math.cos((phase + .28) * math.pi * 2);
     runner(c, hero, false, true, 0, false, character,
-        frontHand: heroHand,
+        frontHand: CampusHandPose.hold,
+        handMotion: reach,
+        heldProp: (canvas, grip) => _drawSampleBottle(
+          canvas, grip.translate(0, -8), const Color(0xffdd985f),
+        ),
         headTilt: reach * .11,
         expression: reach > .75
             ? CampusSpriteExpression.surprise
             : CampusSpriteExpression.calm);
     if (hasScenePartner) {
       runner(c, other, true, false, 0, false, companion ?? character,
-          frontHand: otherHand,
+          frontHand: CampusHandPose.hold,
+          handMotion: partnerReach,
+          heldProp: (canvas, grip) => _drawSampleBottle(
+            canvas, grip.translate(0, -8), const Color(0xff779dc0),
+          ),
           headTilt: .07,
           expression: reach > .75
               ? CampusSpriteExpression.squeeze
               : CampusSpriteExpression.calm);
-    }
-    final partnerBob =
-        ambient == null ? 0.0 : math.sin((phase + .28) * math.pi * 2) * .65;
-    _drawSampleBottle(
-        c, hero + heroHand + Offset(2, -9 + bob), const Color(0xffdd985f));
-    if (hasScenePartner) {
-      final otherBottle =
-          other + Offset(-otherHand.dx - 5, otherHand.dy - 9 + partnerBob);
-      _drawSampleBottle(c, otherBottle, const Color(0xff779dc0));
     }
 
     if (ambient != null && reach > .47) {

@@ -17,7 +17,8 @@ const _approvedAndCore = <String, CampusSceneSpec>{
       CampusSetting.campusGate, CampusSceneActivity.tour, EventAct.walk,
       isSolo: false,
       ambientLoop: CampusAmbientLoop.walking,
-      speaker: ('Travel companion', '同行同学')),
+      speaker: ('Travel companion', '同行同学'),
+      walkingRoute: CampusWalkingRoute.offscreenWrap),
   'gardenBenchWalk': CampusSceneSpec(
       CampusSetting.catLane, CampusSceneActivity.catMeet, EventAct.cat,
       isSolo: true, ambientLoop: CampusAmbientLoop.breathing),

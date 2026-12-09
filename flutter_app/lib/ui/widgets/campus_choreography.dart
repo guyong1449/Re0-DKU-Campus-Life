@@ -96,7 +96,7 @@ bool campusSceneUsesAmbientLocomotion(
 }
 
 // Task gestures use the live action clock, not the old entrance cutscene.
-({Offset front, Offset? rear, double headTilt, double headShift})?
+({CampusHandPose front, CampusHandPose? rear, double motion, double headTilt, double headShift})?
     campusSceneTaskGesture(CampusSceneActivity action, double phase,
         {bool partner = false}) {
   final p = (phase + (partner ? .42 : 0)) % 1;
@@ -118,8 +118,9 @@ bool campusSceneUsesAmbientLocomotion(
           CampusSceneActivity.arcadePlay:
       final tap = work * math.sin(10 * math.pi * p);
       return (
-        front: Offset(10 + work * 14, -17 - tap * 4),
-        rear: Offset(-7 + work * 18, -16 + tap * 3),
+        front: CampusHandPose.desk,
+        rear: CampusHandPose.desk,
+        motion: (tap + 1) / 2,
         headTilt: .11 * work,
         headShift: 2.6 * work
       );
@@ -130,29 +131,33 @@ bool campusSceneUsesAmbientLocomotion(
           CampusSceneActivity.record:
       final strokes = math.sin(8 * math.pi * p) * work;
       return (
-        front: Offset(10 + work * 13 + strokes * 3, -17 - 4 * work),
-        rear: const Offset(-6, -15),
+        front: CampusHandPose.desk,
+        rear: CampusHandPose.desk,
+        motion: (strokes + 1) / 2,
         headTilt: .16 * work,
         headShift: 3 * work
       );
     case CampusSceneActivity.phone:
       return (
-        front: Offset(8 + 14 * reach, -16 - 12 * reach),
-        rear: Offset(-6 + 11 * reach, -15 - 5 * work),
+        front: CampusHandPose.desk,
+        rear: CampusHandPose.desk,
+        motion: reach,
         headTilt: .20 * reach,
         headShift: 3.8 * reach
       );
     case CampusSceneActivity.drink:
       return (
-        front: Offset(21 - 13 * reach, -19 - 14 * reach),
+        front: CampusHandPose.raise,
         rear: null,
+        motion: reach,
         headTilt: -.20 * reach,
         headShift: -2.0 * reach
       );
     case CampusSceneActivity.gameTable:
       return (
-        front: Offset(9 + reach * 21, -17 - 8 * reach),
-        rear: Offset(-6 + 6 * work, -15),
+        front: CampusHandPose.desk,
+        rear: CampusHandPose.desk,
+        motion: reach,
         headTilt: -.13 * reach,
         headShift: 2.4 * reach
       );
@@ -161,7 +166,7 @@ bool campusSceneUsesAmbientLocomotion(
   }
 }
 
-({double step, double stride, double tilt, Offset? hand})? _homeMoveForScene(
+({double step, double stride, double tilt, CampusHandPose? hand})? _homeMoveForScene(
     String id, double elapsed, bool seated, bool partner) {
   final seconds = elapsed / 1000;
   if (seconds < 0) return null;
@@ -194,14 +199,14 @@ bool campusSceneUsesAmbientLocomotion(
     _MiniGesture.reachUp ||
     _MiniGesture.wave ||
     _MiniGesture.waveBoth =>
-      Offset(10 + 4 * math.sin(a * math.pi * 3) * lift, -16 - 11 * lift),
+      CampusHandPose.desk,
     _MiniGesture.think ||
     _MiniGesture.yawn =>
-      Offset(8 - 3 * lift, -16 - 9 * lift),
+      CampusHandPose.desk,
     _MiniGesture.clap ||
     _MiniGesture.fistPump ||
     _MiniGesture.shrug =>
-      Offset(8 + 3 * lift, -16 - 7 * lift),
+      CampusHandPose.desk,
     _ => null,
   };
   return (step: step, stride: stride, tilt: tilt, hand: hand);
@@ -228,15 +233,12 @@ extension _EventChoreography on _EventPainter {
     // Authored, identifiable shop worker behind a low counter. The two
     // customers stand in the open foreground rather than behind a locker.
     const clerkX = 91.0;
-    final reachOne = math.sin(handoff * math.pi);
-    final reachTwo = math.sin(second * math.pi);
     if (hasScenePartner) {
       runner(c, const Offset(clerkX, 127), false, true, 0, false, character,
           scale: .90,
           actorStyle: clerk,
           paintGroundShadow: false,
-          frontHand: Offset(12 + 5 * reachOne + 12 * reachTwo,
-              -12 - 4 * reachOne - 3 * reachTwo));
+          frontHand: CampusHandPose.desk);
     }
     box(c, clerkX - 6, 109, 12, 8, 1.2, green);
     line(c, clerkX - 3, 109, clerkX + 3, 109, ivory, .85);
@@ -258,10 +260,10 @@ extension _EventChoreography on _EventPainter {
     const player = Offset(151, 148);
     const guest = Offset(183, 154);
     runner(c, player, false, false, 0, false, character,
-        frontHand: Offset(9 + 4 * handoff, -20));
+        frontHand: CampusHandPose.hold);
     if (hasScenePartner) {
       runner(c, guest, true, false, 0, false, companion ?? character,
-          castFriend: true, frontHand: Offset(9 + 4 * second, -21));
+          castFriend: true, frontHand: CampusHandPose.hold);
     }
 
     void cup(
@@ -591,17 +593,20 @@ extension _EventChoreography on _EventPainter {
           gesture: ambientLocomotion ? 0 : gesture,
           frontHand: taskPose?.front ?? sceneMicro?.hand,
           rearHand: taskPose?.rear,
+          handMotion: taskPose?.motion ?? 0,
+          rearHandMotion: taskPose?.motion ?? 0,
+          heldProp: action == CampusSceneActivity.drink && taskPose != null
+              ? (canvas, grip) {
+                  final cx = grip.dx, cy = grip.dy - 2;
+                  box(canvas, cx - 3, cy - 5, 6, 9, 1.3, const Color(0xfff2deab));
+                  oval(canvas, cx, cy - 5, 6.3, 2, const Color(0xffa57355));
+                  line(canvas, cx - 2.4, cy, cx + 2.4, cy, const Color(0xff76a59a), 1.35);
+                }
+              : null,
           headTilt: taskPose?.headTilt ?? sceneMicro?.tilt ?? 0,
           headShift: taskPose?.headShift ?? 0,
           food: candy ? _HeldFood.lollipop : null,
           bite: candy ? _biteBetween(t, .67, .98) : 0);
-      if (action == CampusSceneActivity.drink && taskPose != null) {
-        final cx = footX + (face ? 1 : -1) * taskPose.front.dx;
-        final cy = y + taskPose.front.dy - 2;
-        box(c, cx - 3, cy - 5, 6, 9, 1.3, const Color(0xfff2deab));
-        oval(c, cx, cy - 5, 6.3, 2, const Color(0xffa57355));
-        line(c, cx - 2.4, cy, cx + 2.4, cy, const Color(0xff76a59a), 1.35);
-      }
       c.restore();
     }
     // Items in use appear only once their owners can reach them.

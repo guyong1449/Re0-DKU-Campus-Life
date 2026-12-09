@@ -861,7 +861,7 @@ extension _CampusLearningSpaces on _EventPainter {
         chair(188, 91);
       case CampusSetting.posterHall:
         indoor(linen);
-        final science = campusUsesScientificPosters(id, source);
+        final science = spec.posterStyle == CampusPosterStyle.scientific;
         for (var i = 0; i < 5; i++) {
           if (science) {
             _dkuResearchPoster(c, 9.0 + i * 58, 46, 43, 57, variant: i);

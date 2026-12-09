@@ -324,33 +324,24 @@ class _CampusMiniWalkPainter extends CustomPainter
       frontHand: lift <= .01
           ? null
           : switch (action) {
-              _MiniGesture.wave => Offset(
-                  8 + 3 * math.sin(gestureTime * math.pi * 5) * lift,
-                  -16 - 10 * lift),
-              _MiniGesture.think => Offset(7 - 3 * lift, -16 - 10 * lift),
+              _MiniGesture.wave => CampusHandPose.desk,
+              _MiniGesture.think => CampusHandPose.desk,
               _MiniGesture.stretch ||
               _MiniGesture.reachUp =>
-                Offset(8 + 3 * lift, -16 - 10 * lift),
-              _MiniGesture.waveBoth => Offset(
-                  8 + math.sin(gestureTime * 17) * 3 * lift, -16 - 10 * lift),
-              _MiniGesture.shrug => Offset(8 + 4 * lift, -16 - 5 * lift),
-              _MiniGesture.yawn => Offset(7 - 3 * lift, -16 - 10 * lift),
-              _MiniGesture.fistPump => Offset(
-                  9, -16 - 10 * lift * (.6 + .4 * math.sin(gestureTime * 14))),
-              _MiniGesture.clap => Offset(
-                  8 - 5 * math.sin(gestureTime * 16).abs() * lift,
-                  -16 - 4 * lift),
+                CampusHandPose.desk,
+              _MiniGesture.waveBoth => CampusHandPose.desk,
+              _MiniGesture.shrug => CampusHandPose.desk,
+              _MiniGesture.yawn => CampusHandPose.desk,
+              _MiniGesture.fistPump => CampusHandPose.desk,
+              _MiniGesture.clap => CampusHandPose.desk,
               _ => null,
             },
       rearHand: lift <= .01
           ? null
           : switch (action) {
-              _MiniGesture.waveBoth => Offset(
-                  -8 - math.sin(gestureTime * 17) * 3 * lift, -16 - 10 * lift),
-              _MiniGesture.shrug => Offset(-8 - 4 * lift, -16 - 5 * lift),
-              _MiniGesture.clap => Offset(
-                  -8 + 11 * math.sin(gestureTime * 16).abs() * lift,
-                  -16 - 4 * lift),
+              _MiniGesture.waveBoth => CampusHandPose.desk,
+              _MiniGesture.shrug => CampusHandPose.desk,
+              _MiniGesture.clap => CampusHandPose.desk,
               _ => null,
             },
     );

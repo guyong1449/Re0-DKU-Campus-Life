@@ -108,7 +108,7 @@ extension _StoryActionFixes on _EventPainter {
       bool seated = false,
       double stride = 0,
       double gesture = 0,
-      Offset? frontHand,
+      CampusHandPose? frontHand,
       CampusSpriteExpression? expression}) {
     if (!hasScenePartner) return;
     runner(c, at, true, right, stride, false, companion ?? character,
@@ -236,7 +236,7 @@ extension _StoryActionFixes on _EventPainter {
     _actionNpc(c, guard,
         scale: .9,
         stride: 0,
-        frontHand: Offset(12, -21 - wave * 1.5));
+        frontHand: CampusHandPose.hold);
     runner(c, const Offset(122, 146), false, true, 0, false, character,
         seated: true, scale: .83, gesture: 3 + wave * 3);
     box(c, 137, 126, 48, 6, 1, const Color(0xff9d8175));
@@ -288,7 +288,7 @@ extension _StoryActionFixes on _EventPainter {
   void _fixedSpecimen(Canvas c, double p) {
     final wave = math.sin(p * 4 * math.pi);
     runner(c, const Offset(72, 146), false, true, 0, false, character,
-        scale: .87, frontHand: Offset(25 + wave * 2, -32));
+        scale: .87, frontHand: CampusHandPose.raise);
     box(c, 93, 109, 75, 38, 3, const Color(0xff72888d));
     box(c, 97, 116, 67, 27, 2, const Color(0xff95a8a6));
     box(c, 108, 121, 29, 16, 2, const Color(0xff627e84));
@@ -378,15 +378,16 @@ extension _StoryActionFixes on _EventPainter {
         math.pow((1 + math.sin(p * 2 * math.pi - .9)) / 2, 1.7).toDouble();
     final shot = p > .39 && p < .50 ? math.sin((p - .39) / .11 * math.pi) : 0.0;
     final player = Offset(65 + 7 * raise, 151);
-    final hand = Offset(18 + 3 * raise, -22 - 13 * raise);
+    late Offset camera;
     runner(c, player, false, true, 0, false, character,
         scale: .91,
-        frontHand: hand,
+        frontHand: CampusHandPose.raise,
+        handMotion: raise,
+        onWorldGrip: (grip) => camera = grip,
         gesture: raise * 2,
         expression: raise > .57
             ? CampusSpriteExpression.squeeze
             : CampusSpriteExpression.calm);
-    final camera = player + hand * .91;
     box(c, camera.dx - 5, camera.dy - 4, 14, 8, 1.4, const Color(0xff35454c));
     box(c, camera.dx - 2, camera.dy - 6, 5, 3, 1, const Color(0xff35454c));
     oval(c, camera.dx + 9, camera.dy, 5.5, 6.5, const Color(0xff819297));
@@ -457,10 +458,12 @@ extension _StoryActionFixes on _EventPainter {
       }
     }
     final actor = Offset(60 + pick * 7, 149);
-    final hand = Offset(18 + pick * 4, -29 - pick * 7);
+    late Offset grip;
     runner(c, actor, false, true, 0, false, character,
         scale: .88,
-        frontHand: hand,
+        frontHand: CampusHandPose.raise,
+        handMotion: pick,
+        onWorldGrip: (value) => grip = value,
         expression: microscope
             ? CampusSpriteExpression.tired
             : CampusSpriteExpression.surprise);
@@ -470,7 +473,7 @@ extension _StoryActionFixes on _EventPainter {
     }
     box(c, 92, 121, 88, 23, 2, const Color(0xff6d8688));
     box(c, 89, 118, 95, 5, 1, const Color(0xffc3c9bf));
-    final prop = actor + hand * .88 + const Offset(9, 1);
+    final prop = grip.translate(2, 1);
     if (microscope) {
       for (var i = 0; i < 3; i++) {
         _fixedSampleBox(c, Offset(116.0 + 21 * i, 113), i == 0, size: .52);
@@ -561,16 +564,19 @@ extension _StoryActionFixes on _EventPainter {
     box(c, 232, 147, 9, 4, 1, ink);
     box(c, 218, 73, 17, 8, 2, ink);
     dot(c, 229, 77, 1.25, const Color(0xffb7d5a9));
-    final frontHand = Offset(
-        (sheet.dx - actor.dx - 5) / .88, (sheet.dy - actor.dy + 3) / .88);
+    var sheetGrip = sheet;
     runner(c, actor, false, true, 0, false, character,
         scale: .88,
-        frontHand: p > .19 ? frontHand : const Offset(11, -25),
+        frontHand: p > .19 ? CampusHandPose.hold : CampusHandPose.raise,
+        handMotion: take,
+        onWorldGrip: (value) {
+          if (p > .19) sheetGrip = value;
+        },
         expression: take > .66
             ? CampusSpriteExpression.surprise
             : CampusSpriteExpression.calm);
     c.save();
-    c.translate(sheet.dx, sheet.dy);
+    c.translate(sheetGrip.dx, sheetGrip.dy);
     c.rotate(-.30 * take);
     final height = 7 + feed * 15;
     box(c, -3, -height * .4, 14, height, 1, const Color(0xfffaf4e5));
@@ -616,15 +622,16 @@ extension _StoryActionFixes on _EventPainter {
     final speaking = math.sin(p * 2 * math.pi);
     final listening = speaking > .1;
     const student = Offset(105, 147);
-    const notebook = Offset(18, -22);
+    late Offset notesAt;
     runner(c, student, false, true, 0, false, character,
         scale: .91,
-        frontHand: notebook,
+        frontHand: CampusHandPose.hold,
+        handMotion: (speaking + 1) / 2,
+        onWorldGrip: (grip) => notesAt = grip,
         headTilt: .07 + speaking * .05,
         expression: listening
             ? CampusSpriteExpression.calm
             : CampusSpriteExpression.smile);
-    final notesAt = student + notebook * .91;
     c.save();
     c.translate(notesAt.dx, notesAt.dy);
     c.rotate(-.32);
@@ -639,7 +646,7 @@ extension _StoryActionFixes on _EventPainter {
           companion ?? character,
           castFriend: companion != null,
           scale: .88,
-          frontHand: Offset(12 + speaking * 3, -23 - speaking.abs() * 5),
+          frontHand: CampusHandPose.chest,
           headTilt: -.04 + speaking * .04,
           expression: listening
               ? CampusSpriteExpression.talk
@@ -848,7 +855,7 @@ extension _FinalReviewScenes on _EventPainter {
         if (hasScenePartner) {
           runner(c, const Offset(149, 122), false, false, 0, false, character,
               actorStyle: campusPersonStyle(null, 'npc:canteen-server'),
-              scale: .8, lockPosition: true, frontHand: Offset(13, -16 + pulse * 4));
+              scale: .8, lockPosition: true, frontHand: CampusHandPose.desk);
         }
         box(c, 107, 109, 85, 18, 1, const Color(0xffa88e72));
         box(c, 105, 107, 89, 5, 1, const Color(0xffd8d3c4));

@@ -145,7 +145,7 @@ extension _FeaturedEventArt on _EventPainter {
         expression: follow > .34
             ? CampusSpriteExpression.talk
             : CampusSpriteExpression.calm,
-        frontHand: Offset(12 + 4 * follow, -24 - 8 * follow));
+        frontHand: CampusHandPose.chest);
     runner(c, guide, true, false, lead * .37, false, companion ?? character,
         lockPosition: true,
         scale: .94,
@@ -153,8 +153,8 @@ extension _FeaturedEventArt on _EventPainter {
         expression: lead > .08
             ? CampusSpriteExpression.talk
             : CampusSpriteExpression.smile,
-        frontHand: Offset(15 + 3 * lead, -29 - 9 * lead),
-        rearHand: const Offset(-8, -19));
+        frontHand: CampusHandPose.raise,
+        rearHand: CampusHandPose.hold);
     _practiceSleeve(
         c, player + Offset(9 + 3 * follow, -22 - 7 * follow), 4 * follow,
         right: true);
@@ -277,13 +277,13 @@ extension _FeaturedEventArt on _EventPainter {
         scale: .82,
         expression: CampusSpriteExpression.calm,
         headTilt: -.13 * point,
-        frontHand: Offset(9 + 7 * point, -16 - 12 * point));
+        frontHand: CampusHandPose.desk);
     runner(c, const Offset(190, 151), true, phase < .40 ? false : true, 0,
         false, companion ?? character,
         lockPosition: true,
         scale: .84,
         expression: CampusSpriteExpression.talk,
-        frontHand: Offset(12 + 7 * point, -22 - 15 * point));
+        frontHand: CampusHandPose.hold);
   }
 
   void _bistroPlate(Canvas c, Offset at, double size, Color food,
@@ -346,7 +346,7 @@ extension _FeaturedEventArt on _EventPainter {
             ? CampusSpriteExpression.stern
             : CampusSpriteExpression.calm,
         headTilt: .10 + look * .14,
-        frontHand: Offset((hand.dx - 86) / .92, (hand.dy - 148) / .92));
+        frontHand: CampusHandPose.hold);
     c.save();
     c.translate(hand.dx, hand.dy);
     c.rotate(.44 * (1 - look));
@@ -409,14 +409,14 @@ extension _FeaturedEventArt on _EventPainter {
         bagOverride: _SpriteBag.none,
         expression: CampusSpriteExpression.sad,
         headTilt: .13,
-        frontHand: const Offset(10, -21));
+        frontHand: CampusHandPose.hold, handMotion: point.clamp(0.0, 1.0));
     runner(c, const Offset(185, 150), true, false, 0, false,
         companion ?? character,
         scale: .88,
         lockPosition: true,
         bagOverride: _SpriteBag.none,
         expression: CampusSpriteExpression.calm,
-        frontHand: Offset(13 + 24 * point, -19 - 36 * point));
+        frontHand: CampusHandPose.hold);
   }
 
   void _cultureFair(Canvas c, double phase) {
@@ -509,23 +509,18 @@ extension _FeaturedEventArt on _EventPainter {
     final enter = _cue(p, .02, .24);
     final leave = campusOneWayTravelProgress((p - .57) / .42);
     final give = _cue(p, .19, .39);
-    final retract = _cue(p, .39, .58);
     const volunteer = Offset(169, 135);
     final player = Offset(-24 + 171 * enter + 176 * leave, 153 - 8 * enter + 8 * leave);
-    const receive = Offset(158, 121);
-    final offer = Offset.lerp(const Offset(161, 130), receive, give)!;
-    final grip = Offset.lerp(receive, player + const Offset(10, -17), retract)!;
-    final plate = p < .39 ? offer : grip;
-    final hostHand = p < .39
-        ? offer + const Offset(1, 2)
-        : Offset.lerp(receive + const Offset(1, 2), const Offset(158, 120), retract)!;
+    Offset? hostGrip;
+    late Offset playerGrip;
     runner(c, volunteer, true, false, 0, false,
         companion ?? character,
         lockPosition: true,
         scale: .88,
         bagOverride: _SpriteBag.none,
         expression: CampusSpriteExpression.smile,
-        frontHand: _storyHand(volunteer, hostHand, .88, right: false));
+        frontHand: CampusHandPose.hold, handMotion: give,
+        onWorldGrip: (grip) => hostGrip = grip);
     box(c, 119, 122, 97, 25, 1.7, textile);
     box(c, 116, 119, 104, 6, 1.3, wood);
     for (var i = 0; i < 7; i++) {
@@ -542,7 +537,6 @@ extension _FeaturedEventArt on _EventPainter {
     }
     final walk = (enter > 0 && enter < 1) || (leave > 0 && leave < 1);
     final reach = _cue(p, .25, .39);
-    final playerHand = Offset.lerp(player + const Offset(8, -18), grip, reach)!;
     runner(c, player, false, true,
         walk ? campusActorTravelStride((player.dx + 24) * .58, .89) : 0,
         false, character,
@@ -550,9 +544,12 @@ extension _FeaturedEventArt on _EventPainter {
         scale: .89,
         expression: CampusSpriteExpression.smile,
         frontHand: hasScenePartner && p > .25
-            ? _storyHand(player, playerHand, .89)
-            : null);
-    if (hasScenePartner) {
+            ? CampusHandPose.hold
+            : null,
+        handMotion: reach,
+        onWorldGrip: (grip) => playerGrip = grip);
+    if (hostGrip case final host?) {
+      final plate = (p < .39 ? host : playerGrip).translate(0, -1);
       if (p >= .39 || give > 0) {
         c.save();
         if (p < .39) {
@@ -566,7 +563,7 @@ extension _FeaturedEventArt on _EventPainter {
         final rimAlpha = CampusSceneCueTiming.opacity(age);
         if (rimAlpha > 0) {
           final rise = age / CampusSceneCueTiming.duration * 5;
-          _paintSceneGlint(c, plate.dx + 11, plate.dy - 3 - rise, 2.9,
+          _drawSceneGlint(c, plate.dx + 11, plate.dy - 3 - rise, 2.9,
               const Color(0xffffedbd).withValues(alpha: rimAlpha));
         }
         glint(plate + const Offset(27, -12), age - .13, 2.3, const Color(0xffffe8ab));
@@ -619,7 +616,7 @@ extension _FeaturedEventArt on _EventPainter {
         expression: noise > .48
             ? CampusSpriteExpression.surprise
             : CampusSpriteExpression.talk,
-        frontHand: const Offset(12, -27),
+        frontHand: CampusHandPose.raise,
         headTilt: -.10 * noise);
     runner(c, const Offset(123, 137), true, noise > .48, 0, false,
         companion ?? character,
@@ -630,7 +627,7 @@ extension _FeaturedEventArt on _EventPainter {
         expression: noise > .48
             ? CampusSpriteExpression.stern
             : CampusSpriteExpression.calm,
-        frontHand: Offset(9, -16 - 10 * noise));
+        frontHand: CampusHandPose.desk);
   }
 
   void _takeoutCartons(Canvas c) {
@@ -892,7 +889,7 @@ extension _FeaturedEventArt on _EventPainter {
           scale: scale,
           lockPosition: true,
           expression: bend > .70 ? CampusSpriteExpression.squeeze : null,
-          frontHand: Offset(10, -20 - bend * 5),
+          frontHand: CampusHandPose.hold,
           heldProp: (canvas, hand) {
             final angle = .34 + swing * .48;
             final head = hand + Offset(17 * math.sin(angle), -17 * math.cos(angle));
@@ -943,7 +940,7 @@ extension _FeaturedEventArt on _EventPainter {
           scale: scale,
           lockPosition: true,
           expression: swing > .72 ? CampusSpriteExpression.squeeze : null,
-          frontHand: Offset(10, -22 - swing * 4),
+          frontHand: CampusHandPose.hold,
           heldProp: (canvas, hand) => _rallyRacket(canvas, hand, 1, swing));
     }
     if (hasScenePartner) {
@@ -1082,7 +1079,7 @@ extension _FeaturedEventArt on _EventPainter {
     if (working) {
       runner(c, const Offset(150, 140), false, true, 0, false, character,
           seated: true, scale: .86, lockPosition: true,
-          frontHand: Offset(10 + tap, -19),
+          frontHand: CampusHandPose.hold, handMotion: tap.clamp(0.0, 1.0),
           heldProp: (canvas, hand) {
             box(canvas, hand.dx - 2, hand.dy - 7, 16, 9, .7, steel);
             box(canvas, hand.dx - 4, hand.dy + 1, 17, 2, .6, steel);
@@ -1095,7 +1092,7 @@ extension _FeaturedEventArt on _EventPainter {
         box(c, x + 1, 110, 5, 4, 1, const Color(0xffedcca0));
       }
       runner(c, const Offset(150, 144), false, true, 0, false, character,
-          scale: .85, lockPosition: true, frontHand: const Offset(10, -22),
+          scale: .85, lockPosition: true, frontHand: CampusHandPose.hold,
           heldProp: (canvas, hand) {
             box(canvas, hand.dx - 2, hand.dy - 6, 5, 8, 1, steel);
             box(canvas, hand.dx - 1, hand.dy - 5, 3, 5, .5, const Color(0xffc6d9d8));
@@ -1107,7 +1104,7 @@ extension _FeaturedEventArt on _EventPainter {
     const ink = Color(0xff485b68);
     const phone = Color(0xffdbe4d4);
     runner(c, const Offset(146, 150), false, true, 0, false, character,
-        scale: .88, lockPosition: true, frontHand: const Offset(12, -23),
+        scale: .88, lockPosition: true, frontHand: CampusHandPose.chest,
         expression: CampusSpriteExpression.stern,
         heldProp: (canvas, hand) {
           box(canvas, hand.dx - 2, hand.dy - 11, 8, 13, 1.4, ink);
@@ -1145,15 +1142,23 @@ extension _FeaturedEventArt on _EventPainter {
 
   void _drawPassingClassmates(Canvas c, double phase) {
     // Others cross the doorway and leave; no permanent partner is invented.
-    for (final (i, x) in [221.0, 261.0].indexed) {
-      final p = (phase - i * .12) % 1;
-      final distance = 70 * campusOneWayTravelProgress(p);
-      _drawCrowdMember(c, Offset(x + distance, 132 + i * 6.0), i,
-          right: true, scale: .72, stride: campusActorTravelStride(distance, .72),
-          authoredBackground: true);
+    if (sceneAmbientPhase != null && progress < _resultStart) {
+      const from = -32.0, to = 332.0, period = 6.8, pace = .34;
+      for (var i = 0; i < 2; i++) {
+        final f = campusOneWayFormationPhase(timelineMilliseconds / 1000, i,
+            distance: to - from, period: period, minPixelSpacing: 46,
+            paceVariation: pace, speed: spriteMotionSpeed, castCount: 2);
+        if (f < 0 || f >= 1) continue;
+        final walk = campusWalkingRoutePose(f * period,
+            period: period, route: CampusWalkingRoute.offscreenWrap,
+            from: from, to: to, paceVariation: pace, spriteScale: .66, gaitSlot: i);
+        _drawCrowdMember(c, Offset(walk.x, 128 + i * 6.0), i,
+            right: true, scale: .66, stride: walk.stride,
+            authoredBackground: true);
+      }
     }
     runner(c, const Offset(104, 151), false, true, 0, false, character,
-        scale: .87, lockPosition: true, frontHand: const Offset(9, -21),
+        scale: .87, lockPosition: true, frontHand: CampusHandPose.hold,
         heldProp: (canvas, hand) => _heldStoryPhone(canvas, hand, angle: .14));
   }
 
@@ -1185,7 +1190,7 @@ extension _FeaturedEventArt on _EventPainter {
     _drawCrowdMember(c, const Offset(75, 141), 3, right: true,
         scale: .74, gesture: 2 + pulse);
     runner(c, const Offset(139, 150), false, true, 0, false, character,
-        scale: .85, lockPosition: true, frontHand: Offset(9 + pulse, -22),
+        scale: .85, lockPosition: true, frontHand: CampusHandPose.hold,
         heldProp: (canvas, grip) {
           box(canvas, grip.dx - 1.0, grip.dy - 6, 9, 11, .6,
               const Color(0xfffaf2dd));
@@ -1238,11 +1243,11 @@ extension _FeaturedEventArt on _EventPainter {
     }
     runner(c, const Offset(216, 120), false, true, 0, false, character,
         seated: true, scale: .82, gesture: 2 + pulse,
-        frontHand: Offset(8 + pulse, -23), lockPosition: true);
+        frontHand: CampusHandPose.chest, lockPosition: true);
     if (withRoommate && hasScenePartner) {
       runner(c, const Offset(269, 122), true, false, 0, false,
           companion ?? character, seated: true, scale: .80, gesture: 2 - pulse,
-          frontHand: Offset(8 - pulse, -23), lockPosition: true);
+          frontHand: CampusHandPose.chest, lockPosition: true);
     }
   }
 
@@ -1273,14 +1278,14 @@ extension _FeaturedEventArt on _EventPainter {
         lockPosition: true,
         scale: .91,
         expression: CampusSpriteExpression.stern,
-        frontHand: Offset(13, -18 - 27 * lift));
+        frontHand: CampusHandPose.desk);
     runner(c, const Offset(215, 153), true, false, 0, false,
         companion ?? character,
         seated: true,
         lockPosition: true,
         scale: .90,
         expression: CampusSpriteExpression.talk,
-        frontHand: Offset(13, -43 + 25 * lift));
+        frontHand: CampusHandPose.raise);
     _delegatePlacard(c, 'CHN', Offset(99, 132 - 26 * lift), paper);
     if (hasScenePartner) {
       _delegatePlacard(c, 'MEX', Offset(203, 107 + 23 * lift), paper);
