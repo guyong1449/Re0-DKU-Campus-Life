@@ -1,6 +1,8 @@
-part of '../event_registry.dart';
+import '../campus_story_event.dart';
 
-const _baySpringFireworks = ScheduledCampusStory(
+import '../scheduled_story.dart';
+
+const baySpringFireworks = ScheduledCampusStory(
   'festival:baySpringFireworks',
   ('Fireworks at Dayuwan', '大渔湾看春节烟花'),
   (

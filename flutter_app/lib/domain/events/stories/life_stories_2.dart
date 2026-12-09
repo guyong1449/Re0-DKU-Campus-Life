@@ -1,6 +1,8 @@
-part of '../event_registry.dart';
+import '../campus_story_event.dart';
 
-const _lifeScheduledStories = <(int, ScheduledCampusStory)>[
+import '../scheduled_story.dart';
+
+const lifeScheduledStories = <(int, ScheduledCampusStory)>[
   (7,
   ScheduledCampusStory(
       "festival:mooncake",

@@ -1,6 +1,8 @@
-part of '../event_registry.dart';
+import '../campus_story_event.dart';
 
-const _photoAcademicEvents = [
+import '../scheduled_story.dart';
+
+const photoAcademicEvents = [
   ScheduledCampusStory(
     'acad:ballroomConference',
     ('Academic Conference', '学术会议'),

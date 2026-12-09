@@ -1,220 +1,27 @@
-part of 'event_registry.dart';
+import '../engine/campus_catalog.dart';
+import '../engine/campus_engine.dart';
+import '../models/campus_dialogue.dart';
+import '../models/campus_run.dart';
+import '../models/campus_spark_context.dart';
+import 'story_draw_order.dart';
 
-class ApprovedCampusChoice {
-  const ApprovedCampusChoice(this.label, this.result, this.miss, this.deltas,
-      this.required, this.riskStat);
-  final (String, String) label, result;
-  final (String, String)? miss;
-  final Map<String, int> deltas, required;
-  final String? riskStat;
-}
-
-class ScheduledCampusStory extends CampusStoryEvent {
-  const ScheduledCampusStory(
-      super.id, super.title, super.opening, this.role, this.scene, this.choices,
-      {this.tags = const {}, required this.cast});
-  @override
-  final CampusStoryCast cast;
-  (String, String) get body => opening;
-  @override
-  String get sceneId => id;
-  @override
-  (String, String) get speaker => role ?? ('', '');
-  final (String, String)? role;
-  final String? scene;
-  final List<ApprovedCampusChoice> choices;
-  final Set<CampusContentTag> tags;
-
-  bool get _majorConference => id == 'acad:ballroomConference';
-
-  (String, String) bodyFor(CampusRun run) {
-    if (!_majorConference) return body;
-    final topic = _majorConferenceTopics[run.majorId] ??
-        ('how different fields test an idea', '不同专业怎么检验一个想法');
-    return (
-      'You find an open seat at a round table. Today’s session is about ${topic.$1}. The person next to you slides the program over. Behind the tables, presenters are pinning up their posters.',
-      '你在圆桌旁找了个空位。今天这一场讲的是「${topic.$2}」。同桌把会议日程推过来，后排还有人在贴研究海报。',
-    );
-  }
-
-  @override
-  (String, String)? get location => switch (id) {
-        'festival:midAutumnRiddle' => (
-            'Autumn night · Campus plaza',
-            '秋夜 · 校园广场'
-          ),
-        'acad:ballroomConference' => ('AB Ballroom', 'AB 宴会厅'),
-        'acad:srsPoster' => ('Student research poster session', 'SRS 学生研究海报展'),
-        'acad:cctTheaterTalk' => ('CCT · Third-floor theater', 'CCT 三楼剧场'),
-        'festival:baySpringFireworks' => (
-            'Lunar New Year · Dayuwan waterfront',
-            '春节夜 · 大渔湾湖边'
-          ),
-        'festival:winterReturn' => ('Outside the dorm', '宿舍楼下'),
-        'festival:nationalDay' => ('Quiet campus', '安静的校园'),
-        'outing:gardenWalk' => ('Afternoon · Campus garden', '午后 · 校园花园'),
-        'outing:nightRun' => ('Night · Lakeside track', '夜晚 · 环湖跑道'),
-        'acad:guestLecture' => ('Lecture hall', '阶梯报告厅'),
-        'acad:paperDecision' => ('Inbox', '邮箱收件箱'),
-        'outing:poolSwim' => ('Sports center pool', '体育馆泳池'),
-        'outing:pianoRoom' => ('Arts building practice room', '艺术楼琴房'),
-        _ => null,
-      };
-
-  bool get workshop => id.startsWith('workshop:');
-  bool get faculty => id == 'acad:profCoffee' || id == 'acad:profLunch';
-
-  List<String> get sceneKeys {
-    if (scene case final key?) return [key];
-    final theme = id.split(':').last;
-    final rooms = switch (theme) {
-      'code' => ['computerClass', 'cubicles', 'digitalHub'],
-      'film' => ['hybridForum', 'mediaClass', 'screeningRoom'],
-      'interview' => ['clubroom', 'mediaBooth', 'seminarRoom'],
-      'photo' => ['atrium', 'gallery', 'posterHall'],
-      'reading' => ['readingSteps', 'teaRoom', 'teamStudy'],
-      'research' => ['computerClass', 'digitalHub', 'teamStudy'],
-      _ => throw StateError('Missing workshop scene set for $id'),
-    };
-    return [
-      for (var beat = 0; beat < 4; beat++)
-        for (final room in rooms) 'workshop/$theme/$room/$beat'
-    ];
-  }
-
-  String sceneKeyFor(CampusRun run) {
-    final keys = sceneKeys;
-    if (keys.length == 1) return keys.single;
-    if (run.roguelikeCounters['approvedOpenedScene:$id'] case final index?
-        when run.roguelikeCounters['approvedOpenedWeek:$id'] ==
-                run.totalWeekPlayed &&
-            index >= 0 &&
-            index < keys.length) {
-      return keys[index];
-    }
-    final next = run.sceneSeenCount(id);
-    final mix = _stableFold('${run.seed}/${run.totalWeekPlayed}/$id');
-    final start = run.roguelikeCounters['approvedSceneStart:$id'] ??
-        (mix ^ (mix >> 13) ^ (mix >> 21)) % keys.length;
-    final preferred = (next + start) % keys.length;
-    for (var i = 0; i < keys.length; i++) {
-      final k = keys[(preferred + i) % keys.length];
-      if (run.sceneSeenCount(k) == 0) return k;
-    }
-    return keys[preferred];
-  }
-
-  String? facultyCourse(CampusRun run) {
-    if (!faculty) return null;
-    final courses = run.enrolledCourseIds;
-    return courses.isEmpty
-        ? majorPack(run.majorId).coreCourseIds.first
-        : courses[(run.totalWeekPlayed - 1) % courses.length];
-  }
-
-  int _energyDelta(CampusRun run, ApprovedCampusChoice spec) {
-    final base = spec.deltas['energy'] ?? 0;
-    final isResearch = _researchFlow.contains(id) || _paper.contains(id);
-    if (base < 0 && isResearch && WeeklyClassBuff.practice.remaining(run) > 0) {
-      return (base + WeeklyClassBuff.labEnergyDiscount).clamp(base, 0);
-    }
-    return base;
-  }
-
-  @override
-  DialogueScene dialogueFor(CampusRun run) {
-    final course = facultyCourse(run);
-    final speaker = course == null ? role : run.instructor(course);
-    final (copyEn, copyZh) = bodyFor(run);
-    return DialogueScene(
-      sceneId: id,
-      contactId: course == null ? null : 'professor:${speaker!.$2}',
-      speakerNameEn: speaker?.$1 ?? '',
-      speakerNameZh: speaker?.$2 ?? '',
-      expressionTag: tags.contains(CampusContentTag.romanticDate)
-          ? 'shy'
-          : id.startsWith('outing:')
-              ? 'warm'
-              : 'quiet',
-      linesEn: [copyEn],
-      linesZh: [copyZh],
-      choices: [
-        for (final (index, spec) in choices.indexed)
-          DialogueChoice(
-            choiceId: '$id:$index',
-            tags: tags,
-            labelEn: spec.label.$1,
-            labelZh: spec.label.$2,
-            resultTextEn: spec.result.$1,
-            resultTextZh: spec.result.$2,
-            riskStat: spec.riskStat,
-            riskNearTextEn: spec.miss?.$1,
-            riskNearTextZh: spec.miss?.$2,
-            riskMissTextEn: spec.miss?.$1,
-            riskMissTextZh: spec.miss?.$2,
-            requiredStats: {
-              ...spec.required,
-              if (-_energyDelta(run, spec) > (spec.required['energy'] ?? 0))
-                'energy': -_energyDelta(run, spec),
-              if ((spec.deltas['money'] ?? 0) < 0)
-                'money': -spec.deltas['money']!,
-            },
-            statDeltas: {
-              for (final entry in spec.deltas.entries)
-                if (entry.key != 'money' &&
-                    entry.key != 'crossMajorCourseCount')
-                  entry.key: entry.key == 'energy'
-                      ? _energyDelta(run, spec)
-                      : entry.value,
-            },
-            storyTags: [
-              if (id == 'outing:podcastLive' && index != 2) 'mem:started_stream',
-            ],
-            counterDeltas: {
-              if (id == 'outing:podcastLive' && index != 2) 'galaxyCount': 1,
-              if (spec.deltas['crossMajorCourseCount'] case final value?
-                  when tags.contains(CampusContentTag.crossMajor))
-                'crossMajorCourseCount': value,
-            },
-            moneyDelta: spec.deltas['money'] ?? 0,
-            fixedEffects: true,
-            contactDelta:
-                faculty ? CampusBalanceConfig.approvedFacultyAffinityGain : 0,
-            requiredContactId:
-                course == null ? null : 'professor:${speaker!.$2}',
-          ),
-      ],
-    );
-  }
-}
-
-const _majorConferenceTopics = <String, (String, String)>{
-  'amcs': ('making numerical work reproducible', '怎么让数值实验可以复现'),
-  'ds': ('how sampling changes a prediction', '抽样方式怎样改变预测结果'),
-  'comp_design': ('how people navigate interactive spaces', '人在交互空间里怎么找方向'),
-  'mol_bio': ('measuring how cells respond to stress', '怎样测量细胞的应激反应'),
-  'materials': ('how surface treatments affect wear', '表面处理怎样改变材料的磨损'),
-  'env_sci': ('tracking nutrients in campus waterways', '如何追踪校园水体里的营养盐'),
-  'global_health': ('who can reach a primary care clinic', '谁能方便地看上基层门诊'),
-  'behavioral': ('how defaults influence decisions', '默认选项怎样影响人的决定'),
-  'econ_pe': ('how transit access affects local businesses', '交通可达性怎样影响沿线商户'),
-  'ppe': ('what a fair allocation rule protects', '公平的分配规则究竟在保护什么'),
-  'inst_gov': ('what changes when a local policy is put into practice', '地方政策落地以后哪里发生了变化'),
-  'cultures_soc': ('how people share space in a neighborhood', '邻里怎样共享公共空间'),
-  'media_arts': ('how sound reshapes a spectator’s experience', '声音怎样改变观众的观看体验'),
-  'humanities': ('reading the same archive from different perspectives', '同一份档案怎样读出不同的历史'),
-  'global_china': ('how local cities relate to regional trade', '地方城市怎样参与区域贸易'),
-};
+import 'scheduled_story.dart';
+import 'stories/academic_stories_4.dart';
+import 'stories/academic_stories_exhibitions.dart';
+import 'stories/career_crisis_stories_2.dart';
+import 'stories/life_stories_2.dart';
+import 'stories/social_stories_3.dart';
+import 'stories/social_stories_fireworks.dart';
 
 final approvedCampusEvents = List<ScheduledCampusStory>.unmodifiable([
   ...campusStoriesInDrawOrder<ScheduledCampusStory>([
-    ..._academicScheduledStories,
-    ..._lifeScheduledStories,
-    ..._socialScheduledStories,
-    ..._careerCrisisScheduledStories,
+    ...academicScheduledStories,
+    ...lifeScheduledStories,
+    ...socialScheduledStories,
+    ...careerCrisisScheduledStories,
   ]),
-  ..._photoAcademicEvents,
-  _baySpringFireworks,
+  ...photoAcademicEvents,
+  baySpringFireworks,
 ]);
 
 final approvedCampusEventsById = {
@@ -229,15 +36,6 @@ const _studyFlow = [
   'acad:ecoHumanities',
   'acad:guestLecture',
   'acad:profCoffee',
-];
-const _researchFlow = [
-  'workshop:research',
-  'acad:algoRelay',
-  'acad:mathModel',
-  'acad:makerShow',
-  'acad:ballroomConference',
-  'acad:srsPoster',
-  'acad:cctTheaterTalk',
 ];
 const _lifeFlow = [
   'workshop:film',
@@ -262,12 +60,6 @@ const _socialFlow = [
   'outing:mammamiaPizza',
   'outing:goobneChicken',
   'outing:arcadePlay',
-];
-const _paper = [
-  'acad:paperDraft',
-  'acad:paperSubmit',
-  'acad:paperReply',
-  'acad:paperDecision',
 ];
 const approvedSeasonalEvents = {
   'festival:midAutumnRiddle': (true, 2),
@@ -304,10 +96,6 @@ bool approvedCoreEntry(String actionId, String? source) => switch (actionId) {
       _ => false,
     };
 
-int _stableFold(String id) =>
-    id.codeUnits.fold(0, (n, ch) => ((n * 33) ^ ch) & 0x7fffffff);
-
-/// Season is derived from the same term boundaries used by old outings.
 List<String> approvedFestivalsForWeek(CampusRun run, String family) {
   final term = CampusRun.termForCampaignWeek(run.totalWeekPlayed);
   final sprint = run.campaignWeeks == 7;
@@ -411,18 +199,18 @@ ScheduledCampusStory? selectApprovedCampusEvent(CampusRun run, String actionId,
       pending != null) {
     final id = approvedCampusEventsById.keys
         .where((id) =>
-            _stableFold(id) == pending &&
+            approvedStoryHash(id) == pending &&
             isApprovedEventUnlockedForWeek(run, id))
         .firstOrNull;
     if (id != null) return approvedCampusEventsById[id];
   }
   if (family == 'research') {
-    for (final (i, id) in _paper.indexed) {
+    for (final (i, id) in approvedPaperFlow.indexed) {
       if (run.memories.contains('approvedCompleted:$id')) continue;
       final count = run.roguelikeCounters['researchActionCount'] ?? 0;
       if (count >= (i + 1) * 2 &&
           (i == 0 ||
-              run.memories.contains('approvedCompleted:${_paper[i - 1]}'))) {
+              run.memories.contains('approvedCompleted:${approvedPaperFlow[i - 1]}'))) {
         return approvedCampusEventsById[id];
       }
       break;
@@ -430,7 +218,7 @@ ScheduledCampusStory? selectApprovedCampusEvent(CampusRun run, String actionId,
   }
   final rawCandidates = switch (family) {
     'class' => _studyFlow,
-    'research' => _researchFlow,
+    'research' => approvedResearchFlow,
     'life' when actionId == 'club' =>
       _lifeFlow.where((id) => id != 'outing:poolSwim').toList(),
     'life' => _lifeFlow,
@@ -482,7 +270,7 @@ void recordApprovedCampusVisit(CampusRun run, ScheduledCampusStory event,
   }
   counters['approvedOpenedWeek:${event.id}'] = run.totalWeekPlayed;
   counters['approvedOpenedScene:${event.id}'] = index;
-  counters['approvedPending:$family'] = _stableFold(event.id);
+  counters['approvedPending:$family'] = approvedStoryHash(event.id);
   counters['approvedPendingWeek:$family'] = run.totalWeekPlayed;
   run.markSceneSeen(event.id);
   run.markSceneSeen(sceneKey);

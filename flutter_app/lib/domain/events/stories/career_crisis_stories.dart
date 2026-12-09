@@ -1,6 +1,10 @@
-part of '../event_registry.dart';
+import '../../engine/campus_balance_config.dart';
+import '../../models/campus_dialogue.dart';
+import '../campus_story_event.dart';
 
-final _careerCrisisStories = <(int, QueuedCampusStory)>[
+import '../queued_story.dart';
+
+final careerCrisisStories = List<(int, QueuedCampusStory)>.unmodifiable(<(int, QueuedCampusStory)>[
   (49,
   QueuedCampusStory(
     id: 'peer_tutoring',
@@ -946,4 +950,4 @@ final _careerCrisisStories = <(int, QueuedCampusStory)>[
       ],
     ),
   )),
-];
+]);

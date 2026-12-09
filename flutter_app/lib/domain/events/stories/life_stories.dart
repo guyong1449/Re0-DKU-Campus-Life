@@ -1,6 +1,9 @@
-part of '../event_registry.dart';
+import '../../models/campus_dialogue.dart';
+import '../campus_story_event.dart';
 
-final _lifeStories = <(int, QueuedCampusStory)>[
+import '../queued_story.dart';
+
+final lifeStories = List<(int, QueuedCampusStory)>.unmodifiable(<(int, QueuedCampusStory)>[
   (0,
   QueuedCampusStory(
     id: 'piano_room_open_slot',
@@ -448,7 +451,7 @@ final _lifeStories = <(int, QueuedCampusStory)>[
     pool: CampusEventPool.turnaround,
     anchorRouteIds: const {'envy'},
     oneShot: true,
-    eligibility: (run) => run.totalWeekPlayed >= 4 && run.totalWeekPlayed <= (run.campaignWeeks == 7 ? 6 : 18) && _hasRegret(run) && run.lv2ContactCount >= 1,
+    eligibility: (run) => run.totalWeekPlayed >= 4 && run.totalWeekPlayed <= (run.campaignWeeks == 7 ? 6 : 18) && hasRegret(run) && run.lv2ContactCount >= 1,
     dialogue: DialogueScene(
       sceneId: 'canteen_microwave_rewind',
       speakerNameZh: '',
@@ -952,4 +955,4 @@ final _lifeStories = <(int, QueuedCampusStory)>[
       ],
     ),
   )),
-];
+]);

@@ -1,6 +1,11 @@
-part of '../event_registry.dart';
+import '../../engine/campus_balance_config.dart';
+import '../../models/campus_content_tag.dart';
+import '../../models/campus_dialogue.dart';
+import '../campus_story_event.dart';
 
-final _socialStories = <(int, QueuedCampusStory)>[
+import '../queued_story.dart';
+
+final socialStories = List<(int, QueuedCampusStory)>.unmodifiable(<(int, QueuedCampusStory)>[
   (5,
   QueuedCampusStory(
     id: 'model_un_debate',
@@ -965,4 +970,4 @@ final _socialStories = <(int, QueuedCampusStory)>[
       ],
     ),
   )),
-];
+]);

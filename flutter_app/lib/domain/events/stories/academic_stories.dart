@@ -1,6 +1,9 @@
-part of '../event_registry.dart';
+import '../../models/campus_dialogue.dart';
+import '../campus_story_event.dart';
 
-final _academicStories = <(int, QueuedCampusStory)>[
+import '../queued_story.dart';
+
+final academicStories = List<(int, QueuedCampusStory)>.unmodifiable(<(int, QueuedCampusStory)>[
   (1,
   QueuedCampusStory(
     id: 'print_corner_reverse',
@@ -967,4 +970,4 @@ final _academicStories = <(int, QueuedCampusStory)>[
       ],
     ),
   )),
-];
+]);

@@ -1,6 +1,9 @@
-part of '../event_registry.dart';
+import '../../models/campus_content_tag.dart';
+import '../campus_story_event.dart';
 
-const _socialScheduledStories = <(int, ScheduledCampusStory)>[
+import '../scheduled_story.dart';
+
+const socialScheduledStories = <(int, ScheduledCampusStory)>[
   (6,
   ScheduledCampusStory(
       "festival:midAutumnRiddle",

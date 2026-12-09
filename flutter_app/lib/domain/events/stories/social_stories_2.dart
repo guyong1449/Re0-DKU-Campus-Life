@@ -1,6 +1,10 @@
-part of '../event_registry.dart';
+import '../../engine/campus_balance_config.dart';
+import '../../models/campus_dialogue.dart';
+import '../campus_story_event.dart';
 
-final _socialStories2 = <(int, QueuedCampusStory)>[
+import '../queued_story.dart';
+
+final socialStories2 = List<(int, QueuedCampusStory)>.unmodifiable(<(int, QueuedCampusStory)>[
   (85,
   QueuedCampusStory(
     id: 'dorm_mahjong_after_midterm',
@@ -127,7 +131,7 @@ final _socialStories2 = <(int, QueuedCampusStory)>[
     ),
   )),
   (97,
-  _campusAnchorEvent(
+  campusAnchorEvent(
     id: "podcast_comment_dm",
     cast: const CampusSoloStoryCast(),
     title: ("A Long Message After the Podcast", "录完播客收到一条长私信"),
@@ -187,7 +191,7 @@ final _socialStories2 = <(int, QueuedCampusStory)>[
     ],
   )),
   (101,
-  _campusAnchorEvent(
+  campusAnchorEvent(
     id: "copy_mentor_schedule",
     cast: const CampusRoleStoryCast('role:copy_mentor_schedule:speaker', name: ('Speaker', '主讲人')),
     title: ("Chatting About a Senior After the Talk", "讲座后和主讲人聊起认识的学长"),
@@ -243,7 +247,7 @@ final _socialStories2 = <(int, QueuedCampusStory)>[
     ],
   )),
   (102,
-  _campusAnchorEvent(
+  campusAnchorEvent(
     id: "library_opposite_seat",
     cast: const CampusDialogueStoryCast(),
     contactId: 'crush',
@@ -303,7 +307,7 @@ final _socialStories2 = <(int, QueuedCampusStory)>[
     ],
   )),
   (103,
-  _campusAnchorEvent(
+  campusAnchorEvent(
     id: "extra_iced_coffee",
     cast: const CampusDialogueStoryCast(),
     contactId: 'crush',
@@ -370,7 +374,7 @@ final _socialStories2 = <(int, QueuedCampusStory)>[
     ],
   )),
   (106,
-  _campusAnchorEvent(
+  campusAnchorEvent(
     id: "friday_suzhou_impulse",
     cast: const CampusSoloStoryCast(),
     title: ("The Japan Trip Adds Up", "日签实在太贵了..."),
@@ -421,4 +425,4 @@ final _socialStories2 = <(int, QueuedCampusStory)>[
       ),
     ],
   )),
-];
+]);

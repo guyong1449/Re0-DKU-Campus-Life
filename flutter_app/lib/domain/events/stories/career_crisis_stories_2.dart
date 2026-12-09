@@ -1,8 +1,12 @@
-part of '../event_registry.dart';
+import '../../models/campus_dialogue.dart';
+import '../campus_story_event.dart';
 
-final _careerCrisisStories2 = <(int, QueuedCampusStory)>[
+import '../queued_story.dart';
+import '../scheduled_story.dart';
+
+final careerCrisisStories2 = List<(int, QueuedCampusStory)>.unmodifiable(<(int, QueuedCampusStory)>[
   (96,
-  _campusAnchorEvent(
+  campusAnchorEvent(
     id: "late_study_stream_first",
     cast: const CampusSoloStoryCast(),
     title: ("First Late-Night Study Stream", "第一次开深夜伴学直播"),
@@ -61,7 +65,7 @@ final _careerCrisisStories2 = <(int, QueuedCampusStory)>[
     ],
   )),
   (98,
-  _campusAnchorEvent(
+  campusAnchorEvent(
     id: "campus_scrim_sub",
     cast: const CampusSoloStoryCast(),
     title: ("A Last-Minute Campus Scrim Sub", "校内水友赛临时抓人"),
@@ -117,7 +121,7 @@ final _careerCrisisStories2 = <(int, QueuedCampusStory)>[
     ],
   )),
   (99,
-  _campusAnchorEvent(
+  campusAnchorEvent(
     id: "esports_replay_review",
     cast: const CampusSoloStoryCast(),
     title: ("Rewatching the Decider", "输掉关键局后的连夜复盘"),
@@ -173,9 +177,9 @@ final _careerCrisisStories2 = <(int, QueuedCampusStory)>[
       ),
     ],
   )),
-];
+]);
 
-const _careerCrisisScheduledStories = <(int, ScheduledCampusStory)>[
+const careerCrisisScheduledStories = <(int, ScheduledCampusStory)>[
   (26,
   ScheduledCampusStory(
       "outing:xjtluCup",

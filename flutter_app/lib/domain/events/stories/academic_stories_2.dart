@@ -1,6 +1,9 @@
-part of '../event_registry.dart';
+import '../../models/campus_dialogue.dart';
+import '../campus_story_event.dart';
 
-final _academicStories2 = <(int, QueuedCampusStory)>[
+import '../queued_story.dart';
+
+final academicStories2 = List<(int, QueuedCampusStory)>.unmodifiable(<(int, QueuedCampusStory)>[
   (22,
   QueuedCampusStory(
     id: 'governance_implementation_map',
@@ -962,4 +965,4 @@ final _academicStories2 = <(int, QueuedCampusStory)>[
       ],
     ),
   )),
-];
+]);

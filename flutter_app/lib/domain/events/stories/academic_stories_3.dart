@@ -1,6 +1,9 @@
-part of '../event_registry.dart';
+import '../../models/campus_dialogue.dart';
+import '../campus_story_event.dart';
 
-final _academicStories3 = <(int, QueuedCampusStory)>[
+import '../queued_story.dart';
+
+final academicStories3 = List<(int, QueuedCampusStory)>.unmodifiable(<(int, QueuedCampusStory)>[
   (63,
   QueuedCampusStory(
     id: 'ev_presentation_2am',
@@ -269,7 +272,7 @@ final _academicStories3 = <(int, QueuedCampusStory)>[
   )),
   (86,
   QueuedCampusStory(
-    id: _courseRegistrationEventId,
+    id: courseRegistrationEventId,
     cast: const CampusRoleStoryCast('roommate', name: ('Roommate', '室友')),
     titleZh: '转圈圈的选课界面',
     titleEn: 'The Spinning Enrollment Screen',
@@ -515,7 +518,7 @@ final _academicStories3 = <(int, QueuedCampusStory)>[
     ),
   )),
   (100,
-  _campusAnchorEvent(
+  campusAnchorEvent(
     id: "top_student_notes_share",
     cast: const CampusSoloStoryCast(),
     title: ("Borrowed Notes, Better Than Expected", "借来的满分笔记太香了"),
@@ -574,7 +577,7 @@ final _academicStories3 = <(int, QueuedCampusStory)>[
     ],
   )),
   (104,
-  _campusAnchorEvent(
+  campusAnchorEvent(
     id: "local_model_breakthrough",
     cast: const CampusSoloStoryCast(),
     title: ("Local Small Model Finally Up", "本地小模型跑通了"),
@@ -631,7 +634,7 @@ final _academicStories3 = <(int, QueuedCampusStory)>[
     ],
   )),
   (105,
-  _campusAnchorEvent(
+  campusAnchorEvent(
     id: "semester_notes_rag",
     cast: const CampusSoloStoryCast(),
     title: ("Half a Term of Notes, One New Thread", "把半学期笔记喂给 AI 之后"),
@@ -688,7 +691,7 @@ final _academicStories3 = <(int, QueuedCampusStory)>[
     ],
   )),
   (107,
-  _campusAnchorEvent(
+  campusAnchorEvent(
     id: "station_waiting_homework",
     cast: const CampusSoloStoryCast(),
     title: ("Finishing Homework in the Waiting Hall", "高铁候车室里赶完最后一段"),
@@ -746,4 +749,4 @@ final _academicStories3 = <(int, QueuedCampusStory)>[
       ),
     ],
   )),
-];
+]);
