@@ -1,0 +1,23 @@
+# Campus stories
+
+Edit the JSON here. The four files group events by theme; `kind` selects
+queued or scheduled behavior, and `order` preserves the draw order within
+each kind independently of the file or theme. Keep event and choice IDs
+stable. Localized pairs are always [English, Chinese].
+
+From the Flutter app directory, run:
+
+```
+dart run tool/build_campus_story_catalog.dart
+dart run tool/build_campus_story_catalog.dart --check
+```
+
+Commit the JSON and generated Dart together. The generated catalog embeds
+the JSON so both the UI and game isolate can read it without Flutter asset
+initialization. The runtime decoder and standalone generation check are
+independent of how the game is launched. Eligibility predicates remain in
+`lib/domain/events/story_eligibility.dart`.
+
+Course/major metadata, IF copy and relationship milestone copy are
+maintained in `content/campus_metadata/`. The same command refreshes both
+embedded catalogs; no new runtime asset directory is required.

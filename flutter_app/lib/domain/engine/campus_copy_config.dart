@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'campus_metadata.g.dart';
 import 'campus_balance_config.dart';
 
 part 'campus_milestone_copy.dart';

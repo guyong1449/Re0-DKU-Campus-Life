@@ -1,0 +1,1646 @@
+{
+  "majors": [
+    {
+      "id": "undecided",
+      "nameZh": "暂未定专业（探索中）",
+      "nameEn": "Undecided (Exploring)",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [],
+      "electiveCourseIds": [],
+      "signatureEventTags": [],
+      "starterHintZh": "DKU 通常在大二下正式确定专业；你可以先跨学部探索，但每期需要手动选课。",
+      "starterHintEn": "DKU students typically declare in sophomore spring. Feel free to explore across divisions, though you will pick courses manually each session."
+    },
+    {
+      "id": "amcs",
+      "nameZh": "应用数学与计算科学",
+      "nameEn": "Applied Mathematics and Computational Sciences",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "MATH105",
+        "CS101",
+        "MATH202",
+        "CS201",
+        "CS203",
+        "CS205",
+        "CS306",
+        "CS308"
+      ],
+      "electiveCourseIds": [
+        "CS204",
+        "CS208",
+        "CS309",
+        "CS310",
+        "CS311",
+        "CS401"
+      ],
+      "signatureEventTags": [
+        "hackathon",
+        "systems_lab",
+        "math_modeling"
+      ],
+      "starterHintZh": "以数学推导和计算机系统为主线，日常在理论证明、写代码和调试之间切换。",
+      "starterHintEn": "Centered on mathematical proof and computing systems, balancing theory, coding, and debugging."
+    },
+    {
+      "id": "ds",
+      "nameZh": "数据科学",
+      "nameEn": "Data Science",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "DS101",
+        "STAT102",
+        "MATH202",
+        "MATH206",
+        "DS201",
+        "DS202",
+        "CS309"
+      ],
+      "electiveCourseIds": [
+        "DS301",
+        "DS302",
+        "MATH405",
+        "CS310"
+      ],
+      "signatureEventTags": [
+        "data_challenge",
+        "model_demo",
+        "field_data"
+      ],
+      "starterHintZh": "从数据清洗、统计建模到机器学习，用数据回答跨学科里的实际问题。",
+      "starterHintEn": "From data cleaning and statistical modeling to machine learning, using data to answer real-world questions."
+    },
+    {
+      "id": "comp_design",
+      "nameZh": "计算与设计",
+      "nameEn": "Computation and Design",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "CS101",
+        "INFOSCI102",
+        "INFOSCI103",
+        "INFOSCI104",
+        "STAT202",
+        "CS201",
+        "COMPDSGN490"
+      ],
+      "electiveCourseIds": [
+        "CS208",
+        "INFOSCI302",
+        "CS310",
+        "MEDIART207"
+      ],
+      "signatureEventTags": [
+        "prototype",
+        "human_centered_ai",
+        "design_show"
+      ],
+      "starterHintZh": "结合软件开发与交互设计，既要让原型稳定运行，也要顾及真实使用体验。",
+      "starterHintEn": "Combining software engineering and interaction design to build prototypes that work well and feel intuitive."
+    },
+    {
+      "id": "mol_bio",
+      "nameZh": "分子生物科学",
+      "nameEn": "Molecular Bioscience",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "MATH105",
+        "BIOL110",
+        "CHEM110",
+        "BIOL201",
+        "BIOL202",
+        "BIOL214",
+        "BIOL310"
+      ],
+      "electiveCourseIds": [
+        "BIOL311",
+        "BIOL314",
+        "BIOL405"
+      ],
+      "signatureEventTags": [
+        "wet_lab",
+        "genomics",
+        "microscopy"
+      ],
+      "starterHintZh": "围绕分子与细胞实验展开，花大量时间在湿实验室里设计对照、记录结果。",
+      "starterHintEn": "Built around molecular and cellular lab work, spending long hours running controls and analyzing assays."
+    },
+    {
+      "id": "materials",
+      "nameZh": "材料科学",
+      "nameEn": "Materials Science",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "MATH105",
+        "CHEM110",
+        "PHYS121",
+        "MATSCI101",
+        "MATSCI201",
+        "MATSCI202"
+      ],
+      "electiveCourseIds": [
+        "CHEM301",
+        "PHYS303",
+        "MATSCI310"
+      ],
+      "signatureEventTags": [
+        "materials_lab",
+        "fabrication",
+        "characterization"
+      ],
+      "starterHintZh": "研究材料结构与性能之间的关系，日常交替进行样品制备、仪器表征与数据分析。",
+      "starterHintEn": "Exploring how structure shapes material properties through synthesis, characterization, and analysis."
+    },
+    {
+      "id": "env_sci",
+      "nameZh": "环境科学",
+      "nameEn": "Environmental Science",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "MATH105",
+        "BIOL110",
+        "CHEM110",
+        "ENVIR101",
+        "ENVIR102",
+        "ENVIR201",
+        "ENVIR202"
+      ],
+      "electiveCourseIds": [
+        "ENVIR301",
+        "ENVIR304",
+        "BIOL311"
+      ],
+      "signatureEventTags": [
+        "field_sampling",
+        "climate_case",
+        "water_lab"
+      ],
+      "starterHintZh": "把野外采样、实验监测与环境政策连在一起，关注气候、水体与生态议题。",
+      "starterHintEn": "Linking field sampling, lab monitoring, and environmental policy across climate, water, and ecosystems."
+    },
+    {
+      "id": "global_health",
+      "nameZh": "全球健康",
+      "nameEn": "Global Health",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "GLHLTH101",
+        "BIOL110",
+        "GLHLTH201",
+        "GLHLTH202",
+        "GLHLTH301",
+        "GLHLTH302"
+      ],
+      "electiveCourseIds": [
+        "STAT102",
+        "GLHLTH305",
+        "ENVIRON201",
+        "ETHICS201"
+      ],
+      "signatureEventTags": [
+        "community_fieldwork",
+        "health_lab",
+        "case_round"
+      ],
+      "starterHintZh": "结合流行病学、统计方法与社区调研，关注公共卫生体系与健康公平问题。",
+      "starterHintEn": "Combining epidemiology, statistics, and community fieldwork to address public health and health equity."
+    },
+    {
+      "id": "behavioral",
+      "nameZh": "行为科学",
+      "nameEn": "Behavioral Science",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "SOSC101",
+        "STATS101",
+        "BEHAV101",
+        "BEHAV201",
+        "PSY101",
+        "NEURO101"
+      ],
+      "electiveCourseIds": [
+        "ECON201",
+        "PSY201",
+        "NEURO201"
+      ],
+      "signatureEventTags": [
+        "behavior_lab",
+        "survey",
+        "neuro_demo"
+      ],
+      "starterHintZh": "通过心理学实验、神经科学与行为数据，研究人的判断、情绪与决策机制。",
+      "starterHintEn": "Using psychology experiments, neuroscience, and behavioral data to study human judgment and decision-making."
+    },
+    {
+      "id": "econ_pe",
+      "nameZh": "量化政治经济学",
+      "nameEn": "Quantitative Political Economy",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "ECON101",
+        "ECON201",
+        "ECON202",
+        "ECON205",
+        "PUBPOL101",
+        "PUBPOL201",
+        "ECON301"
+      ],
+      "electiveCourseIds": [
+        "ECON302",
+        "ECON317",
+        "PUBPOL301",
+        "MATH317"
+      ],
+      "signatureEventTags": [
+        "policy_brief",
+        "market_case",
+        "public_forum"
+      ],
+      "starterHintZh": "用计量模型和制度分析理解市场运行、公共政策与全球经济之间的互动。",
+      "starterHintEn": "Applying econometrics and institutional analysis to study markets, public policy, and the global economy."
+    },
+    {
+      "id": "ppe",
+      "nameZh": "哲学、政治与经济学",
+      "nameEn": "Philosophy, Politics, and Economics",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "SOSC101",
+        "SOSC102",
+        "STATS101",
+        "PPE101",
+        "ECON101",
+        "PPE202",
+        "PPE303"
+      ],
+      "electiveCourseIds": [
+        "PUBPOL303",
+        "POLECON201",
+        "HIST227"
+      ],
+      "signatureEventTags": [
+        "ethics_debate",
+        "policy_case",
+        "public_reason"
+      ],
+      "starterHintZh": "从哲学、政治与经济三个角度拆解公共议题，课程以大量阅读、研讨和论文为主。",
+      "starterHintEn": "Examining public issues through philosophy, politics, and economics with heavy reading, seminars, and essays."
+    },
+    {
+      "id": "inst_gov",
+      "nameZh": "制度与治理",
+      "nameEn": "Institutions and Governance",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "SOSC101",
+        "SOSC102",
+        "POLSCI101",
+        "PUBPOL101",
+        "INSTGOV201",
+        "INSTGOV301"
+      ],
+      "electiveCourseIds": [
+        "POLSCI201",
+        "PUBPOL205",
+        "POLECON201"
+      ],
+      "signatureEventTags": [
+        "governance_case",
+        "institution_map",
+        "civic_lab"
+      ],
+      "starterHintZh": "关注法律、公共机构与治理体系如何运转，比较制度设计与现实执行之间的差异。",
+      "starterHintEn": "Studying how laws, public institutions, and governance systems operate from design to real-world execution."
+    },
+    {
+      "id": "cultures_soc",
+      "nameZh": "文化与社会",
+      "nameEn": "Cultures and Societies",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "SOSC101",
+        "SOSC102",
+        "CULANTH101",
+        "SOCIOL101",
+        "CULSOC201",
+        "CULSOC301"
+      ],
+      "electiveCourseIds": [
+        "CULANTH206",
+        "SOCIOL201",
+        "GCHINA203"
+      ],
+      "signatureEventTags": [
+        "ethnography",
+        "community_story",
+        "social_map"
+      ],
+      "starterHintZh": "以人类学和社会学视角切入日常现场，通过访谈和田野笔记观察文化与社群变化。",
+      "starterHintEn": "Approaching everyday life through anthropology and sociology, using interviews and fieldwork to study communities."
+    },
+    {
+      "id": "media_arts",
+      "nameZh": "媒体与艺术",
+      "nameEn": "Media and Arts",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "MEDIART101",
+        "MEDIART102",
+        "MEDIART201",
+        "MEDIART202",
+        "MEDIART206",
+        "MEDIART301"
+      ],
+      "electiveCourseIds": [
+        "CS208",
+        "MEDIART302",
+        "MEDIART305",
+        "VMS201"
+      ],
+      "signatureEventTags": [
+        "gallery",
+        "campus_film",
+        "creative_jam"
+      ],
+      "starterHintZh": "覆盖影像、声音、策展与新媒体创作，以作品集、展演和跨媒介项目为核心。",
+      "starterHintEn": "Spanning film, sound, curation, and new media, centered on studio projects, exhibitions, and portfolios."
+    },
+    {
+      "id": "humanities",
+      "nameZh": "人文科学",
+      "nameEn": "Humanities",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "ARHU101",
+        "ARHU102",
+        "HUM101",
+        "LIT101",
+        "HIST101",
+        "PHIL101"
+      ],
+      "electiveCourseIds": [
+        "LIT208",
+        "HIST201",
+        "RELIG101"
+      ],
+      "signatureEventTags": [
+        "archive",
+        "translation",
+        "public_humanities"
+      ],
+      "starterHintZh": "围绕历史、文学、哲学与档案细读展开，通过文本分析和写作理解思想与时代。",
+      "starterHintEn": "Grounded in history, literature, philosophy, and archival close reading to interpret ideas across eras."
+    },
+    {
+      "id": "global_china",
+      "nameZh": "全球中国学",
+      "nameEn": "Global China Studies",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "SOSC101",
+        "ARHU101",
+        "GCHINA108",
+        "GCHINA205",
+        "GCHINA305",
+        "GCHINA390",
+        "GCHINA490"
+      ],
+      "electiveCourseIds": [
+        "GCHINA202",
+        "GCHINA304",
+        "GCHINA306"
+      ],
+      "signatureEventTags": [
+        "jiangnan_fieldwork",
+        "china_archive",
+        "global_lens"
+      ],
+      "starterHintZh": "立足江南与中国现场，结合史料与田野调查，在全球视野下理解当代与历史中国。",
+      "starterHintEn": "Rooted in Jiangnan and Chinese fieldwork, pairing archives with on-site research in a global context."
+    }
+  ],
+  "courses": [
+    {
+      "id": "CCORE101",
+      "code": "CCORE 101",
+      "titleEn": "China in the World",
+      "titleZh": "世界中的中国",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "general"
+    },
+    {
+      "id": "CCORE201",
+      "code": "CCORE 201",
+      "titleEn": "Global Challenges in Science, Technology, and Health",
+      "titleZh": "科学、技术与健康的全球挑战",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "general"
+    },
+    {
+      "id": "CCORE202",
+      "code": "CCORE 202",
+      "titleEn": "Ethics, Citizenship and the Examined Life",
+      "titleZh": "伦理、公民身份与反思的人生",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "general"
+    },
+    {
+      "id": "EAP101A",
+      "code": "EAP 101A",
+      "titleEn": "Writing about Language Learning A",
+      "titleZh": "语言学习写作 A",
+      "credits": 2.0,
+      "workload": 2,
+      "defaultMajorId": "general"
+    },
+    {
+      "id": "EAP101B",
+      "code": "EAP 101B",
+      "titleEn": "Writing about Language Learning B",
+      "titleZh": "语言学习写作 B",
+      "credits": 2.0,
+      "workload": 2,
+      "defaultMajorId": "general"
+    },
+    {
+      "id": "EAP102A",
+      "code": "EAP 102A",
+      "titleEn": "Writing about Cultural Learning A",
+      "titleZh": "文化学习写作 A",
+      "credits": 2.0,
+      "workload": 2,
+      "defaultMajorId": "general"
+    },
+    {
+      "id": "EAP102B",
+      "code": "EAP 102B",
+      "titleEn": "Writing about Cultural Learning B",
+      "titleZh": "文化学习写作 B",
+      "credits": 2.0,
+      "workload": 2,
+      "defaultMajorId": "general"
+    },
+    {
+      "id": "WRIT101",
+      "code": "WRITING 101",
+      "titleEn": "First-Year Writing Seminar",
+      "titleZh": "大学写作研讨",
+      "credits": 2.0,
+      "workload": 2,
+      "defaultMajorId": "general"
+    },
+    {
+      "id": "WOC211",
+      "code": "WOC 211",
+      "titleEn": "Developing a Research Proposal",
+      "titleZh": "撰写研究计划",
+      "credits": 2.0,
+      "workload": 2,
+      "defaultMajorId": "general"
+    },
+    {
+      "id": "GCULS101",
+      "code": "GCULS 101",
+      "titleEn": "Introduction to Global Cultural Studies",
+      "titleZh": "全球文化研究导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "general"
+    },
+    {
+      "id": "PE101",
+      "code": "PE 101",
+      "titleEn": "Physical Education and Wellness",
+      "titleZh": "体育与健康",
+      "credits": 0.0,
+      "workload": 1,
+      "defaultMajorId": "general"
+    },
+    {
+      "id": "MATH105",
+      "code": "MATH 105",
+      "titleEn": "Calculus",
+      "titleZh": "微积分",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "amcs"
+    },
+    {
+      "id": "MATH202",
+      "code": "MATH 202",
+      "titleEn": "Linear Algebra",
+      "titleZh": "线性代数",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "amcs"
+    },
+    {
+      "id": "MATH206",
+      "code": "MATH 206",
+      "titleEn": "Probability and Statistics",
+      "titleZh": "概率与统计",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "amcs"
+    },
+    {
+      "id": "MATH317",
+      "code": "MATH 317",
+      "titleEn": "Quantitative Finance",
+      "titleZh": "量化金融",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "econ_pe"
+    },
+    {
+      "id": "MATH405",
+      "code": "MATH 405",
+      "titleEn": "Mathematics of Data Analysis and Machine Learning",
+      "titleZh": "数据分析与机器学习数学",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "amcs"
+    },
+    {
+      "id": "CS101",
+      "code": "COMPSCI 101",
+      "titleEn": "Introduction to Computer Science",
+      "titleZh": "计算机科学导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "amcs"
+    },
+    {
+      "id": "CS201",
+      "code": "COMPSCI 201",
+      "titleEn": "Introduction to Programming and Data Structures",
+      "titleZh": "程序设计与数据结构导论",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "amcs"
+    },
+    {
+      "id": "CS203",
+      "code": "COMPSCI 203",
+      "titleEn": "Discrete Math for Computer Science",
+      "titleZh": "计算机科学离散数学",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "amcs"
+    },
+    {
+      "id": "CS204",
+      "code": "COMPSCI 204",
+      "titleEn": "Introduction to Artificial Intelligence",
+      "titleZh": "人工智能导论",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "amcs"
+    },
+    {
+      "id": "CS205",
+      "code": "COMPSCI 205",
+      "titleEn": "Computer Organization and Programming",
+      "titleZh": "计算机组成与程序设计",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "amcs"
+    },
+    {
+      "id": "CS208",
+      "code": "COMPSCI 208",
+      "titleEn": "Computer Graphics",
+      "titleZh": "计算机图形学",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "amcs"
+    },
+    {
+      "id": "CS306",
+      "code": "COMPSCI 306",
+      "titleEn": "Introduction to Operating Systems",
+      "titleZh": "操作系统导论",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "amcs"
+    },
+    {
+      "id": "CS308",
+      "code": "COMPSCI 308",
+      "titleEn": "Design and Analysis of Algorithms",
+      "titleZh": "算法设计与分析",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "amcs"
+    },
+    {
+      "id": "CS309",
+      "code": "COMPSCI 309",
+      "titleEn": "Elements of Machine Learning",
+      "titleZh": "机器学习基础",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "amcs"
+    },
+    {
+      "id": "CS310",
+      "code": "COMPSCI 310",
+      "titleEn": "Introduction to Databases",
+      "titleZh": "数据库导论",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "amcs"
+    },
+    {
+      "id": "CS311",
+      "code": "COMPSCI 311",
+      "titleEn": "Computer Network Architecture",
+      "titleZh": "计算机网络体系结构",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "amcs"
+    },
+    {
+      "id": "CS401",
+      "code": "COMPSCI 401",
+      "titleEn": "Cloud Computing",
+      "titleZh": "云计算",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "amcs"
+    },
+    {
+      "id": "DS101",
+      "code": "DATA 101",
+      "titleEn": "Introduction to Data Science",
+      "titleZh": "数据科学导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "ds"
+    },
+    {
+      "id": "DS201",
+      "code": "DATA 201",
+      "titleEn": "Data Acquisition and Governance",
+      "titleZh": "数据获取与治理",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "ds"
+    },
+    {
+      "id": "DS202",
+      "code": "DATA 202",
+      "titleEn": "Data Modeling and Inference",
+      "titleZh": "数据建模与推断",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "ds"
+    },
+    {
+      "id": "DS301",
+      "code": "DATA 301",
+      "titleEn": "Data Visualization",
+      "titleZh": "数据可视化",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "ds"
+    },
+    {
+      "id": "DS302",
+      "code": "DATA 302",
+      "titleEn": "Large-Scale Data Analysis",
+      "titleZh": "大规模数据分析",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "ds"
+    },
+    {
+      "id": "STAT102",
+      "code": "STATS 102",
+      "titleEn": "Introduction to Data Science",
+      "titleZh": "数据科学导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "ds"
+    },
+    {
+      "id": "STAT202",
+      "code": "STATS 202",
+      "titleEn": "Modeling and Predicting",
+      "titleZh": "建模与预测",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "ds"
+    },
+    {
+      "id": "INFOSCI102",
+      "code": "INFOSCI 102",
+      "titleEn": "Computation and Problem Solving",
+      "titleZh": "计算与问题求解",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "comp_design"
+    },
+    {
+      "id": "INFOSCI103",
+      "code": "INFOSCI 103",
+      "titleEn": "Computation, Society and Culture",
+      "titleZh": "计算、社会与文化",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "comp_design"
+    },
+    {
+      "id": "INFOSCI104",
+      "code": "INFOSCI 104",
+      "titleEn": "Digital Design",
+      "titleZh": "数字设计",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "comp_design"
+    },
+    {
+      "id": "INFOSCI302",
+      "code": "INFOSCI 302",
+      "titleEn": "Introduction to Geographical Information Science",
+      "titleZh": "地理信息科学导论",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "comp_design"
+    },
+    {
+      "id": "COMPDSGN490",
+      "code": "COMPDSGN 490",
+      "titleEn": "Computation and Design Senior Seminar",
+      "titleZh": "计算与设计高级研讨",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "comp_design"
+    },
+    {
+      "id": "BIOL110",
+      "code": "BIOL 110",
+      "titleEn": "Integrated Science – Biology",
+      "titleZh": "综合科学：生物学",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "mol_bio"
+    },
+    {
+      "id": "CHEM110",
+      "code": "CHEM 110",
+      "titleEn": "Integrated Science – Chemistry",
+      "titleZh": "综合科学：化学",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "materials"
+    },
+    {
+      "id": "PHYS121",
+      "code": "PHYS 121",
+      "titleEn": "Integrated Science – Physics",
+      "titleZh": "综合科学：物理学",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "materials"
+    },
+    {
+      "id": "BIOL201",
+      "code": "BIOL 201",
+      "titleEn": "Molecular Biology",
+      "titleZh": "分子生物学",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "mol_bio"
+    },
+    {
+      "id": "BIOL202",
+      "code": "BIOL 202",
+      "titleEn": "Cell Biology",
+      "titleZh": "细胞生物学",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "mol_bio"
+    },
+    {
+      "id": "BIOL214",
+      "code": "BIOL 214",
+      "titleEn": "Genetics and Genomics",
+      "titleZh": "遗传学与基因组学",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "mol_bio"
+    },
+    {
+      "id": "BIOL310",
+      "code": "BIOL 310",
+      "titleEn": "Biochemistry",
+      "titleZh": "生物化学",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "mol_bio"
+    },
+    {
+      "id": "BIOL311",
+      "code": "BIOL 311",
+      "titleEn": "Biogeochemistry",
+      "titleZh": "生物地球化学",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "env_sci"
+    },
+    {
+      "id": "BIOL314",
+      "code": "BIOL 314",
+      "titleEn": "Computational Biology and Bioinformatics",
+      "titleZh": "计算生物学与生物信息学",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "mol_bio"
+    },
+    {
+      "id": "BIOL405",
+      "code": "BIOL 405",
+      "titleEn": "Microbial Ecology",
+      "titleZh": "微生物生态学",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "mol_bio"
+    },
+    {
+      "id": "MATSCI101",
+      "code": "MATSCI 101",
+      "titleEn": "Introduction to Materials Science",
+      "titleZh": "材料科学导论",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "materials"
+    },
+    {
+      "id": "MATSCI201",
+      "code": "MATSCI 201",
+      "titleEn": "Structure and Properties of Materials",
+      "titleZh": "材料结构与性质",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "materials"
+    },
+    {
+      "id": "MATSCI202",
+      "code": "MATSCI 202",
+      "titleEn": "Materials Characterization",
+      "titleZh": "材料表征方法",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "materials"
+    },
+    {
+      "id": "MATSCI310",
+      "code": "MATSCI 310",
+      "titleEn": "Functional Materials",
+      "titleZh": "功能材料",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "materials"
+    },
+    {
+      "id": "CHEM301",
+      "code": "CHEM 301",
+      "titleEn": "Physical Chemistry",
+      "titleZh": "物理化学",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "materials"
+    },
+    {
+      "id": "PHYS303",
+      "code": "PHYS 303",
+      "titleEn": "Solid State Physics",
+      "titleZh": "固体物理",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "materials"
+    },
+    {
+      "id": "ENVIR101",
+      "code": "ENVIR 101",
+      "titleEn": "Introduction to Environmental Sciences",
+      "titleZh": "环境科学导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "env_sci"
+    },
+    {
+      "id": "ENVIR102",
+      "code": "ENVIR 102",
+      "titleEn": "Dynamic Earth and Oceans",
+      "titleZh": "动态地球与海洋",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "env_sci"
+    },
+    {
+      "id": "ENVIR201",
+      "code": "ENVIR 201",
+      "titleEn": "Applied Environmental Science and Policy",
+      "titleZh": "应用环境科学与政策",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "env_sci"
+    },
+    {
+      "id": "ENVIR202",
+      "code": "ENVIR 202",
+      "titleEn": "Biodiversity and Conservation",
+      "titleZh": "生物多样性与保护",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "env_sci"
+    },
+    {
+      "id": "ENVIR301",
+      "code": "ENVIR 301",
+      "titleEn": "International Environmental Policy",
+      "titleZh": "国际环境政策",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "env_sci"
+    },
+    {
+      "id": "ENVIR304",
+      "code": "ENVIR 304",
+      "titleEn": "Environmental Chemistry and Toxicology",
+      "titleZh": "环境化学与毒理学",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "env_sci"
+    },
+    {
+      "id": "GLHLTH101",
+      "code": "GLHLTH 101",
+      "titleEn": "Introduction to Global Health",
+      "titleZh": "全球健康导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "global_health"
+    },
+    {
+      "id": "GLHLTH201",
+      "code": "GLHLTH 201",
+      "titleEn": "Research Methods in Global Health",
+      "titleZh": "全球健康研究方法",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "global_health"
+    },
+    {
+      "id": "GLHLTH202",
+      "code": "GLHLTH 202",
+      "titleEn": "Epidemiology",
+      "titleZh": "流行病学",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "global_health"
+    },
+    {
+      "id": "GLHLTH301",
+      "code": "GLHLTH 301",
+      "titleEn": "Global Health Policy",
+      "titleZh": "全球卫生政策",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "global_health"
+    },
+    {
+      "id": "GLHLTH302",
+      "code": "GLHLTH 302",
+      "titleEn": "Health Systems and Equity",
+      "titleZh": "健康系统与公平",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "global_health"
+    },
+    {
+      "id": "GLHLTH305",
+      "code": "GLHLTH 305",
+      "titleEn": "Global Health Practice",
+      "titleZh": "全球健康实践",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "global_health"
+    },
+    {
+      "id": "ENVIRON201",
+      "code": "ENVIRON 201",
+      "titleEn": "Environment and Health",
+      "titleZh": "环境与健康",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "global_health"
+    },
+    {
+      "id": "ETHICS201",
+      "code": "ETHICS 201",
+      "titleEn": "Health and Bioethics",
+      "titleZh": "健康与生命伦理",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "global_health"
+    },
+    {
+      "id": "SOSC101",
+      "code": "SOSC 101",
+      "titleEn": "Foundational Questions in Social Science",
+      "titleZh": "社会科学基础问题",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "behavioral"
+    },
+    {
+      "id": "SOSC102",
+      "code": "SOSC 102",
+      "titleEn": "Introduction to Research Methods",
+      "titleZh": "研究方法导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "behavioral"
+    },
+    {
+      "id": "STATS101",
+      "code": "STATS 101",
+      "titleEn": "Introduction to Applied Statistical Methods",
+      "titleZh": "应用统计方法导论",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "behavioral"
+    },
+    {
+      "id": "BEHAV101",
+      "code": "BEHAV 101",
+      "titleEn": "Introduction to Behavioral Science",
+      "titleZh": "行为科学导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "behavioral"
+    },
+    {
+      "id": "BEHAV201",
+      "code": "BEHAV 201",
+      "titleEn": "Experimental Design in Behavioral Science",
+      "titleZh": "行为实验设计",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "behavioral"
+    },
+    {
+      "id": "PSY101",
+      "code": "PSY 101",
+      "titleEn": "Introduction to Psychology",
+      "titleZh": "心理学导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "behavioral"
+    },
+    {
+      "id": "PSY201",
+      "code": "PSY 201",
+      "titleEn": "Social Psychology",
+      "titleZh": "社会心理学",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "behavioral"
+    },
+    {
+      "id": "NEURO101",
+      "code": "NEURO 101",
+      "titleEn": "Introduction to Neuroscience",
+      "titleZh": "神经科学导论",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "behavioral"
+    },
+    {
+      "id": "NEURO201",
+      "code": "NEURO 201",
+      "titleEn": "Cognitive Neuroscience",
+      "titleZh": "认知神经科学",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "behavioral"
+    },
+    {
+      "id": "ECON101",
+      "code": "ECON 101",
+      "titleEn": "Principles of Economics",
+      "titleZh": "经济学原理",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "econ_pe"
+    },
+    {
+      "id": "ECON201",
+      "code": "ECON 201",
+      "titleEn": "Intermediate Microeconomics I",
+      "titleZh": "中级微观经济学 I",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "econ_pe"
+    },
+    {
+      "id": "ECON202",
+      "code": "ECON 202",
+      "titleEn": "Intermediate Macroeconomics",
+      "titleZh": "中级宏观经济学",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "econ_pe"
+    },
+    {
+      "id": "ECON205",
+      "code": "ECON 205",
+      "titleEn": "Microeconomic Policy Tools",
+      "titleZh": "微观经济政策工具",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "econ_pe"
+    },
+    {
+      "id": "ECON301",
+      "code": "ECON 301",
+      "titleEn": "Health Economics",
+      "titleZh": "健康经济学",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "econ_pe"
+    },
+    {
+      "id": "ECON302",
+      "code": "ECON 302",
+      "titleEn": "Environmental Economics",
+      "titleZh": "环境经济学",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "econ_pe"
+    },
+    {
+      "id": "ECON317",
+      "code": "ECON 317",
+      "titleEn": "Quantitative Finance",
+      "titleZh": "量化金融",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "econ_pe"
+    },
+    {
+      "id": "PUBPOL101",
+      "code": "PUBPOL 101",
+      "titleEn": "Introduction to Public Policy",
+      "titleZh": "公共政策导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "econ_pe"
+    },
+    {
+      "id": "PUBPOL201",
+      "code": "PUBPOL 201",
+      "titleEn": "Policy Analysis",
+      "titleZh": "政策分析",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "econ_pe"
+    },
+    {
+      "id": "PUBPOL205",
+      "code": "PUBPOL 205",
+      "titleEn": "Microeconomic Policy Tools",
+      "titleZh": "微观经济政策工具",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "inst_gov"
+    },
+    {
+      "id": "PUBPOL301",
+      "code": "PUBPOL 301",
+      "titleEn": "Global Public Policy",
+      "titleZh": "全球公共政策",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "econ_pe"
+    },
+    {
+      "id": "PUBPOL303",
+      "code": "PUBPOL 303",
+      "titleEn": "Policy Choice as Value Conflict",
+      "titleZh": "作为价值冲突的政策选择",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "ppe"
+    },
+    {
+      "id": "PPE101",
+      "code": "PPE 101",
+      "titleEn": "Introduction to Philosophy, Politics, and Economics",
+      "titleZh": "哲学、政治与经济学导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "ppe"
+    },
+    {
+      "id": "PPE202",
+      "code": "PPE 202",
+      "titleEn": "Ethics, Markets, and Politics",
+      "titleZh": "伦理、市场与政治",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "ppe"
+    },
+    {
+      "id": "PPE303",
+      "code": "PPE 303",
+      "titleEn": "Conceptions of Democracy and Meritocracy",
+      "titleZh": "民主与贤能观念",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "ppe"
+    },
+    {
+      "id": "POLECON201",
+      "code": "POLECON 201",
+      "titleEn": "International Political Economy",
+      "titleZh": "国际政治经济学",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "econ_pe"
+    },
+    {
+      "id": "HIST227",
+      "code": "HIST 227",
+      "titleEn": "The Global Economy in History",
+      "titleZh": "全球经济史",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "ppe"
+    },
+    {
+      "id": "POLSCI101",
+      "code": "POLSCI 101",
+      "titleEn": "Introduction to Political Science",
+      "titleZh": "政治学导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "inst_gov"
+    },
+    {
+      "id": "POLSCI201",
+      "code": "POLSCI 201",
+      "titleEn": "Comparative Political Institutions",
+      "titleZh": "比较政治制度",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "inst_gov"
+    },
+    {
+      "id": "INSTGOV201",
+      "code": "INSTGOV 201",
+      "titleEn": "Institutional Analysis",
+      "titleZh": "制度分析",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "inst_gov"
+    },
+    {
+      "id": "INSTGOV301",
+      "code": "INSTGOV 301",
+      "titleEn": "Governance and Public Action",
+      "titleZh": "治理与公共行动",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "inst_gov"
+    },
+    {
+      "id": "CULANTH101",
+      "code": "CULANTH 101",
+      "titleEn": "Introduction to Cultural Anthropology",
+      "titleZh": "文化人类学导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "cultures_soc"
+    },
+    {
+      "id": "CULANTH206",
+      "code": "CULANTH 206",
+      "titleEn": "China Stories: Local Cultures and Communities",
+      "titleZh": "中国故事：地方文化与社区",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "cultures_soc"
+    },
+    {
+      "id": "SOCIOL101",
+      "code": "SOCIOL 101",
+      "titleEn": "Introduction to Sociology",
+      "titleZh": "社会学导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "cultures_soc"
+    },
+    {
+      "id": "SOCIOL201",
+      "code": "SOCIOL 201",
+      "titleEn": "Social Stratification and Mobility",
+      "titleZh": "社会分层与流动",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "cultures_soc"
+    },
+    {
+      "id": "CULSOC201",
+      "code": "CULSOC 201",
+      "titleEn": "Ethnographic Methods",
+      "titleZh": "民族志方法",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "cultures_soc"
+    },
+    {
+      "id": "CULSOC301",
+      "code": "CULSOC 301",
+      "titleEn": "Culture, Power, and Social Change",
+      "titleZh": "文化、权力与社会变迁",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "cultures_soc"
+    },
+    {
+      "id": "MEDIART101",
+      "code": "MEDIART 101",
+      "titleEn": "Introduction to Arts and Media",
+      "titleZh": "艺术与媒体导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "media_arts"
+    },
+    {
+      "id": "MEDIART102",
+      "code": "MEDIART 102",
+      "titleEn": "Foundations of Image and Sound",
+      "titleZh": "影像与声音基础",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "media_arts"
+    },
+    {
+      "id": "MEDIART201",
+      "code": "MEDIART 201",
+      "titleEn": "Media History and Theory",
+      "titleZh": "媒体史与理论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "media_arts"
+    },
+    {
+      "id": "MEDIART202",
+      "code": "MEDIART 202",
+      "titleEn": "Visual Storytelling",
+      "titleZh": "视觉叙事",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "media_arts"
+    },
+    {
+      "id": "MEDIART206",
+      "code": "MEDIART 206",
+      "titleEn": "Computer Graphics",
+      "titleZh": "计算机图形学",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "media_arts"
+    },
+    {
+      "id": "MEDIART207",
+      "code": "MEDIART 207",
+      "titleEn": "Elements of Story",
+      "titleZh": "叙事结构导论",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "media_arts"
+    },
+    {
+      "id": "MEDIART301",
+      "code": "MEDIART 301",
+      "titleEn": "Advanced Media Practice",
+      "titleZh": "高级媒体实践",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "media_arts"
+    },
+    {
+      "id": "MEDIART302",
+      "code": "MEDIART 302",
+      "titleEn": "Contemporary Documentary Film",
+      "titleZh": "当代纪录片",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "media_arts"
+    },
+    {
+      "id": "MEDIART305",
+      "code": "MEDIART 305",
+      "titleEn": "Interactive Media Studio",
+      "titleZh": "交互媒体工作室",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "media_arts"
+    },
+    {
+      "id": "VMS201",
+      "code": "VMS 201",
+      "titleEn": "Visual Culture Studies",
+      "titleZh": "视觉文化研究",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "media_arts"
+    },
+    {
+      "id": "ARHU101",
+      "code": "ARHU 101",
+      "titleEn": "The Art of Interpretation: Written Texts",
+      "titleZh": "阐释艺术：书面文本",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "humanities"
+    },
+    {
+      "id": "ARHU102",
+      "code": "ARHU 102",
+      "titleEn": "The Art of Interpretation: Images and Sound",
+      "titleZh": "阐释艺术：图像与声音",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "humanities"
+    },
+    {
+      "id": "HUM101",
+      "code": "HUM 101",
+      "titleEn": "Introduction to the Humanities",
+      "titleZh": "人文科学导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "humanities"
+    },
+    {
+      "id": "LIT101",
+      "code": "LIT 101",
+      "titleEn": "Introduction to Literary Studies",
+      "titleZh": "文学研究导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "humanities"
+    },
+    {
+      "id": "HIST101",
+      "code": "HIST 101",
+      "titleEn": "Introduction to World History",
+      "titleZh": "世界史导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "humanities"
+    },
+    {
+      "id": "PHIL101",
+      "code": "PHIL 101",
+      "titleEn": "Introduction to Philosophy",
+      "titleZh": "哲学导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "humanities"
+    },
+    {
+      "id": "LIT208",
+      "code": "LIT 208",
+      "titleEn": "From Cool Japan to the Korean Wave",
+      "titleZh": "从酷日本到韩流",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "humanities"
+    },
+    {
+      "id": "HIST201",
+      "code": "HIST 201",
+      "titleEn": "Methods of Historical Research",
+      "titleZh": "历史研究方法",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "humanities"
+    },
+    {
+      "id": "RELIG101",
+      "code": "RELIG 101",
+      "titleEn": "Introduction to Religious Studies",
+      "titleZh": "宗教研究导论",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "humanities"
+    },
+    {
+      "id": "GCHINA108",
+      "code": "GCHINA 108",
+      "titleEn": "From Empire to Nation",
+      "titleZh": "从帝国到民族国家",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "global_china"
+    },
+    {
+      "id": "GCHINA202",
+      "code": "GCHINA 202",
+      "titleEn": "Modern Chinese Politics",
+      "titleZh": "现代中国政治",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "global_china"
+    },
+    {
+      "id": "GCHINA203",
+      "code": "GCHINA 203",
+      "titleEn": "Visual China",
+      "titleZh": "视觉中国",
+      "credits": 4.0,
+      "workload": 3,
+      "defaultMajorId": "global_china"
+    },
+    {
+      "id": "GCHINA205",
+      "code": "GCHINA 205",
+      "titleEn": "Modern Chinese Politics",
+      "titleZh": "现代中国政治",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "global_china"
+    },
+    {
+      "id": "GCHINA304",
+      "code": "GCHINA 304",
+      "titleEn": "US/China Relations",
+      "titleZh": "中美关系",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "global_china"
+    },
+    {
+      "id": "GCHINA305",
+      "code": "GCHINA 305",
+      "titleEn": "Visual China",
+      "titleZh": "视觉中国",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "global_china"
+    },
+    {
+      "id": "GCHINA306",
+      "code": "GCHINA 306",
+      "titleEn": "Traditions of Power",
+      "titleZh": "权力的传统",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "global_china"
+    },
+    {
+      "id": "GCHINA390",
+      "code": "GCHINA 390",
+      "titleEn": "Arts of China",
+      "titleZh": "中国艺术",
+      "credits": 4.0,
+      "workload": 4,
+      "defaultMajorId": "global_china"
+    },
+    {
+      "id": "GCHINA490",
+      "code": "GCHINA 490",
+      "titleEn": "China’s Economic Transition",
+      "titleZh": "中国经济转型",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "global_china"
+    }
+  ]
+}

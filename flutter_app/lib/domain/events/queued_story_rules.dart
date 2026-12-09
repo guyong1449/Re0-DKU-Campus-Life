@@ -3,28 +3,10 @@ import '../engine/campus_catalog.dart';
 import '../engine/campus_shop_engine.dart';
 import '../models/campus_run.dart';
 import 'campus_story_event.dart';
-import 'story_draw_order.dart';
-
 import 'queued_story.dart';
-import 'stories/academic_stories.dart';
-import 'stories/academic_stories_2.dart';
-import 'stories/academic_stories_3.dart';
-import 'stories/career_crisis_stories.dart';
-import 'stories/career_crisis_stories_2.dart';
-import 'stories/life_stories.dart';
-import 'stories/social_stories.dart';
-import 'stories/social_stories_2.dart';
+import 'story_data.dart';
 
-final campusExtraEvents = campusStoriesInDrawOrder<QueuedCampusStory>([
-  ...academicStories,
-  ...academicStories2,
-  ...academicStories3,
-  ...lifeStories,
-  ...socialStories,
-  ...socialStories2,
-  ...careerCrisisStories,
-  ...careerCrisisStories2,
-]);
+final campusExtraEvents = authoredCampusStories.queued;
 
 final campusExtraEventsById = Map<String, QueuedCampusStory>.unmodifiable({
   for (final event in campusExtraEvents) event.id: event,

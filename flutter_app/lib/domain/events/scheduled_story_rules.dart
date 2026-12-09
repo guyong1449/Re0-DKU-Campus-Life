@@ -3,26 +3,10 @@ import '../engine/campus_engine.dart';
 import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
 import '../models/campus_spark_context.dart';
-import 'story_draw_order.dart';
-
 import 'scheduled_story.dart';
-import 'stories/academic_stories_4.dart';
-import 'stories/academic_stories_exhibitions.dart';
-import 'stories/career_crisis_stories_2.dart';
-import 'stories/life_stories_2.dart';
-import 'stories/social_stories_3.dart';
-import 'stories/social_stories_fireworks.dart';
+import 'story_data.dart';
 
-final approvedCampusEvents = List<ScheduledCampusStory>.unmodifiable([
-  ...campusStoriesInDrawOrder<ScheduledCampusStory>([
-    ...academicScheduledStories,
-    ...lifeScheduledStories,
-    ...socialScheduledStories,
-    ...careerCrisisScheduledStories,
-  ]),
-  ...photoAcademicEvents,
-  baySpringFireworks,
-]);
+final approvedCampusEvents = authoredCampusStories.scheduled;
 
 final approvedCampusEventsById = {
   for (final event in approvedCampusEvents) event.id: event,
