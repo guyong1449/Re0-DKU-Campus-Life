@@ -44,7 +44,7 @@ CampusAmbientCatCoat? campusAmbientCatCoat(
 }
 
 extension _AmbientCatPainter on _EventPainter {
-  void _drawAmbientCat(Canvas c) {
+  void _drawAmbientCat(Canvas c, {double headTilt = 0}) {
     final kind = catCoat;
     if (kind == null) return;
     final (fur, stripe) = switch (kind) {
@@ -77,6 +77,10 @@ extension _AmbientCatPainter on _EventPainter {
       ..quadraticBezierTo(18, 1, 19, -8 - 3 * beat);
     outline(c, shape, stripe, 2.2);
     oval(c, 0, -4.8, 20, 10, fur);
+    c.save();
+    c.translate(-8, -7);
+    c.rotate(headTilt);
+    c.translate(8, 7);
     oval(c, -9, -8, 12, 10, fur);
     for (final x in [-13.0, -6.0]) {
       fill(
@@ -98,6 +102,7 @@ extension _AmbientCatPainter on _EventPainter {
       dot(c, -11, -8, .67, eye);
       dot(c, -6, -8, .67, eye);
     }
+    c.restore();
     if (kind == CampusAmbientCatCoat.tabby ||
         kind == CampusAmbientCatCoat.orange) {
       for (var i = 0; i < 3; i++) {

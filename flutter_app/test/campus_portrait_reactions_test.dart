@@ -67,7 +67,8 @@ void main() {
 
     CampusPortraitAssetPose pose() =>
         tester.widget<CampusPortrait>(find.byType(CampusPortrait)).assetPose;
-    for (final start in [1950, 3500]) {
+    expect(campusPortraitIdleCycleMs, 13200);
+    for (final start in [1950, 5250, 8550]) {
       await at(start + 50);
       expect(_idleFrame(tester), normal);
       expect(pose(), CampusPortraitAssetPose.blink);
@@ -75,29 +76,22 @@ void main() {
       expect(_idleFrame(tester), normal);
       expect(pose(), CampusPortraitAssetPose.original);
     }
-    await at(4100);
+    await at(11849);
     expect(_idleFrame(tester), normal);
-    await at(4900);
-    expect(_idleFrame(tester), normal);
-    await at(5100);
-    expect(_idleFrame(tester), normal);
-    expect(pose(), CampusPortraitAssetPose.blink);
-    await at(5250);
-    expect(_idleFrame(tester), normal);
-    await at(6900);
+    await at(11850);
     final fourthBeat = _idleFrame(tester);
     expect(fourthBeat, isNot(normal));
     expect(look.happyPortraitFrames, contains(fourthBeat));
-    await at(7300);
+    await at(12500);
     expect(_idleFrame(tester), fourthBeat);
-    await at(7999);
+    await at(13199);
     expect(_idleFrame(tester), fourthBeat);
-    await at(8000);
+    await at(13200);
     expect(_idleFrame(tester), normal);
-    await at(8800 + 2000);
+    await at(13200 + 2000);
     expect(_idleFrame(tester), normal);
     expect(pose(), CampusPortraitAssetPose.blink);
-    await at(8800 + 4100);
+    await at(13200 + 4100);
     expect(_idleFrame(tester), normal);
   });
 
@@ -221,7 +215,7 @@ void main() {
     expect(preview(main).assetPose, CampusPortraitAssetPose.blink);
     expect(preview(tile).frame, look.welcomeSmileFrame);
     expect(preview(tile).assetPose, CampusPortraitAssetPose.original);
-    await tester.pump(const Duration(milliseconds: 4900));
+    await tester.pump(const Duration(milliseconds: 9850));
     expect(preview(main).frame, isNot(look.welcomeSmileFrame));
     expect(preview(tile).frame, look.welcomeSmileFrame);
     expect(preview(tile).assetPose, CampusPortraitAssetPose.original);
@@ -247,17 +241,11 @@ void main() {
   test('all authored expression aliases are reachable in their story context',
       () {
     final reached = <CampusExpression>{};
-    for (final scene in [
-      'lab',
-      'date',
-      'campus',
-      'competition-game',
-      'rival',
-      'crisis'
-    ]) {
+    for (final mood in campusFacePalettes.keys) {
+      expect(campusNormalizeMoodTag(mood), mood);
       for (final beat in CampusFaceBeat.values) {
         for (var seed = 0; seed < 30; seed++) {
-          reached.add(campusReactionFace(scene, '', beat, seed));
+          reached.add(campusReactionFace('scene:$mood', mood, beat, seed));
         }
       }
     }

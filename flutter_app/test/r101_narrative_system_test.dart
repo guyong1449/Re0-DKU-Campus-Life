@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
+import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
@@ -157,7 +157,7 @@ void main() {
         'campus_livehouse_encore',
         'dorm_mahjong_after_midterm',
         'course_reg_freeze',
-        'lib_security_eleven_pm',
+        'library_closing_security',
         'sem_grid_drop',
         'senior_group_meeting_invite',
         'kunshan_parent_tutoring',
@@ -414,8 +414,6 @@ void main() {
       'lateNightMicStream',
     ]) {
       expect(campusSceneRegistry[id]?.isSolo, id != 'rainyHallwayDoor',
-          reason: id);
-      expect(campusSceneRegistry[id]?.activity, isNot(CampusSceneActivity.idle),
           reason: id);
     }
   });

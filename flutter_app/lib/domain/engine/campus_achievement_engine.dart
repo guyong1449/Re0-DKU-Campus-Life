@@ -122,8 +122,8 @@ enum AchievementBonusKind {
       values.where((kind) => kind.trackIds.contains(id)).firstOrNull;
 
   (String, String) label(int points) => switch (this) {
-        academicSpark => ('Study Spark +$points%', '学业火花率 +$points%'),
-        researchSpark => ('Spark Multiplier +$points%', '火花倍率 +$points%'),
+        academicSpark => ('Study Spark +$points%', '学业 ${CampusTerms.spark} 率 +$points%'),
+        researchSpark => ('Spark Multiplier +$points%', '${CampusTerms.spark} 倍率 +$points%'),
         socialRisk => ('Risk Chance +$points%', '风险胜率 +$points%'),
         shopDiscount => ('Shop Discount +$points%', '小卖部折扣 +$points%'),
         energyMax => ('Max Energy +$points', '精力上限 +$points'),
@@ -162,28 +162,23 @@ class AchievementBonusSnapshot {
   /// Pure read-only preview of [enhancedPayout] so UI previews never mutate
   /// `run.roguelikeCounters`.
   static int previewEnhancedPayout(CampusRun run, int payout,
-      {required String source}) {
-    final percent = AchievementBonusSnapshot.fromRun(run)
-        .points(AchievementBonusKind.workAndTaskBonus);
-    if (percent == 0 || payout <= 0) return payout;
-    final key = 'achievementPayoutRemainder:$source';
-    final hundredths =
-        payout * percent + (run.roguelikeCounters[key] ?? 0).clamp(0, 99);
-    return payout + hundredths ~/ 100;
-  }
+      {required String source}) =>
+      enhancedPayout(run, payout, source: source, previewCarry: {});
 
   /// Keep hundredths separately by payout type so small integer rewards
   /// earn the full percentage without converting a stat's fraction to cash.
   static int enhancedPayout(CampusRun run, int payout,
-      {required String source}) {
+      {required String source, Map<String, int>? previewCarry}) {
     final percent = AchievementBonusSnapshot.fromRun(run)
         .points(AchievementBonusKind.workAndTaskBonus);
     if (percent == 0 || payout <= 0) return payout;
     final key = 'achievementPayoutRemainder:$source';
     final hundredths =
-        payout * percent + (run.roguelikeCounters[key] ?? 0).clamp(0, 99);
+        payout * percent + (previewCarry?[key] ?? run.roguelikeCounters[key] ?? 0).clamp(0, 99);
     final remainder = hundredths % 100;
-    if (remainder == 0) {
+    if (previewCarry != null) {
+      previewCarry[key] = remainder;
+    } else if (remainder == 0) {
       run.roguelikeCounters.remove(key);
     } else {
       run.roguelikeCounters[key] = remainder;
@@ -298,7 +293,7 @@ final _achievementTracksWithTargets = <AchievementTrack>[
       AchievementTier(level: 1, targetValue: 1),
     ],
   ),
-  _fiveTierTrack('inspiration_combo', 'tech', '火花迸发', [2, 6, 14, 24, 36]),
+  _fiveTierTrack('inspiration_combo', 'tech', '${CampusTerms.spark} 迸发', [2, 6, 14, 24, 36]),
   AchievementTrack(
     id: 'hidden_spark',
     domain: 'endings',

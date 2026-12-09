@@ -1,7 +1,8 @@
 import '../models/campus_spark_context.dart';
-import 'campus_approved_events.dart';
+import '../events/event_registry.dart';
 import 'campus_balance_config.dart';
 import 'campus_copy_config.dart';
+import 'campus_fallback_policy.dart';
 import 'dart:math';
 
 import '../models/campus_dialogue.dart';
@@ -15,7 +16,6 @@ import 'campus_item_sources.dart';
 import 'campus_shop_engine.dart';
 import 'campus_weekly_class.dart';
 import 'campus_achievement_engine.dart';
-import 'campus_extra_events.dart' show isCampusAnchorExpansionScene;
 
 enum DialogueRiskOutcome { success, nearMiss, miss }
 
@@ -80,7 +80,10 @@ double dialogueRiskSuccessChance(
     'energy' => run.energy,
     // ¥10 per risk point, with ¥500 as the midpoint.
     'money' => (run.money ~/ 10).clamp(0, 100),
-    _ => 50,
+    _ => CampusFallbackPolicy.failMissingConfig(
+        'dialogue.riskStat',
+        'Unknown riskStat "$stat" on choice "${choice.choiceId}"',
+      ),
   };
   var chance = choice.riskBaseChance +
       (coreValue - CampusBalanceConfig.riskStatMidpoint) *
@@ -102,9 +105,6 @@ double dialogueRiskSuccessChance(
   if (stat == 'social') {
     chance += AchievementBonusSnapshot.fromRun(run)
         .fraction(AchievementBonusKind.socialRisk);
-  }
-  if ((run.roguelikeCounters['tailwindRiskChecks'] ?? 0) > 0) {
-    chance += CampusBalanceConfig.tailwindRiskBonusPercent / 100;
   }
   if (stat == 'tech' && WeeklyClassBuff.practice.remaining(run) > 0) {
     chance += WeeklyClassBuff.labRiskBonus;
@@ -244,8 +244,9 @@ DialogueScene resolvePostAnimationDialogue(
   String? sceneSource,
   bool forceIfOpportunity = false,
   bool suppressStoryMilestone = false,
+  bool includeIfRoutes = true,
+  bool includeMilestones = true,
   bool allowApproved = false,
-  bool inlineStageOne = false,
   bool includeStageOne = true,
   void Function(CampusStoryEffect effect)? onStoryEffect,
   Random? rng,
@@ -267,8 +268,7 @@ DialogueScene resolvePostAnimationDialogue(
       };
   // A named weekly outing has its own scene and player choice; an unrelated
   // network milestone or IF route must not replace the activity just selected.
-  if (actionId == 'life' && campusOutingChoice(source) != null &&
-      !inlineStageOne) {
+  if (actionId == 'life' && campusOutingChoice(source) != null) {
     recordCampusPlannerExtraApUse(run, actionId);
     return _regularScene(run, source);
   }
@@ -277,8 +277,8 @@ DialogueScene resolvePostAnimationDialogue(
       rng ?? Random(_stableChoiceSeed(run, 'dialogue:$actionId:$source'));
   recordCampusPlannerExtraApUse(run, actionId);
 
-  final stage3Route =
-      suppressStoryMilestone ? null : _eligibleStage3Route(run, actionId);
+  final allowIf = !suppressStoryMilestone && includeIfRoutes;
+  final stage3Route = allowIf ? _eligibleStage3Route(run, actionId) : null;
   if (stage3Route != null) {
     return stage3Route.stage3SceneFor(
       run,
@@ -286,9 +286,8 @@ DialogueScene resolvePostAnimationDialogue(
     );
   }
 
-  final stage2Route = suppressStoryMilestone
-      ? null
-      : _eligibleStage2Route(run, actionId, matchIds);
+  final stage2Route =
+      allowIf ? _eligibleStage2Route(run, actionId, matchIds) : null;
   if (stage2Route != null) {
     final chance = campusPlannerIfBoost(run, stage2Route.id)
         ? 0.97
@@ -317,7 +316,7 @@ DialogueScene resolvePostAnimationDialogue(
     }
   }
 
-  final milestone = suppressStoryMilestone
+  final milestone = suppressStoryMilestone || !includeMilestones
       ? null
       : takeCampusNetworkMilestone(run,
           actionId: actionId, consume: onStoryEffect == null);
@@ -340,14 +339,7 @@ DialogueScene resolvePostAnimationDialogue(
         : null;
   }
 
-  // Fixed authored events keep their authored option and settlement contract.
-  if (inlineStageOne) {
-    final approved = approvedScene();
-    if (approved != null) return approved;
-  }
-
-  final stage1Route = !includeStageOne ||
-          (suppressStoryMilestone && !inlineStageOne)
+  final stage1Route = !allowIf || !includeStageOne
       ? null
       : _eligibleStage1Route(run, actionId, matchIds, random);
   if (stage1Route != null) {
@@ -365,21 +357,7 @@ DialogueScene resolvePostAnimationDialogue(
           affinity,
     );
     if (forceIfOpportunity || random.nextDouble() < chance) {
-      final hook = stage1Route.stage1SceneFor(run);
-      if (!inlineStageOne) return hook;
-      final scene = _regularScene(run, source);
-      return DialogueScene(
-        sceneId: scene.sceneId,
-        contactId: scene.contactId,
-        speakerNameZh: scene.speakerNameZh,
-        speakerNameEn: scene.speakerNameEn,
-        expressionTag: scene.expressionTag,
-        linesZh: scene.linesZh,
-        linesEn: scene.linesEn,
-        choices: [...scene.choices,
-          ...hook.choices.where((choice) =>
-              choice.choiceId.startsWith('if_stage1_hook:'))],
-      );
+      return stage1Route.stage1SceneFor(run);
     }
     void miss(CampusRun draft, double _, CampusSparkContext? __) {
       final current = draft.ifProgress[stage1Route.id] ?? IfRouteProgress();
@@ -397,7 +375,7 @@ DialogueScene resolvePostAnimationDialogue(
     }
   }
 
-  return (inlineStageOne ? null : approvedScene()) ?? _regularScene(run, source);
+  return approvedScene() ?? _regularScene(run, source);
 }
 
 /// Fixed authored options still participate in the shared risk counters and
@@ -409,14 +387,6 @@ void recordApprovedDialogueRisk(
     WeeklyClassBuff.practice.consume(run);
   }
   final counters = run.roguelikeCounters;
-  if ((counters['tailwindRiskChecks'] ?? 0) > 0) {
-    final remaining = counters['tailwindRiskChecks']! - 1;
-    if (remaining == 0) {
-      counters.remove('tailwindRiskChecks');
-    } else {
-      counters['tailwindRiskChecks'] = remaining;
-    }
-  }
   final counter = switch (risk.outcome) {
     DialogueRiskOutcome.success => 'riskSuccessCount',
     DialogueRiskOutcome.nearMiss => 'riskNearMissCount',
@@ -474,8 +444,6 @@ void applyDialogueChoice(
     if (!run.memories.contains(targetedTag)) run.memories.add(targetedTag);
   }
   _applyR101RewindState(run, choice);
-  final consumeTailwind =
-      choice.isRisky && (run.roguelikeCounters['tailwindRiskChecks'] ?? 0) > 0;
   final counterDeltas = <String, int>{...choice.counterDeltas};
   final outcomeCounterDeltas = switch (risk?.outcome) {
     DialogueRiskOutcome.success => choice.riskSuccessCounterDeltas,
@@ -496,15 +464,6 @@ void applyDialogueChoice(
       (value) => value + entry.value,
       ifAbsent: () => entry.value,
     );
-  }
-  if (consumeTailwind) {
-    final remaining =
-        max(0, (run.roguelikeCounters['tailwindRiskChecks'] ?? 0) - 1);
-    if (remaining == 0) {
-      run.roguelikeCounters.remove('tailwindRiskChecks');
-    } else {
-      run.roguelikeCounters['tailwindRiskChecks'] = remaining;
-    }
   }
   final riskMissed = risk?.outcome == DialogueRiskOutcome.miss;
   final riskSucceeded = risk?.outcome == DialogueRiskOutcome.success;
@@ -565,7 +524,7 @@ void applyDialogueChoice(
     }
   }
 
-  final authoredAnchor = isCampusAnchorExpansionScene(scene.sceneId);
+  final authoredAnchor = (campusEventRegistry.byId[scene.sceneId]?.usesFixedStorySettlement ?? false);
   final resolvedContactId = choice.requiredContactId ?? scene.contactId;
   if (choice.contactDelta > 0 && resolvedContactId != null && !riskMissed) {
     _applyContactDelta(
@@ -891,7 +850,7 @@ DialogueScene _regularScene(CampusRun run, String actionId) {
       sceneId: 'regular:$actionId',
       speakerNameZh: outing.title.$2,
       speakerNameEn: outing.title.$1,
-      expressionTag: 'social',
+      expressionTag: 'warm',
       linesZh: [outing.detail.$2],
       linesEn: [outing.detail.$1],
       choices: [
@@ -935,7 +894,10 @@ DialogueScene _regularScene(CampusRun run, String actionId) {
     final item = campusItemsById[itemId];
     final tag = item?.unlockedChoiceTag;
     if (tag == null) continue;
-    if (!_itemChoiceMatchesScene(tag, actionId, template.expressionTag)) {
+    final sceneCategory =
+        CampusRoutineCopyCatalog.byId[actionId]?.category ??
+            template.expressionTag;
+    if (!_itemChoiceMatchesScene(tag, actionId, sceneCategory)) {
       continue;
     }
     final labelZh = item!.choiceLabelZh;
@@ -1005,7 +967,13 @@ DialogueScene _milestoneScene(CampusRun run, String nodeId, int level) {
     contactId: nodeId,
     speakerNameZh: _networkName(run, nodeId),
     speakerNameEn: _networkNameEn(run, nodeId),
-    expressionTag: 'bond_level_$level',
+    expressionTag:
+        switch (CampusMilestoneCopyCatalog.roleForNode(nodeId) ?? nodeId) {
+      'crush' => 'shy',
+      'rival' => 'competitive',
+      'senior' || 'study_partner' => 'quiet',
+      _ => 'warm',
+    },
     linesZh: [copy.setup.$2, copy.line.$2],
     linesEn: [copy.setup.$1, copy.line.$1],
     choices: [
@@ -1083,7 +1051,13 @@ void _applyContactDelta(
 
 void _applyIfReward(CampusRun run, CampusIfRoute route, int stage,
     [double sparkMultiplier = 1, CampusSparkContext? sparkContext]) {
-  final reward = route.stageRewards[stage] ?? const <String, int>{};
+  final reward = route.stageRewards[stage];
+  if (reward == null) {
+    CampusFallbackPolicy.failMissingConfig(
+      'dialogue.ifReward',
+      'Missing IF stage reward for route="${route.id}" stage=$stage',
+    );
+  }
   for (final entry in reward.entries) {
     final gain = CampusSparkEngine.boostPositiveReward(
         run, entry.key, entry.value, sparkMultiplier, sparkContext: sparkContext);

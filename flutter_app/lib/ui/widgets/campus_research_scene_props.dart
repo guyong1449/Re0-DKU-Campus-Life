@@ -9,10 +9,6 @@ extension _ResearchSceneProps on _EventPainter {
     switch (id) {
       case 'interactive_installation':
         _researchRobot(c, p);
-      case 'parametric_model_fail':
-        _researchModel(c, p);
-      case 'health_community_survey':
-        _researchSurvey(c, p);
       case 'archive_manuscript':
         _researchArchive(c, p);
       case 'behavior_replication_check':
@@ -99,48 +95,6 @@ extension _ResearchSceneProps on _EventPainter {
         frontHand: Offset(16 + reach * 4, -24 - reach * 6),
         expression: CampusSpriteExpression.stern);
     _researchPerson(c, const Offset(220, 146), gesture: 3 - reach * 2);
-  }
-
-  void _researchModel(Canvas c, double p) {
-    final fold = (1 - math.cos(p * math.pi * 2)) * .5;
-    _researchRoom(c, const Color(0xffd8ddd7), const Color(0xffa7b1ab));
-    box(c, 128, 48, 147, 79, 4, _rsInk);
-    box(c, 134, 54, 135, 67, 2, const Color(0xff354956));
-    for (var i = 0; i < 6; i++) {
-      line(
-          c, 143, 61.0 + i * 8, 257, 61.0 + i * 8, const Color(0xff4d616b), .7);
-    }
-    for (var layer = 0; layer < 7; layer++) {
-      final f = layer / 6;
-      final x = 159 + math.sin(layer * 1.05) * fold * 14;
-      final y = 108 - f * (43 - fold * 16);
-      final inset = f * 7;
-      final mesh = Path()
-        ..moveTo(x + inset, y)
-        ..lineTo(x + 50 - inset - fold * f * 11, y + fold * f * 14)
-        ..lineTo(x + 67 - inset + fold * f * 8, y - 5)
-        ..lineTo(x + 17 + inset, y - 5)
-        ..close();
-      outline(
-          c,
-          mesh,
-          layer.isEven ? const Color(0xffe3bc87) : const Color(0xffa1c5c1),
-          1.3);
-    }
-    line(c, 239, 67, 239, 111, const Color(0xff8fa5aa), 1.5);
-    dot(c, 239, 101 - fold * 31, 4, _rsClay);
-    _researchTable(c, 82, 129, 194);
-    box(c, 88, 122, 33, 7, 1, const Color(0xffdac6a4));
-    for (var i = 0; i < 5; i++) {
-      box(c, 93.0 + i * 4, 109 - i * 1.2, 4, 13 + i * 1.2, 0,
-          const Color(0xffc8af91));
-    }
-    runner(c, const Offset(59, 151), false, true, 0, false, character,
-        scale: .9,
-        gesture: 3 + fold * 2,
-        expression: fold > .6
-            ? CampusSpriteExpression.surprise
-            : CampusSpriteExpression.calm);
   }
 
   void _researchSurvey(Canvas c, double p) {
@@ -248,19 +202,50 @@ extension _ResearchSceneProps on _EventPainter {
     box(c, 11, 3, 8, 5, .6, const Color(0x78b77668));
   }
 
-  void _researchBehavior(Canvas c, double p) {
+  void _researchBehavior(Canvas c, double p, {bool reactionTimeTrial = false}) {
     final tap = math.sin(p * 6 * math.pi);
+    final markSample =
+        reactionTimeTrial && storyChoice?.id == 'extra_rest:reaction_time_calibration';
+    final testing = reactionTimeTrial && storyChoice != null && !markSample
+        ? storyChoice!.phase
+        : p;
     _researchRoom(c, const Color(0xffdfe1d7), const Color(0xffb6c0b1));
     box(c, 24, 49, 247, 59, 4, const Color(0xffc1ccc4));
     box(c, 70, 61, 54, 35, 3, _rsInk);
     box(c, 73, 64, 48, 29, 1, const Color(0xfff0e7d1));
     dot(c, 83, 76, 3 + tap.abs(), _rsClay);
     box(c, 100, 73, 8, 8, 1, _rsSage);
+    final calibrating = testing >= .25 && testing < .78;
+    final title = reactionTimeTrial && (testing < .25 || markSample)
+        ? (chinese ? '反应时' : 'Reaction time')
+        : (chinese ? '基线校准' : 'Timing calibration');
+    _featuredLabel(c, title, const Offset(97, 68), 4.7, _rsInk);
+    final ticks = markSample ? 0.0 : _cue(testing, .24, .78);
+    box(c, 76, 85, 43, 4.3, .6, const Color(0xffcec5ae));
+    box(c, 76, 85, 43 * ticks, 4.3, .6, _rsSage);
+    if (calibrating) {
+      final x = 78 + 38 * ticks;
+      line(c, x, 83.7, x, 90.3, _rsInk, .75);
+    }
+    if (reactionTimeTrial && (testing < .25 || markSample)) {
+      final alpha = markSample
+          ? _cue(storyChoice!.phase, .12, .55)
+          : 1.0;
+      box(c, 101, 84, 15, 6.2, .8, _rsClay.withValues(alpha: alpha));
+      if (alpha > .5) {
+        _featuredLabel(c, '!', const Offset(109, 87), 4.5, _rsPaper);
+      }
+    }
     line(c, 96, 96, 96, 110, _rsInk, 2);
     runner(c, const Offset(64, 150), false, true, 0, false, character,
         seated: true, scale: .84, frontHand: Offset(20 + tap * 3, -22));
     _researchPerson(c, const Offset(205, 149),
-        seated: true, size: .83, gesture: 3 + tap);
+        seated: true,
+        size: .83,
+        gesture: 3 + math.sin((p - .08) * 6 * math.pi),
+        face: reactionTimeTrial && testing < .25
+            ? CampusSpriteExpression.surprise
+            : CampusSpriteExpression.calm);
     _researchTable(c, 80, 126, 111);
     box(c, 89, 121, 22, 6, 1, _rsInk);
     for (var i = 0; i < 3; i++) {

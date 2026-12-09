@@ -71,7 +71,7 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
   late final GameController _controller;
   late final bool _ownsController;
   bool _playing = false;
-  String? _lastError;
+  (String, String)? _lastError;
 
   @override
   void initState() {
@@ -95,8 +95,10 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
     if (_lastError != error && error != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: GameText(error)));
+          final message = context.choose(error.$1, error.$2);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(message)),
+          );
         }
       });
     }
@@ -137,13 +139,19 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
       context,
       name: save.studentName,
       appearance: save.appearance,
+      pronouns: run.pronouns,
     );
     if (!mounted || result == null) return;
     final currentName = CampusRun.validStudentName(save.studentName) ?? 'Alex';
-    if (result.name != currentName || result.appearance != save.appearance) {
+    if (result.name != currentName ||
+        result.appearance != save.appearance ||
+        result.gender != run.gender ||
+        result.pronouns != run.pronouns) {
       await _campusAction('editCampusProfile', {
         'studentName': result.name,
         'appearance': result.appearance.toJson(),
+        'gender': result.gender,
+        'pronouns': result.pronouns,
       });
     }
   }
@@ -201,6 +209,7 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
       builder: (routeContext) => CampusOnboardingFlow(
         initialStudentName: save.studentName,
         initialAppearance: save.appearance,
+        initialPronouns: previousRun.pronouns,
         onComplete: (selection) async {
           final saved = await _campusAction('start', {
             'goal': 'open',
@@ -209,8 +218,8 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
             'traitId': selection.traitId,
             'courseIds': selection.courseIds,
             'studentName': selection.studentName,
-            'gender': 'unspecified',
-            'pronouns': 'name',
+            'gender': selection.gender,
+            'pronouns': selection.pronouns,
             'appearance': selection.appearance.toJson(),
             'endingHintsEnabled': selection.endingHintsEnabled,
           });
@@ -251,11 +260,20 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
               child: _controller.loadError == null
                   ? const CircularProgressIndicator()
                   : Column(mainAxisSize: MainAxisSize.min, children: [
-                      GameText(_controller.loadError!),
+                      Text(switch (_controller.loadError!) {
+                        GameLoadFailure.newerSave => context.choose(
+                          'This save was created by a newer version. Open it with that version.',
+                          '此存档由较新的版本创建。请用对应版本打开。',
+                        ),
+                        GameLoadFailure.unreadableData => context.choose(
+                          'Could not load local game data or your save.',
+                          '无法加载本地资料或存档。',
+                        ),
+                      }),
                       const SizedBox(height: 12),
                       FilledButton(
                         onPressed: _controller.busy ? null : _controller.boot,
-                        child: const GameText('重试读取'),
+                        child: Text(context.choose('Retry', '重试读取')),
                       ),
                     ]),
             ),

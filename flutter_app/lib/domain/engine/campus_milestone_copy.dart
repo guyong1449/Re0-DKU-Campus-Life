@@ -424,18 +424,18 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
       reply: ('Tell them your usual seat and say to drop by next time', '告诉对方常坐的位置，顺口说下次有空可以来找你'),
       replyResult: (
         'They smile right away and say they will save a window seat with an outlet next time they get there first.',
-        '对方笑了笑，说那下次先到的话，顺手帮你把靠窗带插座的位置占着。'
+        '对方笑了笑，说那下次先到的话，帮你留个靠窗、有插座的位置。'
       ),
       keep: ('Smile and tell them to text whenever they are free', '笑着说以后下课有空随时发消息碰面'),
       keepResult: (
         'Not long after you head separate ways, they send over a quick photo of the evening sky over the lake.',
-        '分开没多久，手机就收到了对方顺手拍的湖边晚霞，配了句“刚走到路口拍的”。'
+        '分开没多久，手机就收到了对方拍的湖边晚霞，配了句“刚走到路口拍的”。'
       ),
     ),
     (
       setup: (
         'You meet up by Dayu Bay on a weekend evening; they hand you a warm low-sugar milk tea they picked up on the way.',
-        '周末傍晚在大渔湾碰头，对方顺手给你带了杯少糖的热奶茶，说刚好路过就一起买了。'
+        '周末傍晚在大渔湾碰头，对方给你带了杯少糖的热奶茶，说刚好路过就一起买了。'
       ),
       line: (
         'If you are not buried in assignments this weekend, want to take a slower walk around the lake together?',
@@ -444,7 +444,7 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
       reply: ('Say yes and keep Saturday evening free for them', '直接答应下来，把周六傍晚空出来'),
       replyResult: (
         'They look genuinely happy and immediately note it down on their phone so neither of you forgets.',
-        '对方挺开心地应了下来，顺手在手机里记了个时间，说早点来还能赶上日落。'
+        '对方挺开心地应了下来，在手机里记了个时间，说早点来还能赶上日落。'
       ),
       keep: ('Say you will text as soon as you wrap up your coursework', '说把手头作业收完尾就第一时间发消息'),
       keepResult: (
@@ -503,12 +503,12 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
         'I just sent you the playlist I usually put on when studying. Next time we come here, your drink is on me.',
         '刚把我平时常听的歌单发你微信上了。下次再来，这杯我请。'
       ),
-      reply: ('Say deal and send back a few of your own favorite tracks', '笑着说一言为定，也顺手挑了几首常听的歌发回去'),
+      reply: ('Say deal and send back a few of your own favorite tracks', '笑着说一言为定，也挑了几首常听的歌发回去'),
       replyResult: (
         'On the walk back, you put on the first track and get a message asking which song you liked best.',
         '回去路上戴上耳机听了两首，很快收到对方发消息问你觉得哪首最顺耳。'
       ),
-      keep: ('Thank them and save the playlist for later', '道声谢，把歌单顺手存进了收藏夹'),
+      keep: ('Thank them and save the playlist for later', '道声谢，把歌单存进了收藏夹'),
       keepResult: (
         'They wave goodbye at the door and say to text whenever you want a study break again.',
         '对方在门口冲你摆摆手，说下次写累了随时喊人一起出来换换脑子。'
@@ -583,7 +583,7 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
       ),
       line: (
         'No trouble at all—head upstairs and get some rest early tonight.',
-        '顺手的事，回去早点休息，明天见。'
+        '小事。今晚早点休息，明天见。'
       ),
       reply: ('Thank them and say you will treat them to coffee next time', '道声谢，说下次顺路请对方喝杯咖啡'),
       replyResult: (
@@ -603,7 +603,7 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
       ),
       line: (
         'I passed by right as a fresh batch came out, so I grabbed an extra one for you.',
-        '刚好路过赶上新出炉，就顺手多带了一个。'
+        '刚好路过赶上新出炉，就多买了一个。'
       ),
       reply: ('Thank them warmly and joke that they have a really good memory', '笑着道谢，顺口夸对方记性也太好了'),
       replyResult: (
@@ -628,7 +628,7 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
       reply: ('Smile and admit seeing their message pop up always makes your day better', '笑着说每次看到对方回消息，心情也都会轻松一点'),
       replyResult: (
         'They smile softly and say you can text them anytime, even when you are just taking a break from studying.',
-        '对方弯起嘴角，说那以后不管是不是在赶作业，想聊天随时发消息就行。'
+        '对方笑着说，以后不管是不是在赶作业，想聊天随时发消息就行。'
       ),
       keep: ('Nod with a smile and say you will keep messaging whenever you are up late', '笑着点点头，说那以后熬夜自习的时候继续找你说话'),
       keepResult: (
@@ -643,7 +643,7 @@ const _campusMilestoneTracks = <String, List<CampusMilestoneSceneCopy>>{
       ),
       line: (
         'Having you around this term has honestly made everything feel a lot steadier.',
-        '这学期有你在身边，感觉踏实多了。'
+        '这学期有你陪着，我没那么慌了。'
       ),
       reply: ('Lean a little closer and say you want to keep spending time together after exams too', '往旁边靠了靠，说考完试以后也想继续这么一起待着'),
       replyResult: (

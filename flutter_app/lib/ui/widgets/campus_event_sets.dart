@@ -83,6 +83,106 @@ enum CampusSetting {
   academicFront,
   academicWaterCourt,
   corporateOffice,
+  overpassSunset,
+  railStation,
+  redLightCrossing,
+  rainyDorm,
+}
+
+/// Spatial contract exposed by each backdrop so props and actor motions align
+/// to the real background geometry instead of overlaying duplicate tables.
+class CampusStageAnchors {
+  const CampusStageAnchors({
+    required this.hasBuiltInSurface,
+    required this.allowTemporaryTable,
+    required this.surfaceRect,
+    this.leftAnchorX = 119,
+    this.rightAnchorX = 181,
+    this.floorY = 148,
+  });
+
+  final bool hasBuiltInSurface;
+  final bool allowTemporaryTable;
+  final Rect? surfaceRect;
+  final double leftAnchorX;
+  final double rightAnchorX;
+  final double floorY;
+}
+
+extension CampusSettingStage on CampusSetting {
+  static const _defaultSurface = Rect.fromLTWH(122, 114, 56, 14);
+
+  /// Settings whose artwork already includes desks, counters, or tables.
+  static const _builtInSurfaceSettings = <CampusSetting>{
+    CampusSetting.library,
+    CampusSetting.pizzeria,
+    CampusSetting.chicken,
+    CampusSetting.foodCart,
+    CampusSetting.lab,
+    CampusSetting.hackathon,
+    CampusSetting.lecture,
+    CampusSetting.cafe,
+    CampusSetting.dining,
+    CampusSetting.trayReturn,
+    CampusSetting.dorm,
+    CampusSetting.rainyDorm,
+    CampusSetting.kitchen,
+    CampusSetting.tieredHall,
+    CampusSetting.seminarRoom,
+    CampusSetting.facultyOffice,
+    CampusSetting.facultyMapOffice,
+    CampusSetting.cubicles,
+    CampusSetting.readingWindows,
+    CampusSetting.teamStudy,
+    CampusSetting.digitalHub,
+    CampusSetting.printCorner,
+    CampusSetting.mediaBooth,
+    CampusSetting.innovationStudio,
+    CampusSetting.teaRoom,
+    CampusSetting.computerClass,
+    CampusSetting.hybridForum,
+    CampusSetting.mediaClass,
+    CampusSetting.teachingLab,
+    CampusSetting.biologyLab,
+    CampusSetting.physicsLab,
+    CampusSetting.materialsLab,
+    CampusSetting.dormGaming,
+    CampusSetting.groupGaming,
+    CampusSetting.dormLounge,
+    CampusSetting.deliveryLocker,
+    CampusSetting.parcelDesk,
+    CampusSetting.quietCarrels,
+    CampusSetting.avLounge,
+    CampusSetting.bayBistro,
+    CampusSetting.bayRoundRoom,
+    CampusSetting.projectionStudio,
+    CampusSetting.convenienceStore,
+    CampusSetting.corporateOffice,
+  };
+
+  /// Open indoor/plaza settings where a temporary folding table makes sense
+  /// for booths, tabletop games, or seasonal craft activities.
+  static const _temporaryTableSettings = <CampusSetting>{
+    CampusSetting.atrium,
+    CampusSetting.market,
+    CampusSetting.posterHall,
+    CampusSetting.courtyard,
+    CampusSetting.garden,
+    CampusSetting.clubroom,
+    CampusSetting.workshop,
+  };
+
+  CampusStageAnchors get stageAnchors {
+    final builtIn = _builtInSurfaceSettings.contains(this);
+    final allowTemp = !builtIn && _temporaryTableSettings.contains(this);
+    return CampusStageAnchors(
+      hasBuiltInSurface: builtIn,
+      allowTemporaryTable: allowTemp,
+      surfaceRect: (builtIn || allowTemp) ? _defaultSurface : null,
+      leftAnchorX: (builtIn || allowTemp) ? 108 : 119,
+      rightAnchorX: (builtIn || allowTemp) ? 192 : 181,
+    );
+  }
 }
 
 extension _EventSets on _EventPainter {
@@ -172,7 +272,7 @@ extension _EventSets on _EventPainter {
   }
 
   // The four dormitory wings share three stone archways on Lion Hill.
-  void _wuhanCherryLane(Canvas c, double t, {required bool postcard}) {
+  void _wuhanCherryLane(Canvas c, double t) {
     const granite = Color(0xffc4beb0),
         shadow = Color(0xff88887f),
         roof = Color(0xff396f6c),
@@ -257,7 +357,6 @@ extension _EventSets on _EventPainter {
         (67.0, 47.0),
         (22.0, 71.0)
       ]) {
-        if (postcard) continue;
         oval(c, x, y, 24, 13, blush);
         for (var i = 0; i < 8; i++) {
           final xx = x + math.cos(i * 2.4) * 9, yy = y + math.sin(i * 2.4) * 4;
@@ -267,7 +366,7 @@ extension _EventSets on _EventPainter {
       }
       c.restore();
     }
-    for (var i = 0; !postcard && i < 10; i++) {
+    for (var i = 0; i < 10; i++) {
       final a = (t * .69 + i * .159) % 1;
       final x = 20.0 + i * 28 + math.sin(a * 7 + i) * 7;
       oval(c, x, 56 + a * 75, 3.7, 1.9, petal);
@@ -382,7 +481,15 @@ extension _EventSets on _EventPainter {
       case CampusSetting.teaRoom:
         _drawCampusSpace(c, location);
       case CampusSetting.wuhanCherryLane:
-        _wuhanCherryLane(c, t, postcard: false);
+        _wuhanCherryLane(c, t);
+      case CampusSetting.overpassSunset:
+        _drawOverpassSunset(c, t);
+      case CampusSetting.railStation:
+        _drawRailStation(c, t);
+      case CampusSetting.redLightCrossing:
+        _drawRedLightCrossing(c, t);
+      case CampusSetting.rainyDorm:
+        _drawRainyDorm(c, t);
       case CampusSetting.pianoRoom:
         _pianoRoom(c, t);
       case CampusSetting.kitchen:
@@ -1044,7 +1151,7 @@ extension _EventSets on _EventPainter {
         }
         // The 20:20 rally owns its net and draws it behind both players.
         if (id != 'gym_badminton_deuce' &&
-            id != 'lawn_badminton_match' &&
+            id != 'badminton_court_opening' &&
             id != 'gym') {
           line(c, 148, 88, 148, 145, ink, 2);
           for (var i = 0; i < 7; i++) {
@@ -1061,7 +1168,7 @@ extension _EventSets on _EventPainter {
       case CampusSetting.materialsLab:
         _materialsSemLab(c, t);
       case CampusSetting.fieldwork:
-        _fieldworkDialect(c, (t / _resultStart).clamp(0.0, 1.0));
+        _drawFieldworkBackdrop(c);
       case CampusSetting.teachingLab:
         room(const Color(0xfff3efe7), const Color(0xffcbc4b8));
         window(12, 42, 115, 43);
@@ -1570,7 +1677,7 @@ extension _EventSets on _EventPainter {
   // 不画深色远景柱状人影，路侧以一盏简洁路灯点缀。
   void _r7AutumnCrossroad(Canvas c, double t) {
     // 天空（低饱和冷灰蓝）。
-    box(c, 0, 34, 300, 128, 0, const Color(0xff74869c));
+    box(c, 0, 34, 300, 128, 0, const Color(0xff516479));
     // 远处草地与地面。
     box(c, 0, 80, 300, 72, 0, const Color(0xffa8b28a));
     // 远处 DKU 学术楼：白墙 + 玻璃条带，底部落到草地线。
@@ -1603,8 +1710,8 @@ extension _EventSets on _EventPainter {
     // 左侧利落金黄银杏：树干 + 两层叶冠。
     for (final (tx, s) in [(18.0, 1.0), (48.0, .82)]) {
       line(c, tx, 104, tx, 70, const Color(0xff7d5a41), 3 * s);
-      oval(c, tx, 62, 30 * s, 24 * s, const Color(0xffd8a94e));
-      oval(c, tx + 5, 58, 20 * s, 16 * s, const Color(0xffe3bc66));
+      oval(c, tx, 62, 30 * s, 24 * s, const Color(0xffbfa266));
+      oval(c, tx + 5, 58, 20 * s, 16 * s, const Color(0xffceba89));
     }
     // 飘落矢量秋叶。
     for (var i = 0; i < 9; i++) {
@@ -1709,6 +1816,4 @@ extension _EventSets on _EventPainter {
       line(c, x + 2, 98, x + 8, 98, wood, .45);
     }
   }
-
-
 }

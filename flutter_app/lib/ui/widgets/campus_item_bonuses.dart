@@ -117,18 +117,18 @@ List<Widget> _itemBonuses(BuildContext context, model.CampusItem item,
             compact: compact,
             label: switch (modifier.key) {
               'sparkIgnitionPercent' =>
-                context.choose('Next action: spark chance', '下一次行动：火花概率'),
+                context.choose('Next action: spark chance', '下一次行动： ${CampusTerms.spark} 概率'),
               'sparkIgnitionMultiplierPoints' =>
-                context.choose('Next action: spark multiplier', '下一次行动：火花倍率'),
+                context.choose('Next action: spark multiplier', '下一次行动： ${CampusTerms.spark} 倍率'),
               'sparkMultiplierPoints' =>
-                context.choose('Spark multiplier when equipped', '装备后火花倍率'),
+                context.choose('Spark multiplier when equipped', '装备后 ${CampusTerms.spark} 倍率'),
               'lowEnergySparkMultiplierPoints' => context.choose(
-                  '${CampusTerms.sparkBounceBackEn} (<${CampusModifierCaps.lowEnergySparkThreshold} energy) spark multiplier',
-                  '${CampusTerms.sparkBounceBackZh}（精力低于 ${CampusModifierCaps.lowEnergySparkThreshold}）火花倍率'),
+                  '${CampusTerms.bounceBack} (<${CampusModifierCaps.lowEnergySparkThreshold} energy) spark multiplier',
+                  '${CampusTerms.bounceBack}（精力低于 ${CampusModifierCaps.lowEnergySparkThreshold}） ${CampusTerms.spark} 倍率'),
               'sparkEnergyRecovery' =>
-                context.choose('Energy recovered on spark', '触发火花回复精力'),
+                context.choose('Energy recovered on spark', '触发 ${CampusTerms.spark} 回复精力'),
               'sparkMoneyBonus' =>
-                context.choose('Extra money on spark', '触发火花额外收入'),
+                context.choose('Extra money on spark', '触发 ${CampusTerms.spark} 额外收入'),
               'crossMajorEventWeightPercent' => context.choose(
                   'Draw weight for events shared with other majors',
                   '多专业共通事件的抽取权重'),
@@ -179,28 +179,31 @@ CampusStatMark? _shopStat(String key) => switch (key) {
       _ => null,
     };
 
-/// Compact, signed labels for an immediately usable supply.
-List<String> formatConsumableModifierLabels(
-  BuildContext context,
-  model.CampusItem item,
-) {
-  String signed(int value) => value > 0 ? '+$value' : '$value';
+/// Numerical effects shown on an immediately usable supply.
+List<CampusStatValue> consumableModifierValues(model.CampusItem item) {
   final modifiers = item.statModifiers;
   return [
-    for (final (key, en, zh, suffix) in const [
-      ('energy', 'Energy', '精力', ''),
-      ('academic', 'Academic', '学业', ''),
-      ('tech', 'Skill', '技能', ''),
-      ('social', 'Social', '人际', ''),
-      ('money', 'Money', '金钱', ''),
-      ('riskChancePercent', 'Success chance', '成功率', '%'),
-      ('sparkIgnitionPercent', 'Spark', '火花', '%'),
+    for (final (key, stat, prefix, suffix) in const [
+      ('energy', CampusStatMark.energy, '', ''),
+      ('academic', CampusStatMark.academic, '', ''),
+      ('tech', CampusStatMark.tech, '', ''),
+      ('social', CampusStatMark.social, '', ''),
+      ('money', CampusStatMark.money, '¥', ''),
+      ('riskChancePercent', CampusStatMark.chance, '', '%'),
+      ('sparkIgnitionPercent', CampusStatMark.spark, '', '%'),
     ])
       if (modifiers[key] case final int value when value != 0)
-        '${signed(value)}$suffix ${context.choose(en, zh)}',
+        CampusStatValue(
+          stat: stat, value: value, prefix: prefix, suffix: suffix, compact: true,
+        ),
     if (modifiers['sparkIgnitionMultiplierPoints']
         case final int value when value != 0)
-      '${value > 0 ? '+' : ''}${(value / 100).toStringAsFixed(2)}× '
-      '${context.choose('Spark multiplier', '火花倍率')}',
+      CampusStatValue(
+        stat: CampusStatMark.spark,
+        value: value,
+        formattedValue: '${value > 0 ? '+' : ''}${(value / 100).toStringAsFixed(2)}×',
+        label: '${CampusTerms.spark} multiplier',
+        compact: true,
+      ),
   ];
 }

@@ -372,8 +372,9 @@ class CampusTaskBoardEngine {
     CampusRun run,
     String actionId, {
     int? primaryCardId,
+    bool ensureInitialized = true,
   }) {
-    ensureBoard(run);
+    if (ensureInitialized) ensureBoard(run);
     final matches = <CampusTaskCard>[];
     for (final card in run.taskBoard) {
       if (card.actionId == actionId ||
@@ -398,6 +399,68 @@ class CampusTaskBoardEngine {
     return matches;
   }
 
+  static int _taskReward(
+    CampusRun run,
+    CampusTaskCard card,
+    int combo, {
+    Map<String, int>? previewCarry,
+    double sparkMultiplier = 1,
+    CampusSparkContext? sparkContext,
+  }) {
+    final template = templateFor(card);
+    final stat = template.rewardStat;
+    final bonus = combo * (stat == 'money'
+        ? CampusSparkAndTaskBalance.taskComboMoneyPerStack
+        : CampusSparkAndTaskBalance.taskComboStatPerStack);
+    final base = template.rewardAmount + bonus;
+    if (stat == null) return base;
+    return AchievementBonusSnapshot.enhancedPayout(
+      run,
+      CampusSparkEngine.boostPositiveReward(run, stat, base, sparkMultiplier,
+          sparkContext: sparkContext),
+      source: 'task:$stat',
+      previewCarry: previewCarry,
+    );
+  }
+
+  /// Base payout without a Spark. A failed risky choice pays no task reward.
+  static Map<String, int> previewMatchingTaskRewards(
+    CampusRun run,
+    String actionId, {
+    int? primaryCardId,
+  }) {
+    final cards = matchingActiveCards(run, actionId,
+        primaryCardId: primaryCardId, ensureInitialized: false);
+    const cap = CampusSparkAndTaskBalance.maxFlowCombo;
+    var combo = run.flowCombo.clamp(0, cap);
+    final totals = <String, int>{};
+    final previewCarry = <String, int>{};
+    for (final card in cards) {
+      final stat = templateFor(card).rewardStat;
+      if (stat != null) {
+        final amount = _taskReward(run, card, combo, previewCarry: previewCarry);
+        totals.update(stat, (value) => value + amount, ifAbsent: () => amount);
+      }
+      combo = min(cap, combo + 1);
+    }
+    return Map.unmodifiable(totals);
+  }
+
+  static ({int stacks, int money, int energy, bool dropsItem})?
+      previewCashOut(CampusRun run) {
+    if (run.flowCombo < CampusSparkAndTaskBalance.flowComboCashOutMinStacks) {
+      return null;
+    }
+    final stacks = run.flowCombo.clamp(0, CampusSparkAndTaskBalance.maxFlowCombo);
+    return (
+      stacks: stacks,
+      money: stacks * CampusSparkAndTaskBalance.flowComboCashOutMoneyPerStack,
+      energy: min(stacks,
+          max(0, CampusRoguelikeEngine.energyMaxForRun(run) - run.energy)),
+      dropsItem: stacks >= CampusSparkAndTaskBalance.flowComboCashOutDropThreshold,
+    );
+  }
+
   static CampusTaskCompletionResult completeTask(
     CampusRun run,
     CampusTaskCard card, {
@@ -412,16 +475,8 @@ class CampusTaskBoardEngine {
     if (flipped) {
       run.flowCombo = 0;
     } else {
-      final comboBonus =
-          template.rewardStat == 'money' ? comboBefore * CampusSparkAndTaskBalance.taskComboMoneyPerStack : comboBefore * CampusSparkAndTaskBalance.taskComboStatPerStack;
-      rewardAmount = template.rewardAmount + comboBonus;
-      if (template.rewardStat case final stat?) {
-        rewardAmount =
-            CampusSparkEngine.boostPositiveReward(run, stat, rewardAmount, sparkMultiplier,
-                sparkContext: sparkContext);
-        rewardAmount = AchievementBonusSnapshot.enhancedPayout(run,
-            rewardAmount, source: 'task:$stat');
-      }
+      rewardAmount = _taskReward(run, card, comboBefore,
+          sparkMultiplier: sparkMultiplier, sparkContext: sparkContext);
       _applyReward(run, template.rewardStat, rewardAmount);
       run.flowCombo = min(CampusSparkAndTaskBalance.maxFlowCombo, comboBefore + 1);
       if (template.id == 'rare_gpu_night') {
@@ -452,19 +507,14 @@ class CampusTaskBoardEngine {
     CampusRun run, {
     Random? rng,
   }) {
-    if (run.flowCombo < CampusSparkAndTaskBalance.flowComboCashOutMinStacks) {
-      return null;
-    }
-    final banked = run.flowCombo.clamp(0, CampusSparkAndTaskBalance.maxFlowCombo);
+    final preview = previewCashOut(run);
+    if (preview == null) return null;
     run.flowCombo = 0;
-    final moneyGained = banked * CampusSparkAndTaskBalance.flowComboCashOutMoneyPerStack;
-    CampusRoguelikeEngine.applyMoneyDelta(run, moneyGained);
-    final beforeEnergy = run.energy;
-    final energyCap = CampusRoguelikeEngine.energyMaxForRun(run);
-    run.energy = max(beforeEnergy, min(energyCap, beforeEnergy + banked));
+    CampusRoguelikeEngine.applyMoneyDelta(run, preview.money);
+    run.energy += preview.energy;
 
     String? droppedItemId;
-    if (banked >= CampusSparkAndTaskBalance.flowComboCashOutDropThreshold) {
+    if (preview.dropsItem) {
       droppedItemId = _pickPoolDrop(
         run,
         campusSurpriseDropPool,
@@ -475,9 +525,9 @@ class CampusTaskBoardEngine {
       if (droppedItemId != null) CampusShopEngine.grantItem(run, droppedItemId);
     }
     return CampusFlowComboCashOutResult(
-      bankedStacks: banked,
-      moneyGained: moneyGained,
-      energyGained: run.energy - beforeEnergy,
+      bankedStacks: preview.stacks,
+      moneyGained: preview.money,
+      energyGained: preview.energy,
       droppedItemId: droppedItemId,
     );
   }

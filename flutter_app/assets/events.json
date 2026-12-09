@@ -2,106 +2,151 @@
   {
     "id": 1,
     "name": "课程作业提前截止",
+    "nameEn": "Early Deadline",
     "trigger": "turn_2_4",
     "effect": "一门课的目标工作量增加 20%。",
-    "osConcept": "优先级反转"
+    "effectEn": "One course’s target workload grows by 20%.",
+    "osConcept": "优先级反转",
+    "osConceptEn": "Priority inversion"
   },
   {
     "id": 2,
     "name": "队友失联",
+    "nameEn": "Missing Teammate",
     "trigger": "has_group",
     "effect": "该小组课进度 -30%",
-    "osConcept": "死锁"
+    "effectEn": "A group course loses 30% of its current progress.",
+    "osConcept": "死锁",
+    "osConceptEn": "Deadlock"
   },
   {
     "id": 3,
     "name": "宿舍断电",
+    "nameEn": "Dorm Power Outage",
     "trigger": "any",
     "effect": "本回合最后 2 格 AP 被中断。",
-    "osConcept": "掉电 / 持久化"
+    "effectEn": "The final two AP slots are interrupted this round.",
+    "osConcept": "掉电 / 持久化",
+    "osConceptEn": "Power loss and persistence"
   },
   {
     "id": 4,
     "name": "食堂上新",
+    "nameEn": "Campus Lunch",
     "trigger": "any",
     "effect": "去食堂可恢复 10 睡眠，消耗本回合最后 1 格 AP。",
-    "osConcept": "I/O 等待"
+    "effectEn": "Recover 10 sleep by giving up the final AP slot this round.",
+    "osConcept": "I/O 等待",
+    "osConceptEn": "I/O wait"
   },
   {
     "id": 5,
     "name": "通宵赶工",
+    "nameEn": "Pull an All-Nighter",
     "trigger": "sleep_gt_40",
     "effect": "进度最低的课程额外推进 2 AP，睡眠 −25、理智 −30；可以拒绝。",
-    "osConcept": "内存泄漏"
+    "effectEn": "Give the furthest-behind course 2 extra AP. Costs 25 sleep and 30 focus.",
+    "osConcept": "内存泄漏",
+    "osConceptEn": "Memory leak"
   },
   {
     "id": 6,
     "name": "老师调课",
+    "nameEn": "Class Rescheduled",
     "trigger": "any",
     "effect": "一门课本回合的 AP 上限减少 1，下回合增加 1。",
-    "osConcept": "中断 / 延迟处理"
+    "effectEn": "One course loses 1 AP of capacity now and gains 1 next round.",
+    "osConcept": "中断 / 延迟处理",
+    "osConceptEn": "Interrupts and deferred work"
   },
   {
     "id": 7,
     "name": "考试提前",
+    "nameEn": "Early Exam",
     "trigger": "turn_3",
     "effect": "按提高 10 个百分点的门槛重新评估期中成绩。",
-    "osConcept": "缺页中断"
+    "effectEn": "Recheck the midterm against a threshold 10 percentage points higher.",
+    "osConcept": "缺页中断",
+    "osConceptEn": "Page fault"
   },
   {
     "id": 8,
     "name": "转专业宣讲",
+    "nameEn": "Major Information Session",
     "trigger": "sem2_turn4_fixed",
     "effect": "可以留在 AMCS 选 Track，或提前结束本局。",
-    "osConcept": "fork 新进程"
+    "effectEn": "Stay in AMCS to choose a track, or switch majors to end this run.",
+    "osConcept": "fork 新进程",
+    "osConceptEn": "Forking a process"
   },
   {
     "id": 9,
     "name": "奖学金评定",
+    "nameEn": "Scholarship Review",
     "trigger": "after_turn2",
     "effect": "按当前进度折算 GPA 达到 3.5，睡眠 +15；否则睡眠 −10。",
-    "osConcept": "吞吐量奖励"
+    "effectEn": "Gain 15 sleep if your GPA at current progress is 3.5 or higher. Otherwise lose 10.",
+    "osConcept": "吞吐量奖励",
+    "osConceptEn": "Throughput"
   },
   {
     "id": 10,
     "name": "感冒发烧",
+    "nameEn": "Caught a Cold",
     "trigger": "any",
     "effect": "本回合最后 3 格 AP 被中断，休息恢复 2 睡眠。",
-    "osConcept": "故障注入"
+    "effectEn": "The final 3 AP slots are interrupted. Rest restores 2 sleep.",
+    "osConcept": "故障注入",
+    "osConceptEn": "Fault injection"
   },
   {
     "id": 11,
     "name": "室友邀请我组队打游戏",
+    "nameEn": "Roommate Game Night",
     "trigger": "any",
     "effect": "和室友组队打游戏会消耗本回合最后 1 格 AP 和 5 睡眠。",
-    "osConcept": "资源竞争"
+    "effectEn": "Join the game and spend the final 1 AP slot and 5 sleep.",
+    "osConcept": "资源竞争",
+    "osConceptEn": "Resource contention"
   },
   {
     "id": 12,
     "name": "选课系统崩溃",
+    "nameEn": "Registration Crash",
     "trigger": "turn_1",
     "effect": "退掉排在最前的一门选修课，并取消它在本回合的 AP。",
-    "osConcept": "进程终止"
+    "effectEn": "Drop the first elective in the queue and cancel its AP this round.",
+    "osConcept": "进程终止",
+    "osConceptEn": "Process termination"
   },
   {
     "id": 13,
     "name": "图书馆抢到座",
+    "nameEn": "Library Seat Found",
     "trigger": "any",
     "effect": "本回合所有课程的学习效率提高 20%。",
-    "osConcept": "缓存命中"
+    "effectEn": "Study efficiency goes up 20% for all courses this round.",
+    "osConcept": "缓存命中",
+    "osConceptEn": "Cache hit"
   },
   {
     "id": 14,
     "name": "期中成绩公布",
+    "nameEn": "Midterm Grades",
     "trigger": "turn2_fixed",
     "effect": "结算后可看按当前进度折算的 GPA。有课程未达 40% 期中门槛时，睡眠 −10。",
-    "osConcept": "反馈回路"
+    "effectEn": "Check your GPA at current progress after the round. Lose 10 sleep if any course is below 40%.",
+    "osConcept": "反馈回路",
+    "osConceptEn": "Feedback loop"
   },
   {
     "id": 15,
     "name": "学长分享",
+    "nameEn": "A Senior’s Advice",
     "trigger": "any",
     "effect": "在记忆库永久记录一条期中复习攻略。",
-    "osConcept": "经验继承"
+    "effectEn": "Record a permanent midterm study tip in the Memory Bank.",
+    "osConcept": "经验继承",
+    "osConceptEn": "Persistent state"
   }
 ]

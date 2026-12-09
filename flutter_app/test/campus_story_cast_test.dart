@@ -14,7 +14,7 @@ void main() {
     for (final entryId in ['meal', 'class', 'work']) {
       final entry = CampusTask(entryId, ('', ''), ('', ''), 'life', 0, 0);
       final task =
-          campusVisualTaskForDialogue(entry, 'extra:gym_badminton_deuce');
+          campusVisualTaskForDialogue(entry, 'gym_badminton_deuce');
       expect(task.id, 'gym_badminton_deuce');
       expect(campusSceneSpec(task).setting, CampusSetting.badmintonHall);
     }
@@ -28,7 +28,7 @@ void main() {
   final run = CampusRun.fresh(306);
   const settings = {
     'roommate': CampusSetting.dorm,
-    'senior': CampusSetting.academicFront,
+    'senior': CampusSetting.cafe,
     'rival': CampusSetting.cubicles,
     'mentor_club': CampusSetting.posterHall,
     'study_partner': CampusSetting.library,
@@ -100,7 +100,7 @@ void main() {
   test('a named story participant uses the authored name, not a preset peer',
       () {
     final scene = DialogueScene(
-        sceneId: 'extra:curation_labels',
+        sceneId: 'curation_labels',
         speakerNameEn: 'Xiao Rong',
         speakerNameZh: '小绒',
         expressionTag: 'talk');

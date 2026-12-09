@@ -1,5 +1,5 @@
 import '../domain/engine/campus_action_coordinator.dart';
-import '../domain/engine/campus_approved_events.dart';
+import '../domain/events/event_registry.dart';
 import '../domain/engine/campus_balance_config.dart';
 import '../domain/engine/campus_copy_config.dart'
     show CampusClassmateRoster, CampusTerms;
@@ -15,7 +15,6 @@ import '../domain/engine/campus_portrait_reactions.dart';
 import '../domain/engine/campus_weekly_rewards.dart';
 import '../domain/engine/campus_dialogue_engine.dart';
 import '../domain/engine/campus_expression.dart';
-import '../domain/engine/campus_extra_events.dart';
 import '../domain/engine/campus_shop_engine.dart';
 import '../domain/engine/campus_weekly_class.dart';
 import '../domain/engine/campus_task_board.dart';

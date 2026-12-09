@@ -96,7 +96,7 @@ extension _DashboardNotices on _CampusRoguelikeDashboardState {
             TextButton(
               key: const ValueKey('weekend-achievements-close'),
               onPressed: () => Navigator.pop(dialogContext),
-              child: Text(dialogContext.choose('Close', '关闭')),
+              child: const Text(CampusTerms.close),
             ),
           ],
         ),

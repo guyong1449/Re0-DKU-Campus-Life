@@ -3,10 +3,15 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_action_coordinator.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_approved_events.dart';
+import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/game_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_stat_preview.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_task_board.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_task_card.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_item.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_relationship.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
@@ -113,6 +118,39 @@ CampusRun _settle(CampusPreparedAction prepared, String actionId) {
 }
 
 void main() {
+  test('roundtable preview equals the persisted-shape non-Spark settlement', () {
+    final run = _run()..flowCombo = 3;
+    CampusTaskBoardEngine.ensureBoard(run);
+    run.taskBoard = [
+      const CampusTaskCard(id: 77, templateId: 'weekly_social',
+          actionId: 'social', rarity: CampusItemRarity.common, offeredWeek: 1),
+    ];
+    final event = approvedCampusEventsById['acad:majorMixer']!;
+    final scene = event.dialogueFor(run);
+    final source = event.sceneKeyFor(run);
+    final choice = scene.choices.first;
+    final forecast = CampusStatPreviewEngine.previewChoice(run, scene, choice,
+        actionId: 'social', includeBaseAction: true);
+    final prepared = _prepare(run, choice, actionId: 'social',
+        scene: scene, source: source, rng: _FixedRoll(.9999))!;
+    final settled = _settle(prepared, 'social');
+    expect(settled.social - run.social, forecast.guaranteed['social']);
+    expect(settled.academic - run.academic, forecast.guaranteed['academic']);
+    expect(settled.energy - run.energy, forecast.guaranteed['energy']);
+  });
+
+  test('rest preview equals the actual final energy and attendance loss', () {
+    final run = _run()..energy = 75;
+    final scene = campusRegularDialogueScene('rest')!;
+    final choice = scene.choices.first;
+    final forecast = CampusStatPreviewEngine.previewChoice(run, scene, choice,
+        actionId: 'rest', includeBaseAction: true);
+    final settled = _settle(_prepare(run, choice, actionId: 'rest',
+        scene: scene, source: 'rest', rng: _FixedRoll(.9999))!, 'rest');
+    expect(settled.energy - run.energy, forecast.guaranteed['energy']);
+    expect(settled.academic - run.academic, forecast.guaranteed['academic']);
+  });
+
   test('locked ordinary choice cannot spend a roll or grant an award', () {
     final run = _run()..tech = 20;
     final roll = _FixedRoll(0);

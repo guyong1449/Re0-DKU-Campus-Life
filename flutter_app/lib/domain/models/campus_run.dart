@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'campus_run_counters.dart';
 import '../engine/campus_balance_config.dart';
 import '../engine/campus_copy_config.dart';
@@ -849,6 +851,8 @@ class CampusRun {
   bool get _isCustomPronoun =>
       !const {'she', 'he', 'they', 'name'}.contains(pronouns);
 
+  bool get hasCustomPronoun => _isCustomPronoun;
+
   String get displayedPronouns => switch (pronouns) {
         'she' => 'she/her',
         'he' => 'he/him',
@@ -884,7 +888,7 @@ class CampusRun {
     ..academic = (json['academic'] as int? ?? 60).clamp(0, 999)
     ..tech = (json['tech'] as int? ?? 20).clamp(0, 999)
     ..social = (json['social'] as int? ?? 30).clamp(0, 999)
-    ..money = json['money'] as int? ?? 300
+    ..money = math.max(0, json['money'] as int? ?? 300)
     ..achievementRunId = json['achievementRunId'] as String?
     ..totalMoneyEarned = json['totalMoneyEarned'] as int? ?? 0
     ..traitId = json['traitId'] as String? ?? 'perfect_gpa'

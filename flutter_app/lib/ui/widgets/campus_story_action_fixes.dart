@@ -17,15 +17,11 @@ extension _StoryActionFixes on _EventPainter {
             ? 0.0
             : (t / _resultStart).clamp(0.0, 1.0));
     switch (id) {
-      case 'gym_badminton_deuce':
-      case 'lawn_badminton_match':
-      case 'gym':
-        _fixedRally(c, p);
       case 'campus_livehouse_encore':
         _fixedSoundCheck(c, p);
       case 'dorm_mahjong_after_midterm':
         _fixedMahjong(c, p);
-      case 'lib_security_eleven_pm':
+      case 'library_closing_security':
         _fixedClosingTime(c, p);
       case 'sem_grid_drop':
         _fixedSpecimen(c, p);
@@ -43,8 +39,6 @@ extension _StoryActionFixes on _EventPainter {
               ? .72
               : p,
         );
-      case 'finance_margin_call':
-        _fixedSimMarket(c, p);
       case 'fieldwork_dialect':
         _fixedDialectInterview(c, p);
       default:
@@ -127,66 +121,6 @@ extension _StoryActionFixes on _EventPainter {
         lockPosition: true);
   }
 
-  void _fixedRally(Canvas c, double p) {
-    const navy = Color(0xff39364c);
-    final moving = sceneAmbientPhase != null && progress < _resultStart;
-    final step = moving ? math.sin(p * 16 * math.pi) : 0.0;
-    final swing = math.sin(p * 4 * math.pi);
-    box(c, 110, 42, 80, 29, 4, navy);
-    box(c, 116, 46, 68, 20, 2, const Color(0xff4b4660));
-    _drawFourDigitScore(c, 127, 49, '20:20', const Color(0xfff8d88c), 1.4);
-    // One net, centred on the court line. Draw the players over it.
-    line(c, 149, 122, 149, 157, const Color(0xffe0e9d6), 1.5);
-    for (var row = 0; row < 5; row++) {
-      final y = 103.0 + row * 3;
-      line(c, 143, y, 157, y, const Color(0x8c5a6272), .6);
-    }
-    for (final x in [143.0, 146.5, 150.0, 153.5, 157.0]) {
-      line(c, x, 103, x, 115, const Color(0x8c5a6272), .6);
-    }
-    line(c, 143, 103, 157, 103, const Color(0xffedead8), 1.65);
-    line(c, 143, 102, 143, 123, navy, 1.4);
-    line(c, 157, 102, 157, 123, navy, 1.4);
-    final left =
-        Offset(moving ? campusBadmintonPlayerX(p) : 79, 146 - 3 * swing.abs());
-    final right = Offset(
-        moving ? campusBadmintonPlayerX(p, opponent: true) : 217,
-        142 - 3 * swing.abs());
-    final leftHand = Offset(13 + 3 * swing, -22 - 9 * swing);
-    final rightHand = Offset(13 - 3 * swing, -22 + 9 * swing);
-    runner(c, left, false, true, step, false, character,
-        scale: .84,
-        lockPosition: true,
-        frontHand: leftHand,
-        expression: swing > .63
-            ? CampusSpriteExpression.squeeze
-            : CampusSpriteExpression.stern);
-    _rallyRacket(c, left + leftHand * .84, 1, swing);
-    if (hasScenePartner) {
-      _actionNpc(c, right,
-          scale: .82,
-          stride: -step,
-          frontHand: rightHand,
-          expression: swing < -.63
-              ? CampusSpriteExpression.squeeze
-              : CampusSpriteExpression.stern);
-      _rallyRacket(
-          c, right + Offset(-rightHand.dx, rightHand.dy) * .82, -1, -swing);
-    }
-    final shuttle = Offset(150 + 85 * math.cos(p * 4 * math.pi),
-        95 - 16 * math.sin(p * 4 * math.pi).abs());
-    final direction = math.sin(p * 4 * math.pi) >= 0 ? 1 : -1;
-    fill(
-        c,
-        _actionPolygon([
-          shuttle,
-          shuttle + Offset(direction * 7.0, -3),
-          shuttle + Offset(direction * 7.0, 2),
-        ]),
-        const Color(0xfff7f3db));
-    dot(c, shuttle.dx, shuttle.dy, 1.5, const Color(0xffe5a757));
-  }
-
   void _rallyRacket(Canvas c, Offset hand, double side, double swing) {
     c.save();
     c.translate(hand.dx, hand.dy);
@@ -264,88 +198,6 @@ extension _StoryActionFixes on _EventPainter {
     line(c, at.dx + 3, at.dy - 15, at.dx + 9, at.dy - 10, color, 2.1);
   }
 
-  void _fixedMahjong(Canvas c, double p, {bool tabletopRpg = false}) {
-    const wood = Color(0xffa08069);
-    const green = Color(0xff668e79);
-    final shuffle = math.sin(p * 6 * math.pi);
-    if (!tabletopRpg) box(c, 26, 56, 248, 13, 3, const Color(0xffd8c2a5));
-    // Upstage chair, left and right chairs are occupied. Foreground is free.
-    _mahjongChair(c, 147, 86);
-    _mahjongChair(c, 78, 115);
-    _mahjongChair(c, 220, 115);
-    runner(c, const Offset(81, 120), false, true, 0, false, character,
-        seated: true, scale: .71, gesture: 3 + shuffle * 2);
-    _actionNpc(c, const Offset(218, 120),
-        seated: true, scale: .71, gesture: 3 - shuffle * 2);
-    // Third member of the trio, a distinct room host rather than a clone.
-    if (hasScenePartner) {
-      runner(c, const Offset(145, 94), false, true, 0, false, character,
-          crowdStyle: campusPersonStyle(null, 'crowd:$_crowdSeed:2'),
-          seated: true,
-          scale: .69,
-          paintGroundShadow: false);
-    }
-    line(c, 111, 123, 111, 142, wood, 4);
-    line(c, 187, 123, 187, 142, wood, 4);
-    fill(
-        c,
-        _actionPolygon(const [
-          Offset(110, 96),
-          Offset(187, 96),
-          Offset(203, 124),
-          Offset(94, 124),
-        ]),
-        wood);
-    fill(
-        c,
-        _actionPolygon(const [
-          Offset(113, 99),
-          Offset(183, 99),
-          Offset(196, 121),
-          Offset(101, 121),
-        ]),
-        green);
-    if (tabletopRpg) {
-      const paper = Color(0xfff4ecd9);
-      for (final (x, y) in [(114.0, 108.0), (172.0, 108.0), (143.0, 100.0)]) {
-        box(c, x, y, 14, 9, 1, paper);
-        line(c, x + 2, y + 3, x + 11, y + 3, const Color(0xff85948a), .6);
-        line(c, x + 2, y + 6, x + 9, y + 6, const Color(0xff85948a), .6);
-      }
-      for (final (i, color) in const [Color(0xffbf884c), Color(0xff93b4bf),
-          Color(0xffab747c)].indexed) {
-        final x = 143.0 + i * 8 + shuffle * (i == 1 ? .9 : .25);
-        final y = 112.0 + (i % 2) * 2;
-        fill(c, Path()..moveTo(x,y-3)..lineTo(x+3,y)
-          ..lineTo(x+1,y+3)..lineTo(x-2,y+3)..lineTo(x-3,y)..close(), color);
-        dot(c,x,y,.7,paper);
-      }
-    } else {
-      for (var i = 0; i < 7; i++) {
-        box(c, 117.0 + i * 9, 102 + shuffle * (i % 2), 7, 4, 1,
-            const Color(0xfff0e8d4));
-        box(c, 116.0 + i * 9, 114 - shuffle * (i % 2), 7, 4, 1,
-            const Color(0xfff0e8d4));
-        dot(c, 120.0 + i * 9, 116 - shuffle * (i % 2), .7,
-            const Color(0xff5f8670));
-      }
-      for (var i = 0; i < 3; i++) {
-        final x = 136 + i * 8 + shuffle * (i - 1);
-        box(c, x, 108, 5, 3.8, .8, const Color(0xfff0e8d4));
-      }
-    }
-    _mahjongChair(c, 146, 147);
-  }
-
-  void _mahjongChair(Canvas c, double x, double y) {
-    const wood = Color(0xffa87f62);
-    line(c, x - 9, y, x - 9, y + 11, wood, 2.3);
-    line(c, x + 9, y, x + 9, y + 11, wood, 2.3);
-    box(c, x - 12, y - 13, 24, 15, 3, const Color(0xffc29776));
-    line(c, x - 8, y - 8, x + 8, y - 8, const Color(0xffead1af), 1.2);
-    box(c, x - 12, y, 24, 4, 2, wood);
-  }
-
   void _fixedClosingTime(Canvas c, double p) {
     const navy = Color(0xff282d47);
     const wood = Color(0xff635668);
@@ -373,38 +225,64 @@ extension _StoryActionFixes on _EventPainter {
         }
       }
     }
-    box(c, 125, 44, 50, 17, 2, const Color(0xff3c3e55));
-    _actionLabel(
-        c, '23:00', const Offset(150, 52), 11, const Color(0xfff1bf64));
+    box(c, 122, 43, 56, 19, 2, const Color(0xff1e2233));
+    box(c, 123.5, 44.5, 53, 16, 1.5, const Color(0xff141824));
     final wave = math.sin(p * 2 * math.pi);
-    final guard = Offset(219 + 10 * wave, 144);
-    final lamp = guard + const Offset(-15, -21);
-    final target = Offset(30 + 63 * (wave + 1), 76 + 11 * wave);
-    final beam = _actionPolygon([
-      lamp,
-      target + const Offset(-26, -12),
-      target + const Offset(20, 23),
-    ]);
-    c.drawPath(
-        beam,
-        Paint()
-          ..shader = const LinearGradient(
-            colors: [Color(0x00f3d58c), Color(0xa4ffe3a1)],
-          ).createShader(Rect.fromPoints(target, lamp)));
+    _drawSevenSegClock(c, '12:17', const Offset(150, 52.5),
+        lit: const Color(0xfff4c15d),
+        dim: const Color(0x22f4c15d),
+        colonVisible: wave >= -0.2);
+    const guard = Offset(212, 144);
     _actionNpc(c, guard,
-        scale: .9, stride: wave * .4, frontHand: const Offset(18, -23));
-    c.save();
-    c.translate(lamp.dx, lamp.dy);
-    c.rotate(math.atan2(target.dy - lamp.dy, target.dx - lamp.dx) - math.pi);
-    box(c, -9, -2.6, 12, 5.2, 1.5, const Color(0xff526479));
-    box(c, -10, -4, 3, 8, 1, const Color(0xfff4d57b));
-    c.restore();
+        scale: .9,
+        stride: 0,
+        frontHand: Offset(12, -21 - wave * 1.5));
     runner(c, const Offset(122, 146), false, true, 0, false, character,
         seated: true, scale: .83, gesture: 3 + wave * 3);
     box(c, 137, 126, 48, 6, 1, const Color(0xff9d8175));
     box(c, 140, 119, 25, 8, 1, const Color(0xfff5e8cf));
     line(c, 143, 122, 161, 122, const Color(0xffa38983), .65);
     line(c, 143, 124, 156, 124, const Color(0xffa38983), .65);
+  }
+
+
+  void _drawSevenSegClock(Canvas c, String text, Offset center,
+      {required Color lit, required Color dim, bool colonVisible = true}) {
+    const map = {
+      '0': 0x3f, '1': 0x06, '2': 0x5b, '3': 0x4f, '4': 0x66,
+      '5': 0x6d, '6': 0x7d, '7': 0x07, '8': 0x7f, '9': 0x6f,
+    };
+    const dw = 6.4, dh = 10.4, gap = 3.0, colonW = 3.2;
+    final totalW = text.runes.fold<double>(0, (acc, r) => acc + (r == 58 ? colonW : dw) + gap) - gap;
+    var x = center.dx - totalW / 2;
+    final top = center.dy - dh / 2;
+    for (final ch in text.split('')) {
+      if (ch == ':') {
+        final col = colonVisible ? lit : dim;
+        dot(c, x + colonW / 2, top + dh * 0.30, 1.0, col);
+        dot(c, x + colonW / 2, top + dh * 0.72, 1.0, col);
+        x += colonW + gap;
+        continue;
+      }
+      final mask = map[ch] ?? 0;
+      final mid = top + dh / 2;
+      final bot = top + dh;
+      final segs = [
+        (Offset(x + 1.0, top), Offset(x + dw - 1.0, top)),
+        (Offset(x + dw, top + 0.9), Offset(x + dw, mid - 0.7)),
+        (Offset(x + dw, mid + 0.7), Offset(x + dw, bot - 0.9)),
+        (Offset(x + 1.0, bot), Offset(x + dw - 1.0, bot)),
+        (Offset(x, mid + 0.7), Offset(x, bot - 0.9)),
+        (Offset(x, top + 0.9), Offset(x, mid - 0.7)),
+        (Offset(x + 1.0, mid), Offset(x + dw - 1.0, mid)),
+      ];
+      for (var i = 0; i < 7; i++) {
+        final on = (mask & (1 << i)) != 0;
+        line(c, segs[i].$1.dx, segs[i].$1.dy, segs[i].$2.dx, segs[i].$2.dy,
+            on ? lit : dim, on ? 1.45 : 1.0);
+      }
+      x += dw + gap;
+    }
   }
 
   void _fixedSpecimen(Canvas c, double p) {
@@ -704,65 +582,6 @@ extension _StoryActionFixes on _EventPainter {
     c.restore();
   }
 
-  void _fixedSimMarket(Canvas c, double p) {
-    const dark = Color(0xff263748);
-    const decline = Color(0xffd98387);
-    const labels = Color(0xffbac9c9);
-    const grid = Color(0xff45596b);
-    box(c, 0, 34, 300, 128, 0, const Color(0xffd0cfcb));
-    box(c, 0, 126, 300, 36, 0, const Color(0xffa0a7a5));
-    box(c, 114, 47, 168, 82, 4, const Color(0xff667682));
-    box(c, 119, 52, 158, 72, 2, dark);
-    // Fictional price and margin fields only: red ticks and the depleted balance
-    // explain the simulated margin call without decorative success indicators.
-    for (var i = 0; i < 4; i++) {
-      final y = 67.0 + 13 * i;
-      line(c, 146, y, 235, y, grid, .7);
-      _actionLabel(c, const ['0%', '−4%', '−8%', '−12%'][i], Offset(133, y),
-          5.8, labels);
-    }
-    final drop = math.pow((1 - math.cos(p * 2 * math.pi)) / 2, .8).toDouble();
-    final prices = [
-      67.0,
-      70.0,
-      68.0,
-      76.0,
-      73.0,
-      84.0,
-      94.0,
-      99 + drop * 3,
-      106 + drop * 3
-    ];
-    final trace = Path()..moveTo(148, prices.first);
-    for (var i = 1; i < prices.length; i++) {
-      final y = prices[i];
-      final x = 148.0 + i * 10.5;
-      trace.lineTo(x, y);
-      if (i > 2) {
-        final rise = y - prices[i - 1];
-        line(c, x, math.min(y, prices[i - 1]) - 2, x,
-            math.max(y, prices[i - 1]) + 2, decline.withAlpha(151), .7);
-        box(c, x - 1.2, math.min(y, prices[i - 1]), 2.4,
-            math.max(1.2, rise.abs()), .2, decline.withAlpha(124));
-      }
-    }
-    outline(c, trace, decline, 1.35);
-    dot(c, 232, prices.last, 2, decline);
-    line(c, 240, 63, 240, 113, grid, .8);
-    _actionLabel(c, '−12.8%', const Offset(258, 79), 8, decline);
-    _actionLabel(c, '¥0.00', const Offset(258, 101), 8.9, decline);
-    box(c, 186, 129, 23, 8, 2, const Color(0xff677480));
-    box(c, 170, 136, 49, 4, 2, const Color(0xff677480));
-    runner(c, Offset(90 - drop * 5, 150), false, true, 0, false, character,
-        seated: true,
-        scale: .92,
-        gesture: 4 + drop * 2,
-        expression: drop > .45
-            ? CampusSpriteExpression.squeeze
-            : CampusSpriteExpression.surprise);
-    box(c, 109, 140, 128, 6, 1, const Color(0xff8b8076));
-  }
-
   void _fixedDialectInterview(Canvas c, double p) {
     const leaves = Color(0xff8da48b);
     box(c, 0, 34, 300, 128, 0, const Color(0xffdde1cb));
@@ -909,7 +728,7 @@ extension _FinalReviewScenes on _EventPainter {
             4);
         dot(c, 145, 119, 1.5, gold.withAlpha((130 + pulse * 125).round()));
         break;
-      case 'mahjong_fourth_seat':
+      case 'roommate_late_night_takeout':
         oval(c, 102, 90, 123, 92, const Color(0x26e3c578));
         box(c, 92, 125, 64, 7, 1, const Color(0xff856452));
         box(c, 102, 89, 27, 37, 3, ink);
@@ -921,34 +740,7 @@ extension _FinalReviewScenes on _EventPainter {
         box(c, 41, 84, 20, 7, 3, gold);
         // Keep props and furniture behind both faces through the whole loop.
         actor(70, seated: true);
-        actor(170 + wave * 2, other: true, gesture: 4 + pulse * 4);
-        break;
-      case 'film_construction_audio':
-        actor(55, seated: true, gesture: pulse * 5);
-        actor(168, other: true, face: CampusSpriteExpression.surprise);
-        box(c, 73, 121, 77, 8, 2, green);
-        box(c, 94, 86, 45, 32, 3, ink);
-        box(c, 97, 89, 39, 25, 1, paper);
-        final audio = Path()..moveTo(100, 101);
-        for (var j = 1; j < 16; j++) {
-          audio.lineTo(100 + j * 2.2,
-              101 + math.sin(j * 2.2 + p * 30) * (3 + pulse * 8));
-        }
-        outline(c, audio, red, 1.2);
-        box(c, 74, 94, 9, 16, 4, ink);
-        line(c, 78, 109, 78, 121, ink, 1.5);
-        for (var i = 0; i < 3; i++) {
-          final r = 8.0 + i * 7 + pulse * 3;
-          c.drawArc(
-              Rect.fromCircle(center: const Offset(154, 73), radius: r),
-              -1.1,
-              2.1,
-              false,
-              Paint()
-                ..color = red.withAlpha(130 - i * 22)
-                ..strokeWidth = 1
-                ..style = PaintingStyle.stroke);
-        }
+        actor(170, other: true, gesture: 4 + pulse * 4);
         break;
       case 'bike_bell_repair_shift':
         actor(168,
@@ -1062,7 +854,7 @@ extension _FinalReviewScenes on _EventPainter {
         box(c, 105, 107, 89, 5, 1, const Color(0xffd8d3c4));
         oval(c, 148, 108, 25, 5, const Color(0xfff4eddb));
         oval(c, 148, 107, 9, 3, const Color(0xffb2754d));
-        if (hasScenePartner) actor(223 + wave * 1.6, other: true, gesture: 3);
+        if (hasScenePartner) actor(223, other: true, gesture: 3);
         actor(92, gesture: 2 + pulse * 2);
         break;
       case 'library_tea_room':
@@ -1079,22 +871,6 @@ extension _FinalReviewScenes on _EventPainter {
           oval(c, x, 122, 11, 5, paper);
           steam(x, 118);
         }
-        break;
-      case 'health_community_survey':
-        oval(c, 97, 84, 123, 35, const Color(0x407d9c85));
-        actor(42, seated: true, gesture: pulse * 4);
-        actor(175,
-            other: true,
-            seated: true,
-            face: CampusSpriteExpression.surprise,
-            gesture: 3 - pulse * 2);
-        box(c, 63, 122, 98, 7, 2, const Color(0xffad8265));
-        box(c, 84, 106, 29, 17, 2, green);
-        box(c, 107, 105, 26, 18, 1, paper);
-        for (var i = 0; i < 3; i++) {
-          line(c, 110, 109 + i * 4.0, 127, 109 + i * 4.0, green, .65);
-        }
-        line(c, 130 + wave * 2, 114, 143, 109, ink, 1.7);
         break;
       case 'parametric_model_fail':
         actor(57,

@@ -168,7 +168,7 @@ enum CampusExpression {
   seriousSmile('serioussmile', ('A determined smile', '认真而坚定的笑')),
   triumphant('reaction_triumphant', ('Thrilled', '喜出望外')),
   focused('reaction_focused', ('Focused', '认真投入')),
-  refreshed('reaction_refreshed', ('Refreshed', '缓过来了')),
+  refreshed('reaction_refreshed', ('Refreshed', '精神好多了')),
   tired('reaction_tired', ('Tired', '疲惫')),
   dismayed('reaction_dismayed', ('Dismayed', '心里一沉')),
   moved('reaction_moved', ('Moved to tears', '感动含泪'));

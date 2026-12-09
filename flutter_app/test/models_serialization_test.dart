@@ -105,11 +105,11 @@ void main() {
         ..consumables = {'coffee': 2, 'meal_coupon': 1}
         ..weeklyShopOfferIds = ['camera', 'notebook', 'tea']
         ..scheduledRandomEventWeek = 16
-        ..scheduledRandomEventIds = ['wifi_ddl', 'behavior_subject']
+        ..scheduledRandomEventIds = ['wifi_ddl', 'reaction_time_calibration']
         ..recentRandomEventIds = [
           'cat_on_keyboard',
           'wifi_ddl',
-          'behavior_subject',
+          'reaction_time_calibration',
         ]
         ..randomEventPity = {
           'opportunity': 0,

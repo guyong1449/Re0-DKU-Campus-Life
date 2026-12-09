@@ -3,9 +3,36 @@ import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_weekly_rewards.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('achievement bonuses persist and seen tiers do not reappear', () {
+    final run = CampusRun.fresh(809);
+    final state = AchievementState(unlockedLevels: {'deadline_master': 2});
+    AchievementBonusSnapshot.fromState(state).applyTo(run);
+    AchievementUnlockToast tier(int level) => AchievementUnlockToast(
+          trackId: 'deadline_master',
+          titleZh: '',
+          level: level,
+          rewardDescZh: '',
+        );
+    recordUnreadCampusAchievements(run, [tier(1), tier(2)]);
+    expect(unreadCampusAchievementCount(run), 1);
+    markCampusAchievementsSeen(run);
+    final restored = CampusRun.fromJson(run.toJson());
+    expect(
+      AchievementBonusSnapshot.fromRun(restored)
+          .points(AchievementBonusKind.startingMoney),
+      (2 * CampusAchievementBalance.startingMoneyPerTier)
+          .clamp(0, CampusAchievementBalance.startingMoneyCap),
+    );
+    recordUnreadCampusAchievements(restored, [tier(1), tier(2)]);
+    expect(unreadCampusAchievementCount(restored), 0);
+    recordUnreadCampusAchievements(restored, [tier(3)]);
+    expect(unreadCampusAchievementCount(restored), 1);
+  });
+
   group('18-ending R10.1 evaluator', () {
     test('romance requires a real romantic choice and rejects friends-only',
         () {

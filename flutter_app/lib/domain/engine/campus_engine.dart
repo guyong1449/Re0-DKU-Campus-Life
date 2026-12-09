@@ -1,4 +1,5 @@
-import 'campus_approved_events.dart';
+import '../models/campus_action_error.dart';
+import '../events/event_registry.dart';
 import 'campus_spark_engine.dart';
 import 'campus_week_settlement.dart';
 
@@ -13,7 +14,6 @@ import '../models/campus_relationship.dart';
 import '../models/campus_run.dart';
 import '../models/game.dart';
 import 'campus_catalog.dart';
-import 'campus_extra_events.dart';
 import 'campus_shop_engine.dart';
 import 'campus_weekly_class.dart';
 import 'campus_achievement_engine.dart';
@@ -24,12 +24,12 @@ import 'major_catalog.dart';
 class CampusEngine {
   static CampusRun _requireRun(GameSave save, bool demo) =>
       (demo ? save.campusDemo : save.campus) ??
-      (throw const FormatException('没有可用的校园存档'));
+      (throw const CampusActionError("No campus save is available", "没有可用的校园存档"));
 
   static String _requireStringArg(Map<String, dynamic> args, String name) {
     final value = args[name];
     if (value is! String || value.trim().isEmpty) {
-      throw FormatException('无效的参数：$name');
+      throw CampusActionError("Invalid argument: $name", "无效的参数：$name");
     }
     return value;
   }
@@ -38,7 +38,7 @@ class CampusEngine {
     if (run.demo ||
         run.phase == CampusPhase.finale ||
         run.roguelikeCounters['campaignComplete'] == 1) {
-      throw const FormatException('当前校园存档不能继续行动');
+      throw const CampusActionError("This save cannot take further actions", "当前校园存档不能继续行动");
     }
   }
 
@@ -52,7 +52,7 @@ class CampusEngine {
     if (action == 'selectSlot') {
       final slotId = args['slotId'];
       if (slotId is! String || !GameSave.isValidCampusSlotId(slotId)) {
-        throw const FormatException('请选择有效的存档槽位');
+        throw const CampusActionError("Select a valid save slot", "请选择有效的存档槽位");
       }
       save.syncActiveCampusSlot();
       save.activeCampusSlot = slotId;
@@ -69,7 +69,7 @@ class CampusEngine {
           ? save.campusSlots[sourceSlot]
           : save.campus;
       if (sourceRun == null) {
-        throw const FormatException('当前没有可另存的存档');
+        throw const CampusActionError("There is no active save to copy.", "当前没有可另存的存档");
       }
       final requestedTarget = args['slotId'];
       final targetSlot = GameSave.isValidCampusSlotId(requestedTarget)
@@ -88,7 +88,7 @@ class CampusEngine {
     if (action == 'deleteSlot') {
       final slotId = (args['slotId'] as String?) ?? save.activeCampusSlot;
       if (!GameSave.isValidCampusSlotId(slotId)) {
-        throw const FormatException('请选择有效的存档槽位');
+        throw const CampusActionError("Select a valid save slot", "请选择有效的存档槽位");
       }
       save.syncActiveCampusSlot();
       save.campusSlots.remove(slotId);
@@ -101,7 +101,7 @@ class CampusEngine {
       final requestedSlot = args['slotId'];
       if (!demo && requestedSlot is String) {
         if (!GameSave.isValidCampusSlotId(requestedSlot)) {
-          throw const FormatException('请选择有效的存档槽位');
+          throw const CampusActionError("Select a valid save slot", "请选择有效的存档槽位");
         }
         save.syncActiveCampusSlot();
         save.activeCampusSlot = requestedSlot;
@@ -109,7 +109,7 @@ class CampusEngine {
       final seed = args['seed'] as int? ?? now;
       final campaignWeeks = args['campaignWeeks'] as int? ?? 24;
       if (!demo && campaignWeeks != 7 && campaignWeeks != 24) {
-        throw const FormatException('请选择有效的游戏周数');
+        throw const CampusActionError("Select a valid campaign length", "请选择有效的游戏周数");
       }
       final created = demo
           ? CampusRun(seed, demo: true)
@@ -153,7 +153,7 @@ class CampusEngine {
                 'popular_maybe',
               }.contains(traitId) ||
               selectedCourses is! List) {
-            throw const FormatException('请选择有效的专业、性格与课程');
+            throw const CampusActionError("Choose a valid major, trait, and course load", "请选择有效的专业、性格与课程");
           }
           created.majorId = majorId;
           if (!isValidCourseSelection(
@@ -162,7 +162,7 @@ class CampusEngine {
             sessionIndex: 1,
             progress: created,
           )) {
-            throw const FormatException('请选择有效的专业、性格与课程');
+            throw const CampusActionError("Choose a valid major, trait, and course load", "请选择有效的专业、性格与课程");
           }
           created
             ..traitId = traitId
@@ -201,7 +201,7 @@ class CampusEngine {
             ? selectApprovedCampusEvent(run, actionId, sceneSource: source) : null;
         if (event == null || event.id != eventId || key != event.sceneKeyFor(run) ||
             args['week'] != run.totalWeekPlayed || run.courseSelectionOpen) {
-          throw const FormatException('场景已刷新，请重新选择');
+          throw const CampusActionError("The scene refreshed—please choose again", "场景已刷新，请重新选择");
         }
         recordApprovedCampusVisit(run, event, actionId as String, key as String);
       case 'roguelikeWeeklyClass':
@@ -210,7 +210,7 @@ class CampusEngine {
         final buff = id is String ? CampusWeeklyClassEngine.choiceFor(id) : null;
         if (buff == null || args['week'] != run.totalWeekPlayed ||
             !CampusWeeklyClassEngine.needsClass(run)) {
-          throw const FormatException('该周课程已完成或不可用');
+          throw const CampusActionError("This week’s class is already done or unavailable", "该周课程已完成或不可用");
         }
         prepareWeeklyRewardTracking(run);
         final metrics = CampusWeeklyClassEngine.settle(run, buff)!;
@@ -219,10 +219,10 @@ class CampusEngine {
       case 'roguelikeAction':
         _requirePlayableRun(run);
         if (run.enrolledCourseIds.isEmpty) {
-          throw const FormatException('当前存档不是 24 周校园模式');
+          throw const CampusActionError("This save is not in the 24-week campus mode", "当前存档不是 24 周校园模式");
         }
         if (run.courseSelectionOpen) {
-          throw const FormatException('请先选好本期课程');
+          throw const CampusActionError("Choose your courses for this session first", "请先选好本期课程");
         }
         final taskId = args['taskId'];
         if (taskId is! String ||
@@ -236,7 +236,7 @@ class CampusEngine {
               'work',
               'rest'
             }.contains(taskId)) {
-          throw const FormatException('请选择有效行动');
+          throw const CampusActionError("Select a valid action", "请选择有效行动");
         }
         ensureWeeklyExtraEventsScheduled(run);
         prepareWeeklyRewardTracking(run);
@@ -254,10 +254,18 @@ class CampusEngine {
           return save;
         }
       case 'editCampusProfile':
-        if (demo) throw const FormatException('请在正式生涯修改人物档案');
+        if (demo) throw const CampusActionError("Edit your profile in a regular run", "请在正式生涯修改人物档案");
         run.studentName = _studentName(args['studentName']);
         if (args.containsKey('appearance')) {
           save.appearance = CampusAppearance.fromJson(args['appearance']);
+        }
+        if (args.containsKey('pronouns')) {
+          run.pronouns = CampusRun.validPronouns(args['pronouns']);
+        }
+        if (args.containsKey('gender')) {
+          run.gender = CampusRun.validGender(args['gender']);
+        } else if (args.containsKey('appearance') &&
+            run.gender == 'unspecified') {
           run.gender = save.appearance.look.isWoman ? 'woman' : 'man';
         }
       case 'renameCampusContact':
@@ -280,7 +288,7 @@ class CampusEngine {
                     'professor:${name.$2}',
                   'professor:${run.contact(CampusBond.mentor).$2}',
                 }.contains(id))) {
-          throw const FormatException('请输入 1–24 个字符的人物名字');
+          throw const CampusActionError("Enter a character name between 1 and 24 characters", "请输入 1–24 个字符的人物名字");
         }
         run.applyContactCustomization(
           id,
@@ -298,7 +306,7 @@ class CampusEngine {
             !(optionalEdit
                 ? run.canEditCurrentCourses
                 : run.courseSelectionOpen)) {
-          throw const FormatException('当前不需要重选课程');
+          throw const CampusActionError("No course change is needed right now", "当前不需要重选课程");
         }
         final selectedCourses = args['courseIds'];
         if (selectedCourses is! List ||
@@ -308,7 +316,7 @@ class CampusEngine {
               sessionIndex: run.sessionIndex,
               progress: run,
             )) {
-          throw const FormatException('请在当前学分上限内选课');
+          throw const CampusActionError("Stay within this session’s credit limit", "请在当前学分上限内选课");
         }
         run
           ..enrolledCourseIds = selectedCourses.whereType<String>().toList()
@@ -322,18 +330,18 @@ class CampusEngine {
         _requirePlayableRun(run);
         if (!CampusShopEngine.purchase(
             run, _requireStringArg(args, 'itemId'))) {
-          throw const FormatException('余额不足或商品不可购买');
+          throw const CampusActionError("Not enough funds or this item is unavailable", "余额不足或商品不可购买");
         }
       case 'roguelikeToggleLock':
         _requirePlayableRun(run);
         if (!CampusShopEngine.toggleOfferLock(
             run, _requireStringArg(args, 'itemId'))) {
-          throw const FormatException('余额不足或商品不可锁定');
+          throw const CampusActionError("Not enough funds, or this item cannot be reserved.", "余额不足或商品不可锁定");
         }
       case 'roguelikeShopRefresh':
         _requirePlayableRun(run);
         if (!CampusShopEngine.restockOffers(run)) {
-          throw const FormatException('余额不足，无法刷新补货');
+          throw const CampusActionError("Not enough funds to refresh stock.", "余额不足，无法刷新补货");
         }
       case 'roguelikeExtendSprint':
         CampusRoguelikeEngine.extendSprintToFullCampaign(run);
@@ -345,35 +353,35 @@ class CampusEngine {
       case 'roguelikeEquip':
         _requirePlayableRun(run);
         if (!CampusShopEngine.equip(run, _requireStringArg(args, 'itemId'))) {
-          throw const FormatException('当前无法佩戴这件物品');
+          throw const CampusActionError("This item cannot be equipped right now", "当前无法佩戴这件物品");
         }
       case 'roguelikeUnequip':
         _requirePlayableRun(run);
         if (!CampusShopEngine.unequip(run, _requireStringArg(args, 'itemId'))) {
-          throw const FormatException('当前无法卸下这件物品');
+          throw const CampusActionError("This item cannot be unequipped right now", "当前无法卸下这件物品");
         }
       case 'roguelikeUseItem':
         _requirePlayableRun(run);
         if (!CampusShopEngine.useConsumable(
             run, _requireStringArg(args, 'itemId'))) {
-          throw const FormatException('当前无法使用这件物品');
+          throw const CampusActionError("This item cannot be used right now", "当前无法使用这件物品");
         }
       case 'cashOutFlowCombo':
         _requirePlayableRun(run);
         if (CampusTaskBoardEngine.cashOutFlowCombo(run) == null) {
-          throw const FormatException('Hit 满 3 层才能结算');
+          throw const CampusActionError("Reach 3 Hit stacks before cashing out.", "Hit 满 3 层才能结算");
         }
       case 'roguelikeTaskBoardRefresh':
         _requirePlayableRun(run);
         if (!CampusTaskBoardEngine.refreshBoard(run)) {
-          throw const FormatException('余额不足，暂时不能换一批');
+          throw const CampusActionError("Not enough funds to refresh right now", "余额不足，暂时不能换一批");
         }
       case 'roguelikeTaskUnlock':
         _requirePlayableRun(run);
         final itemId = args['itemId'];
         if (itemId is! String ||
             !CampusTaskBoardEngine.unlockLockedTask(run, itemId)) {
-          throw const FormatException('背包里没有符合品质的解锁道具');
+          throw const CampusActionError("No matching item in your bag to unlock this task", "背包里没有符合品质的解锁道具");
         }
       case 'roguelikeSeasonPlan':
         _requirePlayableRun(run);
@@ -387,7 +395,7 @@ class CampusEngine {
               'take_rest',
               'bored_of_routine',
             }.contains(plan)) {
-          throw const FormatException('请选择有效的换季重心');
+          throw const CampusActionError("Select a valid focus for the new session", "请选择有效的换季重心");
         }
         run
           ..currentSeasonPlan = plan
@@ -395,7 +403,7 @@ class CampusEngine {
       case 'peerRelationship':
         choosePeerRelationship(run, args['person'] as String, args['choice'] as String);
       case 'relationships':
-        if (demo) throw const FormatException('请在正式生涯设置校园关系');
+        if (demo) throw const CampusActionError("Set campus relationships in a regular run", "请在正式生涯设置校园关系");
         final raw = args['settings'] as Map;
         final updated = CampusRelationships.fromJson(raw);
         if ((raw['custom'] != null &&
@@ -403,7 +411,7 @@ class CampusEngine {
                 updated.facultyCustom == null) ||
             (raw['facultyCustom'] != null &&
                 updated.facultyCustom?.bond != CampusBond.mentor)) {
-          throw const FormatException('请填写有效的自定义事件');
+          throw const CampusActionError("Enter a valid custom event", "请填写有效的自定义事件");
         }
         final current = run.relationships;
         final changed = jsonEncode(current.custom?.toJson()) !=
@@ -428,7 +436,7 @@ class CampusEngine {
           ..facultyRevision =
               current.facultyRevision + (facultyChanged ? 1 : 0);
       default:
-        throw const FormatException('未知的校园操作');
+        throw const CampusActionError("Unknown campus action", "未知的校园操作");
     }
     if (!demo) {
       final unlocks = syncAchievementState(save, run, catalog);
@@ -444,7 +452,7 @@ class CampusEngine {
 
   static String _studentName(Object? value) =>
       CampusRun.validStudentName(value) ??
-      (throw const FormatException('请输入 1 到 24 个字符的姓名'));
+      (throw const CampusActionError("Enter a name between 1 and 24 characters", "请输入 1 到 24 个字符的姓名"));
 
 }
 
@@ -985,8 +993,7 @@ class CampusRoguelikeEngine {
       traitId: run.traitId,
       currentSeasonPlan: run.currentSeasonPlan,
     );
-    final steadyMind = (run.roguelikeCounters['steadyMindWeek'] ?? 0) > 0;
-    return max(0, base - (steadyMind ? CampusBalanceConfig.steadyMindEnergyDiscount : 0));
+    return max(0, base);
   }
 
   static int energyMaxForRun(CampusRun run) {
@@ -999,6 +1006,65 @@ class CampusRoguelikeEngine {
             .clamp(1, CampusBalanceConfig.energyCapMaxBeforeAchievements) +
         AchievementBonusSnapshot.fromRun(run)
             .points(AchievementBonusKind.energyMax);
+  }
+
+  /// The base payout before conditional Spark or task bonuses.
+  /// The preview and the live writer both use this calculation.
+  static int baseActionPayout(
+    CampusRun run,
+    String actionId, {
+    required int energyBeforeAction,
+    required int mealPrice,
+    required CampusRecoveryMeal meal,
+    required bool approved,
+    required ItemModifierPipeline pipeline,
+    Random? rng,
+  }) {
+    final sprint = run.campaignWeeks == sprintCampaignWeeks;
+    final performance = sprintTransitionGainMultiplier(run);
+    if (actionId == 'work') {
+      return (pipeline.moneyGain(
+                baseGain: CampusBalanceConfig.baseWorkMoney(sprint: sprint),
+                traitId: run.traitId,
+                currentSeasonPlan: run.currentSeasonPlan,
+              ) *
+              performance)
+          .round();
+    }
+    if (approved) return 0;
+    final subject = switch (actionId) {
+      'class' => 'academic',
+      'research' => 'tech',
+      'club' || 'social' || 'life' || 'meal' => 'social',
+      _ => null,
+    };
+    if (subject == null ||
+        (actionId == 'meal' && mealPrice > 0 &&
+            (meal == CampusRecoveryMeal.canteen ||
+                meal == CampusRecoveryMeal.breakfast))) {
+      return 0;
+    }
+    final academic = subject != 'social';
+    final multiplier = performance *
+        (academic && WeeklyClassBuff.notes.remaining(run) > 0
+            ? WeeklyClassBuff.notesMultiplier
+            : 1.0);
+    return pipeline.positiveStatGain(
+      stat: subject,
+      baseGain: academic
+          ? CampusBalanceConfig.baseStudyGain(sprint: sprint)
+          : CampusBalanceConfig.baseSocialGain(sprint: sprint),
+      currentValue: switch (subject) {
+        'academic' => run.academic,
+        'tech' => run.tech,
+        _ => run.social,
+      },
+      energyBeforeAction: energyBeforeAction,
+      traitId: run.traitId,
+      currentSeasonPlan: run.currentSeasonPlan,
+      performanceMultiplier: multiplier,
+      rng: rng,
+    );
   }
 
   static RoguelikeAdvanceResult performAction(
@@ -1027,13 +1093,13 @@ class CampusRoguelikeEngine {
         ? null
         : CampusTaskBoardEngine.cardForAction(run, taskCardId, actionId);
     if (taskCardId != null && taskCard == null) {
-      throw const FormatException('这张任务卡已经失效，请重新选择');
+      throw const CampusActionError("This task card has expired—please pick another", "这张任务卡已经失效，请重新选择");
     }
     run.lastSurpriseDropItemId = null;
     final pipeline = ItemModifierPipeline.forRun(run);
     final approved = settlement.approvedChoiceApplied;
     final mealPrice = actionId == 'meal' && !approved ? recoveryMealPrice(run, meal) : 0;
-    if (mealPrice > run.money) throw const FormatException('生活费不够这顿饭');
+    if (mealPrice > run.money) throw const CampusActionError("Not enough money for this meal", "生活费不够这顿饭");
     final actionCost = approved ? 0 : actionEnergyCost(run, actionId, pipeline: pipeline, meal: meal);
     final energyBeforeAction = settlement.energyBeforeChoice ?? run.energy;
     if (actionId != 'rest' && energyBeforeAction < actionCost) {
@@ -1045,8 +1111,6 @@ class CampusRoguelikeEngine {
     }
     var slot = run.counters.actionSlot;
     final wellRested = run.counters.wellRestedActions > 0;
-    final hotStreak = run.counters.hotStreakActions > 0 &&
-        (actionId == 'class' || actionId == 'research');
     final actionRandom = rng ??
         Random(CampusSparkEngine.stableActionSeed(
           runSeed: run.seed,
@@ -1070,7 +1134,6 @@ class CampusRoguelikeEngine {
         : (gainMultiplier * 100).round() / 100;
     final academicAction = actionId == 'class' || actionId == 'research';
     final notesBoosted = academicAction && WeeklyClassBuff.notes.remaining(run) > 0;
-    final baselinePerformance = sprintTransitionGainMultiplier(run);
     int applySpark(String stat, int base) =>
         CampusSparkEngine.boostPositiveReward(run, stat, base, spark,
             eligibleAtZero: true, sparkContext: sparkContext);
@@ -1081,25 +1144,19 @@ class CampusRoguelikeEngine {
     );
 
     var actionGain = 0;
-    final sprint = run.campaignWeeks == sprintCampaignWeeks;
-    final studyGain = CampusBalanceConfig.baseStudyGain(sprint: sprint);
-    final socialGain = CampusBalanceConfig.baseSocialGain(sprint: sprint);
+    final basePayout = baseActionPayout(
+      run, actionId,
+      energyBeforeAction: energyBeforeAction,
+      mealPrice: mealPrice,
+      meal: meal,
+      approved: approved,
+      pipeline: pipeline,
+      rng: actionRandom,
+    );
     switch (actionId) {
       case 'class':
         if (!approved) {
-        actionGain = pipeline.positiveStatGain(
-          stat: 'academic',
-          baseGain: studyGain,
-          currentValue: run.academic,
-          energyBeforeAction: energyBeforeAction,
-          traitId: run.traitId,
-          currentSeasonPlan: run.currentSeasonPlan,
-          performanceMultiplier: baselinePerformance *
-              (hotStreak ? CampusBalanceConfig.hotStreakMultiplier : 1.0) *
-              (notesBoosted ? WeeklyClassBuff.notesMultiplier : 1.0),
-          rng: actionRandom,
-        );
-        actionGain = applySpark('academic', actionGain);
+        actionGain = applySpark('academic', basePayout);
         run.academic += actionGain;
         }
         run.counters.studyActionCount++;
@@ -1107,19 +1164,7 @@ class CampusRoguelikeEngine {
         break;
       case 'research':
         if (!approved) {
-        actionGain = pipeline.positiveStatGain(
-          stat: 'tech',
-          baseGain: studyGain,
-          currentValue: run.tech,
-          energyBeforeAction: energyBeforeAction,
-          traitId: run.traitId,
-          currentSeasonPlan: run.currentSeasonPlan,
-          performanceMultiplier: baselinePerformance *
-              (hotStreak ? CampusBalanceConfig.hotStreakMultiplier : 1.0) *
-              (notesBoosted ? WeeklyClassBuff.notesMultiplier : 1.0),
-          rng: actionRandom,
-        );
-        actionGain = applySpark('tech', actionGain);
+        actionGain = applySpark('tech', basePayout);
         run.tech += actionGain;
         }
         run.roguelikeCounters.update(
@@ -1139,17 +1184,7 @@ class CampusRoguelikeEngine {
             (meal == CampusRecoveryMeal.canteen ||
                 meal == CampusRecoveryMeal.breakfast);
         if (!approved && !simpleCanteenMeal) {
-        actionGain = pipeline.positiveStatGain(
-          stat: 'social',
-          baseGain: socialGain,
-          currentValue: run.social,
-          energyBeforeAction: energyBeforeAction,
-          traitId: run.traitId,
-          currentSeasonPlan: run.currentSeasonPlan,
-          performanceMultiplier: baselinePerformance,
-          rng: actionRandom,
-        );
-        actionGain = applySpark('social', actionGain);
+        actionGain = applySpark('social', basePayout);
         run.social += actionGain;
         }
         if (!simpleCanteenMeal) {
@@ -1166,14 +1201,7 @@ class CampusRoguelikeEngine {
         }
         break;
       case 'work':
-        actionGain = (pipeline.moneyGain(
-                  baseGain: CampusBalanceConfig.baseWorkMoney(sprint: sprint),
-                  traitId: run.traitId,
-                  currentSeasonPlan: run.currentSeasonPlan,
-                ) *
-                baselinePerformance)
-            .round();
-        actionGain = applySpark('money', actionGain);
+        actionGain = applySpark('money', basePayout);
         actionGain = AchievementBonusSnapshot.enhancedPayout(run, actionGain,
             source: 'work:money');
         applyMoneyDelta(run, actionGain);
@@ -1264,15 +1292,6 @@ class CampusRoguelikeEngine {
         run.counters.wellRestedActions = null;
       } else {
         run.counters.wellRestedActions = remaining;
-      }
-    }
-    if (hotStreak) {
-      final remaining =
-          max(0, run.counters.hotStreakActions - 1);
-      if (remaining == 0) {
-        run.counters.hotStreakActions = null;
-      } else {
-        run.counters.hotStreakActions = remaining;
       }
     }
     run.memories.add('roguelike:$actionId');

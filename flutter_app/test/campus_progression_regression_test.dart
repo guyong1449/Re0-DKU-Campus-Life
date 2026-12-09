@@ -1,9 +1,8 @@
-import 'package:dku_amcs_os_simulator/domain/engine/campus_approved_events.dart';
+import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
@@ -69,7 +68,7 @@ void main() {
   test('a cross-major draw survives repeated previews, scheduling and load',
       () {
     CampusRun? original;
-    CampusExtraEvent? crossMajor;
+    QueuedCampusStory? crossMajor;
     for (var seed = 1; seed <= 2000 && crossMajor == null; seed++) {
       final run = CampusRun.fresh(seed, campaignWeeks: 7)
         ..majorId = 'amcs'

@@ -2,7 +2,7 @@ part of 'campus_event_scene.dart';
 
 // ── 背景 · 校外与校际地标 ──
 // 英文：Off-campus & cross-institution landmarks.
-// 绘制 setting：上海外滩、杭州西湖、上纽前滩、西浦中心楼、春季武大樱花道等外出场景背景。
+// 绘制 setting：上海外滩、杭州西湖、上纽前滩、西浦中心楼等外出场景背景。
 // 对照参考图库：reference_images/DKU/ 的 01 校园外景与地标；外出城市地标参考图待补（见方案第 8 节）。
 // 分工：只画地标与环境；人物动作由动作层绘制。
 
@@ -10,7 +10,7 @@ extension _CampusLandmarks on _EventPainter {
   /// Rural roadside interview used by the dialect fieldwork event.
   /// Call from the event painter after [drawSetting] and before the generic
   /// event choreography, then return so the indoor interview props are skipped.
-  void _fieldworkDialect(Canvas c, double t) {
+  void _drawFieldworkBackdrop(Canvas c) {
     const sky = Color(0xffc9e2e4), farField = Color(0xffa9bd79);
     box(c, 0, 34, 300, 128, 0, sky);
     dot(c, 258, 48, 9, const Color(0xffffe6ad));
@@ -79,36 +79,6 @@ extension _CampusLandmarks on _EventPainter {
       final y = 99 + i * 9.0;
       final d = (y - 88) * .72;
       line(c, 150 - d, y, 150 + d, y, const Color(0x667c7057), .8);
-    }
-
-    final phase = (t / _resultStart).clamp(0.0, 1.0);
-    // Walk the path together, then pause at the field edge for the interview.
-    final walk =
-        (1 - Curves.easeInOut.transform(((phase - .04) / .43).clamp(0.0, 1.0)));
-    final strideWave = phase < .46 ? math.sin(t * 22) : 0.0;
-    final interviewerX = 112 + 20 * walk;
-    final residentX = 190 + 16 * walk;
-    final interviewing = phase >= .46;
-    runner(c, Offset(interviewerX, 145), false, interviewing ? true : false,
-        interviewing ? 0 : strideWave * .55, false, character,
-        gesture: interviewing ? 5 + math.sin(t * 10) * 1.2 : 0);
-    runner(c, Offset(residentX, 145), true, interviewing ? false : true,
-        interviewing ? 0 : -strideWave * .45, false, companion ?? character,
-        bond: bond,
-        castFriend: companion != null,
-        gesture: interviewing ? 2 + math.sin(t * 8) : 0,
-        storyMark: interviewing ? '…' : null);
-
-    if (interviewing) {
-      // A small pocket notebook and pen stay with the student throughout.
-      box(c, interviewerX - 8, 119, 9, 12, 1.2, const Color(0xff765a43));
-      box(c, interviewerX - 7, 120, 7, 10, .5, const Color(0xfffff1d3));
-      for (var i = 0; i < 3; i++) {
-        line(c, interviewerX - 6, 123 + i * 2.5, interviewerX - 2,
-            123 + i * 2.5, const Color(0xff8a8a77), .55);
-      }
-      line(c, interviewerX + 1, 121, interviewerX + 5, 114,
-          const Color(0xff45515a), 1.3);
     }
   }
 

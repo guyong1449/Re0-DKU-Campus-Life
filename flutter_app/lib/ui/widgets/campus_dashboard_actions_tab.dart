@@ -73,7 +73,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
           ),
         );
 
-    Widget iconTag(IconData icon, String text, Color accent) => Container(
+    Widget iconTag(IconData icon, String text, Color accent, {Widget? value}) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
           decoration: BoxDecoration(
             color: surfaceCard,
@@ -85,7 +85,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
             children: [
               Icon(icon, size: 12.5, color: accent),
               const SizedBox(width: 3.5),
-              Text(
+              value ?? Text(
                 text,
                 style: TextStyle(
                   color: accent,
@@ -182,17 +182,20 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
             ),
             iconTag(
               CampusStatMark.spark.icon,
-              context.choose(
-                '+$_earlyRestSparkPercent% ×${CampusBalanceConfig.wellRestedActionCount}',
-                '早休火花 +$_earlyRestSparkPercent% ×${CampusBalanceConfig.wellRestedActionCount}',
-              ),
+              '+$_earlyRestSparkPercent% ×${CampusBalanceConfig.wellRestedActionCount}',
               sparkAccent,
             ),
             if (sparkRefund > 0)
               iconTag(
                 CampusStatMark.spark.icon,
-                context.choose('Refund +$sparkRefund E', '火花返 +$sparkRefund 精'),
-                energyAccent,
+                '',
+                CampusStatMark.spark.color,
+                value: CampusStatValue(
+                  stat: CampusStatMark.energy,
+                  value: sparkRefund,
+                  label: context.choose('Energy recovered on Spark', '触发 Spark 时回复精力'),
+                  compact: true,
+                ),
               ),
           ],
         ),
@@ -216,8 +219,8 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
               Expanded(
                 child: Text(
                   context.choose(
-                    '< 30 pulses · 0 ends the week ($exhausted% next week, min $floor)',
-                    '低于 30 闪烁提醒 · 归零直接结束本周，下周恢复 $exhausted%（保底 $floor）',
+                    '< 30 highlights Energy · 0 ends the week ($exhausted% next week, min $floor)',
+                    '低于 30 标记精力 · 归零直接结束本周，下周恢复 $exhausted%（保底 $floor）',
                   ),
                   style: const TextStyle(
                     color: softInk,
@@ -264,7 +267,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
           TextButton(
             key: const ValueKey('campus-energy-guide-dismiss'),
             onPressed: () => Navigator.of(dialog).pop(),
-            child: Text(dialog.choose('Got it', '知道了')),
+            child: const Text(CampusTerms.gotIt),
           ),
         ],
       ),
@@ -273,7 +276,8 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
 
   String _optionKey(_RoguelikeActionOption option) =>
       '${run.totalWeekPlayed}|${option.actionId}|${option.sceneSource}|'
-      '${option.eventId}|${option.forceDialogue}';
+      '${option.eventId}|${option.forceDialogue}|'
+      '${option.forceDialogue ? option.icon.codePoint : 0}';
 
   void _armOrEnter(_RoguelikeActionOption option, VoidCallback onEnter) {
     if (_busy || _weekendPromptScheduled) return;
@@ -370,7 +374,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
         detail: CampusWeekSettlement.isDeepRestEligible(run)
             ? context.choose(
                 'Ends this week · ${CampusWeekSettlement.actionsTakenThisWeek(run)} action taken: full cap (${CampusRoguelikeEngine.energyMaxForRun(run)}) + next ${CampusBalanceConfig.wellRestedActionCount} Spark +$_earlyRestSparkPercent%',
-                '结束本周 · 本周仅行动 ${CampusWeekSettlement.actionsTakenThisWeek(run)} 次，下周回满上限（${CampusRoguelikeEngine.energyMaxForRun(run)}）且前 ${CampusBalanceConfig.wellRestedActionCount} 次火花 +$_earlyRestSparkPercent%')
+                '结束本周 · 本周仅行动 ${CampusWeekSettlement.actionsTakenThisWeek(run)} 次，下周回满上限（${CampusRoguelikeEngine.energyMaxForRun(run)}）且前 ${CampusBalanceConfig.wellRestedActionCount} 次 ${CampusTerms.spark} +$_earlyRestSparkPercent%')
             : context.choose(
                 'Ends this week · ${CampusWeekSettlement.actionsTakenThisWeek(run)} actions taken: recover to ${CampusWeekSettlement.restEnergyPreview(run)} (≤ ${CampusRoguelikeEngine.deepRestMaxActions} action for full cap)',
                 '结束本周 · 本周已行动 ${CampusWeekSettlement.actionsTakenThisWeek(run)} 次，下周恢复至 ${CampusWeekSettlement.restEnergyPreview(run)}（本周 ≤ ${CampusRoguelikeEngine.deepRestMaxActions} 次行动可回满上限）'),
@@ -437,40 +441,85 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
       ..._socialActions(context),
     ];
     final ready = <_RoguelikeActionOption>[];
-    final seenScenes = <String>{};
+
+    // Slot 1: at most 1 IF progression card, prioritizing Stage 3 > Stage 2 > Stage 1.
+    ({int rank, _RoguelikeActionOption option})? bestIf;
+    for (final candidate in candidates) {
+      final previewRun = CampusRun.fromJson(run.toJson());
+      var scene = resolvePostAnimationDialogue(
+        previewRun,
+        candidate.actionId,
+        sceneSource: candidate.sceneSource,
+        forceIfOpportunity: true,
+        includeIfRoutes: true,
+        includeMilestones: false,
+        includeStageOne: false,
+      );
+      if (!scene.isIfScene && (bestIf == null || bestIf.rank < 1)) {
+        scene = resolvePostAnimationDialogue(
+          CampusRun.fromJson(run.toJson()),
+          candidate.actionId,
+          sceneSource: candidate.sceneSource,
+          forceIfOpportunity: false,
+          includeIfRoutes: true,
+          includeMilestones: false,
+          includeStageOne: true,
+        );
+      }
+      if (!scene.isIfScene) continue;
+      final rank = scene.sceneId.endsWith('_stage3')
+          ? 3
+          : scene.sceneId.endsWith('_stage2')
+              ? 2
+              : 1;
+      if (bestIf == null || rank > bestIf.rank) {
+        bestIf = (
+          rank: rank,
+          option: (
+            actionId: candidate.actionId,
+            title: context.choose(scene.speakerNameEn, scene.speakerNameZh),
+            detail: '',
+            icon: Icons.auto_stories_outlined,
+            sceneSource: candidate.sceneSource,
+            color: const Color(0xff6e5d8c),
+            eventId: null,
+            forceDialogue: true,
+          ),
+        );
+        if (rank == 3) break;
+      }
+    }
+    if (bestIf != null) ready.add(bestIf.option);
+
+    // Slot 2: at most 1 relationship milestone card, independent of IF routes.
     for (final candidate in candidates) {
       final previewRun = CampusRun.fromJson(run.toJson());
       final scene = resolvePostAnimationDialogue(
         previewRun,
         candidate.actionId,
         sceneSource: candidate.sceneSource,
-        forceIfOpportunity: true,
+        includeIfRoutes: false,
+        includeMilestones: true,
         includeStageOne: false,
       );
-      if (!scene.isSpecialStoryScene || !seenScenes.add(scene.sceneId)) {
-        continue;
-      }
+      if (!scene.isMilestoneScene) continue;
       ready.add((
         actionId: candidate.actionId,
         title: context.choose(scene.speakerNameEn, scene.speakerNameZh),
         detail: '',
-        icon: scene.isIfScene
-            ? Icons.auto_stories_outlined
-            : Icons.person_outline_rounded,
+        icon: Icons.person_outline_rounded,
         sceneSource: candidate.sceneSource,
-        color: scene.isIfScene
-            ? const Color(0xff6e5d8c)
-            : _actionColor(candidate.actionId),
+        color: _actionColor(candidate.actionId),
         eventId: null,
         forceDialogue: true,
       ));
-      if (ready.length == 2) break;
+      break;
     }
     return ready;
   }
 
   _RoguelikeActionOption _eventOption(
-    CampusExtraEvent extra, {
+    QueuedCampusStory extra, {
     bool isMajor = false,
   }) =>
       (
@@ -659,14 +708,14 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
                   if (earlyRestEligible)
                     Semantics(
                       label: context.choose(
-                        'Well Rested, next ${CampusBalanceConfig.wellRestedActionCount} actions Spark plus $_earlyRestSparkPercent percentage points',
-                        '精神饱满，下周前 ${CampusBalanceConfig.wellRestedActionCount} 次行动火花增加 $_earlyRestSparkPercent 个百分点',
+                        '${CampusTerms.wellRested}, next ${CampusBalanceConfig.wellRestedActionCount} actions ${CampusTerms.spark} plus $_earlyRestSparkPercent percentage points',
+                        '${CampusTerms.wellRested}，下周前 ${CampusBalanceConfig.wellRestedActionCount} 次行动 ${CampusTerms.spark} 增加 $_earlyRestSparkPercent 个百分点',
                       ),
                       excludeSemantics: true,
                       child: Text(
                         context.choose(
                           'Next ${CampusBalanceConfig.wellRestedActionCount} Spark +$_earlyRestSparkPercent%',
-                          '下周前 ${CampusBalanceConfig.wellRestedActionCount} 次火花 +$_earlyRestSparkPercent%',
+                          '下周前 ${CampusBalanceConfig.wellRestedActionCount} 次 ${CampusTerms.spark} +$_earlyRestSparkPercent%',
                         ),
                         key: const ValueKey('campus-early-rest-spark-bonus'),
                         style: const TextStyle(
@@ -849,7 +898,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
     final projectsByDirection = {
       for (final direction in projectDirections)
         direction: direction == 'research' && !formalResearchOpen
-            ? const <CampusExtraEvent>[]
+            ? const <QueuedCampusStory>[]
             : campusMajorProjectsForDirection(run, direction),
     };
     List<_RoguelikeActionOption> projectOptions(String direction) => [
@@ -1104,7 +1153,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
                 child: Text(
                   context.choose(
                     'Last week ended automatically when energy ran out. Restored to ${run.energy} (rest after at most ${CampusBalanceConfig.deepRestMaxActions} action(s) this week for full cap + spark).',
-                    '上周精力耗尽已自动结束本周，精力已恢复至 ${run.energy}（本周行动不超过 ${CampusBalanceConfig.deepRestMaxActions} 次后休整即可回满上限并拿火花）。',
+                    '上周精力耗尽已自动结束本周，精力已恢复至 ${run.energy}（本周行动不超过 ${CampusBalanceConfig.deepRestMaxActions} 次后休整即可回满上限并拿 ${CampusTerms.spark} ）。',
                   ),
                   style: const TextStyle(
                     color: energyAccent,
@@ -1192,7 +1241,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
                 ),
                 (
                   id: 'research-academic',
-                  label: 'Study / Research',
+                  label: '${CampusTerms.study} / ${CampusTerms.research}',
                   icon: CampusStatMark.academic.icon,
                   color: sky,
                   options: [
@@ -1203,28 +1252,28 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
                 ),
                 (
                   id: 'social-friends',
-                  label: 'Social / Friends',
+                  label: '${CampusTerms.social} / Friends',
                   icon: CampusStatMark.social.icon,
                   color: alert,
                   options: socialFriendsOptions,
                 ),
                 (
                   id: 'clubs',
-                  label: 'Clubs',
+                  label: CampusTerms.club,
                   icon: Icons.groups_2_outlined,
                   color: actionClubAccent,
                   options: clubOptions,
                 ),
                 (
                   id: 'around-campus',
-                  label: 'Campus / Outings',
+                  label: '${CampusTerms.life} / Outings',
                   icon: Icons.park_outlined,
                   color: const Color(0xffc96a2b),
                   options: aroundCampusOptions,
                 ),
                 (
                   id: 'work',
-                  label: 'Work',
+                  label: CampusTerms.work,
                   icon: CampusStatMark.money.icon,
                   color: moneyAccent,
                   options: [
@@ -1237,8 +1286,6 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
                 (a) => a.id == _selectedActivityArea,
                 orElse: () => areas.first,
               );
-              final hotStreak = run.counters.hotStreakActions;
-              final wellRested = run.counters.wellRestedActions;
               return <Widget>[
                 if (run.energy < 30 && activeArea.id != 'meal')
                   Padding(
@@ -1271,46 +1318,6 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
                           ),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (hotStreak >= 1 || wellRested > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 7),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TweenAnimationBuilder<double>(
-                        key: ValueKey('streak-$hotStreak-$wellRested'),
-                        duration: const Duration(milliseconds: 220),
-                        tween: Tween(begin: 0.92, end: 1.0),
-                        curve: Curves.easeOutBack,
-                        builder: (context, scale, child) =>
-                            Transform.scale(scale: scale, child: child),
-                        child: Wrap(
-                          key: const ValueKey('campus-streak-spark-pill'),
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            if (hotStreak >= 1)
-                              _CampusBuffChip(
-                                icon: Icons.local_fire_department_rounded,
-                                label: context.choose(
-                                  'Hot Streak ×$hotStreak',
-                                  '火热手感 ×$hotStreak',
-                                ),
-                                color: flameComboAccent,
-                              ),
-                            if (wellRested > 0)
-                              _CampusBuffChip(
-                                icon: Icons.auto_awesome_rounded,
-                                label: context.choose(
-                                  'Spark +$_earlyRestSparkPercent%',
-                                  '火花 +$_earlyRestSparkPercent%',
-                                ),
-                                color: sparkAccent,
-                              ),
-                          ],
                         ),
                       ),
                     ),

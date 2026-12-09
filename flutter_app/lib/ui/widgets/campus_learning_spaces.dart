@@ -691,7 +691,9 @@ extension _CampusLearningSpaces on _EventPainter {
         // Whiteboard wall on the left, fritted glass wall on the right
         // (08 研讨会议室白板长桌).
         board(10, 46, 116, 38);
-        panel(176, 46, 114, 38, metal, glass);
+        final night = sceneLighting == CampusSceneLighting.midnight;
+        panel(176, 46, 114, 38, metal,
+            night ? const Color(0xff414c61) : glass);
         for (var i = 0; i < 5; i++) {
           rect(180 + i * 21.0, 48, 1.6, 34, plaster);
         }

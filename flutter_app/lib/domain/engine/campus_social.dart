@@ -858,13 +858,13 @@ bool campusCanChooseRelationship(CampusRun run, String who) =>
 void choosePeerRelationship(CampusRun run, String who, String choice) {
   if (!campusPeers.containsKey(who) ||
       !const {'dating', 'friends'}.contains(choice)) {
-    throw const FormatException('请选择你和这位同学的关系');
+    throw const CampusActionError("Choose your relationship with this classmate", "请选择你和这位同学的关系");
   }
   final id = 'relationship:$who:$choice';
   final history = run.studentHistory[who];
   if (history != null && history.any((e) => e.id == id)) return;
   if (history == null || !campusCanChooseRelationship(run, who)) {
-    throw const FormatException('等彼此再熟一点吧');
+    throw const CampusActionError("Get to know each other a little better first", "等彼此再熟一点吧");
   }
   final dating = choice == 'dating';
   final title = dating

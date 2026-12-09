@@ -12,9 +12,16 @@ import 'campus_character_fx_palette.dart';
 
 part 'campus_portrait_idle.dart';
 
-const campusPortraitIdleCycleMs = 8800;
-const _portraitIdleBlinkBeatsMs = [1950, 3500, 5050];
-const _portraitIdleExpressionStartMs = 6650;
+const _portraitIdleBeatMs = 3300;
+const campusPortraitIdleCycleMs = 4 * _portraitIdleBeatMs;
+const _portraitIdleFirstBeatMs = 1950;
+const _portraitIdleBlinkBeatsMs = [
+  _portraitIdleFirstBeatMs,
+  _portraitIdleFirstBeatMs + _portraitIdleBeatMs,
+  _portraitIdleFirstBeatMs + 2 * _portraitIdleBeatMs,
+];
+const _portraitIdleExpressionStartMs =
+    _portraitIdleFirstBeatMs + 3 * _portraitIdleBeatMs;
 const _portraitIdleExpressionHoldMs = 1350;
 const _noBlinkExpressionIntervalMs = 4400;
 const _noBlinkExpressionHoldMs = 2600;

@@ -5,7 +5,6 @@ enum _ActivityFamily { academic, social, daily, special }
 enum _HeldFood { lollipop, sandwich, pizza, drumstick, chopsticks, fork }
 
 enum CampusSceneActivity {
-  idle(_ActivityFamily.daily),
   doorRain(_ActivityFamily.daily),
   microwave(_ActivityFamily.daily),
   serveOden(_ActivityFamily.daily),
@@ -55,6 +54,12 @@ enum CampusSceneActivity {
   sleep(_ActivityFamily.daily),
   remote(_ActivityFamily.daily),
   pickup(_ActivityFamily.daily),
+  roommateParcels(_ActivityFamily.daily),
+  roommatePacking(_ActivityFamily.daily),
+  watchSunset(_ActivityFamily.daily),
+  boardTrain(_ActivityFamily.daily),
+  leaveCrossing(_ActivityFamily.daily),
+  listenToRain(_ActivityFamily.daily),
   phone(_ActivityFamily.daily),
   wash(_ActivityFamily.daily),
   dry(_ActivityFamily.daily),
@@ -167,22 +172,8 @@ bool campusSceneUsesAmbientLocomotion(
       _MiniBeat.pick(_castHash(id), slot + (partner ? 6 : 1)).gesture;
   final a = (t - .32) / 1.90;
   final lift = math.sin(a * math.pi);
-  final step = switch (gesture) {
-    _MiniGesture.walk ||
-    _MiniGesture.stepBack ||
-    _MiniGesture.sideLean =>
-      seated ? 0.0 : 7 * math.sin(a * math.pi * 2) * lift,
-    _ => 0.0,
-  };
-  final stride = switch (gesture) {
-    _MiniGesture.walk ||
-    _MiniGesture.stepBack ||
-    _MiniGesture.tap ||
-    _MiniGesture.heelRock ||
-    _MiniGesture.hop =>
-      seated ? 0.0 : .45 * math.sin(a * math.pi * 6) * lift,
-    _ => 0.0,
-  };
+  const step = 0.0;
+  const stride = 0.0;
   final tilt = switch (gesture) {
     _MiniGesture.bow ||
     _MiniGesture.lookDown ||
@@ -300,24 +291,23 @@ extension _EventChoreography on _EventPainter {
     if (hasScenePartner) cup(120, guest.dx - 13, second, .45, 129);
   }
 
-  bool _drawEventActivity(Canvas c, double timeline) {
+  void _drawEventActivity(Canvas c, double timeline) {
     final action = spec.activity;
-    if (action == CampusSceneActivity.idle) return false;
     if (action == CampusSceneActivity.doorRain ||
         action == CampusSceneActivity.microwave ||
         action == CampusSceneActivity.wakeRush) {
       _drawContextualSolo(c, action, timeline);
-      return true;
+      return;
     }
     final t = (timeline / _resultStart).clamp(0.0, 1.0);
     if (action == CampusSceneActivity.serveOden) {
       _drawFamilyMartOden(c, t);
-      return true;
+      return;
     }
     if (action == CampusSceneActivity.viewPhoto &&
         setting == CampusSetting.gallery) {
       _drawPhotoGalleryVisit(c, t);
-      return true;
+      return;
     }
     final meal = switch (action) {
       CampusSceneActivity.eat when id.startsWith('dining:') => id.substring(7),
@@ -335,7 +325,7 @@ extension _EventChoreography on _EventPainter {
     };
     if (meal != null) {
       _drawMeal(c, meal, t, solo: !hasScenePartner);
-      return true;
+      return;
     }
     final beat = math.sin(t * math.pi * 4);
     final theatreAudience = action == CampusSceneActivity.audience &&
@@ -355,8 +345,11 @@ extension _EventChoreography on _EventPainter {
           CampusSceneActivity.accept,
           CampusSceneActivity.mentor
         }.contains(action);
+    final stage = setting.stageAnchors;
+    final hasSurface = stage.surfaceRect != null;
     final seated = homeGame ||
         switch (action) {
+          CampusSceneActivity.audience || CampusSceneActivity.ride => true,
           CampusSceneActivity.write ||
           CampusSceneActivity.peerReview ||
           CampusSceneActivity.compute ||
@@ -370,10 +363,8 @@ extension _EventChoreography on _EventPainter {
           CampusSceneActivity.mentor ||
           CampusSceneActivity.drink ||
           CampusSceneActivity.gameTable ||
-          CampusSceneActivity.audience ||
-          CampusSceneActivity.ride ||
           CampusSceneActivity.phone =>
-            true,
+            hasSurface,
           _ => false
         };
     double x = 119, fx = 181;
@@ -384,8 +375,8 @@ extension _EventChoreography on _EventPainter {
       // Both tracks stay entirely on pavement; neither rider crosses the other.
       final direction =
           action == CampusSceneActivity.ride ? 1 : entrance.walkDirection;
-      x = 105 + direction * (t - .5) * 100;
-      fx = 167 + direction * (t - .5) * 100;
+      x = 105 + direction * (campusOneWayTravelProgress(t) - .5) * 100;
+      fx = 167 + direction * (campusOneWayTravelProgress(t) - .5) * 100;
     } else if (parting) {
       // 告别后两人向两侧走远：先在中央并肩，再各自向外移出，不面对面。
       final u = Curves.easeOut.transform(((t - .24) / .76).clamp(0.0, 1.0));
@@ -421,9 +412,9 @@ extension _EventChoreography on _EventPainter {
           CampusSceneActivity.pumpkin,
           CampusSceneActivity.couplet
         }.contains(action);
-    if (atTable) {
-      x = 108;
-      fx = 192;
+    if (atTable && hasSurface) {
+      x = stage.leftAnchorX;
+      fx = stage.rightAnchorX;
     }
     if (action == CampusSceneActivity.pickup) x = 118;
     if (action == CampusSceneActivity.cart) {
@@ -443,7 +434,7 @@ extension _EventChoreography on _EventPainter {
     }
     if (action == CampusSceneActivity.sleep) {
       _drawDailyAction(c, action.name, t, x, fx);
-      return true;
+      return;
     }
     final mirror = entrance.walkDirection < 0;
     // A free-standing table has two independent side approaches. Walls,
@@ -458,6 +449,18 @@ extension _EventChoreography on _EventPainter {
     const arrival = .24;
     final a = Curves.easeInOut.transform((t / arrival).clamp(0.0, 1.0));
     c.save();
+    final needsTemporaryTable = const {
+      CampusSceneActivity.booth,
+      CampusSceneActivity.packBooth,
+      CampusSceneActivity.gameTable,
+      CampusSceneActivity.prep,
+      CampusSceneActivity.dumpling,
+      CampusSceneActivity.zongzi,
+      CampusSceneActivity.pumpkin,
+      CampusSceneActivity.couplet,
+    }.contains(action);
+    final drawTemporaryTable =
+        !stage.hasBuiltInSurface && stage.allowTemporaryTable && needsTemporaryTable;
     if (atTable) {
       final offset = switch (entrance) {
         CampusEntrance.leftTogether || CampusEntrance.waitForFriend => -18.0,
@@ -465,9 +468,10 @@ extension _EventChoreography on _EventPainter {
         _ => 0.0
       };
       c.translate(offset, 0);
-      _drawEventTable(c);
+      if (drawTemporaryTable) _drawEventTable(c);
     }
     if (seated &&
+        drawTemporaryTable &&
         !outdoor &&
         !parting &&
         action != CampusSceneActivity.piano &&
@@ -511,18 +515,17 @@ extension _EventChoreography on _EventPainter {
       final moving = theatreAudience
           ? theatreWalk
           : parting
-              ? t > arrival
+              ? t > arrival && t < .985
               : start != 0 && t > 0 && t < arrival;
       final jog = action == CampusSceneActivity.jog;
-      final stride = (moving || jog)
-          ? math.sin((jog
-                      ? t * 10
-                      : parting
-                          ? t * 8
-                          : t / arrival * 4) *
-                  math.pi) *
-              (atRight ? -1 : 1)
-          : 0.0;
+      final stride = parting && moving
+          ? campusActorTravelStride((anchor - (atRight ? 181 : 119)).abs(), 1)
+          : jog
+              ? campusActorTravelStride(100 * campusOneWayTravelProgress(t), 1)
+              : moving
+                  ? math.sin(t / arrival * 4 * math.pi) *
+                      (atRight ? -1 : 1)
+                  : 0.0;
       final y = theatreAudience
           ? 161 - 19 * downAisle + 7 * intoRow
           : action == CampusSceneActivity.ride
@@ -609,11 +612,11 @@ extension _EventChoreography on _EventPainter {
         action != CampusSceneActivity.pickup &&
         action != CampusSceneActivity.catMeet &&
         t < arrival) {
-      if (action == CampusSceneActivity.drink) {
+      if (action == CampusSceneActivity.drink && hasSurface) {
         box(c, 144, 108, 11, 14, 2, const Color(0xff8dc1ae));
       }
       c.restore();
-      return true;
+      return;
     }
     switch (action._family) {
       case _ActivityFamily.academic:
@@ -654,7 +657,6 @@ extension _EventChoreography on _EventPainter {
         }
     }
     c.restore();
-    return true;
   }
 }
 

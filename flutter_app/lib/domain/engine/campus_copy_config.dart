@@ -7,8 +7,7 @@ class CampusTerms {
   const CampusTerms._();
 
   static const String spark = 'Spark';
-  static const String sparkBounceBackZh = '触底反弹';
-  static const String sparkBounceBackEn = 'Bounce Back';
+  static const String bounceBack = 'Bounce Back';
   static const String hit = 'Hit';
   static const String study = 'Study';
   static const String research = 'Research';
@@ -19,6 +18,16 @@ class CampusTerms {
   static const String life = 'Life';
   static const String work = 'Work';
   static const String keyChoice = 'Key Choice';
+
+  static const String use = 'USE';
+  static const String gotIt = 'Got it';
+  static const String close = 'Close';
+  static const String continueAction = 'Continue';
+  static const String cashOut = 'Cash out';
+  static const String stats = 'Stats';
+  static const String wellRested = 'Well Rested';
+  static const String weeklyShop = 'Weekly Shop';
+  static const String item = 'Item';
 
   static String hitCombo(int combo, [int? pct]) =>
       combo > 0 && pct != null ? '$hit ×$combo (+$pct%)' : '$hit ×$combo';
@@ -32,10 +41,9 @@ class CampusTerms {
 //    so English UI never leaks Chinese characters and Chinese UI never leaks
 //    untranslated English names.
 // 2. Central registry index documenting every narrative/event copy catalog:
-//    - Regular & weekly approved events: `campus_approved_event_data.dart`
-//    - R10.1 frozen story events & endings: `campus_r101_events.dart`, `campus_r101_endings.dart`
-//    - Flattened regular extra events: `campus_extra_events.dart`, `campus_extra_events_data.dart`
-//    - Anchor expansion & outings: `campus_anchor_expansion.dart`, `campus_local_outings.dart`
+//    - Story copy by topic: lib/domain/events/stories/
+//    - Story lookup: lib/domain/events/event_registry.dart
+//    - Ending and outing rules: campus_r101_endings.dart, campus_local_outings.dart
 //    - Dialogue templates & IF routes: `campus_dialogue_catalog.dart`, `campus_if_catalog.dart`
 //    - Items & shop copy: `campus_item_catalog.dart`
 //    - Achievement titles & story copy: `CampusAchievementCopyCatalog` (in this file)

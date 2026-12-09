@@ -234,7 +234,9 @@ extension _DkuReferenceSets on _EventPainter {
       return true;
     }
     if (key == 'paperSubmit' || key == 'paperDecision') {
-      _drawPhotoPaperCelebration(c, t, p, accepted: key == 'paperDecision');
+      _drawPhotoPaperCelebration(c, t, p,
+          waitingForDecision: key == 'paperDecision' && storyChoice == null,
+          accepted: key == 'paperDecision' && storyChoice != null);
       return true;
     }
     _photoFireworks(c, p);
@@ -308,12 +310,12 @@ extension _DkuReferenceSets on _EventPainter {
     const paper = Color(0xfff7f0df), ink = Color(0xff405262);
     void actor(double x, double y,
         {bool peer = false, int? member, Offset? hand, double stride = 0,
-        bool? facingRight}) {
+        bool? facingRight, bool applyPageTravel = true}) {
       var drawX = x;
       var drawStride = stride;
       var drawFacingRight = facingRight ?? !peer;
       var drawHand = hand;
-      if (!peer && member == null && playerWalking) {
+      if (applyPageTravel && !peer && member == null && playerWalking) {
         if (travel < 0) {
           final u = (1.0 + travel).clamp(0.0, 1.0);
           drawX = ui.lerpDouble(-22.0, x, Curves.easeOutCubic.transform(u))!;
@@ -356,8 +358,7 @@ extension _DkuReferenceSets on _EventPainter {
     switch (id) {
       case 'orientation:key':
         drawSetting(c, CampusSetting.garden, t);
-        actor(92 + (playerWalking ? 0 : wave * 2), 150,
-            hand: const Offset(11, -20));
+        actor(92, 150, hand: const Offset(11, -20));
         actor(125, 150, peer: true, hand: const Offset(11, -23));
         actor(188, 150, member: 2, hand: Offset(11, -19 + wave * 2));
         if (!playerWalking) {
@@ -384,20 +385,25 @@ extension _DkuReferenceSets on _EventPainter {
         }
       case 'orientation:walk':
         _dkuPhotoLotus(c);
-        final sway = sceneAmbientPhase == null ? 0.0 : wave * 4.0;
-        actor(86 + sway, 151,
-            stride: sceneAmbientPhase == null ? 0 : wave * 0.45,
-            facingRight: true);
-        if (hasScenePartner) {
-          actor(132 + sway, 151,
-              peer: true,
-              stride: sceneAmbientPhase == null ? 0 : -wave * 0.45,
-              facingRight: true);
-          actor(178 + sway, 151,
-              member: 2,
-              stride: sceneAmbientPhase == null ? 0 : wave * 0.4,
-              facingRight: true);
+        void walkActor(double restX, double y, int slot,
+            {bool peer = false, int? member}) {
+          if (sceneAmbientPhase == null) {
+            actor(restX, y,
+                peer: peer, member: member, facingRight: true,
+                applyPageTravel: false);
+            return;
+          }
+          final walk = campusPavilionWalkPose(timelineMilliseconds / 1000, slot,
+              speed: spriteMotionSpeed);
+          if (walk == null) return;
+          actor(walk.x, y,
+              peer: peer, member: member, stride: walk.stride,
+              facingRight: walk.right, applyPageTravel: false);
         }
+
+        if (hasScenePartner) walkActor(132, 145, 1, peer: true);
+        walkActor(86, 151, 0);
+        if (hasScenePartner) walkActor(178, 156, 2, member: 2);
       case 'orientation:poster':
         drawSetting(c, CampusSetting.atrium, t);
         board(143, 104);
@@ -953,7 +959,7 @@ extension _DkuReferenceSets on _EventPainter {
   }
 
   void _drawPhotoPaperCelebration(Canvas c, double t, double p,
-      {required bool accepted}) {
+      {required bool waitingForDecision, required bool accepted}) {
     drawSetting(c, CampusSetting.readingWindows, t);
     _drawTimedEnvironment(c, location: CampusSetting.readingWindows);
     final night = sceneLighting == CampusSceneLighting.midnight ||
@@ -1021,6 +1027,15 @@ extension _DkuReferenceSets on _EventPainter {
     if (accepted && p >= .09) {
       line(c, 115, 125, 119, 127, const Color(0xff729772), 1.1);
       line(c, 119, 127, 126, 122, const Color(0xff729772), 1.1);
+    } else if (waitingForDecision) {
+      box(c, 112, 123, 12, 4, .5, const Color(0xff8199a5));
+      line(c, 114, 125, 121, 125, const Color(0xffebeee3), .55);
+      fill(c, Path()
+        ..moveTo(123, 125)
+        ..lineTo(123.6, 129.3)
+        ..lineTo(124.7, 127.7)
+        ..lineTo(126.2, 127.5)
+        ..close(), ink);
     } else {
       for (var row = 0; row < 3; row++) {
         line(c, 113, 122 + row * 2.1, 125.0 - row, 122 + row * 2.1,

@@ -240,7 +240,7 @@ class _DialogueChoiceButton extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Text(
-                      '${context.choose('Item', '物品')} · '
+                      '${CampusTerms.item} · '
                       '${context.isChinese ? campusItemsById[itemId]?.nameZh ?? itemId : campusItemsById[itemId]?.nameEn ?? itemId}',
                       key: ValueKey('campus-choice-item-${choice.choiceId}'),
                       style: const TextStyle(

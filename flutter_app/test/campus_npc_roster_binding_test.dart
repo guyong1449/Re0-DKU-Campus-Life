@@ -4,7 +4,7 @@ import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
+import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_relationship.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
@@ -133,10 +133,15 @@ void main() {
 
   test('speaker binding matches recurring contacts, international names, and rotates peers', () {
     final run = CampusRun.fresh(19);
-    // Match recurring contact by dynamic name in campusDialogueSpeakerStyle.
+    // Resolve the same actor through the production contact path.
     final rmName = run.classmateName('roommate');
     expect(
-      campusDialogueSpeakerStyle(run, rmName.$1, rmName.$2),
+      campusPersonStyle(run, campusEventContact(run, DialogueScene(
+        sceneId: 'regular:dormCoop',
+        speakerNameEn: rmName.$1,
+        speakerNameZh: rmName.$2,
+        expressionTag: 'daily',
+      ))!.styleKey),
       campusPersonStyle(run, 'contact-roommate'),
     );
 

@@ -91,19 +91,35 @@ extension _SocialActions on _EventPainter {
       bool crouch = false}) {
     final foot = _sceneMark(t, path);
     final movement = (foot - _sceneMark(t - .018, path)).distance;
-    final stride = math.sin(t * math.pi * 24) * (movement / 5).clamp(0.0, 1.0);
+    var distance = 0.0;
+    for (var i = 1; i < path.length; i++) {
+      final (start, from) = path[i - 1];
+      final (end, to) = path[i];
+      if (t <= start) break;
+      if (t >= end) {
+        distance += (to - from).distance;
+      } else {
+        distance += (foot - from).distance;
+        break;
+      }
+    }
+    final stride = movement < .06
+        ? 0.0
+        : campusActorTravelStride(distance, 1) * (movement / 3).clamp(0.0, 1.0);
     final lift = crouch ? .85 : 1.0;
     c.save();
     c.translate(foot.dx, foot.dy);
     c.scale(1, lift);
     c.translate(-foot.dx, -foot.dy);
+    var grip = foot;
     runner(c, foot, false, right, stride, false, character,
-        frontHand: hand,
+        frontHand: hand, lockPosition: true,
+        onGrip: (canvas, local) {
+          grip = _scenePoint(canvas, local);
+        },
         expression: satisfied ? finishFace(false) : spriteExpression(false));
     c.restore();
-    return foot +
-        Offset(
-            right ? hand.dx : -hand.dx, (hand.dy - stride.abs() * 1.7) * lift);
+    return grip;
   }
 
   void _drawTrayReturn(Canvas c, double t) {
@@ -217,10 +233,8 @@ extension _SocialActions on _EventPainter {
         box(c, edge + i * 4, waveY - h / 2, 2.3, h, 1.1, music[slot]);
       }
       if (awake) {
-        final q = (local + .18) % 1;
-        final alpha = math.sin(q * math.pi);
-        _drawSoftNote(c, other ? 238 : 62, 79 - 15 * q,
-            music[slot].withValues(alpha: alpha * .95));
+        _drawSoftNote(c, other ? 246 : 51, 77,
+            music[slot], delay: .7 + slot * .82);
       }
     }
   }
@@ -350,6 +364,7 @@ extension _SocialActions on _EventPainter {
     final pulse = math.sin(t * math.pi * 4);
     final left = math.min(x, fx), right = math.max(x, fx);
     final mid = (left + right) / 2;
+    final hasSurface = setting.stageAnchors.surfaceRect != null;
     switch (action) {
       case 'audience':
         if ({
@@ -449,15 +464,18 @@ extension _SocialActions on _EventPainter {
               1.6);
           break;
         }
+        if (!hasSurface) break;
         box(c, mid - 15, 108, 24, 13, 1, paper);
         line(c, mid - 10, 112, mid + 5, 112, const Color(0xff89a494), 1);
         line(c, mid - 10, 116, mid + 2, 116, const Color(0xff89a494), 1);
       case 'packBooth':
+        if (!hasSurface) break;
         box(c, mid - 34, 111, 24, 5, 2, const Color(0xff79958b));
         line(c, mid - 10, 112, mid - 2, 120 + pulse.abs(), accent, 2);
         box(c, mid + 9, 108, 21, 14, 2, const Color(0xffd49b59));
         line(c, mid + 11, 108, mid + 28, 108, const Color(0xfff0d6a0), 1.5);
       case 'career':
+        if (!hasSurface) break;
         box(c, mid - 17, 101, 32, 20, 1, paper);
         box(c, mid - 8, 97, 14, 5, 1, const Color(0xff73988a));
         for (var i = 0; i < 3; i++) {
@@ -465,6 +483,7 @@ extension _SocialActions on _EventPainter {
               const Color(0xff87978a), 1);
         }
       case 'gameTable':
+        if (!hasSurface) break;
         box(c, mid - 25, 115, 50, 4, 2, const Color(0xff6f967e));
         for (var i = 0; i < 3; i++) {
           box(c, mid - 15 + i * 12.0, 107, 8, 11, 1, paper);
@@ -512,7 +531,7 @@ extension _SocialActions on _EventPainter {
         dot(c, right - 11, 119, 2.4, wood);
         line(c, right - 11, 119, right - 11 - pulse, 112, _ink, 2);
       case 'drink':
-        if (sceneAmbientPhase == null) {
+        if (hasSurface && sceneAmbientPhase == null) {
           box(c, mid - 5, 107, 11, 16, 2, const Color(0xff8dc1ae));
           line(c, mid + 1, 107, mid + 4, 100, paper, 1.4);
         }
@@ -532,6 +551,7 @@ extension _SocialActions on _EventPainter {
       case 'prep':
       case 'dumpling':
       case 'zongzi':
+        if (!hasSurface) break;
         c.save();
         c.translate(0, 6);
         box(c, mid - 23, 114, 46, 5, 2, const Color(0xffd5b783));
@@ -565,6 +585,7 @@ extension _SocialActions on _EventPainter {
         }
         c.restore();
       case 'pumpkin':
+        if (!hasSurface) break;
         // A contrasting cutting board separates the work surface from the rear counter.
         fill(
             c,

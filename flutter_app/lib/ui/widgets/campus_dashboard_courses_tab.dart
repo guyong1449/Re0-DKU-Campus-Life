@@ -65,7 +65,7 @@ class _DashboardCoursesTab extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
                     child: Text(
-                      'Course Schedule',
+                      context.choose('Course Schedule', '课表'),
                       style: campusHeading.copyWith(fontSize: 17),
                     ),
                   ),
@@ -77,7 +77,9 @@ class _DashboardCoursesTab extends StatelessWidget {
                     icon: Icon(editing ? Icons.close : Icons.edit_outlined,
                         size: 16),
                     label: Text(
-                        editing ? context.choose('Cancel edits', '取消编辑') : ''),
+                    editing
+                        ? context.choose('Cancel edits', '取消编辑')
+                        : context.choose('Edit courses', '调整课表')),
                   ),
               ]),
             ),

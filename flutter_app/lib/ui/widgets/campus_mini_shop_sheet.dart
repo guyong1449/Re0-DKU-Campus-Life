@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/campus_copy_config.dart';
+
 import '../../domain/engine/campus_item_catalog.dart';
 import '../../domain/engine/campus_shop_engine.dart';
 import '../../domain/models/campus_item.dart';
@@ -169,10 +171,8 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
               children: [
                 Flexible(
                   child: Text(
-                    context.choose('This week in the shop', '小卖部本周上新'),
+                    CampusTerms.weeklyShop,
                     style: campusSectionTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(width: 4),
@@ -503,7 +503,7 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(dialogContext.choose('Got it', '知道了')),
+            child: const Text(CampusTerms.gotIt),
           ),
         ],
       ),

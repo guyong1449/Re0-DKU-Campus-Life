@@ -21,6 +21,14 @@ String? campusRoutineContactId(String actionId) => switch (actionId) {
       _ => null,
     };
 
+String _routineMood(String id, String category) => switch (id) {
+      'dateMeet' => 'shy',
+      'hackTeam' || 'fridayRun' || 'bayBoardGame' => 'competitive',
+      'lab' || 'offlineDemo' || 'officeMap' || 'gcc' => 'quiet',
+      _ when category == 'academic' => 'quiet',
+      _ => 'warm',
+    };
+
 DialogueScene _authoredActivity(String id, List<DialogueChoice> choices) {
   final structured = CampusRoutineCopyCatalog.byId[id];
   if (structured == null) {
@@ -34,7 +42,7 @@ DialogueScene _authoredActivity(String id, List<DialogueChoice> choices) {
     contactId: campusRoutineContactId(id),
     speakerNameZh: structured.speakerZh,
     speakerNameEn: structured.speakerEn,
-    expressionTag: structured.category,
+    expressionTag: _routineMood(id, structured.category),
     linesZh: [structured.setupZh, structured.promptZh],
     linesEn: [structured.setupEn, structured.promptEn],
     choices: choices,

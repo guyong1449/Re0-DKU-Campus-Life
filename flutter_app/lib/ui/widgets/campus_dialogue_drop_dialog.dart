@@ -145,7 +145,7 @@ Future<void> showCampusDroppedItemsDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialog).pop(),
-          child: Text(dialog.choose('Got it', '知道了')),
+          child: const Text(CampusTerms.gotIt),
         ),
       ],
     ),

@@ -295,7 +295,7 @@ class CampusWeeklyClassEngine {
         contactId: 'professor:${faculty.$2}',
         speakerNameEn: faculty.$1,
         speakerNameZh: faculty.$2,
-        expressionTag: 'focused',
+        expressionTag: 'quiet',
         linesEn: [copy.$1],
         linesZh: [copy.$2],
         choices: [

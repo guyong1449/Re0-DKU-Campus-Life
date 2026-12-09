@@ -1,3 +1,4 @@
+import '../models/campus_action_error.dart';
 import '../models/campus_appearance.dart';
 import '../models/campus_run.dart';
 import '../models/game.dart';
@@ -32,14 +33,14 @@ class GameEngine {
       case GameAction.studentName:
         final name = CampusRun.validStudentName(args['studentName']);
         if (name == null) {
-          throw const FormatException('请输入 1 到 24 个字符的名字');
+          throw const CampusActionError("Enter a name between 1 and 24 characters", "请输入 1 到 24 个字符的名字");
         }
         save.studentName = name;
       case GameAction.language:
         save.language = args['language'] == 'zh' ? 'zh' : 'en';
       case GameAction.appearance:
         save.appearance = CampusAppearance.fromJson(args['appearance']);
-        if (save.campus != null) {
+        if (save.campus != null && save.campus!.gender == 'unspecified') {
           save.campus!.gender = save.appearance.look.isWoman ? 'woman' : 'man';
         }
     }

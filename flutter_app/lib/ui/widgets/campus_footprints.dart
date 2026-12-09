@@ -1,12 +1,15 @@
 import '../../domain/engine/campus_weekly_class.dart';
 import 'package:flutter/material.dart';
 
-import '../../domain/engine/campus_approved_events.dart';
+import '../../domain/engine/campus_copy_config.dart';
+
+import '../../domain/events/event_registry.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_run.dart';
 import '../../domain/engine/campus_catalog.dart';
 import '../theme.dart';
 import 'campus_event_scene.dart';
+import 'campus_event_contact.dart';
 
 const _groups = <({String title, IconData icon, Color accent})>[
   (title: 'Major & Workshops', icon: Icons.school_outlined, accent: seafoam),
@@ -20,7 +23,7 @@ const _groups = <({String title, IconData icon, Color accent})>[
 ];
 
 int _group(String id) {
-  if (id.startsWith('festival:') || id.startsWith('legacyFestival:')) {
+  if (id.startsWith('festival:')) {
     return 2;
   }
   if (const {
@@ -28,7 +31,6 @@ int _group(String id) {
     'acad:ecoHumanities',
     'outing:nyuQiantan',
     'outing:xjtluCup',
-    'outing:wuhanCherry'
   }.contains(id)) {
     return 1;
   }
@@ -52,31 +54,22 @@ class _CampusFootprintsState extends State<CampusFootprints> {
   CampusAppearance get appearance => widget.appearance;
 
   ({
-    List<(ApprovedCampusEvent, String)> all,
-    List<(ApprovedCampusEvent, String)> seen,
+    List<(ScheduledCampusStory, String)> all,
+    List<(ScheduledCampusStory, String)> seen,
     Iterable<String> seenCourses,
     int totalCount,
   }) _groupData(int index) {
     final all = [
-      for (final event in [
-        ...approvedCampusEvents,
-        ...approvedLegacyFestivalEvents
-      ])
+      for (final event in approvedCampusEvents)
         if (_group(event.id) == index)
           for (final key in event.sceneKeys) (event, key),
     ];
-    final seenVisuals = <(CampusSetting, CampusSceneActivity)>{};
-    final seen = <(ApprovedCampusEvent, String)>[];
-    for (final (event, key) in all) {
-      if (run.sceneSeenCount(event.workshop ? key : event.id) <= 0) continue;
-      final task = CampusTask(
-          key, event.title, event.bodyFor(run), 'life', 1, 1,
-          sceneSource: key);
-      final spec = campusSceneSpec(task);
-      if (seenVisuals.add((spec.setting, spec.activity))) {
-        seen.add((event, key));
-      }
-    }
+    // Two stories can share a location and motion without sharing a scene.
+    final seen = [
+      for (final (event, key) in all)
+        if (run.sceneSeenCount(event.workshop ? key : event.id) > 0)
+          (event, key),
+    ];
     final courses = index == 0
         ? {
             ...run.enrolledCourseIds,
@@ -230,24 +223,29 @@ class _CampusFootprintsState extends State<CampusFootprints> {
     );
   }
 
-  Widget _card(BuildContext context, ApprovedCampusEvent event, String key) {
+  Widget _card(BuildContext context, ScheduledCampusStory event, String key) {
     final title = event.title.$1;
     final task = CampusTask(
         key, (title, title), event.bodyFor(run), 'life', 1, 1,
         sceneSource: key);
     final caption =
         event.workshop ? '$title · ${event.sceneKeys.indexOf(key) + 1}' : title;
-    return _sceneCard(context, task, caption, 'footprint:${event.id}:$key');
+    return _sceneCard(context, task, caption, 'footprint:${event.id}:$key',
+        story: event);
   }
 
   Widget _sceneCard(
-      BuildContext context, CampusTask task, String caption, String key) {
+      BuildContext context, CampusTask task, String caption, String key,
+      {ScheduledCampusStory? story}) {
     final spec = campusSceneSpec(task);
-    final authoredSpeaker = spec.speaker;
-    final speaker = !spec.isSolo && authoredSpeaker != null
-        ? campusDialogueSpeakerStyle(
-            run, authoredSpeaker.$1, authoredSpeaker.$2)
-        : null;
+    final contact = story == null
+        ? null
+        : campusResolveStoryCast(run, story.dialogueFor(run), story.cast,
+            isSolo: spec.isSolo);
+    final speaker = spec.isSolo
+        ? null
+        : campusPersonStyle(run, contact?.styleKey ?? 'role:${task.id}:partner',
+            playerLook: appearance.look);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(
@@ -284,7 +282,7 @@ class _CampusFootprintsState extends State<CampusFootprints> {
               actions: [
                 TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Close')),
+                    child: const Text(CampusTerms.close)),
               ],
             ),
           ),
@@ -294,7 +292,7 @@ class _CampusFootprintsState extends State<CampusFootprints> {
           ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: CampusSceneStill(
-                  task: task, run: run, appearance: appearance)),
+                  task: task, run: run, appearance: appearance, npc: speaker)),
           Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Text(caption)),

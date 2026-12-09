@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_balance_config.dart';
+import '../domain/engine/campus_copy_config.dart';
 import '../domain/engine/campus_requirements.dart';
 import '../domain/engine/major_catalog.dart';
 import '../domain/models/campus_appearance.dart';
@@ -106,6 +107,8 @@ class CampusOnboardingSelection {
     required this.traitId,
     required this.courseIds,
     required this.endingHintsEnabled,
+    this.gender = 'unspecified',
+    this.pronouns = 'name',
   });
 
   final String studentName;
@@ -114,6 +117,8 @@ class CampusOnboardingSelection {
   final String traitId;
   final List<String> courseIds;
   final bool endingHintsEnabled;
+  final String gender;
+  final String pronouns;
 }
 
 class CampusOnboardingFlow extends StatefulWidget {
@@ -122,11 +127,13 @@ class CampusOnboardingFlow extends StatefulWidget {
     required this.onComplete,
     this.initialStudentName = 'Alex',
     this.initialAppearance = const CampusAppearance(),
+    this.initialPronouns,
   });
 
   final FutureOr<void> Function(CampusOnboardingSelection) onComplete;
   final String initialStudentName;
   final CampusAppearance initialAppearance;
+  final String? initialPronouns;
 
   @override
   State<CampusOnboardingFlow> createState() => _CampusOnboardingFlowState();
@@ -169,12 +176,27 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         ? 'Alex'
         : widget.initialStudentName.trim(),
   );
+  final TextEditingController _pronounController = TextEditingController();
+  late String _pronounChoice;
+  bool _pronounTouched = false;
   bool _showingCharacterGreeting = false;
   Timer? _greetingTimer;
 
   @override
   void initState() {
     super.initState();
+    final initial = widget.initialPronouns?.trim() ?? '';
+    if (initial == 'he' || initial == 'she') {
+      _pronounChoice = initial;
+      _pronounTouched = true;
+    } else if (initial.isNotEmpty &&
+        !const {'he', 'she', 'they', 'name'}.contains(initial)) {
+      _pronounChoice = 'custom';
+      _pronounController.text = initial;
+      _pronounTouched = true;
+    } else {
+      _pronounChoice = _appearance.look.isWoman ? 'she' : 'he';
+    }
     _courseProgress.majorId = _majorId;
     _courses.addAll(presetCourseIdsForMajor(
       _majorId,
@@ -187,8 +209,21 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   void dispose() {
     _greetingTimer?.cancel();
     _nameController.dispose();
+    _pronounController.dispose();
     super.dispose();
   }
+
+  String get _resolvedPronouns => switch (_pronounChoice) {
+        'he' => 'he',
+        'she' => 'she',
+        _ => CampusRun.validPronouns(_pronounController.text),
+      };
+
+  String get _resolvedGender => switch (_pronounChoice) {
+        'he' => 'man',
+        'she' => 'woman',
+        _ => 'other',
+      };
 
   double get _creditLimit => campusRoguelikeCreditLimit(1);
   double get _selectedCredits => selectedCourseCredits(_courses);
@@ -236,6 +271,9 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
       _appearance = _appearance
           .withPortrait(look)
           .withIdleFace(look.welcomeSmileFrame);
+      if (!_pronounTouched) {
+        _pronounChoice = look.isWoman ? 'she' : 'he';
+      }
     });
   }
 
@@ -298,6 +336,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
         traitId: _traitId,
         courseIds: List.unmodifiable(_courses),
         endingHintsEnabled: _endingHintsEnabled,
+        gender: _resolvedGender,
+        pronouns: _resolvedPronouns,
       ));
     }
   }
@@ -391,7 +431,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   Widget _characterStep() => LayoutBuilder(builder: (context, bounds) {
         final compact = bounds.maxWidth < 520;
         final previewHeight =
-            compact ? (bounds.maxHeight * .44).clamp(150.0, 230.0) : 260.0;
+            compact ? (bounds.maxHeight * .26).clamp(108.0, 170.0) : 240.0;
         final preview = CampusHalfPortrait(
           key: ValueKey('onboarding-preview:${_appearance.look.name}'),
           appearance: _appearance,
@@ -405,15 +445,83 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
           textInputAction: TextInputAction.done,
           maxLength: 24,
           decoration: InputDecoration(
+            isDense: compact,
+            counterText: '',
             labelText: context.choose('Name', '姓名'),
             hintText: context.choose('Alex (default)', 'Alex（默认）'),
           ),
+        );
+        final pronounsSection = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              context.choose('What should we call you?', '希望被称呼为？'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                ChoiceChip(
+                  key: const ValueKey('onboarding-pronoun-he'),
+                  showCheckmark: false,
+                  label: const Text('he/him'),
+                  selected: _pronounChoice == 'he',
+                  onSelected: (_) => setState(() {
+                    _pronounChoice = 'he';
+                    _pronounTouched = true;
+                  }),
+                ),
+                ChoiceChip(
+                  key: const ValueKey('onboarding-pronoun-she'),
+                  showCheckmark: false,
+                  label: const Text('she/her'),
+                  selected: _pronounChoice == 'she',
+                  onSelected: (_) => setState(() {
+                    _pronounChoice = 'she';
+                    _pronounTouched = true;
+                  }),
+                ),
+                ChoiceChip(
+                  key: const ValueKey('onboarding-pronoun-custom'),
+                  showCheckmark: false,
+                  label: Text(context.choose('Other', '其他')),
+                  selected: _pronounChoice == 'custom',
+                  onSelected: (_) => setState(() {
+                    _pronounChoice = 'custom';
+                    _pronounTouched = true;
+                  }),
+                ),
+              ],
+            ),
+            if (_pronounChoice == 'custom') ...[
+              const SizedBox(height: 8),
+              TextField(
+                key: const ValueKey('onboarding-pronoun-custom-input'),
+                controller: _pronounController,
+                textInputAction: TextInputAction.done,
+                maxLength: 20,
+                decoration: InputDecoration(
+                  isDense: true,
+                  counterText: '',
+                  labelText: context.choose('Custom pronoun / label', '自定义称呼'),
+                  hintText: context.choose(
+                    'Type how you want to be called',
+                    '输入你想用的称呼',
+                  ),
+                ),
+              ),
+            ],
+          ],
         );
         final characterControls = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             name,
-            const SizedBox(height: 16),
+            SizedBox(height: compact ? 8 : 12),
+            pronounsSection,
+            SizedBox(height: compact ? 8 : 12),
             CampusIdleFacePicker(
               appearance: _appearance,
               keyPrefix: 'onboarding-idle-face',
@@ -424,7 +532,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
           ],
         );
         if (_showingCharacterGreeting) {
-          final greetingHeight = (bounds.maxHeight - 44).clamp(0.0, 300.0);
+          final greetingHeight = (bounds.maxHeight - 64).clamp(0.0, 520.0);
+          final greetingWidth = bounds.maxWidth.clamp(0.0, 360.0);
           final studentName =
               CampusRun.validStudentName(_nameController.text) ?? 'Alex';
           return Center(
@@ -445,7 +554,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                   child: CampusHalfPortrait(
                     appearance: _appearance,
                     baseFrame: _appearance.look.welcomeSmileFrame,
-                    size: greetingHeight,
+                    size: greetingWidth,
+                    resultHeight: greetingHeight,
                     fullBody: true,
                     interactive: false,
                   ),
@@ -627,8 +737,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
               key: const ValueKey('onboarding-ending-hints'),
               value: _endingHintsEnabled,
               onChanged: (value) => setState(() => _endingHintsEnabled = value),
-              title: Text(
-                context.choose('Hints for key choices', '关键选项提示'),
+              title: const Text(
+                '${CampusTerms.keyChoice} Hints',
                 style: campusHeading,
               ),
               subtitle: Text(context.choose(
@@ -742,7 +852,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
                 ),
                 subtitle: Text([
                   '${courseCode(id)} · '
-                      '${formatCourseCredits(courseCredits(id))} credits',
+                      '${formatCourseCredits(courseCredits(id))} '
+                              '${context.choose('credits', '学分')}',
                   if (locked) _courseGateSummary(context, gates),
                 ].join('\n')),
                 trailing: locked
@@ -865,11 +976,13 @@ class _CampusCourseSelectionPanelState
                   runSpacing: 4,
                   children: [
                     Text(
-                        'Session ${widget.sessionIndex} courses',
+                        context.choose('Session ${widget.sessionIndex} courses',
+                            '第 ${widget.sessionIndex} 学段课程'),
                         style: campusHeading),
                     Text(
                       '${formatCourseCredits(_credits)} / '
-                      '${formatCourseCredits(_limit)} credits',
+                      '${formatCourseCredits(_limit)} '
+                      '${context.choose('credits', '学分')}',
                       key: const ValueKey('session-course-credit-total'),
                       style: const TextStyle(
                           color: seafoam, fontWeight: FontWeight.w800),
@@ -983,7 +1096,8 @@ class _CampusCourseSelectionPanelState
                         ),
                         subtitle: Text([
                           '${courseCode(id)} · '
-                              '${formatCourseCredits(courseCredits(id))} credits',
+                              '${formatCourseCredits(courseCredits(id))} '
+                              '${context.choose('credits', '学分')}',
                           if (locked) _courseGateSummary(context, gates),
                         ].join('\n')),
                         trailing: locked

@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_dialogue_engine.dart';
+import '../../domain/engine/campus_requirements.dart' show campusEventEpigraphFor;
 import '../../domain/engine/campus_stat_preview.dart';
 import '../../domain/engine/campus_spark_engine.dart';
+import '../../domain/engine/campus_weekly_class.dart';
 import '../../domain/engine/campus_achievement_engine.dart';
 import 'campus_character_fx_palette.dart';
 import '../../domain/engine/campus_portrait_reactions.dart';
@@ -50,6 +52,7 @@ String _sparkStat(BuildContext context, String stat) {
 
 class CampusDialogueSettlement {
   const CampusDialogueSettlement({
+    this.choiceId,
     this.expression = CampusExpression.neutral,
     this.choiceChanges = const {},
     this.choiceRecovery = 0,
@@ -65,6 +68,7 @@ class CampusDialogueSettlement {
     this.showSparkTip = false,
     this.surprise = false,
     this.weeklyClassBuff,
+    this.weeklyClassBuffKind,
     this.dropSourceDomain,
     this.achievements = const [],
     this.affinityChange = 0,
@@ -72,6 +76,7 @@ class CampusDialogueSettlement {
     this.rewardsRun,
   });
 
+  final String? choiceId;
   final CampusExpression expression;
   final Map<String, int> choiceChanges, actionChanges, weekChanges;
   final int choiceRecovery;
@@ -85,6 +90,7 @@ class CampusDialogueSettlement {
   final bool showSparkTip;
   final bool surprise;
   final (String, String)? weeklyClassBuff;
+  final WeeklyClassBuff? weeklyClassBuffKind;
   final (String, String)? dropSourceDomain;
   final List<AchievementUnlockToast> achievements;
   final int affinityChange;
@@ -196,13 +202,11 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
       {required bool helpful}) {
     final energyDelta = item.statModifiers['energy'] ?? 0;
     final canUse = CampusShopEngine.canUseConsumable(widget.run, item.id);
-    final labels = formatConsumableModifierLabels(context, item);
+    final effects = consumableModifierValues(item);
     final name = context.choose(item.nameEn, item.nameZh);
-    final summary = labels.isEmpty ? name : '$name · ${labels.first}';
     final lowEnergy = energyDelta < 0 && widget.run.energy < -energyDelta;
     final tooltip = [
       name,
-      ...labels,
       if (lowEnergy) context.choose('Not enough energy', '精力不足'),
     ].join(' · ');
     return _UsefulSupplyGlow(
@@ -212,7 +216,12 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
         child: ActionChip(
           key: ValueKey('campus-event-use-${item.id}'),
           avatar: CampusProductIcon(item: item, size: 18),
-          label: Text(summary),
+          label: Wrap(
+            spacing: 5,
+            runSpacing: 3,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [Text(name), ...effects],
+          ),
           onPressed: _usingItem || _submitting || !canUse
               ? null : () => _useItem(item.id),
         ),
@@ -221,6 +230,8 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
   }
 
   final _outcomeAnchor = GlobalKey();
+  final _choicePanel = GlobalKey();
+  double? _pendingPanelHeight;
   Timer? _entryUnlockTimer;
 
   bool _isAttributeUnlockGate(DialogueChoice choice) {
@@ -280,6 +291,9 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
   Future<void> _choose(DialogueChoice choice) async {
     if (_submitting || _usingItem || _effectiveSettlement != null) return;
     CampusAudio.playChoiceTap();
+    final renderBox = _choicePanel.currentContext?.findRenderObject();
+    _pendingPanelHeight =
+        renderBox is RenderBox && renderBox.hasSize ? renderBox.size.height : null;
     setState(() {
       _submitting = true;
       _selectedChoice = choice;
@@ -307,11 +321,12 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    final contact = widget.scene.isIfScene
-        ? null
-        : widget.castResolved
-            ? widget.contact
-            : widget.contact ?? campusEventContact(widget.run, widget.scene);
+    final contact = widget.castResolved
+        ? widget.contact
+        : widget.contact ??
+            (widget.scene.isIfScene
+                ? null
+                : campusEventContact(widget.run, widget.scene));
     final isRoommate = contact?.id == 'roommate';
     final speaker = contact == null
         ? context.choose(
@@ -354,6 +369,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
         settlement: settlement,
         contact: contact,
         contactRun: widget.run,
+        sceneId: widget.scene.sceneId,
         outline: widget.scene.sceneId.startsWith('weekly_class:')
             ? const Color(0xffa5cbed)
             : null,
@@ -362,9 +378,14 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
       );
     }
     if (_submitting) {
-      return const SizedBox(
-        key: ValueKey('campus-dialogue-saving'),
-        height: 48,
+      return SizedBox(
+        key: const ValueKey('campus-dialogue-saving'),
+        height: _pendingPanelHeight ?? 48,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: Text(context.choose('Saving…', '正在保存…'),
+              style: const TextStyle(color: softInk)),
+        ),
       );
     }
     final contactStyle = widget.castResolved
@@ -550,9 +571,12 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
               border: Border.all(color: cardLine),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Scrollable.maybeOf(context) == null
-                ? SingleChildScrollView(child: dialogueBody)
-                : dialogueBody,
+            child: KeyedSubtree(
+              key: _choicePanel,
+              child: Scrollable.maybeOf(context) == null
+                  ? SingleChildScrollView(child: dialogueBody)
+                  : dialogueBody,
+            ),
           ),
         ));
   }

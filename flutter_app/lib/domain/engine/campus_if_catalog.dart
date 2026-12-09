@@ -1,6 +1,7 @@
 import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
 import 'campus_balance_config.dart';
+import 'campus_fallback_policy.dart';
 
 typedef CampusIfCondition = bool Function(CampusRun run, String actionId);
 
@@ -605,9 +606,9 @@ class CampusIfRoute {
     final copy = _variantStageCopy(run);
     return DialogueScene(
       sceneId: 'if_${id}_stage3',
-      speakerNameZh: _ifSceneTitleZh[id] ?? '校园一隅',
-      speakerNameEn: _ifSceneTitleEn[id] ?? 'A corner of campus',
-      expressionTag: showHintTag ? 'route_gate' : 'normal',
+      speakerNameZh: _requireIfSceneTitleZh(id),
+      speakerNameEn: _requireIfSceneTitleEn(id),
+      expressionTag: _ifMoodForRoute(id),
       linesZh: [copy.stage3Zh, copy.promptZh],
       linesEn: [copy.stage3En, copy.promptEn],
       choices: [
@@ -815,15 +816,40 @@ class CampusIfRoute {
   ) {
     return DialogueScene(
       sceneId: 'if_${id}_stage$stage',
-      speakerNameZh: _ifSceneTitleZh[id] ?? '校园一隅',
-      speakerNameEn: _ifSceneTitleEn[id] ?? 'A corner of campus',
-      expressionTag: stage == 1 ? 'glitch_hint' : 'glitch_active',
+      speakerNameZh: _requireIfSceneTitleZh(id),
+      speakerNameEn: _requireIfSceneTitleEn(id),
+      expressionTag: _ifMoodForRoute(id),
       linesZh: [lineZh],
       linesEn: [lineEn],
       choices: choices,
     );
   }
 }
+
+String _ifMoodForRoute(String routeId) => switch (routeId) {
+      'wrath' => 'conflict',
+      'esports' => 'competitive',
+      'sloth' => 'sad',
+      'envy' || 'advent' => 'alarmed',
+      'greed' || 'pride' || 'vainglory' || 'gluttony' => 'pressure',
+      'galaxy_railway' => 'quiet',
+      'wanderer' => 'warm',
+      _ => 'quiet',
+    };
+
+String _requireIfSceneTitleZh(String routeId) =>
+    _ifSceneTitleZh[routeId] ??
+    CampusFallbackPolicy.failMissingConfig(
+      'if.titleZh',
+      'Missing IF Chinese scene title for route="$routeId"',
+    );
+
+String _requireIfSceneTitleEn(String routeId) =>
+    _ifSceneTitleEn[routeId] ??
+    CampusFallbackPolicy.failMissingConfig(
+      'if.titleEn',
+      'Missing IF English scene title for route="$routeId"',
+    );
 
 const _ifSceneTitleZh = <String, String>{
   'pride': '教学楼路口',

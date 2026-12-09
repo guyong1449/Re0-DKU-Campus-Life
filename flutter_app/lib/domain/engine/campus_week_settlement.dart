@@ -3,7 +3,7 @@ import 'dart:math';
 import '../models/campus_run.dart';
 import 'campus_balance_config.dart';
 import 'campus_engine.dart';
-import 'campus_extra_events.dart';
+import '../events/event_registry.dart';
 import 'campus_shop_engine.dart';
 import 'campus_task_board.dart';
 import 'campus_weekly_class.dart';
@@ -22,7 +22,8 @@ abstract final class CampusWeekSettlement {
     return min(cap, max(CampusBalanceConfig.exhaustedRecoveryFloor, recovered));
   }
 
-  static int restEnergyPreview(CampusRun run) {
+  static int restEnergyPreview(CampusRun run, {int? energyBeforeRest}) {
+    final energy = energyBeforeRest ?? run.energy;
     final cap = CampusRoguelikeEngine.energyMaxForRun(run);
     if (isDeepRestEligible(run)) return cap;
     final base = ItemModifierPipeline.forRun(run).restRecovery(
@@ -30,14 +31,23 @@ abstract final class CampusWeekSettlement {
         traitId: run.traitId,
         currentSeasonPlan: run.currentSeasonPlan,
         isWeekend: true);
-    final ratio = cap > 0 ? (run.energy / cap).clamp(0.0, 1.0) : 0.0;
+    final ratio = cap > 0 ? (energy / cap).clamp(0.0, 1.0) : 0.0;
     final linearGain = (base * (0.65 + 0.55 * ratio)).round();
     return min(
         cap,
-        run.energy +
+        energy +
             linearGain +
             CampusShopEngine.ownedPacingUpgradeModifier(
                 run, 'weeklyRestBonus'));
+  }
+
+  /// Academic change applied by week settlement when no class was attended.
+  static int missedStudyLoss(CampusRun run, {int? currentAcademic}) {
+    if ((run.roguelikeCounters['classThisWeek'] ?? 0) > 0) return 0;
+    final penalty = run.counters.missedStudyWeeks >= 1
+        ? CampusBalanceConfig.missedStudyRepeatPenalty
+        : CampusBalanceConfig.missedStudyFirstPenalty;
+    return min(currentAcademic ?? run.academic, penalty);
   }
 
   static RoguelikeAdvanceResult settle(
@@ -102,6 +112,7 @@ abstract final class CampusWeekSettlement {
     run.counters.actionSlot = pacing.nextActionSlot;
     if (pacing.weekSettled) {
       final counters = run.roguelikeCounters;
+      final missedStudy = missedStudyLoss(run);
       final attendedThisWeek = counters.remove('classThisWeek') ?? 0;
       run.counters.attendanceStreak = attendedThisWeek >= 1 && !missedDeadline
           ? run.counters.attendanceStreak + 1
@@ -109,10 +120,7 @@ abstract final class CampusWeekSettlement {
       if (attendedThisWeek == 0) {
         final missed = run.counters.missedStudyWeeks + 1;
         run.counters.missedStudyWeeks = missed;
-        final penalty = missed >= 2
-            ? CampusBalanceConfig.missedStudyRepeatPenalty
-            : CampusBalanceConfig.missedStudyFirstPenalty;
-        run.academic = max(0, run.academic - penalty);
+        run.academic -= missedStudy;
       } else {
         run.counters.missedStudyWeeks = 0;
       }
@@ -124,7 +132,6 @@ abstract final class CampusWeekSettlement {
         counters.update('wellRestedWeeks', (value) => value + 1,
             ifAbsent: () => 1);
       }
-      run.roguelikeCounters.remove('steadyMindWeek');
       for (final buff in WeeklyClassBuff.values) {
         run.roguelikeCounters.remove(buff.key);
       }

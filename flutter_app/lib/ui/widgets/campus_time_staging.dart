@@ -378,7 +378,7 @@ extension _CampusTimeStaging on _EventPainter {
         scale: campusWakeSpriteScale,
         expression: pose.face,
         paintGroundShadow: phase >= .79,
-        frontHand: pose.jumping ? const Offset(13, -27) : null,
+        frontHand: pose.jumping ? const Offset(12, -27) : null,
         rearHand: pose.jumping ? const Offset(-11, -25) : null);
     c.restore();
     if (anim && phase > .79 && phase < .94) {

@@ -6,11 +6,15 @@ import 'package:flutter/services.dart';
 import '../domain/engine/campus_engine.dart';
 import '../domain/engine/game_engine.dart';
 import '../domain/engine/campus_weekly_rewards.dart';
+import '../domain/models/campus_action_error.dart';
 import '../domain/models/campus_run.dart';
 import '../domain/models/game.dart';
 import '../workers/clock_irq_isolate.dart';
 import '../workers/scheduler_isolate.dart';
 import '../workers/save_repository.dart';
+import '../workers/storage_isolate.dart';
+
+enum GameLoadFailure { newerSave, unreadableData }
 
 class GameController extends ChangeNotifier {
   GameController({SaveRepository? repository})
@@ -28,8 +32,8 @@ class GameController extends ChangeNotifier {
   int irqCalls = 0;
   double schedulerMs = 0;
   double storageMs = 0;
-  String? loadError;
-  String? actionError;
+  GameLoadFailure? loadError;
+  (String, String)? actionError;
   bool clockRunning = false;
   bool _disposed = false;
   bool _writingSave = false;
@@ -71,8 +75,9 @@ class GameController extends ChangeNotifier {
         clockRunning = false;
       }
     } catch (e) {
-      loadError =
-          e is UnsupportedError ? '此存档由较新的版本创建。请用对应版本打开。' : '无法加载本地资料或存档。';
+      loadError = e is SaveFromNewerVersionError
+          ? GameLoadFailure.newerSave
+          : GameLoadFailure.unreadableData;
     } finally {
       busy = false;
       if (!_disposed) notifyListeners();
@@ -167,7 +172,14 @@ class GameController extends ChangeNotifier {
         _addPlaySeconds(run, playSecondsInSnapshot + _pendingCampusPlaySeconds);
       }
       _pendingCampusPlaySeconds = 0;
-      actionError = e is FormatException ? e.message : '操作未保存，请重试。';
+      actionError = switch (e) {
+        CampusActionError() => (e.english, e.message),
+        FormatException() => (
+            'This action is not available. Check your selection and try again.',
+            '当前无法执行这个操作，请检查选择后重试。',
+          ),
+        _ => ('Could not save this action. Try again.', '操作未保存，请重试。'),
+      };
       return null;
     } finally {
       _writingSave = false;

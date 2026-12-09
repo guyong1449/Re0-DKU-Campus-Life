@@ -1,3 +1,4 @@
+import '../models/campus_action_error.dart';
 import 'dart:math' show Random;
 import '../models/campus_run.dart';
 import 'campus_balance_config.dart';
@@ -1194,7 +1195,7 @@ class CampusMiniGame {
 
     if (moves.length > 160 || moves.any((d) => d < 0 || d > 3)) {
 
-      throw const FormatException('无效的移动记录');
+      throw const CampusActionError("Invalid move record", "无效的移动记录");
 
     }
 

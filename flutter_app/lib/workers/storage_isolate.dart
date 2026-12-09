@@ -4,7 +4,11 @@ import 'dart:isolate';
 
 import '../domain/models/game.dart';
 import '../domain/models/campus_run.dart';
-import '../domain/engine/campus_extra_events.dart';
+import '../domain/events/event_registry.dart';
+
+class SaveFromNewerVersionError extends UnsupportedError {
+  SaveFromNewerVersionError() : super('Save schema is newer than supported.');
+}
 
 class _ObsoleteSave implements Exception {
   const _ObsoleteSave();
@@ -43,7 +47,7 @@ class StorageWorker {
           }
         }
         if (error == null) return GameSave();
-        throw FormatException('读取存档失败：$error');
+        throw FormatException('Could not decode a local save: $error');
       }, debugName: 'Storage read');
 
   static Future<void> write(String path, GameSave save) =>
@@ -83,9 +87,10 @@ class StorageWorker {
     final data = jsonDecode(raw) as Json;
     final version = data['schemaVersion'];
     if (version is int && version > schemaVersion) {
-      throw UnsupportedError('此存档由较新的版本创建。请用对应版本打开。');
+      throw SaveFromNewerVersionError();
     }
     if (version == null || (version is int && version < schemaVersion)) {
+      // FALLBACK_POLICY[legacy-save]: Pre-v5 saves start from a clean slot.
       throw const _ObsoleteSave();
     }
     if (version != schemaVersion) {
@@ -93,7 +98,7 @@ class StorageWorker {
     }
     final payload = data['payload'] as Json;
     if (!payload.containsKey('activeCampusSlot') || !payload.containsKey('campus')) {
-      throw const FormatException('存档缺少必要字段。');
+      throw const FormatException('Save payload is missing required fields.');
     }
     return GameSave.fromJson(payload);
   }

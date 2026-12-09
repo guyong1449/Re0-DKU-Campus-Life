@@ -14,7 +14,6 @@ class CampusBalanceConfig {
   static const int lightActionEnergyCost = 12;
   static const int heavyActionEnergyCost = 18;
   static const int minActionEnergyCost = 2;
-  static const int steadyMindEnergyDiscount = 2;
   static const int energyCapMaxBeforeAchievements = 130;
 
   static const int masteryTier1Threshold = 75;
@@ -111,8 +110,6 @@ class CampusBalanceConfig {
   static const int riskNearMissMoneyPenalty = -15;
   static const int riskMissEnergyPenalty = -4;
   static const int riskSuccessAffinityBonus = 2;
-  static const int tailwindRiskBonusPercent = 15;
-  static const double hotStreakMultiplier = 1.25;
 
   static const int riskStatMidpoint = 50;
   static const double riskStatSlope = 0.005;

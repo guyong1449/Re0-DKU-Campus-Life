@@ -1,24 +1,7 @@
 part of 'campus_event_scene.dart';
 
 extension _CampusAnchorScenePainter on _EventPainter {
-  bool _drawAnchorExpansion(Canvas c, double t) {
-    if (!const {
-      'late_study_stream_first',
-      'podcast_comment_dm',
-      'campus_scrim_sub',
-      'esports_replay_review',
-      'top_student_notes_share',
-      'copy_mentor_schedule',
-      'library_opposite_seat',
-      'extra_iced_coffee',
-      'local_model_breakthrough',
-      'semester_notes_rag',
-      'friday_suzhou_impulse',
-      'station_waiting_homework',
-    }.contains(id)) {
-      return false;
-    }
-
+  void _drawAuthoredAnchor(Canvas c, double t) {
     const ink = Color(0xff3e3a35);
     const paper = Color(0xfff3eee2);
     const sage = Color(0xff8aa899);
@@ -189,25 +172,6 @@ extension _CampusAnchorScenePainter on _EventPainter {
           fabric(205, 100, 72, 21, const Color(0xff7f688d));
           box(c, 208, 95, 25, 11, 3, const Color(0xffb496a5));
           break;
-        case 'campus_scrim_sub':
-          window(192, 47, 81, 50);
-          frame(34, 51, 22, 30, const Color(0xffb3806d));
-          frame(60, 53, 22, 28, const Color(0xff728d88));
-          _anchorSign(c, 'CAMPUS CUP', 108, 63, color: ink, size: 7);
-          cabinet(202, 108, 68, 14);
-          plant(280, 120);
-          break;
-        case 'esports_replay_review':
-          window(213, 47, 65, 46);
-          for (var i = 0; i < 4; i++) {
-            fabric(69 + i * 21.0, 48, 19, 31,
-                i.isEven ? const Color(0xff51496c) : const Color(0xff48577a));
-          }
-          cabinet(200, 103, 55, 19);
-          box(c, 234, 91, 12, 12, 1.25, const Color(0xff34354c));
-          dot(c, 240, 95, 2.4, const Color(0xff82839e));
-          dot(c, 240, 100, 1.4, const Color(0xff82839e));
-          break;
         case 'top_student_notes_share':
           window(168, 46, 100, 48);
           pinboard(30, 52, 62, 39);
@@ -271,24 +235,6 @@ extension _CampusAnchorScenePainter on _EventPainter {
           box(c, 220, 104, 25, 28, 2.5, const Color(0xffa57a71));
           line(c, 225, 101, 239, 101, sage, 1.5);
           box(c, 225, 110, 13, 6, .6, paper);
-          break;
-        case 'station_waiting_homework':
-          window(155, 47, 124, 58);
-          final train = 156 + 22 * wave;
-          c.save();
-          c.clipRect(const Rect.fromLTWH(157, 50, 120, 52));
-          box(c, train, 76, 103, 15, 4, paper);
-          box(c, train + 5, 82, 95, 2, 1, sage);
-          for (var i = 0; i < 7; i++) {
-            box(c, train + 13 + i * 11.0, 79, 5, 2.9, .5,
-                const Color(0xff788b90));
-          }
-          c.restore();
-          box(c, 36, 57, 74, 16, 2, const Color(0xff42566d));
-          frame(114, 62, 22, 24, const Color(0xffaebcba));
-          line(c, 120, 77, 126, 68, const Color(0xff6b9a87), 1.3);
-          line(c, 126, 68, 131, 73, const Color(0xff6b9a87), 1.3);
-          _anchorSign(c, '15:38    +30 min', 72, 65, color: gold, size: 6);
           break;
       }
     }
@@ -443,18 +389,6 @@ extension _CampusAnchorScenePainter on _EventPainter {
         chair(69, 151);
         phone(actor(69, hand: Offset(12 + pulse, -24)), mode: 'message');
         break;
-      case 'campus_scrim_sub':
-      case 'esports_replay_review':
-        final mode = id == 'campus_scrim_sub' ? 'game' : 'replay';
-        chair(62, 152);
-        chair(185, 152);
-        actor(62, y: 152, hand: Offset(10 + pulse, -22));
-        actor(185, y: 152, partner: true, hand: Offset(10 + (1 - pulse), -22));
-        table(67, 45);
-        table(134, 45);
-        laptop(69, 132, mode: mode);
-        laptop(139, 132, mode: mode, drift: .31);
-        break;
       case 'top_student_notes_share':
         chair(62, 151);
         chair(142, 151);
@@ -522,24 +456,7 @@ extension _CampusAnchorScenePainter on _EventPainter {
         chair(75, 151);
         phone(actor(75, hand: Offset(11 + pulse * 2, -24)), mode: 'trip');
         break;
-      case 'station_waiting_homework':
-        for (final x in [
-          50.0,
-          78.0,
-          106.0,
-          134.0,
-          162.0,
-          190.0,
-          218.0,
-          246.0
-        ]) {
-          chair(x, 151);
-        }
-        final lap = actor(106, hand: Offset(9 + pulse, -13));
-        laptop(lap.dx - 1, lap.dy + 2);
-        break;
     }
-    return true;
   }
 
   void _anchorSign(Canvas c, String s, double x, double y,

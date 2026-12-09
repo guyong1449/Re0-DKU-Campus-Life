@@ -333,12 +333,11 @@ CampusSetting _findSetting(String? name) {
   return CampusSetting.library;
 }
 
-CampusSceneActivity _findActivity(String? name) {
-  if (name == null) return CampusSceneActivity.idle;
+CampusSceneActivity _findActivity(String id, String? name) {
   for (final a in CampusSceneActivity.values) {
     if (a.name == name) return a;
   }
-  return CampusSceneActivity.idle;
+  throw StateError('Unknown export activity "$name" for scene "$id"');
 }
 
 void main() {
@@ -384,7 +383,7 @@ void main() {
         } catch (_) {
           spec = CampusSceneSpec(
             _findSetting(row['setting'] as String?),
-            _findActivity(row['activity'] as String?),
+            _findActivity(id, row['activity'] as String?),
             EventAct.talk,
             ambientLoop: CampusAmbientLoop.breathing,
             isSolo: (row['solo'] as bool?) ?? true,

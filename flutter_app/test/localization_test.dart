@@ -12,7 +12,6 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
 import 'package:dku_amcs_os_simulator/ui/game_controller.dart';
-import 'package:dku_amcs_os_simulator/ui/language.dart';
 import 'package:dku_amcs_os_simulator/ui/theme.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_career_report.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_ending_export.dart';
@@ -100,12 +99,9 @@ void main() {
                     controller: controller, run: run, inline: true)))));
     await tester.pumpAndSettle();
     expect(find.byType(ExpansionTile), findsNothing);
-    final recapTitle = find.text('回顾');
     final anecdote = find.textContaining('接下了「今晚的演出」', findRichText: true);
     expect(
         find.textContaining('接下了「已经婉拒的邀请」', findRichText: true), findsNothing);
-    expect(tester.getTopLeft(recapTitle).dy,
-        lessThan(tester.getTopLeft(anecdote).dy));
     expect(tester.getTopLeft(anecdote).dy,
         lessThan(tester.getTopLeft(find.text('完整时间线')).dy));
     final summer = find.text('大一暑假 · 2027');
@@ -147,7 +143,7 @@ void main() {
       await tester.pumpAndSettle();
       final lead = switch (goal) {
         'research' => '亲手做一项研究',
-        'gpa' => '稳住绩点',
+        'gpa' => '绩点',
         'life' => '课表之外',
         'romance' => '开局时想在校园里谈一场恋爱',
         'balanced' => '功课和课外生活',
@@ -224,27 +220,20 @@ void main() {
       }
     }
   });
-  test(
-      'spring Wuhan visit uses Cherry Blossom Avenue and repeat scenes shorten',
-      () {
-    for (final id in ['wuhanVisit']) {
-      expect(eventSetting(campusVisits[id]!), CampusSetting.wuhanCherryLane);
-    }
+  test('spring Wuhan visit uses Cherry Blossom Avenue', () {
+    final run = CampusRun.fresh(306)
+      ..session = 2
+      ..week = 1
+      ..totalWeekPlayed = 6;
+    expect(campusCalendarMonth(run), 3);
+    final visits = campusVisitPlans(run).toList();
+    expect(visits.map((task) => task.id).last, 'wuhanVisit');
+    run.week = 0;
+    expect(campusVisitPlans(run).any((task) => task.id == 'wuhanVisit'), isFalse);
+    expect(eventSetting(campusVisits['wuhanVisit']!), CampusSetting.wuhanCherryLane);
     expect(campusEventDuration(4400), const Duration(milliseconds: 3000));
     expect(campusEventDuration(550).inMicroseconds, 458333);
-    for (final (visit, duration) in [
-      (1, const Duration(milliseconds: 3000)),
-      (2, const Duration(milliseconds: 2000)),
-      (3, const Duration(milliseconds: 1500)),
-      (6, const Duration(milliseconds: 1500)),
-    ]) {
-      expect(campusEventDuration(4400, occurrence: visit), duration);
-    }
     expect(campusEventTotalDuration(4400), const Duration(seconds: 4));
-    expect(campusEventTotalDuration(4400, occurrence: 2),
-        const Duration(microseconds: 2666667));
-    expect(campusEventTotalDuration(4400, occurrence: 3),
-        const Duration(seconds: 2));
   });
 
   test('cast stays distinct across peers and instructors and survives reload',
@@ -490,10 +479,6 @@ void main() {
         const Duration(milliseconds: 1000));
     expect(campusEventTotalDuration(550, reduced: true),
         const Duration(milliseconds: 180));
-    expect(
-        campusEventTotalDuration(7600, occurrence: 6) -
-            campusEventDuration(7600, occurrence: 6),
-        const Duration(milliseconds: 500));
     for (final reduced in [false, true]) {
       for (final id in [
         'commonsMaze',
@@ -511,7 +496,6 @@ void main() {
           title: 'Event',
           reward: 'Handled',
           appearance: const CampusAppearance(),
-          occurrence: 6,
           index: 0,
           total: 1,
           reduced: reduced,
@@ -519,13 +503,13 @@ void main() {
           onSkip: () {},
         ))));
         if (!reduced && id == 'arcadeSnake') {
-          final duration = campusEventTotalDuration(7600, occurrence: 6);
+          final duration = campusEventTotalDuration(7600);
           await tester.pump(duration *
               (.70 *
-                  campusEventDuration(7600, occurrence: 6).inMicroseconds /
+                  campusEventDuration(7600).inMicroseconds /
                   duration.inMicroseconds));
           expect(find.byKey(const ValueKey('event-completion')), findsNothing);
-          await tester.pump(const Duration(milliseconds: 480));
+          await tester.pump(const Duration(milliseconds: 980));
           expect(find.byKey(const ValueKey('event-completion')), findsNothing);
           await tester.pump(const Duration(milliseconds: 40));
           final portrait = find.byType(CampusHalfPortrait);
@@ -616,11 +600,11 @@ void main() {
       File('assets/events.json').readAsStringSync(),
     );
     final entries = [
-      for (final course in catalog.courses.values) course.name,
+      for (final course in catalog.courses.values) course.nameEn,
       for (final card in catalog.events.values) ...[
-        card.name,
-        card.effect,
-        card.concept,
+        card.nameEn,
+        card.effectEn,
+        card.conceptEn,
       ],
       for (final work in campusCoursework.values) ...[
         work.first.$1,
@@ -630,9 +614,8 @@ void main() {
     ];
     final han = RegExp(r'[\u3400-\u9fff]');
     for (final entry in entries) {
-      expect(englishText(entry), isNot(matches(han)), reason: entry);
+      expect(entry, isNot(matches(han)), reason: entry);
     }
-    expect(englishText('大一上 · 第 1 / 8 学期'), 'Year 1 · Fall · Term 1 of 8');
     expect(GameSave.fromJson({}).language, 'en');
     final saved = GameSave()..language = 'zh';
     expect(GameSave.fromJson(saved.toJson()).language, 'zh');

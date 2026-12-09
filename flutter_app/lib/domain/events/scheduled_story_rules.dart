@@ -1,14 +1,4 @@
-import '../models/campus_content_tag.dart';
-import '../models/campus_spark_context.dart';
-import 'campus_balance_config.dart';
-import 'campus_catalog.dart';
-import 'campus_engine.dart';
-import 'campus_weekly_class.dart';
-import '../models/campus_dialogue.dart';
-import '../models/campus_run.dart';
-import 'major_catalog.dart';
-
-part 'campus_approved_event_data.dart';
+part of 'event_registry.dart';
 
 class ApprovedCampusChoice {
   const ApprovedCampusChoice(this.label, this.result, this.miss, this.deltas,
@@ -19,11 +9,17 @@ class ApprovedCampusChoice {
   final String? riskStat;
 }
 
-class ApprovedCampusEvent {
-  const ApprovedCampusEvent(
-      this.id, this.title, this.body, this.role, this.scene, this.choices, {this.tags = const {}});
-  final String id;
-  final (String, String) title, body;
+class ScheduledCampusStory extends CampusStoryEvent {
+  const ScheduledCampusStory(
+      super.id, super.title, super.opening, this.role, this.scene, this.choices,
+      {this.tags = const {}, required this.cast});
+  @override
+  final CampusStoryCast cast;
+  (String, String) get body => opening;
+  @override
+  String get sceneId => id;
+  @override
+  (String, String) get speaker => role ?? ('', '');
   final (String, String)? role;
   final String? scene;
   final List<ApprovedCampusChoice> choices;
@@ -41,6 +37,7 @@ class ApprovedCampusEvent {
     );
   }
 
+  @override
   (String, String)? get location => switch (id) {
         'festival:midAutumnRiddle' => (
             'Autumn night · Campus plaza',
@@ -124,6 +121,7 @@ class ApprovedCampusEvent {
     return base;
   }
 
+  @override
   DialogueScene dialogueFor(CampusRun run) {
     final course = facultyCourse(run);
     final speaker = course == null ? role : run.instructor(course);
@@ -133,7 +131,11 @@ class ApprovedCampusEvent {
       contactId: course == null ? null : 'professor:${speaker!.$2}',
       speakerNameEn: speaker?.$1 ?? '',
       speakerNameZh: speaker?.$2 ?? '',
-      expressionTag: 'focused',
+      expressionTag: tags.contains(CampusContentTag.romanticDate)
+          ? 'shy'
+          : id.startsWith('outing:')
+              ? 'warm'
+              : 'quiet',
       linesEn: [copyEn],
       linesZh: [copyZh],
       choices: [
@@ -186,8 +188,6 @@ class ApprovedCampusEvent {
   }
 }
 
-final approvedLegacyFestivalEvents = <ApprovedCampusEvent>[];
-
 const _majorConferenceTopics = <String, (String, String)>{
   'amcs': ('making numerical work reproducible', '怎么让数值实验可以复现'),
   'ds': ('how sampling changes a prediction', '抽样方式怎样改变预测结果'),
@@ -206,103 +206,19 @@ const _majorConferenceTopics = <String, (String, String)>{
   'global_china': ('how local cities relate to regional trade', '地方城市怎样参与区域贸易'),
 };
 
-const _photoAcademicEvents = [
-  ApprovedCampusEvent(
-    'acad:ballroomConference',
-    ('Academic Conference', '学术会议'),
-    (
-      'You find a seat at a round table. Along the back wall, presenters are pinning up their posters.',
-      '你在圆桌旁找了个空位。靠后墙的展板旁，还有人在贴研究海报。',
-    ),
-    ('Tablemate', '同桌'),
-    'ballroomConference',
-    [
-      ApprovedCampusChoice(
-        ('Listen and talk through one question with the table', '听完主讲，和同桌对一下刚才的疑问'),
-        ('Your tablemate circles the part of the study you were puzzled by, then uses an example to explain why it matters.', '同桌圈出你没听懂的那一步，拿了个例子讲清楚为什么那一步重要。'),
-        null, {'academic': 3, 'social': 1, 'energy': -4}, {}, null,
-      ),
-      ApprovedCampusChoice(
-        ('Walk the poster rows after the talk', '散场后去展板那边看看'),
-        ('A presenter shows you the raw figure behind the plot; it makes much more sense now.', '展板旁的人给你翻出图表背后的原图，你这才看明白。'),
-        null, {'tech': 3, 'social': 2, 'energy': -5}, {}, null,
-      ),
-    ],
-  ),
-  ApprovedCampusEvent(
-    'acad:srsPoster',
-    ('SRS Poster Session', 'SRS 研究海报展'),
-    (
-      'You straighten the blue-and-white poster on its stand. A student stops at the figure in the middle and asks, “What changed between these two groups?”',
-      '你把立式展架上的蓝白海报扶正。有人停在中间那张图前问：“这两组之间，你们只改了哪个条件？”',
-    ),
-    ('Poster visitor', '看展的同学'),
-    'srsPoster',
-    [
-      ApprovedCampusChoice(
-        ('Point to the figure and explain one result', '指着图讲清一个结果'),
-        ('They follow the comparison and ask for the title of the paper.', '对方顺着图看明白了，还把论文题目记了下来。'),
-        null, {'academic': 3, 'social': 2, 'energy': -4}, {}, null,
-      ),
-      ApprovedCampusChoice(
-        ('Ask what was unclear and mark it for revision', '问哪里看不明白，记下来回去改'),
-        ('You write a clearer legend in the margin before the next visitor arrives.', '下一位观众过来之前，你在页边先写下了更清楚的图例。'),
-        null, {'tech': 3, 'social': 1, 'energy': -4}, {}, null,
-      ),
-    ],
-  ),
-  ApprovedCampusEvent(
-    'acad:cctTheaterTalk',
-    ('A Talk in the CCT Theater', '去 CCT 三楼剧场听讲座'),
-    (
-      'You head down the stepped aisle and take a seat halfway to the stage. During the talk, a figure on the screen makes you think of a problem you have been working on.',
-      '你顺着台阶往下走，在离舞台还有一半的地方坐下。听到一半，屏幕上一张图让你想起自己正在做的题。',
-    ),
-    ('Classmate', '同学'),
-    'cctTheaterTalk',
-    [
-      ApprovedCampusChoice(
-        ('Write down the connection before you forget', '趁没忘，把想到的联系记下来'),
-        ('Your note ends with one concrete thing to try tomorrow.', '你在笔记最后补了一条，打算明天就试试。'),
-        null, {'academic': 2, 'tech': 2, 'energy': -4}, {}, null,
-      ),
-      ApprovedCampusChoice(
-        ('Compare notes with your classmate on the way out', '散场时和同学对一对笔记'),
-        ('You each caught a different part of the answer.', '你们两个人正好各记下了回答的一半。'),
-        null, {'academic': 2, 'social': 2, 'energy': -4}, {}, null,
-      ),
-    ],
-  ),
-];
-
-const _baySpringFireworks = ApprovedCampusEvent(
-  'festival:baySpringFireworks',
-  ('Fireworks at Dayuwan', '大渔湾看春节烟花'),
-  (
-    'The trees across Dayuwan flash gold. A beat later the sound rolls across the water, and your friend tugs your sleeve: “Look, they’re starting again!”',
-    '大渔湾对岸的树突然亮了一下，过了一拍，响声才从水面传过来。朋友拽拽你的袖子：“看，又要放了！”',
-  ),
-  ('Friend', '朋友'),
-  'baySpringFireworks',
-  [
-    ApprovedCampusChoice(
-      ('Stay by the lake for one more round', '在湖边再站一会儿，看完这一轮'),
-      ('When the last sparks go out, you can hear the water again.', '最后几点火星落下去，湖边又能听见水声了。'),
-      null, {'energy': 2, 'social': 2}, {}, null,
-    ),
-    ApprovedCampusChoice(
-      ('Take a picture for the group chat', '拍一张发到群里'),
-      ('The photo comes out a little blurry. Everyone still asks which spot you found.', '照片有点糊，群里还是有人问你在哪儿找到的这个位置。'),
-      null, {'social': 3}, {}, null,
-    ),
-  ],
-);
+final approvedCampusEvents = List<ScheduledCampusStory>.unmodifiable([
+  ...campusStoriesInDrawOrder<ScheduledCampusStory>([
+    ..._academicScheduledStories,
+    ..._lifeScheduledStories,
+    ..._socialScheduledStories,
+    ..._careerCrisisScheduledStories,
+  ]),
+  ..._photoAcademicEvents,
+  _baySpringFireworks,
+]);
 
 final approvedCampusEventsById = {
-  for (final e in [
-    ...approvedCampusEvents, ...approvedLegacyFestivalEvents,
-  ])
-    e.id: e,
+  for (final event in approvedCampusEvents) event.id: event,
 };
 
 const _studyFlow = [
@@ -335,7 +251,6 @@ const _lifeFlow = [
   'outing:nightRun',
   'outing:nyuQiantan',
   'outing:xjtluCup',
-  'outing:wuhanCherry',
   'outing:poolSwim',
   'outing:pianoRoom',
   'outing:arcadePlay',
@@ -417,7 +332,6 @@ const approvedScheduledMilestones = <String, (bool, int)>{
   'outing:goobneChicken': (true, 4),
   'outing:cultureFest': (true, 5),
   'outing:xjtluCup': (true, 6),
-  'outing:wuhanCherry': (false, 1),
   'outing:nyuQiantan': (false, 4),
   'acad:srsPoster': (false, 5),
   'acad:ballroomConference': (false, 6),
@@ -442,7 +356,7 @@ List<String> approvedMilestonesForWeek(CampusRun run) {
 }
 
 /// Auto-shown seasonal festival or fixed semester milestone for the current week.
-ApprovedCampusEvent? autoFestivalForWeek(CampusRun run) {
+ScheduledCampusStory? autoFestivalForWeek(CampusRun run) {
   if (run.demo || run.phase == CampusPhase.finale) return null;
   if (run.roguelikeCounters['autoFestivalShownWeek'] == run.totalWeekPlayed) {
     return null;
@@ -461,7 +375,6 @@ ApprovedCampusEvent? autoFestivalForWeek(CampusRun run) {
 const approvedInterSchoolEvents = {
   'outing:nyuQiantan',
   'outing:xjtluCup',
-  'outing:wuhanCherry',
 };
 
 const approvedOffCampusPersonalEvents = {
@@ -484,7 +397,7 @@ bool isApprovedEventUnlockedForWeek(CampusRun run, String id) {
   return true;
 }
 
-ApprovedCampusEvent? selectApprovedCampusEvent(CampusRun run, String actionId,
+ScheduledCampusStory? selectApprovedCampusEvent(CampusRun run, String actionId,
     {String? sceneSource}) {
   if (!approvedCoreEntry(actionId, sceneSource) ||
       run.demo ||
@@ -557,7 +470,7 @@ ApprovedCampusEvent? selectApprovedCampusEvent(CampusRun run, String actionId,
 
 /// Discovery is separate from completion: backing out keeps the footprint,
 /// but reopening the same action does not re-roll the event or its artwork.
-void recordApprovedCampusVisit(CampusRun run, ApprovedCampusEvent event,
+void recordApprovedCampusVisit(CampusRun run, ScheduledCampusStory event,
     String actionId, String sceneKey) {
   final family = approvedActionFamily(actionId);
   final counters = run.roguelikeCounters;
@@ -577,7 +490,7 @@ void recordApprovedCampusVisit(CampusRun run, ApprovedCampusEvent event,
 
 /// The authored option replaces the base action's cost and payout, but does
 /// not bypass the usual action progression, inventory or save transaction.
-void settleApprovedCampusOption(CampusRun run, ApprovedCampusEvent event,
+void settleApprovedCampusOption(CampusRun run, ScheduledCampusStory event,
     String actionId, String sceneKey, DialogueChoice choice,
     {required bool earnedRewards,
     required int energyCap,
@@ -597,9 +510,7 @@ void settleApprovedCampusOption(CampusRun run, ApprovedCampusEvent event,
   final counters = run.roguelikeCounters;
   counters.remove('approvedPending:$family');
   counters.remove('approvedPendingWeek:$family');
-  if (!event.id.startsWith('legacyFestival:')) {
-    counters['approvedLastWeek:$family'] = run.totalWeekPlayed;
-  }
+  counters['approvedLastWeek:$family'] = run.totalWeekPlayed;
   counters.update('approvedCoreStarts:$family', (n) => n + 1,
       ifAbsent: () => 1);
   final energyDelta = earnedRewards || energy < 0 ? energy : 0;

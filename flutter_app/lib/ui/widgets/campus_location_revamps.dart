@@ -96,7 +96,7 @@ extension _CampusLocationRevamps on _EventPainter {
         line(c, 146, 115, 204, 115, const Color(0xff819597), .75);
         dot(c, 146 + p * 58, 115, 1.5, const Color(0xffbb7d70));
         return true;
-      case 'dayuwan_radio':
+      case 'late_night_campus_radio':
         // The classmate is on the campus radio, not physically at the lake.
         runner(c, const Offset(127, 145), false, true, 0, false, character,
             expression: spriteExpression(false),
@@ -152,7 +152,6 @@ extension _CampusLocationRevamps on _EventPainter {
       case 'amcs_solver_divergence':
       case 'ds_label_leakage':
       case 'ds_missing_data_audit':
-      case 'econometrics_sign_flip':
         const x = 153.0;
         const y = 103.0;
         runner(c, const Offset(113, 147), false, true, 0, false, character,
@@ -196,98 +195,6 @@ extension _CampusLocationRevamps on _EventPainter {
         _drawReactionMark(c, const Offset(100, 90), p, puzzled: true);
         return true;
 
-      case 'used_monitor_meetup':
-        const wall = Color(0xffeee4d1), wood = Color(0xffa58062);
-        const frame = Color(0xff5c696b);
-        box(c, 0, 34, 300, 128, 0, wall);
-        _drawInteriorFloor(c, 113, const Color(0xffb0967c));
-        line(c, 0, 112, 300, 112, const Color(0xffc4ad91), 1.0);
-        box(c, 71, 44, 77, 53, 1.2, const Color(0xffb5c5bd));
-        for (final x in [74.0, 107.0, 145.0]) {
-          line(c, x, 45, x, 97, const Color(0xffe2d4bb), 1.7);
-        }
-        box(c, 169, 53, 35, 55, 1.2, wood);
-        box(c, 173, 58, 27, 49, .5, const Color(0xffc4a584));
-        dot(c, 195, 84, 1.2, frame);
-        box(c, 218, 87, 61, 28, 3, const Color(0xff8c9b87));
-        box(c, 220, 102, 56, 11, 2.1, const Color(0xffa8af9a));
-        for (final x in [222.0, 273.0]) {
-          box(c, x, 113, 2.5, 4, .4, wood);
-        }
-        _drawTimedEnvironment(c, location: CampusSetting.dormLounge);
-        runner(c, const Offset(91, 151), false, true, 0, false, character,
-            gesture: 4 + wave * 2, expression: spriteExpression(false));
-        runner(c, const Offset(202, 151), true, false, 0, false,
-            companion ?? character,
-            expression: spriteExpression(true),
-            frontHand: Offset(12, -21 + wave * 1.2));
-        oval(c, 149, 151, 77, 4, const Color(0x3b624c42));
-        for (final x in [121.0, 174.0]) {
-          line(c, x, 132, x, 151, wood, 2.7);
-        }
-        box(c, 115, 128, 65, 6, .8, wood);
-        box(c, 128, 103, 42, 21, 1.5, frame);
-        box(c, 130, 105, 38, 17, .8, const Color(0xff9ebfc0));
-        line(c, 149, 123, 149, 128, frame, 2);
-        box(c, 143, 126, 12, 2, .5, frame);
-        line(c, 165, 124, 163, 129, frame, .55);
-        box(c, 241, 132, 25, 16, .8, const Color(0xffbc9b72));
-        line(c, 241, 133, 252, 128, wood, 1.5);
-        line(c, 266, 133, 256, 127, wood, 1.5);
-        return true;
-
-      case 'track_night_run':
-        dot(c, 258, 50, 5.5, const Color(0xfff2e5b4));
-        _drawOneWayTrackRun(c);
-        return true;
-
-      case 'pool_lane_checkin':
-        _drawSwimmers(c, t);
-        return true;
-
-      case 'familymart_professor':
-        final clerk = campusPersonStyle(null, 'npc:clerk');
-        if (hasScenePartner) {
-          runner(c, const Offset(81, 119), false, true, 0, false, character,
-              actorStyle: clerk, scale: .78, paintGroundShadow: false);
-        }
-        box(c, 46, 112, 86, 18, 2, const Color(0xfffcf9ea));
-        box(c, 46, 112, 86, 3, 1, const Color(0xff2c9d51));
-        box(c, 46, 126, 86, 2.5, 1, const Color(0xff1689bd));
-        runner(c, const Offset(144, 153), false, true, 0, false, character,
-            expression: spriteExpression(false),
-            frontHand: const Offset(11, -22));
-        if (hasScenePartner) {
-          runner(c, const Offset(217, 150), true, false, 0, false,
-              companion ?? character,
-              castFriend: companion != null,
-              gesture: 4 + wave * 2,
-              expression: spriteExpression(true));
-        }
-        box(c, 155, 124, 6, 10, 1.6, const Color(0xfff2e5c6));
-        return true;
-
-      case 'library_tea_room':
-        runner(c, const Offset(89, 149), false, true, 0, false, character,
-            seated: true, expression: spriteExpression(false));
-        if (hasScenePartner) {
-          runner(c, const Offset(200, 149), true, false, 0, false,
-              companion ?? character,
-              seated: true, expression: spriteExpression(true));
-        }
-        _storyWorktop(c, 104, 125, 81, const Color(0xff8d6550));
-        box(c, 108, 131, 73, 4, 2, const Color(0xff8a6551));
-        line(c, 115, 135, 122, 145, const Color(0xff815940), 1.3);
-        line(c, 174, 135, 167, 145, const Color(0xff815940), 1.3);
-        oval(c, 147, 123, 14, 8, const Color(0xff9c7555));
-        line(c, 153, 122, 157, 119, const Color(0xff9c7555), 2);
-        for (final x in [126.0, 169.0]) {
-          oval(c, x, 125, 7, 3.2, const Color(0xffcad1b6));
-          if (sceneAmbientPhase != null) {
-            line(c, x, 122, x + wave * 2, 115, const Color(0x99eae3c7), 1);
-          }
-        }
-        return true;
     }
     return false;
   }
@@ -363,9 +270,9 @@ extension _CampusLocationRevamps on _EventPainter {
                 : sway > 0
                     ? CampusSpriteExpression.smile
                     : CampusSpriteExpression.calm);
-        if (humming) {
-          _drawSoftNote(c, x + (side ? 8 : -8), y - 24 - sway * 6,
-              const Color(0xfff8e1ad).withValues(alpha: (sway - .56) * 1.9));
+        if (seated && (player || partner)) {
+          _drawSoftNote(c, x + (side ? 14 : -14), y - 25,
+              const Color(0xfff8e1ad), delay: .78 + slot * .73);
         }
       }
       for (var i = 0; i < 8; i++) {
@@ -374,7 +281,7 @@ extension _CampusLocationRevamps on _EventPainter {
       }
     }
     if (hasScenePartner) {
-      runner(c, Offset(150 + math.sin(phase * 6.28) * 2, 114), false, true, 0,
+      runner(c, const Offset(150, 114), false, true, 0,
           false, character,
           actorStyle: campusPersonStyle(null, 'npc:stage-performer'),
           scale: .63,

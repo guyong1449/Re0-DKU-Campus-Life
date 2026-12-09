@@ -586,12 +586,35 @@ enum CampusEnding {
 
   CampusCopy titleFor(CampusRun run) {
     if (this != balanced) return _title;
-    return switch (run.gender) {
-      'man' => ('Daily Lives of College Boys', '男子大学生的日常'),
-      'woman' => ('Daily Lives of College Girls', '女子大学生的日常'),
-      _ => _title,
-    };
+    if (run.hasCustomPronoun ||
+        run.pronouns == 'he' ||
+        run.pronouns == 'she' ||
+        run.gender == 'man' ||
+        run.gender == 'woman') {
+      return collegeDailyLifeTitleFor(run);
+    }
+    return _title;
   }
+}
+
+CampusCopy collegeDailyLifeTitleFor(CampusRun run) {
+  if (run.hasCustomPronoun) {
+    final custom = run.pronouns.trim();
+    final needsSpace = RegExp(r'[A-Za-z0-9]$').hasMatch(custom);
+    final zh = needsSpace ? '$custom 大学生的日常' : '$custom大学生的日常';
+    return ('Daily Lives of College $custom', zh);
+  }
+  if (run.pronouns == 'he') {
+    return ('Daily Lives of College Boys', '男子大学生的日常');
+  }
+  if (run.pronouns == 'she') {
+    return ('Daily Lives of College Girls', '女子大学生的日常');
+  }
+  return switch (run.gender) {
+    'man' => ('Daily Lives of College Boys', '男子大学生的日常'),
+    'woman' => ('Daily Lives of College Girls', '女子大学生的日常'),
+    _ => ('Daily Lives of College Students', '男子/女子大学生的日常'),
+  };
 }
 
 CampusEnding campusEnding(GameCatalog catalog, CampusRun run) {
@@ -617,6 +640,8 @@ class RoguelikeEnding {
     this.monologueEn = '',
     this.posterQuoteZh = '',
     this.posterQuoteEn = '',
+    this.posterQuoteSourceZh = '',
+    this.posterQuoteSourceEn = '',
     this.isHiddenIf = false,
   });
 
@@ -627,6 +652,8 @@ class RoguelikeEnding {
   final String monologueEn;
   final String posterQuoteZh;
   final String posterQuoteEn;
+  final String posterQuoteSourceZh;
+  final String posterQuoteSourceEn;
   final bool isHiddenIf;
 
   @override
@@ -662,6 +689,23 @@ class CompositeEndingReport {
         ...secondaryArcs,
       ];
 
+  /// Stable-order list of every achieved ending in this run so the finale
+  /// picker does not reorder chips when the player switches primary ending.
+  List<RoguelikeEnding> get selectableEndings {
+    final seen = <String>{};
+    final ordered = <RoguelikeEnding>[];
+    for (final ending in [
+      ...completedIfEndings.reversed,
+      ...eligibleMainEndings,
+      primaryEnding,
+    ]) {
+      if (seen.add(ending.id)) {
+        ordered.add(ending);
+      }
+    }
+    return List.unmodifiable(ordered);
+  }
+
   Set<String> get allUnlockedIds => {
         for (final ending in allAchievedEndings)
           if (ending.id != sprintUnfinishedEnding.id) ending.id,
@@ -685,6 +729,12 @@ CompositeEndingReport evaluateCompositeRoguelikeEnding(CampusRun run) {
     if (run.enteredIfRouteId != null &&
         !run.enteredIfRouteIds.contains(run.enteredIfRouteId))
       run.enteredIfRouteId!,
+    for (final entry in run.ifProgress.entries)
+      if (entry.value.stage == 3 &&
+          !entry.value.declinedStage3 &&
+          !run.enteredIfRouteIds.contains(entry.key) &&
+          run.enteredIfRouteId != entry.key)
+        entry.key,
   ];
   for (final routeId in orderedRouteIds) {
     final route = campusIfRoutesById[routeId];

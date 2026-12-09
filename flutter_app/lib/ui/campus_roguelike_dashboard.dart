@@ -233,6 +233,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       _selectedTab = tab;
       _armedOptionKey = null;
       if (tab == CampusTab.campus) _showNextWeekInShop = false;
+      if (tab != CampusTab.campus) _backpackOpen = false;
       if (welcome != null) _weekToWelcome = null;
     });
     if (welcome != null) {
@@ -272,6 +273,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
               }
             : null,
         onSelectPrimaryEnding: (endingId) async {
+          setState(() {
+            run.primaryEndingOverrideId = endingId;
+          });
           await widget.onShopAction
               ?.call('roguelikeSelectPrimaryEnding', endingId);
         },

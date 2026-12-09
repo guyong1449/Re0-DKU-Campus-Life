@@ -34,6 +34,7 @@ class _RoguelikeFinalePageState extends State<_RoguelikeFinalePage> {
     ];
     final composite = evaluateCompositeRoguelikeEnding(run);
     final ending = composite.primaryEnding;
+    final selectableEndings = composite.selectableEndings;
     final endingTitle = context.choose(ending.titleEn, ending.titleZh);
     final canExtendSprint =
         run.campaignWeeks <= CampusRoguelikeEngine.sprintCampaignWeeks &&
@@ -46,6 +47,10 @@ class _RoguelikeFinalePageState extends State<_RoguelikeFinalePage> {
           key: const ValueKey('campus-finale-report-scroll'),
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
+            if (selectableEndings.length > 1) ...[
+              _buildEndingPicker(context, selectableEndings, ending.id),
+              const SizedBox(height: 12),
+            ],
             CampusEndingExportView(
               title: endingTitle,
               builder: (cardEnd) => CampusCareerReport(
@@ -126,6 +131,145 @@ class _RoguelikeFinalePageState extends State<_RoguelikeFinalePage> {
       ),
     );
   }
+
+  Widget _buildEndingPicker(
+    BuildContext context,
+    List<RoguelikeEnding> endings,
+    String selectedId,
+  ) {
+    return Container(
+      key: const ValueKey('campus-finale-ending-picker'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      decoration: BoxDecoration(
+        color: panelInk,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: cardLine),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.alt_route_rounded, size: 18, color: seafoam),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  context.choose(
+                    '${endings.length} endings triggered · Choose your ending',
+                    '本局同时触发了 ${endings.length} 个结局 · 自选主结局',
+                  ),
+                  style: campusHeading.copyWith(fontSize: 14.5),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            context.choose(
+              'All triggered endings count toward your gallery; tap one to feature and export.',
+              '已触发结局都会记入图鉴与成就，点选任意一个作为本局主结局展示和导出。',
+            ),
+            style: const TextStyle(
+              color: softInk,
+              fontSize: 12,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in endings)
+                _endingChoiceChip(
+                  context,
+                  item: item,
+                  selected: item.id == selectedId,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _endingChoiceChip(
+    BuildContext context,
+    {
+    required RoguelikeEnding item,
+    required bool selected,
+  }) {
+    final accent = item.isHiddenIf ? ifRouteInk : seafoam;
+    final title = context.choose(item.titleEn, item.titleZh);
+    return Material(
+      color: selected ? accent : pageInk,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: selected ? accent : cardLine,
+          width: selected ? 1.5 : 1,
+        ),
+      ),
+      child: InkWell(
+        key: ValueKey('campus-finale-ending-choice:${item.id}'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: selected
+            ? null
+            : () {
+                CampusAudio.playSoftTap();
+                setState(() {
+                  widget.run.primaryEndingOverrideId = item.id;
+                });
+                unawaited(widget.onSelectPrimaryEnding?.call(item.id));
+              },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (item.isHiddenIf) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 5, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? Colors.white.withValues(alpha: 0.22)
+                        : accent.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    'IF',
+                    style: TextStyle(
+                      color: selected ? Colors.white : accent,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                title,
+                style: TextStyle(
+                  color: selected ? Colors.white : gameInk,
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+              if (selected) ...[
+                const SizedBox(width: 5),
+                const Icon(
+                  Icons.check_circle_rounded,
+                  size: 15,
+                  color: Colors.white,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _RoguelikeHud extends StatelessWidget {
@@ -153,63 +297,37 @@ class _RoguelikeHud extends StatelessWidget {
   Widget build(BuildContext context) {
     final energyMax = CampusRoguelikeEngine.energyMaxForRun(run);
     final wellRested = run.roguelikeCounters['wellRestedActions'] ?? 0;
-    final hotStreakPct =
-        ((CampusBalanceConfig.hotStreakMultiplier - 1) * 100).round();
     final earlyRestPct =
         (CampusSparkAndTaskBalance.wellRestedInspirationBonus * 100).round();
     final buffs = <({String id, IconData icon, String label, Color color})>[
-      if ((run.roguelikeCounters['hotStreakActions'] ?? 0) > 0)
-        (
-          id: 'hot-streak',
-          icon: Icons.local_fire_department_rounded,
-          label: context.choose(
-            'Hot Streak · Next study/research +$hotStreakPct%',
-            '火热手感 · 下次学习/科研 +$hotStreakPct%',
-          ),
-          color: flameComboAccent,
-        ),
       if (wellRested > 0)
         (
           id: 'well-rested',
-          icon: Icons.auto_awesome_rounded,
-          label: context.choose(
-            'Well Rested · Next $wellRested Spark +$earlyRestPct%',
-            '精神饱满 · 下 $wellRested 次 ${CampusTerms.spark} +$earlyRestPct%',
-          ),
-          color: sparkAccent,
-        ),
-      if ((run.roguelikeCounters['steadyMindWeek'] ?? 0) > 0)
-        (
-          id: 'steady-mind',
-          icon: Icons.shield_outlined,
-          label: context.choose(
-            'Steady Mind · Energy −${CampusBalanceConfig.steadyMindEnergyDiscount} this week',
-            '稳住心态 · 本周精力消耗 −${CampusBalanceConfig.steadyMindEnergyDiscount}',
-          ),
-          color: energyMint,
+          icon: CampusStatMark.spark.icon,
+          label:
+              '${CampusTerms.wellRested} · ${CampusTerms.spark} +$earlyRestPct% ×$wellRested',
+          color: CampusStatMark.spark.color,
         ),
       for (final (buff, id, icon) in [
-        (WeeklyClassBuff.notes, 'class-notes', Icons.menu_book_outlined),
-        (WeeklyClassBuff.practice, 'class-lab', Icons.science_outlined),
-        (WeeklyClassBuff.ask, 'class-faculty', Icons.school_outlined),
+        (
+          WeeklyClassBuff.notes,
+          'class-notes',
+          CampusActionMark.classAction.icon
+        ),
+        (
+          WeeklyClassBuff.practice,
+          'class-lab',
+          CampusActionMark.research.icon
+        ),
+        (WeeklyClassBuff.ask, 'class-faculty', CampusStatMark.academic.icon),
       ])
         if (buff.remaining(run) > 0)
           (
             id: id,
             icon: icon,
-            label: context.choose(buff.label(run).$1, buff.label(run).$2),
+            label: buff.label(run).$1,
             color: CampusStatMark.academic.color,
           ),
-      if ((run.roguelikeCounters['tailwindRiskChecks'] ?? 0) > 0)
-        (
-          id: 'tailwind',
-          icon: Icons.air_rounded,
-          label: context.choose(
-            'Tailwind · Next check +${CampusBalanceConfig.tailwindRiskBonusPercent}%',
-            '顺风局 · 下次检定 +${CampusBalanceConfig.tailwindRiskBonusPercent}%',
-          ),
-          color: sky,
-        ),
     ];
     return Container(
       key: const ValueKey('roguelike-double-hud'),
@@ -272,7 +390,7 @@ class _RoguelikeHud extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Text(
-                            'Stats',
+                            CampusTerms.stats,
                             style: TextStyle(
                               color: seafoam,
                               fontSize: 11,
@@ -374,7 +492,7 @@ class _RoguelikeHud extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Text(
-                            'Stats',
+                            CampusTerms.stats,
                             style: TextStyle(
                               color: seafoam,
                               fontSize: 11,
@@ -444,7 +562,7 @@ class _RoguelikeHud extends StatelessWidget {
                 key: const ValueKey('campus-energy-stat'),
                 suffix: ' / $energyMax',
                 multiplier: _formatHudMult(energyCostMult),
-                pulseWarning: run.energy < 30,
+                lowEnergyWarning: run.energy < 30,
                 onTap: onEnergyGuide,
                 showInfo: onEnergyGuide != null,
                 semanticActionLabel: context.choose(
@@ -601,7 +719,7 @@ class _GrowthStat extends StatefulWidget {
       this.onTap,
       this.semanticActionLabel,
       this.showInfo = false,
-      this.pulseWarning = false});
+      this.lowEnergyWarning = false});
 
   final CampusStatMark stat;
   final int value;
@@ -614,7 +732,7 @@ class _GrowthStat extends StatefulWidget {
   final VoidCallback? onTap;
   final String? semanticActionLabel;
   final bool showInfo;
-  final bool pulseWarning;
+  final bool lowEnergyWarning;
 
   @override
   State<_GrowthStat> createState() => _GrowthStatState();
@@ -624,11 +742,7 @@ class _GrowthStatState extends State<_GrowthStat>
     with TickerProviderStateMixin {
   late final AnimationController _anim = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1850),
-  );
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    duration: const Duration(milliseconds: 320),
   );
   late int _fromValue = widget.value;
   String? _fromMultiplier;
@@ -642,28 +756,9 @@ class _GrowthStatState extends State<_GrowthStat>
     _anim.value = 1.0;
   }
 
-  void _syncPulse() {
-    final animate = widget.pulseWarning &&
-        !MediaQuery.disableAnimationsOf(context) &&
-        TickerMode.of(context);
-    if (animate && !_pulse.isAnimating) {
-      _pulse.repeat(reverse: true);
-    } else if (!animate && _pulse.isAnimating) {
-      _pulse.stop();
-      _pulse.value = 0;
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _syncPulse();
-  }
-
   @override
   void didUpdateWidget(covariant _GrowthStat oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _syncPulse();
     final secondaryChanged = oldWidget.suffix != widget.suffix ||
         oldWidget.multiplier != widget.multiplier;
     if (oldWidget.value != widget.value || secondaryChanged) {
@@ -679,7 +774,6 @@ class _GrowthStatState extends State<_GrowthStat>
   @override
   void dispose() {
     _anim.dispose();
-    _pulse.dispose();
     super.dispose();
   }
 
@@ -705,12 +799,11 @@ class _GrowthStatState extends State<_GrowthStat>
       final number = '${widget.prefix}$shownValue$suffix';
       final gain = _lastDelta > 0 || _secondaryChanged;
       final restingFill = Color.lerp(widget.fill, panelInk, 0.24)!;
-      final isWarn = widget.pulseWarning;
+      final isWarn = widget.lowEnergyWarning;
       const warnHot = Color(0xffd93829);
-      final warnBorder =
-          Color.lerp(const Color(0xffd97b29), warnHot, 0.25 + flash * 0.75)!;
+      const warnBorder = Color(0xffb96126);
       final bg = isWarn
-          ? Color.lerp(restingFill, warnHot, flash * 0.14)!
+          ? Color.lerp(restingFill, warnHot, .06)!
           : (flash > 0 && gain
               ? Color.lerp(restingFill, widget.accent, flash * 0.24)!
               : restingFill);
@@ -722,9 +815,9 @@ class _GrowthStatState extends State<_GrowthStat>
           borderRadius: BorderRadius.circular(11),
           border: Border.all(
             color: isWarn
-                ? warnBorder.withValues(alpha: 0.55 + flash * 0.45)
+                ? warnBorder
                 : widget.accent.withValues(alpha: math.max(0.16, flash * .78)),
-            width: isWarn ? (1.45 + 0.55 * flash) : (flash > 0 ? 1.3 : 0.85),
+            width: isWarn ? 1.45 : (flash > 0 ? 1.3 : 0.85),
           ),
         ),
         child: Row(children: [
@@ -795,10 +888,10 @@ class _GrowthStatState extends State<_GrowthStat>
       );
     }
 
-    final body = reduced
+    final body = reduced || widget.stat == CampusStatMark.energy
         ? buildTile(widget.value, 0, 1)
         : AnimatedBuilder(
-            animation: Listenable.merge([_anim, _pulse]),
+            animation: _anim,
             builder: (context, _) {
               final t = _anim.value;
               final active = (_lastDelta != 0 || _secondaryChanged) && t < 1;
@@ -806,11 +899,9 @@ class _GrowthStatState extends State<_GrowthStat>
               final shown = active
                   ? (_fromValue + (_lastDelta * rollT)).round()
                   : widget.value;
-              final pulseFlash = widget.pulseWarning ? _pulse.value * 0.65 : 0.0;
-              final flash = math.max(
-                active ? math.sin(math.min(1.0, t / 0.35) * math.pi) : 0.0,
-                pulseFlash,
-              );
+              final flash = active
+                  ? math.sin(math.min(1.0, t / 0.35) * math.pi)
+                  : 0.0;
               final floatFade = active
                   ? (1.0 - Curves.easeInOutCubic.transform(((t - 0.58) / 0.42).clamp(0.0, 1.0)))
                   : 0.0;
@@ -1030,7 +1121,9 @@ class _WeeklyActionCard extends StatelessWidget {
     if (option.forceDialogue) {
       return option.sceneSource == 'gcc'
           ? 'weekly-system-push-card'
-          : 'weekly-system-push-card-${option.sceneSource}';
+          : option.icon == Icons.auto_stories_outlined
+              ? 'weekly-system-push-card-if-${option.sceneSource}'
+              : 'weekly-system-push-card-${option.sceneSource}';
     }
     if (option.actionId == 'meal') {
       return 'weekly-action-card-meal-${option.sceneSource}';

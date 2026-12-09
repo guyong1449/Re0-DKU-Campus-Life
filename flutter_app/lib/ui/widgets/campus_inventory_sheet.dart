@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/campus_copy_config.dart';
+
 import '../../domain/engine/campus_item_catalog.dart';
 import '../../domain/engine/campus_shop_engine.dart';
 import '../../domain/models/campus_item.dart';
@@ -302,7 +304,7 @@ class CampusConsumableGrid extends StatelessWidget {
             key: ValueKey('$keyPrefix-${entry.key}'),
             itemId: entry.key,
             count: entry.value,
-            actionLabel: 'USE',
+            actionLabel: CampusTerms.use,
             onTap: !CampusShopEngine.canUseConsumable(run, entry.key) ? null : () async {
               final changed = onUse == null
                   ? CampusShopEngine.useConsumable(run, entry.key)
@@ -594,7 +596,7 @@ class _InventoryItemCardState extends State<_InventoryItemCard>
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
                           child: const Text(
-                            'USE',
+                            CampusTerms.use,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,

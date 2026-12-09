@@ -90,7 +90,7 @@ class _CampusTreeState extends State<CampusTree> {
       return context.choose(entry.titleEn, entry.titleZh);
     }
     final entry = widget.catalog?.courses[id];
-    return entry == null ? _code(id) : context.tr(entry.name);
+    return entry == null ? _code(id) : context.choose(entry.nameEn, entry.name);
   }
 
   void _select(String id) {

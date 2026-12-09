@@ -415,10 +415,10 @@ extension _MealChoreography on _EventPainter {
     } else {
       _drawEventTable(c);
     }
-    if (!solo && id == 'ev_dayuwan_new_spot') {
+    if (id == 'ev_dayuwan_new_spot') {
       // The booking is for a group, not the two-seat regular dinner.
       oval(c, 150, 122, 87, 14, const Color(0xfff4e6c9));
-      for (final (x, slot) in [(130.0, 1), (169.0, 2)]) {
+      for (final (x, slot) in [(130.0, 1), (169.0, 2), (200.0, 3)]) {
         runner(c, Offset(x, 120), false, x < 150, 0, false, character,
             crowdStyle: campusPersonStyle(null, 'crowd:$_crowdSeed:$slot'),
             seated: true, lockPosition: true, scale: .58);

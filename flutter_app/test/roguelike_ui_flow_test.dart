@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart'
@@ -7,7 +9,7 @@ import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart'
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
+import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
@@ -20,6 +22,7 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_achievement_items_page.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_achievement_page.dart';
+import 'package:dku_amcs_os_simulator/ui/campus_audio.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_onboarding_flow.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_orientation_week.dart'
     show campusOrientationScenes;
@@ -27,6 +30,7 @@ import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
 import 'package:dku_amcs_os_simulator/ui/theme.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_dialogue_overlay.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_contact.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_mini_shop_sheet.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_network_sheet.dart';
@@ -68,6 +72,71 @@ Future<void> _selectActivityArea(WidgetTester tester, String id) async {
 }
 
 void main() {
+  testWidgets('esports scene shares its roommate and waits for a saved choice',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(430, 960));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final wasMuted = CampusAudio.muted;
+    CampusAudio.mutedNotifier.value = true;
+    addTearDown(() => CampusAudio.mutedNotifier.value = wasMuted);
+    final run = CampusRun(19, campaignWeeks: 7)
+      ..totalWeekPlayed = 6
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..energy = 72
+      ..ifProgress['esports'] = IfRouteProgress(stage: 2);
+    run.roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed;
+    run.roguelikeCounters['autoFestivalShownWeek'] = run.totalWeekPlayed;
+    run.roguelikeCounters['gameCount'] = 2;
+    run.memories.add('mem:network_referral:roommate');
+    var save = Completer<bool>();
+    await tester.pumpWidget(_app(CampusRoguelikeDashboard(
+      run: run,
+      appearance: const CampusAppearance(),
+      onHome: () {},
+      onAction: (_) => save.future,
+    )));
+    await tester.pumpAndSettle();
+    final story = find.descendant(
+        of: find.byKey(const ValueKey('campus-weekly-special-section')),
+        matching: find.byIcon(Icons.auto_stories_outlined));
+    await tester.scrollUntilVisible(story, 100,
+        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(story);
+    await tester.pumpAndSettle();
+    await tester.tap(story.hitTestable());
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 180)));
+    await tester.pump();
+    await tester.tap(story.hitTestable());
+    await tester.pumpAndSettle();
+    final viewportFinder = find.byType(CampusLiveEventViewport);
+    CampusLiveEventViewport viewport() =>
+        tester.widget<CampusLiveEventViewport>(viewportFinder);
+    final overlay = tester.widget<CampusDialogueOverlay>(find.byType(CampusDialogueOverlay));
+    expect(overlay.scene.sceneId, 'if_esports_stage3');
+    expect(overlay.contact?.id, 'roommate');
+    expect(viewport().npc, same(overlay.contactStyle));
+    expect(viewport().settledChoiceId, isNull);
+
+    final trial = find.byKey(const ValueKey('if_stage3_enter:esports'));
+    await tester.ensureVisible(trial);
+    await tester.tap(trial);
+    await tester.pump();
+    expect(viewport().settledChoiceId, isNull);
+    save.complete(false);
+    await tester.pumpAndSettle();
+    expect(viewport().settledChoiceId, isNull);
+
+    save = Completer<bool>();
+    await tester.ensureVisible(trial);
+    await tester.tap(trial);
+    await tester.pump();
+    save.complete(true);
+    await tester.pumpAndSettle();
+    expect(viewport().settledChoiceId, 'if_stage3_enter:esports');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('character setup shows a headshot and the expression label',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 720));
@@ -515,7 +584,7 @@ void main() {
         findsOneWidget);
     expect(
         find.byKey(const ValueKey('campus-spark-help-chance')), findsOneWidget);
-    await tester.tap(find.text('Got it'));
+    await tester.tap(find.text(CampusTerms.gotIt));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('campus-weekly-special-section')),
@@ -831,7 +900,7 @@ void main() {
 
     expect(
         find.byKey(const ValueKey('session-course-selection')), findsOneWidget);
-    expect(find.text('8 / 10 credits'), findsOneWidget);
+    expect(find.text('8 / 10 学分'), findsOneWidget);
     final writing = find.byKey(const ValueKey('session-course-WRIT101'));
     await tester.scrollUntilVisible(
       writing,
@@ -867,7 +936,7 @@ void main() {
           )
           .first,
     );
-    expect(find.text('10 / 10 credits'), findsOneWidget);
+    expect(find.text('10 / 10 学分'), findsOneWidget);
     final confirm = find.byKey(const ValueKey('session-course-confirm'));
     expect(confirm.hitTestable(), findsOneWidget);
     await tester.tap(confirm.hitTestable());
@@ -1011,14 +1080,25 @@ void main() {
     final run = CampusRun.fresh(306);
     final person = campusPeers['maya']!.name;
     final roster = campusPersonStyle(run, 'peer:maya');
-    final dialogue = campusDialogueSpeakerStyle(run, person.$1, person.$2);
+    CampusNpcStyle style(String en, String zh, {String? contactId}) {
+      final scene = DialogueScene(
+        sceneId: 'regular:peerChat',
+        speakerNameEn: en,
+        speakerNameZh: zh,
+        expressionTag: 'daily',
+        contactId: contactId,
+      );
+      return campusPersonStyle(
+        run, campusAuthoredEventContact(run, scene, null)!.styleKey,
+      );
+    }
+    final dialogue = style(person.$1, person.$2, contactId: 'peer:maya');
     expect(dialogue.code, roster.code);
     expect(dialogue.portrait, roster.portrait);
     expect(dialogue.heritage, roster.heritage);
     expect(dialogue.classmateShirt, roster.classmateShirt);
-    final anonymous =
-        campusDialogueSpeakerStyle(run, 'Student on site', '现场同学');
-    expect(campusDialogueSpeakerStyle(run, ' student on site ', '另一句标题'),
+    final anonymous = style('Student on site', '现场同学');
+    expect(style('Student on site', '另一句标题'),
         anonymous);
     expect(anonymous.faculty, isFalse);
   });
@@ -1228,7 +1308,10 @@ void main() {
     expect(find.byType(CampusMiniWalk), findsNothing);
     expect(
         find.byKey(const ValueKey('campus-item-drop-dialog')), findsOneWidget);
-    await tester.tap(find.text('知道了'));
+    await tester.tap(find.descendant(
+        of: find.byKey(const ValueKey('campus-item-drop-dialog')),
+        matching: find.text(CampusTerms.gotIt),
+    ));
     await tester.pumpAndSettle();
     final receipt = find.byKey(const ValueKey('campus-action-delta'));
     expect(receipt, findsOneWidget);

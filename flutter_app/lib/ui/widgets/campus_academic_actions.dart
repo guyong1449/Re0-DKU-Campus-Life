@@ -41,6 +41,7 @@ extension _AcademicActions on _EventPainter {
   }
 
   void _drawAcademicAction(Canvas c, String action, double t) {
+    if (setting.stageAnchors.surfaceRect == null) return;
     const paper = Color(0xfffff5d8);
     const ink = Color(0xff354840);
     const teal = Color(0xff4b8d7d);

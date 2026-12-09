@@ -180,10 +180,14 @@ class CampusNpcStyle {
     return _outfits[slot % _outfits.length];
   }
 
-  Color get shirt => classmateShirt?.color ?? Color(_outfit.$1);
+  Color get shirt => staffRole == 'community-host'
+      ? const Color(0xff648c86)
+      : classmateShirt?.color ?? Color(_outfit.$1);
 
   int get accessory => (_look ~/ 3840) % 4;
-  Color get collar => Color(_outfit.$2);
+  Color get collar => staffRole == 'community-host'
+      ? const Color(0xffeadcc5)
+      : Color(_outfit.$2);
   bool get tiedHair => hairShape == 1 || hairShape == 4 || hairShape == 7;
   bool get glasses => accessory == 1;
 
@@ -253,6 +257,10 @@ CampusNpcStyle campusPersonStyle(CampusRun? run, String key,
   if (key == 'npc:senior-woman') {
     return const CampusNpcStyle(6241, false,
         namedPortrait: CampusPortraitLook.f01, staffRole: 'senior-student');
+  }
+  if (key == 'npc:community-host') {
+    return const CampusNpcStyle(6243, false,
+        namedPortrait: CampusPortraitLook.f11, staffRole: 'community-host');
   }
   if (key == 'npc:resident') {
     return const CampusNpcStyle(6240, false,
@@ -402,22 +410,12 @@ CampusNpcStyle campusSceneNpc(CampusRun? run, CampusTask task,
       task.id == 'ecoHumanities' ||
       task.id.startsWith('facultyCustom:');
   final spec = campusSceneSpec(task);
-  final spEn = (spec.speaker?.$1 ?? '').toLowerCase();
-  final spZh = spec.speaker?.$2 ?? '';
-  final speakerIsFaculty = RegExp(
-          r'^(prof|professor|instructor|advisor|faculty|research mentor|guest speaker|speaker|lecturer)')
-      .hasMatch(spEn) ||
-      spZh.contains('教授') ||
-      spZh.contains('老师') ||
-      spZh.contains('导师') ||
-      spZh.contains('主讲人');
   // Senior faculty: research mentor, visiting professor, guest speakers,
   // faculty office scenes, and custom faculty invites. Course TAs /
   // office-hours help use the younger TA pool instead.
   final professor = visitor ||
       bond == CampusBond.mentor ||
       spec.setting == CampusSetting.facultyOffice ||
-      speakerIsFaculty ||
       {
         'contact',
         'mentor',

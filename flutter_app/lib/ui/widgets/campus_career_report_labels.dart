@@ -26,7 +26,8 @@ extension _CareerReportLabels on CampusCareerReport {
   String _courseName(BuildContext context, String id) {
     final zh = campusCore[id]?.$2.$2 ?? catalog.courses[id]?.name ?? id;
     final en =
-        amcsCourses[id]?.title ?? campusCore[id]?.$2.$1 ?? context.tr(zh);
+        amcsCourses[id]?.title ?? campusCore[id]?.$2.$1 ??
+        catalog.courses[id]?.nameEn ?? id;
     return context.choose(en, zh);
   }
 
@@ -164,7 +165,8 @@ extension _CareerReportLabels on CampusCareerReport {
         padding: padding,
         decoration: BoxDecoration(
           color: color,
-          border: Border.all(color: careerReportRule),
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: _cardBorderColor),
         ),
         child: child,
       );
@@ -177,24 +179,30 @@ extension _CareerReportLabels on CampusCareerReport {
     EdgeInsetsGeometry padding = const EdgeInsets.fromLTRB(13, 11, 13, 11),
   }) =>
       Container(
-        padding: padding,
         decoration: BoxDecoration(
           color: color,
-          border: Border(
-            left: BorderSide(color: accent, width: width),
-            top: const BorderSide(color: careerReportRule),
-            right: const BorderSide(color: careerReportRule),
-            bottom: const BorderSide(color: careerReportRule),
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: _cardBorderColor),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: padding,
+            decoration: BoxDecoration(
+              border: Border(left: BorderSide(color: accent, width: width)),
+            ),
+            child: child,
           ),
         ),
-        child: child,
       );
 
   Widget _sectionBanner(String title, [String? tag]) {
     return Container(
       padding: const EdgeInsets.only(bottom: 7),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: careerReportInk, width: 2)),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: _charPrimary.withValues(alpha: 0.42), width: 1.8),
+        ),
       ),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
@@ -202,14 +210,37 @@ extension _CareerReportLabels on CampusCareerReport {
         spacing: 10,
         runSpacing: 4,
         children: [
-          Text(title, style: careerReportTitleStyle.copyWith(fontSize: 22, color: careerReportInk)),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 5,
+                height: 18,
+                decoration: BoxDecoration(
+                  color: _charPrimary,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(title,
+                  style: careerReportTitleStyle.copyWith(
+                      fontSize: 20, color: careerReportInk)),
+            ],
+          ),
           if (tag != null)
-            Text(
-              tag,
-              style: const TextStyle(
-                color: _teal,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+              decoration: BoxDecoration(
+                color: _charPrimary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                tag,
+                style: TextStyle(
+                  color: _charDeepPrimary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
         ],
@@ -300,7 +331,7 @@ extension _CareerReportLabels on CampusCareerReport {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: _card,
-        border: Border.all(color: careerReportRule),
+        borderRadius: BorderRadius.circular(12), border: Border.all(color: _cardBorderColor),
       ),
       child: Text(text, style: const TextStyle(color: careerReportMuted)),
     );

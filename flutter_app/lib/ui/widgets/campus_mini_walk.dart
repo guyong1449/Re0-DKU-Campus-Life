@@ -48,7 +48,7 @@ class _CampusMiniWalkState extends State<CampusMiniWalk>
   }
 
   CampusAmbientActorController _createActor() => CampusAmbientActorController(
-        walkSpeed: widget.portraitMode ? 49 : 61,
+        walkSpeed: (widget.portraitMode ? 49 : 61) * campusWalkPace,
         dwellMin: widget.roamWidth == null
             ? 1.38
             : widget.portraitMode

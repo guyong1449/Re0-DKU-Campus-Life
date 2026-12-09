@@ -44,7 +44,10 @@ class CampusEndingScene extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final source = campusEndingSceneSources[endingId] ?? 'fridayRun';
+    final source = campusEndingSceneSources[endingId];
+    if (source == null) {
+      throw StateError('No registered scene for ending "$endingId"');
+    }
     final task = CampusTask(
       'ending:$endingId',
       ('', ''),

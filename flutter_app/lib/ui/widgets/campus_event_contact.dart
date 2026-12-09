@@ -1,3 +1,4 @@
+import '../../domain/events/campus_story_event.dart';
 import '../../domain/engine/campus_catalog.dart';
 import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/models/campus_dialogue.dart';
@@ -10,6 +11,44 @@ typedef CampusEventContact = ({
   RelationshipCopy name,
   CampusBond bond,
 });
+
+/// An authored performance takes priority over all other casting paths.
+CampusEventContact? campusResolveStoryCast(
+  CampusRun run,
+  DialogueScene scene,
+  CampusStoryCast cast, {
+  required bool isSolo,
+}) {
+  if ((cast is CampusSoloStoryCast) != isSolo) {
+    throw StateError('Scene cast and staging disagree: ${scene.sceneId}');
+  }
+  final id = switch (cast) {
+    CampusSoloStoryCast() => null,
+    CampusRoleStoryCast(:final styleKey) => styleKey,
+    CampusDialogueStoryCast() => scene.contactId == null || scene.contactId!.isEmpty
+        ? throw StateError('Scene lacks its authored contact: ${scene.sceneId}')
+        : scene.contactId,
+  };
+  if (id == null) return null;
+  final name = cast is CampusRoleStoryCast ? cast.name : null;
+  return campusContactById(run, id,
+      fallbackName: name ?? (scene.speakerNameEn, scene.speakerNameZh));
+}
+
+/// IF portraits belong to the scene cast, independent of action encounters.
+CampusEventContact? campusIfVisualContact(
+    CampusRun run, String sceneId, RelationshipCopy? role) {
+  if (role == null) return null;
+  final key = switch (sceneId) {
+    'if_esports_stage3' => 'roommate',
+    'if_pride_stage3' => 'role:if_pride:project-teammate',
+    'if_wrath_stage1' || 'if_wrath_stage2' || 'if_wrath_stage3' =>
+      'role:if_wrath:teammate',
+    'if_envy_stage2' || 'if_envy_stage3' => 'role:if_envy:classmate',
+    _ => throw StateError('No in-person cast for IF scene $sceneId'),
+  };
+  return campusContactById(run, key, fallbackName: role);
+}
 
 /// Resolve the story identity from its node, not from a similarly named NPC.
 String? campusMilestoneContactId(String sceneId) =>
@@ -205,20 +244,10 @@ CampusEventContact? campusAuthoredEventContact(
     if (ordinary != null) return ordinary;
   }
 
-  final en = scene.speakerNameEn.trim().toLowerCase();
+  final hasSceneSpeaker =
+      scene.speakerNameEn.trim().isNotEmpty || scene.speakerNameZh.trim().isNotEmpty;
   final namedRole = role ??
-      switch (en) {
-        'classmate' ||
-        'roommate' ||
-        'teammate' ||
-        'friend' ||
-        'professor' ||
-        'instructor' ||
-        'teaching assistant' ||
-        'ta' =>
-          (scene.speakerNameEn, scene.speakerNameZh),
-        _ => null,
-      };
+      (hasSceneSpeaker ? (scene.speakerNameEn, scene.speakerNameZh) : null);
   if (namedRole == null) return null;
   final roleEn = namedRole.$1.trim().toLowerCase();
   final roleZh = namedRole.$2.trim();
@@ -239,16 +268,15 @@ CampusEventContact? campusAuthoredEventContact(
   if (recurringId != null) {
     return campusContactById(run, recurringId);
   }
-  if (const {'classmate', 'new classmate', 'friend'}.contains(roleEn) ||
-      const {'同学', '同班同学', '新认识的同学', '朋友'}.contains(roleZh)) {
-    final peerKeys = campusPeers.keys.toList(growable: false);
-    if (peerKeys.isNotEmpty) {
-      final hash = scene.sceneId.codeUnits.fold<int>(
-          run.seed, (seed, code) => (31 * seed + code) & 0x7fffffff);
-      return campusContactById(run, 'peer:${peerKeys[hash % peerKeys.length]}');
-    }
-  }
-  return null;
+  final roleKey = namedRole.$1.trim().isNotEmpty ? namedRole.$1.trim() : namedRole.$2.trim();
+  if (roleKey.isEmpty) return null;
+  final id = 'role:${scene.sceneId}:$roleKey';
+  return (
+    id: id,
+    styleKey: id,
+    name: run.contactDisplayName(id, namedRole),
+    bond: CampusBond.friendship,
+  );
 }
 
 

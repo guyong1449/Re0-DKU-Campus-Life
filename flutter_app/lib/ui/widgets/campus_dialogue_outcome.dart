@@ -7,6 +7,7 @@ class _DialogueOutcome extends StatelessWidget {
     required this.settlement,
     required this.contact,
     required this.contactRun,
+    this.sceneId = '',
     this.outline,
     required this.appearance,
     required this.onContinue,
@@ -16,6 +17,7 @@ class _DialogueOutcome extends StatelessWidget {
   final CampusDialogueSettlement settlement;
   final CampusEventContact? contact;
   final CampusRun contactRun;
+  final String sceneId;
   final Color? outline;
   DialogueRiskOutcome? get outcome => settlement.risk?.outcome;
   final CampusAppearance appearance;
@@ -26,12 +28,7 @@ class _DialogueOutcome extends StatelessWidget {
     final reduced = MediaQuery.disableAnimationsOf(context);
     final motion = reduced
         ? Duration.zero
-        : switch (outcome) {
-            DialogueRiskOutcome.success => const Duration(milliseconds: 420),
-            DialogueRiskOutcome.nearMiss => const Duration(milliseconds: 680),
-            DialogueRiskOutcome.miss => const Duration(milliseconds: 500),
-            null => const Duration(milliseconds: 280),
-          };
+        : const Duration(milliseconds: 150);
     final card = TweenAnimationBuilder<double>(
       key: const ValueKey('dialogue-feedback-card'),
       duration: motion,
@@ -179,6 +176,69 @@ class _DialogueOutcome extends StatelessWidget {
                   );
                 },
               ),
+              if (!settlement.exhaustedBeforeAction &&
+                  campusEventEpigraphFor(sceneId) != null)
+                Builder(builder: (context) {
+                  final epigraph = campusEventEpigraphFor(sceneId)!;
+                  final quoteText =
+                      context.choose(epigraph.quoteEn, epigraph.quoteZh);
+                  final sourceText =
+                      context.choose(epigraph.sourceEn, epigraph.sourceZh);
+                  return Container(
+                    key: const ValueKey('dialogue-event-epigraph'),
+                    margin: const EdgeInsets.only(top: 6, bottom: 4),
+                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                    decoration: BoxDecoration(
+                      color: panelLift.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border(
+                        left: BorderSide(
+                          color: (outline ?? seafoam).withValues(alpha: 0.72),
+                          width: 3,
+                        ),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          quoteText,
+                          style: const TextStyle(
+                            color: eventInk,
+                            fontSize: 12.5,
+                            fontStyle: FontStyle.italic,
+                            height: 1.45,
+                          ),
+                        ),
+                        if (sourceText.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Container(
+                                width: 12,
+                                height: 1,
+                                color: softInk.withValues(alpha: 0.55),
+                              ),
+                              const SizedBox(width: 5),
+                              Flexible(
+                                child: Text(
+                                  sourceText,
+                                  textAlign: TextAlign.right,
+                                  style: const TextStyle(
+                                    color: softInk,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                }),
               _SettlementDetails(
                   settlement: settlement, contact: contact, run: contactRun),
               ConstrainedBox(
@@ -191,7 +251,7 @@ class _DialogueOutcome extends StatelessWidget {
                       key: const ValueKey('dialogue-continue'),
                       onPressed: onContinue,
                       icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                      label: const Text('Continue'),
+                      label: const Text(CampusTerms.continueAction),
                     ),
                   ),
                 ),
@@ -327,7 +387,7 @@ class _SettlementDetails extends StatelessWidget {
                 if (settlement.spark case final spark?)
                   _SparkBurstBadge(
                     key: const ValueKey('campus-inspired-result'),
-                    label: context.choose('Spark ×$spark', '火花 ×$spark'),
+                    label: '${CampusTerms.spark} ×$spark',
                     accent: sparkAccent,
                     onTap: settlement.sparkBreakdown == null
                         ? null
@@ -402,6 +462,24 @@ class _SettlementDetails extends StatelessWidget {
               ],
             ),
           ),
+        for (final entry in settlement.actionChanges.entries)
+          if (entry.value != 0 &&
+              (settlement.choiceChanges[entry.key] ?? 0) != 0 &&
+              entry.key != 'energy')
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                context.choose(
+                  'Choice ${_sparkStat(context, entry.key)} '
+                      '${CampusStatRange.exact(settlement.choiceChanges[entry.key]!).format(entry.key)}'
+                      ' · Action / tasks ${CampusStatRange.exact(entry.value).format(entry.key)}',
+                  '选项 ${_sparkStat(context, entry.key)} '
+                      '${CampusStatRange.exact(settlement.choiceChanges[entry.key]!).format(entry.key)}'
+                      ' · 行动／任务 ${CampusStatRange.exact(entry.value).format(entry.key)}',
+                ),
+                style: const TextStyle(color: softInk, fontSize: 12),
+              ),
+            ),
         if (settlement.weekChanges.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -429,124 +507,33 @@ class _SettlementDetails extends StatelessWidget {
             settlement.drops.isEmpty)
           Text(context.choose('No stat change', '本次数值无变化')),
         if (settlement.weeklyClassBuff case final buff?)
-          _StaggeredSettlementReveal(
-            delayMs: 140,
-            child: _SettlementTag(
-              key: const ValueKey('weekly-class-settlement-buff'),
-              margin: const EdgeInsets.only(bottom: 6),
-              fill: academicMist.withValues(alpha: .85),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: seafoam.withValues(alpha: .16),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.trending_up_rounded,
-                            size: 12, color: seafoam),
-                        const SizedBox(width: 3),
-                        Text(
-                          context.choose('Buff', '增益'),
-                          style: const TextStyle(
-                            color: seafoam,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  Flexible(
-                    child: Text(
-                      context.choose(buff.$1, buff.$2),
-                      style: const TextStyle(
-                        color: eventInk,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        height: 1.25,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          _SettlementBuffChip(
+            key: const ValueKey('weekly-class-settlement-buff'),
+            label: buff.$1,
+            icon: switch (settlement.weeklyClassBuffKind) {
+              WeeklyClassBuff.notes => CampusActionMark.classAction.icon,
+              WeeklyClassBuff.practice => CampusActionMark.research.icon,
+              WeeklyClassBuff.ask => CampusStatMark.academic.icon,
+              WeeklyClassBuff.skipWork => CampusStatMark.money.icon,
+              WeeklyClassBuff.skipSocial => CampusStatMark.social.icon,
+              WeeklyClassBuff.skip => CampusStatMark.energy.icon,
+              null => CampusStatMark.academic.icon,
+            },
+            color: switch (settlement.weeklyClassBuffKind) {
+              WeeklyClassBuff.skipWork => CampusStatMark.money.color,
+              WeeklyClassBuff.skipSocial => CampusStatMark.social.color,
+              WeeklyClassBuff.skip => CampusStatMark.energy.color,
+              _ => CampusStatMark.academic.color,
+            },
           ),
         if (settlement.wellRestedBuff)
-          _StaggeredSettlementReveal(
-            delayMs: 140,
-            child: _SettlementTag(
-              key: const ValueKey('well-rested-settlement-buff'),
-              margin: const EdgeInsets.only(bottom: 6),
-              fill: sparkMist.withValues(alpha: .92),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: sparkAccent.withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.trending_up_rounded,
-                            size: 12, color: sparkAccent),
-                        const SizedBox(width: 3),
-                        Text(
-                          context.choose('Buff', '增益'),
-                          style: const TextStyle(
-                            color: sparkAccent,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          context.choose(
-                            'Well Rested · Next ${CampusBalanceConfig.wellRestedActionCount} actions Spark +${(CampusSparkAndTaskBalance.wellRestedInspirationBonus * 100).round()}%',
-                            '精神饱满 · 下周前 ${CampusBalanceConfig.wellRestedActionCount} 次行动火花 +${(CampusSparkAndTaskBalance.wellRestedInspirationBonus * 100).round()}%',
-                          ),
-                          style: const TextStyle(
-                            color: eventInk,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            height: 1.25,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          context.choose(
-                            'Rested after at most ${CampusBalanceConfig.deepRestMaxActions} action(s)',
-                            '本周行动不超过 ${CampusBalanceConfig.deepRestMaxActions} 次时早休触发',
-                          ),
-                          style: const TextStyle(
-                            color: softInk,
-                            fontSize: 10.5,
-                            height: 1.25,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          _SettlementBuffChip(
+            key: const ValueKey('well-rested-settlement-buff'),
+            label: '${CampusTerms.wellRested} · ${CampusTerms.spark} +'
+                '${(CampusSparkAndTaskBalance.wellRestedInspirationBonus * 100).round()}%'
+                ' ×${CampusBalanceConfig.wellRestedActionCount}',
+            icon: CampusStatMark.spark.icon,
+            color: CampusStatMark.spark.color,
           ),
         if (settlement.drops.isNotEmpty)
           _StaggeredSettlementReveal(
@@ -684,7 +671,7 @@ Future<void> _showSparkBreakdown(
         side: const BorderSide(color: cardLine),
       ),
       title: Text(
-        dialog.choose('Spark breakdown', '火花倍率拆解'),
+        dialog.choose('Spark breakdown', '${CampusTerms.spark} 倍率拆解'),
         style: campusHeading.copyWith(color: sparkAccent, fontSize: 17),
       ),
       content: Column(
@@ -724,7 +711,7 @@ Future<void> _showSparkBreakdown(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialog).pop(),
-          child: Text(dialog.choose('Close', '关闭')),
+          child: const Text(CampusTerms.close),
         ),
       ],
     ),

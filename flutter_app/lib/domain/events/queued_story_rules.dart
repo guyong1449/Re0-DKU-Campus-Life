@@ -1,17 +1,4 @@
-import '../models/campus_content_tag.dart';
-import 'dart:math';
-
-import '../models/campus_dialogue.dart';
-import '../models/campus_run.dart';
-import 'campus_balance_config.dart';
-import 'campus_catalog.dart';
-import 'campus_shop_engine.dart';
-
-part 'campus_r101_events.dart';
-part 'campus_extra_events_data.dart';
-part 'campus_anchor_expansion.dart';
-
-enum CampusEventPool { opportunity, pressure, turnaround }
+part of 'event_registry.dart';
 
 const _courseRegistrationEventId = 'course_reg_freeze';
 
@@ -29,10 +16,10 @@ bool _isCourseRegistrationWeek(CampusRun run, int week) {
 }
 
 const _yearTwoEventIds = <String>{
-  'behavior_subject',
+  'reaction_time_calibration',
   'dayuwan_water_sample',
   'curation_labels',
-  'film_construction_audio',
+  'dorm_voiceover_noise',
   'two_crushes_table',
   'ev_presentation_2am',
   'ev_thursday_clash',
@@ -48,7 +35,7 @@ const _yearTwoEventIds = <String>{
 
 const _yearThreeEventIds = <String>{
   'ev_outlier',
-  'api_quota_midnight',
+  'lab_gpu_queue',
   'ai_fake_library',
   'ai_bluff_report',
   'senior_group_meeting_invite',
@@ -62,10 +49,10 @@ const _yearThreeEventIds = <String>{
 };
 
 const _campusExperienceEventIds = <String>{
-  'behavior_subject',
+  'reaction_time_calibration',
   'dayuwan_water_sample',
   'curation_labels',
-  'film_construction_audio',
+  'dorm_voiceover_noise',
   'two_crushes_table',
   'ev_presentation_2am',
   'ev_thursday_clash',
@@ -88,7 +75,7 @@ const _advancedResearchEventIds = <String>{
   'design_user_misclick',
   'health_question_translation',
   'ev_outlier',
-  'api_quota_midnight',
+  'lab_gpu_queue',
   'ai_fake_library',
   'ai_bluff_report',
   'senior_group_meeting_invite',
@@ -215,7 +202,7 @@ bool _hasEventRelevanceBoost(String id, CampusRun run) {
 const campusOrdinaryRandomEventIds = <String>{
   'ev_825_morning',
   'wifi_ddl',
-  'lib_security_eleven_pm',
+  'library_closing_security',
   'library_tea_room',
   'cat_on_keyboard',
   'roommate_late_lamp',
@@ -226,16 +213,16 @@ const campusOrdinaryRandomEventIds = <String>{
   'gym_badminton_deuce',
   'dayuwan_evening_ride',
   'ev_album_full',
-  'behavior_subject',
+  'reaction_time_calibration',
   'dayuwan_water_sample',
   'curation_labels',
-  'film_construction_audio',
+  'dorm_voiceover_noise',
   'two_crushes_table',
   'ev_presentation_2am',
   'ev_silent_group_chat',
   'campus_livehouse_encore',
   'ev_outlier',
-  'api_quota_midnight',
+  'lab_gpu_queue',
   'ai_fake_library',
   'interactive_installation',
   'showcase_topic_clash',
@@ -265,14 +252,13 @@ DialogueScene _withExtraEventOpening(
   );
 }
 
-class CampusExtraEvent {
-  CampusExtraEvent({
-    required this.id,
-    required this.group,
-    required this.titleZh,
-    required this.titleEn,
-    required this.lineZh,
-    required this.lineEn,
+class QueuedCampusStory extends CampusStoryEvent {
+  QueuedCampusStory({
+    required String id,
+    required String titleZh,
+    required String titleEn,
+    required String lineZh,
+    required String lineEn,
     required this.actionId,
     required this.sceneSource,
     required this.pool,
@@ -283,19 +269,31 @@ class CampusExtraEvent {
     bool Function(CampusRun run)? eligibility,
     this.deadlineWeeks = 1,
     this.delayStrategy = CampusDelayStrategy.none,
+    this.usesFixedStorySettlement = false,
+    required this.cast,
     required DialogueScene dialogue,
   })  : dialogue = _withExtraEventOpening(dialogue, lineZh, lineEn),
         _specificEligibility = eligibility,
-        assert(deadlineWeeks == 1 || deadlineWeeks == 2);
+        assert(deadlineWeeks == 1 || deadlineWeeks == 2),
+        super(id, (titleEn, titleZh), (lineEn, lineZh));
 
-  final String id;
-  final String group;
-  final String titleZh;
-  final String titleEn;
-  final String lineZh;
-  final String lineEn;
+  String get titleZh => title.$2;
+  String get titleEn => title.$1;
+  String get lineZh => opening.$2;
+  String get lineEn => opening.$1;
+  @override
+  String get sceneId => dialogue.sceneId;
+  @override
+  (String, String) get speaker => (dialogue.speakerNameEn, dialogue.speakerNameZh);
+  @override
+  String? get contactId => dialogue.contactId;
+  @override
+  final bool usesFixedStorySettlement;
+  @override
+  final CampusStoryCast cast;
   final String actionId;
   final String sceneSource;
+  @override
   final CampusEventPool pool;
   final List<String> majorIds;
   final Set<String> anchorRouteIds;
@@ -427,6 +425,7 @@ class CampusExtraEvent {
     });
   }
 
+  @override
   DialogueScene dialogueFor(CampusRun run) {
     String spanZh(String text) => run.campaignWeeks <= 7
         ? text
@@ -493,7 +492,7 @@ class CampusExtraEvent {
 
     return DialogueScene(
       sceneId: dialogue.sceneId,
-      contactId: dialogue.contactId ?? campusExtraEventContactId(id),
+      contactId: dialogue.contactId,
       speakerNameZh: resolve(dialogue.speakerNameZh).trim(),
       speakerNameEn: resolveEn(dialogue.speakerNameEn),
       expressionTag: dialogue.expressionTag,
@@ -552,10 +551,10 @@ void _applyDelayedChoice(
 
 const _reviewedRouteAnchors = <String, Set<String>>{
   'ev_sleepless_friday': {'galaxy_railway'},
-  'dayuwan_radio': {'galaxy_railway'},
+  'late_night_campus_radio': {'galaxy_railway'},
   'esports_boosting': {'galaxy_railway', 'esports'},
   'library_rain_walk': {'galaxy_railway'},
-  'lib_security_eleven_pm': {'galaxy_railway'},
+  'library_closing_security': {'galaxy_railway'},
   'roommate_late_lamp': {'galaxy_railway'},
   'ev_canteen_gpa_anxiety': {'galaxy_railway'},
   'roommate_game_queue': {'esports'},
@@ -568,19 +567,75 @@ const _reviewedRouteAnchors = <String, Set<String>>{
   'familymart_oden_midnight': {'meeting_you'},
 };
 
-final campusExtraEvents = List<CampusExtraEvent>.unmodifiable([
-  ..._campusRegularExtraEvents,
-  ...campusR101Events,
-  ..._campusAnchorExpansion,
+bool _campusAnchorWithinJuniorFall(CampusRun run) => run.campaignWeeks == 7
+    ? run.totalWeekPlayed <= 5
+    : CampusRun.termForSession(run.sessionIndex) <= 4 &&
+        CampusRun.termForCampaignWeek(run.totalWeekPlayed) <= 4;
+
+QueuedCampusStory _campusAnchorEvent({
+  required String id,
+  required CampusCopy title,
+  required CampusCopy body,
+  required CampusCopy speaker,
+  String? contactId,
+  required CampusStoryCast cast,
+  required String action,
+  required CampusEventPool pool,
+  required String route,
+  required String expressionTag,
+  required List<DialogueChoice> choices,
+}) =>
+    QueuedCampusStory(
+      id: id,
+      titleEn: title.$1,
+      titleZh: title.$2,
+      lineEn: body.$1,
+      lineZh: body.$2,
+      actionId: action,
+      sceneSource: id,
+      pool: pool,
+      anchorRouteIds: {route},
+      oneShot: true,
+      usesFixedStorySettlement: true,
+      cast: cast,
+      eligibility: (run) =>
+          _campusAnchorWithinJuniorFall(run) &&
+          (id != 'extra_iced_coffee' || run.money >= 18),
+      dialogue: DialogueScene(
+          sceneId: id,
+          contactId: contactId,
+          speakerNameEn: speaker.$1,
+          speakerNameZh: speaker.$2,
+          expressionTag: expressionTag,
+          linesZh: [body.$2],
+          linesEn: [body.$1],
+          choices: choices),
+    );
+
+bool _hasRegret(CampusRun run) => run.memories.any(const {
+      'regret:broken_partner',
+      'regret:missed_call',
+      'regret:drifted_apart',
+    }.contains);
+
+final campusExtraEvents = campusStoriesInDrawOrder<QueuedCampusStory>([
+  ..._academicStories,
+  ..._academicStories2,
+  ..._academicStories3,
+  ..._lifeStories,
+  ..._socialStories,
+  ..._socialStories2,
+  ..._careerCrisisStories,
+  ..._careerCrisisStories2,
 ]);
 
-final campusExtraEventsById = Map<String, CampusExtraEvent>.unmodifiable({
+final campusExtraEventsById = Map<String, QueuedCampusStory>.unmodifiable({
   for (final event in campusExtraEvents) event.id: event,
 });
 
 /// Visible degree-related projects for an action direction. Unscheduled
 /// story anchors stay in the narrative rather than appearing in this menu.
-List<CampusExtraEvent> campusMajorProjectsForDirection(
+List<QueuedCampusStory> campusMajorProjectsForDirection(
     CampusRun run, String actionId) {
   String direction(String id) => id == 'meal' ? 'social' : id;
   final currentWeek = run.totalWeekPlayed;
@@ -652,14 +707,14 @@ void reconcileCampusExtraEventDeadlines(
   run.pendingExtraEvents = retained;
 }
 
-bool _previousCompletionBlocksPending(CampusRun run, CampusExtraEvent event) =>
+bool _previousCompletionBlocksPending(CampusRun run, QueuedCampusStory event) =>
     event.id != _courseRegistrationEventId &&
     run.memories.contains('extraEvent:${event.id}') &&
     !event._isRewindRevisit(run);
 
 void _ensurePendingExtraEvent(
   CampusRun run,
-  CampusExtraEvent event,
+  QueuedCampusStory event,
   int currentWeek,
 ) {
   if (run.pendingExtraEvents.any((pending) => pending.eventId == event.id) ||
@@ -676,7 +731,7 @@ void _ensurePendingExtraEvent(
 }
 
 /// Fixed semester-node extra events guaranteed to surface on key term weeks.
-CampusExtraEvent? scheduledExtraMilestoneForWeek(CampusRun run, {int? week}) {
+QueuedCampusStory? scheduledExtraMilestoneForWeek(CampusRun run, {int? week}) {
   final currentWeek = week ?? run.totalWeekPlayed;
   final registration = _scheduledCourseRegistration(run, currentWeek);
   if (registration != null) return registration;
@@ -703,7 +758,7 @@ CampusExtraEvent? scheduledExtraMilestoneForWeek(CampusRun run, {int? week}) {
   return null;
 }
 
-CampusExtraEvent? _scheduledCourseRegistration(CampusRun run, int week) {
+QueuedCampusStory? _scheduledCourseRegistration(CampusRun run, int week) {
   if (!_isCourseRegistrationWeek(run, week) ||
       run.memories
           .contains('completedWeeklyEvent:$week:$_courseRegistrationEventId')) {
@@ -712,28 +767,28 @@ CampusExtraEvent? _scheduledCourseRegistration(CampusRun run, int week) {
   return campusExtraEventsById[_courseRegistrationEventId];
 }
 
-List<CampusExtraEvent> peekCampusExtraEventsForWeek(CampusRun run,
+List<QueuedCampusStory> peekCampusExtraEventsForWeek(CampusRun run,
         {int? week, Random? rng}) =>
     _weeklyExtraEvents(run, week: week, rng: rng, commit: false);
 
-List<CampusExtraEvent> ensureWeeklyExtraEventsScheduled(CampusRun run,
+List<QueuedCampusStory> ensureWeeklyExtraEventsScheduled(CampusRun run,
         {int? week, Random? rng}) =>
     _weeklyExtraEvents(run, week: week, rng: rng, commit: true);
 
-List<CampusExtraEvent> campusExtraEventsForWeek(CampusRun run,
+List<QueuedCampusStory> campusExtraEventsForWeek(CampusRun run,
         {int? week, Random? rng, bool commit = true}) =>
     commit
         ? ensureWeeklyExtraEventsScheduled(run, week: week, rng: rng)
         : peekCampusExtraEventsForWeek(run, week: week, rng: rng);
 
-const campusBaseWeeklyExtraEventCap = 3;
+const campusBaseWeeklyExtraEventCap = 4;
 const campusMaxWeeklyExtraEventCap = 5;
 
 int weeklyExtraEventCap(CampusRun run) => (campusBaseWeeklyExtraEventCap +
         CampusShopEngine.ownedEventCapUpgradeBonus(run))
     .clamp(campusBaseWeeklyExtraEventCap, campusMaxWeeklyExtraEventCap);
 
-List<CampusExtraEvent> _weeklyExtraEvents(
+List<QueuedCampusStory> _weeklyExtraEvents(
   CampusRun run, {
   int? week,
   Random? rng,
@@ -774,8 +829,8 @@ List<CampusExtraEvent> _weeklyExtraEvents(
   final isSprint = run.campaignWeeks <= 7;
   final fullCapChance =
       min(1.0, (isSprint ? .75 : .65) + extraPity * (isSprint ? .25 : .20));
-  final eventCount =
-      max(2, cap - 1) + (random.nextDouble() < fullCapChance ? 1 : 0);
+  final eventCount = max(campusBaseWeeklyExtraEventCap, cap - 1) +
+      (random.nextDouble() < fullCapChance ? 1 : 0);
   final carriedPending = run.pendingExtraEvents
       .where((pending) =>
           pending.eventId != _courseRegistrationEventId &&
@@ -786,13 +841,13 @@ List<CampusExtraEvent> _weeklyExtraEvents(
                   true))
       .toList();
   carriedPending.sort((a, b) => a.dueWeek.compareTo(b.dueWeek));
-  final carried = <CampusExtraEvent>[
+  final carried = <QueuedCampusStory>[
     for (final pending in carriedPending.take(cap))
       if (campusExtraEventsById[pending.eventId] case final event?) event,
   ];
-  final carriedCount =
-      registration == null ? carried.length : min(carried.length, cap - 1);
-  final selected = <CampusExtraEvent>[
+  final maxCarried = max(0, cap - 1 - (registration != null ? 1 : 0));
+  final carriedCount = min(carried.length, maxCarried);
+  final selected = <QueuedCampusStory>[
     if (registration != null) registration,
     ...carried.take(carriedCount),
   ];
@@ -863,7 +918,7 @@ List<CampusExtraEvent> _weeklyExtraEvents(
   return List.unmodifiable(selected);
 }
 
-CampusExtraEvent? _drawRouteAnchor(
+QueuedCampusStory? _drawRouteAnchor(
   CampusRun run,
   int week,
   Random random, {
@@ -1040,11 +1095,11 @@ CampusEventPool _drawPool(
   return CampusEventPool.opportunity;
 }
 
-List<CampusExtraEvent> _cooldownCandidates(
+List<QueuedCampusStory> _cooldownCandidates(
   CampusRun run,
   CampusEventPool pool,
   List<String> recent,
-  List<CampusExtraEvent> selected,
+  List<QueuedCampusStory> selected,
 ) {
   final selectedIds = selected.map((event) => event.id).toSet();
   final eligible = campusExtraEvents
@@ -1071,7 +1126,7 @@ List<CampusExtraEvent> _cooldownCandidates(
   return eligible;
 }
 
-int campusEventDrawWeight(CampusRun run, CampusExtraEvent event) {
+int campusEventDrawWeight(CampusRun run, QueuedCampusStory event) {
   final pipeline = ItemModifierPipeline.forRun(run);
   final majorMatched = event.matchesMajorAffinity(run);
   final seenBefore = run.memories.contains('extraEvent:${event.id}');
@@ -1105,7 +1160,7 @@ int campusEventDrawWeight(CampusRun run, CampusExtraEvent event) {
   );
 }
 
-String _opportunityWeightStat(CampusExtraEvent event) {
+String _opportunityWeightStat(QueuedCampusStory event) {
   final riskStats = event.dialogue.choices
       .where((choice) => choice.isRisky)
       .map((choice) => choice.riskStat)
@@ -1116,9 +1171,9 @@ String _opportunityWeightStat(CampusExtraEvent event) {
       : _primaryStat(event.actionId);
 }
 
-CampusExtraEvent _drawEvent(
+QueuedCampusStory _drawEvent(
   CampusRun run,
-  List<CampusExtraEvent> candidates,
+  List<QueuedCampusStory> candidates,
   Random random,
 ) {
   final weights = [
@@ -1148,35 +1203,6 @@ const _rewindCrisisStates = <String, _RewindCrisisState>{
     rewound: 'mem:rewound_crossroad',
   ),
 };
-
-String? campusExtraEventContactId(String id) => switch (id) {
-      'behavior_subject' || 'interactive_installation' => 'peer:che',
-      'dayuwan_water_sample' => 'peer:he',
-      'curation_labels' => 'peer:yan',
-      'film_construction_audio' || 'campus_livehouse_encore' => 'peer:maya',
-      'fieldwork_dialect' => 'npc:resident',
-      'mahjong_fourth_seat' ||
-      'roommate_game_queue' ||
-      'gym_badminton_deuce' ||
-      'roommate_late_lamp' =>
-        'roommate',
-      'teammate_missing' ||
-      'crisis_rainy_door' ||
-      'library_tea_room' =>
-        'study_partner',
-      'showcase_topic_clash' => 'rival',
-      'encrypted_usb' ||
-      'sem_grid_drop' ||
-      'senior_group_meeting_invite' =>
-        'senior',
-      'library_rain_walk' ||
-      'dayuwan_sunset_bike' ||
-      'library_opposite_seat' ||
-      'extra_iced_coffee' ||
-      'familymart_oden_midnight' =>
-        'crush',
-      _ => null,
-    };
 
 String _primaryStat(String actionId) => switch (actionId) {
       'class' => 'academic',

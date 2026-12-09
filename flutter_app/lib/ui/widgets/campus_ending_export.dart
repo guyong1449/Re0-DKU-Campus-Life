@@ -6,13 +6,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
+import '../../domain/models/campus_appearance.dart';
 import '../language.dart';
+import 'campus_character_fx_palette.dart';
 
 class CampusEndingExportView extends StatefulWidget {
-  const CampusEndingExportView(
-      {super.key, required this.title, required this.builder});
+  const CampusEndingExportView({
+    super.key,
+    required this.title,
+    required this.builder,
+    this.appearance,
+  });
+
   final String title;
   final Widget Function(Key cardEnd) builder;
+  final CampusAppearance? appearance;
 
   @override
   State<CampusEndingExportView> createState() => _CampusEndingExportViewState();
@@ -86,30 +94,87 @@ class _CampusEndingExportViewState extends State<CampusEndingExportView> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Wrap(spacing: 8, runSpacing: 6, children: [
-              OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _export(true),
-                  icon: _exportingCard == true
-                      ? const SizedBox.square(
-                          dimension: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.photo_outlined),
-                  label: Text(context.choose('Export card', '导出卡片'))),
-              OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _export(false),
-                  icon: _exportingCard == false
-                      ? const SizedBox.square(
-                          dimension: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.image_outlined),
-                  label: Text(context.choose('Export full image', '导出长图'))),
-            ])),
-        _ExportBoundary(key: _sheet, child: widget.builder(_cardEnd)),
-      ]);
+  Widget build(BuildContext context) {
+    final triad = widget.appearance == null
+        ? null
+        : campusCharacterFxTriad(widget.appearance!.look);
+    final primary = triad == null
+        ? const Color(0xff2c6f65)
+        : Color.lerp(const Color(0xff1e2a32), triad[0], 0.72)!;
+    final secondary = triad == null
+        ? const Color(0xff385f7c)
+        : Color.lerp(const Color(0xff1e2a32), triad[1], 0.68)!;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(children: [
+          Expanded(
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: primary,
+                foregroundColor: Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: _busy ? null : () => _export(true),
+              icon: _exportingCard == true
+                  ? const SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ))
+                  : const Icon(Icons.style_outlined, size: 18),
+              label: Text(context.choose('Export card', '导出纪念卡片')),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: secondary,
+                side: BorderSide(color: secondary.withValues(alpha: 0.45)),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: _busy ? null : () => _export(false),
+              icon: _exportingCard == false
+                  ? SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: secondary,
+                      ))
+                  : const Icon(Icons.image_outlined, size: 18),
+              label: Text(context.choose('Export full image', '导出完整长图')),
+            ),
+          ),
+        ]),
+      ),
+      Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: primary.withValues(alpha: 0.14),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: _ExportBoundary(key: _sheet, child: widget.builder(_cardEnd)),
+        ),
+      ),
+    ]);
+  }
 }
 
 class _ExportBoundary extends SingleChildRenderObjectWidget {

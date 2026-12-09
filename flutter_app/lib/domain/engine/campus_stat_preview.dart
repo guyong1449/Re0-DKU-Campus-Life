@@ -3,14 +3,14 @@ import 'dart:math';
 import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
 import 'campus_achievement_engine.dart';
-import 'campus_approved_events.dart';
+import '../events/event_registry.dart';
 import 'campus_balance_config.dart';
 import 'campus_catalog.dart';
 import 'campus_dialogue_engine.dart';
 import 'campus_engine.dart';
-import 'campus_extra_events.dart' show isCampusAnchorExpansionScene;
 import 'campus_shop_engine.dart';
 import 'campus_weekly_class.dart';
+import 'campus_task_board.dart';
 
 /// Canonical display order for all stat badges across dashboard cards,
 /// dialogue choices, and settlement rows.
@@ -136,16 +136,18 @@ class CampusStatPreviewEngine {
       final target = CampusWeekSettlement.restEnergyPreview(run);
       final delta = (target - run.energy).clamp(0, cap);
       if (delta != 0) totals['energy'] = delta;
+      final loss = CampusWeekSettlement.missedStudyLoss(run);
+      if (loss > 0) totals['academic'] = -loss;
       return Map.unmodifiable(totals);
     }
-    if (isApproved) return const {};
+    if (isApproved && actionId != "work") return const {};
 
     final pipeline = ItemModifierPipeline.forRun(run);
     final meal = CampusRecoveryMeal.forSource(sceneSource);
     final mealPrice = actionId == 'meal'
         ? CampusRoguelikeEngine.recoveryMealPrice(run, meal)
         : 0;
-    final actionCost = CampusRoguelikeEngine.actionEnergyCost(
+    final actionCost = isApproved ? 0 : CampusRoguelikeEngine.actionEnergyCost(
       run,
       actionId,
       pipeline: pipeline,
@@ -162,73 +164,24 @@ class CampusStatPreviewEngine {
       if (recovery > 0) _add(totals, 'energy', recovery);
     }
 
-    final sprint =
-        run.campaignWeeks == CampusBalanceConfig.sprintCampaignWeeks;
-    final studyGain = CampusBalanceConfig.baseStudyGain(sprint: sprint);
-    final socialGain = CampusBalanceConfig.baseSocialGain(sprint: sprint);
-    final baselinePerformance =
-        CampusRoguelikeEngine.sprintTransitionGainMultiplier(run);
-    final hotStreak = (run.roguelikeCounters['hotStreakActions'] ?? 0) > 0 &&
-        (actionId == 'class' || actionId == 'research');
-    final academicAction = actionId == 'class' || actionId == 'research';
-    final notesBoosted =
-        academicAction && WeeklyClassBuff.notes.remaining(run) > 0;
-    final academicPerf = baselinePerformance *
-        (hotStreak ? CampusBalanceConfig.hotStreakMultiplier : 1.0) *
-        (notesBoosted ? CampusBalanceConfig.weeklyClassNotesMultiplier : 1.0);
-
-    switch (actionId) {
-      case 'class':
-        final gain = pipeline.positiveStatGain(
-          stat: 'academic',
-          baseGain: studyGain,
-          currentValue: run.academic,
-          energyBeforeAction: run.energy,
-          traitId: run.traitId,
-          currentSeasonPlan: run.currentSeasonPlan,
-          performanceMultiplier: academicPerf,
-        );
-        _add(totals, 'academic', gain);
-      case 'research':
-        final gain = pipeline.positiveStatGain(
-          stat: 'tech',
-          baseGain: studyGain,
-          currentValue: run.tech,
-          energyBeforeAction: run.energy,
-          traitId: run.traitId,
-          currentSeasonPlan: run.currentSeasonPlan,
-          performanceMultiplier: academicPerf,
-        );
-        _add(totals, 'tech', gain);
-      case 'club' || 'social' || 'life' || 'meal':
-        final simpleCanteenMeal =
-            mealPrice > 0 &&
-            (meal == CampusRecoveryMeal.canteen ||
-                meal == CampusRecoveryMeal.breakfast);
-        if (!simpleCanteenMeal) {
-          final gain = pipeline.positiveStatGain(
-            stat: 'social',
-            baseGain: socialGain,
-            currentValue: run.social,
-            energyBeforeAction: run.energy,
-            traitId: run.traitId,
-            currentSeasonPlan: run.currentSeasonPlan,
-            performanceMultiplier: baselinePerformance,
-          );
-          _add(totals, 'social', gain);
-        }
-      case 'work':
-        var gain = (pipeline.moneyGain(
-                  baseGain: CampusBalanceConfig.baseWorkMoney(sprint: sprint),
-                  traitId: run.traitId,
-                  currentSeasonPlan: run.currentSeasonPlan,
-                ) *
-                baselinePerformance)
-            .round();
-        gain = AchievementBonusSnapshot.previewEnhancedPayout(run, gain,
-            source: 'work:money');
-        _add(totals, 'money', gain);
-    }
+    final base = CampusRoguelikeEngine.baseActionPayout(
+      run, actionId,
+      energyBeforeAction: run.energy,
+      mealPrice: mealPrice,
+      meal: meal,
+      approved: isApproved,
+      pipeline: pipeline,
+    );
+    final stat = switch (actionId) {
+      'class' => 'academic',
+      'research' => 'tech',
+      'work' => 'money',
+      _ => 'social',
+    };
+    _add(totals, stat, actionId == 'work'
+        ? AchievementBonusSnapshot.previewEnhancedPayout(
+            run, base, source: 'work:money')
+        : base);
 
     return _orderedMap(totals);
   }
@@ -245,6 +198,7 @@ class CampusStatPreviewEngine {
     String? actionId,
     String? sceneSource,
     bool includeBaseAction = false,
+    int? primaryTaskCardId,
     WeeklyClassBuff? weeklyClassBuff,
   }) {
     if (weeklyClassBuff != null) {
@@ -272,12 +226,12 @@ class CampusStatPreviewEngine {
     final guaranteed = <String, int>{};
     final onSuccess = <String, int>{};
 
-    if (includeBaseAction && actionId != null && !isApproved) {
+    if (includeBaseAction && actionId != null && actionId != 'rest') {
       final base = previewBaseActionDeltas(
         run,
         actionId,
         sceneSource: sceneSource,
-        isApproved: false,
+        isApproved: isApproved,
       );
       for (final entry in base.entries) {
         _add(guaranteed, entry.key, entry.value);
@@ -332,13 +286,50 @@ class CampusStatPreviewEngine {
 
     if (choice.contactDelta > 0 &&
         (choice.requiredContactId ?? scene.contactId) != null) {
-      final authoredAnchor = isCampusAnchorExpansionScene(scene.sceneId);
+      final authoredAnchor = (campusEventRegistry.byId[scene.sceneId]?.usesFixedStorySettlement ?? false);
       final affinityGain = choice.fixedEffects || authoredAnchor
           ? choice.contactDelta
           : choice.contactDelta +
               (choice.isRisky ? CampusBalanceConfig.riskSuccessAffinityBonus : 0);
       final target = choice.isRisky ? onSuccess : guaranteed;
       _add(target, 'affinity', affinityGain);
+    }
+
+    final notes = <(String, String)>[];
+    if (includeBaseAction && actionId == 'rest') {
+      final cap = CampusRoguelikeEngine.energyMaxForRun(run);
+      final afterChoice = (run.energy + (guaranteed['energy'] ?? 0))
+          .clamp(0, cap);
+      guaranteed.remove('energy');
+      _add(guaranteed, 'energy', CampusWeekSettlement.restEnergyPreview(run,
+          energyBeforeRest: afterChoice) - run.energy);
+      final loss = CampusWeekSettlement.missedStudyLoss(run,
+          currentAcademic: max(0, run.academic + (guaranteed['academic'] ?? 0)));
+      if (loss > 0) {
+        _add(guaranteed, 'academic', -loss);
+        notes.add(('Missed class: Academic −$loss', '本周缺课：学业 −$loss'));
+      }
+    } else if (includeBaseAction && actionId != null) {
+      final canAct = isApproved ||
+          run.energy >= CampusRoguelikeEngine.actionEnergyCost(
+              run, actionId, meal: CampusRecoveryMeal.forSource(sceneSource));
+      final task = canAct
+          ? CampusTaskBoardEngine.previewMatchingTaskRewards(run, actionId,
+              primaryCardId: primaryTaskCardId)
+          : const <String, int>{};
+      for (final entry in task.entries) {
+        _add(choice.isRisky ? onSuccess : guaranteed, entry.key, entry.value);
+        final value = CampusStatRange.exact(entry.value).format(entry.key);
+        final (en, zh) = switch (entry.key) {
+          'academic' => ('Academic', '学业'),
+          'tech' => ('Skill', '技能'),
+          'social' => ('Social', '人际'),
+          'energy' => ('Energy', '精力'),
+          'money' => ('Money', '金钱'),
+          _ => (entry.key, entry.key),
+        };
+        notes.add(('Task: $en $value', '任务：$zh $value'));
+      }
     }
 
     final guaranteedOrdered = _orderedMap(guaranteed);
@@ -355,6 +346,7 @@ class CampusStatPreviewEngine {
       onSuccess: onSuccessOrdered,
       drainsEnergy: drainsEnergy,
       grantItemId: choice.grantItemId,
+      extraNotes: notes,
     );
   }
 

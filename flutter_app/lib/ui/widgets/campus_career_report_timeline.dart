@@ -62,8 +62,13 @@ extension _CareerReportTimeline on CampusCareerReport {
       Padding(
         padding: const EdgeInsets.only(top: 14, bottom: 10),
         child: Container(
-          color: careerReportInk,
-          padding: const EdgeInsets.fromLTRB(13, 10, 13, 10),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [_heroBgStart, _heroBgEnd],
+            ),
+            borderRadius: BorderRadius.circular(13),
+          ),
+          padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -240,7 +245,7 @@ extension _CareerReportTimeline on CampusCareerReport {
         decoration: BoxDecoration(
           border: Border(
             left: BorderSide(
-              color: hasHighlight ? careerReportAmber : _teal.withAlpha(130),
+              color: hasHighlight ? careerReportAmber : _charPrimary.withValues(alpha: 0.45),
               width: 3,
             ),
           ),
@@ -257,8 +262,11 @@ extension _CareerReportTimeline on CampusCareerReport {
                 children: [
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    color: hasHighlight ? careerReportAmber : careerReportInk,
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: hasHighlight ? careerReportAmber : _charDeepPrimary,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
                     child: Text(
                       tr(
                         'W${bucket.round.toString().padLeft(2, "0")}',

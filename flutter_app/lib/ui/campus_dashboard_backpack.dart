@@ -7,7 +7,7 @@ extension _CampusDashboardBackpack on _CampusRoguelikeDashboardState {
         if (entry.value > 0 && campusItemsById[entry.key] != null)
           campusItemsById[entry.key]!,
     ];
-    if (_backpackOpen || supplies.isEmpty || _selectedTab != CampusTab.campus) {
+    if (_backpackOpen || _selectedTab != CampusTab.campus) {
       return const SizedBox.shrink();
     }
     final totalCount =
@@ -114,9 +114,7 @@ extension _CampusDashboardBackpack on _CampusRoguelikeDashboardState {
         if (entry.value > 0 && campusItemsById[entry.key] != null)
           campusItemsById[entry.key]!,
     ];
-    final open = _backpackOpen &&
-        supplies.isNotEmpty &&
-        _selectedTab == CampusTab.campus;
+    final open = _backpackOpen && _selectedTab == CampusTab.campus;
     final railWidth =
         (MediaQuery.sizeOf(context).width * 0.42).clamp(150.0, 196.0);
     final maxRailHeight =
@@ -189,6 +187,23 @@ extension _CampusDashboardBackpack on _CampusRoguelikeDashboardState {
                 shrinkWrap: true,
                 padding: const EdgeInsets.all(8),
                 children: [
+                  if (supplies.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 14),
+                      child: Text(
+                        context.choose(
+                          'No supplies yet. Pick some up in the Shop.',
+                          '暂无消耗品，可去小卖部补给。',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: softInk,
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
                   for (final item in supplies)
                     Builder(builder: (context) {
                       final armed = _armedBackpackItemId == item.id;

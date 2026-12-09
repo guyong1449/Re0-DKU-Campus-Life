@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'language.dart';
 
 // Global warm-paper surface & border palette.
 // All screens and cards should reuse these tokens for consistent visual hierarchy:
@@ -259,37 +258,3 @@ class Panel extends StatelessWidget {
       );
 }
 
-class TextBlock extends StatelessWidget {
-  const TextBlock(this.title, this.description, {super.key});
-  final String title;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          GameText(title, style: sectionStyle(context)),
-          const SizedBox(height: 7),
-          GameText(description,
-              style: const TextStyle(color: softInk, height: 1.32)),
-        ],
-      );
-}
-
-class StatTile extends StatelessWidget {
-  const StatTile(this.label, this.value, {super.key, this.color = seafoam});
-  final String label;
-  final String value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          GameText(label, style: const TextStyle(color: softInk, fontSize: 12)),
-          GameText(value,
-              style: TextStyle(
-                  color: color, fontSize: 20, fontWeight: FontWeight.w700)),
-        ],
-      );
-}

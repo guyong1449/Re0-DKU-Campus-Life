@@ -7,36 +7,12 @@ part of 'campus_event_scene.dart';
   return (
     x: x,
     bend: 3.5 * math.sin(2 * math.pi * p),
-    stride: .65 * math.sin(p * math.pi * 26),
+    stride: .65 * math.sin((x + 48) / 396 * math.pi * 26),
     wheel: (x + 48) / 10.5,
   );
 }
 
 extension _AdditionalCampusStory on _EventPainter {
-  bool drawAdditionalStoryAction(Canvas c, double t) {
-    if (id == 'curation_labels') {
-      _drawFoldedGallery(c);
-      return true;
-    }
-    if (id == 'dayuwan_sunset_bike') {
-      _drawOneWayBayRide(c);
-      return true;
-    }
-    if (id == 'laundry_rain_tumble') {
-      _drawAirDryShirt(c);
-      return true;
-    }
-    if (id == 'roommate_late_lamp') {
-      _drawRoommateTurns(c);
-      return true;
-    }
-    if (id == 'course_reg_freeze') {
-      _drawRegistrationSpinner(c);
-      return true;
-    }
-    return false;
-  }
-
   void _drawFoldedGallery(Canvas c) {
     const floor = Color(0xffb8aa9a), panel = Color(0xfffbf9f1);
     const frame = Color(0xff6a746d);
@@ -77,24 +53,33 @@ extension _AdditionalCampusStory on _EventPainter {
     fold(194, 73);
     fold(249, 71);
     void walk(bool other) {
-      final q = phase == null ? .26 : ((phase + (other ? .41 : 0)) % 1);
-      final angle = q * 2 * math.pi;
-      final x = other ? 217 + 32 * math.sin(angle) : 88 + 31 * math.sin(angle);
-      final looking = math.cos(angle).abs() < .35;
-      final left = math.cos(angle) < 0;
+      final elapsed = phase == null
+          ? .26 * campusRegularWalkPeriod(spriteLoopSeconds)
+          : campusGroupWalkElapsed(timelineMilliseconds / 1000, other ? 1 : 0,
+              speed: spriteMotionSpeed);
+      final pose = campusWalkingRoutePose(
+        elapsed,
+        period: campusRegularWalkPeriod(spriteLoopSeconds),
+        route: CampusWalkingRoute.turnBack,
+        from: other ? 185.0 : 57.0,
+        to: other ? 249.0 : 119.0,
+      );
+      final looking = phase == null || pose.stride == 0.0;
       runner(
           c,
-          Offset(x, other ? 145 : 151),
+          Offset(phase == null ? (other ? 217.0 : 88.0) : pose.x,
+              other ? 145 : 151),
           other,
-          !left,
-          phase == null || looking ? 0 : .63 * math.sin(angle * 5),
+          pose.right,
+          phase == null ? 0.0 : pose.stride,
           false,
           other ? companion ?? character : character,
           castFriend: other,
+          lockPosition: true,
           expression: looking
               ? CampusSpriteExpression.smile
               : CampusSpriteExpression.calm,
-          frontHand: looking ? const Offset(13, -23) : null,
+          frontHand: looking ? const Offset(12, -23) : null,
           headTilt: looking ? -.13 : 0);
     }
 
@@ -105,9 +90,16 @@ extension _AdditionalCampusStory on _EventPainter {
   void _drawOneWayBayRide(Canvas c) {
     final phase = sceneAmbientPhase;
     void rider(bool friend) {
-      final pose = phase == null
+      final travel = phase == null
+          ? null
+          : campusOneWayFormationPhase(
+              timelineMilliseconds / 1000, friend ? 1 : 0,
+              distance: 396, period: spriteLoopSeconds,
+              minPixelSpacing: 74, speed: spriteMotionSpeed);
+      if (travel != null && travel < 0) return;
+      final pose = travel == null
           ? (x: friend ? 96.0 : 169.0, bend: 0.0, stride: 0.0, wheel: 0.0)
-          : campusBayRidePose(castPhase(phase, friend ? 1 : 0));
+          : campusBayRidePose(travel);
       final x = pose.x, y = (friend ? 140.0 : 147.0) + pose.bend;
       if (x < -40 || x > 341) return;
       const steel = Color(0xff38545a);
@@ -122,21 +114,34 @@ extension _AdditionalCampusStory on _EventPainter {
               x + dx + 8 * math.cos(a), y + 3 + 8 * math.sin(a), steel, .55);
         }
       }
-      runner(c, Offset(x - 2, y - 8), friend, true, pose.stride, false,
+      final seat = Offset(x - 2, y - 8);
+      final crank = Offset(x + 1, y + 3);
+      final angle = pose.wheel * .57 + .50;
+      final arm = Offset(4.8 * math.cos(angle), 4.8 * math.sin(angle));
+      final near = crank + arm, far = crank - arm;
+      line(c, crank.dx, crank.dy, far.dx, far.dy, steel, 1.05);
+      line(c, far.dx - 2.6, far.dy, far.dx + 2.6, far.dy, steel, 1);
+      var grip = seat;
+      runner(c, seat, friend, true, 0, false,
           friend ? companion ?? character : character,
           castFriend: friend,
           scale: .88,
           seated: true,
-          pedaling: true,
+          pedalFeet: ((near - seat) / .88, (far - seat) / .88),
           lockPosition: true,
-          frontHand: const Offset(17, -18),
+          frontHand: const Offset(12, -18),
+          onGrip: (canvas, local) {
+            grip = _scenePoint(canvas, local);
+          },
           paintGroundShadow: false);
       line(c, x - 16, y + 3, x - 7, y - 12, frame, 2);
       line(c, x - 7, y - 12, x + 16, y + 3, frame, 2);
       line(c, x - 16, y + 3, x + 1, y + 3, frame, 2);
       line(c, x + 1, y + 3, x + 12, y - 15, frame, 2);
       line(c, x + 16, y + 3, x + 12, y - 15, frame, 2);
-      line(c, x + 12, y - 15, x + 19, y - 17, steel, 1.5);
+      line(c, x + 12, y - 15, grip.dx, grip.dy, steel, 1.5);
+      line(c, crank.dx, crank.dy, near.dx, near.dy, steel, 1.15);
+      line(c, near.dx - 2.8, near.dy, near.dx + 2.8, near.dy, steel, 1.1);
     }
 
     if (hasScenePartner) rider(true);
@@ -361,6 +366,17 @@ extension _AdditionalCampusStory on _EventPainter {
         frontHand: think ? const Offset(6, -26) : Offset(10 + 8 * p.abs(), -17),
         headTilt: think ? .24 : .11,
         headShift: think ? 2 : .4);
+    if (hasScenePartner) {
+      final cheer = math.sin(phase * 4 * math.pi).abs();
+      _drawEventChair(c, 224);
+      runner(c, const Offset(224, 148), true, false, 0, true,
+          companion ?? character,
+          castFriend: true,
+          seated: true,
+          expression: CampusSpriteExpression.grin,
+          frontHand: Offset(10, -24 - 2.5 * cheer));
+      _drawTimedPropGlint(c, const Offset(204, 93), 3.2, mint);
+    }
     if (phase > .20 && phase < .42) {
       line(c, 104, 100, 112, 92, const Color(0xffbe7d65), 1.25);
       line(c, 112, 102, 118, 98, const Color(0xffbe7d65), 1.25);

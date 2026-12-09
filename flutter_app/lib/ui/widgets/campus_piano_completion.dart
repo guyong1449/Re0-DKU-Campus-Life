@@ -191,8 +191,7 @@ class _CompletionFlourish extends StatelessWidget {
         reduced ? 1.0 : Curves.easeOutCubic.transform(progress.clamp(0.0, 1.0));
     final icon = switch (setting) {
       CampusSetting.garden ||
-      CampusSetting.wuhanCherryLane =>
-        Icons.eco_rounded,
+      CampusSetting.wuhanCherryLane => Icons.eco_rounded,
       CampusSetting.theatre ||
       CampusSetting.pianoRoom =>
         Icons.music_note_rounded,

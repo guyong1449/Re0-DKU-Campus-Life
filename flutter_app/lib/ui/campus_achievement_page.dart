@@ -512,7 +512,7 @@ String _achievementCondition(
       context.choose('Handle $target random events', '累计处理 $target 次随机事件'),
     'first_equipment' => context.choose('Equip an item once', '首次装备一件道具'),
     'inspiration_combo' => context.choose(
-        'Trigger a spark $target times', '累计触发 $target 次火花'),
+        'Trigger a spark $target times', '累计触发 $target 次 ${CampusTerms.spark}'),
     'hidden_spark' ||
     'route_walker' =>
       context.choose('Trigger $target hidden routes', '累计触发 $target 条隐藏路线'),

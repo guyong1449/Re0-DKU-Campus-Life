@@ -81,43 +81,44 @@ const campusFacePalettes = <String, List<CampusExpression>>{
   ],
 };
 
+String campusNormalizeMoodTag(String expressionTag) {
+  final tag = expressionTag.trim().toLowerCase();
+  if (campusFacePalettes.containsKey(tag)) return tag;
+  return switch (tag) {
+    'normal' || 'neutral' || 'focused' || 'talk' || 'academic' => 'quiet',
+    'smile' || 'social' => 'warm',
+    'blush' || 'date' || 'romance' => 'shy',
+    'rival' || 'game' || 'contest' => 'competitive',
+    'risk' || 'deadline' || 'exam' || 'sweat' => 'pressure',
+    'alarm' || 'crisis' || 'scared' || 'surprised' => 'alarmed',
+    'angry' || 'furious' => 'conflict',
+    _ => 'quiet',
+  };
+}
+
 List<CampusExpression> campusReactionCandidates(
     String sceneId, String expressionTag, CampusFaceBeat beat) {
-  final scene = '$sceneId $expressionTag'.toLowerCase();
-  bool has(List<String> words) => words.any(scene.contains);
-  final conflict = has(['angry', 'furious', 'rival', 'clash', 'protest']);
-  final romance = has(['date', 'crush', 'romance', 'blush']);
-  final alarm = has(['scared', 'surpris', 'alarm', 'blackout', 'crisis']);
-  final pressure =
-      has(['sweat', 'deadline', 'lab', 'research', 'exam', 'queue']);
-  final competition = has(['game', 'match', 'tournament', 'contest']);
+  final mood = campusNormalizeMoodTag(expressionTag);
   return switch (beat) {
-    CampusFaceBeat.arrival => campusFacePalettes[romance
-        ? 'shy'
-        : alarm
-            ? 'alarmed'
-            : pressure
-                ? 'quiet'
-                : 'warm']!,
-    CampusFaceBeat.success => campusFacePalettes[romance
-        ? 'shy'
-        : competition
-            ? 'competitive'
-            : 'warm']!,
-    CampusFaceBeat.nearMiss => campusFacePalettes[conflict
-        ? 'conflict'
-        : alarm
-            ? 'alarmed'
-            : pressure
-                ? 'pressure'
-                : 'awkward']!,
-    CampusFaceBeat.miss => campusFacePalettes[conflict
-        ? 'conflict'
-        : alarm
-            ? 'alarmed'
-            : pressure
-                ? 'pressure'
-                : 'sad']!,
+    CampusFaceBeat.arrival => campusFacePalettes[mood]!,
+    CampusFaceBeat.success => campusFacePalettes[switch (mood) {
+        'shy' => 'shy',
+        'competitive' => 'competitive',
+        'conflict' || 'sad' => 'quiet',
+        _ => 'warm',
+      }]!,
+    CampusFaceBeat.nearMiss => campusFacePalettes[switch (mood) {
+        'conflict' => 'conflict',
+        'alarmed' => 'alarmed',
+        'pressure' => 'pressure',
+        _ => 'awkward',
+      }]!,
+    CampusFaceBeat.miss => campusFacePalettes[switch (mood) {
+        'conflict' => 'conflict',
+        'alarmed' => 'alarmed',
+        'pressure' => 'pressure',
+        _ => 'sad',
+      }]!,
   };
 }
 

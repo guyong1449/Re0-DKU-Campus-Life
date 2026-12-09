@@ -1,9 +1,8 @@
-import 'package:dku_amcs_os_simulator/domain/engine/campus_approved_events.dart';
+import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_weekly_class.dart';
@@ -177,7 +176,7 @@ void main() {
 
         final scene = event.dialogueFor(run);
         _expectCleanScene(scene,
-            context: 'extra:${event.id}', eventId: event.id);
+            context: event.id, eventId: event.id);
         if (event.id == 'materials_sem_queue') {
           expect(
             scene.choices

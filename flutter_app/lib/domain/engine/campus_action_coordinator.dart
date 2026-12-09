@@ -1,3 +1,4 @@
+import '../models/campus_career.dart';
 import '../models/campus_content_tag.dart';
 import 'dart:math';
 
@@ -5,11 +6,10 @@ import '../models/campus_dialogue.dart';
 import '../models/campus_relationship.dart';
 import '../models/campus_run.dart';
 import '../models/campus_spark_context.dart';
-import 'campus_approved_events.dart';
+import '../events/event_registry.dart';
 import 'campus_balance_config.dart';
 import 'campus_dialogue_engine.dart';
 import 'campus_engine.dart';
-import 'campus_extra_events.dart';
 import 'campus_if_catalog.dart';
 import 'campus_item_sources.dart';
 import 'campus_catalog.dart' show campusNetworkContactForAction;
@@ -305,6 +305,16 @@ class CampusActionCoordinator {
     if (actionId != 'meal' && tags.contains(CampusContentTag.mealOuting)) {
       draft.counters.mealOutingCount++;
     }
+    _recordRoguelikeCareerWeek(
+      draft,
+      actionId: actionId,
+      source: source,
+      choice: choice,
+      approved: approved,
+      extra: extra,
+      pendingEventId: pendingEventId,
+      romanticDate: romanticDate,
+    );
     if (approved == null && tags.contains(CampusContentTag.crossMajor)) {
       draft.roguelikeCounters.update(
         'crossMajorCourseCount',
@@ -384,6 +394,10 @@ class CampusActionCoordinator {
       final recovery =
           after[energyIndex] - afterChoice[energyIndex] + energyCost;
       if (recovery != 0) weekChanges['energy'] = recovery;
+      if (actionId == 'rest') {
+        final academic = actionChanges.remove('academic');
+        if (academic != null && academic != 0) weekChanges['academic'] = academic;
+      }
       if (energyCost != 0) {
         actionChanges['energy'] = -energyCost;
       } else {
@@ -475,3 +489,69 @@ RelationshipCopy _encounterActionTitle(String action) => switch (action) {
       'rest' => ('Back at the dorm', '回宿舍休息'),
       _ => ('Campus encounter', '校园偶遇'),
     };
+
+void _recordRoguelikeCareerWeek(
+  CampusRun draft, {
+  required String actionId,
+  required String source,
+  required DialogueChoice choice,
+  required ScheduledCampusStory? approved,
+  required QueuedCampusStory? extra,
+  required String? pendingEventId,
+  required bool romanticDate,
+}) {
+  final round = draft.totalWeekPlayed;
+  if (round <= 0) return;
+  final existing = draft.careerWeeks[round];
+  final actions = List<CampusWeekAction>.of(existing?.actions ?? const []);
+  final isRest = actionId == 'rest';
+  final metric = romanticDate
+      ? 'romance'
+      : switch (actionId) {
+          'class' => 'academic',
+          'research' => 'research',
+          'rest' => 'rest',
+          _ => 'life',
+        };
+  final eventTitle = approved?.title ?? extra?.titleFor(draft);
+  final baseTitle = eventTitle ?? _encounterActionTitle(actionId);
+  final choiceEn = choice.labelEn.trim();
+  final choiceZh = choice.labelZh.trim();
+  final actionEn = eventTitle != null
+      ? (choiceEn.isEmpty ? baseTitle.$1 : '${baseTitle.$1} · $choiceEn')
+      : (choiceEn.isEmpty ? baseTitle.$1 : choiceEn);
+  final actionZh = eventTitle != null
+      ? (choiceZh.isEmpty ? baseTitle.$2 : '${baseTitle.$2} · $choiceZh')
+      : (choiceZh.isEmpty ? baseTitle.$2 : choiceZh);
+  final recordedId = pendingEventId ?? (approved?.id ?? source);
+  if (!isRest) {
+    actions.add((
+      id: recordedId,
+      en: actionEn,
+      zh: actionZh,
+      metric: metric,
+      slots: 1,
+    ));
+  }
+  final isSpecialEvent = pendingEventId != null || approved != null;
+  final updated = CampusCareerWeek(
+    round: round,
+    actions: actions,
+    rest: (existing?.rest ?? 0) + (isRest ? 1 : 0),
+    switches: existing?.switches ?? 0,
+    eventId: existing?.eventId ?? (isSpecialEvent ? recordedId : null),
+    eventEn: existing?.eventEn ?? (isSpecialEvent ? baseTitle.$1 : null),
+    eventZh: existing?.eventZh ?? (isSpecialEvent ? baseTitle.$2 : null),
+    reply: existing?.reply ?? (isSpecialEvent ? 'take' : null),
+  )
+    ..grades = Map<String, int>.of(existing?.grades ?? const {})
+    ..stats = {
+      'academic': draft.academic,
+      'tech': draft.tech,
+      'social': draft.social,
+      'money': draft.money,
+    }
+    ..interactionId = existing?.interactionId
+    ..interactionScore = existing?.interactionScore ?? 0;
+  draft.careerWeeks[round] = updated;
+}

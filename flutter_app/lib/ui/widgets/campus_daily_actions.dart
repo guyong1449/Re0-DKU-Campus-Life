@@ -17,16 +17,18 @@ extension _EventSearchScenes on _EventPainter {
     }
     final left = Offset(96 + find * 64, 151 - 7 * math.sin(find * math.pi));
     final right = Offset(181 + find * 25, 147 - find * 3);
-    final stride = t < .70 ? .7 * math.sin(t * math.pi * 17) : 0.0;
-    runner(c, left, false, true, stride, false, character,
+    final moving = find > 0 && find < 1;
+    runner(c, left, false, true,
+        moving ? campusActorTravelStride(find * 64, 1) : 0, false, character,
+        lockPosition: true,
         expression: t >= .72 ? finishFace(false) : CampusSpriteExpression.calm);
-    runner(c, right, true, t < .72, stride, false, companion ?? character,
+    runner(c, right, true, t < .72,
+        moving ? campusActorTravelStride(find * 25, 1) : 0, false,
+        companion ?? character, lockPosition: true,
         expression: t >= .72 ? finishFace(true) : CampusSpriteExpression.calm,
-        frontHand: t >= .72 ? const Offset(10, -22) : null);
-    if (t >= .72) {
-      glyph(c, Icons.vpn_key_rounded, right.dx - 12, right.dy - 22,
-          10, keyColor);
-    }
+        frontHand: t >= .72 ? const Offset(10, -22) : null,
+        heldProp: t < .72 ? null : (canvas, grip) => glyph(canvas,
+            Icons.vpn_key_rounded, grip.dx, grip.dy - 2, 9, keyColor));
   }
 
   void _drawKeyboardCat(Canvas c, double t) {

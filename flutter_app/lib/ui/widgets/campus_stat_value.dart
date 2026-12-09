@@ -40,11 +40,12 @@ enum CampusActionMark {
 enum CampusStatMark {
   academic(Icons.school_outlined, seafoam, 'Academic', '学业'),
   tech(Icons.code_rounded, sky, 'Skill', '技能'),
-  social(Icons.volunteer_activism_rounded, alert, 'Social', '人际'),
+  social(Icons.volunteer_activism_rounded, alert, CampusTerms.social, '人际'),
   affinity(Icons.favorite_rounded, affinityAccent, 'Affinity', '好感'),
-  energy(Icons.bolt_rounded, energyAccent, 'Energy', '精力'),
-  money(Icons.payments_outlined, moneyAccent, 'Money', '金钱'),
+  energy(Icons.bolt_rounded, energyAccent, CampusTerms.energy, '精力'),
+  money(Icons.payments_outlined, moneyAccent, CampusTerms.money, '金钱'),
   ap(Icons.bolt_rounded, riskAccent, 'Extra actions per week', '每周额外行动'),
+  item(Icons.inventory_2_outlined, sparkAccent, CampusTerms.item, '道具'),
   chance(Icons.casino_outlined, riskAccent, 'Risky odds', '高风险胜率'),
   crossMajor(Icons.hub_outlined, sky, 'Cross-major events', '跨专业事件'),
   eventCap(Icons.event_available_rounded, seafoam, 'Weekly special events', '每周特殊事件上限'),
@@ -82,6 +83,7 @@ class CampusStatValue extends StatelessWidget {
     this.prefix = '',
     this.label,
     this.compact = false,
+    this.formattedValue,
   });
 
   final CampusStatMark stat;
@@ -90,17 +92,19 @@ class CampusStatValue extends StatelessWidget {
   final String prefix;
   final String? label;
   final bool compact;
+  final String? formattedValue;
 
   @override
   Widget build(BuildContext context) {
-    final number = '${value > 0 ? '+' : ''}$value$suffix';
+    final sign = value < 0 ? '−' : (value > 0 ? '+' : '');
+    final number = formattedValue ?? '$sign$prefix${value.abs()}$suffix';
     return Tooltip(
       message: '${label ?? context.choose(stat.en, stat.zh)} $number',
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(stat.icon, size: compact ? 12 : 15, color: stat.color),
         const SizedBox(width: 3),
         Flexible(
-          child: Text('$prefix$number',
+          child: Text(number,
               style: TextStyle(
                   color: stat.color,
                   fontSize: compact ? 11 : 13,

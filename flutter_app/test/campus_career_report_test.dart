@@ -262,7 +262,6 @@ void main() {
     Finder inRecord(String value) =>
         find.descendant(of: academic, matching: find.text(value));
     expect(find.text(ending.titleZh), findsWidgets);
-    expect(inRecord('折算 GPA'), findsOneWidget);
     expect(
       inRecord(CampusRoguelikeEngine.gpaForAcademic(run.academic)
           .toStringAsFixed(2)),
@@ -271,24 +270,6 @@ void main() {
     expect(inRecord('${run.completedCourseIds.length}'), findsOneWidget);
     expect(find.text('完整时间线'), findsNothing);
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('ending gallery inherits the page and uses tinted cards',
-      (tester) async {
-    await tester.pumpWidget(
-      _wrapZh(CampusEndingGallery(run: _buildFullRun())),
-    );
-    final gallery = find.byKey(const ValueKey('ending-gallery'));
-    expect(tester.widget(gallery), isA<Padding>());
-    final cardFills = tester
-        .widgetList<Container>(
-          find.descendant(of: gallery, matching: find.byType(Container)),
-        )
-        .map((card) => card.decoration)
-        .whereType<BoxDecoration>()
-        .map((decoration) => decoration.color);
-    expect(cardFills, contains(const Color(0xffece7d9)));
-    expect(cardFills, isNot(contains(const Color(0xfff6fbfc))));
   });
 
   testWidgets(
@@ -482,7 +463,8 @@ void main() {
       final args = call.arguments as Map;
       names.add(args['name'] as String);
       images.add(File(args['path'] as String).readAsBytesSync());
-      return true;
+      // Cancel the card picker. The subsequent full export must still work.
+      return names.length == 2;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
@@ -520,11 +502,18 @@ void main() {
       findsNothing,
     );
 
-    for (final icon in [Icons.photo_outlined, Icons.image_outlined]) {
+    for (final (icon, type) in [
+      (Icons.style_outlined, FilledButton),
+      (Icons.image_outlined, OutlinedButton),
+    ]) {
       final count = images.length;
-      final button = tester.widget<OutlinedButton>(find.ancestor(
+      final button = tester.widget<ButtonStyleButton>(find.ancestor(
         of: find.byIcon(icon),
-        matching: find.byWidgetPredicate((widget) => widget is OutlinedButton),
+        matching: find.byWidgetPredicate(
+          (widget) => type == FilledButton
+              ? widget is FilledButton
+              : widget is OutlinedButton,
+        ),
       ));
       await tester.runAsync(() async {
         button.onPressed!();

@@ -64,13 +64,17 @@ class CampusFlowComboBadge extends StatelessWidget {
             color: flameComboAccent.withValues(alpha: active ? 1.0 : .68),
           ),
           const SizedBox(width: 3.5),
-          Text(
-            label,
-            style: TextStyle(
-              color: flameComboInk.withValues(alpha: active ? 1.0 : .72),
-              fontSize: compact ? 10.5 : 11.5,
-              fontWeight: FontWeight.w800,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: flameComboInk.withValues(alpha: active ? 1.0 : .72),
+                fontSize: compact ? 10.5 : 11.5,
+                fontWeight: FontWeight.w800,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ],
@@ -125,7 +129,7 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
     if (early > 0) 'Early rest +$early%',
     if (spark.hardPity) 'Hard pity 100%' else if (miss > 0) 'Pity +$miss%',
     if (gear > 0) 'Gear +$gear%',
-    if (low > 0) '${CampusTerms.sparkBounceBackEn} +$low%',
+    if (low > 0) '${CampusTerms.bounceBack} +$low%',
   ];
   final chancePartsZh = <String>[
     '基础 $base%',
@@ -133,7 +137,7 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
     if (early > 0) '早休 +$early%',
     if (spark.hardPity) '保底必亮 100%' else if (miss > 0) '保底 +$miss%',
     if (gear > 0) '装备/饮品 +$gear%',
-    if (low > 0) '${CampusTerms.sparkBounceBackZh} +$low%',
+    if (low > 0) '${CampusTerms.bounceBack} +$low%',
   ];
 
   Widget metricCard({
@@ -322,11 +326,11 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
                   const SizedBox(height: 5),
                   Text(
                     context.choose(
-                      '1. Actions roll for Spark, guaranteed after $hardPity misses in a row. Below $clutchThreshold Energy, ${CampusTerms.sparkBounceBackEn} adds +$clutchPct% chance and +$clutchEnergy Spark Energy.\n'
+                      '1. Actions roll for Spark, guaranteed after $hardPity misses in a row. Below $clutchThreshold Energy, ${CampusTerms.bounceBack} adds +$clutchPct% chance and +$clutchEnergy Spark Energy.\n'
                       '2. Chaining task board cards scales rewards linearly and boosts Spark multiplier & Energy from ×$boostMin. Cash out at ×$cashOutMin+ for extra Money & Energy (×$dropMin+ drops 1 item).\n'
                       '3. Spark chance over 100% converts 1:$overflowRatioLabel into extra multiplier.',
-                      '1. 行动都会概率触发火花，最多连续 $hardPity 次未触发后下次必亮；精力低于 $clutchThreshold 进入${CampusTerms.sparkBounceBackZh}可多拿 +$clutchPct% 概率与 +$clutchEnergy 回精。\n'
-                      '2. 跟着任务板连做叠 Hit 会线性加奖励，$boostMin 层起还会加火花倍率与回精；叠满 $cashOutMin 层以上随时可以结算 Hit 换金钱与精力（满 $dropMin 层额外掉 1 件道具）。\n'
+                      '1. 行动都会概率触发 ${CampusTerms.spark} ，最多连续 $hardPity 次未触发后下次必亮；精力低于 $clutchThreshold 进入${CampusTerms.bounceBack}可多拿 +$clutchPct% 概率与 +$clutchEnergy 回精。\n'
+                      '2. 跟着任务板连做叠 Hit 会线性加奖励，$boostMin 层起还会加 ${CampusTerms.spark} 倍率与回精；叠满 $cashOutMin 层以上随时可以结算 Hit 换金钱与精力（满 $dropMin 层额外掉 1 件道具）。\n'
                       '3. 概率超过 100% 不会浪费，超出部分按 1:$overflowRatioLabel 自动转为倍率。',
                     ),
                     style: const TextStyle(
@@ -412,19 +416,15 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
               runSpacing: 5,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                miniChip(CampusStatMark.academic.icon,
-                    context.choose('Study', '学习'), seafoam, academicMist),
-                miniChip(CampusStatMark.tech.icon,
-                    context.choose('Research', '科研'), sky, professionalMist),
-                miniChip(CampusStatMark.social.icon,
-                    context.choose('Social', '社交'), alert, socialClayMist),
-                miniChip(
-                    Icons.wb_sunny_outlined,
-                    context.choose('Life', '生活'),
-                    actionLifeAccent,
-                    energyMist),
-                miniChip(CampusStatMark.money.icon,
-                    context.choose('Work', '打工'), moneyAccent, moneyMist),
+                for (final (label, icon) in [
+                  (CampusTerms.study, CampusStatMark.academic.icon),
+                  (CampusTerms.research, CampusStatMark.tech.icon),
+                  (CampusTerms.social, CampusStatMark.social.icon),
+                  (CampusTerms.club, Icons.groups_outlined),
+                  (CampusTerms.life, Icons.wb_sunny_outlined),
+                  (CampusTerms.work, Icons.work_outline_rounded),
+                ])
+                  miniChip(icon, label, sparkAccent, sparkMist),
               ],
             ),
             const SizedBox(height: 5),
@@ -444,7 +444,7 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('Got it'),
+          child: const Text(CampusTerms.gotIt),
         ),
       ],
     ),
@@ -558,16 +558,34 @@ class _CampusTaskBoardState extends State<CampusTaskBoard> {
     final combo = run.flowCombo.clamp(0, CampusSparkAndTaskBalance.maxFlowCombo);
     final sparkEnergy = CampusSparkEngine.sparkEnergyRecoveryForRun(run, pipeline: pipeline);
     final sparkMoney = pipeline.sparkMoneyBonus;
-    final canCashOut = combo >= CampusSparkAndTaskBalance.flowComboCashOutMinStacks &&
-        widget.onCashOut != null;
+    final cashOut = CampusTaskBoardEngine.previewCashOut(run);
+    final canCashOut = cashOut != null && widget.onCashOut != null;
     Widget cashOutButton() => OutlinedButton(
           key: const ValueKey('campus-hit-cashout-button'),
           onPressed: _busy ? null : _cashOut,
           style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            minimumSize: const Size(44, 36),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            minimumSize: const Size(0, 36),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-          child: Text(context.choose('Cash out', '结算 Hit')),
+          child: Wrap(
+            spacing: 5,
+            runSpacing: 2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text(CampusTerms.cashOut),
+              if (cashOut != null) ...[
+                CampusStatValue(stat: CampusStatMark.money,
+                    value: cashOut.money, prefix: '¥', compact: true),
+                if (cashOut.energy != 0)
+                  CampusStatValue(stat: CampusStatMark.energy,
+                      value: cashOut.energy, compact: true),
+                if (cashOut.dropsItem)
+                  const CampusStatValue(stat: CampusStatMark.item,
+                      value: 1, compact: true),
+              ],
+            ],
+          ),
         );
     return Column(
       key: const ValueKey('campus-task-board'),
@@ -600,24 +618,23 @@ class _CampusTaskBoardState extends State<CampusTaskBoard> {
                             color: energyAccent.withValues(alpha: .35),
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.bolt_rounded,
-                                size: 14, color: energyAccent),
-                            const SizedBox(width: 3),
-                            Text(
-                              context.choose(
-                                'Spark ${sparkEnergy > 0 ? '+$sparkEnergy E' : ''}${sparkEnergy > 0 && sparkMoney > 0 ? ' · ' : ''}${sparkMoney > 0 ? '+¥$sparkMoney' : ''}',
-                                '${CampusTerms.spark} 返 ${sparkEnergy > 0 ? '+$sparkEnergy 精' : ''}${sparkEnergy > 0 && sparkMoney > 0 ? ' · ' : ''}${sparkMoney > 0 ? '+¥$sparkMoney' : ''}',
-                              ),
-                              style: const TextStyle(
-                                color: energyAccent,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
+                        child: Tooltip(
+                          message: context.choose('Rewards on Spark', '触发 Spark 时返还'),
+                          child: Wrap(
+                            spacing: 5,
+                            runSpacing: 3,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Icon(CampusStatMark.spark.icon,
+                                  color: CampusStatMark.spark.color, size: 14),
+                              if (sparkEnergy > 0)
+                                CampusStatValue(stat: CampusStatMark.energy,
+                                    value: sparkEnergy, compact: true),
+                              if (sparkMoney > 0)
+                                CampusStatValue(stat: CampusStatMark.money,
+                                    value: sparkMoney, prefix: '¥', compact: true),
+                            ],
+                          ),
                         ),
                       ),
                   ],

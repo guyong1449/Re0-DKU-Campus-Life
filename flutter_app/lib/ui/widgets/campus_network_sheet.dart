@@ -6,6 +6,7 @@ import '../../domain/models/campus_relationship.dart';
 import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_catalog.dart';
 import '../../domain/engine/campus_copy_config.dart';
+import '../../domain/events/event_registry.dart';
 import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
@@ -746,7 +747,7 @@ class _PersonRow extends StatelessWidget {
         e.id.startsWith('peerInvite:') ||
         e.id.startsWith('peerMeal:') ||
         e.id.startsWith('prof') ||
-        e.id.startsWith('extra:'));
+        campusEventRegistry.byId[e.id]?.pool != null);
     final recent = (coreHistory.isNotEmpty ? coreHistory : history)
         .toList(growable: false)
         .reversed

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_catalog.dart';
+import '../domain/engine/campus_copy_config.dart';
 import '../domain/models/campus_appearance.dart';
 import 'campus_audio.dart';
 import 'language.dart';
@@ -295,7 +296,7 @@ class _CampusOrientationWeekState extends State<CampusOrientationWeek> {
                             iconAlignment: IconAlignment.end,
                             icon: const Icon(Icons.arrow_forward_rounded),
                             label: const Text(
-                              'Continue',
+                              CampusTerms.continueAction,
                               style: TextStyle(
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w700,

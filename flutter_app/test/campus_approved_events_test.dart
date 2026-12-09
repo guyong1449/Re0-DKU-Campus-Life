@@ -1,4 +1,4 @@
-import 'package:dku_amcs_os_simulator/domain/engine/campus_approved_events.dart';
+import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
@@ -91,7 +91,7 @@ void main() {
           final fScene = festival.dialogueFor(run);
           final fChoice = fScene.choices
               .firstWhere((choice) => choiceMeetsStatRequirements(run, choice));
-          if (!festival.id.startsWith('legacyFestival:')) seen.add(festival.id);
+          seen.add(festival.id);
           settleApprovedCampusOption(run, festival, 'life', key, fChoice,
               earnedRewards: true,
               energyCap: CampusRoguelikeEngine.energyMaxForRun(run));
@@ -110,7 +110,7 @@ void main() {
           final key = event.sceneKeyFor(run);
           final choice = scene.choices
               .firstWhere((choice) => choiceMeetsStatRequirements(run, choice));
-          if (!event.id.startsWith('legacyFestival:')) seen.add(event.id);
+          seen.add(event.id);
           if (event.workshop) variants.add(key);
           settleApprovedCampusOption(run, event, id, key, choice,
               earnedRewards: true,
@@ -121,7 +121,7 @@ void main() {
       }
     }
     debugPrint('APPROVED_COVERAGE runs=256 deadlocks=0 '
-        'events=${seen.length}/50 workshops=${variants.length}/72 completed=$total');
+        'events=${seen.length}/49 workshops=${variants.length}/72 completed=$total');
     expect(seen, approvedCampusEvents.map((e) => e.id).toSet());
   });
 

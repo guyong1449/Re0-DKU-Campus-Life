@@ -565,9 +565,9 @@ String _effectEntry(String key, int value, bool isChinese) {
       key == 'lowEnergySparkMultiplierPoints' ||
       key == 'sparkIgnitionMultiplierPoints') {
     final (labelZh, labelEn) = switch (key) {
-      'sparkMultiplierPoints' => ('火花倍率', 'Spark multiplier'),
-      'lowEnergySparkMultiplierPoints' => ('${CampusTerms.sparkBounceBackZh}火花倍率', '${CampusTerms.sparkBounceBackEn} spark multiplier'),
-      'sparkIgnitionMultiplierPoints' => ('下次火花倍率', 'Next spark multiplier'),
+      'sparkMultiplierPoints' => ('${CampusTerms.spark} 倍率', 'Spark multiplier'),
+      'lowEnergySparkMultiplierPoints' => ('${CampusTerms.bounceBack} ${CampusTerms.spark} 倍率', '${CampusTerms.bounceBack} spark multiplier'),
+      'sparkIgnitionMultiplierPoints' => ('下次 ${CampusTerms.spark} 倍率', 'Next spark multiplier'),
       _ => ('', ''),
     };
     final factor = (value / 100).toStringAsFixed(2);
@@ -588,10 +588,10 @@ String _effectEntry(String key, int value, bool isChinese) {
         true
       ),
     'riskChancePercent' => ('高风险胜率', 'Risky odds', false, true),
-    'inspirationPercent' => ('火花概率', 'Spark chance', false, true),
-    'sparkIgnitionPercent' => ('下次火花概率', 'Next spark chance', false, true),
-    'sparkEnergyRecovery' => ('火花回精', 'Spark energy', false, false),
-    'sparkMoneyBonus' => ('火花加钱', 'Spark money', false, false),
+    'inspirationPercent' => ('${CampusTerms.spark} 概率', 'Spark chance', false, true),
+    'sparkIgnitionPercent' => ('下次 ${CampusTerms.spark} 概率', 'Next spark chance', false, true),
+    'sparkEnergyRecovery' => ('${CampusTerms.spark} 回精', 'Spark energy', false, false),
+    'sparkMoneyBonus' => ('${CampusTerms.spark} 加钱', 'Spark money', false, false),
     'energyMax' => ('精力上限', 'Energy cap', false, false),
     'weeklyRestBonus' => ('每周休整恢复', 'Weekly rest recovery', false, false),
     'restBonus' => ('休息恢复', 'Rest recovery', false, false),

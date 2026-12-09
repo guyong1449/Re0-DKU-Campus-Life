@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
+import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_item.dart';
@@ -54,17 +54,16 @@ void main() {
     expect(CampusRoguelikeEngine.sprintTransitionGainMultiplier(run), 1.0);
   });
 
-  test('weekly extra event cap starts at 3 and upgrades to 4 and 5 via shop',
-      () {
+  test('weekly extra event cap starts at 4 and upgrades to 5 via shop', () {
     final run = CampusRun(202)
       ..totalWeekPlayed = 6
       ..money = 1000;
-    expect(weeklyExtraEventCap(run), 3);
+    expect(weeklyExtraEventCap(run), 4);
 
     final offers1 = CampusShopEngine.refreshWeeklyOffers(run, seed: 11);
     expect(offers1.map((i) => i.id), contains('campus_radar_pass'));
     expect(CampusShopEngine.purchase(run, 'campus_radar_pass'), isTrue);
-    expect(weeklyExtraEventCap(run), 4);
+    expect(weeklyExtraEventCap(run), 5);
     expect(run.equippedItemIds, contains('campus_radar_pass'));
 
     run
@@ -72,7 +71,7 @@ void main() {
       ..scheduledRandomEventIds = [];
     final scheduled =
         campusExtraEventsForWeek(run, week: 6, rng: const _ZeroRandom());
-    expect(scheduled.length, inInclusiveRange(3, 4));
+    expect(scheduled.length, inInclusiveRange(4, 5));
   });
 
   test('multiple IF routes complete Stage 3 and return to main story', () {

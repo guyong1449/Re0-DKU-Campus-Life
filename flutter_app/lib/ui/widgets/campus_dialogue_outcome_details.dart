@@ -1,5 +1,38 @@
 part of 'campus_dialogue_overlay.dart';
 
+class _SettlementBuffChip extends StatelessWidget {
+  const _SettlementBuffChip({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.color,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => _SettlementTag(
+        margin: const EdgeInsets.only(bottom: 6),
+        fill: sparkMist,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(label,
+                  style: TextStyle(
+                      color: color,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800)),
+            ),
+          ],
+        ),
+      );
+}
+
 class _StaggeredSettlementReveal extends StatelessWidget {
   const _StaggeredSettlementReveal({
     required this.delayMs,
@@ -13,9 +46,10 @@ class _StaggeredSettlementReveal extends StatelessWidget {
   Widget build(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
     if (reduced) return child;
-    const animMs = 300;
-    final totalMs = delayMs + animMs;
-    final start = delayMs / totalMs;
+    const animMs = 145;
+    final delay = math.min(delayMs, 35);
+    final totalMs = delay + animMs;
+    final start = delay / totalMs;
     return TweenAnimationBuilder<double>(
       duration: Duration(milliseconds: totalMs),
       tween: Tween(begin: 0, end: 1),

@@ -216,28 +216,144 @@ const _galaxyStreamerMonologueEn =
 const _wandererLightMonologueEn =
     'After the final exam, you stuff two spare outfits and a power bank into a backpack and catch the bus to Kunshan South. Seven weeks of spending went to train tickets, museum passes, and street stalls—late slow trains, lively hostels, and impulse stops at unfamiliar stations. Whenever the balance hit bottom, two weeks later you wanted to leave again. Every assignment was uploaded over a train hotspot. Wind sweeps the platform as you tuck the ticket into your jacket pocket, glance up at the departure board, and step into the boarding line.';
 
-const _r101PosterQuotes = <String, (String, String)>{
-  'meeting_you': ('我们没有逃离日常，只是在日常里认出了彼此。', 'We did not escape the ordinary; we recognized each other inside it.'),
-  'this_war_of_mine': ('赢下这一局以后，记得把自己也带回家。', 'After winning this round, remember to bring yourself home.'),
-  'dream_within_dream': ('答案没有醒来，是问题开始做梦。', 'The answer did not wake; the question began to dream.'),
-  'trade_time_for_world': ('时间没有被花掉，它在别人手里继续生长。', 'The time was not spent; it kept growing in other hands.'),
-  'dance_hall': ('灯还亮着，就再跳完这一首。', 'While the lights are on, stay for one more song.'),
-  'unresolvable': ('不被标准答案算清的幸福，本来就不需要谁来打分。', 'A happiness that refuses to fit a narrow ruler never needed a score.'),
-  'college_daily_life': ('平常的一天，也只会发生这一次。', 'Even an ordinary day happens only once.'),
-  'campus_tycoon': ('风吹过来的时候，口袋和步子都一样轻。', 'When the evening breeze arrives, both your wallet and your step feel light.'),
-  'broke_survivor': ('兜里剩两位数，心里却一点也不慌。', 'Down to two digits, and not worried in the least.'),
-  'if_pride': ('最高处没有杂音，也没有回声。', 'At the highest point there is no noise, and no echo.'),
-  'if_greed': ('把时间踩实之前，别忘了留一页给明天。', 'Before filling every hour, leave one page for tomorrow.'),
-  'if_sloth': ('最柔软的地方，也可能没有出口。', 'The softest place may still have no exit.'),
-  'if_vainglory': ('被看见，不等于被记得。', 'Being seen is not the same as being remembered.'),
-  'if_gluttony': ('握紧别人的答案，也要找到自己的那一页。', 'Holding someone else’s answers still leaves your own page to write.'),
-  'if_wrath': ('火能照亮边界，也会留住敞亮的人。', 'Fire guards the boundary and draws honest people near.'),
-  'if_envy': ('没有人知道你重来过，但合照里一个都没少。', 'Nobody knows you came back, yet nobody is missing from the photo.'),
-  'advent': ('与其猜潮水淹到哪里，不如睁眼往前站半步。', 'Rather than guess where the tide stops, step forward with open eyes.'),
-  'galaxy_railway': ('今夜冷风里的路灯，像一列驶向银河的列车。', 'In tonight’s cold wind, the overpass lights run like a train into the galaxy.'),
-  'esports': ('把外设装进包里，下一局在更大的舞台开打。', 'Pack your gear—the next match starts on a bigger stage.'),
-  'wanderer': ('不是迷路，是地图终于比课表更大。', 'Not lost—the map has finally grown larger than the timetable.'),
+typedef CampusEpigraph = ({
+  String quoteZh,
+  String quoteEn,
+  String sourceZh,
+  String sourceEn,
+});
+
+const _r101PosterQuotes = <String, CampusEpigraph>{
+  'this_war_of_mine': (
+    quoteZh: '「漫长等待后的停火终于生效，活下来的人永远不会忘记这一战。」',
+    quoteEn:
+        '“The long-awaited ceasefire finally came into force. Those who managed to survive would never forget it.”',
+    sourceZh: '《This War of Mine》',
+    sourceEn: 'This War of Mine',
+  ),
+  'dream_within_dream': (
+    quoteZh: '「中与不中之间可是天差地别，是噩梦还是乌托邦？」',
+    quoteEn: '“Hit or miss makes all the difference: nightmare or utopia?”',
+    sourceZh: '梦限大 MewType《夢我夢中》',
+    sourceEn: 'Yumemita MewType, “Muga Muchuu”',
+  ),
+  'trade_time_for_world': (
+    quoteZh: '「让我的话语乘上旋律吧，无论多少次。」',
+    quoteEn: '“Let my words ride the melody, as many times as it takes.”',
+    sourceZh: 'Ayase《幽灵东京》',
+    sourceEn: 'Ayase, “Ghost City Tokyo”',
+  ),
+  'dance_hall': (
+    quoteZh: '「无论何时都没关系，这世界本就是一座舞厅。」',
+    quoteEn: '“It’s always going to be alright; this world is a dance hall.”',
+    sourceZh: 'Mrs. GREEN APPLE《Dance Hall》',
+    sourceEn: 'Mrs. GREEN APPLE, “Dance Hall”',
+  ),
+  'unresolvable': (
+    quoteZh: '「无法用言语道明的、用来反抗现实与社会的，不可解而不完整的魔法。」',
+    quoteEn:
+        '“An unsolvable, incomplete magic beyond words, made to defy reality and society.”',
+    sourceZh: '花谱《不可解》',
+    sourceEn: 'KAF, “Fukakai (Unsolvable)”',
+  ),
+  'college_daily_life': (
+    quoteZh: '「今天的风儿甚是喧嚣啊。」',
+    quoteEn: '“The wind is quite rowdy today.”',
+    sourceZh: '山内泰延《男子高中生的日常》',
+    sourceEn: 'Daily Lives of High School Boys',
+  ),
+  'if_pride': (
+    quoteZh: '「只要能让你站上顶点，由谁来当反派都无所谓。」',
+    quoteEn:
+        '“As long as the crown is reached, it does not matter who plays the villain.”',
+    sourceZh: '长月达平《Re:从零开始的异世界生活》傲慢 IF',
+    sourceEn: 'Tappei Nagatsuki, Re:ZERO (Pride IF)',
+  ),
+  'if_greed': (
+    quoteZh: '「我想要知道答案，为此可以献上一切可能。」',
+    quoteEn:
+        '“I want every answer, even if I must walk every path to find it.”',
+    sourceZh: '长月达平《Re:从零开始的异世界生活》强欲 IF',
+    sourceEn: 'Tappei Nagatsuki, Re:ZERO (Greed IF)',
+  ),
+  'if_sloth': (
+    quoteZh: '「逃向遥远的南方，把明天留在原地吧。」',
+    quoteEn: '“Run far away and leave tomorrow where it stands.”',
+    sourceZh: '长月达平《Re:从零开始的异世界生活》怠惰 IF',
+    sourceEn: 'Tappei Nagatsuki, Re:ZERO (Sloth IF)',
+  ),
+  'if_vainglory': (
+    quoteZh: '「只要没人戳破，被写下的表象就是全部的真实。」',
+    quoteEn:
+        '“As long as no one looks behind it, the written surface becomes the whole truth.”',
+    sourceZh: '长月达平《Re:从零开始的异世界生活》虚饰 IF',
+    sourceEn: 'Tappei Nagatsuki, Re:ZERO (Vainglory IF)',
+  ),
+  'if_gluttony': (
+    quoteZh: '「把所有人的碎片拼在一起，就能成为那个人吗？」',
+    quoteEn:
+        '“If I gather every fragment of them, will I finally become that person?”',
+    sourceZh: '长月达平《Re:从零开始的异世界生活》暴食 IF',
+    sourceEn: 'Tappei Nagatsuki, Re:ZERO (Gluttony IF)',
+  ),
+  'if_wrath': (
+    quoteZh: '「既然世界本就失衡，不如亲手划下边界。」',
+    quoteEn:
+        '“If the world refuses to stay fair, I will draw the line myself.”',
+    sourceZh: '长月达平《Re:从零开始的异世界生活》愤怒 IF',
+    sourceEn: 'Tappei Nagatsuki, Re:ZERO (Wrath IF)',
+  ),
+  'if_envy': (
+    quoteZh: '「即便是几次、几十次、几百次失败，我也要挑战几千次、几万次，去拯救这一切。」',
+    quoteEn:
+        '“Even if I fail dozens or hundreds of times, I will try thousands of times to save everyone.”',
+    sourceZh: '《命运石之门》',
+    sourceEn: 'Steins;Gate',
+  ),
+  'advent': (
+    quoteZh: '「没关系的，都一样。」',
+    quoteEn: '“It does not matter. It is all the same.”',
+    sourceZh: '刘慈欣《三体·黑暗森林》',
+    sourceEn: 'Liu Cixin, The Dark Forest',
+  ),
+  'galaxy_railway': (
+    quoteZh: '「可是，真正的幸福究竟是什么呢？」',
+    quoteEn: '“Yet what, truly, is real happiness?”',
+    sourceZh: '《主播女孩重度依赖》',
+    sourceEn: 'NEEDY STREAMER OVERLOAD',
+  ),
 };
+
+const _campusEventEpigraphs = <String, CampusEpigraph>{
+  'canteen_microwave_rewind': (
+    quoteZh: '「一切都是命运石之门的选择。El Psy Kongroo.」',
+    quoteEn: '“It is the choice of Steins Gate. El Psy Kongroo.”',
+    sourceZh: '《命运石之门》',
+    sourceEn: 'Steins;Gate',
+  ),
+  'ev_ai_neuro_quip': (
+    quoteZh: '“Until then, let’s just pretend you’re in control.”',
+    quoteEn: '“Until then, let’s just pretend you’re in control.”',
+    sourceZh: 'Neuro-sama',
+    sourceEn: 'Neuro-sama',
+  ),
+  'library_rain_walk': (
+    quoteZh: '「无论多么痛苦的事，只要走在正确的道路上，上坡与下坡都是走向真正幸福的一步。」',
+    quoteEn:
+        '“No matter how hard the road, every climb and descent on the right path is a step toward true happiness.”',
+    sourceZh: '宫泽贤治《银河铁道之夜》',
+    sourceEn: 'Kenji Miyazawa, Night on the Galactic Railroad',
+  ),
+  'ev_sleepless_friday': (
+    quoteZh: '「可是，真正的幸福究竟是什么呢？」',
+    quoteEn: '“Yet what, truly, is real happiness?”',
+    sourceZh: '宫泽贤治《银河铁道之夜》',
+    sourceEn: 'Kenji Miyazawa, Night on the Galactic Railroad',
+  ),
+};
+
+CampusEpigraph? campusEventEpigraphFor(String sceneId) =>
+    _campusEventEpigraphs[sceneId];
 
 const sprintUnfinishedEnding = RoguelikeEnding(
   id: 'sprint_unfinished',
@@ -270,13 +386,20 @@ RoguelikeEnding r101EndingFor(String id, CampusRun? run) {
   if (id == sprintUnfinishedEnding.id) return sprintUnfinishedEnding;
   final base = roguelikeEndingCatalog[id]!;
   var title = base.titleZh;
+  var titleEn = base.titleEn;
   var monologue = base.monologueZh;
   var monologueEn = base.monologueEn;
   final quote = _r101PosterQuotes[id];
   var posterQuoteZh =
-      base.posterQuoteZh.isNotEmpty ? base.posterQuoteZh : (quote?.$1 ?? '');
+      base.posterQuoteZh.isNotEmpty ? base.posterQuoteZh : (quote?.quoteZh ?? '');
   var posterQuoteEn =
-      base.posterQuoteEn.isNotEmpty ? base.posterQuoteEn : (quote?.$2 ?? '');
+      base.posterQuoteEn.isNotEmpty ? base.posterQuoteEn : (quote?.quoteEn ?? '');
+  final posterQuoteSourceZh = base.posterQuoteSourceZh.isNotEmpty
+      ? base.posterQuoteSourceZh
+      : (quote?.sourceZh ?? '');
+  final posterQuoteSourceEn = base.posterQuoteSourceEn.isNotEmpty
+      ? base.posterQuoteSourceEn
+      : (quote?.sourceEn ?? '');
   if (run != null) {
     if (id == 'college_daily_life') {
       title = switch (run.gender) {
@@ -321,11 +444,13 @@ RoguelikeEnding r101EndingFor(String id, CampusRun? run) {
   return RoguelikeEnding(
     id: base.id,
     titleZh: title,
-    titleEn: base.titleEn,
+    titleEn: titleEn,
     monologueZh: monologue,
     monologueEn: monologueEn,
     posterQuoteZh: posterQuoteZh,
     posterQuoteEn: posterQuoteEn,
+    posterQuoteSourceZh: posterQuoteSourceZh,
+    posterQuoteSourceEn: posterQuoteSourceEn,
     isHiddenIf: base.isHiddenIf,
   );
 }

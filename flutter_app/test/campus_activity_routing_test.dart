@@ -1,6 +1,6 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
+import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_activity.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,7 +30,7 @@ void main() {
   test('academic year gates advanced events while experience boosts weight', () {
     final run = CampusRun.fresh(231, campaignWeeks: 7)
       ..totalWeekPlayed = 1;
-    final invite = campusExtraEventsById['behavior_subject']!;
+    final invite = campusExtraEventsById['reaction_time_calibration']!;
     final research = campusExtraEventsById['ev_outlier']!;
     expect(invite.isEligible(run), isFalse);
     expect(research.isEligible(run), isFalse);

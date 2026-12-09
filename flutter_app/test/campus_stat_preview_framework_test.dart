@@ -1,9 +1,12 @@
-import 'package:dku_amcs_os_simulator/domain/engine/campus_approved_events.dart';
+import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_stat_preview.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_task_board.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_task_card.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_item.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_weekly_class.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
@@ -14,6 +17,67 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('roundtable previews the choice and existing matching task payout', () {
+    final run = CampusRun.fresh(88, campaignWeeks: 7)
+      ..energy = 75
+      ..flowCombo = 3;
+    final event = approvedCampusEventsById['acad:majorMixer']!;
+    final scene = event.dialogueFor(run);
+    run.taskBoard = [
+      const CampusTaskCard(
+        id: 77,
+        templateId: 'weekly_social',
+        actionId: 'social',
+        rarity: CampusItemRarity.common,
+        offeredWeek: 1,
+      ),
+    ];
+    final reward = CampusTaskBoardEngine.previewMatchingTaskRewards(
+        run, 'social')['social']!;
+    final preview = CampusStatPreviewEngine.previewChoice(
+      run, scene, scene.choices.first,
+      actionId: 'social', includeBaseAction: true,
+    );
+    expect(preview.guaranteed['social'], 3 + reward);
+    expect(preview.extraNotes.single.$1, 'Task: Social +$reward');
+    final risk = CampusStatPreviewEngine.previewChoice(
+      run, scene, scene.choices[1],
+      actionId: 'social', includeBaseAction: true,
+    );
+    expect(risk.onSuccess['social'], 3 + reward);
+    expect(risk.guaranteed.containsKey('social'), isFalse);
+    expect(run.flowCombo, 3);
+    expect(run.taskBoard.single.id, 77);
+  });
+
+  test('rest previews capped week recovery and missed study together', () {
+    final run = CampusRun.fresh(88, campaignWeeks: 7)
+      ..energy = 75
+      ..academic = 70;
+    final scene = campusRegularDialogueScene('rest')!;
+    final preview = CampusStatPreviewEngine.previewChoice(
+      run, scene, scene.choices.first,
+      actionId: 'rest', includeBaseAction: true,
+    );
+    expect(preview.guaranteed['energy'],
+        CampusRoguelikeEngine.energyMaxForRun(run) - 75);
+    expect(preview.guaranteed['academic'],
+        -CampusBalanceConfig.missedStudyFirstPenalty);
+    expect(run.energy, 75);
+  });
+
+  test('Hit preview and payout share the energy cap', () {
+    final run = CampusRun.fresh(88)..flowCombo = 4;
+    run.energy = CampusRoguelikeEngine.energyMaxForRun(run) - 1;
+    final before = CampusTaskBoardEngine.previewCashOut(run)!;
+    expect(run.flowCombo, 4);
+    expect(before.energy, 1);
+    final result = CampusTaskBoardEngine.cashOutFlowCombo(run)!;
+    expect(result.moneyGained, before.money);
+    expect(result.energyGained, before.energy);
+    expect(run.flowCombo, 0);
+  });
+
   test('CampusBalanceConfig drives trait stats, modifiers, and UI summaries',
       () {
     for (final trait in campusTraitConfigs.values) {

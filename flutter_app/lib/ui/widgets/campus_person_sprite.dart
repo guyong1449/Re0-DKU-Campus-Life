@@ -39,7 +39,7 @@ Color campusSpriteSkin(CampusPortraitLook portrait,
 typedef _SpriteMotionIdentity = (bool, CampusNpcStyle?, CampusCharacter, int);
 
 class _SpriteTravel {
-  final bubble = CampusStoryBubbleTrack();
+  final sceneCue = _ActorCueTrack();
   _SpriteTravel(this.slot);
 
   final int slot;
@@ -135,8 +135,9 @@ mixin _CampusPersonSprite on _CampusBrushes {
       double stride = 0,
       double gesture = 0,
       bool seated = false,
-      bool cheerful = false}) {
-    if (!hasScenePartner) return;
+      bool cheerful = false,
+      bool authoredBackground = false}) {
+    if (!hasScenePartner && !authoredBackground) return;
     final style = campusPersonStyle(null, 'crowd:$_crowdSeed:$slot');
     runner(c, at, false, right, stride, false, CampusCharacter.brunet,
         scale: scale,
@@ -163,21 +164,25 @@ mixin _CampusPersonSprite on _CampusBrushes {
       Offset? rearHand,
       double headTilt = 0,
       double headShift = 0,
+      double? headYaw,
       bool isBlinking = false,
       bool paintGroundShadow = true,
       bool naturalPalette = false,
       bool wideSurprise = false,
       bool lockPosition = false,
-      bool pedaling = false,
-      String? storyMark,
+      (Offset, Offset)? pedalFeet,
       bool heldLetter = false,
       bool heldCloth = false,
+      void Function(Canvas, Offset)? heldProp,
+      void Function(Canvas, Offset)? onGrip,
+      _SpriteBag? bagOverride,
       double? cameraLift,
       bool cameraShutter = false,
       _MealPlate? plate,
       _HeldFood? food,
       double bite = 0}) {
     if (friend && !hasScenePartner) return;
+    final pedaling = pedalFeet != null;
     recordSpriteActor(
         friend: friend, actorStyle: actorStyle, crowdStyle: crowdStyle);
     final identity = (friend, crowdStyle ?? actorStyle, character);
@@ -231,18 +236,6 @@ mixin _CampusPersonSprite on _CampusBrushes {
         gesture += math.sin(actor.progress * math.pi) * 2;
       }
     }
-    if (this case _EventPainter scene when
-        time != null && track != null && !lockPosition && !seated &&
-        !lyingDown && !pedaling && actor == null &&
-        stride.abs() < .12 && frontHand == null && rearHand == null &&
-        cameraLift == null && plate == null && food == null &&
-        at.dx > 32 && at.dx < 268) {
-      final beat = scene._castIdle(motionSlot);
-      if (beat != null && beat.rise > 0) {
-        final direction = right ? 1.0 : -1.0;
-        at += Offset(beat.rise * 2.6 * direction, 0);
-      }
-    }
     if (time != null && track != null) {
       final gait = track.sample(at, time / spriteMotionSpeed, scale, seated || lyingDown);
       // Keep authored strides when supplied. An otherwise planted sprite
@@ -279,7 +272,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
             food != null ||
             !showSpriteBags
         ? _SpriteBag.none
-        : wardrobe.bag;
+        : bagOverride ?? wardrobe.bag;
     final settledFace = crowdStyle == null
         ? (friend || actorStyle != null
             ? settledCompanionFace
@@ -370,13 +363,19 @@ mixin _CampusPersonSprite on _CampusBrushes {
     final s = stride * 6;
     final (baseLegs, shoes) = wardrobe.clothes.lowerWear;
     final legs = crowdStyle?.trousers ?? plainStyle?.trousers ?? baseLegs;
-    if (seated) {
+    if (pedalFeet case (final near, final far)) {
+      for (final (side, shoe) in [(-1.0, far), (1.0, near)]) {
+        final knee = Offset(shoe.dx * .54 + 4, -6 + shoe.dy * .26);
+        line(c, side * 3, -12, knee.dx, knee.dy, legs, 3.6);
+        line(c, knee.dx, knee.dy, shoe.dx, shoe.dy - 2, legs, 3);
+        box(c, shoe.dx - 2.7, shoe.dy - 3.4, 6.8, 3.35, 1.35, shoes);
+      }
+    } else if (seated) {
       for (final side in [-1.0, 1.0]) {
-        final knee = 6 + side * (4 + (pedaling ? 2.7 * stride : 0));
+        final knee = 6 + side * 4;
         line(c, side * 3, -12, knee, -10, legs, 4);
-        final pedalY = pedaling ? side * stride * 4 : 0.0;
-        line(c, knee, -10, knee + 1, -2 + pedalY, legs, 3.5);
-        box(c, knee - 1, -3 + pedalY, 7, 3.5, 1.5, shoes);
+        line(c, knee, -10, knee + 1, -2, legs, 3.5);
+        box(c, knee - 1, -3, 7, 3.5, 1.5, shoes);
       }
     } else {
       line(c, -4, -10, -6 - s, -3, legs, 4);
@@ -393,8 +392,13 @@ mixin _CampusPersonSprite on _CampusBrushes {
     // Front and back hair share the head transform; neither stays at the
     // neutral pose while the other moves during a nod or a glance.
     final safeHeadShift = headShift.clamp(-2.4, 3.8);
+    final yaw = headYaw?.clamp(-1.0, 1.0) ?? 1.0;
     void applyHeadPose() {
       c.translate(0, -24 + safeHeadShift);
+      if (yaw < 0) {
+        c.translate(2.4, 0);
+        c.scale(-1, 1);
+      }
       final tilt = headTilt + (castIdle?.tilt ?? 0) +
           (checking ? .17 * checkingMotion : 0);
       if (tilt != 0) c.rotate(tilt);
@@ -424,12 +428,13 @@ mixin _CampusPersonSprite on _CampusBrushes {
     // Hands follow the torso, including when the sprite turns or takes a seat.
     final handLift = (-16 - stride * 1.6 - gesture).clamp(-23.0, -13.0);
     final carryingPlate = plate != null && plate.placement < 1;
-    final restingHand = carryingPlate
+    final restingHand = _nearTorsoHand(carryingPlate
         ? Offset(11, -24 + 3 * plate.placement)
         : frontHand ??
             Offset(joyful ? 9 : 7.8 + stride * .7 + checkingMotion * 3,
-                joyful ? -24 : handLift - checkingMotion * 7);
-    if (food == null && !carryingPlate && cameraLift == null) {
+                joyful ? -24 : handLift - checkingMotion * 7));
+    onGrip?.call(c, restingHand);
+    if (food == null && !carryingPlate && cameraLift == null && heldProp == null) {
       _roundHand(c, restingHand, skin, 2.45);
     }
     final backHand = rearHand ??
@@ -440,19 +445,27 @@ mixin _CampusPersonSprite on _CampusBrushes {
         };
     _roundHand(c, backHand, skin, 2);
     final bodyBounds = painter is _EventPainter
-        ? painter._bubbleBounds(c, const Rect.fromLTRB(-15, -25, 16, 1))
+        ? painter._sceneBounds(c, const Rect.fromLTRB(-15, -25, 16, 1))
         : null;
+    if (painter is _EventPainter &&
+        (heldProp != null || cameraLift != null || carryingPlate ||
+            heldCloth || heldLetter || food != null)) {
+      painter._sceneOccupied.add(painter._sceneBounds(c,
+          Rect.fromCenter(center: restingHand, width: 46, height: 46)));
+    }
     c.save();
     applyHeadPose();
     final actorBounds = bodyBounds?.expandToInclude(
-      (painter as _EventPainter)._bubbleBounds(
+      (painter as _EventPainter)._sceneBounds(
         c, const Rect.fromLTRB(-16, -48, 16, -21),
       ),
     );
-    if (actorBounds != null) (painter as _EventPainter)._bubbleActors.add(actorBounds);
+    if (actorBounds != null) (painter as _EventPainter)._sceneOccupied.add(actorBounds);
     oval(c, 1.2, -33, 25, 23, _ink);
     oval(c, 1.4, -33, 23.4, 21.4, skin);
     _drawFringe(c, wardrobe.hair, hair, detailed: crowdStyle == null);
+    // Bring the eyes and mouth to the center as the head passes through front.
+    if (headYaw != null) c.translate(-3.4 * (1 - yaw.abs()), 0);
     final eyes = crowdStyle == null &&
             face != CampusSpriteExpression.squeeze &&
             campusSpriteBlinkState(
@@ -535,13 +548,15 @@ mixin _CampusPersonSprite on _CampusBrushes {
       line(c, x + 5, y + .4, x + 10, y - 3, seam, .65);
       _roundHand(c, restingHand, skin, 2.45);
     }
+    if (heldProp != null) {
+      heldProp(c, restingHand);
+      _roundHand(c, restingHand, skin, 2.15);
+    }
     if (food != null) _drawEatingHand(c, food, bite, restingHand, skin);
     c.restore();
-    if (painter is _EventPainter && crowdStyle == null && !lyingDown) {
-      painter._drawActorStoryCue(
-          c, at - Offset(0, (reaction?.jump ?? 0) + stride.abs() * 1.7 * scale),
-          scale, face, friend || actorStyle != null, track?.bubble, storyMark,
-          actorBounds!);
+    if (painter is _EventPainter && crowdStyle == null && !lyingDown && track != null) {
+      painter._queueActorSceneCue(at, face, friend || actorStyle != null,
+          right, actorBounds!, track.sceneCue, motionSlot: motionSlot);
     }
   }
 

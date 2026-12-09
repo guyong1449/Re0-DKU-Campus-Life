@@ -1,107 +1,6 @@
 part of 'campus_event_scene.dart';
 
 extension _CampusOnlineMeetingScene on _EventPainter {
-  bool drawOnlineMeetingScene(Canvas c, double t) {
-    if (id != 'senior_group_meeting_invite') return false;
-
-    const charcoal = Color(0xff292e3b);
-    const slate = Color(0xff3e475b);
-    const paper = Color(0xfffdfbf5);
-    const silver = Color(0xffd6dcea);
-    const sage = Color(0xff8aa899);
-    const blue = Color(0xff8da6d5);
-
-    // A screen-share view, not a second shot of the room. The centered slide
-    // dominates the composition; camera-off attendees occupy a narrow strip.
-    box(c, 0, 34, 300, 128, 0, const Color(0xff5b6071));
-    box(c, 18, 38, 264, 120, 9, const Color(0xff414653));
-    box(c, 21, 40, 258, 115, 7, charcoal);
-    for (final (i, color) in [
-      const Color(0xffc97b63),
-      const Color(0xffe3c578),
-      sage,
-    ].indexed) {
-      dot(c, 29 + i * 6.0, 46, 1.45, color);
-    }
-
-    box(c, 31, 52, 171, 87, 3, slate);
-    box(c, 43, 54, 147, 83, 1.3, paper);
-    box(c, 43, 54, 147, 4, 1, sage);
-    _meetingText(c, 'Research update', const Offset(52, 62), 13, charcoal);
-    box(c, 52, 80, 51, 2.5, 1.25, const Color(0xff789086));
-    box(c, 52, 85, 37, 2, 1, const Color(0xffbac5ba));
-    for (var i = 0; i < 3; i++) {
-      dot(c, 54, 97 + i * 9.0, 1.65, const Color(0xffbf806d));
-      box(c, 59, 96 + i * 9.0, 30 + (i % 2) * 8.0, 2, 1,
-          const Color(0xffb3bcb3));
-    }
-
-    const frame = Color(0xffeaece6);
-    const axis = Color(0xffb9c3bd);
-    box(c, 111, 79, 70, 48, 4, frame);
-    line(c, 119, 117, 173, 117, axis, 1);
-    line(c, 119, 87, 119, 117, axis, 1);
-    for (final (index, height) in [10.0, 18.0, 15.0, 25.0].indexed) {
-      box(c, 124 + index * 12.0, 117 - height, 7, height, 1.2,
-          index.isEven ? sage : blue);
-    }
-    // The presenter's pointer moves over the slide without displacing the
-    // participant tiles or requiring a camera-on human figure.
-    final phase = sceneAmbientPhase;
-    if (phase != null) {
-      final x = 145 + math.sin(phase * 2 * math.pi) * 12;
-      final y = 102 + math.sin(phase * 4 * math.pi) * 2;
-      dot(c, x, y, 3.0, const Color(0x28c97b63));
-      dot(c, x, y, 1.25, const Color(0xffc97b63));
-    }
-
-    _meetingTile(c, 52, 'M', 'Mei', const Color(0xff547267), speaking: true);
-    _meetingTile(c, 81, 'L', 'Dr. Lin', const Color(0xff6b6182));
-    _meetingTile(c, 110, 'A', 'Alex', const Color(0xff536b90));
-
-    // Compact, recognizable meeting controls beneath the presentation.
-    for (final x in [108.0, 128.0, 148.0, 168.0]) {
-      dot(c, x, 147, 5, slate);
-    }
-    box(c, 106.7, 143.9, 2.6, 4.5, 1.3, silver);
-    line(c, 108, 148.4, 108, 150.5, silver, .7);
-    line(c, 104.2, 143.7, 111.4, 150, const Color(0xffe2a291), .8);
-    box(c, 125, 145, 4.6, 3.6, .75, silver);
-    fill(
-        c,
-        Path()
-          ..moveTo(129, 146)
-          ..lineTo(131, 145)
-          ..lineTo(131, 149)
-          ..lineTo(129, 148)
-          ..close(),
-        silver);
-    line(c, 124.5, 143.8, 131.5, 150, const Color(0xffe2a291), .8);
-    box(c, 144.7, 144.5, 6.6, 4.8, .9, sage);
-    line(c, 148, 146, 148, 149.5, charcoal, .8);
-    line(c, 146.4, 147.3, 148, 146, charcoal, .8);
-    line(c, 148, 146, 149.6, 147.3, charcoal, .8);
-    box(c, 165.2, 144.7, 5.6, 4.2, 1.2, silver);
-    return true;
-  }
-
-  void _meetingTile(Canvas c, double y, String initial, String name, Color icon,
-      {bool speaking = false}) {
-    const tileBack = Color(0xff424c60);
-    if (speaking) {
-      box(c, 207, y - 1, 61, 27, 3, const Color(0xff9eb9a1));
-      box(c, 208, y, 59, 25, 2, tileBack);
-    } else {
-      box(c, 207, y, 61, 25, 3, tileBack);
-    }
-    dot(c, 219, y + 12.5, 8, icon);
-    _meetingText(c, initial, Offset(216, y + 6.8), 9, Colors.white);
-    _meetingText(c, name, Offset(231, y + 6.5), 9.5, const Color(0xfff5f4f3));
-    if (!speaking) {
-      line(c, 258, y + 19, 264, y + 19, const Color(0xffd0adab), .7);
-    }
-  }
-
   void _meetingText(
       Canvas c, String text, Offset position, double size, Color color) {
     final painter = TextPainter(
@@ -181,9 +80,9 @@ extension _CampusTutoringArrivalScene on _EventPainter {
     }
     if (open > .14) {
       final wave = greet > 0 && greet < 1 ? math.sin(math.pi * greet) : 0.0;
-      runner(c, const Offset(204, 134), false, false, 0, false, character,
+      runner(c, const Offset(204, 134), true, false, 0, false,
+          companion ?? character,
           scale: 1.11,
-          crowdStyle: campusPersonStyle(null, 'professor:door-host'),
           expression: CampusSpriteExpression.smile,
           frontHand: Offset(9, -22 - wave * 5),
           paintGroundShadow: false);
@@ -206,7 +105,7 @@ extension _CampusTutoringArrivalScene on _EventPainter {
     dot(c, doorX - 3, 92, 1.5, const Color(0xffe8c491));
 
     final moving = approach > 0 && approach < 1;
-    final step = moving ? math.sin(approach * 5 * math.pi) * .70 : 0.0;
+    final step = moving ? campusActorTravelStride(63 * approach, 1) * .70 : 0.0;
     final wave = greet > 0 && greet < 1 ? math.sin(math.pi * greet) : 0.0;
     final hero = Offset(72 + 63 * approach, 145);
     runner(c, hero, false, true, step, false, character,

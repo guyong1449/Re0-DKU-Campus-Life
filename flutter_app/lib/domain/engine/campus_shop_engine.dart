@@ -5,6 +5,7 @@ import '../models/campus_run.dart';
 import 'campus_engine.dart';
 import 'campus_achievement_engine.dart';
 import 'campus_balance_config.dart';
+import 'campus_copy_config.dart';
 import 'campus_item_catalog.dart';
 
 class CampusShopEngine {
@@ -461,7 +462,7 @@ class CampusItemSynergy {
       nameEn: 'Focused Resonance',
       requirementZh: '任意同方向装备 2 件',
       requirementEn: 'Any 2 same-track items',
-      effectZh: '火花返还 +3 精力 · 火花倍率 +0.20×',
+      effectZh: '${CampusTerms.spark} 返还 +3 精力 · ${CampusTerms.spark} 倍率 +0.20×',
       effectEn: 'Spark refunds +3 Energy · +0.20× Spark multiplier',
       sparkEnergyRecovery: 3,
       sparkMultiplierPoints: 20,
@@ -472,7 +473,7 @@ class CampusItemSynergy {
       nameEn: 'Balanced Loadout',
       requirementZh: '3 件不同方向装备',
       requirementEn: '3 distinct track items',
-      effectZh: '火花返还 +3 精力 · 火花概率 +8% · 触发送 1 次免费换一批任务',
+      effectZh: '${CampusTerms.spark} 返还 +3 精力 · ${CampusTerms.spark} 概率 +8% · 触发送 1 次免费换一批任务',
       effectEn: 'Spark refunds +3 Energy · Spark +8% · 1 free task refresh',
       sparkEnergyRecovery: 3,
       inspirationPercent: 8,

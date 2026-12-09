@@ -1,8 +1,8 @@
 part of '../campus_pages.dart';
 
 extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
-  ApprovedCampusEvent? _pickWeeklyPreEvent({bool allowFallback = false}) {
-    bool usable(ApprovedCampusEvent? event) =>
+  ScheduledCampusStory? _pickWeeklyPreEvent({bool allowFallback = false}) {
+    bool usable(ScheduledCampusStory? event) =>
         event != null &&
         event
             .dialogueFor(run)
@@ -24,7 +24,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
     return null;
   }
 
-  void _applyWeeklyPreEventState(ApprovedCampusEvent festival) {
+  void _applyWeeklyPreEventState(ScheduledCampusStory festival) {
     final sceneKey = festival.sceneKeyFor(run);
     final dialogue = festival.dialogueFor(run);
     _busy = true;
@@ -174,7 +174,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
       !_showingRoutineIntro &&
       CampusWeeklyClassEngine.needsClass(run);
 
-  ApprovedCampusEvent? get _availableFestival {
+  ScheduledCampusStory? get _availableFestival {
     final event = autoFestivalForWeek(run);
     if (event == null) return null;
     return event
@@ -317,21 +317,29 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
 
   DialogueScene _resolveOptionScene(_RoguelikeActionOption selected,
       {void Function(CampusStoryEffect effect)? onStoryEffect}) {
-    final extra = campusExtraEventsById[selected.eventId];
     final previewRun = CampusRun.fromJson(run.toJson());
-    return extra?.dialogueFor(previewRun) ??
-        resolvePostAnimationDialogue(
-          previewRun,
-          selected.actionId,
-          sceneSource: selected.sceneSource,
-          forceIfOpportunity: selected.forceDialogue,
-          suppressStoryMilestone: !selected.forceDialogue,
-          inlineStageOne: !selected.forceDialogue,
-          includeStageOne: !selected.forceDialogue,
-          onStoryEffect: onStoryEffect,
-          allowApproved: selected.eventId == null &&
-              _mealPrice(selected.actionId, selected.sceneSource) == 0,
-        );
+    if (selected.eventId case final id?) {
+      final story = campusEventRegistry.byId[id];
+      if (story is! QueuedCampusStory) {
+        throw StateError('No queued story is registered for $id');
+      }
+      return story.dialogueFor(previewRun);
+    }
+    final isIfCard =
+        selected.forceDialogue && selected.icon == Icons.auto_stories_outlined;
+    return resolvePostAnimationDialogue(
+      previewRun,
+      selected.actionId,
+      sceneSource: selected.sceneSource,
+      forceIfOpportunity: isIfCard,
+      suppressStoryMilestone: !selected.forceDialogue,
+      includeIfRoutes: isIfCard,
+      includeMilestones: selected.forceDialogue && !isIfCard,
+      includeStageOne: isIfCard,
+      onStoryEffect: onStoryEffect,
+      allowApproved: !selected.forceDialogue &&
+          _mealPrice(selected.actionId, selected.sceneSource) == 0,
+    );
   }
 
   Future<void> _startAction(
@@ -427,6 +435,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
       actionId: _pendingActionId,
       sceneSource: _activeTask?.sceneSource,
       includeBaseAction: true,
+      primaryTaskCardId: _pendingTaskCardId,
       weeklyClassBuff: buff,
     );
   }
@@ -485,14 +494,18 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
         !_canAffordMealChoice(choice)) {
       return null;
     }
-    _updateDashboard(() => _settlingChoice = true);
     final previousRun = run;
+    _updateDashboard(() {
+      _settlingChoice = true;
+      _settledEventRun = previousRun;
+    });
     final readSettledRun = widget.readSettledRun;
     final achievementsBefore =
         AchievementState.fromJson(_achievementState.toJson());
     final task = _activeTask;
-    final contact =
-        task == null ? null : _eventPresentation(task, scene).contact;
+    final contact = task == null || scene.isIfScene
+        ? null
+        : _eventPresentation(task, scene).contact;
     final prepared = CampusActionCoordinator.prepareChoice(CampusActionRequest(
       previousRun: previousRun,
       actionId: actionId,
@@ -512,7 +525,10 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
       storyEffect: _pendingStoryEffect,
     ));
     if (prepared == null) {
-      _updateDashboard(() => _settlingChoice = false);
+      _updateDashboard(() {
+        _settlingChoice = false;
+        _settledEventRun = null;
+      });
       return null;
     }
     final contactName = contact == null
@@ -522,7 +538,10 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
         await _commitActionDraft(actionId, prepared.draft, prepared.settlement);
     if (!mounted) return null;
     if (saved == null) {
-      _updateDashboard(() => _settlingChoice = false);
+      _updateDashboard(() {
+        _settlingChoice = false;
+        _settledEventRun = null;
+      });
       return null;
     }
     final settled = readSettledRun?.call() ?? prepared.draft;
@@ -533,6 +552,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
     final risk = receipt.risk;
     final unlocks = _settledAchievementUnlocks(achievementsBefore, settled);
     final settlement = CampusDialogueSettlement(
+      choiceId: prepared.exhaustedBeforeAction ? null : choice.choiceId,
       exhaustedBeforeAction: prepared.exhaustedBeforeAction,
       expression: campusReactionFace(
         scene.sceneId,
@@ -563,9 +583,6 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
       rewardsRun: settled,
     );
     if (drops.isNotEmpty && mounted) {
-      // Pin top HUD to pre-settlement stats while the item drop dialog is open,
-      // then apply stat gains & reveal animations right after the player closes it.
-      _updateDashboard(() => _settledEventRun = previousRun);
       final hasEpic =
           drops.any((d) => campusItemsById[d.$1]?.rarity.name == 'epic');
       final hasRare = receipt.surprise ||
@@ -654,6 +671,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
             (item.key, item.value - (stacks[item.key] ?? 0)),
       ],
       weeklyClassBuff: buff.label(settled),
+      weeklyClassBuffKind: buff,
       dropSourceDomain: ('Core class drop', '主课掉落'),
       achievements: unlocks,
       affinityChange: choice.contactDelta,
@@ -699,6 +717,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
 
   (CampusTask, String?) _eventSceneTask(CampusTask task, DialogueScene scene) {
     final course = !scene.isSpecialStoryScene &&
+            !campusEventRegistry.byId.containsKey(scene.sceneId) &&
             _pendingActionId == 'class' &&
             task.id == 'gcc'
         ? run.enrolledCourseIds.firstOrNull ??
@@ -717,7 +736,15 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
 
   CampusEventContact? _activeEventContact(CampusRun activeRun,
       DialogueScene scene, CampusSceneSpec spec, String? course) {
-    if (scene.isIfScene) return null;
+    final cast = campusEventRegistry.byId[scene.sceneId]?.cast;
+    if (cast != null) {
+      return campusResolveStoryCast(activeRun, scene, cast, isSolo: spec.isSolo);
+    }
+    if (scene.isIfScene) {
+      return spec.isSolo
+          ? null
+          : campusIfVisualContact(activeRun, scene.sceneId, spec.speaker);
+    }
     final instructor = _activeWeeklyClass?.professor ??
         (course == null ? null : activeRun.instructor(course));
     if (instructor != null) {
@@ -736,28 +763,12 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
             target == 'crush')) {
       return campusContactById(activeRun, target);
     }
-    final approved = approvedCampusEventsById[scene.sceneId];
-    if (approved != null) {
-      if (approved.faculty) {
-        final name = (scene.speakerNameEn, scene.speakerNameZh);
-        final id = 'professor:${name.$2}';
-        return (
-          id: id,
-          styleKey: id,
-          name: activeRun.contactDisplayName(id, name),
-          bond: CampusBond.mentor
-        );
-      }
-      return campusEventContact(activeRun, scene) ??
-          campusAuthoredEventContact(
-              activeRun, scene, approved.role ?? spec.speaker);
-    }
     if (scene.isMilestoneScene) {
       return campusEventContact(activeRun, scene);
     }
     if (spec.isSolo) return null;
     return campusEventContact(activeRun, scene) ??
-        campusAuthoredEventContact(activeRun, scene, spec.speaker);
+        campusAuthoredEventContact(activeRun, scene, null);
   }
 
   ({CampusTask visualTask, CampusSceneSpec spec, CampusEventContact? contact})
@@ -815,7 +826,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
                       ? context.choose(scene.speakerNameEn, scene.speakerNameZh)
                       : context.choose(task.title.$1, task.title.$2),
                   style: campusHeading.copyWith(color: eventInk))),
-          if (approvedCampusEventsById[scene.sceneId]?.location
+          if (campusEventRegistry.byId[scene.sceneId]?.location
               case final location?)
             Flexible(
               child: Padding(
@@ -883,6 +894,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
                   spec: sceneSpec,
                   active: _selectedTab == CampusTab.campus,
                   resultExpression: _eventSettlement?.expression,
+                  settledChoiceId: _eventSettlement?.choiceId,
                   resultBeat: switch (_eventSettlement) {
                     null => null,
                     CampusDialogueSettlement(
@@ -901,7 +913,10 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
                   },
                   appearance: widget.appearance,
                   npc: sceneSpec.isSolo ? null : resolvedNpc,
-                  requirePairedCast: !sceneSpec.isSolo && resolvedNpc != null,
+                  requirePairedCast: !sceneSpec.isSolo &&
+                      (scene.isIfScene ||
+                          campusHasAuthoredSceneDrawer(sceneTask.id) ||
+                          resolvedNpc != null),
                   occurrence: _activeSceneOccurrence,
                   reduced: MediaQuery.disableAnimationsOf(context),
                 ),

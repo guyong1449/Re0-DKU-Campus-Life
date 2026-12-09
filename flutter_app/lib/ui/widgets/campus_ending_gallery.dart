@@ -6,6 +6,7 @@ import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_run.dart';
 import '../language.dart';
 import 'campus_career_report_style.dart';
+import 'campus_character_fx_palette.dart';
 import 'campus_ending_scene.dart';
 
 class CampusEndingGallery extends StatelessWidget {
@@ -13,13 +14,18 @@ class CampusEndingGallery extends StatelessWidget {
     super.key,
     required this.run,
     this.appearance = const CampusAppearance(),
+    this.showFeaturedHeader = true,
   });
 
   final CampusRun run;
   final CampusAppearance appearance;
+  final bool showFeaturedHeader;
 
   @override
   Widget build(BuildContext context) {
+    final palette = campusCharacterFxTriad(appearance.look);
+    final primary = palette[0];
+    final secondary = palette[1];
     final composite = evaluateCompositeRoguelikeEnding(run);
     final current = composite.primaryEnding;
     final compositeUnlockedIds = composite.allUnlockedIds;
@@ -35,9 +41,14 @@ class CampusEndingGallery extends StatelessWidget {
     };
     return Padding(
       key: const ValueKey('ending-gallery'),
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
+      padding: EdgeInsets.fromLTRB(
+        showFeaturedHeader ? 16 : 0,
+        showFeaturedHeader ? 18 : 4,
+        showFeaturedHeader ? 16 : 0,
+        showFeaturedHeader ? 20 : 6,
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (finished) ...[
+        if (finished && showFeaturedHeader) ...[
           CampusEndingScene(
             endingId: current.id,
             run: run,
@@ -53,25 +64,33 @@ class CampusEndingGallery extends StatelessWidget {
           ),
           const SizedBox(height: 18),
         ],
-        Text(context.choose(
-                'Regular endings · ${regularEndings.length}',
-                '常规结局 · ${regularEndings.length}'),
-            style: careerReportTitleStyle.copyWith(color: careerReportInk, fontSize: 20)),
-        const SizedBox(height: 9),
+        _galleryHeader(
+          context.choose(
+            'Regular endings · ${regularEndings.length}',
+            '常规结局 · ${regularEndings.length}',
+          ),
+          accent: primary,
+        ),
+        const SizedBox(height: 10),
         _endingGrid([
           for (final ending in regularEndings)
             _endingCard(
-              context.choose(r101EndingFor(ending.id, run).titleEn, r101EndingFor(ending.id, run).titleZh),
+              context.choose(r101EndingFor(ending.id, run).titleEn,
+                  r101EndingFor(ending.id, run).titleZh),
               unlocked: finished && compositeUnlockedIds.contains(ending.id),
               progress: _regularEndingProgress(context, ending.id),
+              accent: primary,
             ),
         ]),
         const SizedBox(height: 18),
-        Text(context.choose(
-                'Hidden IF · ${unlockedIfIds.length} / ${hiddenEndings.length}',
-                '隐藏 IF · ${unlockedIfIds.length} / ${hiddenEndings.length}'),
-            style: careerReportTitleStyle.copyWith(color: careerReportInk, fontSize: 20)),
-        const SizedBox(height: 9),
+        _galleryHeader(
+          context.choose(
+            'Hidden IF · ${unlockedIfIds.length} / ${hiddenEndings.length}',
+            '隐藏 IF · ${unlockedIfIds.length} / ${hiddenEndings.length}',
+          ),
+          accent: secondary,
+        ),
+        const SizedBox(height: 10),
         _endingGrid([
           for (final ending in hiddenEndings)
             _endingCard(
@@ -81,11 +100,37 @@ class CampusEndingGallery extends StatelessWidget {
               unlocked: unlockedIfIds.contains(_routeIdForEnding(ending.id)),
               progress:
                   _ifEndingProgress(context, _routeIdForEnding(ending.id)),
+              accent: secondary,
             ),
         ]),
       ]),
     );
   }
+
+  Widget _galleryHeader(String title, {required Color accent}) => Row(
+        children: [
+          Container(
+            width: 4,
+            height: 18,
+            decoration: BoxDecoration(
+              color: accent,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: careerReportTitleStyle.copyWith(
+                color: careerReportInk,
+                fontSize: 18.5,
+              ),
+            ),
+          ),
+        ],
+      );
 
   String _routeIdForEnding(String id) =>
       id.startsWith('if_') ? id.substring(3) : id;
@@ -203,43 +248,70 @@ class CampusEndingGallery extends StatelessWidget {
   Widget _endingCard(
     String title, {
     required bool unlocked,
+    required Color accent,
     String? clue,
     ({String label, bool active})? progress,
-  }) =>
-      Container(
-        constraints: const BoxConstraints(minHeight: 72),
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: unlocked ? const Color(0xfffff0cf) : careerReportTint,
-          border: Border.all(color: unlocked ? careerReportGold : careerReportRule),
-          borderRadius: BorderRadius.circular(10),
+  }) {
+    final deepAccent = Color.lerp(careerReportInk, accent, 0.72)!;
+    final unlockedBg = Color.lerp(const Color(0xfffffdf9), accent, 0.14)!;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 74),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: unlocked ? unlockedBg : const Color(0xfff5f1e8),
+        border: Border.all(
+          color: unlocked ? accent.withValues(alpha: 0.72) : careerReportRule,
+          width: unlocked ? 1.3 : 1,
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(
-            unlocked ? Icons.auto_awesome : Icons.person_outline_rounded,
-            color: unlocked ? careerReportAmber : careerReportMuted,
-            size: 18,
-          ),
-          const SizedBox(height: 5),
-          Text(title,
-              style: careerReportTitleStyle.copyWith(
-                color: careerReportInk,
-                fontSize: 13,
-              )),
-          if (progress != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Text(
-                progress.label,
-                style: TextStyle(
-                  color: unlocked || progress.active ? careerReportAmber : careerReportMuted,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(
+          children: [
+            Icon(
+              unlocked ? Icons.auto_awesome_rounded : Icons.lock_outline_rounded,
+              color: unlocked ? deepAccent : careerReportMuted,
+              size: 16,
+            ),
+            if (unlocked) ...[
+              const Spacer(),
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: accent,
+                  shape: BoxShape.circle,
                 ),
               ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          title,
+          style: careerReportTitleStyle.copyWith(
+            color: careerReportInk,
+            fontSize: 13,
+          ),
+        ),
+        if (progress != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text(
+              progress.label,
+              style: TextStyle(
+                color: unlocked || progress.active
+                    ? deepAccent
+                    : careerReportMuted,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          if (clue != null)
-            Text(clue, style: const TextStyle(color: careerReportMuted, fontSize: 10)),
-        ]),
-      );
+          ),
+        if (clue != null)
+          Text(clue,
+              style: const TextStyle(color: careerReportMuted, fontSize: 10)),
+      ]),
+    );
+  }
 }

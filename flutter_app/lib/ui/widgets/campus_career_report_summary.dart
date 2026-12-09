@@ -128,10 +128,13 @@ extension _CareerReportSummary on CampusCareerReport {
     final earnedCredits = passedTranscript.fold<int>(
         0, (sum, entry) => sum + _courseCredits(entry.key));
     final transcriptCount = run.transcript.length;
+    final completedCourses = <String>{
+      ...run.completedCourseIds,
+      ...run.enrolledCourseIds,
+    };
     final completedCredits = currentEnding == null
         ? earnedCredits
-        : run.completedCourseIds.fold<int>(
-            0, (sum, id) => sum + _courseCredits(id));
+        : completedCourses.fold<int>(0, (sum, id) => sum + _courseCredits(id));
 
     // Parse professor encounters with exact rounds vs. legacy undated entries.
     final profByRoundEvent = <(int, String), RelationshipCopy>{};
@@ -347,14 +350,20 @@ extension _CareerReportSummary on CampusCareerReport {
 
     // Build opening narrative & real highlights.
     final (headlineQuote, narrativeBody) = currentEnding != null
-        ? (tr(currentEnding.posterQuoteEn, currentEnding.posterQuoteZh),
-            tr(currentEnding.monologueEn, currentEnding.monologueZh))
+        ? (
+            tr(currentEnding.posterQuoteEn, currentEnding.posterQuoteZh),
+            tr(currentEnding.monologueEn, currentEnding.monologueZh),
+          )
         : _buildOpeningNarrative(
             context,
             focus: focus,
             summary: summary,
             weeks: weeks,
           );
+    final headlineQuoteSource = currentEnding != null
+        ? tr(currentEnding.posterQuoteSourceEn,
+            currentEnding.posterQuoteSourceZh)
+        : '';
     final highlights = _buildHighlights(
       context,
       focus: focus,
@@ -381,9 +390,9 @@ extension _CareerReportSummary on CampusCareerReport {
         run.memories.any((m) => m.startsWith('summerFestival:'));
 
     final timePalette = <String, (String, Color)>{
-      'academic': (tr('Study', '学业'), _studyBlue),
-      'research': (tr('Research', '科研'), _teal),
-      'life': (tr('Campus life', '校园活动'), _lifeTerra),
+      'academic': (tr('Study', '学业'), _charPrimary),
+      'research': (tr('Research', '科研'), _charSecondary),
+      'life': (tr('Campus life', '校园生活'), _charTertiary),
       'romance': (tr('Romance', '恋爱'), _romanceRose),
       'rest': (tr('Rest', '休息'), _restSage),
       'switch': (tr('Task changes', '切换任务'), _switchSlate),
@@ -414,9 +423,10 @@ extension _CareerReportSummary on CampusCareerReport {
     for (final p in run.professorEncounters.values) {
       allProfessors.update(p, (n) => n + 1, ifAbsent: () => 1);
     }
+    final major = majorPack(run.majorId);
 
     return ColoredBox(
-      color: _paper,
+      color: _reportPaper,
       child: DefaultTextStyle(
         style: TextStyle(
           fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
@@ -427,41 +437,76 @@ extension _CareerReportSummary on CampusCareerReport {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ── 1. TOP ARCHIVE BANNER (Hero + Ending Title + Portrait) ──
-            _buildHeroBanner(context, ending, currentEnding, summary, coverAction, coverTask),
+            // ── 1. TOP HERO BANNER (Character Palette + Portrait + Chibi + Ending Scene) ──
+            _buildHeroBanner(
+                context, ending, currentEnding, summary, coverAction, coverTask),
 
-            CampusEndingGallery(run: run, appearance: appearance),
-
-            // ── 2. OPENING OVERVIEW + HIGHLIGHTS + ACADEMIC RECORD (Card Export Area) ──
+            // ── 2. EXPORTABLE CARD BODY (Monologue + Roguelike Event Stats + Highlights) ──
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _sectionBanner(tr('The journey', '回顾')),
-                  const SizedBox(height: 10),
                   _accentCard(
-                    accent: _teal,
+                    accent: _charPrimary,
                     width: 4,
                     padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (headlineQuote.isNotEmpty) Text(
-                          headlineQuote,
-                          style: careerReportTitleStyle.copyWith(
-                            fontSize: context.isChinese ? 18 : 17,
-                            color: careerReportInk,
-                            height: 1.42,
+                        if (headlineQuote.isNotEmpty)
+                          Text(
+                            headlineQuote,
+                            style: careerReportTitleStyle.copyWith(
+                              fontSize: context.isChinese ? 15.8 : 15.0,
+                              fontStyle: headlineQuoteSource.isNotEmpty
+                                  ? FontStyle.italic
+                                  : FontStyle.normal,
+                              color: _charDeepPrimary,
+                              height: 1.42,
+                            ),
                           ),
-                        ),
+                        if (headlineQuote.isNotEmpty &&
+                            headlineQuoteSource.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Container(
+                                width: 14,
+                                height: 1,
+                                color: _charPrimary.withValues(alpha: 0.55),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  headlineQuoteSource,
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.3,
+                                    color: _charDeepSecondary.withValues(
+                                        alpha: 0.86),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Divider(
+                            height: 1,
+                            color: _cardBorderColor.withValues(alpha: 0.72),
+                          ),
+                        ],
                         if (narrativeBody.isNotEmpty) ...[
-                          const SizedBox(height: 8),
+                          if (headlineQuote.isNotEmpty)
+                            const SizedBox(height: 8),
                           Text(
                             narrativeBody,
                             style: const TextStyle(
-                              fontSize: 14.5,
-                              height: 1.56,
+                              fontSize: 14,
+                              height: 1.62,
                               color: careerReportInk,
                             ),
                           ),
@@ -469,75 +514,117 @@ extension _CareerReportSummary on CampusCareerReport {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 16),
+                  _sectionBanner(
+                    currentEnding != null
+                        ? tr('Run telemetry & events', '本局肉鸽档案')
+                        : tr('Academic record', '学业成绩'),
+                    currentEnding != null
+                        ? tr('W${run.totalWeekPlayed}/${run.campaignWeeks}',
+                            '共 ${run.totalWeekPlayed} 周')
+                        : null,
+                  ),
+                  const SizedBox(height: 10),
+                  if (currentEnding != null)
+                    _buildRoguelikeOverviewCard(
+                      context,
+                      completedCourses: completedCourses.toList()..sort(),
+                      completedCredits: completedCredits,
+                    )
+                  else
+                    _buildAcademicCard(
+                      context,
+                      summary: summary,
+                      earnedCredits: completedCredits,
+                      passedCount: passedTranscript.length,
+                      transcriptCount: transcriptCount,
+                      bestGrades: bestGrades,
+                      currentRun: false,
+                    ),
                   if (highlights.isNotEmpty) ...[
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
                     _subHeader(tr('Standout moments', '本局高光与趣事')),
                     const SizedBox(height: 8),
-                    for (final item in highlights) _buildHighlightRow(item),
+                    for (final item in highlights.take(3))
+                      _buildHighlightRow(item),
                   ],
-                  const SizedBox(height: 18),
-                  _sectionBanner(tr('Academic record', '学业成绩')),
-                  const SizedBox(height: 10),
-                  _buildAcademicCard(
-                    context,
-                    summary: summary,
-                    earnedCredits: completedCredits,
-                    passedCount: currentEnding == null
-                        ? passedTranscript.length
-                        : run.completedCourseIds.length,
-                    transcriptCount: transcriptCount,
-                    bestGrades: bestGrades,
-                    currentRun: currentEnding != null,
-                  ),
                 ],
               ),
             ),
 
-            // ── CARD EXPORT CUTOFF (Strictly no buttons inside report) ──
+            // ── CARD EXPORT CUTOFF (Clean collectible stamp footer) ──
             if (cardEndKey != null)
               Container(
                 key: cardEndKey,
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
                 child: Row(
                   children: [
-                    const SizedBox(
-                        width: 18, height: 2, child: ColoredBox(color: _teal)),
-                    const SizedBox(width: 6),
-                    const Expanded(
-                        child: SizedBox(
-                            height: 1, child: ColoredBox(color: careerReportRule))),
-                    const SizedBox(width: 6),
-                    Text(
-                      'DKU AMCS',
-                      style: TextStyle(
-                        fontSize: 11,
-                        letterSpacing: 1.8,
-                        fontWeight: FontWeight.w700,
-                        color: careerReportMuted.withAlpha(200),
+                    Container(
+                      width: 18,
+                      height: 3,
+                      decoration: BoxDecoration(
+                        color: _charPrimary,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Container(
+                      width: 8,
+                      height: 3,
+                      decoration: BoxDecoration(
+                        color: _charSecondary,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: SizedBox(
+                        height: 1,
+                        child: ColoredBox(color: _cardBorderColor),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        tr(
+                          'DKU · ${major.nameEn}',
+                          'DKU 这周怎么过 · ${major.nameZh}',
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          letterSpacing: 0.8,
+                          fontWeight: FontWeight.w800,
+                          color: _charDeepPrimary.withValues(alpha: 0.78),
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
 
-            // ── 3. FULL CHRONOLOGICAL TIMELINE (Unfolded Scroll) ──
+            // ── 3. FULL CHRONOLOGICAL EVENT LOG & TIMELINE (Long-image section) ──
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 26),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 26),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (currentEnding == null || hasAnyTimeline) ...[
-                    _sectionBanner(
-                      tr('Chronicle', '完整时间线'),
-                      weeks.isNotEmpty
-                          ? tr('${weeks.length} weeks on record',
-                              '已记录 ${weeks.length} 周')
-                          : tr('Career log', '按学期展开'),
-                    ),
-                    const SizedBox(height: 10),
-                    if (!hasAnyTimeline)
+                  _sectionBanner(
+                    tr('Event log & chronicle', '事件记录与时间线'),
+                    weeks.isNotEmpty
+                        ? tr('${weeks.length} weeks on record',
+                            '已记录 ${weeks.length} 周')
+                        : tr('Run milestones', '本局脉络'),
+                  ),
+                  const SizedBox(height: 10),
+                  if (!hasAnyTimeline)
+                    if (currentEnding != null)
+                      _buildRoguelikeEventFallback(context, peers: peers)
+                    else
                       _emptyNotice(tr('No dated timeline records in this save.',
-                          '该存档未包含按周记录的时间线。')),
+                          '该存档未包含按周记录的时间线。'))
+                  else
                     for (var term = 0; term <= maxTerm; term++) ...[
                       ..._buildTermChapter(
                         context,
@@ -558,9 +645,8 @@ extension _CareerReportSummary on CampusCareerReport {
                               run.memories.contains('summerFestival:2')))
                         _buildSummerChapter(context, 2),
                     ],
-                  ],
 
-                  // ── 4. UNDATED ARCHIVE (Only if legacy save lacks term/week for courses) ──
+                  // ── 4. UNDATED ARCHIVE (Legacy save only) ──
                   if (undatedTranscript.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     _sectionBanner(
@@ -587,13 +673,12 @@ extension _CareerReportSummary on CampusCareerReport {
                   ],
 
                   // ── 5. TIME ALLOCATION & EVENT SUMMARY ──
-                  if (currentEnding == null &&
-                      (totalSlots > 0 ||
-                          totalEvents > 0 ||
-                          miniGameWeeks.isNotEmpty)) ...[
+                  if (totalSlots > 0 ||
+                      totalEvents > 0 ||
+                      miniGameWeeks.isNotEmpty) ...[
                     const SizedBox(height: 22),
                     _sectionBanner(
-                      tr('Time & encounters', '全程统计'),
+                      tr('Action distribution', '行动分布与统计'),
                     ),
                     const SizedBox(height: 10),
                     _buildStatsCard(
@@ -607,8 +692,10 @@ extension _CareerReportSummary on CampusCareerReport {
                       eventSkipped: eventSkipped,
                       miniGameWeeks: miniGameWeeks,
                     ),
-                    const SizedBox(height: 10),
-                    _buildScoreStrip(context),
+                    if (currentEnding == null) ...[
+                      const SizedBox(height: 10),
+                      _buildScoreStrip(context),
+                    ],
                   ],
 
                   // ── 6. PEOPLE MET ──
@@ -642,8 +729,20 @@ extension _CareerReportSummary on CampusCareerReport {
                     ),
                   ],
 
+                  // ── 8. ENDING COLLECTION GALLERY (Below card cutoff) ──
+                  const SizedBox(height: 22),
+                  _sectionBanner(
+                    tr('Ending collection', '结局图鉴'),
+                  ),
+                  const SizedBox(height: 8),
+                  CampusEndingGallery(
+                    run: run,
+                    appearance: appearance,
+                    showFeaturedHeader: false,
+                  ),
+
                   // ── SCROLL FOOTER SEAL ──
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 24),
                   _buildFooterSeal(context),
                 ],
               ),

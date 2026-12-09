@@ -1,5 +1,5 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_extra_events.dart';
+import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -195,7 +195,7 @@ void main() {
         CampusSetting.dormGaming,
         'arcadePlay'
       ),
-      ('food_vlog_ad', 'speakerQuestion', CampusSetting.dining, 'record'),
+      ('food_vlog_ad', 'speakerQuestion', CampusSetting.bayBistro, 'record'),
       ('anonymous_treehole', 'speakerQuestion', CampusSetting.dining, 'phone'),
       ('local_model_todo', 'data', CampusSetting.digitalHub, 'compute'),
     ];

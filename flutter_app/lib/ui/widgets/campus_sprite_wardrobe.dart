@@ -182,7 +182,8 @@ extension _CampusCrowdHair on CampusNpcStyle {
       return switch (staffRole) {
         'guard' => _SpriteWardrobe(crowdHair, _SpriteClothes.uniform),
         'clerk' => _SpriteWardrobe(crowdHair, _SpriteClothes.suspenders),
-        'curator' => _SpriteWardrobe(crowdHair, _SpriteClothes.cardigan),
+        'curator' || 'community-host' =>
+          _SpriteWardrobe(crowdHair, _SpriteClothes.cardigan),
         _ => _SpriteWardrobe(
             crowdHair,
             const [

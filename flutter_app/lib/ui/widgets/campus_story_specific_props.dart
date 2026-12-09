@@ -72,13 +72,15 @@ extension _SpecificStoryProps on _EventPainter {
     _storyBookshelves(c);
     box(c, 111, 49, 78, 55, 1, const Color(0xffc6d1ca));
     line(c, 150, 49, 150, 104, const Color(0xff9eaea7), 1);
+    var hand = const Offset(132, 126);
     runner(c, const Offset(121, 151), false, true, 0, false, character,
         scale: .91,
         expression: p > .42 && p < .79
             ? CampusSpriteExpression.surprise
             : CampusSpriteExpression.calm,
         gesture: p < .4 ? 2 + p * 7 : 5,
-        frontHand: p >= .82 ? const Offset(29, -47) : null);
+        frontHand: p >= .82 ? const Offset(12, -27) : null,
+        onGrip: (canvas, grip) => hand = _scenePoint(canvas, grip));
     _storyWorktop(c, 130, 119, 117, const Color(0xffbe9d7e));
     c.save();
     c.translate(153, 116);
@@ -111,11 +113,11 @@ extension _SpecificStoryProps on _EventPainter {
     final fall = ((p - .25) / .49).clamp(0.0, 1.0);
     final catchUp =
         Curves.easeInOut.transform(((p - .85) / .15).clamp(0.0, 1.0));
-    final ux = 153.0 + fall * 30 - catchUp * 36;
-    final uy = 101.0 + 16 * fall * fall - catchUp * 10;
+    final usb = Offset.lerp(Offset(153 + fall * 30, 101 + 16 * fall * fall),
+        hand, catchUp)!;
     if (p > .23) {
       c.save();
-      c.translate(ux, uy);
+      c.translate(usb.dx, usb.dy);
       c.rotate(math.sin(fall * math.pi) * .96);
       box(c, -5, -2.1, 8, 4.2, .9, const Color(0xff314852));
       box(c, 3, -1.45, 3, 2.9, .4, const Color(0xffd1d7cc));

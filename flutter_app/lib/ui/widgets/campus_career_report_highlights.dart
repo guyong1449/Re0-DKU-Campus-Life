@@ -37,7 +37,7 @@ extension _CareerReportHighlights on CampusCareerReport {
         quote = selectedGoal
             ? tr(
                 'I set out to finish $targetCode and keep my GPA steady.',
-                '开局想修完 $targetCode，也想稳住绩点。',
+                '开局想修完 $targetCode，也想把绩点保持在目标线以上。',
               )
             : tr(
                 'Without a preset goal, coursework became the steadying thread of this run.',
@@ -457,7 +457,12 @@ extension _CareerReportHighlights on CampusCareerReport {
       subtitle: subtitleParts.join(' · '),
       badge: replyLabel,
       accent: week.reply == 'skip' ? careerReportMuted : careerReportAmber,
-      icon: campusActivityIcon(task),
+      // Old timeline records can store a result status, not a scene ID.
+      icon: switch (id) {
+        'accepted' || 'completed' => Icons.check_circle_outline,
+        'skipped' || 'declined' || 'missed' => Icons.event_busy_outlined,
+        _ => campusActivityIcon(task),
+      },
       highlight: isHighlight,
     );
   }

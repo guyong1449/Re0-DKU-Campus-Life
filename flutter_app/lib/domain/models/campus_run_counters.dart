@@ -22,9 +22,6 @@ class CampusRunCounters {
   int get wellRestedActions => _values['wellRestedActions'] ?? 0;
   set wellRestedActions(int? value) => _write('wellRestedActions', value);
 
-  int get hotStreakActions => _values['hotStreakActions'] ?? 0;
-  set hotStreakActions(int? value) => _write('hotStreakActions', value);
-
   int get attendanceStreak => _values['attendanceStreak'] ?? 0;
   set attendanceStreak(int? value) => _write('attendanceStreak', value);
 

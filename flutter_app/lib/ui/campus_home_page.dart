@@ -43,6 +43,7 @@ class _CampusHomeState extends State<CampusHome> {
       builder: (routeContext) => CampusOnboardingFlow(
         initialStudentName: controller.save!.studentName,
         initialAppearance: controller.save!.appearance,
+        initialPronouns: controller.save!.campus?.pronouns,
         onComplete: (selection) async {
           final saved = await controller.dispatch(GameAction.campus, {
             'action': 'start',
@@ -53,8 +54,8 @@ class _CampusHomeState extends State<CampusHome> {
             'traitId': selection.traitId,
             'courseIds': selection.courseIds,
             'studentName': selection.studentName,
-            'gender': selection.appearance.look.isWoman ? 'woman' : 'man',
-            'pronouns': 'name',
+            'gender': selection.gender,
+            'pronouns': selection.pronouns,
             'appearance': selection.appearance.toJson(),
             'endingHintsEnabled': selection.endingHintsEnabled,
           });

@@ -8,7 +8,7 @@ typedef Json = Map<String, dynamic>;
 class CourseDefinition {
   final String id;
   final String code;
-  final String name;
+  final String name, nameEn;
   final int credits;
   final int workload;
   final int difficulty;
@@ -19,6 +19,7 @@ class CourseDefinition {
       : id = data['id'] as String,
         code = data['code'] as String,
         name = data['name'] as String,
+        nameEn = (data['nameEn'] ?? data['code']) as String,
         credits = data['credits'] as int,
         workload = data['w'] as int,
         difficulty = data['diff'] as int,
@@ -32,6 +33,7 @@ class EventCard {
   final String name;
   final String effect;
   final String concept;
+  final String nameEn, effectEn, conceptEn;
   final String trigger;
 
   EventCard(Json data)
@@ -39,6 +41,9 @@ class EventCard {
         name = data['name'] as String,
         effect = data['effect'] as String,
         concept = data['osConcept'] as String,
+        nameEn = data['nameEn'] as String,
+        effectEn = data['effectEn'] as String,
+        conceptEn = data['osConceptEn'] as String,
         trigger = data['trigger'] as String;
 }
 
@@ -54,6 +59,7 @@ class GameCatalog {
             'id': 'EASTER',
             'code': 'OS 000',
             'name': '调度器生存指南',
+            'nameEn': 'Scheduler Survival Guide',
             'credits': 4,
             'w': 2,
             'diff': 1,
