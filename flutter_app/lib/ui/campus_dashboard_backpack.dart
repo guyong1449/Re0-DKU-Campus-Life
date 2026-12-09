@@ -1,4 +1,4 @@
-part of 'campus_pages.dart';
+part of 'campus_roguelike_dashboard.dart';
 
 extension _CampusDashboardBackpack on _CampusRoguelikeDashboardState {
   Widget _dockedBackpackHandle(BuildContext context) {
@@ -7,7 +7,7 @@ extension _CampusDashboardBackpack on _CampusRoguelikeDashboardState {
         if (entry.value > 0 && campusItemsById[entry.key] != null)
           campusItemsById[entry.key]!,
     ];
-    if (_backpackOpen || _selectedTab != CampusTab.campus) {
+    if (_chromeSession.backpackOpen || _chromeSession.selectedTab != CampusTab.campus) {
       return const SizedBox.shrink();
     }
     final totalCount =
@@ -16,23 +16,23 @@ extension _CampusDashboardBackpack on _CampusRoguelikeDashboardState {
     final hasUnlock = locked != null &&
         !locked.unlocked &&
         CampusTaskBoardEngine.unlockItemId(run, locked) != null;
-    final hasDialogueBoost = _dialogue != null &&
+    final hasDialogueBoost = _sceneSession.dialogue != null &&
         !_eventSettled &&
-        _dialogue!.choices
+        _sceneSession.dialogue!.choices
             .any((c) => c.isRisky || !choiceMeetsStatRequirements(run, c));
     final energyMax = CampusRoguelikeEngine.energyMaxForRun(run);
     final hasEnergySupply = run.energy < (energyMax * 0.80).round() &&
         supplies.any((item) => (item.statModifiers['energy'] ?? 0) > 0);
     final sparkling = hasUnlock || hasDialogueBoost || hasEnergySupply;
-    final topPos = (_backpackHandleTop ?? 86.0).clamp(16.0, 420.0);
+    final topPos = (_chromeSession.backpackHandleTop ?? 86.0).clamp(16.0, 420.0);
     return PositionedDirectional(
       end: 0,
       top: topPos,
       child: GestureDetector(
         onVerticalDragUpdate: (details) {
           _updateDashboard(() {
-            _backpackHandleTop =
-                ((_backpackHandleTop ?? 86.0) + details.delta.dy)
+            _chromeSession.backpackHandleTop =
+                ((_chromeSession.backpackHandleTop ?? 86.0) + details.delta.dy)
                     .clamp(16.0, 420.0);
           });
         },
@@ -44,11 +44,11 @@ extension _CampusDashboardBackpack on _CampusRoguelikeDashboardState {
             totalCount: totalCount,
             sparkling: sparkling,
             accentColor: _characterDeepAccent,
-            onTap: _settlingChoice
+            onTap: _sceneSession.settlingChoice
                 ? null
                 : () {
                     CampusAudio.feedbackForTabSwitch();
-                    _updateDashboard(() => _backpackOpen = true);
+                    _updateDashboard(() => _chromeSession.backpackOpen = true);
                   },
           ),
         ),
@@ -82,11 +82,11 @@ extension _CampusDashboardBackpack on _CampusRoguelikeDashboardState {
         item.rarity.index >= run.lockedTaskCard!.rarity.index;
     if (unlocksTask) return true;
     final areas = _backpackItemAreas(item);
-    return areas.contains(_selectedActivityArea);
+    return areas.contains(_chromeSession.selectedActivityArea);
   }
 
   bool _areaHasUsefulBackpackItem(String areaId) {
-    if (_armedBackpackItemId case final armedId?) {
+    if (_chromeSession.armedBackpackItemId case final armedId?) {
       final armedItem = campusItemsById[armedId];
       if (armedItem != null && (run.consumables[armedId] ?? 0) > 0) {
         return _backpackItemAreas(armedItem).contains(areaId);
@@ -114,7 +114,7 @@ extension _CampusDashboardBackpack on _CampusRoguelikeDashboardState {
         if (entry.value > 0 && campusItemsById[entry.key] != null)
           campusItemsById[entry.key]!,
     ];
-    final open = _backpackOpen && _selectedTab == CampusTab.campus;
+    final open = _chromeSession.backpackOpen && _chromeSession.selectedTab == CampusTab.campus;
     final railWidth =
         (MediaQuery.sizeOf(context).width * 0.42).clamp(150.0, 196.0);
     final maxRailHeight =
@@ -176,7 +176,7 @@ extension _CampusDashboardBackpack on _CampusRoguelikeDashboardState {
                     constraints:
                         const BoxConstraints(minWidth: 28, minHeight: 28),
                     iconSize: 16,
-                    onPressed: () => _updateDashboard(() => _backpackOpen = false),
+                    onPressed: () => _updateDashboard(() => _chromeSession.backpackOpen = false),
                     icon: const Icon(Icons.chevron_right_rounded),
                   ),
                 ],
@@ -206,7 +206,7 @@ extension _CampusDashboardBackpack on _CampusRoguelikeDashboardState {
                     ),
                   for (final item in supplies)
                     Builder(builder: (context) {
-                      final armed = _armedBackpackItemId == item.id;
+                      final armed = _chromeSession.armedBackpackItemId == item.id;
                       final energyMax =
                           CampusRoguelikeEngine.energyMaxForRun(run);
                       final recommendEnergy =
@@ -250,24 +250,24 @@ extension _CampusDashboardBackpack on _CampusRoguelikeDashboardState {
                                 onTap: _busy
                                     ? null
                                     : () {
-                                        if (_armedBackpackItemId != item.id) {
+                                        if (_chromeSession.armedBackpackItemId != item.id) {
                                           CampusAudio.playSoftTap();
                                           final matchedAreas =
                                               _backpackItemAreas(item);
                                           _updateDashboard(() {
-                                            _armedBackpackItemId = item.id;
+                                            _chromeSession.armedBackpackItemId = item.id;
                                             if (matchedAreas.isNotEmpty &&
                                                 !matchedAreas.contains(
-                                                    _selectedActivityArea)) {
-                                              _selectedActivityArea =
+                                                    _chromeSession.selectedActivityArea)) {
+                                              _chromeSession.selectedActivityArea =
                                                   matchedAreas.first;
-                                              _armedOptionKey = null;
+                                              _chromeSession.armedOptionKey = null;
                                             }
                                           });
                                           return;
                                         }
                                         _updateDashboard(
-                                            () => _armedBackpackItemId = null);
+                                            () => _chromeSession.armedBackpackItemId = null);
                                         unawaited(_shopAction(
                                             'roguelikeUseItem', item.id));
                                       },

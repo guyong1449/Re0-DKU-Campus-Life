@@ -1,4 +1,4 @@
-part of 'campus_pages.dart';
+part of 'campus_roguelike_dashboard.dart';
 
 extension _CampusDashboardShopActions on _CampusRoguelikeDashboardState {
   Future<bool> _cashOutHit() async {

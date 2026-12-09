@@ -1,4 +1,4 @@
-part of '../campus_pages.dart';
+part of '../campus_roguelike_dashboard.dart';
 
 class _WeekNoticeSlot extends StatelessWidget {
   const _WeekNoticeSlot({required this.notices});
@@ -46,12 +46,12 @@ const _recoveryChatter = [
 extension _DashboardNotices on _CampusRoguelikeDashboardState {
   void _scheduleWeekendShopPrompt() {
     if (_busy ||
-        _weekendPromptScheduled ||
-        _failedWeekend == (run.totalWeekPlayed, run.phase) ||
+        _weekSession.weekendPromptScheduled ||
+        _weekSession.failedWeekend == (run.totalWeekPlayed, run.phase) ||
         run.roguelikeCounters['weekendShopPromptPending'] != 1) {
       return;
     }
-    _weekendPromptScheduled = true;
+    _weekSession.weekendPromptScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _showWeekendShopPrompt();
     });
@@ -72,7 +72,7 @@ extension _DashboardNotices on _CampusRoguelikeDashboardState {
       CampusAudio.playWeekRecap(milestone: milestone);
     }
     if (latest.isNotEmpty) {
-      _updateDashboard(() => _showingWeekRecap = true);
+      _updateDashboard(() => _weekSession.showingWeekRecap = true);
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
@@ -102,7 +102,7 @@ extension _DashboardNotices on _CampusRoguelikeDashboardState {
         ),
       );
       if (!mounted) return;
-      _updateDashboard(() => _showingWeekRecap = false);
+      _updateDashboard(() => _weekSession.showingWeekRecap = false);
     }
 
     final met = _justMet;
@@ -128,15 +128,15 @@ extension _DashboardNotices on _CampusRoguelikeDashboardState {
     }
     if (!mounted) return;
     _updateDashboard(() {
-      _weekendPromptScheduled = false;
-      _failedWeekend = saved ? null : (run.totalWeekPlayed, run.phase);
+      _weekSession.weekendPromptScheduled = false;
+      _weekSession.failedWeekend = saved ? null : (run.totalWeekPlayed, run.phase);
       if (saved && run.phase != CampusPhase.finale) {
         final nextTab =
             _courseSelectionRequired ? CampusTab.courses : CampusTab.shop;
-        _previousTabIndex = _selectedTab.index;
-        _selectedTab = nextTab;
+        _chromeSession.previousTabIndex = _chromeSession.selectedTab.index;
+        _chromeSession.selectedTab = nextTab;
         if (nextTab == CampusTab.shop) {
-          _showNextWeekInShop = true;
+          _chromeSession.showNextWeekInShop = true;
         }
       }
     });
@@ -149,8 +149,8 @@ extension _DashboardNotices on _CampusRoguelikeDashboardState {
         current.energy > CampusRoguelikeEngine.mealRecoveryHintThreshold) {
       return;
     }
-    if (_lastLowEnergyNoticeWeek == current.totalWeekPlayed) return;
-    _lastLowEnergyNoticeWeek = current.totalWeekPlayed;
+    if (_weekSession.lastLowEnergyNoticeWeek == current.totalWeekPlayed) return;
+    _weekSession.lastLowEnergyNoticeWeek = current.totalWeekPlayed;
     final quote = _recoveryQuote(current.totalWeekPlayed, _actionSlot);
     final critical =
         current.energy < CampusRoguelikeEngine.heavyActionEnergyCost;

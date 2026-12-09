@@ -1,15 +1,97 @@
-part of 'campus_pages.dart';
+import '../domain/engine/campus_action_coordinator.dart';
+import '../domain/events/event_registry.dart';
+import '../domain/engine/campus_balance_config.dart';
+import '../domain/engine/campus_copy_config.dart'
+    show CampusClassmateRoster, CampusTerms;
+import '../domain/engine/campus_stat_preview.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
 
-typedef _RoguelikeActionOption = ({
-  String actionId,
-  String title,
-  String detail,
-  IconData icon,
-  String sceneSource,
-  Color color,
-  String? eventId,
-  bool forceDialogue,
-});
+import '../domain/engine/campus_catalog.dart';
+import '../domain/engine/campus_engine.dart';
+import '../domain/engine/campus_achievement_engine.dart';
+import '../domain/engine/campus_portrait_reactions.dart';
+import '../domain/engine/campus_weekly_rewards.dart';
+import '../domain/engine/campus_dialogue_engine.dart';
+import '../domain/engine/campus_shop_engine.dart';
+import '../domain/engine/campus_weekly_class.dart';
+import '../domain/engine/campus_task_board.dart';
+import '../domain/engine/major_catalog.dart';
+import '../domain/engine/campus_requirements.dart';
+import '../domain/models/campus_appearance.dart';
+import '../domain/models/campus_activity.dart';
+import '../domain/models/campus_dialogue.dart';
+
+import '../domain/models/campus_relationship.dart';
+import '../domain/models/campus_item.dart';
+import '../domain/models/campus_run.dart';
+import '../domain/models/campus_task_card.dart';
+import '../domain/models/game.dart';
+import 'campus_achievement_items_page.dart';
+import 'campus_onboarding_flow.dart';
+import 'campus_audio.dart';
+import 'language.dart';
+import 'theme.dart';
+import 'widgets/campus_item_bonuses.dart';
+import 'widgets/campus_stat_value.dart';
+import 'widgets/campus_home_profile.dart';
+import 'widgets/campus_event_scene.dart';
+import '../domain/engine/campus_item_catalog.dart';
+import 'widgets/campus_dialogue_overlay.dart';
+import 'widgets/campus_character_fx_palette.dart'
+    show campusCharacterFxTriad;
+import 'widgets/campus_event_contact.dart';
+import 'widgets/campus_item_icon.dart';
+import 'widgets/campus_inventory_sheet.dart';
+import 'widgets/campus_mini_shop_sheet.dart';
+import 'widgets/campus_task_board.dart';
+import 'widgets/campus_weekly_rewards_toast.dart';
+import 'widgets/campus_weekly_routine_intro.dart';
+import 'widgets/campus_network_sheet.dart' show showCampusContactEditor;
+
+import 'campus_dashboard_nav_fx.dart';
+
+import 'campus_ending_page.dart';
+
+import 'campus_dashboard_session.dart';
+import 'campus_dashboard_hud.dart';
+import 'campus_dashboard_action_card.dart';
+
+part 'campus_dashboard_shop_actions.dart';
+part 'campus_dashboard_people.dart';
+part 'campus_dashboard_backpack.dart';
+part 'campus_dashboard_tabs.dart';
+part 'widgets/campus_dashboard_actions_tab.dart';
+part 'widgets/campus_dashboard_courses_tab.dart';
+part 'widgets/campus_dashboard_notices.dart';
+part 'widgets/campus_dashboard_scene_stage.dart';
+
+
+
+String _say(BuildContext context, CampusCopy copy) =>
+    context.choose(copy.$1, copy.$2);
+
+const _paperLine = Color(0xffc7caba);
+
+class ChipSticker extends StatelessWidget {
+  const ChipSticker(
+      {super.key, required this.icon, required this.color, this.size = 42});
+  final IconData icon;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(size * .29),
+            border: Border.all(color: _paperLine)),
+        child: Icon(icon, size: size * .59, color: gameInk),
+      );
+}
 
 class CampusRoguelikeDashboard extends StatefulWidget {
   const CampusRoguelikeDashboard({
@@ -75,64 +157,27 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   void _updateDashboard(VoidCallback update) => setState(update);
 
   late AchievementState _achievementState;
-  CampusTask? _activeTask;
-  CampusWeeklyClassSession? _activeWeeklyClass;
-  bool _weeklyClassScheduled = false;
-  bool _weeklyFestivalScheduled = false;
-  bool _showingRoutineIntro = false;
-  bool _inWeeklyPreEvent = false;
-  int? _routineIntroShownWeek;
-  Timer? _routineIntroTimer;
+  final _sceneSession = CampusDashboardSceneSession();
+  final _chromeSession = CampusDashboardChromeSession();
+  final _weekSession = CampusDashboardWeekSession();
 
-  DialogueScene? _dialogue;
-  int _activityAmbientCue = 0;
-  bool _settlingChoice = false;
-  CampusDialogueSettlement? _eventSettlement;
-  bool get _eventSettled => _eventSettlement != null;
-  CampusRun? _settledEventRun;
-  VoidCallback? _afterEvent;
-  String? _pendingActionId;
-  String? _pendingEventId;
-  String? _pendingTargetContactId;
-  int? _pendingTaskCardId;
-  int? _choosingMealForTask;
+  bool get _eventSettled => _sceneSession.isSettled;
 
-  CampusStoryEffect? _pendingStoryEffect;
-  int _activeSceneOccurrence = 1;
   bool _busy = false;
-  String? _armedOptionKey;
-  String _selectedActivityArea = 'meal';
-  bool _backpackOpen = false;
-  double? _backpackHandleTop;
-  String? _armedBackpackItemId;
-  DateTime? _armedAt;
-  int _scrollDisarmToken = 0;
 
-  bool _weekendPromptScheduled = false;
-  bool _showingWeekRecap = false;
   final _weekNotices = CampusWeekNotices();
-  int? _lastLowEnergyNoticeWeek;
-  int? _weekToWelcome;
   String? _justMet;
-  (int, CampusPhase)? _failedWeekend;
 
   @override
   void dispose() {
-    _routineIntroTimer?.cancel();
+    _sceneSession.routineIntroTimer?.cancel();
     CampusAudio.setScene(CampusBgmScene.daily);
 
     _weekNotices.dispose();
     super.dispose();
   }
 
-  late CampusTab _selectedTab;
   final int _peopleOpenRequest = 0;
-  final Map<CampusTab, bool> _hudStatsExpanded = {
-    for (final tab in CampusTab.values) tab: tab == CampusTab.campus,
-  };
-  int _previousTabIndex = 0;
-  bool _showNextWeekInShop = false;
-  bool _editingCourses = false;
 
   bool get _courseSelectionRequired => run.courseSelectionOpen;
 
@@ -162,17 +207,17 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   void initState() {
     super.initState();
     _achievementState = AchievementState.fromJson(widget.achievementStateJson);
-    _selectedTab = widget.initialTab ??
+    _chromeSession.selectedTab = widget.initialTab ??
         (_courseSelectionRequired ? CampusTab.courses : CampusTab.campus);
-    _previousTabIndex = _selectedTab.index;
-    _editingCourses = widget.editCoursesOnOpen && run.canEditCurrentCourses;
+    _chromeSession.previousTabIndex = _chromeSession.selectedTab.index;
+    _chromeSession.editingCourses = widget.editCoursesOnOpen && run.canEditCurrentCourses;
     CampusTaskBoardEngine.ensureBoard(run);
     if (_canOpenWeeklyClass) {
-      if (_routineIntroShownWeek != run.totalWeekPlayed) {
-        _routineIntroShownWeek = run.totalWeekPlayed;
-        _showingRoutineIntro = true;
+      if (_sceneSession.routineIntroShownWeek != run.totalWeekPlayed) {
+        _sceneSession.routineIntroShownWeek = run.totalWeekPlayed;
+        _sceneSession.showingRoutineIntro = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted || !_showingRoutineIntro) return;
+          if (!mounted || !_sceneSession.showingRoutineIntro) return;
           if (MediaQuery.disableAnimationsOf(context)) {
             _enterWeeklyRoutineFromIntro();
           }
@@ -194,9 +239,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     }
     CampusTaskBoardEngine.ensureBoard(run);
     if (_canOpenWeeklyClass) {
-      if (_routineIntroShownWeek != run.totalWeekPlayed) {
-        _routineIntroShownWeek = run.totalWeekPlayed;
-        _showingRoutineIntro = true;
+      if (_sceneSession.routineIntroShownWeek != run.totalWeekPlayed) {
+        _sceneSession.routineIntroShownWeek = run.totalWeekPlayed;
+        _sceneSession.showingRoutineIntro = true;
       } else {
         _applyWeeklyClassState();
       }
@@ -214,7 +259,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           .clamp(0, CampusRoguelikeEngine.mealRecoveryEnergy);
 
   int _activeMealPrice() =>
-      _mealPrice(_pendingActionId ?? '', _activeTask?.sceneSource);
+      _mealPrice(_sceneSession.pendingActionId ?? '', _sceneSession.activeTask?.sceneSource);
 
   bool _canAffordMealChoice(DialogueChoice choice) {
     final price = _activeMealPrice();
@@ -223,20 +268,20 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
 
   void _selectTab(int index) {
     final tab = CampusTab.values[index];
-    if (tab == _selectedTab) return;
-    final welcome = tab == CampusTab.campus ? _weekToWelcome : null;
+    if (tab == _chromeSession.selectedTab) return;
+    final welcome = tab == CampusTab.campus ? _weekSession.weekToWelcome : null;
     setState(() {
-      _previousTabIndex = _selectedTab.index;
-      _selectedTab = tab;
-      _armedOptionKey = null;
-      if (tab == CampusTab.campus) _showNextWeekInShop = false;
-      if (tab != CampusTab.campus) _backpackOpen = false;
-      if (welcome != null) _weekToWelcome = null;
+      _chromeSession.previousTabIndex = _chromeSession.selectedTab.index;
+      _chromeSession.selectedTab = tab;
+      _chromeSession.armedOptionKey = null;
+      if (tab == CampusTab.campus) _chromeSession.showNextWeekInShop = false;
+      if (tab != CampusTab.campus) _chromeSession.backpackOpen = false;
+      if (welcome != null) _weekSession.weekToWelcome = null;
     });
     if (welcome != null) {
       unawaited(_weekNotices.nextWeek(context, welcome,
           interSchoolUnlocked: welcome == interSchoolUnlockWeek(run)));
-    } else if (!_weekendPromptScheduled) {
+    } else if (!_weekSession.weekendPromptScheduled) {
       _weekNotices.dismiss();
     }
   }
@@ -245,14 +290,14 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final showingFinale = _activeTask == null &&
+    final showingFinale = _sceneSession.activeTask == null &&
         run.phase == CampusPhase.finale &&
         widget.catalog != null;
     CampusAudio.setScene(_musicForPage(showingFinale));
     _scheduleWeeklyClass();
     _scheduleWeeklyFestival();
     if (showingFinale) {
-      return _RoguelikeFinalePage(
+      return CampusEndingPage(
         run: run,
         appearance: widget.appearance,
         catalog: widget.catalog!,
@@ -263,8 +308,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             ? () async {
                 setState(() {
                   CampusRoguelikeEngine.extendSprintToFullCampaign(run);
-                  _selectedTab = CampusTab.campus;
-                  _weekToWelcome = run.totalWeekPlayed;
+                  _chromeSession.selectedTab = CampusTab.campus;
+                  _weekSession.weekToWelcome = run.totalWeekPlayed;
                 });
                 await widget.onShopAction?.call('roguelikeExtendSprint', '');
               }
@@ -279,66 +324,66 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       );
     }
     return PopScope(
-      canPop: _activeTask == null,
+      canPop: _sceneSession.activeTask == null,
       child: Scaffold(
-        backgroundColor: _activeTask == null ? pageInk : eventPaper,
+        backgroundColor: _sceneSession.activeTask == null ? pageInk : eventPaper,
         body: SafeArea(
           child: Stack(
             children: [
               Column(
                 children: [
-                  _RoguelikeHud(
-                    run: _settledEventRun ?? run,
+                  CampusDashboardHud(
+                    run: _sceneSession.settledEventRun ?? run,
                     timeLabel: _timeLabel(),
                     onHome: widget.onHome,
-                    showWeekDetails: _selectedTab == CampusTab.campus,
-                    statsExpanded: _hudStatsExpanded[_selectedTab] ?? true,
+                    showWeekDetails: _chromeSession.selectedTab == CampusTab.campus,
+                    statsExpanded: _chromeSession.hudStatsExpanded[_chromeSession.selectedTab] ?? true,
                     onToggleStats: () {
                       CampusAudio.playSoftTap();
                       setState(() {
-                        _hudStatsExpanded[_selectedTab] =
-                            !(_hudStatsExpanded[_selectedTab] ?? true);
+                        _chromeSession.hudStatsExpanded[_chromeSession.selectedTab] =
+                            !(_chromeSession.hudStatsExpanded[_chromeSession.selectedTab] ?? true);
                       });
                     },
                     onSparkTap: () =>
-                        showCampusSparkHelp(context, _settledEventRun ?? run),
+                        showCampusSparkHelp(context, _sceneSession.settledEventRun ?? run),
                     onEnergyGuide: _showEnergyRulesDialog,
                   ),
                   Expanded(
                     child: Stack(
                       children: [
                         TweenAnimationBuilder<double>(
-                          key: ValueKey('tab-slide-${_selectedTab.index}'),
+                          key: ValueKey('tab-slide-${_chromeSession.selectedTab.index}'),
                           duration: MediaQuery.disableAnimationsOf(context) ||
-                                  _selectedTab.index == _previousTabIndex
+                                  _chromeSession.selectedTab.index == _chromeSession.previousTabIndex
                               ? Duration.zero
-                              : (_previousTabIndex == CampusTab.shop.index &&
-                                      _selectedTab == CampusTab.campus)
+                              : (_chromeSession.previousTabIndex == CampusTab.shop.index &&
+                                      _chromeSession.selectedTab == CampusTab.campus)
                                   ? const Duration(milliseconds: 620)
                                   : const Duration(milliseconds: 340),
                           curve: Curves.easeInOutCubic,
                           tween: Tween(begin: 0.0, end: 1.0),
                           builder: (context, t, child) {
                             final sameTab =
-                                _selectedTab.index == _previousTabIndex;
+                                _chromeSession.selectedTab.index == _chromeSession.previousTabIndex;
                             final fromShopToCampus =
-                                _previousTabIndex == CampusTab.shop.index &&
-                                    _selectedTab == CampusTab.campus;
+                                _chromeSession.previousTabIndex == CampusTab.shop.index &&
+                                    _chromeSession.selectedTab == CampusTab.campus;
                             final dx = fromShopToCampus
                                 ? -0.36 * (1 - t)
                                 : sameTab
                                     ? 0.0
-                                    : (_selectedTab.index > _previousTabIndex
+                                    : (_chromeSession.selectedTab.index > _chromeSession.previousTabIndex
                                             ? 0.16
                                             : -0.16) *
                                         (1 - t);
                             return FractionalTranslation(
                               key: ValueKey(
-                                  'tab-translation-${_selectedTab.index}'),
+                                  'tab-translation-${_chromeSession.selectedTab.index}'),
                               translation: Offset(dx, 0),
                               child: Opacity(
                                 key: ValueKey(
-                                    'tab-opacity-${_selectedTab.index}'),
+                                    'tab-opacity-${_chromeSession.selectedTab.index}'),
                                 opacity: sameTab
                                     ? 1.0
                                     : (0.45 + 0.55 * t).clamp(0.0, 1.0),
@@ -347,19 +392,19 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                             );
                           },
                           child: IndexedStack(
-                            index: _selectedTab.index,
+                            index: _chromeSession.selectedTab.index,
                             children: [
                               TickerMode(
-                                enabled: _selectedTab == CampusTab.campus,
+                                enabled: _chromeSession.selectedTab == CampusTab.campus,
                                 child: _campusPage(),
                               ),
                               _DashboardCoursesTab(
                                 run: run,
                                 canClose: !_courseSelectionRequired,
                                 busy: _busy,
-                                editing: _editingCourses,
+                                editing: _chromeSession.editingCourses,
                                 selectionRequired: _courseSelectionRequired,
-                                onToggleEdit: () => setState(() => _editingCourses = !_editingCourses),
+                                onToggleEdit: () => setState(() => _chromeSession.editingCourses = !_chromeSession.editingCourses),
                                 onSave: _saveCourses,
                               ),
                               _shopPage(),
@@ -369,7 +414,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                         ),
                         PositionedDirectional(
                           end: 0,
-                          top: (_backpackHandleTop ?? 86.0).clamp(16.0, 260.0),
+                          top: (_chromeSession.backpackHandleTop ?? 86.0).clamp(16.0, 260.0),
                           child: _inlineBackpackSideRail(context),
                         ),
                         _dockedBackpackHandle(context),
@@ -388,7 +433,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
           ),
         ),
         bottomNavigationBar: CampusBottomNavigation(
-          current: _selectedTab,
+          current: _chromeSession.selectedTab,
           unreadAchievements: unreadCampusAchievementCount(run),
           onSelect: _busy ? null : (tab) => _selectTab(tab.index),
         ),

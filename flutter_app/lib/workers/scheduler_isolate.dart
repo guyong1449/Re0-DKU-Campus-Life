@@ -3,6 +3,7 @@ import 'dart:isolate';
 import '../domain/engine/campus_engine.dart';
 import '../domain/engine/game_engine.dart';
 import '../domain/models/campus_spark_context.dart';
+import '../domain/models/campus_run.dart';
 import '../domain/models/game.dart';
 
 /// Scheduler output includes transient action data separately from the save.
@@ -25,9 +26,25 @@ class SchedulerWorker {
     GameSave state,
     GameAction action,
     Json args,
-    int now,
-  ) =>
+    int now, {
+    CampusRun? campusDraft,
+  }) =>
       Isolate.run(() {
+        // Isolate.run transfers a snapshot. Never overwrite the play clock
+        // on the dashboard's draft or the main isolate's committed save.
+        if (campusDraft != null) {
+          if (campusDraft.demo) {
+            state.campusDemo = campusDraft;
+          } else {
+            const secondsKey = 'playSeconds';
+            final committed = state.campus?.roguelikeCounters[secondsKey] ?? 0;
+            final drafted = campusDraft.roguelikeCounters[secondsKey] ?? 0;
+            if (committed > drafted) {
+              campusDraft.roguelikeCounters[secondsKey] = committed;
+            }
+            state.campus = campusDraft;
+          }
+        }
         var metrics = emptyCampusActionMetrics;
         final save = GameEngine(catalog, now)
             .apply(state, action, args, (value) => metrics = value);

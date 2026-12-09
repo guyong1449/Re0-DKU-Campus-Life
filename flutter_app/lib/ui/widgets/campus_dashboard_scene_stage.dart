@@ -1,49 +1,35 @@
-part of '../campus_pages.dart';
+part of '../campus_roguelike_dashboard.dart';
 
 extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
-  ScheduledCampusStory? _pickWeeklyPreEvent({bool allowFallback = false}) {
-    bool usable(ScheduledCampusStory? event) =>
-        event != null &&
-        event
-            .dialogueFor(run)
-            .choices
-            .any((choice) => choiceMeetsStatRequirements(run, choice));
-
+  ScheduledCampusStory? _pickWeeklyPreEvent() {
     final scheduled = autoFestivalForWeek(run);
-    if (usable(scheduled)) return scheduled;
-    if (!allowFallback ||
-        run.demo ||
-        run.phase == CampusPhase.finale ||
-        run.roguelikeCounters['autoFestivalShownWeek'] == run.totalWeekPlayed) {
-      return null;
-    }
-    for (final family in const ['life', 'social']) {
-      final candidate = selectApprovedCampusEvent(run, family);
-      if (usable(candidate)) return candidate;
-    }
-    return null;
+    if (scheduled == null) return null;
+    return scheduled.dialogueFor(run).choices
+            .any((choice) => choiceMeetsStatRequirements(run, choice))
+        ? scheduled
+        : null;
   }
 
   void _applyWeeklyPreEventState(ScheduledCampusStory festival) {
     final sceneKey = festival.sceneKeyFor(run);
     final dialogue = festival.dialogueFor(run);
     _busy = true;
-    _showingRoutineIntro = false;
-    _inWeeklyPreEvent = true;
-    _activeWeeklyClass = null;
-    _eventSettlement = null;
-    _settledEventRun = null;
-    _pendingActionId = 'life';
-    _pendingEventId = null;
-    _pendingTaskCardId = null;
+    _sceneSession.showingRoutineIntro = false;
+    _sceneSession.inWeeklyPreEvent = true;
+    _sceneSession.activeWeeklyClass = null;
+    _sceneSession.clearSettlement();
+    _sceneSession.pendingActionId = 'life';
+    _sceneSession.pendingEventId = null;
+    _sceneSession.pendingTargetContactId = null;
+    _sceneSession.pendingTaskCardId = null;
     // Mark as shown only with the committed approved-event settlement.
     // Entering a scene or using a supply must not make a dropped session skip it.
-    _pendingStoryEffect = (draft, _, __) {
+    _sceneSession.pendingStoryEffect = (draft, _, __) {
       draft.roguelikeCounters['autoFestivalShownWeek'] = draft.totalWeekPlayed;
     };
-    _activeSceneOccurrence = (run.sceneSeenCount(festival.id) + 1).clamp(1, 1 << 30);
-    _dialogue = dialogue;
-    _activeTask = CampusTask(
+    _sceneSession.activeSceneOccurrence = (run.sceneSeenCount(festival.id) + 1).clamp(1, 1 << 30);
+    _sceneSession.dialogue = dialogue;
+    _sceneSession.activeTask = CampusTask(
       sceneKey,
       festival.title,
       festival.body,
@@ -55,61 +41,58 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
   }
 
   void _enterWeeklyRoutineFromIntro() {
-    _routineIntroTimer?.cancel();
+    _sceneSession.routineIntroTimer?.cancel();
     if (!mounted) return;
     if (CampusWeeklyClassEngine.needsClass(run)) {
       _updateDashboard(() {
-        _showingRoutineIntro = false;
-        _inWeeklyPreEvent = false;
-        _eventSettlement = null;
-        _settledEventRun = null;
+        _sceneSession.showingRoutineIntro = false;
+        _sceneSession.inWeeklyPreEvent = false;
+        _sceneSession.clearSettlement();
         _applyWeeklyClassState();
       });
       return;
     }
-    final preEvent = _pickWeeklyPreEvent(allowFallback: true);
+    final preEvent = _pickWeeklyPreEvent();
     if (preEvent != null) {
       _updateDashboard(() => _applyWeeklyPreEventState(preEvent));
       return;
     }
-    _updateDashboard(() => _showingRoutineIntro = false);
+    _updateDashboard(() => _sceneSession.showingRoutineIntro = false);
   }
 
   void _openWeeklyRoutineIntroOrClass() {
-    if (_showingRoutineIntro) return;
+    if (_sceneSession.showingRoutineIntro) return;
     final reduced = MediaQuery.disableAnimationsOf(context);
-    if (reduced || _routineIntroShownWeek == run.totalWeekPlayed) {
+    if (reduced || _sceneSession.routineIntroShownWeek == run.totalWeekPlayed) {
       _updateDashboard(() {
-        _showingRoutineIntro = false;
-        _inWeeklyPreEvent = false;
-        _eventSettlement = null;
-        _settledEventRun = null;
+        _sceneSession.showingRoutineIntro = false;
+        _sceneSession.inWeeklyPreEvent = false;
+        _sceneSession.clearSettlement();
         _applyWeeklyClassState();
       });
       return;
     }
-    _routineIntroTimer?.cancel();
+    _sceneSession.routineIntroTimer?.cancel();
     _updateDashboard(() {
-      _routineIntroShownWeek = run.totalWeekPlayed;
-      _showingRoutineIntro = true;
+      _sceneSession.routineIntroShownWeek = run.totalWeekPlayed;
+      _sceneSession.showingRoutineIntro = true;
     });
   }
 
   bool _chainNextWeeklyRoutine() {
     if (CampusWeeklyClassEngine.needsClass(run)) {
       _updateDashboard(() {
-        _afterEvent = null;
-        _eventSettlement = null;
-        _settledEventRun = null;
-        _inWeeklyPreEvent = false;
+        _sceneSession.afterEvent = null;
+        _sceneSession.clearSettlement();
+        _sceneSession.inWeeklyPreEvent = false;
         _applyWeeklyClassState();
       });
       return true;
     }
-    final preEvent = _pickWeeklyPreEvent(allowFallback: true);
+    final preEvent = _pickWeeklyPreEvent();
     if (preEvent != null) {
       _updateDashboard(() {
-        _afterEvent = null;
+        _sceneSession.afterEvent = null;
         _applyWeeklyPreEventState(preEvent);
       });
       return true;
@@ -120,7 +103,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
   Widget _buildWeeklyRoutineIntro() {
     final courses =
         CampusWeeklyClassEngine.majorCourses(run).map(courseCode).join(' · ');
-    final preEvent = _pickWeeklyPreEvent(allowFallback: true);
+    final preEvent = _pickWeeklyPreEvent();
     return CampusWeeklyRoutineIntroCard(
       week: run.totalWeekPlayed,
       courseCodes: courses,
@@ -132,8 +115,8 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
   }
 
   Future<void> _quickSkipWeeklyClasses() async {
-    if (_activeWeeklyClass == null || _settlingChoice || _eventSettled) return;
-    _updateDashboard(() => _settlingChoice = true);
+    if (_sceneSession.activeWeeklyClass == null || _sceneSession.settlingChoice || _eventSettled) return;
+    _updateDashboard(() => _sceneSession.settlingChoice = true);
     var latest = run;
     while (CampusWeeklyClassEngine.needsClass(latest)) {
       final notesCost =
@@ -145,33 +128,32 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
       final saved = await _commitActionDraft(buff.choiceId, draft);
       if (!mounted) return;
       if (saved == null) {
-        _updateDashboard(() => _settlingChoice = false);
+        _updateDashboard(() => _sceneSession.settlingChoice = false);
         return;
       }
       latest = widget.readSettledRun?.call() ?? draft;
     }
     _updateDashboard(() {
-      _settlingChoice = false;
-      _activeWeeklyClass = null;
-      _activeTask = null;
-      _dialogue = null;
-      _eventSettlement = null;
-      _settledEventRun = null;
+      _sceneSession.settlingChoice = false;
+      _sceneSession.activeWeeklyClass = null;
+      _sceneSession.activeTask = null;
+      _sceneSession.dialogue = null;
+      _sceneSession.clearSettlement();
       _busy = false;
     });
   }
 
   bool get _weekendBlocksEntry =>
-      _weekendPromptScheduled ||
+      _weekSession.weekendPromptScheduled ||
       (run.roguelikeCounters['weekendShopPromptPending'] == 1 &&
-          _failedWeekend != (run.totalWeekPlayed, run.phase));
+          _weekSession.failedWeekend != (run.totalWeekPlayed, run.phase));
 
   bool get _canOpenWeeklyClass =>
-      _selectedTab == CampusTab.campus &&
+      _chromeSession.selectedTab == CampusTab.campus &&
       !_busy &&
       !_weekendBlocksEntry &&
-      _activeTask == null &&
-      !_showingRoutineIntro &&
+      _sceneSession.activeTask == null &&
+      !_sceneSession.showingRoutineIntro &&
       CampusWeeklyClassEngine.needsClass(run);
 
   ScheduledCampusStory? get _availableFestival {
@@ -186,19 +168,19 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
   }
 
   bool get _canOpenWeeklyFestival =>
-      _selectedTab == CampusTab.campus &&
+      _chromeSession.selectedTab == CampusTab.campus &&
       !_busy &&
       !_weekendBlocksEntry &&
-      _activeTask == null &&
+      _sceneSession.activeTask == null &&
       !CampusWeeklyClassEngine.needsClass(run) &&
       !_courseSelectionRequired &&
       _availableFestival != null;
 
   void _scheduleWeeklyFestival() {
-    if (_weeklyFestivalScheduled || !_canOpenWeeklyFestival) return;
-    _weeklyFestivalScheduled = true;
+    if (_weekSession.weeklyFestivalScheduled || !_canOpenWeeklyFestival) return;
+    _weekSession.weeklyFestivalScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _weeklyFestivalScheduled = false;
+      _weekSession.weeklyFestivalScheduled = false;
       if (!mounted || !_canOpenWeeklyFestival) return;
       final festival = _availableFestival;
       if (festival == null) return;
@@ -209,12 +191,12 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
   void _applyWeeklyClassState() {
     final session = CampusWeeklyClassEngine.buildSession(run);
     _busy = true;
-    _activeWeeklyClass = session;
-    _dialogue = session.dialogue;
-    _activeSceneOccurrence =
+    _sceneSession.activeWeeklyClass = session;
+    _sceneSession.dialogue = session.dialogue;
+    _sceneSession.activeSceneOccurrence =
         run.sceneSeenCount(CampusWeeklyClassEngine.sceneKey(session.courseId)) +
             1;
-    _activeTask = CampusTask(
+    _sceneSession.activeTask = CampusTask(
       session.dialogue.sceneId,
       session.title,
       ('', ''),
@@ -226,10 +208,10 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
   }
 
   void _scheduleWeeklyClass() {
-    if (_weeklyClassScheduled || !_canOpenWeeklyClass) return;
-    _weeklyClassScheduled = true;
+    if (_weekSession.weeklyClassScheduled || !_canOpenWeeklyClass) return;
+    _weekSession.weeklyClassScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _weeklyClassScheduled = false;
+      _weekSession.weeklyClassScheduled = false;
       if (!mounted || !_canOpenWeeklyClass) return;
       _openWeeklyRoutineIntroOrClass();
     });
@@ -238,7 +220,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
   void _startTaskCard(CampusTaskCard card) {
     if (card.requiresUnlock && !card.unlocked) return;
     if (card.actionId == 'meal') {
-      if (_busy || _weekendPromptScheduled) return;
+      if (_busy || _weekSession.weekendPromptScheduled) return;
       final meals = _socialActions(context)
           .where((o) => o.sceneSource != 'dateMeet')
           .toList();
@@ -315,7 +297,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
     if (option != null) _startAction(option, taskCardId: card.id);
   }
 
-  DialogueScene _resolveOptionScene(_RoguelikeActionOption selected,
+  DialogueScene _resolveOptionScene(CampusDashboardActionOption selected,
       {void Function(CampusStoryEffect effect)? onStoryEffect}) {
     final previewRun = CampusRun.fromJson(run.toJson());
     if (selected.eventId case final id?) {
@@ -343,11 +325,11 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
   }
 
   Future<void> _startAction(
-    _RoguelikeActionOption selected, {
+    CampusDashboardActionOption selected, {
     int? taskCardId,
     String? targetContactId,
   }) async {
-    if (_busy || _weekendPromptScheduled) return;
+    if (_busy || _weekSession.weekendPromptScheduled) return;
     // Resolving a scene can update route progress. Use a copy until confirmed.
     CampusStoryEffect? storyEffect;
     final rawScene = _resolveOptionScene(selected,
@@ -390,19 +372,19 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
     final seenRun = widget.readSettledRun?.call() ?? run;
     _updateDashboard(() {
       _busy = true;
-      _armedOptionKey = null;
-      _pendingActionId = selected.actionId;
-      _pendingEventId = selected.eventId;
-      _pendingTaskCardId = taskCardId;
-      _pendingTargetContactId = targetContactId;
-      _choosingMealForTask = null;
-      _pendingStoryEffect = storyEffect;
-      _activeSceneOccurrence = approved == null
+      _chromeSession.armedOptionKey = null;
+      _sceneSession.pendingActionId = selected.actionId;
+      _sceneSession.pendingEventId = selected.eventId;
+      _sceneSession.pendingTaskCardId = taskCardId;
+      _sceneSession.pendingTargetContactId = targetContactId;
+      _sceneSession.choosingMealForTask = null;
+      _sceneSession.pendingStoryEffect = storyEffect;
+      _sceneSession.activeSceneOccurrence = approved == null
           ? run.sceneSeenCount(selected.eventId ?? selected.sceneSource) + 1
           : seenRun.sceneSeenCount(approved.id).clamp(1, 1 << 30);
       final displayScene = scene;
-      _dialogue = displayScene;
-      _activeTask = CampusTask(
+      _sceneSession.dialogue = displayScene;
+      _sceneSession.activeTask = CampusTask(
         sceneKey ?? selected.eventId ?? selected.sceneSource,
         approved?.title ?? (selected.title, selected.title),
         approved?.bodyFor(run) ??
@@ -423,29 +405,29 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
   }
 
   CampusChoicePreview _choicePreview(DialogueChoice choice) {
-    final buff = _activeWeeklyClass != null
+    final buff = _sceneSession.activeWeeklyClass != null
         ? CampusWeeklyClassEngine.choiceFor(choice.choiceId)
         : null;
-    final scene = _dialogue;
+    final scene = _sceneSession.dialogue;
     if (scene == null) return const CampusChoicePreview();
     return CampusStatPreviewEngine.previewChoice(
       run,
       scene,
       choice,
-      actionId: _pendingActionId,
-      sceneSource: _activeTask?.sceneSource,
+      actionId: _sceneSession.pendingActionId,
+      sceneSource: _sceneSession.activeTask?.sceneSource,
       includeBaseAction: true,
-      primaryTaskCardId: _pendingTaskCardId,
+      primaryTaskCardId: _sceneSession.pendingTaskCardId,
       weeklyClassBuff: buff,
     );
   }
 
   void _closeEvent() {
-    if (_settlingChoice || !_eventSettled) return;
-    final after = _afterEvent;
+    if (_sceneSession.settlingChoice || !_eventSettled) return;
+    final after = _sceneSession.afterEvent;
     final completed = _eventSettled;
-    final wasWeeklyClass = _activeWeeklyClass != null;
-    final wasWeeklyPreEvent = _inWeeklyPreEvent;
+    final wasWeeklyClass = _sceneSession.activeWeeklyClass != null;
+    final wasWeeklyPreEvent = _sceneSession.inWeeklyPreEvent;
     if (completed &&
         wasWeeklyClass &&
         !_courseSelectionRequired &&
@@ -454,20 +436,10 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
       return;
     }
     _updateDashboard(() {
-      _activeTask = null;
-      _activeWeeklyClass = null;
-      _dialogue = null;
-      _inWeeklyPreEvent = false;
-      _pendingActionId = null;
-      _pendingEventId = null;
-      _pendingTaskCardId = null;
-      _pendingStoryEffect = null;
+      _sceneSession.clearAction();
       _busy = false;
-      _eventSettlement = null;
-      _settledEventRun = null;
-      _afterEvent = null;
       if (completed && _courseSelectionRequired) {
-        _selectedTab = CampusTab.courses;
+        _chromeSession.selectedTab = CampusTab.courses;
       }
     });
     after?.call();
@@ -482,27 +454,27 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
   Future<CampusDialogueSettlement?> _applyChoice(
     DialogueChoice choice,
   ) async {
-    if (_activeWeeklyClass != null) return _applyWeeklyClassChoice(choice);
-    final scene = _dialogue;
-    final actionId = _pendingActionId;
-    final source = _activeTask?.sceneSource;
+    if (_sceneSession.activeWeeklyClass != null) return _applyWeeklyClassChoice(choice);
+    final scene = _sceneSession.dialogue;
+    final actionId = _sceneSession.pendingActionId;
+    final source = _sceneSession.activeTask?.sceneSource;
     if (scene == null ||
         actionId == null ||
         source == null ||
-        _settlingChoice ||
+        _sceneSession.settlingChoice ||
         _eventSettled ||
         !_canAffordMealChoice(choice)) {
       return null;
     }
     final previousRun = run;
     _updateDashboard(() {
-      _settlingChoice = true;
-      _settledEventRun = previousRun;
+      _sceneSession.settlingChoice = true;
+      _sceneSession.settledEventRun = previousRun;
     });
     final readSettledRun = widget.readSettledRun;
     final achievementsBefore =
         AchievementState.fromJson(_achievementState.toJson());
-    final task = _activeTask;
+    final task = _sceneSession.activeTask;
     final contact = task == null || scene.isIfScene
         ? null
         : _eventPresentation(task, scene).contact;
@@ -512,9 +484,9 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
       scene: scene,
       choice: choice,
       sceneSource: source,
-      pendingEventId: _pendingEventId,
-      pendingTaskCardId: _pendingTaskCardId,
-      pendingTargetContactId: _pendingTargetContactId,
+      pendingEventId: _sceneSession.pendingEventId,
+      pendingTaskCardId: _sceneSession.pendingTaskCardId,
+      pendingTargetContactId: _sceneSession.pendingTargetContactId,
       contact: contact == null
           ? null
           : CampusEncounterContact(
@@ -522,12 +494,12 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
               bond: contact.bond,
               name: contact.name,
             ),
-      storyEffect: _pendingStoryEffect,
+      storyEffect: _sceneSession.pendingStoryEffect,
     ));
     if (prepared == null) {
       _updateDashboard(() {
-        _settlingChoice = false;
-        _settledEventRun = null;
+        _sceneSession.settlingChoice = false;
+        _sceneSession.settledEventRun = null;
       });
       return null;
     }
@@ -539,8 +511,8 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
     if (!mounted) return null;
     if (saved == null) {
       _updateDashboard(() {
-        _settlingChoice = false;
-        _settledEventRun = null;
+        _sceneSession.settlingChoice = false;
+        _sceneSession.settledEventRun = null;
       });
       return null;
     }
@@ -563,7 +535,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
           DialogueRiskOutcome.miss => CampusFaceBeat.miss,
           _ => CampusFaceBeat.success,
         },
-        previousRun.seed + prepared.previousWeek * 17 + _activeSceneOccurrence,
+        previousRun.seed + prepared.previousWeek * 17 + _sceneSession.activeSceneOccurrence,
       ),
       choiceChanges: receipt.choiceChanges,
       choiceRecovery: receipt.choiceRecovery,
@@ -613,10 +585,10 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
       }
     }
     _updateDashboard(() {
-      _settlingChoice = false;
-      _eventSettlement = settlement;
-      _settledEventRun = settled;
-      _afterEvent = () {
+      _sceneSession.settlingChoice = false;
+      _sceneSession.eventSettlement = settlement;
+      _sceneSession.settledEventRun = settled;
+      _sceneSession.afterEvent = () {
         final weekendPending =
             settled.roguelikeCounters['weekendShopPromptPending'] == 1;
         final met =
@@ -639,9 +611,9 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
 
   Future<CampusDialogueSettlement?> _applyWeeklyClassChoice(
       DialogueChoice choice) async {
-    final session = _activeWeeklyClass;
+    final session = _sceneSession.activeWeeklyClass;
     final buff = CampusWeeklyClassEngine.choiceFor(choice.choiceId);
-    if (session == null || buff == null || _settlingChoice || _eventSettled) {
+    if (session == null || buff == null || _sceneSession.settlingChoice || _eventSettled) {
       return null;
     }
     final before = _actionStats(run);
@@ -650,11 +622,11 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
     final achievementsBefore =
         AchievementState.fromJson(_achievementState.toJson());
     final draft = CampusRun.fromJson(run.toJson());
-    _updateDashboard(() => _settlingChoice = true);
+    _updateDashboard(() => _sceneSession.settlingChoice = true);
     final saved = await _commitActionDraft(choice.choiceId, draft);
     if (!mounted) return null;
     if (saved == null) {
-      _updateDashboard(() => _settlingChoice = false);
+      _updateDashboard(() => _sceneSession.settlingChoice = false);
       return null;
     }
     final settled = widget.readSettledRun?.call() ?? draft;
@@ -679,15 +651,15 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
     );
     CampusAudio.feedbackForChoiceSettlement(affinity: choice.contactDelta);
     _updateDashboard(() {
-      _settlingChoice = false;
-      _settledEventRun = settled;
-      _eventSettlement = settlement;
+      _sceneSession.settlingChoice = false;
+      _sceneSession.settledEventRun = settled;
+      _sceneSession.eventSettlement = settlement;
       if (unlocks.isNotEmpty) {
-        _afterEvent = () {
+        _sceneSession.afterEvent = () {
           unawaited(_weekNotices.achievements(context, unlocks, run: settled));
         };
       } else {
-        _afterEvent = () => _maybeShowLowEnergyNotice(settled);
+        _sceneSession.afterEvent = () => _maybeShowLowEnergyNotice(settled);
       }
     });
     return settlement;
@@ -703,10 +675,10 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
 
   CampusBgmScene _musicForPage(bool showingFinale) {
     if (showingFinale) return CampusBgmScene.finale;
-    if (_showingWeekRecap) return CampusBgmScene.recap;
-    final task = _activeTask;
-    final scene = _dialogue;
-    if (task == null || scene == null || _activeWeeklyClass != null) {
+    if (_weekSession.showingWeekRecap) return CampusBgmScene.recap;
+    final task = _sceneSession.activeTask;
+    final scene = _sceneSession.dialogue;
+    if (task == null || scene == null || _sceneSession.activeWeeklyClass != null) {
       return CampusBgmScene.daily;
     }
     final (sceneTask, _) = _eventSceneTask(task, scene);
@@ -718,7 +690,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
   (CampusTask, String?) _eventSceneTask(CampusTask task, DialogueScene scene) {
     final course = !scene.isSpecialStoryScene &&
             !campusEventRegistry.byId.containsKey(scene.sceneId) &&
-            _pendingActionId == 'class' &&
+            _sceneSession.pendingActionId == 'class' &&
             task.id == 'gcc'
         ? run.enrolledCourseIds.firstOrNull ??
             majorPack(run.majorId).coreCourseIds.first
@@ -728,7 +700,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
         : CampusTask(
             'classroom:$course', task.title, task.detail, 'academic', 1, 1,
             course: course);
-    final sceneTask = _activeWeeklyClass == null && course == null
+    final sceneTask = _sceneSession.activeWeeklyClass == null && course == null
         ? campusVisualTaskForDialogue(selectedVisualTask, scene.sceneId)
         : selectedVisualTask;
     return (sceneTask, course);
@@ -745,13 +717,13 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
           ? null
           : campusIfVisualContact(activeRun, scene.sceneId, spec.speaker);
     }
-    final instructor = _activeWeeklyClass?.professor ??
+    final instructor = _sceneSession.activeWeeklyClass?.professor ??
         (course == null ? null : activeRun.instructor(course));
     if (instructor != null) {
       return campusContactById(activeRun, 'professor:${instructor.$2}',
           fallbackName: instructor);
     }
-    final target = _pendingTargetContactId;
+    final target = _sceneSession.pendingTargetContactId;
     if (!scene.isSpecialStoryScene &&
         !spec.isSolo &&
         target != null &&
@@ -784,7 +756,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
       );
     }
     final (visualTask, course) = _eventSceneTask(entry, scene);
-    final weekly = _activeWeeklyClass;
+    final weekly = _sceneSession.activeWeeklyClass;
     final spec = weekly == null
         ? campusSceneSpec(visualTask)
         : campusWeeklyClassSceneSpec(weekly);
@@ -800,8 +772,8 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
   }
 
   Widget _activeEventPage(CampusTask task) {
-    final weekly = _activeWeeklyClass;
-    final scene = _dialogue!;
+    final weekly = _sceneSession.activeWeeklyClass;
+    final scene = _sceneSession.dialogue!;
     final presentation = _eventPresentation(task, scene);
     final sceneTask = presentation.visualTask;
     final sceneSpec = presentation.spec;
@@ -846,7 +818,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
           if (weekly != null &&
               run.totalWeekPlayed >= 3 &&
               !_eventSettled &&
-              !_settlingChoice)
+              !_sceneSession.settlingChoice)
             IconButton(
               key: const ValueKey('weekly-class-quick-skip'),
               tooltip: context.choose(
@@ -892,10 +864,10 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
                   key: ValueKey('roguelike-scene-${task.id}'),
                   task: sceneTask,
                   spec: sceneSpec,
-                  active: _selectedTab == CampusTab.campus,
-                  resultExpression: _eventSettlement?.expression,
-                  settledChoiceId: _eventSettlement?.choiceId,
-                  resultBeat: switch (_eventSettlement) {
+                  active: _chromeSession.selectedTab == CampusTab.campus,
+                  resultExpression: _sceneSession.eventSettlement?.expression,
+                  settledChoiceId: _sceneSession.eventSettlement?.choiceId,
+                  resultBeat: switch (_sceneSession.eventSettlement) {
                     null => null,
                     CampusDialogueSettlement(
                       risk: DialogueRiskResolution(
@@ -917,7 +889,7 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
                       (scene.isIfScene ||
                           campusHasAuthoredSceneDrawer(sceneTask.id) ||
                           resolvedNpc != null),
-                  occurrence: _activeSceneOccurrence,
+                  occurrence: _sceneSession.activeSceneOccurrence,
                   reduced: MediaQuery.disableAnimationsOf(context),
                 ),
               ],
@@ -930,19 +902,19 @@ extension _DashboardSceneStage on _CampusRoguelikeDashboardState {
           contact: eventContact,
           contactStyle: resolvedNpc,
           castResolved: true,
-          run: _settledEventRun ?? run,
+          run: _sceneSession.settledEventRun ?? run,
           appearance: widget.appearance,
           title: context.choose(task.title.$1, task.title.$2),
           intro: context.choose(task.detail.$1, task.detail.$2),
           previewForChoice: _choicePreview,
           canChoose: _canAffordMealChoice,
-          sparkSuppliesAvailable: _activeWeeklyClass == null &&
-              (_pendingActionId != null &&
-               CampusSparkEngine.canRollSpark(_pendingActionId!)),
+          sparkSuppliesAvailable: _sceneSession.activeWeeklyClass == null &&
+              (_sceneSession.pendingActionId != null &&
+               CampusSparkEngine.canRollSpark(_sceneSession.pendingActionId!)),
           onUseItem: (id) =>
               _shopAction('roguelikeUseItem', id, itemFeedback: false),
           onChoice: _applyChoice,
-          settlement: _eventSettlement,
+          settlement: _sceneSession.eventSettlement,
           onContinue: _closeEvent,
         ),
       ],

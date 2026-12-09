@@ -121,23 +121,10 @@ class GameController extends ChangeNotifier {
     var playSecondsInSnapshot = 0;
     try {
       final timer = Stopwatch()..start();
-      final input =
-          draft == null ? committed : GameSave.fromJson(committed.toJson());
-      if (draft != null) {
-        if (draft.demo) {
-          input.campusDemo = draft;
-        } else {
-          final committedSeconds =
-              committed.campus?.roguelikeCounters['playSeconds'] ?? 0;
-          final draftSeconds = draft.roguelikeCounters['playSeconds'] ?? 0;
-          if (committedSeconds > draftSeconds) {
-            draft.roguelikeCounters['playSeconds'] = committedSeconds;
-          }
-          input.campus = draft;
-        }
-      }
       final result = await SchedulerWorker.execute(
-          catalog, input, action, args, DateTime.now().millisecondsSinceEpoch);
+        catalog, committed, action, args, DateTime.now().millisecondsSinceEpoch,
+        campusDraft: draft,
+      );
       final next = result.save;
       schedulerMs = timer.elapsedMicroseconds / 1000;
       schedulerCalls++;

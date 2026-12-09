@@ -1,4 +1,4 @@
-part of 'campus_pages.dart';
+part of 'campus_roguelike_dashboard.dart';
 
 extension _CampusDashboardPeople on _CampusRoguelikeDashboardState {
   Future<bool> _customizeContact(
@@ -91,7 +91,7 @@ extension _CampusDashboardPeople on _CampusRoguelikeDashboardState {
   }
 
   Future<void> _openPeopleInviteSheet(BuildContext context) async {
-    if (_busy || _weekendPromptScheduled) return;
+    if (_busy || _weekSession.weekendPromptScheduled) return;
     final classmates = _unlockedClassmates(context);
     final professors = _unlockedProfessors(context);
     if (classmates.isEmpty && professors.isEmpty) return;
@@ -423,8 +423,8 @@ extension _CampusDashboardPeople on _CampusRoguelikeDashboardState {
     );
   }
 
-  Future<void> _pickCrushInviteTarget(_RoguelikeActionOption option) async {
-    if (_busy || _weekendPromptScheduled) return;
+  Future<void> _pickCrushInviteTarget(CampusDashboardActionOption option) async {
+    if (_busy || _weekSession.weekendPromptScheduled) return;
     final candidateIds = run.crushIds.toList();
     if (candidateIds.isEmpty) {
       _startAction(option);

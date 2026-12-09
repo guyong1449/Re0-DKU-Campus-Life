@@ -1,4 +1,4 @@
-part of 'campus_pages.dart';
+part of 'campus_roguelike_dashboard.dart';
 
 extension _CampusDashboardTabViews on _CampusRoguelikeDashboardState {
   Widget _collectionPage() => CampusAchievementItemsPage(
@@ -6,7 +6,7 @@ extension _CampusDashboardTabViews on _CampusRoguelikeDashboardState {
         achievementState: _achievementState,
         peopleOpenRequest: _peopleOpenRequest,
         onInviteContact: (targetId, displayName, isProfessor) {
-          if (_busy || _weekendPromptScheduled) return;
+          if (_busy || _weekSession.weekendPromptScheduled) return;
           CampusAudio.feedbackForTabSwitch();
           _selectTab(CampusTab.campus.index);
           final isCrush = !isProfessor &&
@@ -53,7 +53,7 @@ extension _CampusDashboardTabViews on _CampusRoguelikeDashboardState {
   Widget _shopPage() => ListView(
         key: const ValueKey('shop-page'),
         children: [
-          if (_showNextWeekInShop && !_busy && !_courseSelectionRequired)
+          if (_chromeSession.showNextWeekInShop && !_busy && !_courseSelectionRequired)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
               child: FilledButton.icon(

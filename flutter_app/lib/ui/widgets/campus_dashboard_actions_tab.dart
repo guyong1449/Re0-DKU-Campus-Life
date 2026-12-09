@@ -1,4 +1,4 @@
-part of '../campus_pages.dart';
+part of '../campus_roguelike_dashboard.dart';
 
 extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
   int get _earlyRestSparkPercent =>
@@ -274,35 +274,35 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
     );
   }
 
-  String _optionKey(_RoguelikeActionOption option) =>
+  String _optionKey(CampusDashboardActionOption option) =>
       '${run.totalWeekPlayed}|${option.actionId}|${option.sceneSource}|'
       '${option.eventId}|${option.forceDialogue}|'
       '${option.forceDialogue ? option.icon.codePoint : 0}';
 
-  void _armOrEnter(_RoguelikeActionOption option, VoidCallback onEnter) {
-    if (_busy || _weekendPromptScheduled) return;
+  void _armOrEnter(CampusDashboardActionOption option, VoidCallback onEnter) {
+    if (_busy || _weekSession.weekendPromptScheduled) return;
     final key = _optionKey(option);
-    if (_armedOptionKey != key) {
+    if (_chromeSession.armedOptionKey != key) {
       _updateDashboard(() {
-        _armedOptionKey = key;
-        _armedAt = DateTime.now();
+        _chromeSession.armedOptionKey = key;
+        _chromeSession.armedAt = DateTime.now();
       });
       CampusAudio.playChoiceTap();
       return;
     }
-    if (_armedAt != null &&
-        DateTime.now().difference(_armedAt!) <
+    if (_chromeSession.armedAt != null &&
+        DateTime.now().difference(_chromeSession.armedAt!) <
             const Duration(milliseconds: 150)) {
       return;
     }
     _updateDashboard(() {
-      _armedOptionKey = null;
-      _armedAt = null;
+      _chromeSession.armedOptionKey = null;
+      _chromeSession.armedAt = null;
     });
     onEnter();
   }
 
-  List<_RoguelikeActionOption> _baseActions(BuildContext context) {
+  List<CampusDashboardActionOption> _baseActions(BuildContext context) {
     final courseId = run.enrolledCourseIds.firstOrNull ??
         majorPack(run.majorId).coreCourseIds.first;
     return [
@@ -387,7 +387,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
     ];
   }
 
-  List<_RoguelikeActionOption> _socialActions(BuildContext context) => [
+  List<CampusDashboardActionOption> _socialActions(BuildContext context) => [
         (
           actionId: 'meal',
           title: context.choose('Breakfast before class', '早八前的早餐'),
@@ -435,15 +435,15 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
           ),
       ];
 
-  List<_RoguelikeActionOption> _readyStoryActions(BuildContext context) {
+  List<CampusDashboardActionOption> _readyStoryActions(BuildContext context) {
     final candidates = [
       ..._baseActions(context),
       ..._socialActions(context),
     ];
-    final ready = <_RoguelikeActionOption>[];
+    final ready = <CampusDashboardActionOption>[];
 
     // Slot 1: at most 1 IF progression card, prioritizing Stage 3 > Stage 2 > Stage 1.
-    ({int rank, _RoguelikeActionOption option})? bestIf;
+    ({int rank, CampusDashboardActionOption option})? bestIf;
     for (final candidate in candidates) {
       final previewRun = CampusRun.fromJson(run.toJson());
       var scene = resolvePostAnimationDialogue(
@@ -518,7 +518,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
     return ready;
   }
 
-  _RoguelikeActionOption _eventOption(
+  CampusDashboardActionOption _eventOption(
     QueuedCampusStory extra, {
     bool isMajor = false,
   }) =>
@@ -554,7 +554,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
         _ => seafoam,
       };
 
-  CampusActivityTag _activityTagForOption(_RoguelikeActionOption option) =>
+  CampusActivityTag _activityTagForOption(CampusDashboardActionOption option) =>
       campusActivityTagFor(
         actionId: option.actionId,
         sceneSource: option.sceneSource,
@@ -562,7 +562,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
         isStory: option.forceDialogue,
       );
 
-  _RoguelikeActionOption? _taskBoardAction(String actionId) {
+  CampusDashboardActionOption? _taskBoardAction(String actionId) {
     final candidates = [
       ..._baseActions(context),
       ..._socialActions(context),
@@ -581,7 +581,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
     );
   }
 
-  Widget _recoveryPanel(_RoguelikeActionOption rest) {
+  Widget _recoveryPanel(CampusDashboardActionOption rest) {
     final meals = _socialActions(context)
         .where((o) => o.sceneSource != 'dateMeet')
         .toList();
@@ -598,7 +598,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
             children: [
               for (final meal in meals)
                 _recoveryChoice(meal, onChoose: () {
-                  final taskId = _choosingMealForTask;
+                  final taskId = _sceneSession.choosingMealForTask;
                   final canUseTask =
                       CampusRecoveryMeal.forSource(meal.sceneSource) !=
                               CampusRecoveryMeal.other &&
@@ -616,7 +616,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
     );
   }
 
-  Widget _recoveryChoice(_RoguelikeActionOption option,
+  Widget _recoveryChoice(CampusDashboardActionOption option,
       {required VoidCallback onChoose}) {
     final isRest = option.actionId == 'rest';
     final earlyRestEligible = isRest &&
@@ -650,13 +650,13 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
                 ? '−$energyCost'
                 : null;
     final key = isRest ? 'rest' : 'meal-${option.sceneSource}';
-    final armed = _armedOptionKey == _optionKey(option) &&
+    final armed = _chromeSession.armedOptionKey == _optionKey(option) &&
         !_busy &&
-        !_weekendPromptScheduled &&
+        !_weekSession.weekendPromptScheduled &&
         !mealLimitReached &&
         run.money >= price;
     final canEnter = !_busy &&
-        !_weekendPromptScheduled &&
+        !_weekSession.weekendPromptScheduled &&
         !mealLimitReached &&
         run.money >= price;
     final subtitleWidget = mealLimitReached
@@ -794,7 +794,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
                           ),
                           const SizedBox(width: 6),
                           armed
-                              ? const _EnterActionHint(color: energyAccent)
+                              ? const CampusEnterActionHint(color: energyAccent)
                               : const Icon(Icons.chevron_right_rounded,
                                   size: 20, color: energyAccent),
                         ],
@@ -869,8 +869,8 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
       );
 
   Widget _campusPage() {
-    if (_activeTask case final task?) return _activeEventPage(task);
-    if (_showingRoutineIntro || _canOpenWeeklyClass || _canOpenWeeklyFestival) {
+    if (_sceneSession.activeTask case final task?) return _activeEventPage(task);
+    if (_sceneSession.showingRoutineIntro || _canOpenWeeklyClass || _canOpenWeeklyFestival) {
       return _buildWeeklyRoutineIntro();
     }
     if (_courseSelectionRequired) {
@@ -901,7 +901,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
             ? const <QueuedCampusStory>[]
             : campusMajorProjectsForDirection(run, direction),
     };
-    List<_RoguelikeActionOption> projectOptions(String direction) => [
+    List<CampusDashboardActionOption> projectOptions(String direction) => [
           for (final event in projectsByDirection[direction]!)
             _eventOption(event, isMajor: true),
         ];
@@ -932,10 +932,10 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
                 forceDialogue: false,
               ),
           ]
-        : const <_RoguelikeActionOption>[];
-    List<_RoguelikeActionOption> dedupeOptions(
-        Iterable<_RoguelikeActionOption> items) {
-      final out = <_RoguelikeActionOption>[];
+        : const <CampusDashboardActionOption>[];
+    List<CampusDashboardActionOption> dedupeOptions(
+        Iterable<CampusDashboardActionOption> items) {
+      final out = <CampusDashboardActionOption>[];
       final seen = <String>{};
       for (final opt in items) {
         final k = '${opt.eventId ?? ''}|${opt.sceneSource}';
@@ -946,7 +946,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
 
     const friendOutingIds = <String>{'alumniCoffee', 'bayBoardGame'};
     final weeklyOutings = campusWeeklyOutings(run);
-    _RoguelikeActionOption outingOption(dynamic outing) => (
+    CampusDashboardActionOption outingOption(dynamic outing) => (
           actionId: 'life',
           title: _say(context, outing.title),
           detail: _say(context, outing.detail),
@@ -1075,9 +1075,9 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
       onNotification: (notification) {
         if (notification.dragDetails != null) {
           _updateDashboard(() {
-            _armedOptionKey = null;
-            _armedAt = null;
-            _scrollDisarmToken++;
+            _chromeSession.armedOptionKey = null;
+            _chromeSession.armedAt = null;
+            _chromeSession.scrollDisarmToken++;
           });
         }
         return false;
@@ -1086,7 +1086,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
         key: const ValueKey('campus-daily-page'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
         children: [
-          if (_activeTask == null)
+          if (_sceneSession.activeTask == null)
             CampusHomeProfile(
               run: run,
               catalog: widget.catalog,
@@ -1126,15 +1126,15 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
                               hoverColor: Colors.transparent,
                               focusColor: Colors.transparent,
                               onTap: () =>
-                                  _updateDashboard(() => _activityAmbientCue++),
+                                  _updateDashboard(() => _sceneSession.activityAmbientCue++),
                               child: CampusMiniWalk(
                                 key: const ValueKey('campus-activity-player'),
                                 appearance: widget.appearance,
-                                cue: run.seed + _activityAmbientCue,
+                                cue: run.seed + _sceneSession.activityAmbientCue,
                                 portraitMode: true,
                                 roamWidth:
                                     constraints.maxWidth.clamp(0.0, 168.0),
-                                active: _selectedTab == CampusTab.campus,
+                                active: _chromeSession.selectedTab == CampusTab.campus,
                               ),
                             ),
                           ),
@@ -1166,7 +1166,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
             CampusTaskBoard(
               run: run,
               showDailyCards: false,
-              disarmToken: _scrollDisarmToken,
+              disarmToken: _chromeSession.scrollDisarmToken,
               onTask: _startTaskCard,
               costLabelForAction: (id) => _listEnergyLabel(context, id),
               onRefresh: () => _shopAction('roguelikeTaskBoardRefresh', ''),
@@ -1230,7 +1230,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
                 String label,
                 IconData icon,
                 Color color,
-                List<_RoguelikeActionOption> options,
+                List<CampusDashboardActionOption> options,
               })>[
                 (
                   id: 'meal',
@@ -1283,7 +1283,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
                 ),
               ];
               final activeArea = areas.firstWhere(
-                (a) => a.id == _selectedActivityArea,
+                (a) => a.id == _chromeSession.selectedActivityArea,
                 orElse: () => areas.first,
               );
               return <Widget>[
@@ -1297,8 +1297,8 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
                         onPressed: () {
                           CampusAudio.feedbackForTabSwitch();
                           _updateDashboard(() {
-                            _selectedActivityArea = 'meal';
-                            _armedOptionKey = null;
+                            _chromeSession.selectedActivityArea = 'meal';
+                            _chromeSession.armedOptionKey = null;
                           });
                         },
                         style: OutlinedButton.styleFrom(
@@ -1364,8 +1364,8 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
                                 onTap: () {
                                   CampusAudio.playSoftTap();
                                   _updateDashboard(() {
-                                    _selectedActivityArea = area.id;
-                                    _armedOptionKey = null;
+                                    _chromeSession.selectedActivityArea = area.id;
+                                    _chromeSession.armedOptionKey = null;
                                   });
                                 },
                                 child: Padding(
@@ -1457,7 +1457,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
     );
   }
 
-  Widget _actionCard(_RoguelikeActionOption option, {bool flat = false}) {
+  Widget _actionCard(CampusDashboardActionOption option, {bool flat = false}) {
     final event = campusExtraEventsById[option.eventId];
     final outing = campusOutingChoice(option.sceneSource);
     final mealPrice = _mealPrice(option.actionId, option.sceneSource);
@@ -1494,7 +1494,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
     );
     return Padding(
       padding: EdgeInsets.only(bottom: flat ? 0 : 7),
-      child: _WeeklyActionCard(
+      child: CampusWeeklyActionCard(
         option: option,
         flat: flat,
         tag: _activityTagForOption(option),
@@ -1527,8 +1527,8 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
                 event.deadlineLabelEn(run),
                 event.deadlineLabelZh(run),
               ),
-        enabled: !_busy && !_weekendPromptScheduled && run.money >= mealPrice,
-        armed: _armedOptionKey == _optionKey(option),
+        enabled: !_busy && !_weekSession.weekendPromptScheduled && run.money >= mealPrice,
+        armed: _chromeSession.armedOptionKey == _optionKey(option),
         onTap: () => _armOrEnter(
           option,
           () => option.sceneSource == 'dateMeet' && option.eventId == null

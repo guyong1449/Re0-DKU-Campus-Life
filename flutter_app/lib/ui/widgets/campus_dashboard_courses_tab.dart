@@ -1,16 +1,16 @@
-part of '../campus_pages.dart';
+part of '../campus_roguelike_dashboard.dart';
 
 extension _DashboardCoursesController on _CampusRoguelikeDashboardState {
   void _startCourseEditor() {
     if (_busy || !run.canEditCurrentCourses) return;
     _openCourses();
-    _updateDashboard(() => _editingCourses = true);
+    _updateDashboard(() => _chromeSession.editingCourses = true);
   }
 
   Future<void> _saveCourses(List<String> courseIds) async {
     final requiredSelection = _courseSelectionRequired;
     if (!requiredSelection &&
-        (!_editingCourses || !run.canEditCurrentCourses)) {
+        (!_chromeSession.editingCourses || !run.canEditCurrentCourses)) {
       return;
     }
     final save = widget.onCourses;
@@ -19,17 +19,17 @@ extension _DashboardCoursesController on _CampusRoguelikeDashboardState {
         run
           ..enrolledCourseIds = List.of(courseIds)
           ..counters.courseSelectionRequired = false;
-        _editingCourses = false;
-        if (requiredSelection) _selectedTab = CampusTab.campus;
+        _chromeSession.editingCourses = false;
+        if (requiredSelection) _chromeSession.selectedTab = CampusTab.campus;
       });
       return;
     }
     final saved = await save(courseIds);
     if (mounted && saved) {
       _updateDashboard(() {
-        _editingCourses = false;
+        _chromeSession.editingCourses = false;
         if (requiredSelection && !_courseSelectionRequired) {
-          _selectedTab = CampusTab.campus;
+          _chromeSession.selectedTab = CampusTab.campus;
           _openWeeklyRoutineIntroOrClass();
         }
       });
