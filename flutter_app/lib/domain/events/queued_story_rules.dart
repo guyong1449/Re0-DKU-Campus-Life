@@ -355,13 +355,6 @@ QueuedCampusStory? _drawRouteAnchor(
       .toList();
   if (anchors.isEmpty) return null;
 
-  final leading = _leadingRegularAnchor(run);
-  if (week == 6 && !_routeHasMemory(run, leading)) {
-    final forced =
-        anchors.where((event) => event.anchorRouteIds.contains(leading));
-    if (forced.isNotEmpty) return forced.first;
-  }
-
   final weights = [
     for (final event in anchors)
       event.weightedAnchorRoutes.any(activeRoutes.contains) ? 3 : 1,
@@ -408,33 +401,6 @@ String _leadingRegularAnchor(CampusRun run) {
     'meeting_you': run.highestCrushLevel * 20,
   };
   return scores.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
-}
-
-bool _routeHasMemory(CampusRun run, String routeId) {
-  const routeMemories = <String, Set<String>>{
-    'this_war_of_mine': {
-      'mem:perfected_draft',
-      'mem:gpa_anxiety_push',
-      'mem:shared_study',
-    },
-    'dream_within_dream': {'mem:kept_outlier', 'mem:shared_research'},
-    'dance_hall': {
-      'mem:livehouse_pack',
-      'mem:held_everyone_together',
-      'mem:shared_social',
-    },
-    'trade_time_for_world': {
-      'mem:prototype_user',
-      'mem:shared_research',
-      'mem:shared_work',
-    },
-    'meeting_you': {
-      'mem:rescheduled_date',
-      'mem:friend_dinner',
-      'mem:shared_social',
-    },
-  };
-  return routeMemories[routeId]?.any(run.memories.contains) ?? false;
 }
 
 CampusEventPool _drawPool(

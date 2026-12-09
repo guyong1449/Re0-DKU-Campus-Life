@@ -485,7 +485,6 @@ const _plannerUpgradeItemIds = {
   'time_block_planner',
   'dual_core_schedule',
 };
-const _baseWeeklyActionPoints = 5;
 const _plannerAcademicActionIds = {
   'class',
   'research',
@@ -520,14 +519,10 @@ void recordCampusPlannerExtraApUse(CampusRun run, String actionId) {
   final marker = 'plannerExtraRecorded:$week:$slot';
   if (_counter(run, marker) > 0) return;
 
-  final isLegacyExtraSlot =
-      slot > _baseWeeklyActionPoints && slot <= _baseWeeklyActionPoints + upgrades;
   final isAcademicPacingPush =
-      _plannerAcademicActionIds.contains(actionId) &&
-      (isLegacyExtraSlot || (slot >= 4 && run.energy <= 45));
+      _plannerAcademicActionIds.contains(actionId) && slot >= 4 && run.energy <= 45;
   final isLeisurePacingBoost =
-      _plannerLeisureActionIds.contains(actionId) &&
-      (isLegacyExtraSlot || run.energy >= 75);
+      _plannerLeisureActionIds.contains(actionId) && run.energy >= 75;
   if (!isAcademicPacingPush && !isLeisurePacingBoost) return;
 
   run.roguelikeCounters[marker] = 1;

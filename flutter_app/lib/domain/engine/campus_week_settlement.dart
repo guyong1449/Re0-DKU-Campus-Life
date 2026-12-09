@@ -97,64 +97,61 @@ abstract final class CampusWeekSettlement {
       ..['lastWeekRestoredEnergy'] = run.energy;
     run.counters.weekStartEnergy = run.energy;
 
-    final pacing = CampusRoguelikeEngine.advanceAfterAction(
+    final pacing = CampusRoguelikeEngine.advanceWeek(
       sessionIndex: run.sessionIndex,
       weekInSession: run.weekInSession,
       totalWeekPlayed: run.totalWeekPlayed,
-      actionSlot: CampusRoguelikeEngine.baseActionPointsPerWeek,
+      currentActionSlot: run.counters.actionSlot,
       campaignWeeks: run.campaignWeeks,
-      actionPointLimit: CampusRoguelikeEngine.baseActionPointsPerWeek,
     );
     run
       ..sessionIndex = pacing.sessionIndex
       ..weekInSession = pacing.weekInSession
       ..totalWeekPlayed = pacing.totalWeekPlayed;
     run.counters.actionSlot = pacing.nextActionSlot;
-    if (pacing.weekSettled) {
-      final counters = run.roguelikeCounters;
-      final missedStudy = missedStudyLoss(run);
-      final attendedThisWeek = counters.remove('classThisWeek') ?? 0;
-      run.counters.attendanceStreak = attendedThisWeek >= 1 && !missedDeadline
-          ? run.counters.attendanceStreak + 1
-          : 0;
-      if (attendedThisWeek == 0) {
-        final missed = run.counters.missedStudyWeeks + 1;
-        run.counters.missedStudyWeeks = missed;
-        run.academic -= missedStudy;
-      } else {
-        run.counters.missedStudyWeeks = 0;
-      }
-      if ((counters.remove('researchActionsThisWeek') ?? 0) >= 3) {
-        counters.update('intensiveResearchWeeks', (value) => value + 1,
-            ifAbsent: () => 1);
-      }
-      if (earlyRest) {
-        counters.update('wellRestedWeeks', (value) => value + 1,
-            ifAbsent: () => 1);
-      }
-      for (final buff in WeeklyClassBuff.values) {
-        run.roguelikeCounters.remove(buff.key);
-      }
-      CampusShopEngine.refreshWeeklyOffers(run);
-      run.roguelikeCounters['weekendShopPromptPending'] = 1;
-      if (run.roguelikeCounters.remove('weekHadNonAcademic') == null) {
-        run.roguelikeCounters.update(
-          'academicOnlyWeeks',
-          (value) => value + 1,
-          ifAbsent: () => 1,
-        );
-      } else {
-        run.roguelikeCounters['academicOnlyWeeks'] = 0;
-      }
-      if (pacing.campaignComplete) {
-        run
-          ..flowCombo = 0
-          ..taskBoard = []
-          ..lockedTaskCard = null;
-      } else {
-        CampusTaskBoardEngine.resetForNewWeek(run);
-        ensureWeeklyExtraEventsScheduled(run);
-      }
+    final counters = run.roguelikeCounters;
+    final missedStudy = missedStudyLoss(run);
+    final attendedThisWeek = counters.remove('classThisWeek') ?? 0;
+    run.counters.attendanceStreak = attendedThisWeek >= 1 && !missedDeadline
+        ? run.counters.attendanceStreak + 1
+        : 0;
+    if (attendedThisWeek == 0) {
+      final missed = run.counters.missedStudyWeeks + 1;
+      run.counters.missedStudyWeeks = missed;
+      run.academic -= missedStudy;
+    } else {
+      run.counters.missedStudyWeeks = 0;
+    }
+    if ((counters.remove('researchActionsThisWeek') ?? 0) >= 3) {
+      counters.update('intensiveResearchWeeks', (value) => value + 1,
+          ifAbsent: () => 1);
+    }
+    if (earlyRest) {
+      counters.update('wellRestedWeeks', (value) => value + 1,
+          ifAbsent: () => 1);
+    }
+    for (final buff in WeeklyClassBuff.values) {
+      run.roguelikeCounters.remove(buff.key);
+    }
+    CampusShopEngine.refreshWeeklyOffers(run);
+    run.roguelikeCounters['weekendShopPromptPending'] = 1;
+    if (run.roguelikeCounters.remove('weekHadNonAcademic') == null) {
+      run.roguelikeCounters.update(
+        'academicOnlyWeeks',
+        (value) => value + 1,
+        ifAbsent: () => 1,
+      );
+    } else {
+      run.roguelikeCounters['academicOnlyWeeks'] = 0;
+    }
+    if (pacing.campaignComplete) {
+      run
+        ..flowCombo = 0
+        ..taskBoard = []
+        ..lockedTaskCard = null;
+    } else {
+      CampusTaskBoardEngine.resetForNewWeek(run);
+      ensureWeeklyExtraEventsScheduled(run);
     }
     if (pacing.allowanceGranted > 0) {
       CampusRoguelikeEngine.applyMoneyDelta(run, pacing.allowanceGranted,

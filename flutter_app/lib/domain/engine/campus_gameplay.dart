@@ -106,20 +106,6 @@ class RoguelikeAdvanceResult {
     );
 }
 
-class EnergySafetyResult {
-  const EnergySafetyResult({
-    required this.energy,
-    required this.skipNextActionSlots,
-    required this.dormMushroomProgress,
-    required this.triggeredSleepIn,
-  });
-
-  final int energy;
-  final int skipNextActionSlots;
-  final int dormMushroomProgress;
-  final bool triggeredSleepIn;
-}
-
 enum CampusRecoveryMeal {
   other(0),
   canteen(CampusBalanceConfig.canteenMealPrice),
@@ -277,13 +263,12 @@ class CampusRoguelikeEngine {
     return weeks[weekInSession - 1];
   }
 
-  static RoguelikeAdvanceResult advanceAfterAction({
+  static RoguelikeAdvanceResult advanceWeek({
     required int sessionIndex,
     required int weekInSession,
     required int totalWeekPlayed,
-    required int actionSlot,
+    required int currentActionSlot,
     int campaignWeeks = 24,
-    int actionPointLimit = baseActionPointsPerWeek,
   }) {
     if (campaignWeeks != sprintCampaignWeeks &&
         campaignWeeks != totalCampaignWeeks) {
@@ -294,12 +279,11 @@ class CampusRoguelikeEngine {
       );
     }
     if (campaignWeeks == sprintCampaignWeeks) {
-      return _advanceSprintAfterAction(
+      return _advanceSprintWeek(
         sessionIndex: sessionIndex,
         weekInSession: weekInSession,
         totalWeekPlayed: totalWeekPlayed,
-        actionSlot: actionSlot,
-        actionPointLimit: actionPointLimit,
+        currentActionSlot: currentActionSlot,
       );
     }
     _validateSession(sessionIndex);
@@ -315,39 +299,6 @@ class CampusRoguelikeEngine {
         'totalWeekPlayed',
       );
     }
-    if (actionPointLimit < baseActionPointsPerWeek ||
-        actionPointLimit > maxActionPointsPerWeek) {
-      throw RangeError.range(
-        actionPointLimit,
-        baseActionPointsPerWeek,
-        maxActionPointsPerWeek,
-        'actionPointLimit',
-      );
-    }
-    if (actionSlot < 1 || actionSlot > actionPointLimit) {
-      throw RangeError.range(
-        actionSlot,
-        1,
-        actionPointLimit,
-        'actionSlot',
-      );
-    }
-    if (actionSlot < actionPointLimit) {
-      return RoguelikeAdvanceResult(
-        sessionIndex: sessionIndex,
-        weekInSession: weekInSession,
-        totalWeekPlayed: totalWeekPlayed,
-        nextActionSlot: actionSlot + 1,
-        weekSettled: false,
-        refreshShop: false,
-        checkAchievements: false,
-        requiresSeasonPlan: false,
-        requiresCourseSelection: false,
-        allowanceGranted: 0,
-        campaignComplete: false,
-      );
-    }
-
     final sessionEnded = weekInSession == maxWeeks;
     final campaignComplete = sessionEnded && sessionIndex == sessionCount;
     return RoguelikeAdvanceResult(
@@ -357,7 +308,7 @@ class CampusRoguelikeEngine {
           ? weekInSession
           : (sessionEnded ? 1 : weekInSession + 1),
       totalWeekPlayed: campaignComplete ? totalWeekPlayed : totalWeekPlayed + 1,
-      nextActionSlot: campaignComplete ? actionPointLimit : 1,
+      nextActionSlot: campaignComplete ? currentActionSlot : 1,
       weekSettled: true,
       refreshShop: true,
       checkAchievements: true,
@@ -369,12 +320,11 @@ class CampusRoguelikeEngine {
     );
   }
 
-  static RoguelikeAdvanceResult _advanceSprintAfterAction({
+  static RoguelikeAdvanceResult _advanceSprintWeek({
     required int sessionIndex,
     required int weekInSession,
     required int totalWeekPlayed,
-    required int actionSlot,
-    required int actionPointLimit,
+    required int currentActionSlot,
   }) {
     if (sessionIndex != 1) {
       throw RangeError.range(sessionIndex, 1, 1, 'sessionIndex');
@@ -395,39 +345,6 @@ class CampusRoguelikeEngine {
         'totalWeekPlayed',
       );
     }
-    if (actionPointLimit < baseActionPointsPerWeek ||
-        actionPointLimit > maxActionPointsPerWeek) {
-      throw RangeError.range(
-        actionPointLimit,
-        baseActionPointsPerWeek,
-        maxActionPointsPerWeek,
-        'actionPointLimit',
-      );
-    }
-    if (actionSlot < 1 || actionSlot > actionPointLimit) {
-      throw RangeError.range(
-        actionSlot,
-        1,
-        actionPointLimit,
-        'actionSlot',
-      );
-    }
-    if (actionSlot < actionPointLimit) {
-      return RoguelikeAdvanceResult(
-        sessionIndex: 1,
-        weekInSession: weekInSession,
-        totalWeekPlayed: totalWeekPlayed,
-        nextActionSlot: actionSlot + 1,
-        weekSettled: false,
-        refreshShop: false,
-        checkAchievements: false,
-        requiresSeasonPlan: false,
-        requiresCourseSelection: false,
-        allowanceGranted: 0,
-        campaignComplete: false,
-      );
-    }
-
     final campaignComplete = totalWeekPlayed == sprintCampaignWeeks;
     final midpoint = totalWeekPlayed == 4;
     return RoguelikeAdvanceResult(
@@ -435,7 +352,7 @@ class CampusRoguelikeEngine {
       weekInSession: campaignComplete ? sprintCampaignWeeks : weekInSession + 1,
       totalWeekPlayed:
           campaignComplete ? sprintCampaignWeeks : totalWeekPlayed + 1,
-      nextActionSlot: campaignComplete ? actionPointLimit : 1,
+      nextActionSlot: campaignComplete ? currentActionSlot : 1,
       weekSettled: true,
       refreshShop: true,
       checkAchievements: true,
@@ -951,15 +868,6 @@ class CampusRoguelikeEngine {
     return max(1, adjusted.round());
   }
 
-  static double regularGrowthChance({
-    required int currentValue,
-    required int energyBeforeAction,
-    String? currentSeasonPlan,
-    bool isRegularSmallAction = true,
-    double externalBonus = 0,
-  }) =>
-      1.0;
-
   static int moneyGain({
     required int baseGain,
     required String traitId,
@@ -1036,23 +944,6 @@ class CampusRoguelikeEngine {
       return campusSeasonPlanConfigs['bored_of_routine']?.activeIfStage2Chance ?? 0.95;
     }
     return boundedBase;
-  }
-
-  static EnergySafetyResult resolveEnergySafety(int settledEnergy) {
-    if (settledEnergy > 0) {
-      return EnergySafetyResult(
-        energy: settledEnergy.clamp(0, 146),
-        skipNextActionSlots: 0,
-        dormMushroomProgress: 0,
-        triggeredSleepIn: false,
-      );
-    }
-    return const EnergySafetyResult(
-      energy: 65,
-      skipNextActionSlots: 0,
-      dormMushroomProgress: 1,
-      triggeredSleepIn: true,
-    );
   }
 
   static double gpaForAcademic(int academic) {

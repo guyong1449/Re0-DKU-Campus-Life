@@ -128,30 +128,16 @@ DialogueRiskResolution? resolveDialogueRisk(
   final chance = dialogueRiskSuccessChance(run, choice);
   final random = rng ?? Random(_stableChoiceSeed(run, choice.choiceId));
   final roll = random.nextDouble();
-  var outcome = roll < chance
+  final outcome = roll < chance
       ? DialogueRiskOutcome.success
       : roll < min(.98, chance + CampusBalanceConfig.riskNearMissBand)
           ? DialogueRiskOutcome.nearMiss
           : DialogueRiskOutcome.miss;
-  String? rescueTextZh;
-  String? rescueTextEn;
-  final support = choice.riskSupportNodeId;
-  final supportNodeId = support == 'crush' ? run.activeCrushId : support;
-  if (outcome == DialogueRiskOutcome.miss &&
-      supportNodeId != null &&
-      (run.socialNetwork[supportNodeId]?.level ?? 0) >=
-          CampusBalanceConfig.riskSupportMinLevel &&
-      (run.roguelikeCounters['networkRescueUsed:$supportNodeId'] ?? 0) == 0) {
-    outcome = DialogueRiskOutcome.nearMiss;
-    run.roguelikeCounters['networkRescueUsed:$supportNodeId'] = 1;
-    rescueTextZh = _networkRescueText(run, supportNodeId, chinese: true);
-    rescueTextEn = _networkRescueText(run, supportNodeId, chinese: false);
-  }
   return DialogueRiskResolution(
     outcome: outcome,
     successChance: chance,
-    feedbackZh: rescueTextZh ?? _riskFeedback(choice, outcome, chinese: true),
-    feedbackEn: rescueTextEn ?? _riskFeedback(choice, outcome, chinese: false),
+    feedbackZh: _riskFeedback(choice, outcome, chinese: true),
+    feedbackEn: _riskFeedback(choice, outcome, chinese: false),
   );
 }
 
@@ -1097,40 +1083,4 @@ void _addStat(CampusRun run, String stat, int delta) {
 String? _routeIdFromChoice(String choiceId) {
   final separator = choiceId.lastIndexOf(':');
   return separator < 0 ? null : choiceId.substring(separator + 1);
-}
-
-String? _networkRescueText(
-  CampusRun run,
-  String id, {
-  required bool chinese,
-}) {
-  final normalized = CampusMilestoneCopyCatalog.roleForNode(id) ?? id;
-  final name = run.classmateName(id);
-  final zh = name.$2;
-  final en = name.$1;
-  if (chinese) {
-    return switch (normalized) {
-      'roommate' => '眼看要卡壳，$zh在旁边帮你补了一句，气氛一下缓了过来',
-      'study_partner' => '$zh很快看出哪里出了岔子，低声提醒了你一句，及时改了过来',
-      'crush' => '$zh正好在旁边搭了把手，局面很快定下来了',
-      'senior' => '场面刚有点尴尬，$zh顺着你的话自然接了下去，帮你圆了回来',
-      'rival' => '$zh扫了一眼直接点出了关键漏洞，省得你接着往下错',
-      'mentor_club' => '现场有点乱时，$zh主动过来打了个圆场，流程顺利接上了',
-      _ => null,
-    };
-  }
-  return switch (normalized) {
-    'roommate' =>
-      'Just as things stall, $en jumps in with a quick assist and eases the tension',
-    'study_partner' =>
-      '$en spots the slip right away and quietly points it out in time',
-    'crush' => '$en steps in with a timely hand and helps steady the moment',
-    'senior' =>
-      'As it gets awkward, $en picks up your thread smoothly and saves the moment',
-    'rival' =>
-      '$en glances over and points straight to the flaw before it gets worse',
-    'mentor_club' =>
-      'When things get messy, $en steps in to smooth it over and keep things moving',
-    _ => null,
-  };
 }

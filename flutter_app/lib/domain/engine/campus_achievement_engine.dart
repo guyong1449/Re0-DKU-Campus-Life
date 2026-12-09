@@ -550,9 +550,6 @@ List<AchievementUnlockToast> updateAchievements(
 
 String? campusAchievementEnding(CampusRun run, [GameCatalog? catalog]) {
   if (run.phase != CampusPhase.finale) return null;
-  if (run.enrolledCourseIds.isEmpty) {
-    return catalog == null ? null : 'legacy:${campusEnding(catalog, run).name}';
-  }
   final id = evaluateRoguelikeEnding(run).id;
   return id == 'sprint_unfinished' ? null : id;
 }
