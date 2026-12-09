@@ -838,13 +838,15 @@ extension _FeaturedEventArt on _EventPainter {
     }
   }
 
-  void _drawDoublesRally(Canvas c) {
+  void _drawDoublesRally(Canvas c, {required bool showDeuceScore}) {
     const ink = Color(0xff465468);
     const mesh = Color(0x8c5a6272);
     const shuttleColor = Color(0xfffff7da);
-    box(c, 110, 42, 80, 29, 4, ink);
-    box(c, 116, 46, 68, 20, 2, const Color(0xff576878));
-    _drawFourDigitScore(c, 127, 49, '20:20', const Color(0xfff8d88c), 1.4);
+    if (showDeuceScore) {
+      box(c, 110, 42, 80, 29, 4, ink);
+      box(c, 116, 46, 68, 20, 2, const Color(0xff576878));
+      _drawFourDigitScore(c, 127, 49, '20:20', const Color(0xfff8d88c), 1.4);
+    }
 
     // The far and near posts divide the sides along the depth of one court.
     for (var i = 0; i <= 4; i++) {

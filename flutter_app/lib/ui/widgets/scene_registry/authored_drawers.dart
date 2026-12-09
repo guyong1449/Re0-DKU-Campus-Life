@@ -265,11 +265,11 @@ final _sceneDrawers = <Object, (_AuthoredBackdrop, _AuthoredSceneDrawer)>{
   ),
   'gym_badminton_deuce': (
     _AuthoredBackdrop.staged,
-    (a, c, t, p) => a._drawDoublesRally(c),
+    (a, c, t, p) => a._drawDoublesRally(c, showDeuceScore: true),
   ),
   'badminton_court_opening': (
     _AuthoredBackdrop.staged,
-    (a, c, t, p) => a._drawStoryRally(c, p),
+    (a, c, t, p) => a._drawDoublesRally(c, showDeuceScore: false),
   ),
   'gym': (
     _AuthoredBackdrop.staged,
