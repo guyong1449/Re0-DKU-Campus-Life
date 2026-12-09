@@ -6,14 +6,11 @@ import 'campus_week_settlement.dart';
 export 'campus_spark_engine.dart';
 export 'campus_week_settlement.dart';
 import 'campus_balance_config.dart';
-import 'dart:convert';
 import 'dart:math';
 
 import '../models/campus_appearance.dart';
-import '../models/campus_relationship.dart';
 import '../models/campus_run.dart';
 import '../models/game.dart';
-import 'campus_catalog.dart';
 import 'campus_shop_engine.dart';
 import 'campus_weekly_class.dart';
 import 'campus_achievement_engine.dart';
@@ -22,6 +19,7 @@ import 'campus_weekly_rewards.dart';
 import 'major_catalog.dart';
 import 'handlers/campus_slot_handler.dart';
 import 'handlers/campus_inventory_handler.dart';
+import 'handlers/campus_social_handler.dart';
 
 class CampusEngine {
   static CampusRun _requireRun(GameSave save, bool demo) =>
@@ -220,34 +218,10 @@ class CampusEngine {
         }
       case 'renameCampusContact':
       case 'customizeCampusContact':
-        final id = args['contactId'];
-        final name = relationshipText(args['name'], 24);
-        if (id is! String ||
-            name == null ||
-            !(campusPeers.containsKey(id) ||
-                campusRecurringContacts.containsKey(id) ||
-                run.crushIds.contains(id) ||
-                run.studentHistory.containsKey(id) ||
-                {
-                  for (final course in {
-                    ...run.enrolledCourseIds,
-                    ...run.courses
-                  })
-                    'professor:${run.instructor(course).$2}',
-                  for (final name in run.professorEncounters.values)
-                    'professor:${name.$2}',
-                  'professor:${run.contact(CampusBond.mentor).$2}',
-                }.contains(id))) {
-          throw const CampusActionError("Enter a character name between 1 and 24 characters", "请输入 1–24 个字符的人物名字");
-        }
-        run.applyContactCustomization(
-          id,
-          name: name,
-          role: args.containsKey('role')
-              ? (relationshipText(args['role'], 24) ?? '')
-              : null,
-          lookName: args['look'] is String ? args['look'] as String : null,
-          isCrush: args['isCrush'] is bool ? args['isCrush'] as bool : null,
+      case 'peerRelationship':
+      case 'relationships':
+        CampusSocialHandler.apply(
+          run, CampusSocialCommand.decode(action, args, demo: demo),
         );
       case 'roguelikeCourses':
       case 'roguelikeEditCourses':
@@ -328,41 +302,6 @@ class CampusEngine {
         run
           ..currentSeasonPlan = plan
           ..chosenSeasonPlans.add(plan);
-      case 'peerRelationship':
-        choosePeerRelationship(run, args['person'] as String, args['choice'] as String);
-      case 'relationships':
-        if (demo) throw const CampusActionError("Set campus relationships in a regular run", "请在正式生涯设置校园关系");
-        final raw = args['settings'] as Map;
-        final updated = CampusRelationships.fromJson(raw);
-        if ((raw['custom'] != null &&
-                updated.custom == null &&
-                updated.facultyCustom == null) ||
-            (raw['facultyCustom'] != null &&
-                updated.facultyCustom?.bond != CampusBond.mentor)) {
-          throw const CampusActionError("Enter a valid custom event", "请填写有效的自定义事件");
-        }
-        final current = run.relationships;
-        final changed = jsonEncode(current.custom?.toJson()) !=
-            jsonEncode(updated.custom?.toJson());
-        if (changed && current.custom != null) {
-          final id = 'relationCustom:${current.customRevision}';
-          final previous = campusSharedEpisodes(run, current.custom!.bond)
-              .where((episode) => episode.id == id)
-              .firstOrNull;
-          if (previous != null) run.completedCustomInvites[id] = previous;
-        }
-        // Older settings forms only submit the peer event.
-        if (!raw.containsKey('facultyCustom') &&
-            updated.facultyCustom == null) {
-          updated.facultyCustom = current.facultyCustom;
-        }
-        final facultyChanged = jsonEncode(current.facultyCustom?.toJson()) !=
-            jsonEncode(updated.facultyCustom?.toJson());
-        run.relationships = updated
-          ..affinity = Map.of(current.affinity)
-          ..customRevision = current.customRevision + (changed ? 1 : 0)
-          ..facultyRevision =
-              current.facultyRevision + (facultyChanged ? 1 : 0);
       default:
         throw const CampusActionError("Unknown campus action", "未知的校园操作");
     }
