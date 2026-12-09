@@ -1,4 +1,14 @@
-part of 'campus_pages.dart';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+
+
+import 'language.dart';
+import 'theme.dart';
+import 'widgets/campus_character_fx_palette.dart'
+    show drawCampusFxStar;
+
+// One set of destinations for both saved-game shortcuts and in-game tabs.
+enum CampusTab { campus, courses, shop, collection }
 
 class CampusBottomNavigation extends StatelessWidget {
   const CampusBottomNavigation({
@@ -104,8 +114,9 @@ class CampusBottomNavigation extends StatelessWidget {
   }
 }
 
-class _SyncGlowPulse extends StatefulWidget {
-  const _SyncGlowPulse({
+class CampusSyncGlowPulse extends StatefulWidget {
+  const CampusSyncGlowPulse({
+    super.key,
     required this.active,
     required this.color,
     required this.borderRadius,
@@ -122,10 +133,10 @@ class _SyncGlowPulse extends StatefulWidget {
   final Widget child;
 
   @override
-  State<_SyncGlowPulse> createState() => _SyncGlowPulseState();
+  State<CampusSyncGlowPulse> createState() => _SyncGlowPulseState();
 }
 
-class _SyncGlowPulseState extends State<_SyncGlowPulse>
+class _SyncGlowPulseState extends State<CampusSyncGlowPulse>
     with SingleTickerProviderStateMixin {
   static const _period = Duration(milliseconds: 3000);
 
@@ -159,7 +170,7 @@ class _SyncGlowPulseState extends State<_SyncGlowPulse>
   }
 
   @override
-  void didUpdateWidget(covariant _SyncGlowPulse oldWidget) {
+  void didUpdateWidget(covariant CampusSyncGlowPulse oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.active != widget.active) _sync();
   }
@@ -343,8 +354,9 @@ class _SyncSparkleCuePainter extends CustomPainter {
       old.drawStar != drawStar;
 }
 
-class _SparklingBackpackHandle extends StatefulWidget {
-  const _SparklingBackpackHandle({
+class CampusSparklingBackpackHandle extends StatefulWidget {
+  const CampusSparklingBackpackHandle({
+    super.key,
     required this.totalCount,
     required this.sparkling,
     required this.accentColor,
@@ -357,11 +369,11 @@ class _SparklingBackpackHandle extends StatefulWidget {
   final VoidCallback? onTap;
 
   @override
-  State<_SparklingBackpackHandle> createState() =>
+  State<CampusSparklingBackpackHandle> createState() =>
       _SparklingBackpackHandleState();
 }
 
-class _SparklingBackpackHandleState extends State<_SparklingBackpackHandle>
+class _SparklingBackpackHandleState extends State<CampusSparklingBackpackHandle>
     with SingleTickerProviderStateMixin {
   late final AnimationController _clock = AnimationController(
     vsync: this,

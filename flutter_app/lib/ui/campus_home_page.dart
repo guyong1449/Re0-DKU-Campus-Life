@@ -1,4 +1,21 @@
-part of 'campus_pages.dart';
+import 'dart:async';
+import 'package:flutter/material.dart';
+
+import '../domain/engine/game_engine.dart';
+
+import '../domain/models/campus_run.dart';
+import '../domain/models/game.dart';
+import 'campus_onboarding_flow.dart';
+import 'game_controller.dart';
+import 'language.dart';
+import 'theme.dart';
+import 'widgets/campus_home_profile.dart';
+import 'widgets/campus_title_mark.dart';
+import 'widgets/campus_save_slots_card.dart';
+import 'widgets/campus_isolate_monitor_card.dart';
+
+import 'widgets/campus_paper.dart';
+import 'campus_page_contract.dart';
 
 enum _CampusMode { quick, career }
 
@@ -115,7 +132,7 @@ class _CampusHomeState extends State<CampusHome> {
     final continuing = run?.campaignWeeks == selectedCampaignWeeks &&
         run?.phase != CampusPhase.finale;
     return ListView(padding: semesterPadding, children: [
-      _Paper(
+      CampusPaper(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
           child: Column(
             mainAxisSize: MainAxisSize.min,

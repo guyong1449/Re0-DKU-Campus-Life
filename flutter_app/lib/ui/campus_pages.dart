@@ -20,7 +20,6 @@ import '../domain/engine/campus_weekly_class.dart';
 import '../domain/engine/campus_task_board.dart';
 import '../domain/engine/major_catalog.dart';
 import '../domain/engine/campus_requirements.dart';
-import '../domain/engine/game_engine.dart';
 import '../domain/models/campus_appearance.dart';
 import '../domain/models/campus_activity.dart';
 import '../domain/models/campus_dialogue.dart';
@@ -43,12 +42,11 @@ import 'widgets/campus_home_profile.dart';
 import 'widgets/campus_career_report.dart';
 import 'widgets/campus_ending_export.dart';
 import 'widgets/campus_relationship_panel.dart';
-import 'widgets/campus_title_mark.dart';
 import 'widgets/campus_event_scene.dart';
 import '../domain/engine/campus_item_catalog.dart';
 import 'widgets/campus_dialogue_overlay.dart';
 import 'widgets/campus_character_fx_palette.dart'
-    show campusCharacterFxTriad, drawCampusFxStar;
+    show campusCharacterFxTriad;
 import 'widgets/campus_option_card.dart';
 import 'widgets/campus_event_contact.dart';
 import 'widgets/campus_item_icon.dart';
@@ -58,12 +56,14 @@ import 'widgets/campus_task_board.dart';
 import 'widgets/campus_weekly_rewards_toast.dart';
 import 'widgets/campus_weekly_routine_intro.dart';
 import 'widgets/campus_network_sheet.dart' show showCampusContactEditor;
-import 'widgets/campus_save_slots_card.dart';
-import 'widgets/campus_isolate_monitor_card.dart';
 
-part 'campus_home_page.dart';
+import 'campus_dashboard_nav_fx.dart';
+import 'campus_page_contract.dart';
+
+export 'campus_home_page.dart' show CampusHome;
+export 'campus_page_contract.dart';
+export 'campus_dashboard_nav_fx.dart' show CampusBottomNavigation, CampusTab;
 part 'campus_roguelike_dashboard.dart';
-part 'campus_dashboard_nav_fx.dart';
 part 'campus_dashboard_shop_actions.dart';
 part 'campus_dashboard_people.dart';
 part 'campus_dashboard_backpack.dart';
@@ -74,7 +74,7 @@ part 'widgets/campus_dashboard_notices.dart';
 part 'widgets/campus_dashboard_scene_stage.dart';
 part 'campus_finale_and_hud.dart';
 
-const semesterPadding = EdgeInsets.fromLTRB(16, 8, 16, 20);
+
 
 String _campusMark(int score) => '${campusGrade(score).letter} · $score/100';
 
@@ -87,28 +87,6 @@ const _butter = Color(0xfff7ebca);
 const _lilac = Color(0xffebe4f3);
 const _mist = Color(0xffe4edf4);
 const _paperLine = Color(0xffc7caba);
-
-class _Paper extends StatelessWidget {
-  const _Paper(
-      {required this.child, this.padding = const EdgeInsets.all(12)});
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: padding,
-        decoration: BoxDecoration(
-          color: panelInk,
-          border: Border.all(color: _paperLine, width: 1.2),
-          borderRadius: BorderRadius.circular(17),
-          boxShadow: const [
-            BoxShadow(color: Color(0x28667255), offset: Offset(0, 3))
-          ],
-        ),
-        child: child,
-      );
-}
 
 class ChipSticker extends StatelessWidget {
   const ChipSticker(
@@ -211,14 +189,6 @@ const _goals = {
   'romance': ('Fall in love', '谈一场恋爱'),
   'life': ('Free-spirited life', '随性生活'),
 };
-
-typedef CampusStart = ({
-  String goal,
-  String studentName,
-  String gender,
-  String pronouns,
-  CampusAppearance appearance
-});
 
 typedef _CampusStudentSetup = ({
   String name,

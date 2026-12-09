@@ -1339,7 +1339,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
                           final pillFill = selected
                               ? Color.lerp(panelInk, area.color, .18)!
                               : panelInk;
-                          return _SyncGlowPulse(
+                          return CampusSyncGlowPulse(
                             active: backpackMatch,
                             color: seafoam,
                             borderRadius: 10,

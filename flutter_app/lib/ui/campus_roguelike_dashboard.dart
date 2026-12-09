@@ -71,9 +71,6 @@ class CampusRoguelikeDashboard extends StatefulWidget {
       _CampusRoguelikeDashboardState();
 }
 
-// One set of destinations for both saved-game shortcuts and in-game tabs.
-enum CampusTab { campus, courses, shop, collection }
-
 class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   void _updateDashboard(VoidCallback update) => setState(update);
 

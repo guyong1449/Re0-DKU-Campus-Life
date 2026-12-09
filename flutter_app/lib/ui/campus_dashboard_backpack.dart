@@ -36,11 +36,11 @@ extension _CampusDashboardBackpack on _CampusRoguelikeDashboardState {
                     .clamp(16.0, 420.0);
           });
         },
-        child: _SyncGlowPulse(
+        child: CampusSyncGlowPulse(
           active: sparkling,
           color: _characterDeepAccent,
           borderRadius: 14,
-          child: _SparklingBackpackHandle(
+          child: CampusSparklingBackpackHandle(
             totalCount: totalCount,
             sparkling: sparkling,
             accentColor: _characterDeepAccent,
@@ -230,7 +230,7 @@ extension _CampusDashboardBackpack on _CampusRoguelikeDashboardState {
                               ),
                             ],
                           ),
-                          child: _SyncGlowPulse(
+                          child: CampusSyncGlowPulse(
                             active: armed || usefulNow,
                             color: seafoam,
                             borderRadius: 10,
