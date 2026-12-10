@@ -109,7 +109,7 @@ void main() {
 
         expect(style.isWoman, expectedWoman,
             reason: 'gender mismatch for $slot on seed $seed');
-        expect(style.portrait.isWoman, expectedWoman,
+        expect(style.portrait!.isWoman, expectedWoman,
             reason: 'portrait gender mismatch for $slot on seed $seed');
         expect(style.heritage, expectedHeritage);
         expect(style.isInternational, expectedHeritage.isInternational);
@@ -278,11 +278,11 @@ void main() {
         expect(roleStyle.skin.toARGB32(), campusDefaultSkinHex,
             reason: '$roleKey on seed $s');
         expect(
-          campusSpriteSkin(roleStyle.portrait, style: roleStyle).toARGB32(),
+          campusSpriteSkin(roleStyle.portrait!, style: roleStyle).toARGB32(),
           campusDefaultSkinHex,
           reason: '$roleKey on seed $s',
         );
-        expect(roleStyle.iris, roleStyle.portrait.spritePalette.iris,
+        expect(roleStyle.iris, roleStyle.portrait!.spritePalette.iris,
             reason: '$roleKey on seed $s');
       }
     }
@@ -290,7 +290,7 @@ void main() {
     const roleKey = 'role:custom_scene:Student from another major';
     // (ad-hoc role no longer rolls assignSlot)
     final roleStyle = campusPersonStyle(freshRun, roleKey);
-    expect(roleStyle.isWoman, roleStyle.portrait.isWoman);
+    expect(roleStyle.isWoman, roleStyle.portrait!.isWoman);
     expect(roleStyle.heritage, CampusNpcHeritage.eastAsian);
 
     // Every seed guarantees both international women and international men.
@@ -326,7 +326,7 @@ void main() {
         );
         final style = campusPersonStyle(run, 'contact-roommate');
         expect(style.isWoman, expectedWoman);
-        expect(style.portrait.isWoman, expectedWoman);
+        expect(style.portrait!.isWoman, expectedWoman);
 
         final names = <String>{};
         var intlCount = 0;
@@ -380,7 +380,7 @@ void main() {
       expect(style.usesHeritagePalette, isFalse, reason: key);
       expect(style.heritage, defaultProfile.heritage, reason: key);
       expect(style.skin, chosenPalette.skin, reason: key);
-      expect(campusSpriteSkin(style.portrait, style: style), chosenPalette.skin,
+      expect(campusSpriteSkin(style.portrait!, style: style), chosenPalette.skin,
           reason: key);
       expect(style.hair, chosenPalette.hair, reason: key);
       expect(style.iris, chosenPalette.iris, reason: key);
