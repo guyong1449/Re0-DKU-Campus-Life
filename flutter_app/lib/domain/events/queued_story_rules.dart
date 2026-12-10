@@ -47,9 +47,9 @@ void completeCampusExtraEvent(CampusRun run, String eventId,
     run.roguelikeCounters.update('extremeDeadlineCount', (value) => value + 1,
         ifAbsent: () => 1);
   }
-  run.memories
-    ..add('extraEvent:$eventId')
-    ..add('completedWeeklyEvent:${run.totalWeekPlayed}:$eventId');
+  run
+    ..addMemory('extraEvent:$eventId')
+    ..addMemory('completedWeeklyEvent:${run.totalWeekPlayed}:$eventId');
   run.memories.remove('expiredExtraEvent:$eventId');
   run.pendingExtraEvents.removeWhere((pending) => pending.eventId == eventId);
 }
@@ -160,8 +160,8 @@ List<QueuedCampusStory> campusExtraEventsForWeek(CampusRun run,
         ? ensureWeeklyExtraEventsScheduled(run, week: week, rng: rng)
         : peekCampusExtraEventsForWeek(run, week: week, rng: rng);
 
-const campusBaseWeeklyExtraEventCap = 4;
-const campusMaxWeeklyExtraEventCap = 5;
+const campusBaseWeeklyExtraEventCap = 6;
+const campusMaxWeeklyExtraEventCap = 7;
 
 int weeklyExtraEventCap(CampusRun run) => (campusBaseWeeklyExtraEventCap +
         CampusShopEngine.ownedEventCapUpgradeBonus(run))
@@ -421,7 +421,7 @@ CampusEventPool _drawPool(
         100 + (pity[CampusEventPool.opportunity.name] ?? 0) * 18,
     CampusEventPool.pressure: 62 +
         (pity[CampusEventPool.pressure.name] ?? 0) * 18 +
-        (run.money >= 900 ? 90 : 0) +
+        (run.money >= 450 ? 90 : 0) +
         (run.energy >= 85 ? 30 : 0),
     CampusEventPool.turnaround: 45 +
         (pity[CampusEventPool.turnaround.name] ?? 0) * 18 +

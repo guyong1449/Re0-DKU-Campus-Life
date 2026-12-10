@@ -5,9 +5,11 @@ import '../models/campus_run.dart';
 import '../models/campus_relationship.dart';
 import 'campus_balance_config.dart';
 import 'campus_copy_config.dart';
-import 'campus_catalog.dart';
-import 'campus_engine.dart';
+import 'campus_dialogue_engine.dart' show applyCampusDialogueChoiceAffinity;
 import 'campus_shop_engine.dart';
+import 'campus_gameplay_action_rules.dart';
+import 'campus_gameplay_models.dart';
+import 'campus_gameplay_week_progression.dart';
 import 'major_catalog.dart';
 
 enum WeeklyClassVenue { computer, seminar, lab, media, poster }
@@ -61,29 +63,26 @@ enum WeeklyClassBuff {
 
   (String, String) label(CampusRun run) => switch (this) {
         notes => (
-            'Study / Research · Gains +${((notesMultiplier - 1) * 100).round()}% · ${remaining(run)} left',
-            '${CampusTerms.study} / ${CampusTerms.research} · Gains +${((notesMultiplier - 1) * 100).round()}% · ${remaining(run)} left'
+            'Study/Research +${((notesMultiplier - 1) * 100).round()}% · ${remaining(run)} left',
+            '学业/科研 +${((notesMultiplier - 1) * 100).round()}% · 剩${remaining(run)}次'
           ),
         practice => (
-            'Research · Energy −$labEnergyDiscount · Success +${(labRiskBonus * 100).round()}%',
-            '${CampusTerms.research} · ${CampusTerms.energy} −$labEnergyDiscount · Success +${(labRiskBonus * 100).round()}%'
+            'Research · Energy −$labEnergyDiscount · Odds +${(labRiskBonus * 100).round()}%',
+            '科研 · 精力 −$labEnergyDiscount · 胜率 +${(labRiskBonus * 100).round()}%'
           ),
         ask => (
-            'Study / Research · Success +${(facultyRiskBonus * 100).round()}%',
-            '${CampusTerms.study} / ${CampusTerms.research} · Success +${(facultyRiskBonus * 100).round()}%'
+            'Study/Research · Odds +${(facultyRiskBonus * 100).round()}%',
+            '学业/科研 · 胜率 +${(facultyRiskBonus * 100).round()}%'
           ),
         skipWork => (
-            'Skipped class · earned extra cash',
-            '已翘课代班 · 赚了笔外快'
+            '${CampusTerms.money} ↑',
+            '金钱 ↑'
           ),
         skipSocial => (
-            'Skipped class · built campus connections',
-            '已翘课社交 · 攒了波人脉'
+            '${CampusTerms.social} ↑',
+            '人际 ↑'
           ),
-        skip => (
-            'Skipped class · saved energy',
-            '已翘课补觉 · 保留了精力'
-          ),
+        skip => ('', ''),
       };
 }
 
@@ -103,10 +102,10 @@ class CampusWeeklyClassEngine {
   static String sceneKey(String courseId) => '$scenePrefix$courseId';
 
   static List<String> majorCourses(CampusRun run) {
-    final major = [
+    final major = {
       for (final id in run.enrolledCourseIds)
         if (courseCredits(id) >= 4) id,
-    ];
+    }.toList(growable: false);
     if (major.isNotEmpty) return major;
     return [
       run.enrolledCourseIds.firstOrNull ??
@@ -133,48 +132,30 @@ class CampusWeeklyClassEngine {
     return null;
   }
 
-  static (String, String) dropPreview(CampusRun run, WeeklyClassBuff buff) {
+  static (String, String)? dropPreview(CampusRun run, WeeklyClassBuff buff) {
     final guaranteed = _exam(run);
+    final dropPct = guaranteed
+        ? 100
+        : (CampusBalanceConfig.weeklyClassSupplyDropChance * 100).round();
+    final timetablePct =
+        (CampusBalanceConfig.weeklyClassRareTimetableDropChance * 100).round();
     return switch (buff) {
-      WeeklyClassBuff.notes => guaranteed
-          ? (
-              '100% Drop · Mint Tin / Croissant / Umbrella (+5% Timetable)',
-              '100% Drop · 薄荷糖 / 可颂 / 透明伞（5% 跨专业课表）'
-            )
-          : (
-              '60% Drop · Mint Tin / Croissant / Umbrella (+5% Timetable)',
-              '60% Drop · 薄荷糖 / 可颂 / 透明伞（5% 跨专业课表）'
-            ),
-      WeeklyClassBuff.practice => guaranteed
-          ? (
-              '100% Drop · Lemon Tea / USB-C Adapter / Eye Mask',
-              '100% Drop · 冰柠檬茶 / 转接头 / 蒸汽眼罩'
-            )
-          : (
-              '60% Drop · Lemon Tea / USB-C Adapter / Eye Mask',
-              '60% Drop · 冰柠檬茶 / 转接头 / 蒸汽眼罩'
-            ),
-      WeeklyClassBuff.ask => guaranteed
-          ? (
-              '100% Drop · Coffee Stamp / Mint Tin / Oden',
-              '100% Drop · 咖啡印章 / 薄荷糖 / 关东煮'
-            )
-          : (
-              '60% Drop · Coffee Stamp / Mint Tin / Oden',
-              '60% Drop · 咖啡印章 / 薄荷糖 / 关东煮'
-            ),
-      WeeklyClassBuff.skipWork => (
-          '+¥${CampusBalanceConfig.weeklyClassSkipWorkMoneyGain} · −${CampusBalanceConfig.weeklyClassSkipAcademicPenalty.abs()} Academic',
-          '赚取 ¥${CampusBalanceConfig.weeklyClassSkipWorkMoneyGain} · 学业 −${CampusBalanceConfig.weeklyClassSkipAcademicPenalty.abs()}'
+      WeeklyClassBuff.notes => (
+          '$dropPct% Drop · Mint Tin / Croissant / Umbrella (+$timetablePct% Timetable)',
+          '$dropPct% Drop · 薄荷糖 / 可颂 / 透明伞（$timetablePct% 跨专业课表）'
         ),
-      WeeklyClassBuff.skipSocial => (
-          '+${CampusBalanceConfig.weeklyClassSkipSocialGain} Social · +${CampusBalanceConfig.weeklyClassSkipSocialAffinityGain} Affinity · −${CampusBalanceConfig.weeklyClassSkipAcademicPenalty.abs()} Academic',
-          '人际 +${CampusBalanceConfig.weeklyClassSkipSocialGain} · 好感 +${CampusBalanceConfig.weeklyClassSkipSocialAffinityGain} · 学业 −${CampusBalanceConfig.weeklyClassSkipAcademicPenalty.abs()}'
+      WeeklyClassBuff.practice => (
+          '$dropPct% Drop · Lemon Tea / USB-C Adapter / Eye Mask',
+          '$dropPct% Drop · 冰柠檬茶 / 转接头 / 蒸汽眼罩'
         ),
-      WeeklyClassBuff.skip => (
-          'No energy cost · −${CampusBalanceConfig.weeklyClassSkipAcademicPenalty.abs()} Academic',
-          '不耗精力 · 学业 −${CampusBalanceConfig.weeklyClassSkipAcademicPenalty.abs()}'
+      WeeklyClassBuff.ask => (
+          '$dropPct% Drop · Coffee Stamp / Mint Tin / Oden',
+          '$dropPct% Drop · 咖啡印章 / 薄荷糖 / 关东煮'
         ),
+      WeeklyClassBuff.skipWork ||
+      WeeklyClassBuff.skipSocial ||
+      WeeklyClassBuff.skip =>
+        null,
     };
   }
 
@@ -253,7 +234,7 @@ class CampusWeeklyClassEngine {
               '分组做第一个课上案例，做完各组把解法写到白板上对了一遍'
             ),
       4 => (
-          'The midterm quiz covers the first three weeks—right after handing it in, everyone compares notes.',
+          'The midterm quiz covers the first three weeks, and right after handing it in, everyone compares notes.',
           '期中随堂测验考了前三周的内容，交完卷大家立刻凑一起对思路'
         ),
       5 => isQuant
@@ -276,11 +257,11 @@ class CampusWeeklyClassEngine {
             ),
       _ => isQuant
           ? (
-              'Final class of the session—everyone turns in the last problem set and reviews key formulas before the exam.',
+              'Final class of the session, where everyone turns in the last problem set and reviews key formulas before the exam.',
               '结课前最后一节，大家交完最后一份作业，跟着老师把重点公式和考点过了一遍'
             )
           : (
-              'Final class of the session—everyone takes turns presenting or turning in the last assessment.',
+              'Final class of the session, where everyone takes turns presenting or turning in the last assessment.',
               '结课前最后一节，大家轮流上台做 presentation 或交上最后一份测验'
             ),
     };
@@ -301,7 +282,8 @@ class CampusWeeklyClassEngine {
         choices: [
           _choice(run, WeeklyClassBuff.notes),
           _choice(run, WeeklyClassBuff.practice),
-          _choice(run, WeeklyClassBuff.ask),
+          _choice(run, WeeklyClassBuff.ask,
+              professorContactId: 'professor:${faculty.$2}'),
           _choice(run, WeeklyClassBuff.skipWork),
           _choice(run, WeeklyClassBuff.skipSocial),
           _choice(run, WeeklyClassBuff.skip),
@@ -311,14 +293,14 @@ class CampusWeeklyClassEngine {
   }
 
   static int _displayedWeek(CampusRun run) {
-    if (run.campaignWeeks == CampusRoguelikeEngine.sprintCampaignWeeks) {
+    if (run.campaignWeeks == CampusWeekProgression.sprintCampaignWeeks) {
       return run.weekInSession.clamp(1, 7);
     }
-    final maxWeeks = CampusRoguelikeEngine.maxWeeksInSession(run.sessionIndex);
+    final maxWeeks = CampusWeekProgression.maxWeeksInSession(run.sessionIndex);
     if (run.weekInSession > maxWeeks) {
       return run.weekInSession.clamp(1, 7);
     }
-    return CampusRoguelikeEngine.displayedWeek(
+    return CampusWeekProgression.displayedWeek(
       run.sessionIndex,
       run.weekInSession.clamp(1, maxWeeks),
     );
@@ -331,15 +313,15 @@ class CampusWeeklyClassEngine {
 
   static int energyCost(CampusRun run, WeeklyClassBuff buff) => switch (buff) {
         WeeklyClassBuff.skip => 0,
-        WeeklyClassBuff.skipWork => CampusRoguelikeEngine.discountedEnergyCost(
+        WeeklyClassBuff.skipWork => CampusActionRules.discountedEnergyCost(
               run,
               CampusBalanceConfig.weeklyClassSkipWorkEnergyCost,
             ).clamp(0, run.energy),
-        WeeklyClassBuff.skipSocial => CampusRoguelikeEngine.discountedEnergyCost(
+        WeeklyClassBuff.skipSocial => CampusActionRules.discountedEnergyCost(
               run,
               CampusBalanceConfig.weeklyClassSkipSocialEnergyCost,
             ).clamp(0, run.energy),
-        _ => CampusRoguelikeEngine.discountedEnergyCost(
+        _ => CampusActionRules.discountedEnergyCost(
               run,
               run.energy < CampusBalanceConfig.weeklyClassLowEnergyThreshold
                   ? (buff == WeeklyClassBuff.ask
@@ -398,7 +380,11 @@ class CampusWeeklyClassEngine {
     };
   }
 
-  static DialogueChoice _choice(CampusRun run, WeeklyClassBuff buff) {
+  static DialogueChoice _choice(
+    CampusRun run,
+    WeeklyClassBuff buff, {
+    String? professorContactId,
+  }) {
     final copy = switch (buff) {
       WeeklyClassBuff.notes => (
           'Take notes in class',
@@ -421,13 +407,13 @@ class CampusWeeklyClassEngine {
       WeeklyClassBuff.skipWork => (
           'Skip class · cover a paid shift',
           '翘课代班赚外快',
-          'You skipped class to cover a last-minute shift on campus—extra cash in hand, though you’ll need someone’s slides later.',
+          'You skipped class to cover a last-minute shift on campus, bringing extra cash in hand, though you’ll need someone’s slides later.',
           '翘掉这节课去顶了个临时兼职，赚了笔外快，只是笔记得回头找同学借'
         ),
       WeeklyClassBuff.skipSocial => (
           'Skip class · grab coffee & network',
           '翘课约人攒人脉',
-          'You skipped class to grab coffee in AB with friends and club contacts—good catch-up, though you’ll have to borrow someone’s notes later.',
+          'You skipped class to grab coffee in AB with friends and club contacts, making for a good catch-up, though you’ll have to borrow someone’s notes later.',
           '翘掉这节课去 AB 咖啡角和社团、跨专业的朋友聊了一上午，讲义回头再借来看看'
         ),
       WeeklyClassBuff.skip => (
@@ -453,9 +439,12 @@ class CampusWeeklyClassEngine {
             CampusBalanceConfig.weeklyClassSkipSocialAffinityGain,
           _ => 0,
         },
-        requiredContactId: buff == WeeklyClassBuff.skipSocial
-            ? 'mentor_club'
-            : null,
+        requiredContactId: switch (buff) {
+          WeeklyClassBuff.ask => professorContactId ??
+              'professor:${run.instructor(majorCourses(run)[completedCount(run).clamp(0, majorCourses(run).length - 1)]).$2}',
+          WeeklyClassBuff.skipSocial => 'mentor_club',
+          _ => null,
+        },
         fixedEffects: true);
   }
 
@@ -470,15 +459,15 @@ class CampusWeeklyClassEngine {
       run.academic = max(
           0, run.academic + CampusBalanceConfig.weeklyClassSkipAcademicPenalty);
       if (buff == WeeklyClassBuff.skipWork) {
-        CampusRoguelikeEngine.applyMoneyDelta(
+        CampusActionRules.applyMoneyDelta(
           run,
           CampusBalanceConfig.weeklyClassSkipWorkMoneyGain,
         );
       } else if (buff == WeeklyClassBuff.skipSocial) {
         run.social += CampusBalanceConfig.weeklyClassSkipSocialGain;
         final choice = _choice(run, WeeklyClassBuff.skipSocial);
-        recordCampusContactInteraction(
-          run.socialNetwork,
+        applyCampusDialogueChoiceAffinity(
+          run,
           'mentor_club',
           session.dialogue.sceneId,
           choice.contactDelta,
@@ -502,11 +491,15 @@ class CampusWeeklyClassEngine {
       counters
         ..[doneKey] = run.totalWeekPlayed
         ..[doneCountKey] = slot + 1;
-      return (actionEnergyCost: cost, actionGain: switch (buff) {
-        WeeklyClassBuff.skipWork => CampusBalanceConfig.weeklyClassSkipWorkMoneyGain,
-        WeeklyClassBuff.skipSocial => CampusBalanceConfig.weeklyClassSkipSocialGain,
-        _ => 0,
-      });
+      return (
+        actionEnergyCost: cost,
+        actionGain: switch (buff) {
+          WeeklyClassBuff.skipWork => CampusBalanceConfig.weeklyClassSkipWorkMoneyGain,
+          WeeklyClassBuff.skipSocial => CampusBalanceConfig.weeklyClassSkipSocialGain,
+          _ => 0,
+        },
+        hitMilestones: emptyCampusActionMetrics.hitMilestones,
+      );
     }
     final cost = energyCost(run, buff);
     final gains = _gains(run, buff);
@@ -521,13 +514,20 @@ class CampusWeeklyClassEngine {
       ..['classThisWeek'] = slot + 1
       ..[buff.key] = buff.uses;
     counters.update('studyActionCount', (n) => n + 1, ifAbsent: () => 1);
-    run.memories.add('roguelike:class');
+    run.addMemory('roguelike:class');
     run.markSceneSeen(sceneKey(session.courseId));
     if (buff == WeeklyClassBuff.ask) {
       final teacher = 'professor:${session.professor.$2}';
-      final choice = _choice(run, WeeklyClassBuff.ask);
-      recordCampusContactInteraction(
-        run.socialNetwork, teacher, session.dialogue.sceneId, choice.contactDelta,
+      final choice = _choice(
+        run,
+        WeeklyClassBuff.ask,
+        professorContactId: teacher,
+      );
+      applyCampusDialogueChoiceAffinity(
+        run,
+        teacher,
+        session.dialogue.sceneId,
+        choice.contactDelta,
       );
       run.studentHistory.putIfAbsent(teacher, () => []).add(
             CampusRelationshipEpisode(
@@ -551,9 +551,10 @@ class CampusWeeklyClassEngine {
     const timetable = 'cross_major_timetable';
     if (buff == WeeklyClassBuff.notes &&
         !run.ownedItemIds.contains(timetable) &&
-        roll < .05) {
+        roll < CampusBalanceConfig.weeklyClassRareTimetableDropChance) {
       CampusShopEngine.grantItem(run, timetable);
-    } else if (_exam(run) || roll < .60) {
+    } else if (_exam(run) ||
+        roll < CampusBalanceConfig.weeklyClassSupplyDropChance) {
       final pool = switch (buff) {
         WeeklyClassBuff.notes => const [
             'pocket_mint_tin',
@@ -579,6 +580,10 @@ class CampusWeeklyClassEngine {
         CampusShopEngine.grantItem(run, pool[random.nextInt(pool.length)]);
       }
     }
-    return (actionEnergyCost: cost, actionGain: gains.values.fold(0, (sum, value) => sum + value));
+    return (
+      actionEnergyCost: cost,
+      actionGain: gains.values.fold(0, (sum, value) => sum + value),
+      hitMilestones: emptyCampusActionMetrics.hitMilestones,
+    );
   }
 }

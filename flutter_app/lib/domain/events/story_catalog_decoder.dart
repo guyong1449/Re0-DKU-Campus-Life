@@ -61,6 +61,7 @@ AuthoredCampusStories decodeCampusStories(List<Map<String, dynamic>> rows) {
               .byName(row['delayStrategy'] as String? ?? 'none'),
           usesFixedStorySettlement:
               row['usesFixedStorySettlement'] as bool? ?? false,
+          choiceOnlyRewards: row['choiceOnlyRewards'] as bool? ?? false,
           dialogue: dialogue,
         ));
       case ('scheduled', int index) when index == scheduled.length:

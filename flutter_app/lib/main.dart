@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'domain/engine/campus_weekly_rewards.dart'
+    show unreadCampusAchievementCount;
 import 'domain/engine/game_engine.dart';
 import 'domain/models/campus_run.dart';
 import 'ui/campus_audio.dart';
@@ -114,7 +116,11 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
 
   void _showHome() {
     _controller.playVisible = false;
-    setState(() => _playing = false);
+    setState(() {
+      _playing = false;
+      _requestedTab = null;
+      _editCoursesOnOpen = false;
+    });
   }
 
   CampusTab? _requestedTab;
@@ -223,7 +229,8 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
             'appearance': selection.appearance.toJson(),
             'endingHintsEnabled': selection.endingHintsEnabled,
           });
-          if (saved && mounted) _showGame();
+          if (!saved) return;
+          if (mounted) _showGame();
           if (routeContext.mounted) Navigator.pop(routeContext);
         },
       ),
@@ -284,13 +291,8 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
 
     final run = save.campus;
     final playing = _playing && run != null;
-    return PopScope(
-      canPop: !playing,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && playing) _showHome();
-      },
-      child: playing
-          ? CampusRoguelikeDashboard(
+    return playing
+        ? CampusRoguelikeDashboard(
               key: ValueKey(run.achievementRunId ?? (save.activeCampusSlot, run.seed)),
               run: run,
               initialTab: _requestedTab,
@@ -307,15 +309,18 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
               onDiscoverScene: (id, source, event, key, week) =>
                   _campusAction('roguelikeDiscoverScene', {'actionId': id,
                     'source': source, 'eventId': event, 'sceneKey': key, 'week': week}),
+              onSocialAction: _campusAction,
               onRenameContact: (id, name) => _campusAction(
                   'renameCampusContact', {'contactId': id, 'name': name}),
-              onCustomizeContact: (id, {name, role, lookName, isCrush}) =>
+              onCustomizeContact: (id,
+                      {name, role, lookName, isCrush, sprite}) =>
                   _campusAction('customizeCampusContact', {
                 'contactId': id,
                 if (name != null) 'name': name,
                 if (role != null) 'role': role,
                 if (lookName != null) 'look': lookName,
                 if (isCrush != null) 'isCrush': isCrush,
+                if (sprite != null) 'sprite': sprite.toJson(),
               }),
               readSettledRun: () => _controller.save?.campus,
               readAchievementState: () => _controller.save?.campusAchievementState,
@@ -326,42 +331,40 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
               onShopAction: (action, id) =>
                   _campusAction(action, {'itemId': id}),
             )
-          : Scaffold(
-              backgroundColor: pageInk,
-              bottomNavigationBar:
-                  run?.phase == CampusPhase.finale
-                      ? null
-                      : CampusBottomNavigation(
-                          onSelect: _controller.busy
-                              ? null
-                              : (tab) {
-                                  if (run != null) {
-                                    _showGame(tab: tab);
-                                  } else {
-                                    ScaffoldMessenger.of(context)
-                                      ..hideCurrentSnackBar()
-                                      ..showSnackBar(SnackBar(
-                                        content: Text(context.choose(
-                                          'Select a save or start a new run.',
-                                          '请先选择存档或开始新游戏。',
-                                        )),
-                                      ));
-                                  }
-                                },
-                        ),
-              body: SafeArea(
-                child: CampusHome(
-                  controller: _controller,
-                  onPlay: (_) => _showGame(),
-                  onEditProfile: _editActiveProfile,
-                  onEditCourses: () => _showGame(
-                    tab: CampusTab.courses,
-                    editCourses: true,
-                  ),
-                  onToggleLanguage: _toggleLanguage,
+        : Scaffold(
+            backgroundColor: pageInk,
+            bottomNavigationBar: CampusBottomNavigation(
+              unreadAchievements:
+                  run == null ? 0 : unreadCampusAchievementCount(run),
+              onSelect: _controller.busy
+                  ? null
+                  : (tab) {
+                      if (run != null) {
+                        _showGame(tab: tab);
+                      } else {
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(SnackBar(
+                            content: Text(context.choose(
+                              'Select a save or start a new run.',
+                              '请先选择存档或开始新游戏。',
+                            )),
+                          ));
+                      }
+                    },
+            ),
+            body: SafeArea(
+              child: CampusHome(
+                controller: _controller,
+                onPlay: (_) => _showGame(),
+                onEditProfile: _editActiveProfile,
+                onEditCourses: () => _showGame(
+                  tab: CampusTab.courses,
+                  editCourses: true,
                 ),
+                onToggleLanguage: _toggleLanguage,
               ),
             ),
-    );
+          );
   }
 }

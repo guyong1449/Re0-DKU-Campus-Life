@@ -3,6 +3,7 @@ import '../models/game.dart';
 import 'campus_achievement_engine.dart';
 
 const _weekStartPrefix = 'weeklyRewardStart:';
+const _weekMoneyStartKey = 'weeklySummaryStart:money';
 const _breakthroughSeenPrefix = 'statBreakthroughSeen:';
 const _breakthroughPendingPrefix = 'weeklyBreakthroughPending:';
 const _achievementPendingPrefix = 'weeklyAchievementPending:';
@@ -25,6 +26,7 @@ void initializeWeeklyRewardTracking(CampusRun run) {
   for (final entry in _trackedStats(run).entries) {
     counters['$_weekStartPrefix${entry.key}'] = entry.value;
   }
+  counters[_weekMoneyStartKey] = run.money;
   counters.remove(_highEnergyTriggeredKey);
 }
 
@@ -33,6 +35,7 @@ void prepareWeeklyRewardTracking(CampusRun run) {
   for (final entry in _trackedStats(run).entries) {
     counters.putIfAbsent('$_weekStartPrefix${entry.key}', () => entry.value);
   }
+  counters.putIfAbsent(_weekMoneyStartKey, () => run.money);
   if (run.energy >= 75) counters[_highEnergyTriggeredKey] = 1;
 }
 

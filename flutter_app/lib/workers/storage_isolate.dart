@@ -67,9 +67,9 @@ class StorageWorker {
             // Decode separately so invalid UTF-8 is treated as corrupt save data.
             final raw = utf8.decode(await file.readAsBytes());
             _decode(raw);
-            final backupTemp = File('$path.bak.tmp');
-            await backupTemp.writeAsString(raw, flush: true);
-            await backupTemp.rename(backup.path);
+            // The validated primary is already durable. Rotate it instead of
+            // rewriting it; if promotion is interrupted, load can use .bak.
+            await file.rename(backup.path);
           } on _ObsoleteSave {
             // Never keep an obsolete snapshot as a usable backup.
           } on FormatException {

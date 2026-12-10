@@ -1,4 +1,8 @@
 import '../engine/campus_balance_config.dart';
+import '../engine/campus_fallback_policy.dart';
+import '../engine/campus_if_catalog.dart';
+import '../engine/campus_catalog.dart'
+    show campusWorkshopSceneEditions, resolveCampusStoryNames;
 import '../engine/campus_weekly_class.dart';
 import '../engine/major_catalog.dart';
 import '../models/campus_content_tag.dart';
@@ -36,7 +40,10 @@ class ScheduledCampusStory extends CampusStoryEvent {
   (String, String) bodyFor(CampusRun run) {
     if (!_majorConference) return body;
     final topic = _majorConferenceTopics[run.majorId] ??
-        ('how different fields test an idea', '不同专业怎么检验一个想法');
+        CampusFallbackPolicy.failMissingConfig(
+          'scheduledStory.majorConferenceTopic',
+          'Missing conference topic for majorId "${run.majorId}"',
+        );
     return (
       'You find an open seat at a round table. Today’s session is about ${topic.$1}. The person next to you slides the program over. Behind the tables, presenters are pinning up their posters.',
       '你在圆桌旁找了个空位。今天这一场讲的是「${topic.$2}」。同桌把会议日程推过来，后排还有人在贴研究海报。',
@@ -72,20 +79,10 @@ class ScheduledCampusStory extends CampusStoryEvent {
 
   List<String> get sceneKeys {
     if (scene case final key?) return [key];
-    final theme = id.split(':').last;
-    final rooms = switch (theme) {
-      'code' => ['computerClass', 'cubicles', 'digitalHub'],
-      'film' => ['hybridForum', 'mediaClass', 'screeningRoom'],
-      'interview' => ['clubroom', 'mediaBooth', 'seminarRoom'],
-      'photo' => ['atrium', 'gallery', 'posterHall'],
-      'reading' => ['readingSteps', 'teaRoom', 'teamStudy'],
-      'research' => ['computerClass', 'digitalHub', 'teamStudy'],
-      _ => throw StateError('Missing workshop scene set for $id'),
-    };
-    return [
-      for (var beat = 0; beat < 4; beat++)
-        for (final room in rooms) 'workshop/$theme/$room/$beat'
-    ];
+    if (!workshop) throw StateError('Missing scene binding for $id');
+    return campusWorkshopSceneEditions(id.substring('workshop:'.length))
+        .map((edition) => edition.key)
+        .toList(growable: false);
   }
 
   String sceneKeyFor(CampusRun run) {
@@ -130,40 +127,58 @@ class ScheduledCampusStory extends CampusStoryEvent {
   @override
   DialogueScene dialogueFor(CampusRun run) {
     final course = facultyCourse(run);
-    final speaker = course == null ? role : run.instructor(course);
+    final roleCast = cast;
+    final activeProf = course == null &&
+            roleCast is CampusRoleStoryCast &&
+            roleCast.styleKey == 'professor:@active'
+        ? run.activeProfessor()
+        : null;
+    final speaker = course != null
+        ? run.instructor(course)
+        : (activeProf?.$2 ?? role);
+    final professorContactId = course != null
+        ? 'professor:${speaker!.$2}'
+        : (activeProf == null ? null : 'professor:${activeProf.$1}');
     final (copyEn, copyZh) = bodyFor(run);
+    String resolveZh(String value) =>
+        resolveCampusStoryNames(run, value, chinese: true);
+    String resolveEn(String value) => resolveCampusStoryNames(run, value);
     return DialogueScene(
       sceneId: id,
-      contactId: course == null ? null : 'professor:${speaker!.$2}',
-      speakerNameEn: speaker?.$1 ?? '',
-      speakerNameZh: speaker?.$2 ?? '',
+      contactId: professorContactId,
+      speakerNameEn: resolveEn(speaker?.$1 ?? ''),
+      speakerNameZh: resolveZh(speaker?.$2 ?? '').trim(),
       expressionTag: tags.contains(CampusContentTag.romanticDate)
           ? 'shy'
           : id.startsWith('outing:')
               ? 'warm'
               : 'quiet',
-      linesEn: [copyEn],
-      linesZh: [copyZh],
+      linesEn: [resolveEn(copyEn)],
+      linesZh: [resolveZh(copyZh)],
       choices: [
         for (final (index, spec) in choices.indexed)
           DialogueChoice(
             choiceId: '$id:$index',
             tags: tags,
-            labelEn: spec.label.$1,
-            labelZh: spec.label.$2,
-            resultTextEn: spec.result.$1,
-            resultTextZh: spec.result.$2,
+            labelEn: resolveEn(spec.label.$1),
+            labelZh: resolveZh(spec.label.$2),
+            resultTextEn: resolveEn(spec.result.$1),
+            resultTextZh: resolveZh(spec.result.$2),
             riskStat: spec.riskStat,
-            riskNearTextEn: spec.miss?.$1,
-            riskNearTextZh: spec.miss?.$2,
-            riskMissTextEn: spec.miss?.$1,
-            riskMissTextZh: spec.miss?.$2,
+            riskNearTextEn:
+                spec.miss == null ? null : resolveEn(spec.miss!.$1),
+            riskNearTextZh:
+                spec.miss == null ? null : resolveZh(spec.miss!.$2),
+            riskMissTextEn:
+                spec.miss == null ? null : resolveEn(spec.miss!.$1),
+            riskMissTextZh:
+                spec.miss == null ? null : resolveZh(spec.miss!.$2),
             requiredStats: {
               ...spec.required,
               if (-_energyDelta(run, spec) > (spec.required['energy'] ?? 0))
                 'energy': -_energyDelta(run, spec),
-              if ((spec.deltas['money'] ?? 0) < 0)
-                'money': -spec.deltas['money']!,
+
+
             },
             statDeltas: {
               for (final entry in spec.deltas.entries)
@@ -171,13 +186,25 @@ class ScheduledCampusStory extends CampusStoryEvent {
                     entry.key != 'crossMajorCourseCount')
                   entry.key: entry.key == 'energy'
                       ? _energyDelta(run, spec)
-                      : entry.value,
+                      : entry.key == 'social'
+                          ? CampusBalanceConfig.scaleApprovedSocialGain(
+                              entry.value,
+                              sprint: run.campaignWeeks <=
+                                  CampusBalanceConfig.sprintCampaignWeeks,
+                            )
+                          : entry.value,
             },
             storyTags: [
-              if (id == 'outing:podcastLive' && index != 2) 'mem:started_stream',
+              if (id == 'outing:podcastLive' &&
+                  index != 2 &&
+                  !campusIsGalaxyListenerLocked(run))
+                'mem:started_stream',
             ],
             counterDeltas: {
-              if (id == 'outing:podcastLive' && index != 2) 'galaxyCount': 1,
+              if (id == 'outing:podcastLive' &&
+                  index != 2 &&
+                  !campusIsGalaxyListenerLocked(run))
+                'galaxyCount': 1,
               if (spec.deltas['crossMajorCourseCount'] case final value?
                   when tags.contains(CampusContentTag.crossMajor))
                 'crossMajorCourseCount': value,
@@ -186,8 +213,7 @@ class ScheduledCampusStory extends CampusStoryEvent {
             fixedEffects: true,
             contactDelta:
                 faculty ? CampusBalanceConfig.approvedFacultyAffinityGain : 0,
-            requiredContactId:
-                course == null ? null : 'professor:${speaker!.$2}',
+            requiredContactId: professorContactId,
           ),
       ],
     );

@@ -9,6 +9,7 @@ class DialogueScene {
   factory DialogueScene({
     required String sceneId,
     String? contactId,
+    String? visualVariant,
     required String speakerNameZh,
     String? speakerNameEn,
     required String expressionTag,
@@ -19,6 +20,7 @@ class DialogueScene {
       DialogueScene._(
         sceneId: sceneId,
         contactId: contactId,
+        visualVariant: visualVariant,
         speakerNameZh: speakerNameZh,
         speakerNameEn: speakerNameEn ?? speakerNameZh,
         expressionTag: expressionTag,
@@ -30,6 +32,7 @@ class DialogueScene {
   const DialogueScene._({
     required this.sceneId,
     this.contactId,
+    this.visualVariant,
     required this.speakerNameZh,
     required this.speakerNameEn,
     required this.expressionTag,
@@ -41,6 +44,7 @@ class DialogueScene {
   factory DialogueScene.fromJson(Map<String, dynamic> json) => DialogueScene(
         sceneId: json['sceneId'] as String,
         contactId: json['contactId'] as String?,
+        visualVariant: json['visualVariant'] as String?,
         speakerNameZh: json['speakerNameZh'] as String,
         speakerNameEn: json['speakerNameEn'] as String?,
         expressionTag: json['expressionTag'] as String,
@@ -56,12 +60,101 @@ class DialogueScene {
 
   final String sceneId;
   final String? contactId;
+  final String? visualVariant;
   final String speakerNameZh;
   final String speakerNameEn;
   final String expressionTag;
   final List<String> linesZh;
   final List<String> linesEn;
   final List<DialogueChoice> choices;
+
+  DialogueScene withContact(
+    String id,
+    String en,
+    String zh, {
+    String? replaceDefaultEn,
+    String? replaceDefaultZh,
+  }) {
+    String subZh(String text) {
+      var out = text.replaceAll('{name}', zh).replaceAll('{同学}', zh);
+      if (replaceDefaultZh != null &&
+          replaceDefaultZh.isNotEmpty &&
+          replaceDefaultZh != zh) {
+        out = out.replaceAll(replaceDefaultZh, zh);
+      }
+      out = out
+          .replaceAll('一位新认识的同学', zh)
+          .replaceAll('新认识的同学', zh)
+          .replaceAll('那位同学', zh)
+          .replaceAll('这位同学', zh)
+          .replaceAll('一位同学', zh)
+          .replaceAll('同桌同学', zh)
+          .replaceAll('同学', zh);
+      return out;
+    }
+
+    String subEn(String text) {
+      var out = text.replaceAll('{name}', en);
+      if (replaceDefaultEn != null &&
+          replaceDefaultEn.isNotEmpty &&
+          replaceDefaultEn != en) {
+        out = out.replaceAll(replaceDefaultEn, en);
+      }
+      out = out
+          .replaceAll(RegExp(r'\ba new classmate\b', caseSensitive: false), en)
+          .replaceAll(RegExp(r'\bnew classmate\b', caseSensitive: false), en)
+          .replaceAll(RegExp(r'\bthat classmate\b', caseSensitive: false), en)
+          .replaceAll(RegExp(r'\bthis classmate\b', caseSensitive: false), en)
+          .replaceAll(RegExp(r'\ba classmate\b', caseSensitive: false), en)
+          .replaceAll(RegExp(r'\bclassmate\b', caseSensitive: false), en);
+      return out;
+    }
+
+    DialogueChoice subChoice(DialogueChoice c) {
+      final json = c.toJson();
+      for (final k in const [
+        'labelZh',
+        'resultTextZh',
+        'riskNearTextZh',
+        'riskMissTextZh',
+      ]) {
+        if (json[k] is String) json[k] = subZh(json[k] as String);
+      }
+      for (final k in const [
+        'labelEn',
+        'resultTextEn',
+        'riskNearTextEn',
+        'riskMissTextEn',
+      ]) {
+        if (json[k] is String) json[k] = subEn(json[k] as String);
+      }
+      return DialogueChoice.fromJson(json);
+    }
+
+    final nextLinesZh = [for (final line in linesZh) subZh(line)];
+    final nextLinesEn = [for (final line in linesEn) subEn(line)];
+    if (nextLinesZh.isNotEmpty &&
+        zh.trim().isNotEmpty &&
+        !nextLinesZh.any((l) => l.contains(zh))) {
+      nextLinesZh[0] = '你和$zh一起。${nextLinesZh[0]}';
+    }
+    if (nextLinesEn.isNotEmpty &&
+        en.trim().isNotEmpty &&
+        !nextLinesEn.any((l) => l.contains(en))) {
+      nextLinesEn[0] = 'You meet up with $en. ${nextLinesEn[0]}';
+    }
+    return DialogueScene._(
+      sceneId: sceneId,
+      contactId: id,
+      visualVariant: visualVariant,
+      speakerNameZh: zh,
+      speakerNameEn: en,
+      expressionTag: expressionTag,
+      linesZh: List.unmodifiable(nextLinesZh),
+      linesEn: List.unmodifiable(nextLinesEn),
+      choices: List.unmodifiable([for (final c in choices) subChoice(c)]),
+    );
+  }
 
   bool get isIfScene => sceneId.startsWith('if_');
   bool get isMilestoneScene => sceneId.startsWith('network_milestone:');
@@ -71,6 +164,7 @@ class DialogueScene {
   Map<String, dynamic> toJson() => {
         'sceneId': sceneId,
         if (contactId != null) 'contactId': contactId,
+        if (visualVariant != null) 'visualVariant': visualVariant,
         'speakerNameZh': speakerNameZh,
         'speakerNameEn': speakerNameEn,
         'expressionTag': expressionTag,
@@ -104,6 +198,7 @@ class DialogueChoice {
     int moneyDelta = 0,
     int energyRecovery = 0,
     bool fixedEffects = false,
+    bool choiceOnlyRewards = false,
     int contactDelta = 0,
     String? grantItemId,
     String? advanceIfRouteId,
@@ -141,6 +236,7 @@ class DialogueChoice {
         moneyDelta: moneyDelta,
         energyRecovery: energyRecovery,
         fixedEffects: fixedEffects,
+        choiceOnlyRewards: choiceOnlyRewards,
         contactDelta: contactDelta,
         grantItemId: grantItemId,
         advanceIfRouteId: advanceIfRouteId,
@@ -179,6 +275,7 @@ class DialogueChoice {
     required this.moneyDelta,
     required this.energyRecovery,
     required this.fixedEffects,
+    required this.choiceOnlyRewards,
     required this.contactDelta,
     required this.grantItemId,
     required this.advanceIfRouteId,
@@ -218,6 +315,7 @@ class DialogueChoice {
         moneyDelta: json['moneyDelta'] as int? ?? 0,
         energyRecovery: json['energyRecovery'] as int? ?? 0,
         fixedEffects: json['fixedEffects'] == true,
+        choiceOnlyRewards: json['choiceOnlyRewards'] == true,
         contactDelta: json['contactDelta'] as int? ?? 0,
         grantItemId: json['grantItemId'] as String?,
         advanceIfRouteId: json['advanceIfRouteId'] as String?,
@@ -253,6 +351,7 @@ class DialogueChoice {
   final Map<String, int> statDeltas, riskMissDeltas;
   final int moneyDelta, energyRecovery;
   final bool fixedEffects;
+  final bool choiceOnlyRewards;
   final int contactDelta;
   final String? grantItemId;
   final String? advanceIfRouteId;
@@ -299,6 +398,7 @@ class DialogueChoice {
         'moneyDelta': moneyDelta,
         if (energyRecovery != 0) 'energyRecovery': energyRecovery,
         if (fixedEffects) 'fixedEffects': true,
+        if (choiceOnlyRewards) 'choiceOnlyRewards': true,
         'contactDelta': contactDelta,
         'grantItemId': grantItemId,
         'advanceIfRouteId': advanceIfRouteId,

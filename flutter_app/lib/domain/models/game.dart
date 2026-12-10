@@ -103,11 +103,21 @@ class GameSave {
     return match == null ? 0 : int.parse(match.group(1)!);
   }
   List<String> get orderedCampusSlotIds {
-    final ids = <String>{...campusSlotIds, ...campusSlots.keys};
+    final ids = <String>{
+      ...campusSlotIds,
+      ...campusSlots.keys,
+      for (final id in campusSlotOrder)
+        if (isValidCampusSlotId(id)) id,
+    };
     if (isValidCampusSlotId(activeCampusSlot)) ids.add(activeCampusSlot);
-    final list = ids.toList()
+    final ordered = <String>[];
+    for (final id in campusSlotOrder) {
+      if (ids.remove(id)) ordered.add(id);
+    }
+    final remaining = ids.toList()
       ..sort((a, b) => campusSlotNumber(a).compareTo(campusSlotNumber(b)));
-    return list;
+    ordered.addAll(remaining);
+    return ordered;
   }
   String nextNewCampusSlotId() {
     final maxNum = orderedCampusSlotIds
@@ -130,6 +140,8 @@ class GameSave {
   CampusRun? campus;
   String activeCampusSlot = 'slot_1';
   Map<String, CampusRun> campusSlots = {};
+  Map<String, String> campusSlotNames = {};
+  List<String> campusSlotOrder = [];
   CampusRun? campusDemo;
 
   String get studentName =>
@@ -175,6 +187,18 @@ class GameSave {
               entry.key as String:
                   CampusRun.fromJson(Map<String, dynamic>.from(entry.value as Map)),
         },
+        campusSlotNames = {
+          for (final entry
+              in (json['campusSlotNames'] as Map? ?? const {}).entries)
+            if (isValidCampusSlotId(entry.key) &&
+                entry.value is String &&
+                (entry.value as String).trim().isNotEmpty)
+              entry.key as String: (entry.value as String).trim(),
+        },
+        campusSlotOrder = [
+          for (final raw in (json['campusSlotOrder'] as List? ?? const []))
+            if (isValidCampusSlotId(raw)) raw as String,
+        ],
         campusDemo = json['campusDemo'] == null
             ? null
             : CampusRun.fromJson(json['campusDemo'] as Json) {
@@ -199,6 +223,8 @@ class GameSave {
         'campusSlots': {
           for (final entry in campusSlots.entries) entry.key: entry.value.toJson(),
         },
+      if (campusSlotNames.isNotEmpty) 'campusSlotNames': campusSlotNames,
+      if (campusSlotOrder.isNotEmpty) 'campusSlotOrder': campusSlotOrder,
       'campusDemo': campusDemo?.toJson(),
     };
   }

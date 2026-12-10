@@ -9,25 +9,37 @@ sealed class CampusInventoryCommand {
   const CampusInventoryCommand();
 
   static CampusInventoryCommand decode(Object? action, Json args) {
-    if (action == 'roguelikeShopRefresh') return const RefreshCampusShop();
-    final operation = switch (action) {
-      'roguelikePurchase' => CampusInventoryOperation.buy,
-      'roguelikeToggleLock' => CampusInventoryOperation.reserve,
-      'roguelikeEquip' => CampusInventoryOperation.equip,
-      'roguelikeUnequip' => CampusInventoryOperation.unequip,
-      'roguelikeUseItem' => CampusInventoryOperation.consume,
-      _ => throw const CampusActionError(
-          'Unknown campus action', '未知的校园操作',
-        ),
-    };
     final itemId = args['itemId'];
-    if (itemId is! String || itemId.trim().isEmpty) {
+    final command = forAction(action, itemId is String ? itemId : '');
+    if (command == null) {
+      throw const CampusActionError('Unknown campus action', '未知的校园操作');
+    }
+    if (command is UseCampusShopItem &&
+        (itemId is! String || itemId.trim().isEmpty)) {
       throw const CampusActionError(
         'Invalid argument: itemId', '无效的参数：itemId',
       );
     }
-    return UseCampusShopItem(operation, itemId);
+    return command;
   }
+
+  /// Shared wire routing. Local callers retain their bool-based feedback;
+  /// the scheduler validates the wire arguments and translates failures.
+  static CampusInventoryCommand? forAction(Object? action, String itemId) =>
+      switch (action) {
+        'roguelikeShopRefresh' => const RefreshCampusShop(),
+        'roguelikePurchase' =>
+          UseCampusShopItem(CampusInventoryOperation.buy, itemId),
+        'roguelikeToggleLock' =>
+          UseCampusShopItem(CampusInventoryOperation.reserve, itemId),
+        'roguelikeEquip' =>
+          UseCampusShopItem(CampusInventoryOperation.equip, itemId),
+        'roguelikeUnequip' =>
+          UseCampusShopItem(CampusInventoryOperation.unequip, itemId),
+        'roguelikeUseItem' =>
+          UseCampusShopItem(CampusInventoryOperation.consume, itemId),
+        _ => null,
+      };
 }
 
 final class RefreshCampusShop extends CampusInventoryCommand {
@@ -43,26 +55,35 @@ final class UseCampusShopItem extends CampusInventoryCommand {
 class CampusInventoryHandler {
   const CampusInventoryHandler._();
 
+  static bool tryApply(CampusRun run, CampusInventoryCommand command) =>
+      switch (command) {
+        RefreshCampusShop() => CampusShopEngine.restockOffers(run),
+        UseCampusShopItem(:final operation, :final itemId) =>
+          switch (operation) {
+            CampusInventoryOperation.buy => CampusShopEngine.purchase(run, itemId),
+            CampusInventoryOperation.reserve =>
+              CampusShopEngine.toggleOfferLock(run, itemId),
+            CampusInventoryOperation.equip => CampusShopEngine.equip(run, itemId),
+            CampusInventoryOperation.unequip =>
+              CampusShopEngine.unequip(run, itemId),
+            CampusInventoryOperation.consume =>
+              CampusShopEngine.useConsumable(run, itemId),
+          },
+      };
+
   static void apply(CampusRun run, CampusInventoryCommand command) {
+    if (tryApply(run, command)) return;
     switch (command) {
       case RefreshCampusShop():
-        if (!CampusShopEngine.restockOffers(run)) {
+        if (!CampusShopEngine.canRestockThisWeek(run)) {
           throw const CampusActionError(
-            'Not enough funds to refresh stock.', '余额不足，无法刷新补货',
+            'No restocks left this week.', '本周补货次数已用完',
           );
         }
-      case UseCampusShopItem(:final operation, :final itemId):
-        final ok = switch (operation) {
-          CampusInventoryOperation.buy => CampusShopEngine.purchase(run, itemId),
-          CampusInventoryOperation.reserve =>
-            CampusShopEngine.toggleOfferLock(run, itemId),
-          CampusInventoryOperation.equip => CampusShopEngine.equip(run, itemId),
-          CampusInventoryOperation.unequip =>
-            CampusShopEngine.unequip(run, itemId),
-          CampusInventoryOperation.consume =>
-            CampusShopEngine.useConsumable(run, itemId),
-        };
-        if (ok) return;
+        throw const CampusActionError(
+          'Not enough funds to refresh stock.', '余额不足，无法刷新补货',
+        );
+      case UseCampusShopItem(:final operation):
         throw switch (operation) {
           CampusInventoryOperation.buy => const CampusActionError(
               'Not enough funds or this item is unavailable', '余额不足或商品不可购买',

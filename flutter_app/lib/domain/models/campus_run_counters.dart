@@ -63,7 +63,30 @@ class CampusRunCounters {
   set inspirationOrComboCount(int? value) =>
       _write('inspirationOrComboCount', value);
 
+  int? get lastWeekSettledWeek => _values['lastWeekSettledWeek'];
+  int? get lastWeekEndReason => _values['lastWeekEndReason'];
+  int? get lastWeekEndingEnergy => _values['lastWeekEndingEnergy'];
+  int? get lastWeekRestoredEnergy => _values['lastWeekRestoredEnergy'];
+  int? get lastWeekPostSettlementFlowCombo =>
+      _values['lastWeekPostSettlementFlowCombo'];
+  int? get lastWeekActionsTaken => _values['lastWeekActionsTaken'];
+  int? get lastWeekClassesAttended => _values['lastWeekClassesAttended'];
+
+  int get lastWeekFlowComboDelta => _values['lastWeekFlowComboDelta'] ?? 0;
+  int get lastWeekMissedStudyDelta => _values['lastWeekMissedStudyDelta'] ?? 0;
+  int get lastWeekAllowanceDelta => _values['lastWeekAllowanceDelta'] ?? 0;
+  int get lastWeekEarlyRestSpark => _values['lastWeekEarlyRestSpark'] ?? 0;
+  int get lastWeekMissedDeadline => _values['lastWeekMissedDeadline'] ?? 0;
+  int get lastWeekAcademicDelta => _values['lastWeekAcademicDelta'] ?? 0;
+  int get lastWeekTechDelta => _values['lastWeekTechDelta'] ?? 0;
+  int get lastWeekSocialDelta => _values['lastWeekSocialDelta'] ?? 0;
+  int get lastWeekMoneyDelta => _values['lastWeekMoneyDelta'] ?? 0;
+
   bool get courseSelectionRequired => _values['courseSelectionRequired'] == 1;
   set courseSelectionRequired(bool value) =>
       _write('courseSelectionRequired', value ? 1 : null);
+
+  int? get lastProfessorVisitWeek => _values['lastProfessorVisitWeek'];
+  set lastProfessorVisitWeek(int? value) =>
+      _write('lastProfessorVisitWeek', value);
 }

@@ -1,3 +1,4 @@
+import '../engine/campus_if_catalog.dart';
 import '../models/campus_run.dart';
 import 'queued_story.dart' show hasRegret;
 
@@ -17,7 +18,12 @@ final authoredStoryEligibility =
   'encrypted_usb': (CampusRun run) =>
       (run.socialNetwork['senior']?.level ?? 0) >= 2,
   'esports_scrim_invite': (CampusRun run) =>
-      (run.socialNetwork['roommate']?.level ?? 0) >= 2,
+      (run.socialNetwork['roommate']?.level ?? 0) >= 2 &&
+      !campusHasConflictingIfRoute(run, 'esports'),
+  'late_study_stream_first': (CampusRun run) =>
+      !campusIsGalaxyListenerLocked(run),
+  'podcast_comment_dm': (CampusRun run) =>
+      !campusIsGalaxyListenerLocked(run),
   'dayuwan_sunset_bike': (CampusRun run) => run.highestCrushLevel >= 2,
   'campus_livehouse_encore': (CampusRun run) =>
       (run.socialNetwork['mentor_club']?.level ?? 0) >= 2,

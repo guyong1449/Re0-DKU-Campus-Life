@@ -4,177 +4,41 @@ import 'campus_run_counters.dart';
 import '../engine/campus_balance_config.dart';
 import '../engine/campus_copy_config.dart';
 import '../engine/campus_item_catalog.dart';
+import '../engine/campus_social.dart' show campusRecurringContacts;
+import '../engine/campus_task_board.dart' show campusTaskTemplates;
+import 'campus_actor_profile.dart';
 import 'campus_appearance.dart';
 import 'campus_relationship.dart';
 import 'campus_career.dart';
 import 'campus_task_card.dart';
 
+export 'campus_actor_profile.dart';
+
+part 'campus_run_records.dart';
+part 'campus_run_codec.dart';
+part 'campus_run_faculty.dart';
+
+
 enum CampusPhase { plan, finale }
 
-class IfRouteProgress {
-  factory IfRouteProgress({
-    int stage = 0,
-    int pityCount = 0,
-    bool declinedStage3 = false,
-  }) =>
-      IfRouteProgress._(
-        stage: stage.clamp(0, 3),
-        pityCount: pityCount < 0 ? 0 : pityCount,
-        declinedStage3: declinedStage3,
-      );
-
-  const IfRouteProgress._({
-    required this.stage,
-    required this.pityCount,
-    required this.declinedStage3,
-  });
-
-  factory IfRouteProgress.fromJson(Object? value) {
-    final json = value is Map ? value : const <String, dynamic>{};
-    return IfRouteProgress(
-      stage: json['stage'] as int? ?? 0,
-      pityCount: json['pityCount'] as int? ?? 0,
-      declinedStage3: json['declinedStage3'] == true,
-    );
-  }
-
-  final int stage;
-  final int pityCount;
-  final bool declinedStage3;
-
-  Map<String, dynamic> toJson() => {
-        'stage': stage,
-        'pityCount': pityCount,
-        'declinedStage3': declinedStage3,
-      };
-}
-
-class CampusNetworkNode {
-  CampusNetworkNode({
-    int level = 0,
-    int familiarityPoints = 0,
-    Iterable<String> recentInteractions = const [],
-    Iterable<int> pendingMilestoneLevels = const [],
-  })  : _level = level.clamp(0, 6),
-        _familiarityPoints = familiarityPoints < 0 ? 0 : familiarityPoints,
-        recentInteractions = List.of(recentInteractions.take(6)),
-        pendingMilestoneLevels = {
-          for (final value in pendingMilestoneLevels)
-            if (const {1, 2, 3, 4}.contains(value)) value,
-        }.toList() {
-    _level = _levelForPoints(_familiarityPoints)
-        .clamp(_level, CampusNetworkBalance.maxLevel);
-  }
-
-  factory CampusNetworkNode.fromJson(Object? value) {
-    final json = value is Map ? value : const <String, dynamic>{};
-    return CampusNetworkNode(
-      level: json['level'] as int? ?? 0,
-      familiarityPoints: json['familiarityPoints'] as int? ?? 0,
-      recentInteractions: CampusRun._restoredStringList(
-        json['recentInteractions'],
-      ),
-      pendingMilestoneLevels: [
-        if (json['pendingMilestoneLevels'] is List)
-          for (final item in json['pendingMilestoneLevels'] as List)
-            if (item is int) item,
-      ],
-    );
-  }
-
-  static const _thresholds = CampusNetworkBalance.levelThresholds;
-
-  int _level;
-  int _familiarityPoints;
-  final List<String> recentInteractions;
-  final List<int> pendingMilestoneLevels;
-
-  int get level => _level;
-  int get familiarityPoints => _familiarityPoints;
-
-  void addInteraction(String actionId, {int points = 10}) {
-    if (points <= 0) return;
-    _familiarityPoints += points;
-    _level = _levelForPoints(_familiarityPoints);
-    recentInteractions
-      ..add(actionId)
-      ..removeRange(
-          0, recentInteractions.length > 6 ? recentInteractions.length - 6 : 0);
-  }
-
-  int? consumePendingMilestone() {
-    if (pendingMilestoneLevels.isEmpty) return null;
-    return pendingMilestoneLevels.removeAt(0);
-  }
-
-  Map<String, dynamic> toJson() => {
-        'level': level,
-        'familiarityPoints': familiarityPoints,
-        'recentInteractions': recentInteractions,
-        'pendingMilestoneLevels': pendingMilestoneLevels,
-      };
-
-  static int _levelForPoints(int points) {
-    var result = 0;
-    for (var index = 1; index < _thresholds.length; index++) {
-      if (points >= _thresholds[index]) result = index;
-    }
-    return result;
-  }
-}
-
-class CampusPendingExtraEvent {
-  CampusPendingExtraEvent({
-    required this.eventId,
-    required this.offeredWeek,
-    required this.dueWeek,
-    this.delayed = false,
-  });
-
-  final String eventId;
-  final int offeredWeek;
-  final int dueWeek;
-  bool delayed;
-
-  int remainingWeeks(int currentWeek) =>
-      (dueWeek - currentWeek + 1).clamp(0, 24);
-
-  Map<String, dynamic> toJson() => {
-        'eventId': eventId,
-        'offeredWeek': offeredWeek,
-        'dueWeek': dueWeek,
-        'delayed': delayed,
-      };
-
-  static CampusPendingExtraEvent? fromJson(Object? value) {
-    if (value is! Map) return null;
-    final eventId = value['eventId'];
-    final offeredWeek = value['offeredWeek'];
-    final dueWeek = value['dueWeek'];
-    if (eventId is! String ||
-        eventId.isEmpty ||
-        offeredWeek is! int ||
-        dueWeek is! int ||
-        offeredWeek < 1 ||
-        dueWeek < offeredWeek) {
-      return null;
-    }
-    return CampusPendingExtraEvent(
-      eventId: eventId,
-      offeredWeek: offeredWeek.clamp(1, 24),
-      dueWeek: dueWeek.clamp(offeredWeek, 24),
-      delayed: value['delayed'] == true,
-    );
-  }
-}
-
 class CampusRun {
-  CampusRun(this.seed, {this.demo = false, int campaignWeeks = 24})
-      : campaignWeeks = campaignWeeks == 7 ? 7 : 24;
+  CampusRun(
+    this.seed, {
+    this.demo = false,
+    int campaignWeeks = CampusBalanceConfig.fullCampaignWeeks,
+  }) : campaignWeeks =
+            campaignWeeks == CampusBalanceConfig.sprintCampaignWeeks
+                ? CampusBalanceConfig.sprintCampaignWeeks
+                : CampusBalanceConfig.fullCampaignWeeks;
 
-  CampusRun.fresh(this.seed, {int campaignWeeks = 24})
-      : demo = false,
-        campaignWeeks = campaignWeeks == 7 ? 7 : 24 {
+  CampusRun.fresh(
+    this.seed, {
+    int campaignWeeks = CampusBalanceConfig.fullCampaignWeeks,
+  })  : demo = false,
+        campaignWeeks =
+            campaignWeeks == CampusBalanceConfig.sprintCampaignWeeks
+                ? CampusBalanceConfig.sprintCampaignWeeks
+                : CampusBalanceConfig.fullCampaignWeeks {
     goal = 'open';
     study = 60;
     dailyLife = 60;
@@ -212,6 +76,7 @@ class CampusRun {
   String _majorId = 'amcs';
   String get majorId => _majorId;
   set majorId(String value) {
+    // FALLBACK_POLICY[legacy-save]: legacy saves or retired major IDs normalize to 'amcs'.
     _majorId = supportedMajorIds.contains(value) ? value : 'amcs';
   }
 
@@ -223,10 +88,10 @@ class CampusRun {
   bool get courseSelectionOpen =>
       !demo &&
       phase != CampusPhase.finale &&
-      weekInSession == 1 &&
       counters.actionSlot == 1 &&
       (counters.courseSelectionRequired ||
-          (sessionIndex == 1 &&
+          (weekInSession == 1 &&
+              sessionIndex == 1 &&
               totalWeekPlayed == 1 &&
               enrolledCourseIds.isEmpty));
   Set<String> completedCourseIds = {};
@@ -238,28 +103,30 @@ class CampusRun {
 
   static const _campaignTermEnds = [8, 12, 16, 20, 24];
 
-  static int termForCampaignWeek(int week) =>
-      _campaignTermEnds.indexWhere((end) => week.clamp(1, 24) <= end);
+  static int termForCampaignWeek(int week) => _campaignTermEnds.indexWhere(
+      (end) => week.clamp(1, CampusBalanceConfig.fullCampaignWeeks) <= end);
 
   static (int, int) campaignTermWeeks(int term) => (
         term == 0 ? 1 : _campaignTermEnds[term - 1] + 1,
         _campaignTermEnds[term]
       );
 
-  int get campusActivityYear => campaignWeeks == 7
-      ? switch (totalWeekPlayed) {
-          <= 2 => 1,
-          <= 4 => 2,
-          _ => 3,
-        }
-      : switch (sessionIndex) {
-          <= 2 => 1,
-          <= 5 => 2,
-          _ => 3,
-        };
+  int get campusActivityYear =>
+      campaignWeeks == CampusBalanceConfig.sprintCampaignWeeks
+          ? switch (totalWeekPlayed) {
+              <= 2 => 1,
+              <= 4 => 2,
+              _ => 3,
+            }
+          : switch (sessionIndex) {
+              <= 2 => 1,
+              <= 5 => 2,
+              _ => 3,
+            };
 
   bool get campusActivityFall =>
-      campaignWeeks == 7 || termForSession(sessionIndex).isEven;
+      campaignWeeks == CampusBalanceConfig.sprintCampaignWeeks ||
+      termForSession(sessionIndex).isEven;
 
   set sessionIndex(int value) => _sessionIndex = value.clamp(1, 10);
 
@@ -273,19 +140,19 @@ class CampusRun {
   set totalWeekPlayed(int value) =>
       _totalWeekPlayed = value.clamp(1, campaignWeeks);
 
-  int _academic = 60;
+  int _academic = CampusBalanceConfig.defaultStartingAcademic;
   int get academic => _academic;
-  set academic(int value) => _academic = value.clamp(0, 999);
+  set academic(int value) => _academic = value.clamp(0, CampusBalanceConfig.maxCoreStat);
 
-  int _tech = 20;
+  int _tech = CampusBalanceConfig.defaultStartingTech;
   int get tech => _tech;
-  set tech(int value) => _tech = value.clamp(0, 999);
+  set tech(int value) => _tech = value.clamp(0, CampusBalanceConfig.maxCoreStat);
 
-  int _social = 30;
+  int _social = CampusBalanceConfig.defaultStartingSocial;
   int get social => _social;
-  set social(int value) => _social = value.clamp(0, 999);
+  set social(int value) => _social = value.clamp(0, CampusBalanceConfig.maxCoreStat);
 
-  int _money = 300;
+  int _money = CampusBalanceConfig.defaultStartingMoney;
   int get money => _money;
   set money(int value) => _money = value < 0 ? 0 : value;
 
@@ -323,6 +190,7 @@ class CampusRun {
   String? lockedIfRouteId;
   Map<String, CampusNetworkNode> socialNetwork = {};
   Set<String> crushIds = {};
+  int romancePartnerLimit = CampusNetworkBalance.defaultRomancePartnerLimit;
   Map<String, int> roguelikeCounters = {};
   CampusRunCounters get counters => CampusRunCounters(roguelikeCounters);
   Set<String> chosenSeasonPlans = {};
@@ -340,9 +208,16 @@ class CampusRun {
   final Map<String, String> contactNames = {};
   final Map<String, String> contactRoles = {};
   final Map<String, String> contactLooks = {};
+  final Map<String, CampusContactSpriteOverride> contactSprites = {};
 
   CampusPortraitLook? customLookFor(String id) {
-    final raw = contactLooks[id];
+    final canonical = CampusClassmateRoster.normalizeCrushId(
+      CampusClassmateRoster.normalizeClassmateSlot(id),
+    );
+    final raw = contactLooks[canonical] ??
+        (canonical == CampusClassmateRoster.primaryCrushSlot
+            ? contactLooks['crush']
+            : null);
     if (raw == null || raw.isEmpty) return null;
     for (final look in CampusPortraitLook.values) {
       if (look.name == raw) return look;
@@ -350,27 +225,173 @@ class CampusRun {
     return null;
   }
 
+  CampusContactSpriteOverride? customSpriteFor(String id) {
+    final canonical = CampusClassmateRoster.normalizeCrushId(
+      CampusClassmateRoster.normalizeClassmateSlot(id),
+    );
+    return contactSprites[canonical] ??
+        (canonical == CampusClassmateRoster.primaryCrushSlot
+            ? contactSprites['crush']
+            : null);
+  }
+
   /// Single source of truth for whether the player has already met/unlocked a classmate.
-  bool hasMetClassmate(String id) =>
-      (studentHistory[id]?.isNotEmpty ?? false) ||
-      ((socialNetwork[id]?.familiarityPoints ?? 0) > 0) ||
-      crushIds.contains(id) ||
-      contactNames.containsKey(id) ||
-      contactRoles.containsKey(id) ||
-      contactLooks.containsKey(id);
+  bool hasMetClassmate(String id) {
+    final canonical = CampusClassmateRoster.normalizeClassmateSlot(id);
+    return (studentHistory[canonical]?.isNotEmpty ?? false) ||
+        ((socialNetwork[canonical]?.familiarityPoints ?? 0) > 0) ||
+        crushIds.contains(canonical) ||
+        contactNames.containsKey(canonical) ||
+        contactRoles.containsKey(canonical) ||
+        customLookFor(canonical) != null ||
+        customSpriteFor(canonical) != null;
+  }
+
+  /// Single source of truth for all professors the player has met across terms.
+  Map<String, ({RelationshipCopy name, Set<String> courses})>
+      knownProfessors() {
+    final result = <String, ({RelationshipCopy name, Set<String> courses})>{};
+
+    void addProfessor(String key, RelationshipCopy name, [String? course]) {
+      final trimmedKey = key.trim();
+      if (trimmedKey.isEmpty) return;
+      final entry = result.putIfAbsent(
+        trimmedKey,
+        () => (name: name, courses: <String>{}),
+      );
+      if (course != null && course.isNotEmpty) {
+        entry.courses.add(course);
+      }
+    }
+
+    for (final course in {
+      ...enrolledCourseIds,
+      ...completedCourseIds,
+      ...courses,
+      ...transcript.keys,
+    }) {
+      final name = instructor(course);
+      addProfessor(name.$2, name, course);
+    }
+    for (final entry in studentHistory.entries) {
+      if (!entry.key.startsWith('professor:') || entry.value.isEmpty) continue;
+      final profKey = entry.key.substring('professor:'.length);
+      addProfessor(profKey, entry.value.last.contact);
+    }
+    for (final name in professorEncounters.values) {
+      addProfessor(name.$2, name);
+    }
+    if (mentorCourse case final String course when course.isNotEmpty) {
+      final name = instructor(course);
+      addProfessor(name.$2, name, course);
+    }
+    if (mentorName case final String rawName when rawName.trim().isNotEmpty) {
+      final name = CampusFacultyRoster.bilingualName(rawName.trim());
+      addProfessor(name.$2, name, mentorCourse);
+    }
+    if (hasResearchMentor) {
+      final name = contact(CampusBond.mentor);
+      addProfessor(name.$2, name, mentorCourse);
+    }
+    return result;
+  }
+
+  String _normalizeProfessorKey(String profKey) =>
+      profKey.startsWith('professor:') ? profKey.substring(10) : profKey;
+
+  /// Single source of truth for whether the player has started research.
+  bool get hasStartedResearch =>
+      counters.researchActionCount > 0 ||
+      memories.contains('roguelike:research') ||
+      memories.contains('lab:joined') ||
+      hasResearchMentor;
+
+  /// Single authoritative research mentor key once research has started.
+  String? get researchMentorKey {
+    if (!hasStartedResearch) return null;
+    if (mentorName case final String raw when raw.trim().isNotEmpty) {
+      return CampusFacultyRoster.bilingualName(raw.trim()).$2;
+    }
+    if (mentorCourse case final String course when course.isNotEmpty) {
+      return instructor(course).$2;
+    }
+    if (hasResearchMentor) {
+      return contact(CampusBond.mentor).$2;
+    }
+    final profEntries = studentHistory.entries
+        .where((e) => e.key.startsWith('professor:') && e.value.isNotEmpty)
+        .toList();
+    for (final entry in profEntries.reversed) {
+      final hasResearchRecord = entry.value.any((ep) =>
+          ep.id.contains('research') ||
+          ep.title.$2 == '科研项目' ||
+          ep.title.$1 == 'Research project');
+      if (hasResearchRecord) {
+        return entry.key.substring('professor:'.length);
+      }
+    }
+    if (profEntries.isNotEmpty) {
+      return profEntries.last.key.substring('professor:'.length);
+    }
+    if (professorEncounters.isNotEmpty) {
+      return professorEncounters.values.last.$2;
+    }
+    return knownProfessors().keys.firstOrNull;
+  }
+
+  bool get hasVisitedProfessorThisWeek =>
+      counters.lastProfessorVisitWeek == totalWeekPlayed;
+
+  bool isProfessorMentorLocked(String profKey) {
+    if (!hasStartedResearch) return false;
+    final mentorKey = researchMentorKey;
+    return mentorKey != null && mentorKey != _normalizeProfessorKey(profKey);
+  }
+
+  /// Professor emailing is limited to once per week; after starting research,
+  /// it is also restricted to the bound research mentor.
+  bool canEmailProfessor(String profKey) =>
+      !hasVisitedProfessorThisWeek && !isProfessorMentorLocked(profKey);
+
+  /// Canonical active professor: bound research mentor once research starts,
+  /// otherwise the first enrolled course instructor, known professor, or
+  /// visiting professor.
+  (String key, RelationshipCopy displayName) activeProfessor() {
+    final mentorKey = researchMentorKey;
+    if (mentorKey != null) {
+      final raw = knownProfessors()[mentorKey]?.name ??
+          CampusFacultyRoster.bilingualName(mentorKey);
+      return (mentorKey, contactDisplayName('professor:$mentorKey', raw));
+    }
+    final course = enrolledCourseIds.firstOrNull;
+    final raw = course == null
+        ? (knownProfessors().values.firstOrNull?.name ?? visitingProfessor)
+        : instructor(course);
+    return (raw.$2, contactDisplayName('professor:${raw.$2}', raw));
+  }
+
+  /// Resolves bilingual display name for a `professor:<key>` contact ID.
+  RelationshipCopy professorDisplayName(String contactId) {
+    final key = _normalizeProfessorKey(contactId);
+    final raw = knownProfessors()[key]?.name ??
+        CampusFacultyRoster.bilingualName(key);
+    return contactDisplayName('professor:$key', raw);
+  }
 
   /// Single source of truth for whether the player has already met a professor.
   bool hasMetProfessor(String profKey) =>
-      (studentHistory['professor:$profKey']?.isNotEmpty ?? false) ||
-      professorEncounters.values.any((p) => p.$2 == profKey);
+      knownProfessors().containsKey(
+        _normalizeProfessorKey(profKey),
+      );
 
-  /// Shared in-place contact customization (name, role, portrait look, crush status).
+  /// Shared in-place contact customization (name, role, sprite, portrait look, crush status).
   void applyContactCustomization(
     String id, {
     String? name,
     String? role,
     String? lookName,
     bool? isCrush,
+    CampusContactSpriteOverride? sprite,
   }) {
     if (name != null && name.isNotEmpty) {
       contactNames[id] = name;
@@ -384,7 +405,15 @@ class CampusRun {
     }
     if (lookName != null &&
         CampusPortraitLook.values.any((look) => look.name == lookName)) {
-      contactLooks[id] = lookName;
+      contactLooks[CampusClassmateRoster.normalizeCrushId(id)] = lookName;
+    }
+    if (sprite != null) {
+      final canonical = CampusClassmateRoster.normalizeCrushId(id);
+      if (sprite.isEmpty) {
+        contactSprites.remove(canonical);
+      } else {
+        contactSprites[canonical] = sprite;
+      }
     }
     if (isCrush == true) {
       markCrush(id);
@@ -422,41 +451,46 @@ class CampusRun {
   CampusClassmateIdentity classmateIdentity(String id) =>
       CampusClassmateRoster.assignSlot(
         seed,
-        id,
+        CampusClassmateRoster.normalizeClassmateSlot(id),
         roommateIsWoman: playerIsWoman,
       );
 
   String? _customClassmateName(String id) {
-    final canonical = CampusClassmateRoster.normalizeCrushId(id);
-    return contactNames[canonical] ?? contactNames[id];
+    final normalized = CampusClassmateRoster.normalizeClassmateSlot(id);
+    final canonical = CampusClassmateRoster.normalizeCrushId(normalized);
+    return contactNames[canonical] ?? contactNames[normalized] ?? contactNames[id];
   }
 
   /// Resolved display name for a classmate slot (respecting manual renames).
   RelationshipCopy classmateName(String id) {
-    final canonical = CampusClassmateRoster.normalizeCrushId(id);
+    final normalized = CampusClassmateRoster.normalizeClassmateSlot(id);
+    final canonical = CampusClassmateRoster.normalizeCrushId(normalized);
     final identity = classmateIdentity(canonical);
     final custom = _customClassmateName(id);
     return custom == null ? (identity.en, identity.zh) : (custom, custom);
   }
 
-  /// Resolved gender for a classmate slot (synced with international given names).
-  bool? classmateIsWoman(String id) {
-    final custom = _customClassmateName(id);
-    if (custom != null) {
-      final fromCustom = CampusClassmateRoster.isWoman(custom);
-      if (fromCustom != null) return fromCustom;
-    }
-    return classmateIdentity(id).isWoman;
-  }
+  /// Resolve the selected look before the roster default.
+  bool? classmateIsWoman(String id) =>
+      customLookFor(id)?.isWoman ?? classmateIdentity(id).isWoman;
 
-  /// Resolved visual heritage palette for a classmate slot.
-  CampusNpcHeritage classmateHeritage(String id) {
-    final custom = _customClassmateName(id);
-    if (custom != null) {
-      final fromCustom = CampusClassmateRoster.heritageFor(custom);
-      if (fromCustom != null) return fromCustom;
-    }
-    return classmateIdentity(id).heritage;
+  /// The roster owns the default palette. Display names are editable copy.
+  CampusNpcHeritage classmateHeritage(String id) => classmateIdentity(id).heritage;
+
+  /// Unified appearance profile for any registered actor key in this run.
+  CampusActorProfile actorProfile(String key, {bool? roommateIsWoman}) =>
+      resolveCampusActorProfile(this, key, roommateIsWoman: roommateIsWoman);
+
+  /// Unified appearance profile for a registered classmate or crush slot.
+  CampusActorProfile classmateProfile(String id, {bool? roommateIsWoman}) {
+    final normalized = CampusClassmateRoster.normalizeClassmateSlot(id);
+    final canonical = CampusClassmateRoster.normalizeCrushId(normalized);
+    final key = CampusClassmateRoster.isCrushSlot(canonical) ||
+            campusRecurringContacts.containsKey(canonical)
+        ? 'contact-$canonical'
+        : 'peer:$canonical';
+    return resolveCampusActorProfile(this, key,
+        roommateIsWoman: roommateIsWoman);
   }
 
   final Map<String, RelationshipCopy> professorEncounters = {};
@@ -486,102 +520,9 @@ class CampusRun {
   static bool? builtInFacultyIsWoman(String name) =>
       CampusFacultyRoster.isWoman(name);
 
-  RelationshipCopy _assignedFaculty(String id) {
-    final name = _facultyNames.putIfAbsent(id, () {
-      const chineseFamily = CampusFacultyRoster.chineseSurnames;
-      const chineseGiven = CampusFacultyRoster.chineseGivenNames;
-      const family = CampusFacultyRoster.internationalSurnames;
-      final givenKeys = CampusFacultyRoster.internationalGivenGender.keys;
-      final used = {
-        ..._facultyNames.values,
-        if (mentorName != null) mentorName!,
-        ...relationships.contacts.values
-      };
-      var first = seed;
-      for (final unit in id.codeUnits) {
-        first = (first * 31 + unit) & 0x7fffffff;
-      }
-      for (var attempt = 0;; attempt++) {
-        final kind = (seed + _facultyNames.length) % 2;
-        final group = (first + 37 * attempt) % 100;
-        final index = group * 2 + (attempt < 100 ? kind : 1 - kind);
-        final row = index ~/ 2;
-        final name = index.isEven
-            ? '${chineseFamily[row ~/ 10]}${chineseGiven[row % 10]}'
-            : '${givenKeys.elementAt(row ~/ 10)} ${family[row % 10]}';
-        if (!used.contains(name)) return name;
-        // Imported catalogs may have more instructors than the built-in roster.
-        if (attempt == 199) return '$name ($id)';
-      }
-    });
-    return CampusFacultyRoster.bilingualName(name);
-  }
-
-  RelationshipCopy _restoredContact(RelationshipCopy old) {
-    if (old == CampusBond.mentor.defaultContact) {
-      return _assignedFaculty('@visitor');
-    }
-    if (old == ('Research mentor', '科研导师')) return _assignedFaculty('@mentor');
-    const suffix = ' instructor';
-    if (old.$1.endsWith(suffix)) {
-      final course = old.$1.substring(0, old.$1.length - suffix.length);
-      if (old.$2 == '$course 任课老师') return instructor(course);
-    }
-    if (old.$1 == old.$2) {
-      return CampusFacultyRoster.bilingualName(old.$1);
-    }
-    return old;
-  }
-
-  CampusRelationshipEpisode? _restoreEpisode(CampusRelationshipEpisode? event) {
-    if (event == null || event.bond != CampusBond.mentor) return event;
-    final old = event.contact;
-    final name = _restoredContact(old);
-    if (old == name) return event;
-    return CampusRelationshipEpisode(
-        id: event.id,
-        bond: event.bond,
-        contact: name,
-        title: event.title,
-        message: (
-          event.message.$1.replaceAll(old.$1, name.$1),
-          event.message.$2.replaceAll(old.$2, name.$2)
-        ),
-        action: event.action,
-        success: event.success,
-        affinity: event.affinity);
-  }
-
   void recordProfessor(CampusRelationshipEpisode? event) {
     if (event != null && event.bond == CampusBond.mentor) {
       professorEncounters['$round/${event.id}'] = event.contact;
-    }
-  }
-
-  void _restoreProfessors(Map<String, dynamic> json) {
-    final names = json['facultyNames'];
-    if (names is Map) {
-      _facultyNames.addAll({
-        for (final entry in names.entries)
-          if (entry.key is String && entry.value is String)
-            entry.key as String: entry.value as String
-      });
-    }
-    for (final course in {...transcript.keys, ...courses}) {
-      instructor(course);
-    }
-    completedCustomInvites.updateAll((_, e) => _restoreEpisode(e)!);
-    final saved = json['professorEncounters'];
-    if (saved is Map) {
-      for (final row in saved.entries) {
-        if (row.value case [final String en, final String zh]) {
-          professorEncounters[row.key as String] = _restoredContact((en, zh));
-        }
-      }
-    } else {
-      for (final event in completedCustomInvites.values) {
-        recordProfessor(event);
-      }
     }
   }
 
@@ -649,6 +590,7 @@ class CampusRun {
   List<String> courses = [];
   Map<String, int> transcript = {};
   final careerWeeks = <int, CampusCareerWeek>{};
+  final sceneReplays = <String, CampusSceneReplay>{};
   final summerPaths = <int, ({String path, bool showcase})>{};
 
   int sceneOccurrence(String id, {Iterable<String> earlier = const []}) {
@@ -688,6 +630,10 @@ class CampusRun {
   }
 
   List<String> memories = [];
+
+  void addMemory(String tag) {
+    if (!memories.contains(tag)) memories.add(tag);
+  }
 
   int get romanceScore => (relationships.points(CampusBond.romance) +
           studentHistory.values
@@ -745,26 +691,27 @@ class CampusRun {
                 (event) => event.id.endsWith(':friends'),
               ));
 
-  String? get romanceRouteContactId {
-    String? bestId;
-    var bestPoints = -1;
-    for (final id in crushIds) {
-      final node = socialNetwork[id];
-      if (node == null ||
-          node.level < 3 ||
-          !hasRomanticChoiceFor(id) ||
-          stayedFriendsWith(id)) {
-        continue;
-      }
-      if (node.familiarityPoints > bestPoints) {
-        bestId = id;
-        bestPoints = node.familiarityPoints;
-      }
-    }
-    return bestId;
+  // An invitation or a crush is not a confirmed relationship.
+  bool isDating(String id) =>
+      studentHistory[id]?.any((entry) => entry.id == 'relationship:$id:dating') ??
+      false;
+
+  List<String> get romancePartnerIds {
+    final partners = studentHistory.keys.where(isDating).toList();
+    partners.sort((a, b) {
+      final byAffinity = (socialNetwork[b]?.familiarityPoints ?? 0)
+          .compareTo(socialNetwork[a]?.familiarityPoints ?? 0);
+      return byAffinity == 0 ? a.compareTo(b) : byAffinity;
+    });
+    return partners;
   }
 
-  bool get inRomanceRoute => romanceRouteContactId != null;
+  bool canStartDating(String id) =>
+      isDating(id) || romancePartnerIds.length < romancePartnerLimit;
+
+  String? get romanceRouteContactId => romancePartnerIds.firstOrNull;
+
+  bool get inRomanceRoute => romancePartnerIds.isNotEmpty;
 
   int get lv2ContactCount =>
       socialNetwork.values.where((node) => node.level >= 2).length;
@@ -773,11 +720,7 @@ class CampusRun {
       socialNetwork.values.where((node) => node.level >= 3).length;
 
   RelationshipCopy get _storyCompanionPair {
-    if (inRomanceRoute) {
-      final manual = relationships.contacts[CampusBond.romance];
-      if (manual != null && manual.trim().isNotEmpty) return (manual, manual);
-      return classmateName(romanceRouteContactId!);
-    }
+    if (romanceRouteContactId case final id?) return classmateName(id);
     String? bestId;
     var bestScore = -1;
     for (final slot in CampusClassmateRoster.canonicalSlots) {
@@ -792,7 +735,7 @@ class CampusRun {
     if (bestId != null) return classmateName(bestId);
     final manual = relationships.contacts[CampusBond.friendship];
     if (manual != null && manual.trim().isNotEmpty) return (manual, manual);
-    return classmateName('che');
+    return classmateName('roommate');
   }
 
   String get storyCompanionName => _storyCompanionPair.$2;
@@ -874,306 +817,8 @@ class CampusRun {
         _ => _isCustomPronoun ? pronouns : studentName,
       };
 
-  factory CampusRun.fromJson(Map<String, dynamic> json) => CampusRun(
-      json['seed'] as int,
-      demo: json['demo'] == true,
-      campaignWeeks: json['campaignWeeks'] as int? ?? 24)
-    ..majorId = _restoredMajorId(json['majorId'])
-    ..enrolledCourseIds = _restoredStringList(json['enrolledCourseIds'])
-    ..completedCourseIds =
-        _restoredStringList(json['completedCourseIds']).toSet()
-    ..sessionIndex = (json['sessionIndex'] as int? ?? 1).clamp(1, 10)
-    ..weekInSession = json['weekInSession'] as int? ?? 1
-    ..totalWeekPlayed = json['totalWeekPlayed'] as int? ?? 1
-    ..academic = (json['academic'] as int? ?? 60).clamp(0, 999)
-    ..tech = (json['tech'] as int? ?? 20).clamp(0, 999)
-    ..social = (json['social'] as int? ?? 30).clamp(0, 999)
-    ..money = math.max(0, json['money'] as int? ?? 300)
-    ..achievementRunId = json['achievementRunId'] as String?
-    ..totalMoneyEarned = json['totalMoneyEarned'] as int? ?? 0
-    ..traitId = json['traitId'] as String? ?? 'perfect_gpa'
-    ..currentSeasonPlan = json['currentSeasonPlan'] as String?
-    ..equippedItemIds = _restoredStringList(json['equippedItemIds'])
-        .where((id) => campusItemsById[id]?.isConsumable == false)
-        .toSet()
-    ..ownedItemIds = _restoredStringList(json['ownedItemIds'])
-    ..consumables = _restoredStringIntMap(json['consumables'])
-    ..weeklyShopOfferIds = _restoredStringList(json['weeklyShopOfferIds'])
-    ..taskBoard = [
-      if (json['taskBoard'] is List)
-        for (final value in json['taskBoard'] as List)
-          CampusTaskCard.fromJson(value),
-    ]
-    ..lockedTaskCard = json['lockedTaskCard'] == null
-        ? null
-        : CampusTaskCard.fromJson(json['lockedTaskCard'])
-    ..taskBoardWeek = json['taskBoardWeek'] as int? ?? 0
-    ..nextTaskCardId = json['nextTaskCardId'] as int? ?? 1
-    ..taskBoardRefreshWeek = json['taskBoardRefreshWeek'] as int? ?? 0
-    ..taskBoardRefreshCount = json['taskBoardRefreshCount'] as int? ?? 0
-    ..dailyDropMisses = json['dailyDropMisses'] as int? ?? 0
-    ..flowCombo = (json['flowCombo'] as int? ?? 0)
-        .clamp(0, CampusSparkAndTaskBalance.maxFlowCombo)
-    ..lastCompletedTaskCardId = json['lastCompletedTaskCardId'] as int?
-    ..lastDailyDropItemId = json['lastDailyDropItemId'] as String?
-    ..lastDailyDropGuaranteed = json['lastDailyDropGuaranteed'] == true
-    ..lastSurpriseDropItemId = json['lastSurpriseDropItemId'] as String?
-    ..scheduledRandomEventWeek =
-        (json['scheduledRandomEventWeek'] as int? ?? 0).clamp(0, 24)
-    ..scheduledRandomEventIds =
-        _restoredStringList(json['scheduledRandomEventIds'])
-    ..pendingExtraEvents = [
-      if (json['pendingExtraEvents'] is List)
-        for (final value in json['pendingExtraEvents'] as List)
-          if (CampusPendingExtraEvent.fromJson(value) case final pending?)
-            pending,
-    ]
-    ..recentRandomEventIds = _restoredStringList(json['recentRandomEventIds'])
-    ..randomEventPity = _restoredStringIntMap(json['randomEventPity'])
-    ..ifProgress = _restoredIfProgress(json['ifProgress'])
-    ..lockedIfRouteId = json['lockedIfRouteId'] as String?
-    ..socialNetwork = _restoredNetworkNodes(json['socialNetwork'])
-    ..crushIds = _restoredStringList(json['crushIds']).toSet()
-    ..roguelikeCounters = _restoredStringIntMap(json['roguelikeCounters'])
-    ..chosenSeasonPlans = _restoredStringList(json['chosenSeasonPlans']).toSet()
-    ..enteredIfRouteId = json['enteredIfRouteId'] as String?
-    ..enteredIfRouteIds = _restoredEnteredIfRouteIds(
-        json['enteredIfRouteIds'], json['enteredIfRouteId'] as String?)
-    ..primaryEndingOverrideId = json['primaryEndingOverrideId'] as String?
-    ..endingHintsEnabled = json['endingHintsEnabled'] as bool? ?? true
-    ..studentName = validStudentName(json['studentName']) ?? ''
-    ..gender = validGender(json['gender'])
-    ..pronouns = validPronouns(json['pronouns'])
-    ..researchTopic = relationshipText(json['researchTopic'], 80)
-    ..mentorCourse = relationshipText(json['mentorCourse'], 32)
-    ..mentorName = relationshipText(json['mentorName'], 24)
-    ..relationships = CampusRelationships.fromJson(json['relationships'])
-    ..contactNames.addAll({
-      if (json['contactNames'] case final Map names)
-        for (final entry in names.entries)
-          if (entry.key is String)
-            if (relationshipText(entry.value, 24) case final name?)
-              entry.key as String: name,
-    })
-    ..contactRoles.addAll({
-      if (json['contactRoles'] case final Map roles)
-        for (final entry in roles.entries)
-          if (entry.key is String)
-            if (relationshipText(entry.value, 24) case final role?)
-              entry.key as String: role,
-    })
-    ..contactLooks.addAll({
-      if (json['contactLooks'] case final Map looks)
-        for (final entry in looks.entries)
-          if (entry.key is String && entry.value is String)
-            entry.key as String: entry.value as String,
-    })
-    ..studentHistory = {
-      for (final entry in (json['studentHistory'] as Map? ?? {}).entries)
-        if (entry.value is List)
-          entry.key as String: [
-            for (final raw in entry.value as List)
-              if (CampusRelationshipEpisode.fromJson(raw) case final episode?)
-                episode
-          ],
-    }
-    ..completedCustomInvites = {
-      if (json['completedCustomInvites'] is Map)
-        for (final item in (json['completedCustomInvites'] as Map).values)
-          if (CampusRelationshipEpisode.fromJson(item) case final episode?)
-            episode.id: episode,
-    }
-    ..session = json['session'] as int
-    ..week = json['week'] as int
-    ..phase = CampusPhase.values.byName(json['phase'] as String)
-    ..track = json['track'] as String?
-    ..targetCourse = json['targetCourse'] as String?
-    ..goal = json['goal'] as String? ?? 'balanced'
-    ..grading = json['grading'] as String? ?? 'balanced'
-    ..energy = json['energy'] as int? ?? 80
-    ..dailyLife = (json['dailyLife'] as int?)?.clamp(0, 100)
-    ..sanity = (json['sanity'] as int? ?? 5)
-        .clamp(0, json['dailyLife'] == null ? 8 : 100)
-    ..research = json['research'] as int
-    ..study = json['study'] as int? ?? 65
-    ..life = json['life'] as int
-    ..pe = json['pe'] as int
-    ..doingPe = json['doingPe'] == true
-    ..rushWaitlist = json['rushWaitlist'] == true
-    ..waitlist = json['waitlist'] as String?
-    ..backup = json['backup'] as String?
-    ..fullCourse = json['fullCourse'] as String?
-    ..courses = List<String>.from(json['courses'] as List)
-    ..careerWeeks.addEntries([
-      for (final item
-          in (json['careerWeeks'] as List? ?? const []).whereType<Map>())
-        MapEntry(item['round'] as int, CampusCareerWeek.fromJson(item)),
-    ])
-    ..summerPaths.addEntries([
-      for (final item
-          in (json['summerPaths'] as List? ?? const []).whereType<Map>())
-        MapEntry(item['year'] as int,
-            (path: item['path'] as String, showcase: item['showcase'] == true)),
-    ])
-    ..transcript = Map<String, int>.from(json['transcript'] as Map)
-    ..memories = _restoredStringList(json['memories'])
-    .._restoreProfessors(json);
+  factory CampusRun.fromJson(Map<String, dynamic> json) =>
+      _campusRunFromJson(json);
 
-  static String _restoredMajorId(Object? value) =>
-      value is String && supportedMajorIds.contains(value) ? value : 'amcs';
-
-  static List<String> _restoredEnteredIfRouteIds(
-    Object? listValue,
-    String? legacySingle,
-  ) {
-    final restored = _restoredStringList(listValue);
-    if (legacySingle != null && !restored.contains(legacySingle)) {
-      restored.add(legacySingle);
-    }
-    return restored;
-  }
-
-  static List<String> _restoredStringList(Object? value) => [
-        if (value is List)
-          for (final item in value)
-            if (item is String) item,
-      ];
-
-  static Map<String, int> _restoredStringIntMap(Object? value) => {
-        if (value is Map)
-          for (final entry in value.entries)
-            if (entry.key is String && entry.value is int)
-              entry.key as String: entry.value as int,
-      };
-
-  static Map<String, IfRouteProgress> _restoredIfProgress(Object? value) => {
-        if (value is Map)
-          for (final entry in value.entries)
-            if (entry.key is String)
-              entry.key as String: IfRouteProgress.fromJson(entry.value),
-      };
-
-  static Map<String, CampusNetworkNode> _restoredNetworkNodes(Object? value) =>
-      {
-        if (value is Map)
-          for (final entry in value.entries)
-            if (entry.key is String)
-              entry.key as String: CampusNetworkNode.fromJson(entry.value),
-      };
-
-  Map<String, dynamic> toJson() => {
-        'seed': seed,
-        'demo': demo,
-        'campaignWeeks': campaignWeeks,
-        'majorId': majorId,
-        'enrolledCourseIds': enrolledCourseIds,
-        'completedCourseIds': completedCourseIds.toList(),
-        'sessionIndex': sessionIndex,
-        'weekInSession': weekInSession,
-        'totalWeekPlayed': totalWeekPlayed,
-        'academic': academic,
-        'tech': tech,
-        'social': social,
-        'money': money,
-        if (achievementRunId != null) 'achievementRunId': achievementRunId,
-        'totalMoneyEarned': totalMoneyEarned,
-        'traitId': traitId,
-        'currentSeasonPlan': currentSeasonPlan,
-        'equippedItemIds': equippedItemIds,
-        'ownedItemIds': ownedItemIds,
-        'consumables': consumables,
-        'weeklyShopOfferIds': weeklyShopOfferIds,
-        'taskBoard': [for (final card in taskBoard) card.toJson()],
-        'lockedTaskCard': lockedTaskCard?.toJson(),
-        'taskBoardWeek': taskBoardWeek,
-        'nextTaskCardId': nextTaskCardId,
-        'taskBoardRefreshWeek': taskBoardRefreshWeek,
-        'taskBoardRefreshCount': taskBoardRefreshCount,
-        'dailyDropMisses': dailyDropMisses,
-        'flowCombo': flowCombo,
-        'lastCompletedTaskCardId': lastCompletedTaskCardId,
-        'lastDailyDropItemId': lastDailyDropItemId,
-        'lastDailyDropGuaranteed': lastDailyDropGuaranteed,
-        'lastSurpriseDropItemId': lastSurpriseDropItemId,
-        'scheduledRandomEventWeek': scheduledRandomEventWeek,
-        'scheduledRandomEventIds': scheduledRandomEventIds,
-        'pendingExtraEvents': [
-          for (final pending in pendingExtraEvents) pending.toJson(),
-        ],
-        'recentRandomEventIds': recentRandomEventIds,
-        'randomEventPity': randomEventPity,
-        'ifProgress': ifProgress.map(
-          (key, value) => MapEntry(key, value.toJson()),
-        ),
-        'lockedIfRouteId': lockedIfRouteId,
-        'socialNetwork': socialNetwork.map(
-          (key, value) => MapEntry(key, value.toJson()),
-        ),
-        'crushIds': crushIds.toList(),
-        'roguelikeCounters': roguelikeCounters,
-        'chosenSeasonPlans': chosenSeasonPlans.toList(),
-        'enteredIfRouteId': enteredIfRouteId,
-        'enteredIfRouteIds': enteredIfRouteIds,
-        if (primaryEndingOverrideId != null)
-          'primaryEndingOverrideId': primaryEndingOverrideId,
-        'endingHintsEnabled': endingHintsEnabled,
-        'studentName': studentName,
-        'gender': gender,
-        'pronouns': pronouns,
-        'researchTopic': researchTopic,
-        'mentorCourse': mentorCourse,
-        'mentorName': mentorName,
-        'facultyNames': Map<String, String>.of(_facultyNames),
-        if (contactNames.isNotEmpty) 'contactNames': Map.of(contactNames),
-        if (contactRoles.isNotEmpty) 'contactRoles': Map.of(contactRoles),
-        if (contactLooks.isNotEmpty) 'contactLooks': Map.of(contactLooks),
-        if (studentHistory.isNotEmpty)
-          'studentHistory': {
-            for (final e in studentHistory.entries)
-              e.key: [for (final item in e.value) item.toJson()]
-          },
-        if (dailyLife != null) 'dailyLife': dailyLife,
-        'professorEncounters': {
-          for (final entry in professorEncounters.entries)
-            entry.key: [entry.value.$1, entry.value.$2]
-        },
-        'relationships': relationships.toJson(),
-        if (completedCustomInvites.isNotEmpty)
-          'completedCustomInvites': completedCustomInvites
-              .map((key, value) => MapEntry(key, value.toJson())),
-        'session': session,
-        'week': week,
-        'phase': phase.name,
-        'track': track,
-        'targetCourse': targetCourse,
-        'goal': goal,
-        'grading': grading,
-        'energy': energy,
-        'sanity': sanity,
-        'study': study,
-        'research': research,
-        'life': life,
-        'pe': pe,
-        'doingPe': doingPe,
-        'waitlist': waitlist,
-        if (rushWaitlist) 'rushWaitlist': true,
-        'backup': backup,
-        'fullCourse': fullCourse,
-        'courses': courses,
-        'transcript': transcript,
-        if (careerWeeks.isNotEmpty)
-          'careerWeeks': [for (final w in careerWeeks.values) w.toJson()],
-        if (summerPaths.isNotEmpty)
-          'summerPaths': [
-            for (final s in summerPaths.entries)
-              {
-                'year': s.key,
-                'path': s.value.path,
-                'showcase': s.value.showcase
-              }
-          ],
-        'labRouteVersion': 1,
-        'experimentVersion': 1,
-        'memories': memories,
-      };
+  Map<String, dynamic> toJson() => _encodeCampusRunJson();
 }

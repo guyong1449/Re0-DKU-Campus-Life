@@ -1,12 +1,19 @@
-import '../engine/campus_catalog.dart';
+import 'dart:math' show max;
+
+import '../engine/campus_achievement_engine.dart';
+import '../engine/campus_balance_config.dart';
+import '../engine/campus_fallback_policy.dart';
+
+import '../engine/campus_dialogue_engine.dart' show dialogueChoiceMoneyCost;
 import '../engine/campus_engine.dart';
+import '../engine/campus_gameplay_action_rules.dart';
 import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
 import '../models/campus_spark_context.dart';
 import 'scheduled_story.dart';
 import 'story_data.dart';
 
-final approvedCampusEvents = authoredCampusStories.scheduled;
+final approvedCampusEvents = _checkedApprovedCampusEvents();
 
 final approvedCampusEventsById = {
   for (final event in approvedCampusEvents) event.id: event,
@@ -59,6 +66,26 @@ const approvedSeasonalEvents = {
   'festival:earthDay': (false, 3),
   'festival:mayDayTrip': (false, 4),
 };
+/// IDs reachable through rotation, seasonal scheduling, or staged research.
+Set<String> get campusScheduledTriggerIds => {
+  ..._studyFlow, ..._lifeFlow, ..._socialFlow, ...approvedResearchFlow,
+  ...approvedPaperFlow, ...approvedSeasonalEvents.keys,
+  ...approvedScheduledMilestones.keys,
+};
+
+List<ScheduledCampusStory> _checkedApprovedCampusEvents() {
+  final events = authoredCampusStories.scheduled;
+  final authored = events.map((event) => event.id).toSet();
+  final assigned = campusScheduledTriggerIds;
+  if (authored.difference(assigned).isNotEmpty ||
+      assigned.difference(authored).isNotEmpty) {
+    throw StateError('Scheduled event pool mismatch: '
+        'unassigned=${authored.difference(assigned)}, '
+        'unknown=${assigned.difference(authored)}');
+  }
+  return events;
+}
+
 const _socialFestivals = {
   'festival:mooncake',
   'festival:thanksgivingKitchen',
@@ -82,9 +109,14 @@ bool approvedCoreEntry(String actionId, String? source) => switch (actionId) {
 
 List<String> approvedFestivalsForWeek(CampusRun run, String family) {
   final term = CampusRun.termForCampaignWeek(run.totalWeekPlayed);
-  final sprint = run.campaignWeeks == 7;
+  final sprint = run.campaignWeeks == CampusBalanceConfig.sprintCampaignWeeks;
   final (first, last) = sprint
-      ? (run.totalWeekPlayed <= 5 ? (1, 5) : (6, 7))
+      ? (run.totalWeekPlayed <= CampusBalanceConfig.sprintFallEndWeek
+          ? (1, CampusBalanceConfig.sprintFallEndWeek)
+          : (
+              CampusBalanceConfig.sprintFallEndWeek + 1,
+              CampusBalanceConfig.sprintCampaignWeeks
+            ))
       : CampusRun.campaignTermWeeks(term);
   final fall = sprint ? first == 1 : term.isEven;
   final week = run.totalWeekPlayed - first + 1;
@@ -111,9 +143,14 @@ const approvedScheduledMilestones = <String, (bool, int)>{
 
 List<String> approvedMilestonesForWeek(CampusRun run) {
   final term = CampusRun.termForCampaignWeek(run.totalWeekPlayed);
-  final sprint = run.campaignWeeks == 7;
+  final sprint = run.campaignWeeks == CampusBalanceConfig.sprintCampaignWeeks;
   final (first, last) = sprint
-      ? (run.totalWeekPlayed <= 5 ? (1, 5) : (6, 7))
+      ? (run.totalWeekPlayed <= CampusBalanceConfig.sprintFallEndWeek
+          ? (1, CampusBalanceConfig.sprintFallEndWeek)
+          : (
+              CampusBalanceConfig.sprintFallEndWeek + 1,
+              CampusBalanceConfig.sprintCampaignWeeks
+            ))
       : CampusRun.campaignTermWeeks(term);
   final fall = sprint ? first == 1 : term.isEven;
   final week = run.totalWeekPlayed - first + 1;
@@ -158,15 +195,36 @@ const approvedOffCampusPersonalEvents = {
   'outing:theatreBackstage',
 };
 
-int interSchoolUnlockWeek(CampusRun run) => run.campaignWeeks <= 7 ? 3 : 4;
+int interSchoolUnlockWeek(CampusRun run) =>
+    run.campaignWeeks <= CampusBalanceConfig.sprintCampaignWeeks
+        ? CampusBalanceConfig.interSchoolUnlockWeekSprint
+        : CampusBalanceConfig.interSchoolUnlockWeekFull;
 
 bool isApprovedEventUnlockedForWeek(CampusRun run, String id) {
   final week = run.totalWeekPlayed;
   if (approvedInterSchoolEvents.contains(id)) {
     return week >= interSchoolUnlockWeek(run);
   }
-  if (approvedOffCampusPersonalEvents.contains(id)) return week >= 2;
+  if (approvedOffCampusPersonalEvents.contains(id)) {
+    return week >= CampusBalanceConfig.offCampusEventUnlockWeek;
+  }
   return true;
+}
+
+ScheduledCampusStory? nextApprovedPaperEvent(CampusRun run) {
+  if (run.demo || run.phase == CampusPhase.finale) return null;
+  for (final (i, id) in approvedPaperFlow.indexed) {
+    if (run.memories.contains('approvedCompleted:$id')) continue;
+    final count = run.roguelikeCounters['researchActionCount'] ?? 0;
+    if (count >= (i + 1) * 2 &&
+        (i == 0 ||
+            run.memories.contains(
+                'approvedCompleted:${approvedPaperFlow[i - 1]}'))) {
+      return approvedCampusEventsById[id];
+    }
+    break;
+  }
+  return null;
 }
 
 ScheduledCampusStory? selectApprovedCampusEvent(CampusRun run, String actionId,
@@ -188,18 +246,7 @@ ScheduledCampusStory? selectApprovedCampusEvent(CampusRun run, String actionId,
         .firstOrNull;
     if (id != null) return approvedCampusEventsById[id];
   }
-  if (family == 'research') {
-    for (final (i, id) in approvedPaperFlow.indexed) {
-      if (run.memories.contains('approvedCompleted:$id')) continue;
-      final count = run.roguelikeCounters['researchActionCount'] ?? 0;
-      if (count >= (i + 1) * 2 &&
-          (i == 0 ||
-              run.memories.contains('approvedCompleted:${approvedPaperFlow[i - 1]}'))) {
-        return approvedCampusEventsById[id];
-      }
-      break;
-    }
-  }
+  // Paper chain milestones are surfaced directly at the top of the Research tab.
   final rawCandidates = switch (family) {
     'class' => _studyFlow,
     'research' => approvedResearchFlow,
@@ -257,7 +304,7 @@ void recordApprovedCampusVisit(CampusRun run, ScheduledCampusStory event,
   counters['approvedPending:$family'] = approvedStoryHash(event.id);
   counters['approvedPendingWeek:$family'] = run.totalWeekPlayed;
   run.markSceneSeen(event.id);
-  run.markSceneSeen(sceneKey);
+  if (sceneKey != event.id) run.markSceneSeen(sceneKey);
 }
 
 /// The authored option replaces the base action's cost and payout, but does
@@ -266,6 +313,7 @@ void settleApprovedCampusOption(CampusRun run, ScheduledCampusStory event,
     String actionId, String sceneKey, DialogueChoice choice,
     {required bool earnedRewards,
     required int energyCap,
+    double rewardScale = 1,
     double sparkMultiplier = 1,
     CampusSparkContext? sparkContext}) {
   final family = approvedActionFamily(actionId);
@@ -273,7 +321,25 @@ void settleApprovedCampusOption(CampusRun run, ScheduledCampusStory event,
       !choice.choiceId.startsWith('${event.id}:')) {
     throw StateError('Invalid approved campus event settlement');
   }
-  final cost = -choice.moneyDelta;
+  if (choice.statDeltas.containsKey('money')) {
+    CampusFallbackPolicy.failMissingConfig(
+      'approved.statDeltas',
+      'Use moneyDelta instead of statDeltas["money"] on choice "${choice.choiceId}".',
+    );
+  }
+  if (choice.energyRecovery != 0) {
+    CampusFallbackPolicy.failMissingConfig(
+      'approved.energyRecovery',
+      'Approved choice "${choice.choiceId}" does not support energyRecovery.',
+    );
+  }
+  if (choice.grantItemId != null) {
+    CampusFallbackPolicy.failMissingConfig(
+      'approved.grantItemId',
+      'Approved choice "${choice.choiceId}" does not support grantItemId.',
+    );
+  }
+  final cost = dialogueChoiceMoneyCost(run, choice);
   final energy = choice.statDeltas['energy'] ?? 0;
   if (cost > run.money || -energy > run.energy) {
     throw StateError('Unaffordable option');
@@ -285,26 +351,44 @@ void settleApprovedCampusOption(CampusRun run, ScheduledCampusStory event,
   counters['approvedLastWeek:$family'] = run.totalWeekPlayed;
   counters.update('approvedCoreStarts:$family', (n) => n + 1,
       ifAbsent: () => 1);
-  final energyDelta = earnedRewards || energy < 0 ? energy : 0;
+  int scaledPositive(int raw) =>
+      earnedRewards ? CampusBalanceConfig.scalePositiveDelta(raw, rewardScale) : 0;
+  final energyDelta = energy < 0 ? energy : scaledPositive(energy);
   if (energyDelta < 0) {
     run.energy += energyDelta;
   } else if (energyDelta > 0 && run.energy < energyCap) {
     run.energy = (run.energy + energyDelta).clamp(0, energyCap);
   }
-  if (cost > 0 || earnedRewards) {
-    final moneyGain = choice.moneyDelta > 0 && earnedRewards
-        ? CampusSparkEngine.boostPositiveReward(
-            run, 'money', choice.moneyDelta, sparkMultiplier, sparkContext: sparkContext)
-        : choice.moneyDelta;
-    CampusRoguelikeEngine.applyMoneyDelta(run, moneyGain);
+  if (cost > 0) {
+    CampusActionRules.applyMoneyDelta(run, -cost, countAsEarned: false);
+  } else if (choice.moneyDelta > 0 && earnedRewards) {
+    final moneyGain = CampusSparkEngine.boostPositiveReward(
+        run, 'money', scaledPositive(choice.moneyDelta), sparkMultiplier,
+        sparkContext: sparkContext);
+
+    final enhancedMoney = AchievementBonusSnapshot.enhancedPayout(
+      run,
+      moneyGain,
+      source: 'work:money',
+    );
+    CampusActionRules.applyMoneyDelta(run, enhancedMoney);
   }
+  final academicDelta = choice.statDeltas['academic'] ?? 0;
+  final techDelta = choice.statDeltas['tech'] ?? 0;
+  final socialDelta = choice.statDeltas['social'] ?? 0;
+  if (academicDelta < 0) run.academic = max(0, run.academic + academicDelta);
+  if (techDelta < 0) run.tech = max(0, run.tech + techDelta);
+  if (socialDelta < 0) run.social = max(0, run.social + socialDelta);
   if (earnedRewards) {
     final academicGain = CampusSparkEngine.boostPositiveReward(
-        run, 'academic', choice.statDeltas['academic'] ?? 0, sparkMultiplier, sparkContext: sparkContext);
+        run, 'academic', scaledPositive(max(0, academicDelta)), sparkMultiplier,
+        sparkContext: sparkContext);
     final techGain = CampusSparkEngine.boostPositiveReward(
-        run, 'tech', choice.statDeltas['tech'] ?? 0, sparkMultiplier, sparkContext: sparkContext);
+        run, 'tech', scaledPositive(max(0, techDelta)), sparkMultiplier,
+        sparkContext: sparkContext);
     final socialGain = CampusSparkEngine.boostPositiveReward(
-        run, 'social', choice.statDeltas['social'] ?? 0, sparkMultiplier, sparkContext: sparkContext);
+        run, 'social', scaledPositive(max(0, socialDelta)), sparkMultiplier,
+        sparkContext: sparkContext);
     run
       ..academic += academicGain
       ..tech += techGain
@@ -314,16 +398,11 @@ void settleApprovedCampusOption(CampusRun run, ScheduledCampusStory event,
           ifAbsent: () => entry.value);
     }
     for (final tag in choice.storyTags) {
-      if (!run.memories.contains(tag)) run.memories.add(tag);
-    }
-    if (choice.requiredContactId case final id? when choice.contactDelta > 0) {
-      recordCampusContactInteraction(
-        run.socialNetwork, id, event.id, choice.contactDelta,
-      );
+      run.addMemory(tag);
     }
   }
   // All three options for each step leave that milestone complete, including
   // the authored late submission and partial-results alternatives.
   final memory = 'approvedCompleted:${event.id}';
-  if (!run.memories.contains(memory)) run.memories.add(memory);
+  run.addMemory(memory);
 }

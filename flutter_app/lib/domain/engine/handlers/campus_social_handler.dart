@@ -26,7 +26,12 @@ sealed class CampusSocialCommand {
               : null,
           look is String ? look : null,
           crush is bool ? crush : null,
+          CampusContactSpriteOverride.fromJson(args['sprite']),
         );
+      case 'setRomancePartnerLimit':
+        final limit = args['limit'];
+        if (limit is int) return SetRomancePartnerLimit(limit);
+        throw const CampusActionError('Choose a valid dating limit', '请选择有效的恋爱人数上限');
       case 'peerRelationship':
         return AdvanceCampusRelationship(
           args['person'] as String, args['choice'] as String,
@@ -51,9 +56,16 @@ sealed class CampusSocialCommand {
 }
 
 final class CustomizeCampusContact extends CampusSocialCommand {
-  const CustomizeCampusContact(this.id, this.name, this.role, this.look, this.crush);
+  const CustomizeCampusContact(
+      this.id, this.name, this.role, this.look, this.crush, this.sprite);
   final String? id, name, role, look;
   final bool? crush;
+  final CampusContactSpriteOverride? sprite;
+}
+
+final class SetRomancePartnerLimit extends CampusSocialCommand {
+  const SetRomancePartnerLimit(this.limit);
+  final int limit;
 }
 
 final class AdvanceCampusRelationship extends CampusSocialCommand {
@@ -77,12 +89,15 @@ class CampusSocialHandler {
 
   static void apply(CampusRun run, CampusSocialCommand command) {
     switch (command) {
-      case CustomizeCampusContact(:final id, :final name, :final role, :final look, :final crush):
+      case CustomizeCampusContact(:final id, :final name, :final role, :final look, :final crush, :final sprite):
         if (id == null ||
             name == null ||
             !(campusPeers.containsKey(id) ||
                 campusRecurringContacts.containsKey(id) ||
+                id == 'crush' ||
                 run.crushIds.contains(id) ||
+                run.socialNetwork.containsKey(id) ||
+                run.contactNames.containsKey(id) ||
                 run.studentHistory.containsKey(id) ||
                 {
                   for (final course in {
@@ -90,6 +105,8 @@ class CampusSocialHandler {
                     ...run.courses
                   })
                     'professor:${run.instructor(course).$2}',
+                  for (final profKey in run.knownProfessors().keys)
+                    'professor:$profKey',
                   for (final name in run.professorEncounters.values)
                     'professor:${name.$2}',
                   'professor:${run.contact(CampusBond.mentor).$2}',
@@ -97,8 +114,15 @@ class CampusSocialHandler {
           throw const CampusActionError("Enter a character name between 1 and 24 characters", "请输入 1–24 个字符的人物名字");
         }
         run.applyContactCustomization(
-          id, name: name, role: role, lookName: look, isCrush: crush,
+          id,
+          name: name,
+          role: role,
+          lookName: look,
+          isCrush: crush,
+          sprite: sprite,
         );
+      case SetRomancePartnerLimit(:final limit):
+        setCampusRomancePartnerLimit(run, limit);
       case AdvanceCampusRelationship(:final person, :final choice):
         choosePeerRelationship(run, person, choice);
       case SetCampusRelationships():

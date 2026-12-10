@@ -6,6 +6,7 @@ import '../campus_achievement_engine.dart';
 import '../campus_gameplay.dart';
 import '../campus_weekly_rewards.dart';
 import '../major_catalog.dart';
+import '../campus_gameplay_action_rules.dart';
 
 String? _text(Object? value) => value is String ? value : null;
 List<String>? _courses(Object? value) =>
@@ -166,7 +167,7 @@ class CampusLifecycleHandler {
         }
         created.achievementRunId = '$prefix:$ordinal';
         syncAchievementState(save, created, catalog);
-        CampusRoguelikeEngine.applyMoneyDelta(
+        CampusActionRules.applyMoneyDelta(
           created,
           AchievementBonusSnapshot.fromRun(created)
               .points(AchievementBonusKind.startingMoney),

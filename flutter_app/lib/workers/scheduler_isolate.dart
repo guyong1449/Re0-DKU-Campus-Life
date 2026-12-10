@@ -1,7 +1,8 @@
 import 'dart:isolate';
 
-import '../domain/engine/campus_engine.dart';
 import '../domain/engine/game_engine.dart';
+import '../domain/engine/campus_gameplay_models.dart';
+import '../domain/engine/campus_task_board.dart';
 import '../domain/models/campus_spark_context.dart';
 import '../domain/models/campus_run.dart';
 import '../domain/models/game.dart';
@@ -12,12 +13,14 @@ class SchedulerResult {
       {required this.save,
       this.sparkContext,
       this.actionEnergyCost = 0,
-      this.actionGain = 0});
+      this.actionGain = 0,
+      this.hitMilestones = const []});
 
   final GameSave save;
   final int actionEnergyCost;
   final int actionGain;
   final CampusSparkContext? sparkContext;
+  final List<CampusFlowComboMilestoneResult> hitMilestones;
 }
 
 class SchedulerWorker {
@@ -54,6 +57,7 @@ class SchedulerWorker {
           actionEnergyCost: metrics.actionEnergyCost,
           actionGain: metrics.actionGain,
           sparkContext: settlement?.performance?.sparkContext,
+          hitMilestones: metrics.hitMilestones,
         );
       }, debugName: 'Scheduler');
 }

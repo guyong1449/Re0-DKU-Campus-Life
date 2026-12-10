@@ -178,6 +178,82 @@ enum CampusExpression {
   final (String, String) label;
 }
 
+class CampusCustomPortrait {
+  const CampusCustomPortrait({
+    required this.avatarPath,
+    required this.bustPath,
+    required this.sourcePath,
+    required this.paletteColors,
+  });
+
+  final String avatarPath;
+  final String bustPath;
+  final String sourcePath;
+  final List<int> paletteColors;
+
+  bool get isValid => avatarPath.isNotEmpty && bustPath.isNotEmpty;
+
+  factory CampusCustomPortrait.fromJson(Object? value) {
+    if (value is! Map) {
+      return const CampusCustomPortrait(
+        avatarPath: '',
+        bustPath: '',
+        sourcePath: '',
+        paletteColors: [],
+      );
+    }
+    final rawPalette = value['paletteColors'];
+    final palette = <int>[
+      if (rawPalette is List)
+        for (final item in rawPalette)
+          if (item is int) item else if (item is num) item.toInt(),
+    ];
+    return CampusCustomPortrait(
+      avatarPath: value['avatarPath'] is String ? value['avatarPath'] as String : '',
+      bustPath: value['bustPath'] is String ? value['bustPath'] as String : '',
+      sourcePath: value['sourcePath'] is String ? value['sourcePath'] as String : '',
+      paletteColors: List.unmodifiable(palette),
+    );
+  }
+
+  static CampusCustomPortrait? tryFromJson(Object? value) {
+    if (value is! Map) return null;
+    final parsed = CampusCustomPortrait.fromJson(value);
+    return parsed.isValid ? parsed : null;
+  }
+
+  Map<String, Object?> toJson() => {
+        'avatarPath': avatarPath,
+        'bustPath': bustPath,
+        'sourcePath': sourcePath,
+        'paletteColors': paletteColors,
+      };
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! CampusCustomPortrait) return false;
+    if (avatarPath != other.avatarPath ||
+        bustPath != other.bustPath ||
+        sourcePath != other.sourcePath ||
+        paletteColors.length != other.paletteColors.length) {
+      return false;
+    }
+    for (var i = 0; i < paletteColors.length; i++) {
+      if (paletteColors[i] != other.paletteColors[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        avatarPath,
+        bustPath,
+        sourcePath,
+        Object.hashAll(paletteColors),
+      );
+}
+
 class CampusAppearance {
   const CampusAppearance({
     this.character = CampusCharacter.brunet,
@@ -189,6 +265,7 @@ class CampusAppearance {
     this.portraitLook,
     this.portraitFrame,
     this.idleFaceFrame,
+    this.customPortrait,
   });
 
   final CampusCharacter character;
@@ -200,6 +277,9 @@ class CampusAppearance {
   final CampusPortraitLook? portraitLook;
   final CampusPortraitFrame? portraitFrame;
   final CampusPortraitFrame? idleFaceFrame;
+  final CampusCustomPortrait? customPortrait;
+
+  bool get hasCustomPortrait => customPortrait?.isValid == true;
 
   CampusPortraitLook get look =>
       portraitLook ??
@@ -207,7 +287,7 @@ class CampusAppearance {
         CampusCharacter.brunet => CampusPortraitLook.m16,
         CampusCharacter.blond => CampusPortraitLook.m01,
         CampusCharacter.tan => CampusPortraitLook.m03,
-        CampusCharacter.bubblegum => CampusPortraitLook.f20,
+        CampusCharacter.bubblegum => CampusPortraitLook.f11,
         CampusCharacter.black => CampusPortraitLook.f01,
       };
 
@@ -228,6 +308,7 @@ class CampusAppearance {
       portraitLook: portraitLook,
       portraitFrame: valid ? frame : look.welcomeSmileFrame,
       idleFaceFrame: valid ? frame : null,
+      customPortrait: customPortrait,
     );
   }
 
@@ -236,8 +317,11 @@ class CampusAppearance {
           ? portraitFrame ?? preferredIdleFace
           : look.frameFor(expression);
 
-  CampusAppearance withPortrait(CampusPortraitLook look,
-          [CampusPortraitFrame? frame]) =>
+  CampusAppearance withPortrait(
+    CampusPortraitLook look, [
+    CampusPortraitFrame? frame,
+    bool clearCustom = false,
+  ]) =>
       CampusAppearance(
         character: character,
         hoodie: hoodie,
@@ -250,7 +334,24 @@ class CampusAppearance {
             ? (idleFaceFrame ?? look.welcomeSmileFrame)
             : look.welcomeSmileFrame,
         portraitFrame: frame ?? look.welcomeSmileFrame,
+        customPortrait: clearCustom ? null : customPortrait,
       );
+
+  CampusAppearance withCustomPortrait(CampusCustomPortrait? custom) =>
+      CampusAppearance(
+        character: character,
+        hoodie: hoodie,
+        scarf: scarf,
+        hair: hair,
+        outerwear: outerwear,
+        restingFace: restingFace,
+        portraitLook: portraitLook,
+        portraitFrame: portraitFrame,
+        idleFaceFrame: idleFaceFrame,
+        customPortrait: custom?.isValid == true ? custom : null,
+      );
+
+  CampusAppearance clearCustomPortrait() => withCustomPortrait(null);
 
   factory CampusAppearance.fromJson(Object? value) {
     if (value is! Map) return const CampusAppearance();
@@ -274,10 +375,11 @@ class CampusAppearance {
               .containsKey(value['portraitLook'])
           ? CampusPortraitFrame.values.asNameMap()[value['portraitFrame']]
           : null,
+      customPortrait: CampusCustomPortrait.tryFromJson(value['customPortrait']),
     );
   }
 
-  Map<String, String> toJson() => {
+  Map<String, Object?> toJson() => {
         'character': character.name,
         'hoodie': hoodie.name,
         'scarf': scarf.name,
@@ -288,5 +390,7 @@ class CampusAppearance {
         if (portraitLook != null) 'portraitLook': portraitLook!.name,
         if (portraitFrame != null) 'portraitFrame': portraitFrame!.name,
         if (idleFaceFrame != null) 'idleFaceFrame': idleFaceFrame!.name,
+        if (customPortrait != null && customPortrait!.isValid)
+          'customPortrait': customPortrait!.toJson(),
       };
 }

@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import '../models/campus_appearance.dart';
+import 'campus_fallback_policy.dart';
 
 enum CampusFaceBeat { arrival, success, nearMiss, miss }
 
@@ -84,16 +87,10 @@ const campusFacePalettes = <String, List<CampusExpression>>{
 String campusNormalizeMoodTag(String expressionTag) {
   final tag = expressionTag.trim().toLowerCase();
   if (campusFacePalettes.containsKey(tag)) return tag;
-  return switch (tag) {
-    'normal' || 'neutral' || 'focused' || 'talk' || 'academic' => 'quiet',
-    'smile' || 'social' => 'warm',
-    'blush' || 'date' || 'romance' => 'shy',
-    'rival' || 'game' || 'contest' => 'competitive',
-    'risk' || 'deadline' || 'exam' || 'sweat' => 'pressure',
-    'alarm' || 'crisis' || 'scared' || 'surprised' => 'alarmed',
-    'angry' || 'furious' => 'conflict',
-    _ => 'quiet',
-  };
+  return CampusFallbackPolicy.failMissingConfig(
+    'portrait.moodTag',
+    'Unknown expressionTag "$expressionTag"; expected one of ${campusFacePalettes.keys.join(', ')}',
+  );
 }
 
 List<CampusExpression> campusReactionCandidates(
@@ -125,9 +122,7 @@ List<CampusExpression> campusReactionCandidates(
 CampusExpression campusReactionFace(
     String sceneId, String expressionTag, CampusFaceBeat beat, int seed) {
   final pool = campusReactionCandidates(sceneId, expressionTag, beat);
-  final salt =
-      sceneId.codeUnits.fold(0, (n, code) => (n * 31 + code) & 0x7fffffff);
-  return pool[(salt + seed) % pool.length];
+  return pool[Random(Object.hash(sceneId, beat, seed)).nextInt(pool.length)];
 }
 
 CampusPortraitFrame campusReactionFrame(

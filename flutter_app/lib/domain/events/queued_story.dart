@@ -136,6 +136,71 @@ const _seniorCollaborativeProjects = {
 
 const campusComputingMajors = <String>{'amcs', 'ds', 'comp_design'};
 const campusScienceLabMajors = <String>{'mol_bio', 'materials', 'env_sci'};
+const campusResearchEventAllowedMajors = <String, Set<String>>{
+  'amcs_solver_divergence': campusComputingMajors,
+  'ds_label_leakage': campusComputingMajors,
+  'ds_missing_data_audit': campusComputingMajors,
+  'parametric_model_fail': campusComputingMajors,
+  'design_user_misclick': campusComputingMajors,
+  'lab_gpu_queue': campusComputingMajors,
+  'ai_fake_library': campusComputingMajors,
+  'local_model_todo': campusComputingMajors,
+  'local_model_breakthrough': campusComputingMajors,
+  'semester_notes_rag': campusComputingMajors,
+  'ev_ai_neuro_quip': campusComputingMajors,
+  'ev_outlier': {
+    'amcs',
+    'ds',
+    'comp_design',
+    'econ_pe',
+    'behavioral',
+    'ppe',
+  },
+  'interactive_installation': {
+    'comp_design',
+    'media_arts',
+    'amcs',
+    'ds',
+  },
+  'bio_culture_crash': campusScienceLabMajors,
+  'bio_faint_band': campusScienceLabMajors,
+  'materials_sem_queue': campusScienceLabMajors,
+  'materials_sample_crack': campusScienceLabMajors,
+  'sem_grid_drop': campusScienceLabMajors,
+  'environment_sensor_drift': {'env_sci', 'mol_bio', 'global_health'},
+  'dayuwan_water_sample': {'env_sci', 'mol_bio', 'global_health'},
+  'reaction_time_calibration': {'behavioral', 'global_health'},
+  'behavior_replication_check': {'behavioral', 'global_health'},
+  'econometrics_sign_flip': {'econ_pe', 'ppe', 'ds', 'amcs'},
+  'governance_implementation_map': {'inst_gov', 'ppe', 'econ_pe'},
+  'health_community_survey': {
+    'global_health',
+    'behavioral',
+    'cultures_soc',
+    'inst_gov',
+  },
+  'health_question_translation': {
+    'global_health',
+    'behavioral',
+    'cultures_soc',
+    'inst_gov',
+  },
+  'fieldwork_consent_rewrite': {
+    'global_health',
+    'behavioral',
+    'cultures_soc',
+    'inst_gov',
+  },
+  'fieldwork_dialect': {'cultures_soc', 'global_china', 'humanities'},
+  'china_oral_history': {'cultures_soc', 'global_china', 'humanities'},
+  'china_place_name_bridge': {'cultures_soc', 'global_china', 'humanities'},
+  'dorm_voiceover_noise': {
+    'media_arts',
+    'comp_design',
+    'humanities',
+    'global_china',
+  },
+};
 const _strictScienceLabEventIds = <String>{
   'bio_culture_crash',
   'bio_faint_band',
@@ -275,6 +340,7 @@ class QueuedCampusStory extends CampusStoryEvent {
     this.deadlineWeeks = 1,
     this.delayStrategy = CampusDelayStrategy.none,
     this.usesFixedStorySettlement = false,
+    this.choiceOnlyRewards = false,
     required this.cast,
     required DialogueScene dialogue,
   })  : dialogue = _withExtraEventOpening(dialogue, lineZh, lineEn),
@@ -294,6 +360,7 @@ class QueuedCampusStory extends CampusStoryEvent {
   String? get contactId => dialogue.contactId;
   @override
   final bool usesFixedStorySettlement;
+  final bool choiceOnlyRewards;
   @override
   final CampusStoryCast cast;
   final String actionId;
@@ -314,6 +381,10 @@ class QueuedCampusStory extends CampusStoryEvent {
   final DialogueScene dialogue;
 
   bool matchesMajor(CampusRun run) {
+    final allowedMajors = campusResearchEventAllowedMajors[id];
+    if (allowedMajors != null) {
+      return allowedMajors.contains(run.majorId);
+    }
     if (_strictScienceLabEventIds.contains(id)) {
       return campusScienceLabMajors.contains(run.majorId);
     }
@@ -357,7 +428,10 @@ class QueuedCampusStory extends CampusStoryEvent {
       (id != courseRegistrationEventId ||
           isCourseRegistrationWeek(run, week ?? run.totalWeekPlayed)) &&
       (actionId != 'research' || (week ?? run.totalWeekPlayed) >= 3) &&
-      (matchesMajor(run) || (allowCrossMajor && majorIds.length > 1)) &&
+      (matchesMajor(run) ||
+          (allowCrossMajor &&
+              !campusResearchEventAllowedMajors.containsKey(id) &&
+              majorIds.length > 1)) &&
       matchesAcademicYear(run) &&
       eligibility(run) &&
       (!oneShot ||
@@ -402,62 +476,29 @@ class QueuedCampusStory extends CampusStoryEvent {
       );
 
   CampusCopy introFor(CampusRun run) => (
-        _resolveNames(run, lineEn)
-            .replaceAll('{对象名}', run.storyCompanionNameEn),
-        _resolveNames(run, lineZh, chinese: true)
-            .replaceAll('{对象名}', run.storyCompanionName),
+        _resolveNames(run, lineEn),
+        _resolveNames(run, lineZh, chinese: true),
       );
 
   static String _resolveNames(CampusRun run, String text,
-      {bool chinese = false}) {
-    final names = {
-      for (final peer in campusPeers.entries) peer.key: peer.value.name,
-      ...campusRecurringContacts,
-    };
-    final byDefault = {
-      for (final entry in names.entries)
-        (chinese ? entry.value.$2 : entry.value.$1): entry.key,
-    };
-    final pattern = byDefault.keys.map(RegExp.escape).join('|');
-    final matches = chinese ? ' *($pattern) *' : r'\b(' + pattern + r')\b';
-    return text.replaceAllMapped(RegExp(matches), (match) {
-      final name = match.group(1)!;
-      final id = byDefault[name];
-      final custom = id == null
-          ? name
-          : (chinese ? run.classmateName(id).$2 : run.classmateName(id).$1);
-      return custom;
-    });
-  }
+          {bool chinese = false}) =>
+      resolveCampusStoryNames(run, text, chinese: chinese);
 
   @override
   DialogueScene dialogueFor(CampusRun run) {
-    String spanZh(String text) => run.campaignWeeks <= 7
-        ? text
-        : text.replaceAll('第七周', '第二十四周').replaceAll('这七周', '这二十四周');
-    String spanEn(String text) => run.campaignWeeks <= 7
-        ? text
-        : text
-            .replaceAll('Seven weeks', 'Twenty-four weeks')
-            .replaceAll('seven weeks', 'twenty-four weeks')
-            .replaceAll('week seven', 'week twenty-four');
     String resolve(String value) =>
-        spanZh(_resolveNames(run, value, chinese: true)
-            .replaceAll('{对象名}', ' ${run.storyCompanionName} ')
-            .replaceAll(
-              '{周四赴约结果}',
-              run.inRomanceRoute
-                  ? '冲出教学楼已经晚了半小时，对方拎着两杯热饮站在路灯下朝你挥手。'
-                  : '对方蹲在台阶上递来一瓶水说店还没关门。',
-            ));
-    String resolveEn(String value) => spanEn(_resolveNames(run, value)
-        .replaceAll('{对象名}', run.storyCompanionNameEn)
-        .replaceAll(
+        _resolveNames(run, value, chinese: true).replaceAll(
+          '{周四赴约结果}',
+          run.inRomanceRoute
+              ? '冲出教学楼已经晚了半小时，他拎着两杯热饮站在路灯下朝你挥手。'
+              : '他蹲在台阶上递来一瓶水说店还没关门。',
+        );
+    String resolveEn(String value) => _resolveNames(run, value).replaceAll(
           '{thursdayDinnerResult}',
           run.inRomanceRoute
               ? 'You arrive half an hour late. They are still under the streetlight with two warm drinks.'
               : 'They wait on the steps with a bottle of water and say the restaurant is still open.',
-        ));
+        );
     final delayed = pendingFor(run)?.delayed == true;
     DialogueChoice resolveChoice(DialogueChoice choice) {
       final json = choice.toJson();
@@ -491,6 +532,7 @@ class QueuedCampusStory extends CampusStoryEvent {
         final value = json[key];
         if (value is String) json[key] = resolveEn(value);
       }
+      if (choiceOnlyRewards) json['choiceOnlyRewards'] = true;
       if (delayed) _applyDelayedChoice(json, delayStrategy);
       return DialogueChoice.fromJson(json);
     }
@@ -507,9 +549,7 @@ class QueuedCampusStory extends CampusStoryEvent {
           .map(resolveEn),
       choices: [
         for (final choice in dialogue.choices)
-          if (choice.requiredItemId == null ||
-              run.ownedItemIds.contains(choice.requiredItemId) ||
-              run.equippedItemIds.contains(choice.requiredItemId))
+          if (choice.requiredItemId == null)
             if (choice.requiredMemoryTag == null ||
                 run.memories.contains(choice.requiredMemoryTag))
               resolveChoice(choice),
@@ -571,51 +611,6 @@ const _reviewedRouteAnchors = <String, Set<String>>{
   'dayuwan_evening_ride': {'wanderer'},
   'familymart_oden_midnight': {'meeting_you'},
 };
-
-bool _campusAnchorWithinJuniorFall(CampusRun run) => run.campaignWeeks == 7
-    ? run.totalWeekPlayed <= 5
-    : CampusRun.termForSession(run.sessionIndex) <= 4 &&
-        CampusRun.termForCampaignWeek(run.totalWeekPlayed) <= 4;
-
-QueuedCampusStory campusAnchorEvent({
-  required String id,
-  required CampusCopy title,
-  required CampusCopy body,
-  required CampusCopy speaker,
-  String? contactId,
-  required CampusStoryCast cast,
-  required String action,
-  required CampusEventPool pool,
-  required String route,
-  required String expressionTag,
-  required List<DialogueChoice> choices,
-}) =>
-    QueuedCampusStory(
-      id: id,
-      titleEn: title.$1,
-      titleZh: title.$2,
-      lineEn: body.$1,
-      lineZh: body.$2,
-      actionId: action,
-      sceneSource: id,
-      pool: pool,
-      anchorRouteIds: {route},
-      oneShot: true,
-      usesFixedStorySettlement: true,
-      cast: cast,
-      eligibility: (run) =>
-          _campusAnchorWithinJuniorFall(run) &&
-          (id != 'extra_iced_coffee' || run.money >= 18),
-      dialogue: DialogueScene(
-          sceneId: id,
-          contactId: contactId,
-          speakerNameEn: speaker.$1,
-          speakerNameZh: speaker.$2,
-          expressionTag: expressionTag,
-          linesZh: [body.$2],
-          linesEn: [body.$1],
-          choices: choices),
-    );
 
 bool hasRegret(CampusRun run) => run.memories.any(const {
       'regret:broken_partner',

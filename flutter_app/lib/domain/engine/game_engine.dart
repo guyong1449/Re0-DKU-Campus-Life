@@ -4,6 +4,7 @@ import '../models/campus_run.dart';
 import '../models/game.dart';
 import 'campus_engine.dart';
 import 'campus_invariants.dart';
+import 'campus_gameplay_models.dart';
 
 enum GameAction {
   campus,

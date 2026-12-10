@@ -26,6 +26,28 @@ sealed class CampusSlotCommand {
         );
       case 'deleteSlot':
         return DeleteCampusSlot(args['slotId'] as String?);
+      case 'renameSlot':
+        final slot = args['slotId'];
+        if (slot is! String || !GameSave.isValidCampusSlotId(slot)) {
+          throw const CampusActionError(
+            'Select a valid save slot', '请选择有效的存档槽位',
+          );
+        }
+        return RenameCampusSlot(slot, (args['name'] as String? ?? '').trim());
+      case 'reorderSlots':
+        final rawOrder = args['order'];
+        if (rawOrder is! List) {
+          throw const CampusActionError(
+            'Invalid save slot order', '存档排序参数无效',
+          );
+        }
+        final order = <String>[];
+        for (final item in rawOrder) {
+          if (GameSave.isValidCampusSlotId(item) && !order.contains(item)) {
+            order.add(item as String);
+          }
+        }
+        return ReorderCampusSlots(order);
       default:
         return null;
     }
@@ -47,6 +69,17 @@ final class CopyCampusSlot extends CampusSlotCommand {
 final class DeleteCampusSlot extends CampusSlotCommand {
   const DeleteCampusSlot(this.slotId);
   final String? slotId;
+}
+
+final class RenameCampusSlot extends CampusSlotCommand {
+  const RenameCampusSlot(this.slotId, this.name);
+  final String slotId;
+  final String name;
+}
+
+final class ReorderCampusSlots extends CampusSlotCommand {
+  const ReorderCampusSlots(this.order);
+  final List<String> order;
 }
 
 class CampusSlotHandler {
@@ -75,6 +108,20 @@ class CampusSlotHandler {
           Map<String, dynamic>.from(sourceRun.toJson()),
         );
         save.campusSlots[targetSlot] = cloned;
+        final sourceKey = source ?? save.activeCampusSlot;
+        final sourceLabel = save.campusSlotNames[sourceKey];
+        if (sourceLabel != null && sourceLabel.trim().isNotEmpty) {
+          save.campusSlotNames[targetSlot] = '${sourceLabel.trim()} (Copy)';
+        }
+        if (save.campusSlotOrder.isNotEmpty) {
+          save.campusSlotOrder.remove(targetSlot);
+          final sourceIdx = save.campusSlotOrder.indexOf(sourceKey);
+          if (sourceIdx >= 0) {
+            save.campusSlotOrder.insert(sourceIdx + 1, targetSlot);
+          } else {
+            save.campusSlotOrder.add(targetSlot);
+          }
+        }
         if (switchToNew) {
           save.activeCampusSlot = targetSlot;
           save.campus = cloned;
@@ -88,9 +135,18 @@ class CampusSlotHandler {
         }
         save.syncActiveCampusSlot();
         save.campusSlots.remove(slot);
+        save.campusSlotNames.remove(slot);
         if (save.activeCampusSlot == slot) {
           save.campus = null;
         }
+      case RenameCampusSlot(:final slotId, :final name):
+        if (name.isEmpty) {
+          save.campusSlotNames.remove(slotId);
+        } else {
+          save.campusSlotNames[slotId] = name;
+        }
+      case ReorderCampusSlots(:final order):
+        save.campusSlotOrder = List<String>.from(order);
     }
     return save;
   }

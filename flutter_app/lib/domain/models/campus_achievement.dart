@@ -54,6 +54,18 @@ class AchievementTrack {
     return null;
   }
 
+  List<AchievementTier> visibleTiers(int currentUnlockedLevel) => [
+        for (final tier in tiers)
+          if (!tier.isHidden || tier.level <= currentUnlockedLevel) tier,
+      ];
+
+  int visibleTierCount(int currentUnlockedLevel) =>
+      visibleTiers(currentUnlockedLevel).length;
+
+  int get regularTierCount => tiers.where((tier) => !tier.isHidden).length;
+
+  int get hiddenTierCount => tiers.where((tier) => tier.isHidden).length;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'domain': domain,
@@ -70,6 +82,7 @@ class AchievementTier {
     this.rewardDescZh = '',
     this.rewardDescEn = '',
     this.unlockShopItemId,
+    this.isHidden = false,
   });
 
   factory AchievementTier.fromJson(Map<String, dynamic> json) =>
@@ -79,6 +92,7 @@ class AchievementTier {
         rewardDescZh: json['rewardDescZh'] as String? ?? '',
         rewardDescEn: json['rewardDescEn'] as String? ?? '',
         unlockShopItemId: json['unlockShopItemId'] as String?,
+        isHidden: json['isHidden'] == true,
       );
 
   final int level;
@@ -86,6 +100,7 @@ class AchievementTier {
   final String rewardDescZh;
   final String rewardDescEn;
   final String? unlockShopItemId;
+  final bool isHidden;
 
   Map<String, dynamic> toJson() => {
         'level': level,
@@ -93,5 +108,6 @@ class AchievementTier {
         'rewardDescZh': rewardDescZh,
         'rewardDescEn': rewardDescEn,
         'unlockShopItemId': unlockShopItemId,
+        'isHidden': isHidden,
       };
 }

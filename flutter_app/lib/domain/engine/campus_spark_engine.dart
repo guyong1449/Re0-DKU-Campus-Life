@@ -224,6 +224,8 @@ abstract final class CampusSparkEngine {
     return sparkBreakdown(run, chance, isStudy: isStudy).totalMultiplier;
   }
 
+  static double canonicalMultiplier(double raw) => (raw * 100).round() / 100;
+
   static CampusSparkBreakdown sparkBreakdown(
     CampusRun run,
     double chance, {
@@ -241,6 +243,14 @@ abstract final class CampusSparkEngine {
     final achievement = AchievementBonusSnapshot.fromRun(run)
         .fraction(AchievementBonusKind.researchSpark);
     final ignition = run.counters.sparkIgnitionMultiplierPoints / 100;
+    final rawTotal = max(
+        baseSparkMultiplier,
+        base +
+            overflow +
+            flowCombo +
+            equipment +
+            achievement +
+            ignition);
     return CampusSparkBreakdown(
       base: base,
       overflow: overflow,
@@ -248,15 +258,7 @@ abstract final class CampusSparkEngine {
       equipment: equipment,
       achievement: achievement,
       ignition: ignition,
-      totalMultiplier: max(
-          baseSparkMultiplier,
-          base +
-              overflow +
-              flowCombo +
-              pipeline.sparkMultiplierBonus +
-              pipeline.lowEnergySparkMultiplierBonus(run.energy) +
-              achievement +
-              ignition),
+      totalMultiplier: canonicalMultiplier(rawTotal),
     );
   }
 

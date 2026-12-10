@@ -2,7 +2,16 @@ import '../../models/campus_run.dart';
 import '../../models/game.dart';
 import '../campus_weekly_rewards.dart';
 
-enum CampusAcknowledgement { achievements, weekendShop }
+enum CampusAcknowledgement {
+  achievements,
+  weekendShop;
+
+  static CampusAcknowledgement? decode(Object? action) => switch (action) {
+        'ackCampusAchievements' => CampusAcknowledgement.achievements,
+        'ackWeekendShopPrompt' => CampusAcknowledgement.weekendShop,
+        _ => null,
+      };
+}
 
 class CampusMetaHandler {
   const CampusMetaHandler(this.catalog);
@@ -14,6 +23,7 @@ class CampusMetaHandler {
         markCampusAchievementsSeen(run);
       case CampusAcknowledgement.weekendShop:
         run.roguelikeCounters.remove('weekendShopPromptPending');
+        run.roguelikeCounters['weekRecapSeen'] = 1;
         acknowledgeWeeklyRewards(run);
     }
   }

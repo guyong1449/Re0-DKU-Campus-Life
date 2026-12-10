@@ -2,11 +2,13 @@ import 'dart:math';
 
 import '../models/campus_run.dart';
 import 'campus_balance_config.dart';
-import 'campus_engine.dart';
 import '../events/event_registry.dart';
 import 'campus_shop_engine.dart';
 import 'campus_task_board.dart';
 import 'campus_weekly_class.dart';
+import 'campus_gameplay_action_rules.dart';
+import 'campus_gameplay_models.dart';
+import 'campus_gameplay_week_progression.dart';
 
 abstract final class CampusWeekSettlement {
   static int actionsTakenThisWeek(CampusRun run) =>
@@ -16,7 +18,7 @@ abstract final class CampusWeekSettlement {
       actionsTakenThisWeek(run) <= CampusBalanceConfig.deepRestMaxActions;
 
   static int exhaustedRecoveryPreview(CampusRun run) {
-    final cap = CampusRoguelikeEngine.energyMaxForRun(run);
+    final cap = CampusActionRules.energyMaxForRun(run);
     final recovered =
         (cap * CampusBalanceConfig.exhaustedRecoveryRatio).round();
     return min(cap, max(CampusBalanceConfig.exhaustedRecoveryFloor, recovered));
@@ -24,7 +26,7 @@ abstract final class CampusWeekSettlement {
 
   static int restEnergyPreview(CampusRun run, {int? energyBeforeRest}) {
     final energy = energyBeforeRest ?? run.energy;
-    final cap = CampusRoguelikeEngine.energyMaxForRun(run);
+    final cap = CampusActionRules.energyMaxForRun(run);
     if (isDeepRestEligible(run)) return cap;
     final base = ItemModifierPipeline.forRun(run).restRecovery(
         baseRecovery: CampusBalanceConfig.normalRestBaseRecovery,
@@ -32,7 +34,10 @@ abstract final class CampusWeekSettlement {
         currentSeasonPlan: run.currentSeasonPlan,
         isWeekend: true);
     final ratio = cap > 0 ? (energy / cap).clamp(0.0, 1.0) : 0.0;
-    final linearGain = (base * (0.65 + 0.55 * ratio)).round();
+    final linearGain = (base *
+            (CampusBalanceConfig.normalRestRecoveryBaseFactor +
+                CampusBalanceConfig.normalRestRecoveryEnergyRatioSlope * ratio))
+        .round();
     return min(
         cap,
         energy +
@@ -55,11 +60,13 @@ abstract final class CampusWeekSettlement {
     required bool exhausted,
   }) {
     final settledWeek = run.totalWeekPlayed;
+    final actionsTaken = actionsTakenThisWeek(run);
     final missedDeadline = run.pendingExtraEvents.any((pending) =>
         pending.dueWeek <= settledWeek &&
         !run.memories.contains('extraEvent:${pending.eventId}'));
     final endingEnergy = run.energy;
-    final energyMax = CampusRoguelikeEngine.energyMaxForRun(run);
+    final comboBefore = run.flowCombo;
+    final energyMax = CampusActionRules.energyMaxForRun(run);
     final earlyRest = !exhausted && isDeepRestEligible(run);
     if (exhausted) {
       run
@@ -77,15 +84,20 @@ abstract final class CampusWeekSettlement {
           (value) => value + 1,
           ifAbsent: () => 1,
         );
-    } else if (earlyRest) {
-      run
-        ..energy = energyMax
-        ..counters.wellRestedActions =
-            CampusBalanceConfig.wellRestedActionCount;
     } else {
-      run
-        ..energy = restEnergyPreview(run)
-        ..counters.wellRestedActions = null;
+      const comboDecay = CampusSparkAndTaskBalance.weeklyRestFlowComboDecay;
+      if (earlyRest) {
+        run
+          ..energy = energyMax
+          ..flowCombo = max(0, run.flowCombo - comboDecay)
+          ..counters.wellRestedActions =
+              CampusBalanceConfig.wellRestedActionCount;
+      } else {
+        run
+          ..energy = restEnergyPreview(run)
+          ..flowCombo = max(0, run.flowCombo - comboDecay)
+          ..counters.wellRestedActions = null;
+      }
     }
     run.roguelikeCounters
       ..['lastWeekEndReason'] = exhausted
@@ -94,10 +106,12 @@ abstract final class CampusWeekSettlement {
               ? 1
               : 2
       ..['lastWeekEndingEnergy'] = endingEnergy
-      ..['lastWeekRestoredEnergy'] = run.energy;
+      ..['lastWeekRestoredEnergy'] = run.energy
+      ..['lastWeekEnergyRecoveryDelta'] = run.energy - endingEnergy
+      ..['lastWeekEarlyRestSpark'] = earlyRest ? 1 : 0;
     run.counters.weekStartEnergy = run.energy;
 
-    final pacing = CampusRoguelikeEngine.advanceWeek(
+    final pacing = CampusWeekProgression.advanceWeek(
       sessionIndex: run.sessionIndex,
       weekInSession: run.weekInSession,
       totalWeekPlayed: run.totalWeekPlayed,
@@ -122,7 +136,12 @@ abstract final class CampusWeekSettlement {
     } else {
       run.counters.missedStudyWeeks = 0;
     }
-    if ((counters.remove('researchActionsThisWeek') ?? 0) >= 3) {
+    counters
+      ..['lastWeekMissedStudyDelta'] =
+          attendedThisWeek == 0 ? -missedStudy : 0
+      ..['lastWeekAllowanceDelta'] = pacing.allowanceGranted;
+    if ((counters.remove('researchActionsThisWeek') ?? 0) >=
+        CampusBalanceConfig.intensiveResearchWeeklyActionsThreshold) {
       counters.update('intensiveResearchWeeks', (value) => value + 1,
           ifAbsent: () => 1);
     }
@@ -134,7 +153,8 @@ abstract final class CampusWeekSettlement {
       run.roguelikeCounters.remove(buff.key);
     }
     CampusShopEngine.refreshWeeklyOffers(run);
-    run.roguelikeCounters['weekendShopPromptPending'] = 1;
+    run.roguelikeCounters.remove('weekRecapSeen');
+    run.roguelikeCounters..['weekendShopPromptPending'] = 1..remove('weekRecapSeen');
     if (run.roguelikeCounters.remove('weekHadNonAcademic') == null) {
       run.roguelikeCounters.update(
         'academicOnlyWeeks',
@@ -154,9 +174,35 @@ abstract final class CampusWeekSettlement {
       ensureWeeklyExtraEventsScheduled(run);
     }
     if (pacing.allowanceGranted > 0) {
-      CampusRoguelikeEngine.applyMoneyDelta(run, pacing.allowanceGranted,
+      CampusActionRules.applyMoneyDelta(run, pacing.allowanceGranted,
           countAsEarned: false);
     }
+    void recordWeeklyDelta(
+        String startKey, String deltaKey, int currentValue) {
+      final startValue = counters[startKey];
+      if (startValue == null) {
+        counters.remove(deltaKey);
+      } else {
+        counters[deltaKey] = currentValue - startValue;
+      }
+    }
+
+    counters
+      ..['lastSettledWeek'] = settledWeek
+      ..['lastWeekSettledWeek'] = settledWeek
+      ..['lastWeekFlowComboDelta'] = run.flowCombo - comboBefore
+      ..['lastWeekPostSettlementFlowCombo'] = run.flowCombo
+      ..['lastWeekActionsTaken'] = actionsTaken
+      ..['lastWeekClassesAttended'] = attendedThisWeek
+      ..['lastWeekMissedDeadline'] = missedDeadline ? 1 : 0;
+    recordWeeklyDelta(
+        'weeklyRewardStart:academic', 'lastWeekAcademicDelta', run.academic);
+    recordWeeklyDelta(
+        'weeklyRewardStart:tech', 'lastWeekTechDelta', run.tech);
+    recordWeeklyDelta(
+        'weeklyRewardStart:social', 'lastWeekSocialDelta', run.social);
+    recordWeeklyDelta(
+        'weeklySummaryStart:money', 'lastWeekMoneyDelta', run.money - pacing.allowanceGranted);
     if (pacing.requiresCourseSelection) {
       run.completedCourseIds.addAll(run.enrolledCourseIds);
       run.counters.courseSelectionRequired = true;

@@ -2,14 +2,10 @@ import '../../events/event_registry.dart';
 import '../../models/campus_action_error.dart';
 import '../../models/campus_run.dart';
 import '../../models/game.dart';
-import '../campus_gameplay.dart';
+import '../campus_gameplay_action_settlement.dart';
+import '../campus_gameplay_models.dart';
 import '../campus_weekly_class.dart';
 import '../campus_weekly_rewards.dart';
-
-enum CampusPlayableTask { lessons, research, club, social, life, meal, work, rest;
-
-  String get wireId => this == lessons ? 'class' : name;
-}
 
 String? _string(Object? value) => value is String ? value : null;
 
@@ -26,7 +22,7 @@ sealed class CampusActionCommand {
         ),
       'roguelikeWeeklyClass' => SettleCampusClass(id, week is int ? week : null),
       'roguelikeAction' => SettleCampusAction(
-          CampusPlayableTask.values.where((task) => task.wireId == id).firstOrNull,
+          CampusPlayableTask.fromWireId(id),
           () => args['settlement'] as CampusActionSettlement? ??
               const CampusActionSettlement(),
         ),
@@ -67,7 +63,7 @@ class CampusActionHandler {
             ? selectApprovedCampusEvent(run, actionId, sceneSource: source) : null;
         if (event == null || event.id != eventId || key != event.sceneKeyFor(run) ||
             week != run.totalWeekPlayed || run.courseSelectionOpen) {
-          throw const CampusActionError("The scene refreshed—please choose again", "场景已刷新，请重新选择");
+          throw const CampusActionError("The scene refreshed, please choose again", "场景已刷新，请重新选择");
         }
         recordApprovedCampusVisit(run, event, actionId!, key!);
       case SettleCampusClass(:final taskId, :final week):
@@ -92,7 +88,7 @@ class CampusActionHandler {
         }
         ensureWeeklyExtraEventsScheduled(run);
         prepareWeeklyRewardTracking(run);
-        final advance = CampusRoguelikeEngine.performAction(
+        final advance = performCampusAction(
           run,
           task.wireId,
           settlement: settlement(),

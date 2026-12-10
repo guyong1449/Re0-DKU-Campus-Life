@@ -14,13 +14,7 @@ typedef CampusDirectedItemSource = ({
 });
 
 /// Explicit daily rewards, limited per item per in-game week.
-const campusDailyItemSources = <String, CampusItemSource>{
-  'accept_drink:peerMeal': (
-    itemId: 'energy_drink',
-    en: 'Friends & romance · Take the drink at a meal with friends',
-    zh: '社交与恋爱 · 约朋友吃饭时收下饮料',
-  ),
-};
+const campusDailyItemSources = <String, CampusItemSource>{};
 
 const campusStoryItemSources = <CampusItemSource>[
   (
@@ -31,7 +25,7 @@ const campusStoryItemSources = <CampusItemSource>[
   (
     itemId: 'senior_usb_drive',
     en: 'Story · Follow up on a senior’s old project',
-    zh: '剧情 · 跟进学长学姐留下的旧项目'
+    zh: '剧情 · 跟进学长留下的旧项目'
   ),
   (
     itemId: 'campus_cat_charm',

@@ -4,6 +4,7 @@ import 'campus_metadata.g.dart';
 import '../models/major_pack.dart';
 import '../models/campus_run.dart';
 import 'amcs_courses.dart';
+import 'campus_fallback_policy.dart';
 import 'campus_requirements.dart';
 
 class CampusCourseMetadata {
@@ -88,29 +89,58 @@ final campusCourseCatalog = _academicIndex('courses',
       defaultMajorId: row['defaultMajorId'] as String,
     ));
 
+CampusCourseMetadata _requireCourse(String id) =>
+    campusCourseCatalog[id] ??
+    CampusFallbackPolicy.failMissingConfig(
+      'major.course',
+      'Unknown courseId "$id"',
+    );
+
 MajorPack majorPack(String majorId) =>
-    majorPacks[majorId] ?? majorPacks['amcs']!;
+    majorPacks[majorId] ??
+    CampusFallbackPolicy.failMissingConfig(
+      'major.pack',
+      'Unknown majorId "$majorId"',
+    );
 
 String majorDivision(String majorId) =>
     majorDivisionIds.entries
         .where((entry) => entry.value.contains(majorId))
         .map((entry) => entry.key)
         .firstOrNull ??
-    'natural_applied';
+    CampusFallbackPolicy.failMissingConfig(
+      'major.division',
+      'Unknown majorId "$majorId"',
+    );
 
-String courseTitleZh(String id) => campusCourseCatalog[id]?.titleZh ?? id;
+String courseTitleZh(String id) => _requireCourse(id).titleZh;
 
-String courseTitleEn(String id) => campusCourseCatalog[id]?.titleEn ?? id;
+String courseTitleEn(String id) => _requireCourse(id).titleEn;
 
-double courseCredits(String id) => campusCourseCatalog[id]?.credits ?? 4;
+double courseCredits(String id) => _requireCourse(id).credits;
 
 String formatCourseCredits(num credits) => credits == credits.roundToDouble()
     ? credits.toInt().toString()
     : credits.toStringAsFixed(1);
 
-int courseWorkload(String id) => campusCourseCatalog[id]?.workload ?? 3;
+int courseWorkload(String id) => _requireCourse(id).workload;
 
-String courseCode(String id) => campusCourseCatalog[id]?.code ?? id;
+final Set<String> _campusRuleCourseIds = {
+  for (final entry in campusRules.entries) ...[
+    entry.key,
+    ...entry.value.excludes,
+    for (final group in entry.value.before) ...group,
+    for (final group in entry.value.withCourse) ...group,
+  ],
+};
+
+String courseCode(String id) {
+  final metadata = campusCourseCatalog[id];
+  if (metadata != null) return metadata.code;
+  // FALLBACK_POLICY[course-rule-alias]: prerequisite/exclusion rules in campus_requirements.dart reference legacy course aliases (e.g. MATH101B, INFOSCI201) outside campusCourseCatalog.
+  if (_campusRuleCourseIds.contains(id)) return id;
+  return _requireCourse(id).code;
+}
 
 Set<String> courseIdsForDivision(String divisionId) => {
       for (final majorId in majorDivisionIds[divisionId] ?? const <String>[])
