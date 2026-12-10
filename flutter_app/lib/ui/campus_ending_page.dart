@@ -353,6 +353,16 @@ class _CampusEndingPreviewPageState extends State<CampusEndingPreviewPage> {
                 overviewTrailing: _buildOverviewExportButtons(
                   _exportController,
                   widget.appearance,
+                  onBatchExport: () => unawaited(
+                    showCampusEndingBatchExportDialog(
+                      context,
+                      run: run,
+                      appearance: widget.appearance,
+                      catalog: widget.catalog,
+                      unlockedEndingIds: widget.unlockedEndingIds,
+                      initialEndingId: _selectedEndingId,
+                    ),
+                  ),
                 ),
                 keepsakes: [
                   for (final keepsake in keepsakes) keepsake.label,

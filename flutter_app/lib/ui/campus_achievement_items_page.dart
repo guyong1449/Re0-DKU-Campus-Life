@@ -11,6 +11,7 @@ import 'campus_achievement_page.dart';
 import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_career_report.dart';
+import 'widgets/campus_career_report_colors.dart';
 import 'widgets/campus_career_report_style.dart';
 import 'widgets/campus_ending_batch_export.dart';
 import 'widgets/campus_inventory_sheet.dart';

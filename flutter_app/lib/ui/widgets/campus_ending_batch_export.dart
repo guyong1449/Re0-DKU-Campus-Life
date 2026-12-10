@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../domain/engine/campus_catalog.dart';
 import '../../domain/engine/campus_requirements.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_run.dart';
@@ -14,6 +13,7 @@ import '../campus_keepsake_copy.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_career_report.dart';
+import 'campus_career_report_colors.dart';
 import 'campus_career_report_style.dart';
 import 'campus_ending_export.dart';
 import 'campus_item_icon.dart';

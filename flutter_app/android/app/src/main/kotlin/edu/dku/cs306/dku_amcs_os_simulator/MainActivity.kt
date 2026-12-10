@@ -3,6 +3,7 @@ package edu.dku.cs306.dku_amcs_os_simulator
 import android.app.Activity
 import android.content.Intent
 import android.os.Build
+import android.provider.DocumentsContract
 import java.io.File
 import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterActivity
@@ -13,6 +14,8 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val exportRequest = 3061
     private val importPortraitRequest = 3062
+    private val batchExportRequest = 3063
+    private var pendingBatchExport: Pair<List<Pair<File, String>>, MethodChannel.Result>? = null
     private var pendingPortraitImport: MethodChannel.Result? = null
     private var pendingExport: Pair<File, MethodChannel.Result>? = null
     private var bgmChannel: CampusBgmChannel? = null
@@ -33,6 +36,32 @@ class MainActivity : FlutterActivity() {
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "edu.dku.cs306/ending-export")
             .setMethodCallHandler { call, result ->
+                if (call.method == "savePngBatch") {
+                    if (pendingExport != null || pendingBatchExport != null) {
+                        result.error("busy", "A save dialog is already open", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        @Suppress("UNCHECKED_CAST")
+                        val rawFiles = requireNotNull(call.argument<List<Map<String, Any>>>("files"))
+                        val allowedRoots = listOf(cacheDir.canonicalFile, codeCacheDir.canonicalFile)
+                        val validated = rawFiles.map { entry ->
+                            val file = File(requireNotNull(entry["path"] as? String)).canonicalFile
+                            val exportDir = requireNotNull(file.parentFile)
+                            require(file.isFile && file.name.endsWith(".png") && exportDir.name.startsWith("cs306-ending-batch-"))
+                            require(exportDir.parentFile in allowedRoots)
+                            val name = requireNotNull(entry["name"] as? String)
+                            file to name
+                        }
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                        pendingBatchExport = validated to result
+                        startActivityForResult(intent, batchExportRequest)
+                    } catch (e: Exception) {
+                        pendingBatchExport = null
+                        result.error("save_batch_dialog", e.message, null)
+                    }
+                    return@setMethodCallHandler
+                }
                 if (call.method != "savePng") {
                     result.notImplemented()
                     return@setMethodCallHandler
@@ -127,6 +156,44 @@ class MainActivity : FlutterActivity() {
                     runOnUiThread { result.success(dest.absolutePath) }
                 } catch (e: Exception) {
                     runOnUiThread { result.error("import_failed", e.message, null) }
+                }
+            }.start()
+            return
+        }
+        if (requestCode == batchExportRequest) {
+            val (files, result) = pendingBatchExport ?: return
+            pendingBatchExport = null
+            if (resultCode != Activity.RESULT_OK) {
+                result.success(0)
+                return
+            }
+            val treeUri = data?.data
+            if (treeUri == null) {
+                result.success(0)
+                return
+            }
+            Thread {
+                try {
+                    val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(
+                        treeUri,
+                        DocumentsContract.getTreeDocumentId(treeUri)
+                    )
+                    var savedCount = 0
+                    for ((file, name) in files) {
+                        val docUri = DocumentsContract.createDocument(
+                            contentResolver,
+                            parentDocUri,
+                            "image/png",
+                            name
+                        ) ?: continue
+                        contentResolver.openOutputStream(docUri, "wt")?.use { out ->
+                            file.inputStream().use { it.copyTo(out) }
+                        }
+                        savedCount++
+                    }
+                    runOnUiThread { result.success(savedCount) }
+                } catch (e: Exception) {
+                    runOnUiThread { result.error("save_batch_failed", e.message, null) }
                 }
             }.start()
             return
