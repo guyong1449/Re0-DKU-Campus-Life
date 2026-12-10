@@ -8,7 +8,290 @@ import 'package:flutter/services.dart';
 
 import '../../domain/models/campus_appearance.dart';
 import '../language.dart';
-import 'campus_character_fx_palette.dart';
+import '../theme.dart';
+import 'campus_career_report_colors.dart';
+import 'campus_career_report_style.dart';
+
+class CampusExportScope extends InheritedWidget {
+  const CampusExportScope({
+    super.key,
+    required this.exporting,
+    required super.child,
+  });
+
+  final bool exporting;
+
+  static bool isExporting(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<CampusExportScope>()
+          ?.exporting ??
+      false;
+
+  @override
+  bool updateShouldNotify(CampusExportScope oldWidget) =>
+      exporting != oldWidget.exporting;
+}
+
+class CampusEndingExportController extends ChangeNotifier {
+  bool? _exportingCard;
+  Future<void> Function(bool card)? _onExport;
+
+  bool get isBusy => _exportingCard != null;
+  bool get isExportingCard => _exportingCard == true;
+  bool get isExportingFull => _exportingCard == false;
+
+  void _attach(Future<void> Function(bool card) onExport) {
+    _onExport = onExport;
+  }
+
+  void _detach(Future<void> Function(bool card) onExport) {
+    if (identical(_onExport, onExport)) {
+      _onExport = null;
+    }
+  }
+
+  void _setExportingCard(bool? value) {
+    if (_exportingCard == value) return;
+    _exportingCard = value;
+    notifyListeners();
+  }
+
+  Future<void> exportCard() {
+    final handler = _onExport;
+    if (handler == null) {
+      throw StateError(
+        'CampusEndingExportController is not attached to a CampusEndingExportView.',
+      );
+    }
+    return handler(true);
+  }
+
+  Future<void> exportFull() {
+    final handler = _onExport;
+    if (handler == null) {
+      throw StateError(
+        'CampusEndingExportController is not attached to a CampusEndingExportView.',
+      );
+    }
+    return handler(false);
+  }
+
+  @override
+  void dispose() {
+    _onExport = null;
+    super.dispose();
+  }
+}
+
+class CampusEndingExportIconButtons extends StatelessWidget {
+  const CampusEndingExportIconButtons({
+    super.key,
+    this.appearance,
+    required this.busy,
+    required this.exportingCard,
+    required this.exportingFull,
+    required this.onExportCard,
+    required this.onExportFull,
+    this.onBatchExport,
+  });
+
+  final CampusAppearance? appearance;
+  final bool busy;
+  final bool exportingCard;
+  final bool exportingFull;
+  final VoidCallback onExportCard;
+  final VoidCallback onExportFull;
+  final VoidCallback? onBatchExport;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget buildIconBtn({
+      required Key key,
+      required IconData icon,
+      required String tooltip,
+      required bool loading,
+      required VoidCallback onPressed,
+    }) {
+      return IconButton(
+        key: key,
+        tooltip: tooltip,
+        onPressed: busy ? null : onPressed,
+        style: IconButton.styleFrom(
+          backgroundColor: careerReportPaper,
+          foregroundColor: gameInk,
+          disabledBackgroundColor: careerReportPaper.withValues(alpha: 0.6),
+          disabledForegroundColor: gameInk.withValues(alpha: 0.55),
+          side: const BorderSide(color: borderDefault, width: 0.75),
+          minimumSize: const Size(30, 30),
+          maximumSize: const Size(30, 30),
+          fixedSize: const Size(30, 30),
+          padding: EdgeInsets.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+        icon: loading
+            ? const SizedBox.square(
+                dimension: 13,
+                child: CircularProgressIndicator(
+                  strokeWidth: 1.7,
+                  color: gameInk,
+                ),
+              )
+            : Icon(icon, size: 15),
+      );
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        buildIconBtn(
+          key: const ValueKey('campus-export-card'),
+          icon: Icons.style_outlined,
+          tooltip: context.choose('Export Card', '导出卡片'),
+          loading: exportingCard,
+          onPressed: onExportCard,
+        ),
+        const SizedBox(width: 6),
+        buildIconBtn(
+          key: const ValueKey('campus-export-full'),
+          icon: Icons.image_outlined,
+          tooltip: context.choose('Export Long', '导出长图'),
+          loading: exportingFull,
+          onPressed: onExportFull,
+        ),
+        if (onBatchExport != null) ...[
+          const SizedBox(width: 6),
+          buildIconBtn(
+            key: const ValueKey('campus-export-batch'),
+            icon: Icons.collections_bookmark_outlined,
+            tooltip: context.choose('Batch Export', '批量导出'),
+            loading: false,
+            onPressed: onBatchExport!,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class CampusEndingExportActionRow extends StatelessWidget {
+  const CampusEndingExportActionRow({
+    super.key,
+    this.appearance,
+    required this.busy,
+    required this.exportingCard,
+    required this.exportingFull,
+    required this.onExportCard,
+    required this.onExportFull,
+  });
+
+  final CampusAppearance? appearance;
+  final bool busy;
+  final bool exportingCard;
+  final bool exportingFull;
+  final VoidCallback onExportCard;
+  final VoidCallback onExportFull;
+
+  @override
+  Widget build(BuildContext context) {
+    final textStyle = careerReportLabelStyle.copyWith(
+      fontSize: 13.5,
+      fontWeight: FontWeight.w500,
+      letterSpacing: 0.4,
+    );
+    return Row(
+      children: [
+        Expanded(
+          child: FilledButton(
+            key: const ValueKey('campus-export-card'),
+            style: FilledButton.styleFrom(
+              elevation: 0,
+              backgroundColor: careerReportPaper,
+              foregroundColor: gameInk,
+              disabledBackgroundColor: careerReportPaper.withValues(alpha: 0.6),
+              disabledForegroundColor: gameInk.withValues(alpha: 0.55),
+              side: const BorderSide(color: borderDefault, width: 0.8),
+              minimumSize: const Size(0, 40),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(9),
+              ),
+              textStyle: textStyle,
+            ),
+            onPressed: busy ? null : onExportCard,
+            child: _exportButtonContent(
+              icon: Icons.style_outlined,
+              label: context.choose('Export Card', '导出卡片'),
+              loading: exportingCard,
+              foreground: gameInk,
+              iconSize: 16,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: OutlinedButton(
+            key: const ValueKey('campus-export-full'),
+            style: OutlinedButton.styleFrom(
+              elevation: 0,
+              backgroundColor: careerReportPaper,
+              foregroundColor: gameInk,
+              disabledForegroundColor: gameInk.withValues(alpha: 0.55),
+              side: const BorderSide(color: borderDefault, width: 0.8),
+              minimumSize: const Size(0, 40),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(9),
+              ),
+              textStyle: textStyle,
+            ),
+            onPressed: busy ? null : onExportFull,
+            child: _exportButtonContent(
+              icon: Icons.image_outlined,
+              label: context.choose('Export Long', '导出长图'),
+              loading: exportingFull,
+              foreground: gameInk,
+              iconSize: 16,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+Widget _exportButtonContent({
+  required IconData icon,
+  required String label,
+  required bool loading,
+  required Color foreground,
+  required double iconSize,
+}) {
+  return FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (loading)
+          SizedBox.square(
+            dimension: iconSize - 1,
+            child: CircularProgressIndicator(
+              strokeWidth: 1.7,
+              color: foreground,
+            ),
+          )
+        else
+          Icon(icon, size: iconSize, color: foreground),
+        const SizedBox(width: 6),
+        Text(label, maxLines: 1, softWrap: false),
+      ],
+    ),
+  );
+}
 
 class CampusEndingExportView extends StatefulWidget {
   const CampusEndingExportView({
@@ -16,11 +299,15 @@ class CampusEndingExportView extends StatefulWidget {
     required this.title,
     required this.builder,
     this.appearance,
+    this.controller,
+    this.showInlineExportBar = true,
   });
 
   final String title;
   final Widget Function(Key cardEnd) builder;
   final CampusAppearance? appearance;
+  final CampusEndingExportController? controller;
+  final bool showInlineExportBar;
 
   @override
   State<CampusEndingExportView> createState() => _CampusEndingExportViewState();
@@ -33,9 +320,32 @@ class _CampusEndingExportViewState extends State<CampusEndingExportView> {
   bool get _busy => _exportingCard != null;
   static const _channel = MethodChannel('edu.dku.cs306/ending-export');
 
+  @override
+  void initState() {
+    super.initState();
+    widget.controller?._attach(_export);
+  }
+
+  @override
+  void didUpdateWidget(covariant CampusEndingExportView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller?._detach(_export);
+      widget.controller?._attach(_export);
+      widget.controller?._setExportingCard(_exportingCard);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller?._detach(_export);
+    super.dispose();
+  }
+
   Future<void> _export(bool card) async {
     if (_busy) return;
     setState(() => _exportingCard = card);
+    widget.controller?._setExportingCard(card);
     Directory? temporary;
     try {
       await WidgetsBinding.instance.endOfFrame;
@@ -59,7 +369,12 @@ class _CampusEndingExportViewState extends State<CampusEndingExportView> {
       }
       if (!mounted || !sheet.mounted) return;
 
-      final boundary = sheet.findRenderObject()! as _EndingLayer;
+      var boundary = sheet.findRenderObject()! as CampusEndingExportLayer;
+      if (boundary.debugNeedsPaint) {
+        await WidgetsBinding.instance.endOfFrame;
+        if (!mounted || !sheet.mounted) return;
+        boundary = sheet.findRenderObject()! as CampusEndingExportLayer;
+      }
       final end = _cardEnd.currentContext!.findRenderObject()! as RenderBox;
       final height = card
           ? end.localToGlobal(Offset(0, end.size.height), ancestor: boundary).dy
@@ -70,7 +385,7 @@ class _CampusEndingExportViewState extends State<CampusEndingExportView> {
       final name = '${widget.title}-$label.png';
       temporary = await Directory.systemTemp.createTemp('cs306-ending-');
       final file = File('${temporary.path}/ending.png');
-      await _writeEndingPng(boundary, height, file);
+      await writeCampusEndingPng(boundary, height, file);
       if (!mounted) return;
       final saved = await _channel
           .invokeMethod<bool>('savePng', {'path': file.path, 'name': name});
@@ -85,118 +400,151 @@ class _CampusEndingExportViewState extends State<CampusEndingExportView> {
                 'Could not save the image. Try again.', '图片保存失败，请重试'))));
       }
     } finally {
-      try {
-        if (temporary != null) await temporary.delete(recursive: true);
-      } finally {
-        if (mounted) setState(() => _exportingCard = null);
+      widget.controller?._setExportingCard(null);
+      if (mounted) setState(() => _exportingCard = null);
+      if (temporary != null) {
+        try {
+          await temporary.delete(recursive: true);
+        } catch (_) {}
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final triad = widget.appearance == null
-        ? null
-        : campusCharacterFxTriad(widget.appearance!.look);
-    final primary = triad == null
-        ? const Color(0xff2c6f65)
-        : Color.lerp(const Color(0xff1e2a32), triad[0], 0.72)!;
-    final secondary = triad == null
-        ? const Color(0xff385f7c)
-        : Color.lerp(const Color(0xff1e2a32), triad[1], 0.68)!;
+    final inlineTextStyle = careerReportLabelStyle.copyWith(
+      fontSize: 12.5,
+      fontWeight: FontWeight.w500,
+    );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Row(children: [
-          Expanded(
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: primary,
-                foregroundColor: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: _busy ? null : () => _export(true),
-              icon: _exportingCard == true
-                  ? const SizedBox.square(
-                      dimension: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ))
-                  : const Icon(Icons.style_outlined, size: 18),
-              label: Text(context.choose('Export card', '导出纪念卡片')),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: secondary,
-                side: BorderSide(color: secondary.withValues(alpha: 0.45)),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: _busy ? null : () => _export(false),
-              icon: _exportingCard == false
-                  ? SizedBox.square(
-                      dimension: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: secondary,
-                      ))
-                  : const Icon(Icons.image_outlined, size: 18),
-              label: Text(context.choose('Export full image', '导出完整长图')),
-            ),
-          ),
-        ]),
-      ),
       Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: primary.withValues(alpha: 0.14),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: careerReportRule, width: 0.7),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: _ExportBoundary(key: _sheet, child: widget.builder(_cardEnd)),
+          borderRadius: BorderRadius.circular(11.3),
+          child: CampusExportScope(
+            exporting: _busy,
+            child: CampusEndingExportBoundary(
+              key: _sheet,
+              child: ColoredBox(
+                color: careerReportPaper,
+                child: widget.builder(_cardEnd),
+              ),
+            ),
+          ),
         ),
       ),
+      if (widget.showInlineExportBar) ...[
+        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            children: [
+              const Icon(Icons.download_rounded, size: 15, color: softInk),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  context.choose('Export', '导出'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: careerReportLabelStyle.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                    color: softInk,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                key: const ValueKey('campus-export-card'),
+                style: FilledButton.styleFrom(
+                  elevation: 0,
+                  backgroundColor: careerReportPaper,
+                  foregroundColor: gameInk,
+                  disabledBackgroundColor:
+                      careerReportPaper.withValues(alpha: 0.6),
+                  disabledForegroundColor: gameInk.withValues(alpha: 0.55),
+                  side: const BorderSide(
+                    color: borderDefault,
+                    width: 0.7,
+                  ),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  textStyle: inlineTextStyle,
+                ),
+                onPressed: _busy ? null : () => _export(true),
+                child: _exportButtonContent(
+                  icon: Icons.style_outlined,
+                  label: context.choose('Card', '卡片'),
+                  loading: _exportingCard == true,
+                  foreground: gameInk,
+                  iconSize: 14,
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                key: const ValueKey('campus-export-full'),
+                style: OutlinedButton.styleFrom(
+                  elevation: 0,
+                  backgroundColor: careerReportPaper,
+                  foregroundColor: gameInk,
+                  disabledForegroundColor: gameInk.withValues(alpha: 0.55),
+                  side: const BorderSide(color: borderDefault, width: 0.7),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  textStyle: inlineTextStyle,
+                ),
+                onPressed: _busy ? null : () => _export(false),
+                child: _exportButtonContent(
+                  icon: Icons.image_outlined,
+                  label: context.choose('Long', '长图'),
+                  loading: _exportingCard == false,
+                  foreground: gameInk,
+                  iconSize: 14,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     ]);
   }
 }
 
-class _ExportBoundary extends SingleChildRenderObjectWidget {
-  const _ExportBoundary({required super.key, required super.child});
+const campusEndingExportChannel = MethodChannel('edu.dku.cs306/ending-export');
+
+class CampusEndingExportBoundary extends SingleChildRenderObjectWidget {
+  const CampusEndingExportBoundary({required super.key, required super.child});
 
   @override
   RenderRepaintBoundary createRenderObject(BuildContext context) =>
-      _EndingLayer();
+      CampusEndingExportLayer();
 }
 
-class _EndingLayer extends RenderRepaintBoundary {
+class CampusEndingExportLayer extends RenderRepaintBoundary {
   Future<ui.Image> capture(Rect area, double scale) =>
       (layer! as OffsetLayer).toImage(area, pixelRatio: scale);
 }
 
 // Render one strip at a time: a full career can exceed the GPU texture limit.
-Future<void> _writeEndingPng(
-    _EndingLayer boundary, double height, File file) async {
+Future<void> writeCampusEndingPng(
+    CampusEndingExportLayer boundary, double height, File file) async {
   // An integer scale keeps adjacent strips on the same pixel grid.
   final scale = boundary.size.width <= 600 ? 2.0 : 1.0;
-  final width = (boundary.size.width * scale).ceil();
-  final rows = (height * scale).ceil();
+  final width = math.max(1, (boundary.size.width * scale).floor());
+  final rows = math.max(1, (height * scale).floor());
   final output = file.openWrite();
   try {
     output.add(const [137, 80, 78, 71, 13, 10, 26, 10]);
@@ -218,11 +566,15 @@ Future<void> _writeEndingPng(
         final pixels =
             data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
         final stride = width * 4;
+        final srcStride = image.width * 4;
+        final copyBytes = math.min(stride, srcStride);
+        final copyRows = math.min(count, image.height);
         final scanlines = Uint8List((stride + 1) * count);
-        for (var row = 0; row < count; row++) {
+        for (var row = 0; row < copyRows; row++) {
           final start =
               row * (stride + 1) + 1; // Zero filter byte precedes each PNG row.
-          scanlines.setRange(start, start + stride, pixels, row * stride);
+          scanlines.setRange(
+              start, start + copyBytes, pixels, row * srcStride);
         }
         compressed.add(scanlines);
       } finally {

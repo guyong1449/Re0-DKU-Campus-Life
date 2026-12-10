@@ -76,7 +76,8 @@ class _CampusHomeState extends State<CampusHome> {
             'appearance': selection.appearance.toJson(),
             'endingHintsEnabled': selection.endingHintsEnabled,
           });
-          if (saved && mounted) widget.onPlay(null);
+          if (!saved) return;
+          if (mounted) widget.onPlay(null);
           if (routeContext.mounted) Navigator.pop(routeContext);
         },
       ),
@@ -87,27 +88,14 @@ class _CampusHomeState extends State<CampusHome> {
     final run = controller.save?.campusSlots[slotId];
     if (run == null || controller.busy) return;
     final index = GameSave.campusSlotNumber(slotId);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        key: const ValueKey('campus-restart-slot-confirmation'),
-        title: Text('Restart slot $index?'),
-        content: const Text(
-          'Starting a new run will overwrite this save.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Restart'),
-          ),
-        ],
-      ),
+    final ok = await showCampusConfirmDialog(
+      context,
+      dialogKey: const ValueKey('campus-restart-slot-confirmation'),
+      title: 'Restart slot $index?',
+      message: 'Starting a new run will overwrite this save.',
+      confirmLabel: 'Restart',
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     await _startRoguelike(
       context,
       campaignWeeks: run.campaignWeeks,
@@ -129,8 +117,10 @@ class _CampusHomeState extends State<CampusHome> {
     final save = controller.save!;
     final run = save.campus;
     final selectedCampaignWeeks = _mode == _CampusMode.quick ? 7 : 24;
+    final viewingFinale = run?.campaignWeeks == selectedCampaignWeeks &&
+        run?.phase == CampusPhase.finale;
     final continuing = run?.campaignWeeks == selectedCampaignWeeks &&
-        run?.phase != CampusPhase.finale;
+        (run?.phase != CampusPhase.finale || viewingFinale);
     return ListView(padding: semesterPadding, children: [
       CampusPaper(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
@@ -215,15 +205,55 @@ class _CampusHomeState extends State<CampusHome> {
                   : () => _startRoguelike(
                         context,
                         campaignWeeks: selectedCampaignWeeks,
+                        slotId: save.nextAvailableCampusSlotId(),
                       ),
-          icon: Icon(continuing
+          icon: Icon(viewingFinale
+              ? Icons.auto_stories_outlined
+              : continuing
               ? Icons.play_arrow_rounded
               : Icons.arrow_forward_rounded),
-          label: Text(continuing
+          label: Text(viewingFinale
+              ? context.choose('View ending report', '查看结算界面')
+              : continuing
               ? context.choose('Continue game', '继续游戏')
               : context.choose('Start game', '开始游戏'))),
+      if (viewingFinale) ...[
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          key: const ValueKey('campus-home-new-run'),
+          style: OutlinedButton.styleFrom(
+            elevation: 0,
+            backgroundColor: surfaceCard,
+            foregroundColor: gameInk,
+            side: const BorderSide(color: borderDefault, width: 1.1),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            textStyle: campusHeading.copyWith(fontSize: 15),
+          ),
+          onPressed: controller.busy
+              ? null
+              : () => _startRoguelike(
+                    context,
+                    campaignWeeks: selectedCampaignWeeks,
+                    slotId: save.nextAvailableCampusSlotId(),
+                  ),
+          icon: const Icon(Icons.replay_rounded, size: 18),
+          label: Text(context.choose('Start new game', '开启新局')),
+        ),
+      ],
       const SizedBox(height: 12),
       CampusSaveSlotsCard(
+        onViewEnding: (slotId) async {
+          if (controller.save?.activeCampusSlot != slotId) {
+            final ok = await controller.dispatch(
+              GameAction.campus,
+              {'action': 'selectSlot', 'slotId': slotId},
+            );
+            if (!ok || !mounted) return;
+          }
+          await _continueRoguelike();
+        },
         save: save,
         busy: controller.busy,
         onSelectSlot: (slotId) async {
@@ -248,28 +278,29 @@ class _CampusHomeState extends State<CampusHome> {
             {'action': 'saveAsNewSlot', 'sourceSlotId': sourceSlotId},
           );
         },
+        onRenameSlot: (slotId, name) async {
+          await controller.dispatch(
+            GameAction.campus,
+            {'action': 'renameSlot', 'slotId': slotId, 'name': name},
+          );
+        },
+        onReorderSlots: (order) async {
+          await controller.dispatch(
+            GameAction.campus,
+            {'action': 'reorderSlots', 'order': order},
+          );
+        },
         onDeleteSlot: (slotId) async {
           final idx = GameSave.campusSlotNumber(slotId);
-          final ok = await showDialog<bool>(
-            context: context,
-            builder: (d) => AlertDialog(
-              title: Text('Delete slot $idx?'),
-              content: const Text(
+          final ok = await showCampusConfirmDialog(
+            context,
+            title: 'Delete slot $idx?',
+            message:
                 'This clears the run in this slot. Achievements and collection data are kept.',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(d, false),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(d, true),
-                  child: const Text('Delete'),
-                ),
-              ],
-            ),
+            confirmLabel: 'Delete',
+            destructive: true,
           );
-          if (ok == true && mounted) {
+          if (ok && mounted) {
             await controller.dispatch(
               GameAction.campus,
               {'action': 'deleteSlot', 'slotId': slotId},

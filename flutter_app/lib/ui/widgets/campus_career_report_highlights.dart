@@ -1,7 +1,18 @@
-part of 'campus_career_report.dart';
+import 'package:flutter/material.dart';
 
-extension _CareerReportHighlights on CampusCareerReport {
-  (String, String) _buildOpeningNarrative(
+import '../../domain/engine/campus_catalog.dart';
+import '../../domain/engine/campus_requirements.dart';
+import '../../domain/models/campus_career.dart';
+import '../../domain/models/campus_relationship.dart';
+import '../language.dart';
+import 'campus_career_report_entries.dart' show careerReportFunEventPriority;
+import 'campus_career_report_labels.dart';
+import 'campus_career_report_models.dart';
+
+export 'campus_career_report_entries.dart' show CampusCareerReportEntries;
+
+extension CampusCareerReportHighlights on CampusCareerReportData {
+  (String, String) buildOpeningNarrative(
     BuildContext context, {
     required String focus,
     required CampusRouteSummary summary,
@@ -10,7 +21,7 @@ extension _CareerReportHighlights on CampusCareerReport {
     final tr = context.choose;
     String label(CampusCopy copy) => tr(copy.$1, copy.$2);
     final selectedGoal = run.goal != 'open';
-    final targetName = _courseName(context, summary.targetCourse);
+    final targetName = courseName(context, summary.targetCourse);
     final targetCode = campusCode(catalog, summary.targetCourse)
         .replaceFirst('COMPSCI ', 'CS ');
     final targetScore = run.transcript[summary.targetCourse];
@@ -41,7 +52,7 @@ extension _CareerReportHighlights on CampusCareerReport {
               )
             : tr(
                 'Without a preset goal, coursework became the steadying thread of this run.',
-                '开局没有预设路线。课业成了这一程最扎实的一笔。',
+                '没提前定死方向，最后还是课业占了大头。',
               );
         if (targetScore != null) {
           body.add(tr(
@@ -57,7 +68,7 @@ extension _CareerReportHighlights on CampusCareerReport {
               )
             : tr(
                 'Without a fixed plan at the start, lab work and experiments gradually took center stage.',
-                '最初没有给自己设限。实验室与一次次对照实验却慢慢成了这局的主线。',
+                '没给自己设限，结果实验室和对照实验成了这局的主线。',
               );
         if (run.researchTopic case final topic?) {
           body.add(tr('I chose “$topic” as my topic.', '我选的课题是「$topic」。'));
@@ -110,7 +121,7 @@ extension _CareerReportHighlights on CampusCareerReport {
               )
             : tr(
                 'With no goal locked in at the start, clubs, festivals and outings wrote the brightest chapters.',
-                '没有提前画定轨道。课外一场场活动却拼出了最鲜活的校园记忆。',
+                '没按既定轨道走，课外活动倒成了最深的记忆。',
               );
         if (storyKinds > 0) {
           body.add(tr(
@@ -126,7 +137,7 @@ extension _CareerReportHighlights on CampusCareerReport {
               )
             : tr(
                 'My campus years took shape one week and one decision at a time.',
-                '最初没有定死方向。校园生活就在一周周的选择里慢慢成形。',
+                '没提前定方向，日子在一周周的选择里自然展开。',
               );
         final quietWeeks = weeks
             .where((w) => w.actions.isEmpty && w.rest > 0 && w.reply != 'take')
@@ -163,22 +174,22 @@ extension _CareerReportHighlights on CampusCareerReport {
     return (quote, body.join(tr(' ', '')));
   }
 
-  List<_HighlightMoment> _buildHighlights(
+  List<CareerReportHighlightMoment> buildHighlights(
     BuildContext context, {
     required String focus,
     required CampusRouteSummary summary,
     required List<CampusCareerWeek> weeks,
-    required List<_CourseRecord> weekGradeRecords,
+    required List<CareerReportCourseRecord> weekGradeRecords,
     required List<MapEntry<String, int>> bestGrades,
     required List<CampusCareerWeek> miniGameWeeks,
     required List<MapEntry<String, List<CampusRelationshipEpisode>>> peers,
   }) {
     final tr = context.choose;
     String label(CampusCopy copy) => tr(copy.$1, copy.$2);
-    final candidates = <_HighlightMoment>[];
+    final candidates = <CareerReportHighlightMoment>[];
     final seenKeys = <String>{};
 
-    void addMoment(_HighlightMoment m) {
+    void addMoment(CareerReportHighlightMoment m) {
       if (seenKeys.add(m.dedupKey)) candidates.add(m);
     }
 
@@ -189,13 +200,13 @@ extension _CareerReportHighlights on CampusCareerReport {
           .where((g) => g.courseId == top.key && g.score == top.value)
           .firstOrNull;
       final round = dated?.round;
-      addMoment(_HighlightMoment(
+      addMoment(CareerReportHighlightMoment(
         order: round == null ? 900 : round * 10 + 7,
-        timeLabel: round == null ? null : _shortTermWeekTag(context, round),
+        timeLabel: round == null ? null : shortTermWeekTag(context, round),
         tag: tr('Top mark', '单科最高'),
         text: tr(
-          '${_courseName(context, top.key)} reached ${top.value}/100 (${campusGrade(top.value).letter}).',
-          '${_courseName(context, top.key)}拿到了 ${top.value} 分（${campusGrade(top.value).letter}）',
+          '${courseName(context, top.key)} reached ${top.value}/100 (${campusGrade(top.value).letter}).',
+          '${courseName(context, top.key)}拿到了 ${top.value} 分（${campusGrade(top.value).letter}）',
         ),
         dedupKey: 'grade:${top.key}',
       ));
@@ -205,7 +216,7 @@ extension _CareerReportHighlights on CampusCareerReport {
     CampusCareerWeek? funWeek;
     for (final w in weeks) {
       if (w.eventId != null &&
-          _funEventPriority.contains(w.eventId) &&
+          careerReportFunEventPriority.contains(w.eventId) &&
           w.reply == 'take') {
         funWeek = w;
         break;
@@ -217,13 +228,13 @@ extension _CareerReportHighlights on CampusCareerReport {
       final eventName = tr(funWeek.eventEn ?? funWeek.eventId!,
           funWeek.eventZh ?? funWeek.eventId!);
       final punchline = campusPunchlines[funWeek.eventId];
-      addMoment(_HighlightMoment(
+      addMoment(CareerReportHighlightMoment(
         order: funWeek.round * 10 + 3,
-        timeLabel: _shortTermWeekTag(context, funWeek.round),
-        tag: tr('Memorable episode', '校园趣事'),
+        timeLabel: shortTermWeekTag(context, funWeek.round),
+        tag: tr('Episode', '趣事'),
         text: punchline != null
             ? tr(
-                '“$eventName” — came away with “${label(punchline.keepsake)}”.',
+                '“$eventName”, came away with “${label(punchline.keepsake)}”.',
                 '遇到「$eventName」并留下了「${label(punchline.keepsake)}」',
               )
             : tr('Took on “$eventName”.', '接下了「$eventName」'),
@@ -236,9 +247,9 @@ extension _CareerReportHighlights on CampusCareerReport {
         miniGameWeeks.where((w) => w.interactionScore == 3).firstOrNull;
     if (firstPerfect != null) {
       final game = campusMiniGames[firstPerfect.interactionId]!;
-      addMoment(_HighlightMoment(
+      addMoment(CareerReportHighlightMoment(
         order: firstPerfect.round * 10 + 5,
-        timeLabel: _shortTermWeekTag(context, firstPerfect.round),
+        timeLabel: shortTermWeekTag(context, firstPerfect.round),
         tag: tr('Perfect score', '满分互动'),
         text: tr(
           'Scored 3/3 in “${label(game.title)}”.',
@@ -256,13 +267,13 @@ extension _CareerReportHighlights on CampusCareerReport {
             .where((g) => g.courseId == summary.targetCourse)
             .lastOrNull;
         final round = targetRecord?.round;
-        addMoment(_HighlightMoment(
+        addMoment(CareerReportHighlightMoment(
           order: round == null ? 910 : round * 10 + 6,
-          timeLabel: round == null ? null : _shortTermWeekTag(context, round),
-          tag: tr('Target course', '目标专业课'),
+          timeLabel: round == null ? null : shortTermWeekTag(context, round),
+          tag: tr('Target course', '专业课'),
           text: tr(
-            'Completed ${_courseName(context, summary.targetCourse)} with $targetScore/100.',
-            '修完${_courseName(context, summary.targetCourse)}并拿到 $targetScore 分',
+            'Completed ${courseName(context, summary.targetCourse)} with $targetScore/100.',
+            '修完${courseName(context, summary.targetCourse)}并拿到 $targetScore 分',
           ),
           dedupKey: 'grade:${summary.targetCourse}',
         ));
@@ -277,11 +288,11 @@ extension _CareerReportHighlights on CampusCareerReport {
                 a.id == 'compare')
             .lastOrNull;
         if (stage != null) {
-          addMoment(_HighlightMoment(
+          addMoment(CareerReportHighlightMoment(
             order: w.round * 10 + 4,
-            timeLabel: _shortTermWeekTag(context, w.round),
-            tag: tr('Research milestone', '科研里程碑'),
-            text: _actionTitle(context, stage),
+            timeLabel: shortTermWeekTag(context, w.round),
+            tag: tr('Research', '科研'),
+            text: actionTitle(context, stage),
             dedupKey: 'action:${campusRecurringEventKey(stage.id)}',
           ));
           break;
@@ -298,11 +309,11 @@ extension _CareerReportHighlights on CampusCareerReport {
         final meetRound = firstMeet == null
             ? null
             : int.tryParse(firstMeet.id.split(':').elementAtOrNull(1) ?? '');
-        addMoment(_HighlightMoment(
+        addMoment(CareerReportHighlightMoment(
           order: meetRound == null ? 920 : meetRound * 10 + 6,
           timeLabel:
-              meetRound == null ? null : _shortTermWeekTag(context, meetRound),
-          tag: tr('Turning point', '心动时刻'),
+              meetRound == null ? null : shortTermWeekTag(context, meetRound),
+          tag: tr('Turning point', '心动'),
           text: tr(
             'Met ${label(datingPeer.value.last.contact)} and later started dating.',
             '与${label(datingPeer.value.last.contact)}相识并最终走到了一起',
@@ -327,14 +338,14 @@ extension _CareerReportHighlights on CampusCareerReport {
             .firstOrNull
             ?.$2;
         final exactDate =
-            date == null ? null : _festivalDateLabel(context, date);
-        addMoment(_HighlightMoment(
+            date == null ? null : festivalDateLabel(context, date);
+        addMoment(CareerReportHighlightMoment(
           order: w.round * 10 + 2,
           timeLabel: exactDate != null
-              ? '${_shortTermWeekTag(context, w.round)} · $exactDate'
-              : _shortTermWeekTag(context, w.round),
-          tag: tr('Campus highlight', '难忘经历'),
-          text: _actionTitle(context, notable),
+              ? '${shortTermWeekTag(context, w.round)} · $exactDate'
+              : shortTermWeekTag(context, w.round),
+          tag: tr('Highlight', '经历'),
+          text: actionTitle(context, notable),
           dedupKey: 'action:${campusRecurringEventKey(notable.id)}',
         ));
         break;
@@ -361,13 +372,13 @@ extension _CareerReportHighlights on CampusCareerReport {
                 '趁暑假独立做完了一个小项目')
             : tr('Kept the summer open for personal plans.', '把暑假留给了自己的节奏与休整'),
       };
-      addMoment(_HighlightMoment(
+      addMoment(CareerReportHighlightMoment(
         order: featuredSummer == 1 ? 89 : 169,
         timeLabel: tr(
           'Summer after Year $featuredSummer',
           featuredSummer == 1 ? '大一暑假' : '大二暑假',
         ),
-        tag: tr('Summer milestone', '暑期节点'),
+        tag: tr('Summer', '暑期'),
         text: text,
         dedupKey: 'summer:$featuredSummer',
       ));
@@ -377,125 +388,7 @@ extension _CareerReportHighlights on CampusCareerReport {
     return candidates.take(5).toList();
   }
 
-  _TimelineEntry _buildActionEntry(
-    BuildContext context,
-    CampusWeekAction action,
-    DateTime? festivalDate,
-  ) {
-    final tr = context.choose;
-    final task = _taskForAction(action);
-    final icon = campusActivityIcon(task);
-    final slotsText = tr('${action.slots} slots', '${action.slots} 格');
-
-    if (action.id.startsWith('course:')) {
-      final courseId = action.id.substring(7);
-      final rawName = tr(action.en, action.zh);
-      return _TimelineEntry(
-        kind: _EntryKind.courseAction,
-        title: _courseName(context, courseId),
-        subtitle: '${campusCode(catalog, courseId)} · $rawName',
-        badge: slotsText,
-        accent: _studyBlue,
-        icon: Icons.menu_book_outlined,
-        useTitleFont: true,
-      );
-    }
-
-    final accent = _metricColor(action.metric);
-    final categoryLabel = _metricLabel(context, action.metric);
-    final dateTag =
-        festivalDate == null ? null : _festivalDateLabel(context, festivalDate);
-    final isResearchMilestone =
-        campusPaperStages.contains(action.id) || action.id == 'topicExperiment';
-
-    return _TimelineEntry(
-      kind: _EntryKind.action,
-      title: _actionTitle(context, action),
-      subtitle: categoryLabel,
-      badge: slotsText,
-      dateTag: dateTag,
-      accent: accent,
-      icon: icon,
-      highlight: isResearchMilestone,
-    );
-  }
-
-  _TimelineEntry _buildEventEntry(
-    BuildContext context,
-    CampusCareerWeek week, {
-    int? slots,
-    String? metric,
-    RelationshipCopy? contact,
-  }) {
-    final tr = context.choose;
-    final id = week.eventId!;
-    final title = tr(week.eventEn ?? id, week.eventZh ?? id);
-    final replyLabel = switch (week.reply) {
-      'take' => slots != null
-          ? tr('Accepted · $slots slots', '接受 · $slots 格')
-          : tr('Accepted', '接受'),
-      'skip' => tr('Declined', '婉拒'),
-      _ => tr('Event', '遇到事件'),
-    };
-    final subtitleParts = <String>[
-      tr('Campus event', '临时事件'),
-      if (contact != null) tr(contact.$1, contact.$2),
-    ];
-    final task = CampusTask(
-      id,
-      (week.eventEn ?? id, week.eventZh ?? id),
-      ('', ''),
-      metric ?? 'life',
-      slots ?? 1,
-      0,
-    );
-    final isHighlight = week.reply == 'take' && _funEventPriority.contains(id);
-
-    return _TimelineEntry(
-      kind: _EntryKind.event,
-      title: title,
-      subtitle: subtitleParts.join(' · '),
-      badge: replyLabel,
-      accent: week.reply == 'skip' ? careerReportMuted : careerReportAmber,
-      // Old timeline records can store a result status, not a scene ID.
-      icon: switch (id) {
-        'accepted' || 'completed' => Icons.check_circle_outline,
-        'skipped' || 'declined' || 'missed' => Icons.event_busy_outlined,
-        _ => campusActivityIcon(task),
-      },
-      highlight: isHighlight,
-    );
-  }
-
-  _TimelineEntry _buildGradeEntry(
-    BuildContext context,
-    String courseId,
-    int score, {
-    required bool isBest,
-    required bool isTarget,
-    bool termOnly = false,
-  }) {
-    final tr = context.choose;
-    final subtitle = termOnly
-        ? tr('Recorded by term', '本学期修读')
-        : isTarget
-            ? tr('Target course', '目标课程')
-            : tr('Course result', '结课考核');
-    return _TimelineEntry(
-      kind: _EntryKind.grade,
-      title: _courseName(context, courseId),
-      subtitle: subtitle,
-      accent: _studyBlue,
-      icon: Icons.school_outlined,
-      highlight: isBest || isTarget,
-      useTitleFont: true,
-      courseCode: campusCode(catalog, courseId),
-      credits: _courseCredits(courseId),
-      score: score,
-    );
-  }
-
-  (int, CampusWeekAction)? _pickCoverAction(
+  (int, CampusWeekAction)? pickCoverAction(
     String focus,
     String metric,
     List<CampusCareerWeek> weeks,
@@ -519,3 +412,25 @@ extension _CareerReportHighlights on CampusCareerReport {
         mainActions.lastOrNull;
   }
 }
+
+const _memorableActivityPriority = <String>{
+  'wuhanVisit',
+  'hangzhouDay',
+  'shanghaiDay',
+  'nyuChallenge',
+  'xjtluCup',
+  'algoRelay',
+  'mathModel',
+  'clubMusical',
+  'theatreNight',
+  'hackTeam',
+  'cultureBooth',
+  'micEncore',
+  'midAutumn',
+  'halloween',
+  'friendsgiving',
+  'newYearTable',
+  'countdown',
+  'dragonBoat',
+  'gradPhoto',
+};

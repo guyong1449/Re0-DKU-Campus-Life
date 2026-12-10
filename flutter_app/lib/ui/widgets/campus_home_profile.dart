@@ -49,7 +49,7 @@ class CampusHomeProfile extends StatelessWidget {
     final gpa = catalog == null ? null : campusGpa(catalog!, state);
     final credits = formatCourseCredits(selectedCourseCredits(courses));
 
-    final triad = campusCharacterFxTriad(appearance.look);
+    final triad = campusAppearanceFxTriad(appearance);
     final charColor = triad.first;
     final charSecondary = triad[1];
     final charTertiary = triad.length > 2 ? triad[2] : charSecondary;
@@ -60,33 +60,27 @@ class CampusHomeProfile extends StatelessWidget {
       color: gameInk,
       fontWeight: FontWeight.w500,
     );
-    return Card(
+    return CampusAccentCard(
       key: ValueKey(inGame
           ? 'campus-avatar-status-summary'
           : 'campus-home-character-profile'),
-      color: surfacePanel,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: Color.lerp(cardLine, charColor, 0.32)!),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border(
-            left: BorderSide(color: charColor, width: 3.5),
-          ),
-        ),
-        child: LayoutBuilder(builder: (context, constraints) {
+      accent: charColor,
+      fill: surfacePanel,
+      borderColor: Color.lerp(cardLine, charColor, 0.32)!,
+      radius: 14,
+      padding: EdgeInsets.zero,
+      child: LayoutBuilder(builder: (context, constraints) {
         final portraitSize = inGame
             ? (constraints.maxWidth * .36).clamp(0.0, 150.0)
             : (constraints.maxWidth * .38).clamp(108.0, 170.0);
+        final portraitHeight = portraitSize * 1.10;
         return Stack(
+          clipBehavior: Clip.none,
           children: [
             Positioned.fill(
               child: IgnorePointer(
                 child: CustomPaint(
-                  painter: _HomeProfileEditorialBackdrop(
+                  painter: CampusEditorialBackdrop(
                     primary: charColor,
                     secondary: charSecondary,
                     tertiary: charTertiary,
@@ -217,12 +211,8 @@ class CampusHomeProfile extends StatelessWidget {
                                   color: charAccent),
                             ),
                         ]),
-                        const SizedBox(height: 4),
-                        if (courses.isEmpty)
-                          Text(chineseLabels
-                              ? '还没有选课'
-                              : 'No courses selected yet'),
-                        if (courses.isNotEmpty)
+                        if (courses.isNotEmpty) ...[
+                          const SizedBox(height: 4),
                           Wrap(
                             spacing: 8,
                             runSpacing: 3,
@@ -239,50 +229,45 @@ class CampusHomeProfile extends StatelessWidget {
                                 ),
                             ],
                           ),
+                        ],
                       ],
                     ),
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: 10),
-                  child: Stack(
-                    alignment: AlignmentDirectional.bottomEnd,
-                    clipBehavior: Clip.none,
-                    children: [
-                      CampusHalfPortrait(
-                        key: inGame ? const ValueKey('campus-status-portrait') : null,
-                        size: portraitSize,
-                        appearance: appearance,
-                      ),
-                      if (!inGame) PositionedDirectional(
-                        start: -56,
-                        top: 24,
-                        child: IgnorePointer(
-                          child: CampusMiniWalk(
-                            key: const ValueKey('campus-home-profile-sprite'),
-                            appearance: appearance,
-                            cue: state.seed,
-                            portraitMode: true,
-                            triangularRoam: true,
-                            roamWidth: 68,
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: CampusHalfPortrait(
+                    key: inGame ? const ValueKey('campus-status-portrait') : null,
+                    size: portraitSize,
+                    appearance: appearance,
                   ),
                 ),
               ],
             ),
+            if (!inGame)
+              PositionedDirectional(
+                end: portraitSize - 2,
+                bottom: portraitHeight - 128,
+                child: IgnorePointer(
+                  child: CampusMiniWalk(
+                    key: const ValueKey('campus-home-profile-sprite'),
+                    appearance: appearance,
+                    cue: state.seed,
+                    portraitMode: true,
+                    triangularRoam: true,
+                    roamWidth: 68,
+                  ),
+                ),
+              ),
           ],
         );
       }),
-      ),
     );
   }
 }
 
-class _HomeProfileEditorialBackdrop extends CustomPainter {
-  const _HomeProfileEditorialBackdrop({
+class CampusEditorialBackdrop extends CustomPainter {
+  const CampusEditorialBackdrop({
     required this.primary,
     required this.secondary,
     required this.tertiary,
@@ -442,7 +427,7 @@ class _HomeProfileEditorialBackdrop extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _HomeProfileEditorialBackdrop old) =>
+  bool shouldRepaint(covariant CampusEditorialBackdrop old) =>
       old.primary != primary ||
       old.secondary != secondary ||
       old.tertiary != tertiary ||

@@ -58,10 +58,11 @@ class _StudentNameDialogState extends State<_StudentNameDialog> {
 
   void _submit() {
     if (!_form.currentState!.validate()) return;
+    final isWoman = _appearance.look.isWoman;
     Navigator.pop(context, (
       name: CampusRun.validStudentName(_name)!,
-      gender: 'unspecified',
-      pronouns: 'name',
+      gender: isWoman ? 'woman' : 'man',
+      pronouns: isWoman ? 'she' : 'he',
       appearance: _appearance,
     ));
   }

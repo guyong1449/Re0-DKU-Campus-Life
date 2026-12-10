@@ -1,21 +1,50 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
-import '../domain/engine/campus_engine.dart';
+import '../domain/engine/campus_catalog.dart';
+import '../domain/engine/campus_gameplay_week_progression.dart';
 import '../domain/engine/campus_requirements.dart';
 import '../domain/models/campus_appearance.dart';
-
 import '../domain/models/campus_run.dart';
 import '../domain/models/game.dart';
-import 'campus_audio.dart';
+import 'campus_keepsake_copy.dart';
 import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_career_report.dart';
+import 'widgets/campus_career_report_style.dart';
+import 'widgets/campus_ending_batch_export.dart';
 import 'widgets/campus_ending_export.dart';
 import 'widgets/campus_item_icon.dart';
 
+const _endingPrimaryAccent = seafoam;
 
-import 'campus_keepsake_copy.dart';
+Widget _buildOverviewExportButtons(
+  CampusEndingExportController controller,
+  CampusAppearance appearance, {
+  VoidCallback? onBatchExport,
+}) {
+  return AnimatedBuilder(
+    animation: controller,
+    builder: (context, _) => CampusEndingExportIconButtons(
+      appearance: appearance,
+      busy: controller.isBusy,
+      exportingCard: controller.isExportingCard,
+      exportingFull: controller.isExportingFull,
+      onExportCard: () => unawaited(controller.exportCard()),
+      onExportFull: () => unawaited(controller.exportFull()),
+      onBatchExport: onBatchExport,
+    ),
+  );
+}
+
+List<({CampusCopy label, CampusItemArt item})> _keepsakesForRun(
+  CampusRun run,
+) =>
+    [
+      for (final id in run.memories)
+        if (campusKeepsakeLabel(id) case final label?)
+          (label: label, item: CampusItemArt.keepsake(id)),
+    ];
 
 class CampusEndingPage extends StatefulWidget {
   const CampusEndingPage({
@@ -24,59 +53,151 @@ class CampusEndingPage extends StatefulWidget {
     required this.appearance,
     required this.catalog,
     required this.onHome,
-    required this.onNewRun,
+    this.onNewRun,
     this.onExtendToFull,
     this.onSelectPrimaryEnding,
+    this.unlockedEndingIds = const {},
   });
 
   final CampusRun run;
   final CampusAppearance appearance;
   final GameCatalog catalog;
   final VoidCallback onHome;
-  final Future<void> Function() onNewRun;
+  final Future<void> Function()? onNewRun;
   final Future<void> Function()? onExtendToFull;
   final Future<void> Function(String endingId)? onSelectPrimaryEnding;
+  final Set<String> unlockedEndingIds;
 
   @override
   State<CampusEndingPage> createState() => _CampusEndingPageState();
 }
 
 class _CampusEndingPageState extends State<CampusEndingPage> {
+  final _scrollController = ScrollController();
+  final _exportController = CampusEndingExportController();
+  String? _previewEndingId;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _exportController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant CampusEndingPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.run, widget.run) &&
+        oldWidget.run.primaryEndingOverrideId !=
+            widget.run.primaryEndingOverrideId) {
+      _previewEndingId = null;
+    }
+  }
+
+  void _selectEnding(
+    String endingId, {
+    required Set<String> selectableIds,
+    required String currentPrimaryId,
+  }) {
+    if (selectableIds.contains(endingId)) {
+      if (_previewEndingId != null) {
+        setState(() => _previewEndingId = null);
+      }
+      if (endingId != currentPrimaryId &&
+          widget.onSelectPrimaryEnding != null) {
+        unawaited(widget.onSelectPrimaryEnding!(endingId));
+      }
+    } else {
+      setState(() => _previewEndingId = endingId);
+    }
+    if (_scrollController.hasClients) {
+      unawaited(
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final run = widget.run;
-    final keepsakes = [
-      for (final id in run.memories)
-        if (campusKeepsakeLabel(id) case final label?)
-          (label: label, item: CampusItemArt.keepsake(id)),
-    ];
+    final keepsakes = _keepsakesForRun(run);
     final composite = evaluateCompositeRoguelikeEnding(run);
-    final ending = composite.primaryEnding;
     final selectableEndings = composite.selectableEndings;
-    final endingTitle = context.choose(ending.titleEn, ending.titleZh);
+    final selectableIds = {for (final item in selectableEndings) item.id};
+    final activeEnding = _previewEndingId != null
+        ? r101EndingFor(_previewEndingId!, run)
+        : composite.primaryEnding;
+    final endingTitle =
+        context.choose(activeEnding.titleEn, activeEnding.titleZh);
     final canExtendSprint =
-        run.campaignWeeks <= CampusRoguelikeEngine.sprintCampaignWeeks &&
+        run.campaignWeeks <= CampusWeekProgression.sprintCampaignWeeks &&
             widget.onExtendToFull != null;
+    final primaryButtonStyle = FilledButton.styleFrom(
+      elevation: 0,
+      backgroundColor: _endingPrimaryAccent,
+      foregroundColor: const Color(0xfffffaf2),
+      minimumSize: const Size(0, 38),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+      textStyle: careerReportLabelStyle.copyWith(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.6,
+      ),
+    );
+    final homeIconButton = IconButton(
+      key: const ValueKey('campus-finale-home'),
+      tooltip: context.choose('Home', '返回首页'),
+      onPressed: widget.onHome,
+      style: IconButton.styleFrom(
+        backgroundColor: surfaceCard,
+        foregroundColor: gameInk,
+        side: const BorderSide(color: borderDefault, width: 0.9),
+        minimumSize: const Size(42, 42),
+        padding: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+      ),
+      icon: const Icon(Icons.home_outlined, size: 21),
+    );
     return Scaffold(
       key: const ValueKey('campus-finale-page'),
       backgroundColor: pageInk,
       body: SafeArea(
+        bottom: false,
         child: ListView(
+          controller: _scrollController,
           key: const ValueKey('campus-finale-report-scroll'),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
           children: [
-            if (selectableEndings.length > 1) ...[
-              _buildEndingPicker(context, selectableEndings, ending.id),
-              const SizedBox(height: 12),
-            ],
             CampusEndingExportView(
               title: endingTitle,
+              appearance: widget.appearance,
+              controller: _exportController,
+              showInlineExportBar: false,
               builder: (cardEnd) => CampusCareerReport(
                 run: run,
                 catalog: widget.catalog,
                 cardEndKey: cardEnd,
                 appearance: widget.appearance,
-                keepsakes: [for (final keepsake in keepsakes) keepsake.label],
+                previewEndingId: _previewEndingId,
+                unlockedEndingIds: widget.unlockedEndingIds,
+                onSelectEnding: (id) => _selectEnding(
+                  id,
+                  selectableIds: selectableIds,
+                  currentPrimaryId: composite.primaryEnding.id,
+                ),
+                overviewTrailing: _buildOverviewExportButtons(
+                  _exportController,
+                  widget.appearance,
+                ),
+                keepsakes: [
+                  for (final keepsake in keepsakes) keepsake.label,
+                ],
                 keepsakeIcons: {
                   for (final keepsake in keepsakes)
                     keepsake.label: keepsake.item,
@@ -86,206 +207,156 @@ class _CampusEndingPageState extends State<CampusEndingPage> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Material(
-          color: panelInk,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (canExtendSprint) ...[
-                  SizedBox(
-                    width: double.infinity,
+      bottomNavigationBar: CampusBottomActionBar(
+        color: surfacePanel,
+        showTopBorder: true,
+        topBorderColor: borderSubtle,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+        child: canExtendSprint
+            ? Row(
+                children: [
+                  homeIconButton,
+                  const SizedBox(width: 10),
+                  Expanded(
                     child: FilledButton.icon(
                       key: const ValueKey('campus-finale-extend-24'),
+                      style: primaryButtonStyle,
                       onPressed: widget.onExtendToFull,
-                      icon: const Icon(Icons.fast_forward_rounded),
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
                       label: Text(
                         context.choose(
-                          'Keep Save & Continue to 24 Weeks',
-                          '保留当前存档，继续推进到 24 周',
+                          'Continue to ${CampusWeekProgression.totalCampaignWeeks} Weeks',
+                          '继续推进至 ${CampusWeekProgression.totalCampaignWeeks} 周',
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
                 ],
-                Row(children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const ValueKey('campus-finale-home'),
-                      onPressed: widget.onHome,
-                      icon: const Icon(Icons.home_outlined),
-                      label: Text(context.choose('Back home', '返回首页')),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: canExtendSprint
-                        ? OutlinedButton.icon(
-                            key: const ValueKey('campus-finale-new-run'),
-                            onPressed: widget.onNewRun,
-                            icon: const Icon(Icons.replay_rounded),
-                            label: Text(
-                              context.choose('Start a new run', '开启新局'),
-                            ),
-                          )
-                        : FilledButton.icon(
-                            key: const ValueKey('campus-finale-new-run'),
-                            onPressed: widget.onNewRun,
-                            icon: const Icon(Icons.replay_rounded),
-                            label: Text(
-                              context.choose('Start a new run', '开启新局'),
-                            ),
-                          ),
-                  ),
-                ]),
-              ],
-            ),
-          ),
-        ),
+              )
+            : Center(
+                heightFactor: 1,
+                child: homeIconButton,
+              ),
       ),
     );
   }
+}
 
-  Widget _buildEndingPicker(
-    BuildContext context,
-    List<RoguelikeEnding> endings,
-    String selectedId,
-  ) {
-    return Container(
-      key: const ValueKey('campus-finale-ending-picker'),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-      decoration: BoxDecoration(
-        color: panelInk,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: cardLine),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.alt_route_rounded, size: 18, color: seafoam),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  context.choose(
-                    '${endings.length} endings triggered · Choose your ending',
-                    '本局同时触发了 ${endings.length} 个结局 · 自选主结局',
-                  ),
-                  style: campusHeading.copyWith(fontSize: 14.5),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            context.choose(
-              'All triggered endings count toward your gallery; tap one to feature and export.',
-              '已触发结局都会记入图鉴与成就，点选任意一个作为本局主结局展示和导出。',
-            ),
-            style: const TextStyle(
-              color: softInk,
-              fontSize: 12,
-              height: 1.45,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final item in endings)
-                _endingChoiceChip(
-                  context,
-                  item: item,
-                  selected: item.id == selectedId,
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
+class CampusEndingPreviewPage extends StatefulWidget {
+  const CampusEndingPreviewPage({
+    super.key,
+    required this.run,
+    required this.appearance,
+    required this.catalog,
+    required this.initialEndingId,
+    this.unlockedEndingIds = const {},
+  });
+
+  final CampusRun run;
+  final CampusAppearance appearance;
+  final GameCatalog catalog;
+  final String initialEndingId;
+  final Set<String> unlockedEndingIds;
+
+  @override
+  State<CampusEndingPreviewPage> createState() =>
+      _CampusEndingPreviewPageState();
+}
+
+class _CampusEndingPreviewPageState extends State<CampusEndingPreviewPage> {
+  final _scrollController = ScrollController();
+  final _exportController = CampusEndingExportController();
+  late String _selectedEndingId = widget.initialEndingId;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _exportController.dispose();
+    super.dispose();
   }
 
-  Widget _endingChoiceChip(
-    BuildContext context,
-    {
-    required RoguelikeEnding item,
-    required bool selected,
-  }) {
-    final accent = item.isHiddenIf ? ifRouteInk : seafoam;
-    final title = context.choose(item.titleEn, item.titleZh);
-    return Material(
-      color: selected ? accent : pageInk,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: selected ? accent : cardLine,
-          width: selected ? 1.5 : 1,
+  void _selectEnding(String endingId) {
+    if (_selectedEndingId != endingId) {
+      setState(() => _selectedEndingId = endingId);
+    }
+    if (_scrollController.hasClients) {
+      unawaited(
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final run = widget.run;
+    final keepsakes = _keepsakesForRun(run);
+    final activeEnding = r101EndingFor(_selectedEndingId, run);
+    final endingTitle =
+        context.choose(activeEnding.titleEn, activeEnding.titleZh);
+
+    return Scaffold(
+      key: const ValueKey('campus-ending-preview-page'),
+      backgroundColor: pageInk,
+      appBar: AppBar(
+        backgroundColor: surfacePanel,
+        foregroundColor: gameInk,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        title: Text(
+          context.choose('Ending Archive', '结局档案'),
+          style: campusHeading.copyWith(
+            fontSize: 18,
+            color: gameInk,
+          ),
+        ),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: borderSubtle),
         ),
       ),
-      child: InkWell(
-        key: ValueKey('campus-finale-ending-choice:${item.id}'),
-        borderRadius: BorderRadius.circular(12),
-        onTap: selected
-            ? null
-            : () {
-                CampusAudio.playSoftTap();
-                setState(() {
-                  widget.run.primaryEndingOverrideId = item.id;
-                });
-                unawaited(widget.onSelectPrimaryEnding?.call(item.id));
-              },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (item.isHiddenIf) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 5, vertical: 1.5),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? Colors.white.withValues(alpha: 0.22)
-                        : accent.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    'IF',
-                    style: TextStyle(
-                      color: selected ? Colors.white : accent,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          controller: _scrollController,
+          key: const ValueKey('campus-ending-preview-scroll'),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+          children: [
+            CampusEndingExportView(
+              title: endingTitle,
+              appearance: widget.appearance,
+              controller: _exportController,
+              showInlineExportBar: false,
+              builder: (cardEnd) => CampusCareerReport(
+                run: run,
+                catalog: widget.catalog,
+                cardEndKey: cardEnd,
+                appearance: widget.appearance,
+                previewEndingId: _selectedEndingId,
+                unlockedEndingIds: widget.unlockedEndingIds,
+                onSelectEnding: _selectEnding,
+                overviewTrailing: _buildOverviewExportButtons(
+                  _exportController,
+                  widget.appearance,
                 ),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                title,
-                style: TextStyle(
-                  color: selected ? Colors.white : gameInk,
-                  fontSize: 12.5,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                ),
+                keepsakes: [
+                  for (final keepsake in keepsakes) keepsake.label,
+                ],
+                keepsakeIcons: {
+                  for (final keepsake in keepsakes)
+                    keepsake.label: keepsake.item,
+                },
               ),
-              if (selected) ...[
-                const SizedBox(width: 5),
-                const Icon(
-                  Icons.check_circle_rounded,
-                  size: 15,
-                  color: Colors.white,
-                ),
-              ],
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
+

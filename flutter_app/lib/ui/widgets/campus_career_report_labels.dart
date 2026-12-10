@@ -1,7 +1,46 @@
-part of 'campus_career_report.dart';
+import 'package:flutter/material.dart';
 
-extension _CareerReportLabels on CampusCareerReport {
-  CampusTask _taskForAction(CampusWeekAction a) =>
+import '../../domain/engine/amcs_courses.dart';
+import '../../domain/engine/campus_catalog.dart';
+import '../../domain/engine/campus_requirements.dart';
+import '../../domain/events/event_registry.dart' show approvedCampusEventsById;
+import '../../domain/models/campus_career.dart';
+import '../../domain/models/campus_run.dart';
+import '../campus_audio.dart';
+import '../language.dart';
+import 'campus_career_report_colors.dart';
+import 'campus_career_report_models.dart';
+import 'campus_career_report_style.dart';
+
+extension CampusCareerReportLabels on CampusCareerReportData {
+  String? resolvedSceneKey(String id) {
+    if (approvedCampusEventsById[id] case final scheduled?) {
+      return scheduled.sceneKeyFor(run);
+    }
+    if (id.startsWith('peerMeal:')) return 'peerMeal:${id.split(':').last}';
+    if (id.startsWith('peerInvite:')) return 'peerInvite:${id.split(':').last}';
+    if (id.startsWith('peerStudy:')) return 'peerStudy:${id.split(':').last}';
+    if (id.startsWith('facultyCustom:')) return 'facultyCustom';
+    if (id.startsWith('relationCustom:')) return 'relationCustom';
+    if (id.startsWith('makeup:')) return 'course:makeup';
+    if (id.startsWith('outing:')) {
+      final index = int.tryParse(id.split(':').last);
+      const outingKeys = [
+        'outing:bubbleTea',
+        'outing:bistroDinner',
+        'outing:dayuBayRide',
+        'outing:dayuBayStalls',
+        'outing:studentMusical',
+        'outing:friendPhotoShow',
+      ];
+      if (index != null && index >= 0 && index < outingKeys.length) {
+        return outingKeys[index];
+      }
+    }
+    return null;
+  }
+
+  CampusTask taskForAction(CampusWeekAction a) =>
       campusRouteTasks[a.id] ??
       CampusTask(
         a.id,
@@ -12,18 +51,19 @@ extension _CareerReportLabels on CampusCareerReport {
         0,
         sceneSource:
             a.id.startsWith('peerInvite:') ? a.id.split(':').last : null,
+        sceneKey: resolvedSceneKey(a.id),
       );
 
-  String _actionTitle(BuildContext context, CampusWeekAction a) {
+  String actionTitle(BuildContext context, CampusWeekAction a) {
     final name = context.choose(a.en, a.zh);
     if (a.id.startsWith('course:')) {
       final courseId = a.id.substring(7);
-      return '${_courseName(context, courseId)} · $name';
+      return '${courseName(context, courseId)} · $name';
     }
     return name;
   }
 
-  String _courseName(BuildContext context, String id) {
+  String courseName(BuildContext context, String id) {
     final zh = campusCore[id]?.$2.$2 ?? catalog.courses[id]?.name ?? id;
     final en =
         amcsCourses[id]?.title ?? campusCore[id]?.$2.$1 ??
@@ -31,27 +71,27 @@ extension _CareerReportLabels on CampusCareerReport {
     return context.choose(en, zh);
   }
 
-  int _courseCredits(String id) =>
+  int reportCourseCredits(String id) =>
       amcsCourses[id]?.credits ??
       campusCore[id]?.$3 ??
       catalog.courses[id]?.credits ??
       0;
 
-  String _bestCoursesLine(
+  String bestCoursesLine(
       BuildContext context, List<MapEntry<String, int>> bestGrades) {
     final tr = context.choose;
     final names = [
-      for (final e in bestGrades.take(2)) _courseName(context, e.key),
+      for (final e in bestGrades.take(2)) courseName(context, e.key),
     ].join(tr(' / ', '、'));
     if (bestGrades.length <= 2) return names;
     return '$names${tr(" and ${bestGrades.length - 2} more", " 等 ${bestGrades.length} 门")}';
   }
 
-  double? _computeWeightedGpa(List<_CourseRecord> records) {
+  double? computeWeightedGpa(List<CareerReportCourseRecord> records) {
     var credits = 0;
     var points = 0.0;
     for (final r in records) {
-      final c = _courseCredits(r.courseId);
+      final c = reportCourseCredits(r.courseId);
       credits += c;
       points += c * campusGrade(r.score).points;
     }
@@ -62,7 +102,7 @@ extension _CareerReportLabels on CampusCareerReport {
   bool get _usesCampaignTerms =>
       run.campaignWeeks == 24 && run.enrolledCourseIds.isNotEmpty;
 
-  int _termOfRound(int round) => _usesCampaignTerms
+  int termOfRound(int round) => _usesCampaignTerms
       ? CampusRun.termForCampaignWeek(round)
       : (round - 1) ~/ 4;
 
@@ -80,7 +120,7 @@ extension _CareerReportLabels on CampusCareerReport {
     );
   }
 
-  String _termTitle(BuildContext context, int term) {
+  String termTitle(BuildContext context, int term) {
     final meta = _termCopy(term);
     return context.choose(
       'Year ${meta.yearNum} · ${meta.enTerm}',
@@ -88,7 +128,7 @@ extension _CareerReportLabels on CampusCareerReport {
     );
   }
 
-  String _termWeekRange(BuildContext context, int term) {
+  String termWeekRange(BuildContext context, int term) {
     final weeks = _usesCampaignTerms
         ? CampusRun.campaignTermWeeks(term)
         : (term * 4 + 1, term * 4 + 4);
@@ -97,7 +137,7 @@ extension _CareerReportLabels on CampusCareerReport {
     return context.choose('Weeks $start–$end', '第 $start–$end 周');
   }
 
-  String _termCalendarSpan(BuildContext context, int term) {
+  String termCalendarSpan(BuildContext context, int term) {
     final yearNum = term ~/ 2 + 1;
     final calYear = term.isEven ? 2025 + yearNum : 2026 + yearNum;
     return term.isEven
@@ -105,7 +145,7 @@ extension _CareerReportLabels on CampusCareerReport {
         : context.choose('Jan–May $calYear', '$calYear年1月–5月');
   }
 
-  String _weekCalendarLabel(BuildContext context, int round) {
+  String weekCalendarLabel(BuildContext context, int round) {
     final sessionInYear = ((round - 1) ~/ 2) % 4 + 1;
     final (en, zh) = campusMonthLabel(run, round: round);
     return 'S$sessionInYear · ${context.choose(en, zh)}';
@@ -114,15 +154,15 @@ extension _CareerReportLabels on CampusCareerReport {
   String _shortRoundTag(BuildContext context, int round) =>
       context.choose('Week $round', '第 $round 周');
 
-  String _shortTermWeekTag(BuildContext context, int round) {
-    final meta = _termCopy(_termOfRound(round));
+  String shortTermWeekTag(BuildContext context, int round) {
+    final meta = _termCopy(termOfRound(round));
     return context.choose(
       'Y${meta.yearNum} ${meta.enTerm} · W$round',
       '${meta.cnYear}${meta.zhTerm} · 第 $round 周',
     );
   }
 
-  String _festivalDateLabel(BuildContext context, DateTime date) {
+  String festivalDateLabel(BuildContext context, DateTime date) {
     const enMonths = {
       1: 'Jan',
       2: 'Feb',
@@ -140,15 +180,15 @@ extension _CareerReportLabels on CampusCareerReport {
     );
   }
 
-  Color _metricColor(String metric) => switch (metric) {
-        'academic' => _studyBlue,
-        'research' => _teal,
-        'life' => _lifeTerra,
-        'romance' => _romanceRose,
+  Color metricColor(String metric) => switch (metric) {
+        'academic' => careerReportStudyBlue,
+        'research' => careerReportTeal,
+        'life' => careerReportLifeTerra,
+        'romance' => careerReportRomanceRose,
         _ => careerReportMuted,
       };
 
-  String _metricLabel(BuildContext context, String metric) => switch (metric) {
+  String metricLabel(BuildContext context, String metric) => switch (metric) {
         'academic' => context.choose('Study', '学业'),
         'research' => context.choose('Research', '科研'),
         'life' => context.choose('Campus life', '校园活动'),
@@ -156,114 +196,188 @@ extension _CareerReportLabels on CampusCareerReport {
         _ => context.choose('Activity', '活动'),
       };
 
-  Widget _paperCard({
+  Widget paperCard({
     required Widget child,
-    EdgeInsetsGeometry padding = const EdgeInsets.all(14),
-    Color color = _card,
+    EdgeInsetsGeometry padding = EdgeInsets.zero,
+    Color color = Colors.transparent,
+  }) =>
+      Container(
+        padding: padding,
+        color: color,
+        child: child,
+      );
+
+  Widget accentCard({
+    required Color accent,
+    required Widget child,
+    double width = 1.5,
+    Color color = Colors.transparent,
+    EdgeInsetsGeometry padding = const EdgeInsets.fromLTRB(12, 2, 0, 2),
   }) =>
       Container(
         padding: padding,
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: _cardBorderColor),
+          border: Border(
+            left: BorderSide(
+              color: accent.withValues(alpha: 0.42),
+              width: width,
+            ),
+          ),
         ),
         child: child,
       );
 
-  Widget _accentCard({
-    required Color accent,
+  Widget collapsibleSection({
+    required String title,
+    String? tag,
     required Widget child,
-    double width = 3.5,
-    Color color = _card,
-    EdgeInsetsGeometry padding = const EdgeInsets.fromLTRB(13, 11, 13, 11),
+    bool initiallyExpanded = false,
+    Key? sectionKey,
   }) =>
-      Container(
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: _cardBorderColor),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              border: Border(left: BorderSide(color: accent, width: width)),
-            ),
-            child: child,
-          ),
-        ),
+      CampusCollapsibleReportSection(
+        key: sectionKey,
+        title: title,
+        tag: tag,
+        initiallyExpanded: initiallyExpanded,
+        child: child,
       );
 
-  Widget _sectionBanner(String title, [String? tag]) {
+  Widget flowTag({
+    required String label,
+    String? value,
+    IconData? icon,
+    Color? accent,
+    Color? fill,
+  }) {
+    final tone = accent ?? careerReportInk;
     return Container(
-      padding: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: _charPrimary.withValues(alpha: 0.42), width: 1.8),
-        ),
+        color: fill ?? careerReportTint,
+        borderRadius: BorderRadius.circular(20),
       ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.end,
-        spacing: 10,
-        runSpacing: 4,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 5,
-                height: 18,
-                decoration: BoxDecoration(
-                  color: _charPrimary,
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(title,
-                  style: careerReportTitleStyle.copyWith(
-                      fontSize: 20, color: careerReportInk)),
-            ],
-          ),
-          if (tag != null)
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: tone.withValues(alpha: 0.84)),
+            const SizedBox(width: 5),
+          ] else if (accent != null) ...[
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
-              decoration: BoxDecoration(
-                color: _charPrimary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                tag,
-                style: TextStyle(
-                  color: _charDeepPrimary,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                ),
+              width: 5.5,
+              height: 5.5,
+              decoration: BoxDecoration(color: tone, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            label,
+            style: careerReportLabelStyle.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+              color: careerReportMuted,
+              letterSpacing: 0.2,
+            ),
+          ),
+          if (value != null) ...[
+            const SizedBox(width: 5),
+            Text(
+              value,
+              style: careerReportLabelStyle.copyWith(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+                color: accent == careerReportCrimson ||
+                        accent == careerReportCrimsonDeep
+                    ? careerReportCrimsonDeep
+                    : careerReportInk,
+                letterSpacing: 0.2,
               ),
             ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _subHeader(String title) {
-    return Row(
-      children: [
-        const SizedBox(width: 4, height: 15, child: ColoredBox(color: careerReportAmber)),
-        const SizedBox(width: 7),
-        Expanded(
-          child: Text(
-            title,
-            style: careerReportTitleStyle.copyWith(fontSize: 17, color: careerReportInk),
-          ),
+  Widget sectionBanner(
+    String title, [
+    String? tag,
+    String? index,
+    Widget? trailing,
+  ]) {
+    return Container(
+      padding: const EdgeInsets.only(top: 16, bottom: 10),
+      decoration: const BoxDecoration(
+        border: Border(
+          top: BorderSide(color: careerReportRule, width: 0.65),
         ),
-      ],
+      ),
+      child: Row(
+        crossAxisAlignment: trailing != null
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.baseline,
+        textBaseline: trailing != null ? null : TextBaseline.alphabetic,
+        children: [
+          if (index != null) ...[
+            Text(
+              index,
+              style: careerReportLabelStyle.copyWith(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 1.0,
+                color: charDeepPrimary.withValues(alpha: 0.7),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            child: Text(
+              title,
+              style: careerReportTitleStyle.copyWith(
+                fontSize: 16.5,
+                fontWeight: FontWeight.w400,
+                letterSpacing: 0.9,
+                color: careerReportInk,
+              ),
+            ),
+          ),
+          if (tag != null) ...[
+            const SizedBox(width: 8),
+            Text(
+              tag,
+              style: careerReportLabelStyle.copyWith(
+                color: careerReportMuted,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ],
+          if (trailing != null) ...[
+            const SizedBox(width: 8),
+            trailing,
+          ],
+        ],
+      ),
     );
   }
 
-  Widget _statTile(String value, String caption, {required Color accent}) {
+  Widget subHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(
+        title,
+        style: careerReportTitleStyle.copyWith(
+          fontSize: 14.5,
+          fontWeight: FontWeight.w400,
+          letterSpacing: 0.8,
+          color: careerReportForestDeep,
+        ),
+      ),
+    );
+  }
+
+  Widget statTile(String value, String caption, {required Color accent}) {
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 82),
       child: Column(
@@ -271,19 +385,20 @@ extension _CareerReportLabels on CampusCareerReport {
         children: [
           Text(
             value,
-            style: TextStyle(
-              fontSize: 30,
-              height: 1.05,
-              fontWeight: FontWeight.w900,
+            style: careerReportTitleStyle.copyWith(
+              fontSize: 25,
+              height: 1.08,
+              fontWeight: FontWeight.w400,
+              letterSpacing: 0.3,
               color: accent,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 4),
           Text(
             caption,
-            style: const TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
+            style: careerReportLabelStyle.copyWith(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w400,
               color: careerReportMuted,
             ),
           ),
@@ -292,48 +407,159 @@ extension _CareerReportLabels on CampusCareerReport {
     );
   }
 
-  Widget _gradePill(
+  Widget gradePill(
     BuildContext context,
     int score, {
     bool highlighted = false,
     bool passed = true,
   }) {
     final letter = campusGrade(score).letter;
-    final bg = !passed
-        ? const Color(0xfff4dedb)
-        : highlighted
-            ? const Color(0xfff6e7c4)
-            : const Color(0xffe1ece8);
-    final fg = !passed
-        ? const Color(0xff96362d)
-        : highlighted
-            ? careerReportAmber
-            : _teal;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: bg,
-        border: Border.all(color: fg.withAlpha(110)),
-      ),
-      child: Text(
-        '$letter · $score${context.choose("/100", " 分")}',
-        style: TextStyle(
-          color: fg,
-          fontSize: 13,
-          fontWeight: FontWeight.w800,
-        ),
+    final useCrimson = !passed || highlighted;
+    final fg = useCrimson ? careerReportCrimsonDeep : careerReportTeal;
+    return Text(
+      '$letter · $score${context.choose("/100", " 分")}',
+      style: careerReportLabelStyle.copyWith(
+        color: fg,
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
       ),
     );
   }
 
-  Widget _emptyNotice(String text) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: _card,
-        borderRadius: BorderRadius.circular(12), border: Border.all(color: _cardBorderColor),
+  Widget emptyNotice(String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Text(
+        text,
+        style: careerReportBodyStyle.copyWith(color: careerReportMuted),
       ),
-      child: Text(text, style: const TextStyle(color: careerReportMuted)),
+    );
+  }
+
+  Widget sceneCaptionBar(
+    BuildContext context,
+    int round,
+    CampusWeekAction action, {
+    EdgeInsetsGeometry padding =
+        const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+    double fontSize = 11.5,
+  }) =>
+      Container(
+        decoration: const BoxDecoration(
+          color: careerReportPaper,
+          border: Border(
+            bottom: BorderSide(color: careerReportRule, width: 0.6),
+          ),
+        ),
+        child: Padding(
+          padding: padding,
+          child: Text(
+            '${_shortRoundTag(context, round)} · ${actionTitle(context, action)}',
+            style: careerReportLabelStyle.copyWith(
+              color: careerReportMuted,
+              fontSize: fontSize,
+              fontWeight: FontWeight.w400,
+              letterSpacing: 0.5,
+            ),
+          ),
+        ),
+      );
+}
+
+class CampusCollapsibleReportSection extends StatefulWidget {
+  const CampusCollapsibleReportSection({
+    super.key,
+    required this.title,
+    required this.child,
+    this.tag,
+    this.initiallyExpanded = false,
+  });
+
+  final String title;
+  final String? tag;
+  final Widget child;
+  final bool initiallyExpanded;
+
+  @override
+  State<CampusCollapsibleReportSection> createState() =>
+      _CampusCollapsibleReportSectionState();
+}
+
+class _CampusCollapsibleReportSectionState
+    extends State<CampusCollapsibleReportSection> {
+  late bool _expanded = widget.initiallyExpanded;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Material(
+          color: careerReportCard,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: const BorderSide(color: careerReportRule, width: 0.8),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              CampusAudio.playSoftTap();
+              setState(() => _expanded = !_expanded);
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 2.4,
+                    height: 15,
+                    decoration: BoxDecoration(
+                      color: careerReportForest,
+                      borderRadius: BorderRadius.circular(1.5),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      widget.title,
+                      style: careerReportTitleStyle.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 0.6,
+                        color: careerReportInk,
+                      ),
+                    ),
+                  ),
+                  if (widget.tag != null) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      widget.tag!,
+                      style: careerReportLabelStyle.copyWith(
+                        color: careerReportForestDeep,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(width: 4),
+                  Icon(
+                    _expanded
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    size: 19,
+                    color: careerReportMuted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (_expanded) ...[
+          const SizedBox(height: 10),
+          widget.child,
+        ],
+      ],
     );
   }
 }

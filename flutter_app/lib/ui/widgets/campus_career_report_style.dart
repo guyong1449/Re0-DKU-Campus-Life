@@ -1,19 +1,69 @@
 import 'package:flutter/material.dart';
 
-const careerReportInk = Color(0xff1d2b30);
+const careerReportTitleFamily = 'CampusTitle';
 
-const careerReportTint = Color(0xffece7d9);
+const careerReportSerifFamily = 'Noto Serif SC';
 
-const careerReportMuted = Color(0xff516062);
+const careerReportSerifFallback = <String>[
+  'Songti SC',
+  'STSong',
+  'SimSun',
+  'NSimSun',
+  'Source Han Serif SC',
+  'Georgia',
+  'serif',
+];
 
-const careerReportRule = Color(0xffcfd0c4);
+const careerReportInk = Color(0xff23332a);
 
-const careerReportGold = Color(0xffeec063);
+const careerReportTint = Color(0xfffcf0e2);
 
-const careerReportAmber = Color(0xff8c5d14);
+const careerReportMuted = Color(0xff5b665c);
+
+const careerReportRule = Color(0xffeddcc8);
+
+const careerReportRuleStrong = Color(0xffe0ccb4);
+
+const careerReportGold = Color(0xffc79e54);
+
+const careerReportAmber = Color(0xff355c7d);
+
+const careerReportForest = Color(0xff1e6b47);
+
+const careerReportForestDeep = Color(0xff27493a);
+
+const careerReportForestSoft = Color(0xffeff5f1);
+
+const careerReportCrimson = Color(0xffb83f3a);
+
+const careerReportCrimsonSoft = Color(0xfffdf2f1);
+
+const careerReportCrimsonDeep = Color(0xff8a2c28);
+
+const careerReportCrimsonBorder = Color(0xffebd0ce);
 
 const careerReportTitleStyle = TextStyle(
-  fontFamily: 'CampusTitle',
-  fontWeight: FontWeight.w900,
-  height: 1.26,
+  fontFamily: careerReportSerifFamily,
+  fontFamilyFallback: careerReportSerifFallback,
+  fontWeight: FontWeight.w400,
+  height: 1.3,
+  letterSpacing: 0.4,
+);
+
+const careerReportBodyStyle = TextStyle(
+  fontFamily: careerReportSerifFamily,
+  fontFamilyFallback: careerReportSerifFallback,
+  fontWeight: FontWeight.w400,
+  fontSize: 14,
+  height: 1.72,
+  color: careerReportInk,
+);
+
+const careerReportLabelStyle = TextStyle(
+  fontFamily: careerReportSerifFamily,
+  fontFamilyFallback: careerReportSerifFallback,
+  fontWeight: FontWeight.w400,
+  fontSize: 12,
+  letterSpacing: 0.5,
+  color: careerReportMuted,
 );

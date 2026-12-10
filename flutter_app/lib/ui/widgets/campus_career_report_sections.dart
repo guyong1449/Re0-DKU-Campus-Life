@@ -1,331 +1,311 @@
-part of 'campus_career_report.dart';
+import 'dart:math' as math;
 
-extension _CareerReportSections on CampusCareerReport {
-  Widget _buildRoguelikeOverviewCard(
+import 'package:flutter/material.dart';
+
+import '../../domain/engine/campus_balance_config.dart';
+import '../../domain/engine/campus_catalog.dart';
+import '../../domain/engine/campus_copy_config.dart';
+import '../../domain/engine/campus_gameplay.dart';
+import '../../domain/engine/campus_requirements.dart';
+import '../../domain/models/campus_relationship.dart';
+import '../language.dart';
+import '../theme.dart' show CampusTag, CampusTagStyle, campusAvatarPastels;
+import 'campus_career_report_colors.dart';
+import 'campus_career_report_labels.dart';
+import 'campus_career_report_models.dart';
+import 'campus_career_report_style.dart';
+import 'campus_career_report_timeline_rows.dart' show CampusCareerReportTimelineRows;
+import 'campus_event_contact.dart';
+import 'campus_event_scene.dart';
+import 'campus_stat_value.dart';
+
+export 'campus_career_report_overview.dart' show CampusCareerReportOverview;
+
+const _peopleForest = careerReportForest;
+const _peopleCrimson = careerReportCrimson;
+
+class _CuratedPersonEntry {
+  const _CuratedPersonEntry({
+    required this.id,
+    required this.name,
+    required this.affinity,
+    required this.level,
+    required this.encounters,
+    required this.isRoommate,
+    required this.isDating,
+    required this.isCrush,
+    required this.isCloseFriend,
+  });
+
+  final String id;
+  final String name;
+  final int affinity;
+  final int level;
+  final int encounters;
+  final bool isRoommate;
+  final bool isDating;
+  final bool isCrush;
+  final bool isCloseFriend;
+}
+
+extension CampusCareerReportSections on CampusCareerReportData {
+  Widget buildCuratedPeopleCard(
     BuildContext context, {
-    required List<String> completedCourses,
-    required int completedCredits,
+    required List<MapEntry<String, List<CampusRelationshipEpisode>>> peers,
+    required Map<RelationshipCopy, int> allProfessors,
+    required List<RelationshipCopy> undatedProfessors,
   }) {
-    final tr = context.choose;
-    final counters = run.counters;
-    final unlockedIfs = run.ifProgress.entries
-        .where((e) => e.value.stage == 3 && !e.value.declinedStage3)
-        .length;
-    final eventTiles = <(IconData, String, String, Color)>[
-      (
-        Icons.menu_book_rounded,
-        tr('Study', '课业行动'),
-        '${counters.studyActionCount}',
-        _charPrimary,
-      ),
-      (
-        Icons.science_rounded,
-        tr('Research', '科研推进'),
-        '${counters.researchActionCount}',
-        _charSecondary,
-      ),
-      (
-        Icons.groups_rounded,
-        tr('Campus life', '校园社交'),
-        '${counters.campusLifeActionCount}',
-        _charTertiary,
-      ),
-      (
-        Icons.bolt_rounded,
-        tr('Random events', '随机事件'),
-        '${counters.randomEventHandledCount}',
-        careerReportAmber,
-      ),
-      (
-        Icons.auto_awesome_rounded,
-        tr('Sparks / Combos', '灵感与连击'),
-        '${counters.inspirationOrComboCount}',
-        _charPrimary,
-      ),
-      (
-        Icons.backpack_outlined,
-        tr('Items / IFs', '道具 · IF'),
-        '${run.ownedItemIds.length} · $unlockedIfs',
-        _charSecondary,
-      ),
-    ];
+    final peerMap = <String, List<CampusRelationshipEpisode>>{
+      for (final entry in peers) entry.key: entry.value,
+    };
 
-    return _paperCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        key: const ValueKey('campus-report-academic-record'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _roguelikeCoreStat(
-                  icon: Icons.school_rounded,
-                  label: tr('Academic', '学业'),
-                  value: '${run.academic}',
-                  accent: _charPrimary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _roguelikeCoreStat(
-                  icon: Icons.memory_rounded,
-                  label: tr('Skill', '技能'),
-                  value: '${run.tech}',
-                  accent: _charSecondary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _roguelikeCoreStat(
-                  icon: Icons.favorite_rounded,
-                  label: tr('Social', '人际'),
-                  value: '${run.social}',
-                  accent: _charTertiary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _roguelikeCoreStat(
-                  icon: Icons.account_balance_wallet_rounded,
-                  label: tr('Funds', '余额'),
-                  value: '¥${run.money}',
-                  accent: careerReportAmber,
-                ),
-              ),
-            ],
+    bool isClassmateId(String id) =>
+        !id.startsWith('professor:') &&
+        (campusRecurringContacts.containsKey(id) ||
+            (campusPeers.containsKey(id) &&
+                !CampusClassmateRoster.legacyPeerToCore.containsKey(id)) ||
+            id == 'crush' ||
+            id.startsWith('crush_') ||
+            run.crushIds.contains(id));
+
+    final candidateIds = <String>{
+      for (final id in peerMap.keys)
+        if (isClassmateId(id)) id,
+      for (final entry in run.socialNetwork.entries)
+        if (isClassmateId(entry.key) &&
+            (entry.value.familiarityPoints > 0 || entry.value.level > 0))
+          entry.key,
+      for (final id in run.romancePartnerIds)
+        if (isClassmateId(id)) id,
+    };
+
+    int levelForScore(int score) {
+      var lv = 0;
+      const thresholds = CampusNetworkBalance.levelThresholds;
+      for (var i = 1; i < thresholds.length; i++) {
+        if (score >= thresholds[i]) lv = i;
+      }
+      return lv;
+    }
+
+    String resolveName(String id) {
+      final custom = run.contactNames[id];
+      if (custom != null && custom.trim().isNotEmpty) return custom.trim();
+      final history = peerMap[id];
+      if (campusPeers.containsKey(id) ||
+          campusRecurringContacts.containsKey(id) ||
+          id == 'crush' ||
+          id.startsWith('crush_')) {
+        return campusContactDisplayName(
+          run.classmateName(id),
+          context.isChinese,
+        );
+      }
+      if (history != null && history.isNotEmpty) {
+        return campusContactDisplayName(
+          history.last.contact,
+          context.isChinese,
+        );
+      }
+      return campusContactDisplayName(run.classmateName(id), context.isChinese);
+    }
+
+    final entries = <_CuratedPersonEntry>[];
+    for (final id in candidateIds) {
+      final history = peerMap[id] ?? const [];
+      final histAffinity = history.fold<int>(0, (s, e) => s + e.affinity);
+      final node = run.socialNetwork[id];
+      final nodePoints = node?.familiarityPoints ?? 0;
+      final affinity = math.max(histAffinity, nodePoints);
+      final computedLevel = levelForScore(affinity);
+      final level = math.max(node?.level ?? 0, computedLevel);
+      final rel = campusPeerRelationship(run, id);
+      final isDating =
+          rel == PeerRelationship.dating || run.romancePartnerIds.contains(id);
+      final isCrush = isDating || run.crushIds.contains(id);
+      final isRoommate = id == 'roommate';
+      final isCloseFriend = !isCrush &&
+          (rel == PeerRelationship.friends || level >= 3 || affinity >= 30);
+
+      entries.add(_CuratedPersonEntry(
+        id: id,
+        name: resolveName(id),
+        affinity: affinity,
+        level: level,
+        encounters: history.length,
+        isRoommate: isRoommate,
+        isDating: isDating,
+        isCrush: isCrush,
+        isCloseFriend: isCloseFriend,
+      ));
+    }
+
+    entries.sort((a, b) {
+      final byAffinity = b.affinity.compareTo(a.affinity);
+      if (byAffinity != 0) return byAffinity;
+      final aPriority = (a.isDating ? 3 : 0) +
+          (a.isCrush ? 2 : 0) +
+          (a.isRoommate ? 1 : 0);
+      final bPriority = (b.isDating ? 3 : 0) +
+          (b.isCrush ? 2 : 0) +
+          (b.isRoommate ? 1 : 0);
+      if (bPriority != aPriority) return bPriority.compareTo(aPriority);
+      return b.encounters.compareTo(a.encounters);
+    });
+
+    final summaryText = context.isChinese
+        ? '交集 ${entries.length} 位同学 | ${allProfessors.length} 位教授'
+        : '${entries.length} ${entries.length == 1 ? 'classmate' : 'classmates'} | '
+            '${allProfessors.length} ${allProfessors.length == 1 ? 'professor' : 'professors'}';
+
+    final featured = entries.where((e) => e.level >= 3).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          summaryText,
+          style: careerReportBodyStyle.copyWith(
+            color: careerReportMuted,
+            fontSize: 13,
+            fontWeight: FontWeight.w400,
+            height: 1.5,
           ),
-          const SizedBox(height: 12),
-          Divider(height: 1, color: _cardBorderColor),
-          const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (_, constraints) {
-              final columns = constraints.maxWidth >= 420 ? 3 : 2;
-              return Column(
-                children: [
-                  for (var i = 0; i < eventTiles.length; i += columns) ...[
-                    if (i > 0) const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        for (var c = 0; c < columns; c++) ...[
-                          if (c > 0) const SizedBox(width: 8),
-                          Expanded(
-                            child: i + c < eventTiles.length
-                                ? _roguelikeStatChip(
-                                    icon: eventTiles[i + c].$1,
-                                    label: eventTiles[i + c].$2,
-                                    value: eventTiles[i + c].$3,
-                                    accent: eventTiles[i + c].$4,
-                                  )
-                                : const SizedBox.shrink(),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ],
-              );
-            },
-          ),
-          if (run.totalMoneyEarned > 0 || completedCourses.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Divider(height: 1, color: _cardBorderColor),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  tr(
-                    'Courses ${completedCourses.length} ($completedCredits cr)',
-                    '已修课程 ${completedCourses.length} 门 · $completedCredits 学分',
-                  ),
-                  style: TextStyle(
-                    color: _charDeepPrimary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                  ),
+        ),
+        if (featured.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          for (final (idx, person) in featured.indexed) ...[
+            if (idx > 0)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Divider(
+                  height: 1,
+                  thickness: 0.5,
+                  color: careerReportRule,
                 ),
-                if (run.totalMoneyEarned > 0)
-                  Text(
-                    tr(
-                      '· Total earned ¥${run.totalMoneyEarned}',
-                      '· 累计赚取 ¥${run.totalMoneyEarned}',
-                    ),
-                    style: const TextStyle(
-                      color: careerReportMuted,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-              ],
-            ),
-            if (completedCourses.isNotEmpty) ...[
-              const SizedBox(height: 7),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final id in completedCourses.take(8))
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3.5),
-                      decoration: BoxDecoration(
-                        color: _cardTint,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: _charPrimary.withValues(alpha: 0.28),
-                        ),
-                      ),
-                      child: Text(
-                        campusCode(catalog, id)
-                            .replaceFirst('COMPSCI ', 'CS '),
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: careerReportInk,
-                        ),
-                      ),
-                    ),
-                  if (completedCourses.length > 8)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3.5),
-                      decoration: BoxDecoration(
-                        color: _cardTint,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        '+${completedCourses.length - 8}',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: careerReportMuted,
-                        ),
-                      ),
-                    ),
-                ],
               ),
-            ],
+            _curatedPersonRow(context, person, idx),
           ],
         ],
-      ),
+      ],
     );
   }
 
-  Widget _roguelikeCoreStat({
-    required IconData icon,
-    required String label,
-    required String value,
-    required Color accent,
-  }) {
-    final deep = Color.lerp(careerReportInk, accent, 0.72)!;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-      decoration: BoxDecoration(
-        color: Color.lerp(Colors.white, accent, 0.11),
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: accent.withValues(alpha: 0.34)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 15, color: deep),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: careerReportInk,
-                height: 1.1,
-              ),
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: deep,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _curatedPersonRow(
+    BuildContext context,
+    _CuratedPersonEntry person,
+    int index,
+  ) {
+    final tr = context.choose;
+    const thresholds = CampusNetworkBalance.levelThresholds;
+    final maxLevel = thresholds.length - 1;
+    final clampedLevel = person.level.clamp(0, maxLevel);
+    final isMax = clampedLevel >= maxLevel;
 
-  Widget _roguelikeStatChip({
-    required IconData icon,
-    required String label,
-    required String value,
-    required Color accent,
-  }) {
-    final deep = Color.lerp(careerReportInk, accent, 0.72)!;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: _cardTint,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: _cardBorderColor),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 26,
-            height: 26,
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(8),
+    final isWarmHighlight =
+        person.isDating || person.isCrush || person.level >= 3 || person.affinity >= 30;
+    final accent = isWarmHighlight ? _peopleCrimson : _peopleForest;
+
+    final String? roleLabel = person.isDating
+        ? tr('Dating', '交往中')
+        : person.isCrush
+            ? tr('Crush', '心动')
+            : person.isRoommate
+                ? tr('Roommate', '室友')
+                : person.isCloseFriend
+                    ? tr('Close friend', '挚友')
+                    : person.level >= 2
+                        ? tr('Friend', '好友')
+                        : null;
+
+    final avatarBg = Color.lerp(
+      careerReportPaper,
+      campusAvatarPastels[
+          (person.id.hashCode.abs() + index) % campusAvatarPastels.length],
+      0.42,
+    )!;
+    final styleKey = CampusMilestoneCopyCatalog.roleForNode(person.id) == 'crush' ||
+            campusRecurringContacts.containsKey(person.id)
+        ? 'contact-${person.id}'
+        : 'peer:${person.id}';
+    final npcStyle = campusPersonStyle(
+      run,
+      styleKey,
+      roommateIsWoman: appearance.look.isWoman,
+    );
+
+    return Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: avatarBg,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: accent.withValues(alpha: 0.18),
+              width: 0.65,
             ),
-            child: Icon(icon, size: 15, color: deep),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: careerReportInk,
-                    height: 1.15,
-                  ),
-                ),
-                Text(
-                  label,
+          alignment: Alignment.center,
+          child: CampusContactAvatar(
+            person.isCrush ? CampusBond.romance : CampusBond.friendship,
+            size: 31,
+            npc: npcStyle,
+            character: campusPeerCharacter(person.id),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  person.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: careerReportTitleStyle.copyWith(
+                    color: careerReportInk,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w400,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ),
+              if (roleLabel != null) ...[
+                const SizedBox(width: 7),
+                Text(
+                  roleLabel,
+                  style: careerReportLabelStyle.copyWith(
+                    color: accent,
                     fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: careerReportMuted,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ],
-            ),
+              const Spacer(),
+              Text(
+                isMax ? 'Lv.$clampedLevel MAX' : 'Lv.$clampedLevel',
+                style: careerReportLabelStyle.copyWith(
+                  color: careerReportMuted,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _buildRoguelikeEventFallback(
+  Widget buildRoguelikeEventFallback(
     BuildContext context, {
     required List<MapEntry<String, List<CampusRelationshipEpisode>>> peers,
   }) {
     final tr = context.choose;
     String label(CampusCopy copy) => tr(copy.$1, copy.$2);
-    final entries = <_TimelineEntry>[];
+    final entries = <CareerReportTimelineEntry>[];
     for (final entry in run.ifProgress.entries) {
       if (entry.value.stage <= 0) continue;
       final ending = roguelikeEndingCatalog['if_${entry.key}'] ??
@@ -333,8 +313,8 @@ extension _CareerReportSections on CampusCareerReport {
       final title = ending == null
           ? entry.key
           : tr(ending.titleEn, ending.titleZh);
-      entries.add(_TimelineEntry(
-        kind: _EntryKind.event,
+      entries.add(CareerReportTimelineEntry(
+        kind: CareerReportEntryKind.event,
         title: title,
         subtitle: entry.value.declinedStage3
             ? tr('Reached stage ${entry.value.stage}/3 (declined)',
@@ -342,24 +322,36 @@ extension _CareerReportSections on CampusCareerReport {
             : tr('IF route stage ${entry.value.stage}/3',
                 '隐藏支线推进至 ${entry.value.stage}/3'),
         badge: 'IF ${entry.value.stage}/3',
-        accent: _charSecondary,
+        accent: charSecondary,
         icon: Icons.auto_awesome_rounded,
         highlight: entry.value.stage >= 3 && !entry.value.declinedStage3,
       ));
     }
-    for (final peer in peers.take(6)) {
+    int peerAffinity(MapEntry<String, List<CampusRelationshipEpisode>> peer) {
+      final hist = peer.value.fold<int>(0, (s, e) => s + e.affinity);
+      final node = run.socialNetwork[peer.key]?.familiarityPoints ?? 0;
+      return math.max(hist, node);
+    }
+
+    final rankedPeers = peers.toList()
+      ..sort((a, b) {
+        final byAffinity = peerAffinity(b).compareTo(peerAffinity(a));
+        if (byAffinity != 0) return byAffinity;
+        return b.value.length.compareTo(a.value.length);
+      });
+    for (final peer in rankedPeers.take(4)) {
       final latest = peer.value.last;
-      entries.add(_TimelineEntry(
-        kind: _EntryKind.peerMeet,
+      entries.add(CareerReportTimelineEntry(
+        kind: CareerReportEntryKind.peerMeet,
         title: '${label(latest.contact)} · ${label(latest.title)}',
         subtitle: label(latest.action),
         badge: tr('${peer.value.length} encounters', '${peer.value.length} 次交集'),
-        accent: _charPrimary,
+        accent: charPrimary,
         icon: Icons.people_outline_rounded,
       ));
     }
     if (entries.isEmpty) {
-      return _emptyNotice(tr(
+      return emptyNotice(tr(
         'Completed ${run.totalWeekPlayed} weeks at DKU.',
         '在 DKU 度过了完整的 ${run.totalWeekPlayed} 周校园历程。',
       ));
@@ -370,73 +362,76 @@ extension _CareerReportSections on CampusCareerReport {
         for (final entry in entries)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: _buildTimelineRow(context, entry),
+            child: buildTimelineRow(context, entry),
           ),
       ],
     );
   }
 
-  Widget _buildHighlightRow(_HighlightMoment item) {
+  Widget buildHighlightRow(CareerReportHighlightMoment item) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 9),
-      child: _paperCard(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 5, right: 10),
-              child: Transform.rotate(
-                angle: math.pi / 4,
-                child: SizedBox.square(
-                  dimension: 8,
-                  child: ColoredBox(color: _charPrimary),
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 6, right: 10),
+            child: Transform.rotate(
+              angle: math.pi / 4,
+              child: SizedBox.square(
+                dimension: 5.5,
+                child: ColoredBox(
+                  color: careerReportForest.withValues(alpha: 0.72),
                 ),
               ),
             ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      item.tag,
+                      style: careerReportLabelStyle.copyWith(
+                        color: careerReportForestDeep,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    if (item.timeLabel != null)
                       Text(
-                        item.tag,
-                        style: TextStyle(
-                          color: _charDeepPrimary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
+                        item.timeLabel!,
+                        style: careerReportLabelStyle.copyWith(
+                          color: careerReportMuted,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
-                      if (item.timeLabel != null)
-                        Text(
-                          item.timeLabel!,
-                          style: TextStyle(
-                            color: _charDeepSecondary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                    ],
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  item.text,
+                  style: careerReportBodyStyle.copyWith(
+                    fontSize: 13.8,
+                    height: 1.62,
+                    color: careerReportInk,
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    item.text,
-                    style: _actionStyle.copyWith(fontSize: 14.2),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildAcademicCard(
+  Widget buildAcademicCard(
     BuildContext context, {
     required CampusRouteSummary summary,
     required int earnedCredits,
@@ -455,7 +450,7 @@ extension _CareerReportSections on CampusCareerReport {
         .length;
     final targetScore = run.transcript[summary.targetCourse];
 
-    return _paperCard(
+    return paperCard(
       child: Column(
         key: const ValueKey('campus-report-academic-record'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -464,7 +459,7 @@ extension _CareerReportSections on CampusCareerReport {
             spacing: 12,
             runSpacing: 10,
             children: [
-              _statTile(
+              statTile(
                 currentRun
                     ? CampusRoguelikeEngine.gpaForAcademic(run.academic)
                         .toStringAsFixed(2)
@@ -472,12 +467,12 @@ extension _CareerReportSections on CampusCareerReport {
                 currentRun ? tr('Estimated GPA', '折算 GPA') : 'GPA',
                 accent: careerReportInk,
               ),
-              _statTile(
+              statTile(
                 '$earnedCredits',
                 tr('Credits', '已修学分'),
-                accent: _teal,
+                accent: careerReportTeal,
               ),
-              _statTile(
+              statTile(
                 '$passedCount',
                 currentRun
                     ? tr('Courses completed', '已修完课程')
@@ -485,7 +480,7 @@ extension _CareerReportSections on CampusCareerReport {
                         ? tr('Passed / $transcriptCount',
                             '通过 / 共 $transcriptCount 门')
                         : tr('Courses passed', '通过课程'),
-                accent: _studyBlue,
+                accent: careerReportStudyBlue,
               ),
             ],
           ),
@@ -495,15 +490,15 @@ extension _CareerReportSections on CampusCareerReport {
             const SizedBox(height: 10),
             Text(
               tr('Highest course mark', '单科最高成绩'),
-              style: const TextStyle(
+              style: careerReportLabelStyle.copyWith(
                 color: careerReportAmber,
                 fontSize: 12,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              _bestCoursesLine(context, bestGrades),
+              bestCoursesLine(context, bestGrades),
               style: careerReportTitleStyle.copyWith(
                   fontSize: 16, color: careerReportInk),
             ),
@@ -521,7 +516,7 @@ extension _CareerReportSections on CampusCareerReport {
                   style:
                       const TextStyle(color: careerReportMuted, fontSize: 13),
                 ),
-                _gradePill(context, bestGrades.first.value, highlighted: true),
+                gradePill(context, bestGrades.first.value, highlighted: true),
               ],
             ),
           ],
@@ -531,15 +526,15 @@ extension _CareerReportSections on CampusCareerReport {
             const SizedBox(height: 8),
             Text(
               tr('Target course', '目标专业课'),
-              style: const TextStyle(
-                color: _teal,
+              style: careerReportLabelStyle.copyWith(
+                color: careerReportTeal,
                 fontSize: 12,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: 3),
             Text(
-              _courseName(context, summary.targetCourse),
+              courseName(context, summary.targetCourse),
               style: careerReportTitleStyle.copyWith(
                   fontSize: 15, color: careerReportInk),
             ),
@@ -550,11 +545,11 @@ extension _CareerReportSections on CampusCareerReport {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  '${campusCode(catalog, summary.targetCourse)} · ${_courseCredits(summary.targetCourse)} ${tr("credits", "学分")}',
+                  '${campusCode(catalog, summary.targetCourse)} · ${reportCourseCredits(summary.targetCourse)} ${tr("credits", "学分")}',
                   style:
                       const TextStyle(color: careerReportMuted, fontSize: 13),
                 ),
-                _gradePill(context, targetScore),
+                gradePill(context, targetScore),
               ],
             ),
           ],
@@ -566,10 +561,10 @@ extension _CareerReportSections on CampusCareerReport {
               'EAP $eapPassed/4 · Common Core $corePassed/3 · PE ${run.pe}/8',
               'EAP $eapPassed/4 · 通识课 $corePassed/3 · 体育章 ${run.pe}/8',
             ),
-            style: const TextStyle(
+            style: careerReportLabelStyle.copyWith(
               color: careerReportMuted,
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w400,
             ),
           ),
           if (summary.bonus.isNotEmpty) ...[
@@ -579,20 +574,21 @@ extension _CareerReportSections on CampusCareerReport {
               runSpacing: 6,
               children: [
                 for (final extra in summary.bonus)
-                  Container(
+                  CampusTag(
+                    style: CampusTagStyle.fromColors(
+                      ink: careerReportAmber,
+                      mist: careerReportTint,
+                      fillAlpha: 1.0,
+                      outlineAlpha: 120 / 255,
+                    ),
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: careerReportTint,
-                      borderRadius: BorderRadius.circular(8),
-                      border:
-                          Border.all(color: careerReportAmber.withAlpha(120)),
-                    ),
+                    radius: 8,
                     child: Text(
                       label(extra),
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
+                      style: careerReportLabelStyle.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
                         color: careerReportAmber,
                       ),
                     ),
@@ -605,22 +601,73 @@ extension _CareerReportSections on CampusCareerReport {
     );
   }
 
-  Widget _buildScoreStrip(BuildContext context) {
+  Widget buildScoreStrip(BuildContext context) {
     final tr = context.choose;
-    final items = <(String, int, Color)>[
-      (tr('Study', '学业'), run.study, _studyBlue),
-      (tr('Research', '科研'), run.research, _teal),
-      (tr('Campus life', '校园活动'), run.life, _lifeTerra),
-      (tr('Romance', '恋爱'), run.romanceScore, _romanceRose),
+    final labelStyle = careerReportLabelStyle.copyWith(
+      fontSize: 13,
+      fontWeight: FontWeight.w500,
+      color: careerReportInk,
+    );
+    final items = <(Color, Widget)> [
+      (
+        careerReportStudyBlue,
+        CampusScopeBadge(
+          scope: CampusScopeMark.study,
+          style: labelStyle,
+          iconSize: 13.5,
+          iconColor: careerReportStudyBlue,
+          suffix: '  ${run.study}',
+        ),
+      ),
+      (
+        careerReportTeal,
+        CampusScopeBadge(
+          scope: CampusScopeMark.research,
+          style: labelStyle,
+          iconSize: 13.5,
+          iconColor: careerReportTeal,
+          suffix: '  ${run.research}',
+        ),
+      ),
+      (
+        careerReportLifeTerra,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              CampusActionMark.life.icon,
+              size: 13.5,
+              color: careerReportLifeTerra,
+            ),
+            const SizedBox(width: 3),
+            Text('${tr('Campus life', '校园活动')}  ${run.life}', style: labelStyle),
+          ],
+        ),
+      ),
+      (
+        careerReportRomanceRose,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              CampusStatMark.affinity.icon,
+              size: 13.5,
+              color: careerReportRomanceRose,
+            ),
+            const SizedBox(width: 3),
+            Text('${tr('Romance', '恋爱')}  ${run.romanceScore}', style: labelStyle),
+          ],
+        ),
+      ),
     ];
-    return _paperCard(
+    return paperCard(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      color: _cardTint,
+      color: cardTint,
       child: Wrap(
         spacing: 16,
         runSpacing: 8,
         children: [
-          for (final (name, value, color) in items)
+          for (final (color, content) in items)
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -633,14 +680,7 @@ extension _CareerReportSections on CampusCareerReport {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  '$name  $value',
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: careerReportInk,
-                  ),
-                ),
+                content,
               ],
             ),
         ],

@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+import 'campus_custom_portrait_cropper.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -9,8 +11,12 @@ import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_character_fx_palette.dart';
+import 'campus_ending_export.dart';
 
 part 'campus_portrait_idle.dart';
+part 'campus_portrait_idle_painters.dart';
+part 'campus_portrait_tap_fx.dart';
+
 
 const _portraitIdleBeatMs = 3300;
 const campusPortraitIdleCycleMs = 4 * _portraitIdleBeatMs;
@@ -155,61 +161,131 @@ class CampusPortrait extends StatelessWidget {
     final assetPath = _portraitAssetPath(look, frame, assetPose,
         fullBody: fullBody, resultFraming: resultFraming);
 
-    if (fullBody && look.hasFullPortrait(frame)) {
-      return SizedBox(
-        height: resultHeight ?? size,
+    Widget buildBuiltIn() {
+      if (fullBody && look.hasFullPortrait(frame)) {
+        return SizedBox(
+          height: resultHeight ?? size,
+          child: Image.asset(
+            assetPath,
+            key: ValueKey('wata-full:${look.name}:${frame.name}'),
+            fit: BoxFit.contain,
+            alignment: Alignment.bottomCenter,
+            filterQuality: FilterQuality.high,
+            gaplessPlayback: true,
+            excludeFromSemantics: true,
+          ),
+        );
+      }
+      if (resultFraming || fullBody) {
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final height = math.min(resultHeight ?? size, constraints.maxHeight);
+            final paintWidth = size * 1.60;
+            return SizedBox(
+              width: size,
+              height: height,
+              child: OverflowBox(
+                alignment: Alignment.bottomCenter,
+                minWidth: paintWidth,
+                maxWidth: paintWidth,
+                minHeight: height,
+                maxHeight: height,
+                child: Image.asset(
+                  assetPath,
+                  key: ValueKey('wata-result:${look.name}'),
+                  fit: BoxFit.contain,
+                  alignment: Alignment.bottomCenter,
+                  filterQuality: FilterQuality.high,
+                  gaplessPlayback: true,
+                  excludeFromSemantics: true,
+                ),
+              ),
+            );
+          },
+        );
+      }
+      return ClipRect(
         child: Image.asset(
           assetPath,
-          key: ValueKey('wata-full:${look.name}:${frame.name}'),
-          fit: BoxFit.contain,
-          alignment: Alignment.bottomCenter,
+          key: ValueKey('wata-face:${look.name}'),
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
           filterQuality: FilterQuality.high,
           gaplessPlayback: true,
           excludeFromSemantics: true,
         ),
       );
     }
-    if (resultFraming || fullBody) {
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          final height = math.min(resultHeight ?? size, constraints.maxHeight);
-          final paintWidth = size * 1.60;
+
+    final custom = appearance.customPortrait;
+    if (custom != null && custom.isValid) {
+      final customPath = fullBody
+          ? (custom.sourcePath.isNotEmpty && File(custom.sourcePath).existsSync()
+              ? custom.sourcePath
+              : custom.bustPath)
+          : (resultFraming ? custom.bustPath : custom.avatarPath);
+      if (customPath.isNotEmpty && File(customPath).existsSync()) {
+        final file = File(customPath);
+        if (fullBody) {
           return SizedBox(
-            width: size,
-            height: height,
-            child: OverflowBox(
+            height: resultHeight ?? size,
+            child: Image.file(
+              file,
+              key: ValueKey('custom-full:$customPath'),
+              fit: BoxFit.contain,
               alignment: Alignment.bottomCenter,
-              minWidth: paintWidth,
-              maxWidth: paintWidth,
-              minHeight: height,
-              maxHeight: height,
-              child: Image.asset(
-                assetPath,
-                key: ValueKey('wata-result:${look.name}'),
-                fit: BoxFit.contain,
-                alignment: Alignment.bottomCenter,
-                filterQuality: FilterQuality.high,
-                gaplessPlayback: true,
-                excludeFromSemantics: true,
-              ),
+              filterQuality: FilterQuality.high,
+              gaplessPlayback: true,
+              excludeFromSemantics: true,
+              errorBuilder: (_, __, ___) => buildBuiltIn(),
             ),
           );
-        },
-      );
+        }
+        if (resultFraming) {
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final height =
+                  math.min(resultHeight ?? size, constraints.maxHeight);
+              return SizedBox(
+                width: size,
+                height: height,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.file(
+                    file,
+                    key: ValueKey('custom-bust:$customPath'),
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                    filterQuality: FilterQuality.high,
+                    gaplessPlayback: true,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, __, ___) => buildBuiltIn(),
+                  ),
+                ),
+              );
+            },
+          );
+        }
+        return ClipRect(
+          child: Image.file(
+            file,
+            key: ValueKey('custom-face:$customPath'),
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            filterQuality: FilterQuality.high,
+            gaplessPlayback: true,
+            excludeFromSemantics: true,
+            errorBuilder: (_, __, ___) => buildBuiltIn(),
+          ),
+        );
+      }
     }
-    return ClipRect(
-      child: Image.asset(
-        assetPath,
-        key: ValueKey('wata-face:${look.name}'),
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        filterQuality: FilterQuality.high,
-        gaplessPlayback: true,
-        excludeFromSemantics: true,
-      ),
-    );
+
+    return buildBuiltIn();
   }
 }
 
@@ -268,8 +344,9 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
   void _select(CampusPortraitLook look) {
     _smileTimer?.cancel();
     setState(() {
-      _appearance =
-          _appearance.withPortrait(look).withIdleFace(look.welcomeSmileFrame);
+      _appearance = _appearance
+          .withPortrait(look, null, true)
+          .withIdleFace(look.welcomeSmileFrame);
       _smilingLook = look;
     });
     _smileTimer = Timer(const Duration(milliseconds: 420), () {
@@ -300,27 +377,41 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
       appBar: AppBar(title: Text(context.choose('Choose a character', '选角色'))),
       body: SafeArea(
         bottom: false,
-        child: GridView.builder(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 124,
-            crossAxisSpacing: 8,
-            mainAxisSpacing: 8,
-          ),
-          itemCount: _looks.length,
-          itemBuilder: (context, index) {
-            final candidate = _looks[index];
-            final selected = look == candidate;
-            return _PortraitChoice(
-              key: ValueKey('wardrobe-look:${candidate.name}'),
-              look: candidate,
-              frame: _smilingLook == candidate
-                  ? candidate.openSmileFrame
-                  : candidate.welcomeSmileFrame,
-              selected: selected,
-              onTap: () => _select(candidate),
-            );
-          },
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+              child: CampusCustomPortraitActionBar(
+                appearance: _appearance,
+                onChanged: (updated) => setState(() => _appearance = updated),
+              ),
+            ),
+            Expanded(
+              child: GridView.builder(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 124,
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                ),
+                itemCount: _looks.length,
+                itemBuilder: (context, index) {
+                  final candidate = _looks[index];
+                  final selected =
+                      !_appearance.hasCustomPortrait && look == candidate;
+                  return _PortraitChoice(
+                    key: ValueKey('wardrobe-look:${candidate.name}'),
+                    look: candidate,
+                    frame: _smilingLook == candidate
+                        ? candidate.openSmileFrame
+                        : candidate.welcomeSmileFrame,
+                    selected: selected,
+                    onTap: () => _select(candidate),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
       bottomNavigationBar: SafeArea(
