@@ -6,6 +6,8 @@ import '../../domain/engine/campus_catalog.dart';
 import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/models/campus_run.dart';
 import 'campus_event_scene.dart';
+import 'campus_role_badge.dart';
+import 'campus_stat_value.dart';
 import '../game_controller.dart';
 import '../language.dart';
 import '../theme.dart';
@@ -17,33 +19,40 @@ const _contactColors = {
   CampusBond.mentor: Color(0xffe0edf1),
 };
 
-String _role(BuildContext context, CampusBond bond) => switch (bond) {
-      CampusBond.friendship => context.choose('Classmate', '同班同学'),
-      CampusBond.club => context.choose('Club friend', '社团伙伴'),
-      CampusBond.romance => context.choose('Crush', '心动对象'),
-      CampusBond.mentor => context.choose('Research mentor', '科研导师'),
+CampusRoleKind _roleKindForBond(CampusBond bond) => switch (bond) {
+      CampusBond.friendship => CampusRoleKind.classmate,
+      CampusBond.club => CampusRoleKind.club,
+      CampusBond.romance => CampusRoleKind.crush,
+      CampusBond.mentor => CampusRoleKind.mentor,
     };
+
+String _role(CampusBond bond) => _roleKindForBond(bond).defaultLabel;
 
 class PeerRelationshipChoice extends StatelessWidget {
   const PeerRelationshipChoice(
-      {super.key, required this.run, required this.person, required this.onChoice});
+      {super.key, required this.run, required this.person, required this.onChoice,
+      this.enabled = true});
   final CampusRun run;
   final String person;
   final ValueChanged<String> onChoice;
+  final bool enabled;
   @override
   Widget build(BuildContext context) {
     final personName = campusPeerName(run, person);
+    final canDate = run.canStartDating(person);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(context.choose('${personName.$1}: “I like you. How do you feel?”',
-          ' ${personName.$2} 说：“我挺喜欢跟你待在一起的。你想和我交往吗？”')),
+      Text(context.choose('${personName.$1}: "I like you. Want to try dating?"',
+          '${personName.$2}：“其实我挺喜欢你的，要不要试试在一起？”')),
       Wrap(spacing: 8, children: [
         TextButton(
-            onPressed: () => onChoice('dating'),
-            child: Text(context.choose('I like you too', '我也喜欢你'))),
+            onPressed: enabled && canDate ? () => onChoice('dating') : null,
+            child: Text(context.choose('I like you too', '其实我也喜欢你'))),
         TextButton(
-            onPressed: () => onChoice('friends'),
-            child: Text(context.choose('I’d like to stay friends', '我想继续当朋友')))
-      ])
+            onPressed: enabled ? () => onChoice('friends') : null,
+            child: Text(context.choose('Let’s stay friends', '还是先做朋友吧')))
+      ]),
+      if (!canDate)
+        Text(context.choose('Dating limit reached', '恋爱人数已达上限')),
     ]);
   }
 }
@@ -69,15 +78,21 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
       campusSharedEpisodes(run, bond).isNotEmpty;
 
   Widget _hearts(BuildContext context, int points) {
-    return Semantics(
-        label: context.choose('Affinity $points', '好感度 $points'),
+    final label = context.choose('Affinity $points', '好感度 $points');
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        label: label,
         child: ExcludeSemantics(
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.favorite_rounded,
-              size: 16, color: Color(0xff376b68)),
-          const SizedBox(width: 3),
-          Text('$points'),
-        ])));
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(CampusStatMark.affinity.icon,
+                size: 16, color: CampusStatMark.affinity.color),
+            const SizedBox(width: 3),
+            Text('$points'),
+          ]),
+        ),
+      ),
+    );
   }
 
   Future<void> _settings(BuildContext context, bool faculty) async {
@@ -100,6 +115,8 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
     final professors = <RelationshipCopy, String?>{};
     final courseIds = {
       if (run.hasResearchMentor && run.mentorCourse != null) run.mentorCourse!,
+      ...run.enrolledCourseIds,
+      ...run.completedCourseIds,
       ...run.courses,
       ...run.transcript.keys
     };
@@ -109,8 +126,8 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
     if (run.hasResearchMentor && run.mentorCourse == null) {
       professors[run.contact(CampusBond.mentor)] = null;
     }
-    for (final contact in run.professorEncounters.values) {
-      professors.putIfAbsent(contact, () => null);
+    for (final entry in run.knownProfessors().entries) {
+      professors.putIfAbsent(entry.value.name, () => entry.value.courses.firstOrNull);
     }
     final faculty = _faculty ??
         (professors.isNotEmpty && bonds.isEmpty && run.studentHistory.isEmpty);
@@ -133,6 +150,7 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
           const SizedBox(height: 8),
           SegmentedButton<bool>(
               showSelectedIcon: false,
+              style: campusSegmentedButtonStyle(),
               segments: [
                 ButtonSegment(
                     value: false,
@@ -143,8 +161,6 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
               selected: {faculty},
               onSelectionChanged: (v) => setState(() => _faculty = v.single)),
           const SizedBox(height: 14),
-          if (!faculty && bonds.isEmpty && run.studentHistory.values.every((e) => e.isEmpty))
-            Text(context.choose('No classmates met yet', '还没认识新同学')),
           LayoutBuilder(builder: (context, space) {
             final wide = space.maxWidth >= 520 &&
                 MediaQuery.textScalerOf(context).scale(12) < 19;
@@ -158,7 +174,13 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                           context, prof.key, prof.value, meetings, i)),
               if (!faculty)
                 for (final student in run.studentHistory.entries)
-                  if (student.value.isNotEmpty)
+                  if (student.value.isNotEmpty &&
+                      (campusRecurringContacts.containsKey(student.key) ||
+                          (campusPeers.containsKey(student.key) &&
+                              !CampusClassmateRoster.legacyPeerToCore
+                                  .containsKey(student.key)) ||
+                          CampusClassmateRoster.isCrushSlot(student.key) ||
+                          run.crushIds.contains(student.key)))
                     SizedBox(
                         width: width,
                         child: _tile(
@@ -174,19 +196,40 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                                 : student.value.first.contact,
                             switch (campusPeerRelationship(run, student.key)) {
                               PeerRelationship.dating =>
-                                context.choose('Dating', '交往中'),
+                                CampusRoleKind.dating.defaultLabel,
                               PeerRelationship.friends =>
-                                context.choose('Friend', '朋友'),
-                              _ => _sayTitle(context, student.value.first.title)
+                                CampusRoleKind.friend.defaultLabel,
+                              _ => (run.contactRoles[student.key]?.trim() ?? '')
+                                      .isNotEmpty
+                                  ? run.contactRoles[student.key]!.trim()
+                                  : CampusClassmateRoster.isCrushSlot(
+                                              student.key) ||
+                                          run.crushIds.contains(student.key)
+                                      ? CampusRoleKind.crush.defaultLabel
+                                      : student.key == 'roommate'
+                                          ? CampusRoleKind.roommate.defaultLabel
+                                          : CampusRoleKind
+                                              .classmate.defaultLabel,
                             },
                             student.value
                                 .fold<int>(0, (sum, e) => sum + e.affinity),
                             student.value.reversed.toList(),
-                            CampusClassmateRoster.isCrushSlot(student.key)
-                                ? 'contact-crush'
-                                : campusRecurringContacts.containsKey(student.key)
-                                    ? 'contact-${student.key}'
-                                    : 'peer:${student.key}')),
+                            CampusClassmateRoster.isCrushSlot(student.key) ||
+                                    campusRecurringContacts.containsKey(student.key)
+                                ? 'contact-${student.key}'
+                                : 'peer:${student.key}',
+                            roleKind: switch (
+                                campusPeerRelationship(run, student.key)) {
+                              PeerRelationship.dating => CampusRoleKind.dating,
+                              PeerRelationship.friends => CampusRoleKind.friend,
+                              _ => CampusClassmateRoster.isCrushSlot(
+                                          student.key) ||
+                                      run.crushIds.contains(student.key)
+                                  ? CampusRoleKind.crush
+                                  : student.key == 'roommate'
+                                      ? CampusRoleKind.roommate
+                                      : CampusRoleKind.classmate,
+                            })),
               if (!faculty)
                 for (final bond in bonds)
                   SizedBox(
@@ -195,10 +238,11 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                           context,
                           bond,
                           run.contact(bond),
-                          _role(context, bond),
+                          _role(bond),
                           run.relationships.points(bond),
                           campusSharedEpisodes(run, bond).toList(),
-                          'contact-${bond.name}')),
+                          'contact-${bond.name}',
+                          roleKind: _roleKindForBond(bond))),
             ]);
           }),
         ]));
@@ -213,12 +257,11 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
     final points =
         episodes.reversed.fold<int>(0, (n, e) => (n + e.affinity).clamp(0, 99));
     final mentor =
-        run.hasResearchMentor && contact == run.contact(CampusBond.mentor);
-    final role = mentor
-        ? _role(context, CampusBond.mentor)
-        : course == null
-            ? context.choose('Professor', '教授')
-            : context.choose('Course instructor', '任课老师');
+        (run.hasResearchMentor && contact == run.contact(CampusBond.mentor)) ||
+            (run.hasStartedResearch && run.researchMentorKey == contact.$2);
+    final profRoleKind =
+        mentor ? CampusRoleKind.mentor : CampusRoleKind.professor;
+    final role = profRoleKind.defaultLabel;
     return _tile(
         context,
         CampusBond.mentor,
@@ -227,6 +270,7 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
         points,
         episodes,
         'professor:${contact.$2}', teachingNote: campusCoursework[course]?.classroom,
+        roleKind: course == null ? profRoleKind : CampusRoleKind.course,
         color: const [Color(0xfff3e9d6), Color(0xffe4eddc), Color(0xffeee5f2), Color(0xfff6e3dd), Color(0xffe0edf1)][index % 5]);
   }
 
@@ -237,8 +281,12 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
       String? role,
       int points,
       List<CampusRelationshipEpisode> episodes,
-      String key, {RelationshipCopy? teachingNote, Color? color}) {
+      String key,
+      {RelationshipCopy? teachingNote,
+      Color? color,
+      CampusRoleKind? roleKind}) {
     final name = context.choose(contact.$1, contact.$2);
+    final resolvedRoleKind = roleKind ?? _roleKindForBond(bond);
     return Material(
         color: color ?? _contactColors[bond],
         borderRadius: BorderRadius.circular(12),
@@ -246,18 +294,22 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
         child: InkWell(
             key: ValueKey(key),
             onTap: () =>
-                _details(context, bond, name, role, points, episodes, key, teachingNote, color ?? _contactColors[bond]!),
+                _details(context, bond, name, role, resolvedRoleKind, points, episodes, key, teachingNote, color ?? _contactColors[bond]!),
             child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 child: Row(children: [
-                  CampusContactAvatar(bond, size: 54,npc:campusPersonStyle(run,key),
+                  CampusContactAvatar(bond, size: 54,npc:campusPersonStyle(
+                      run, key, roommateIsWoman: controller.save?.appearance.look.isWoman),
                       character: key.startsWith('peer:') ? campusPeerCharacter(key.substring(5)) : null),
                   const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(name, style: campusHeading.copyWith(fontSize: 18)),
                     if (role != null) ...[
                       const SizedBox(height: 4),
-                      Text(role, style: const TextStyle(fontSize: 14, color: gameInk)),
+                      CampusRoleBadge(
+                        kind: resolvedRoleKind,
+                        label: role,
+                      ),
                     ],
                     const SizedBox(height: 4),
                     _hearts(context, points),
@@ -283,12 +335,13 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
           occurrence: occurrence,
           task: task, title: title, reward: context.choose('Class dismissed', '下课啦'),
           appearance: controller.save!.appearance, npc: campusPersonStyle(run, 'professor:${instructor.$2}'),
-          index: 0,total: 1, reduced: MediaQuery.disableAnimationsOf(dialog),
+          index: 0,total: 1,
           onEnd: close,onSkip: close));
     });
   }
 
   void _details(BuildContext context, CampusBond bond, String name, String? role,
+      CampusRoleKind roleKind,
       int points, List<CampusRelationshipEpisode> episodes, String personKey, RelationshipCopy? teachingNote, Color color) {
     showModalBottomSheet<void>(
         context: context,
@@ -307,12 +360,20 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14)),
                         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          CampusContactAvatar(bond, size: 60, npc: campusPersonStyle(run, personKey),
+                          CampusContactAvatar(bond, size: 60, npc: campusPersonStyle(
+                              run, personKey, roommateIsWoman: controller.save?.appearance.look.isWoman),
                               character: personKey.startsWith('peer:') ? campusPeerCharacter(personKey.substring(5)) : null),
                           const SizedBox(width: 12),
                           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(name, style: sectionStyle(sheet)),
-                            if (role != null) ...[const SizedBox(height: 4), Text(role)],
+                            if (role != null) ...[
+                              const SizedBox(height: 4),
+                              CampusRoleBadge(
+                                kind: roleKind,
+                                label: role,
+                              ),
+                            ],
+                            const SizedBox(height: 4),
                             _hearts(sheet, points),
                             if (teachingNote != null) ...[
                               const SizedBox(height: 10),
@@ -466,7 +527,7 @@ class _RelationshipEditorState extends State<_RelationshipEditor> {
                                         ? context.choose(
                                             'Professor’s name', '教授姓名')
                                         : context.choose(
-                                            'Contact name', '对方的名字'),
+                                            'Contact name', '他的名字'),
                                     hintText: widget.faculty ? null : context.choose(
                                         bond.defaultContact.$1,
                                         bond.defaultContact.$2)),

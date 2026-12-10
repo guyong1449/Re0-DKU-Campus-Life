@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/engine/campus_stat_preview.dart';
+import '../../domain/models/campus_run.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_stat_value.dart';
@@ -13,8 +15,6 @@ typedef CampusStatDeltaItem = ({
 
 /// Converts a single stat key + signed integer delta into a canonical
 /// [CampusStatDeltaItem] rendered by [CampusStatDeltaRow].
-const _drainEnergyInk = Color(0xffd94b2b);
-
 CampusStatDeltaItem campusStatDeltaItem(
   String stat,
   int value, {
@@ -23,10 +23,46 @@ CampusStatDeltaItem campusStatDeltaItem(
     (
       label: 'ICON:$stat:${CampusStatRange.exact(value).format(stat)}',
       color: stat == 'energy' && value < 0 && drainsEnergy
-          ? _drainEnergyInk
+          ? drainEnergyInk
           : campusStatInk(stat),
       isBolt: false,
     );
+
+/// Converts per-contact affinity deltas into icon-only [CampusStatDeltaItem]s
+/// for choice/option previews (without prepending character names).
+List<CampusStatDeltaItem> campusAffinityPreviewItems(
+  BuildContext context,
+  Map<String, int> affinityByContact, {
+  CampusRun? run,
+  String? actorContactId,
+}) {
+  if (affinityByContact.isEmpty) return const [];
+  var total = 0;
+  for (final value in affinityByContact.values) {
+    total += value;
+  }
+  if (total == 0) return const [];
+  return [campusStatDeltaItem('affinity', total)];
+}
+
+final RegExp _redundantPreviewStatDelta = RegExp(
+  r'(?:学业|技能|人际|金钱|余额|存款|精力|好感度|好感|Academic|Skill|Tech|Social|Funds|Money|Energy|Affinity|Bond)\s*[+\-−]\s*[¥$]?\d+(?:\s*~\s*[+\-−]?[¥$]?\d+)?',
+  caseSensitive: false,
+);
+final RegExp _emptyPreviewParens = RegExp(r'\(\s*\)|（\s*）');
+final RegExp _edgePreviewPunctuation =
+    RegExp(r'^[\s:：,，、·|/\-]+|[\s:：,，、·|/\-]+$');
+final RegExp _duplicatePreviewSeparators =
+    RegExp(r'\s*[·,，、]\s*(?=[·,，、])');
+
+/// Removes redundant "<stat name> <±delta>" text from preview notes when stat
+/// icons + numeric deltas are already shown in [CampusStatDeltaRow].
+String _sanitizePreviewExtraNote(String raw) => raw
+    .replaceAll(_redundantPreviewStatDelta, '')
+    .replaceAll(_emptyPreviewParens, '')
+    .replaceAll(_duplicatePreviewSeparators, '')
+    .replaceAll(_edgePreviewPunctuation, '')
+    .trim();
 
 /// Converts a [CampusChoicePreview] into guaranteed and probabilistic rows for
 /// [CampusStatDeltaRow].
@@ -35,28 +71,49 @@ CampusStatDeltaItem campusStatDeltaItem(
   List<CampusStatDeltaItem> probabilistic,
 }) campusChoicePreviewItems(
   BuildContext context,
-  CampusChoicePreview preview,
-) =>
-    (
-      guaranteed: [
-        for (final entry in preview.guaranteed.entries)
+  CampusChoicePreview preview, {
+  CampusRun? run,
+  String? actorContactId,
+}) {
+  final guaranteedAffinity = campusAffinityPreviewItems(
+    context,
+    preview.guaranteedAffinity,
+    run: run,
+    actorContactId: actorContactId,
+  );
+  final onSuccessAffinity = campusAffinityPreviewItems(
+    context,
+    preview.onSuccessAffinity,
+    run: run,
+    actorContactId: actorContactId,
+  );
+  return (
+    guaranteed: [
+      for (final entry in preview.guaranteed.entries)
+        if (entry.key != 'affinity' || guaranteedAffinity.isEmpty)
           campusStatDeltaItem(
             entry.key,
             entry.value,
             drainsEnergy: preview.drainsEnergy,
           ),
-        for (final note in preview.extraNotes)
+      ...guaranteedAffinity,
+      for (final note in preview.extraNotes)
+        if (_sanitizePreviewExtraNote(context.choose(note.$1, note.$2))
+            case final cleaned when cleaned.isNotEmpty)
           (
-            label: context.choose(note.$1, note.$2),
+            label: cleaned,
             color: softInk,
             isBolt: false,
           ),
-      ],
-      probabilistic: [
-        for (final entry in preview.onSuccess.entries)
+    ],
+    probabilistic: [
+      for (final entry in preview.onSuccess.entries)
+        if (entry.key != 'affinity' || onSuccessAffinity.isEmpty)
           campusStatDeltaItem(entry.key, entry.value),
-      ],
-    );
+      ...onSuccessAffinity,
+    ],
+  );
+}
 
 /// Shared horizontal stat delta strip for dialogue choices, action previews,
 /// and task cards. Supports both guaranteed effects and split guaranteed-cost /
@@ -76,7 +133,7 @@ class CampusStatDeltaRow extends StatelessWidget {
   final double fontSize;
 
   Widget _chip(BuildContext context, CampusStatDeltaItem item) {
-    final color = muted ? softInk : item.color;
+    final color = muted ? lockedMetaInk : item.color;
     if (item.isBolt) {
       return Row(
         mainAxisSize: MainAxisSize.min,
@@ -140,17 +197,16 @@ class CampusStatDeltaRow extends StatelessWidget {
     );
   }
 
-  Widget _tag(BuildContext context, String en, String zh, Color color) =>
-      Container(
+  Widget _tag(String label, Color color) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
         decoration: BoxDecoration(
-          color: (muted ? softInk : color).withValues(alpha: .12),
+          color: muted ? lockedPillFill : color.withValues(alpha: .12),
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
-          context.choose(en, zh),
+          label,
           style: TextStyle(
-            color: muted ? softInk : color,
+            color: muted ? lockedMetaInk : color,
             fontSize: fontSize - 1.5,
             fontWeight: FontWeight.w800,
           ),
@@ -160,8 +216,7 @@ class CampusStatDeltaRow extends StatelessWidget {
   Widget _segment({
     required BuildContext context,
     required List<CampusStatDeltaItem> items,
-    String? tagEn,
-    String? tagZh,
+    String? tag,
     Color? tagColor,
   }) =>
       Wrap(
@@ -169,8 +224,7 @@ class CampusStatDeltaRow extends StatelessWidget {
         runSpacing: 4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          if (tagEn != null && tagZh != null && tagColor != null)
-            _tag(context, tagEn, tagZh, tagColor),
+          if (tag != null && tagColor != null) _tag(tag, tagColor),
           for (final item in items) _chip(context, item),
         ],
       );
@@ -200,15 +254,13 @@ class CampusStatDeltaRow extends StatelessWidget {
           _segment(
             context: context,
             items: guaranteed,
-            tagEn: hasBoth ? 'Cost' : null,
-            tagZh: hasBoth ? 'Cost' : null,
+            tag: hasBoth ? CampusTerms.cost : null,
             tagColor: hasBoth ? softInk : null,
           ),
         _segment(
           context: context,
           items: probabilistic,
-          tagEn: 'Success',
-          tagZh: 'Success',
+          tag: CampusTerms.success,
           tagColor: softInk,
         ),
       ],
@@ -247,9 +299,9 @@ class CampusOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveAccent = locked ? softInk.withValues(alpha: .48) : accentColor;
+    final effectiveAccent = locked ? lockedStripe : accentColor;
     final fill = locked
-        ? surfaceCardMuted
+        ? lockedCardFill
         : armed
             ? Color.lerp(surfaceCard, accentColor, .14)!
             : surfaceCard;
@@ -266,7 +318,7 @@ class CampusOptionCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             border: armed && !locked
                 ? Border.all(color: accentColor, width: 1.5)
-                : null,
+                : locked ? Border.all(color: lockedCardBorder, width: 1.0) : null,
           ),
           child: Padding(
             padding: padding,
@@ -345,7 +397,7 @@ class CampusOptionCard extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: Opacity(
-          opacity: locked ? .78 : 1,
+          opacity: 1,
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
             onTap: locked ? null : onTap,

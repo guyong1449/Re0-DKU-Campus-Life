@@ -1,0 +1,194 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../domain/engine/campus_dialogue_engine.dart';
+import '../../domain/engine/campus_local_outings.dart' show campusOutingChoice;
+import '../../domain/engine/campus_gameplay_action_rules.dart';
+import '../../domain/events/event_registry.dart';
+import '../../domain/models/campus_activity.dart';
+import '../../domain/models/campus_dialogue.dart';
+import '../../domain/models/campus_run.dart';
+import '../campus_dashboard_action_card.dart';
+import '../campus_dashboard_action_option.dart';
+import '../campus_dashboard_session.dart';
+import '../language.dart';
+import 'campus_dashboard_options.dart' show CampusDashboardCardSummary;
+
+class CampusDashboardOptionCard {
+  const CampusDashboardOptionCard({
+    required CampusDashboardCardSummary Function(String id,
+            {String? sceneSource,
+            DialogueScene? resolvedScene,
+            bool hideMealRecoveryEnergy})
+        actionCardSummary,
+    required CampusActivityTag Function(CampusDashboardActionOption)
+        activityTagForOption,
+    required void Function(CampusDashboardActionOption, VoidCallback)
+        armOrEnter,
+    required ValueGetter<bool> busy,
+    required bool Function(CampusDashboardActionOption) isArmed,
+    required this.context,
+    required int Function(String, String?) mealPrice,
+    required Future<void> Function(CampusDashboardActionOption)
+        pickCrushInviteTarget,
+    Future<void> Function(CampusDashboardActionOption)? pickFriendForActivity,
+    bool Function()? hasUnlockedClassmates,
+    required DialogueScene Function(CampusDashboardActionOption option,
+            {void Function(CampusStoryEffect effect)? onStoryEffect})
+        resolveOptionScene,
+    required ValueGetter<CampusRun> run,
+    required Future<void> Function(CampusDashboardActionOption selected,
+            {int? taskCardId, String? targetContactId})
+        startAction,
+    required CampusDashboardWeekSession weekSession,
+  })  : _actionCardSummary = actionCardSummary,
+        _activityTagForOption = activityTagForOption,
+        _armOrEnter = armOrEnter,
+        _getBusy = busy,
+        _isArmed = isArmed,
+        _mealPrice = mealPrice,
+        _pickCrushInviteTarget = pickCrushInviteTarget,
+        _pickFriendForActivity = pickFriendForActivity,
+        _hasUnlockedClassmates = hasUnlockedClassmates,
+        _resolveOptionScene = resolveOptionScene,
+        _getRun = run,
+        _startAction = startAction,
+        _weekSession = weekSession;
+
+  final CampusDashboardCardSummary Function(String id,
+      {String? sceneSource,
+      DialogueScene? resolvedScene,
+      bool hideMealRecoveryEnergy}) _actionCardSummary;
+  final CampusActivityTag Function(CampusDashboardActionOption)
+      _activityTagForOption;
+  final void Function(CampusDashboardActionOption, VoidCallback) _armOrEnter;
+  final ValueGetter<bool> _getBusy;
+  final bool Function(CampusDashboardActionOption) _isArmed;
+  final BuildContext context;
+  final int Function(String, String?) _mealPrice;
+  final Future<void> Function(CampusDashboardActionOption)
+      _pickCrushInviteTarget;
+  final Future<void> Function(CampusDashboardActionOption)?
+      _pickFriendForActivity;
+  final bool Function()? _hasUnlockedClassmates;
+  final DialogueScene Function(CampusDashboardActionOption option,
+          {void Function(CampusStoryEffect effect)? onStoryEffect})
+      _resolveOptionScene;
+  final ValueGetter<CampusRun> _getRun;
+  final Future<void> Function(CampusDashboardActionOption selected,
+      {int? taskCardId, String? targetContactId}) _startAction;
+  final CampusDashboardWeekSession _weekSession;
+
+  bool get _busy => _getBusy();
+  CampusRun get run => _getRun();
+
+  Widget actionCard(
+    CampusDashboardActionOption option, {
+    bool flat = false,
+    bool locked = false,
+    String? lockedLabel,
+  }) {
+    final event = campusExtraEventsById[option.eventId];
+    final outing = campusOutingChoice(option.sceneSource);
+    final mealPrice = _mealPrice(option.actionId, option.sceneSource);
+    final recoveryHint = mealPrice > 0 &&
+        run.money >= mealPrice &&
+        run.energy <= CampusActionRules.mealRecoveryHintThreshold;
+    final resolvedScene = mealPrice == 0 && option.actionId != 'rest'
+        ? _resolveOptionScene(option)
+        : null;
+    final approved = resolvedScene == null
+        ? null
+        : approvedCampusEventsById[resolvedScene.sceneId];
+    final hasApprovedChoices = approved != null &&
+        resolvedScene!.choices
+            .any((choice) => choiceMeetsStatRequirements(run, choice));
+    final approvedBody = approved?.bodyFor(run);
+    final interceptedBySpecialScene = resolvedScene != null &&
+        approved == null &&
+        event == null &&
+        outing == null &&
+        !resolvedScene.sceneId.startsWith('regular:');
+    final fallbackSceneLine = resolvedScene == null
+        ? null
+        : context.choose(
+            resolvedScene.linesEn.firstOrNull ?? '',
+            resolvedScene.linesZh.firstOrNull ?? '',
+          );
+    final summary = _actionCardSummary(
+      option.actionId,
+      sceneSource: option.sceneSource,
+      resolvedScene: resolvedScene,
+      hideMealRecoveryEnergy: recoveryHint,
+    );
+    final insufficientFunds = run.money < mealPrice;
+    final requiresFriend = option.sceneSource == 'dormCoop' &&
+        option.entryKind == CampusDashboardEntryKind.ordinary;
+    final missingRequiredFriend =
+        requiresFriend && !(_hasUnlockedClassmates?.call() ?? true);
+    return Padding(
+      padding: EdgeInsets.only(bottom: flat ? 0 : 7),
+      child: Opacity(
+        opacity:
+            locked || insufficientFunds || missingRequiredFriend ? 0.48 : 1.0,
+        child: CampusWeeklyActionCard(
+          option: option,
+          flat: flat,
+          lockedLabel: locked ? lockedLabel : null,
+          tag: _activityTagForOption(option),
+          eventPreviewTitle: locked || option.entryKind.isStoryOpportunity
+              ? null
+              : hasApprovedChoices
+                  ? context.choose(approved.title.$1, approved.title.$2)
+                  : interceptedBySpecialScene
+                      ? context.choose('Special story event', '特殊剧情事件')
+                      : null,
+          eventPreviewDetail: locked || option.entryKind.isStoryOpportunity
+              ? null
+              : hasApprovedChoices && approvedBody != null
+                  ? context.choose(approvedBody.$1, approvedBody.$2)
+                  : (interceptedBySpecialScene &&
+                          fallbackSceneLine != null &&
+                          fallbackSceneLine.isNotEmpty)
+                      ? fallbackSceneLine
+                      : null,
+          mealRecoveryHint: recoveryHint,
+          lowEnergy: summary.lowEnergy,
+          stats: locked ? const [] : summary.stats,
+          deadlineLabel: locked || event == null
+              ? null
+              : context.choose(
+                  event.deadlineLabelEn(run),
+                  event.deadlineLabelZh(run),
+                ),
+          enabled: !locked &&
+              !_busy &&
+              !_weekSession.weekendPromptScheduled &&
+              run.money >= mealPrice &&
+              !missingRequiredFriend,
+          armed: !locked && _isArmed(option),
+          onInviteFriend: !locked &&
+                  _pickFriendForActivity != null &&
+                  option.entryKind == CampusDashboardEntryKind.ordinary &&
+                  option.actionId != 'rest' &&
+                  option.sceneSource != 'dateMeet' &&
+                  option.sceneSource != 'peerInvite' &&
+                  !option.sceneSource.startsWith('peerInvite:') &&
+                  !requiresFriend
+              ? () => unawaited(_pickFriendForActivity(option))
+              : null,
+          onTap: () => _armOrEnter(
+            option,
+            () => requiresFriend && _pickFriendForActivity != null
+                ? _pickFriendForActivity(option)
+                : option.sceneSource == 'dateMeet' &&
+                        option.entryKind != CampusDashboardEntryKind.queued
+                    ? _pickCrushInviteTarget(option)
+                    : _startAction(option),
+          ),
+        ),
+      ),
+    );
+  }
+}

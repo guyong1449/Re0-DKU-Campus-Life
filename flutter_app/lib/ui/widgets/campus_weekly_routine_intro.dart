@@ -1,37 +1,41 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/campus_balance_config.dart'
+    show CampusSparkAndTaskBalance;
+import '../../domain/engine/campus_copy_config.dart' show CampusTerms;
 import '../language.dart';
 import '../theme.dart';
+import 'campus_stat_value.dart' show CampusStatMark;
 
 /// Transition card shown at the start of each week before entering the fixed
 /// weekly routine chain (core classes + weekly highlight/seasonal event),
-/// preventing the UI from flashing the free-choice dashboard or jumping abruptly
-/// into a course screen.
+/// previewing 2-3 auto-surfaced highlights for the week.
 class CampusWeeklyRoutineIntroCard extends StatelessWidget {
   const CampusWeeklyRoutineIntroCard({
     super.key,
     required this.week,
     required this.courseCodes,
     this.preEventTitle,
+    this.weeklyHighlights = const [],
     required this.onEnter,
   });
 
   final int week;
   final String courseCodes;
   final String? preEventTitle;
+  final List<String> weeklyHighlights;
   final VoidCallback onEnter;
 
   @override
   Widget build(BuildContext context) {
-    final reduced = MediaQuery.disableAnimationsOf(context);
     return Center(
       key: const ValueKey('campus-weekly-routine-intro'),
       child: SingleChildScrollView(
         primary: false,
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
         child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: reduced ? 1 : 0, end: 1),
-          duration: reduced ? Duration.zero : const Duration(milliseconds: 380),
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 380),
           curve: Curves.easeOutCubic,
           builder: (context, t, child) => Opacity(
             opacity: t,
@@ -64,7 +68,7 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Week $week',
+                        context.choose('Week $week', '第 $week 周'),
                         style: campusHeading.copyWith(
                           fontSize: 17,
                           color: eventInk,
@@ -128,16 +132,179 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                const SizedBox(height: 8),
+                if (weeklyHighlights.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Container(
+                    key: const ValueKey('weekly-routine-highlights'),
+                    padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+                    decoration: BoxDecoration(
+                      color: surfaceCard,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: borderSubtle),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.choose('Limited-time events', '限时事件'),
+                          style: const TextStyle(
+                            color: softInk,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        for (final item in weeklyHighlights)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 5),
+                                  child: Icon(
+                                    Icons.circle,
+                                    size: 5,
+                                    color: seafoam,
+                                  ),
+                                ),
+                                const SizedBox(width: 7),
+                                Expanded(
+                                  child: Text(
+                                    item,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: gameInk,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (week == 1) ...[
+                  const SizedBox(height: 8),
+                  const _SparkIntroQuickCard(),
+                ],
+                const SizedBox(height: 12),
                 FilledButton(
                   key: const ValueKey('weekly-routine-enter'),
                   onPressed: onEnter,
-                  child: const Text('Start'),
+                  child: Text(context.choose('Start', '开始')),
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _SparkIntroQuickCard extends StatelessWidget {
+  const _SparkIntroQuickCard();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget point(IconData icon, Color color, String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 5),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(icon, size: 14, color: color),
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  text,
+                  style: const TextStyle(
+                    color: gameInk,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+
+    return Container(
+      key: const ValueKey('weekly-routine-spark-intro'),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+      decoration: BoxDecoration(
+        color: sparkMist.withValues(alpha: .55),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: sparkAccent.withValues(alpha: .28)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                CampusStatMark.spark.icon,
+                size: 15,
+                color: CampusStatMark.spark.color,
+              ),
+              const SizedBox(width: 5),
+              const Text(
+                '${CampusTerms.spark} & ${CampusTerms.hit}',
+                style: TextStyle(
+                  color: sparkAccent,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  context.choose('Quick Guide', '玩法速览'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: softInk,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          point(
+            CampusStatMark.spark.icon,
+            CampusStatMark.spark.color,
+            context.choose(
+              'Every action can trigger ${CampusTerms.spark} (multiplies stat gains and refunds energy/money).',
+              '每次行动都有概率触发 ${CampusTerms.spark}（属性收益乘倍率，并返还精力/资金）。',
+            ),
+          ),
+          point(
+            Icons.local_fire_department_rounded,
+            flameComboAccent,
+            context.choose(
+              'Consecutive ${CampusTerms.spark}s stack ${CampusTerms.hit} for higher chance & multiplier, auto-triggering milestone rewards at ${CampusSparkAndTaskBalance.flowComboMilestoneFirst} and ${CampusSparkAndTaskBalance.flowComboMilestoneSecond} stacks.',
+              '连续触发会叠加 ${CampusTerms.hit}，抬高 ${CampusTerms.spark} 概率与倍率，叠到 ${CampusSparkAndTaskBalance.flowComboMilestoneFirst} 层与 ${CampusSparkAndTaskBalance.flowComboMilestoneSecond} 层自动触发里程碑奖励。',
+            ),
+          ),
+          point(
+            Icons.shield_outlined,
+            seafoam,
+            context.choose(
+              'Consecutive misses build pity until a trigger, then reset automatically.',
+              '连续未触发会累积保底，触发后自动重置。',
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../domain/engine/campus_engine.dart';
 import '../domain/engine/game_engine.dart';
 import '../domain/engine/campus_weekly_rewards.dart';
+import '../domain/engine/campus_gameplay_models.dart';
 import '../domain/models/campus_action_error.dart';
 import '../domain/models/campus_run.dart';
 import '../domain/models/game.dart';
@@ -89,9 +89,12 @@ class GameController extends ChangeNotifier {
 
   Future<CampusActionMetrics?> dispatchCampusSettlement(
     String taskId,
+    CampusRun expectedRun,
     CampusRun draft,
     CampusActionSettlement? settlement,
   ) {
+    final committed = draft.demo ? save?.campusDemo : save?.campus;
+    if (!identical(committed, expectedRun)) return Future.value(null);
     if (taskId.startsWith('weekly_class:')) {
       return _dispatch(GameAction.campus, {
         'action': 'roguelikeWeeklyClass',
@@ -152,7 +155,8 @@ class GameController extends ChangeNotifier {
       }
       return (
         actionEnergyCost: result.actionEnergyCost,
-        actionGain: result.actionGain
+        actionGain: result.actionGain,
+        hitMilestones: result.hitMilestones,
       );
     } catch (e) {
       if (committed.campus case final run?) {

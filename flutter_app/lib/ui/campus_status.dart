@@ -72,7 +72,7 @@ class _CampusVitals extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             vertical: 4, horizontal: 2),
                         decoration: BoxDecoration(
-                            color: _metricColors[entry.key],
+                            color: _metricColors[entry.key]!,
                             borderRadius: BorderRadius.circular(9)),
                         child:
                             Column(mainAxisSize: MainAxisSize.min, children: [
@@ -92,7 +92,7 @@ class _CampusVitals extends StatelessWidget {
                                   ])),
                           FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text('${values[entry.key]}',
+                              child: Text('${values[entry.key]!}',
                                   style: const TextStyle(
                                       color: gameInk,
                                       fontSize: 22,
@@ -147,10 +147,14 @@ class CampusStatus extends StatelessWidget {
           (label: label, item: CampusItemArt.keepsake(id)),
     ];
     if (state.phase == CampusPhase.finale && !state.demo) {
-      final endingTitle =
-          campusEnding(controller.catalog, state).titleFor(state);
+      final activeRoguelike = state.enrolledCourseIds.isNotEmpty
+          ? evaluateRoguelikeEnding(state)
+          : null;
+      final endingTitle = activeRoguelike != null
+          ? context.choose(activeRoguelike.titleEn, activeRoguelike.titleZh)
+          : _say(context, campusEnding(controller.catalog, state).titleFor(state));
       final report = CampusEndingExportView(
-          title: _say(context, endingTitle),
+          title: endingTitle,
           builder: (cardEnd) => CampusCareerReport(
                   run: state,
                   catalog: controller.catalog,

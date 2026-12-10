@@ -63,9 +63,8 @@ class _CampusIsolateMonitorCardState extends State<CampusIsolateMonitorCard> {
                   Expanded(
                     child: Text(
                       context.choose('Live Isolate Monitor', '实时线程监视器'),
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
+                      style: campusHeading.copyWith(
+                        fontSize: 14,
                         color: gameInk,
                       ),
                     ),

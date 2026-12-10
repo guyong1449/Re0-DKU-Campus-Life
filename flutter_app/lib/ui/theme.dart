@@ -25,6 +25,8 @@ const riskAccent = Color(0xff625077);
 const sparkMist = Color(0xffdfeeff);
 const flameComboAccent = Color(0xffd93829);
 const flameComboInk = Color(0xffc62828);
+const lowEnergyWarnBorder = Color(0xffb96126);
+const weeklyClassOutline = Color(0xffa5cbed);
 const newDotAccent = Color(0xff23b5d3);
 const alert = Color(0xffc9464d);
 const energyAccent = Color(0xffb86b00);
@@ -38,12 +40,29 @@ const eventGold = Color(0xfff0c453);
 const eventInk = Color(0xff34302c);
 
 // Save-slot, card-state, and IF-route semantic tokens
-const slotEmptyFill = Color(0xfff8f5ec);
-const slotSelectedFill = Color(0xffe2edda);
-const slotBorder = Color(0xffc7caba);
-const slotShadow = Color(0x28667255);
+const slotEmptyFill = Color(0xfffbf7ef);
+const slotSelectedFill = Color(0xffedf6ef);
+const slotBorder = borderDefault;
+const slotShadow = Color(0x14667255);
 const ifRouteAccent = actionWorkAccent;
 const ifRouteInk = Color(0xff6b4494);
+const drainEnergyInk = Color(0xffd94b2b);
+const galleryMutedFill = Color(0xfff5f1e8);
+const lockedCardFill = Color(0xffebeae6);
+const lockedCardBorder = Color(0xffcfcfca);
+const lockedStripe = Color(0xffa6a7a2);
+const lockedInk = Color(0xff5f6360);
+const lockedMetaInk = Color(0xff727572);
+const lockedPillFill = Color(0xffdfe0dc);
+const lockedPillBorder = Color(0xffc2c4bf);
+const recoveryStripeHighlight = Color(0xffffe28a);
+const campusAvatarPastels = <Color>[
+  Color(0xffe0efe6),
+  Color(0xffe2ecf7),
+  Color(0xfff7e6ea),
+  Color(0xffeee6f6),
+  Color(0xfff5ecda),
+];
 
 Color campusSelectedCardFill() => Color.lerp(panelInk, Colors.white, .45)!;
 Color campusEpicCardFill() => Color.lerp(panelInk, moneyAccent, .07)!;
@@ -72,25 +91,30 @@ const actionHighlightAccent = Color(0xffd49a2a);
 Color campusActionAccent(String action, {bool highlight = false}) => highlight
     ? actionHighlightAccent
     : switch (action) {
-        'research' || 'research-academic' => actionResearchAccent,
-        'social' || 'social-friends' => actionSocialAccent,
+        'research' => actionResearchAccent,
+        'study' || 'research-academic' => actionStudyAccent,
+        'social' || 'social-friends' || 'friends' => actionSocialAccent,
         'club' || 'clubs' => actionClubAccent,
-        'meal' || 'rest' => actionMealAccent,
-        'life' || 'weekly-campus-outings' || 'around-campus' =>
+        'meal' || 'food' || 'rest' => actionMealAccent,
+        'life' || 'weekly-campus-outings' || 'around-campus' || 'outings' =>
           actionLifeAccent,
         'work' => actionWorkAccent,
+        'special' => const Color(0xff6e5d8c),
         _ => actionStudyAccent,
       };
 
 Color campusActionInk(String action, {bool highlight = false}) => highlight
     ? actionMealInk
     : switch (action) {
-        'research' || 'research-academic' => actionResearchInk,
-        'social' || 'social-friends' => actionSocialInk,
+        'research' => actionResearchInk,
+        'study' || 'research-academic' => actionStudyInk,
+        'social' || 'social-friends' || 'friends' => actionSocialInk,
         'club' || 'clubs' => actionClubInk,
-        'meal' || 'rest' => actionMealInk,
-        'life' || 'weekly-campus-outings' || 'around-campus' => actionLifeInk,
+        'meal' || 'food' || 'rest' => actionMealInk,
+        'life' || 'weekly-campus-outings' || 'around-campus' || 'outings' =>
+          actionLifeInk,
         'work' => actionWorkInk,
+        'special' => const Color(0xff52436c),
         _ => actionStudyInk,
       };
 
@@ -109,7 +133,7 @@ Color campusStatInk(String stat) => switch (stat) {
   'academic' => seafoam,
   'tech' => sky,
   'social' => alert,
-  'affinity' => const Color(0xffd94f70),
+  'affinity' => affinityAccent,
   'money' => moneyAccent,
   'energy' => energyAccent,
   'spark' => sparkAccent,
@@ -125,6 +149,162 @@ Color campusStatFill(String stat) => switch (stat) {
   'spark' => sparkMist,
   _ => panelLift,
 };
+
+// Shared semantic tag/pill style tokens reused across settlement tags,
+// HUD buffs, weekly recap pills, choice badges, and status chips.
+const campusTagRadius = 10.0;
+const campusTagFillAlpha = 0.85;
+const campusTagOutlineAlpha = 0.38;
+const campusTagPadding = EdgeInsets.symmetric(horizontal: 9, vertical: 4.5);
+
+class CampusTagStyle {
+  const CampusTagStyle({
+    required this.ink,
+    required this.fill,
+    required this.outline,
+  });
+
+  factory CampusTagStyle.fromColors({
+    required Color ink,
+    required Color mist,
+    double fillAlpha = campusTagFillAlpha,
+    double outlineAlpha = campusTagOutlineAlpha,
+  }) =>
+      CampusTagStyle(
+        ink: ink,
+        fill: mist.withValues(alpha: mist.a * fillAlpha),
+        outline: ink.withValues(alpha: outlineAlpha),
+      );
+
+  factory CampusTagStyle.stat(String stat) => CampusTagStyle.fromColors(
+        ink: campusStatInk(stat),
+        mist: campusStatFill(stat),
+      );
+
+  final Color ink;
+  final Color fill;
+  final Color outline;
+
+  BoxDecoration decoration({double radius = campusTagRadius}) => BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: outline),
+      );
+}
+
+class CampusTag extends StatelessWidget {
+  const CampusTag({
+    super.key,
+    required this.style,
+    required this.child,
+    this.padding = campusTagPadding,
+    this.margin,
+    this.radius = campusTagRadius,
+  });
+
+  CampusTag.stat({
+    super.key,
+    required String stat,
+    required this.child,
+    this.padding = campusTagPadding,
+    this.margin,
+    this.radius = campusTagRadius,
+  }) : style = CampusTagStyle.stat(stat);
+
+  final CampusTagStyle style;
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? margin;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: margin,
+        padding: padding,
+        decoration: style.decoration(radius: radius),
+        child: child,
+      );
+}
+
+class CampusChoiceChip extends StatelessWidget {
+  const CampusChoiceChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+    this.accent = seafoam,
+    this.selectedFill = academicMist,
+    this.fontSize = 11.5,
+    this.fontWeight,
+    this.selectedFontWeight,
+  });
+
+  final String label;
+  final bool selected;
+  final ValueChanged<bool>? onSelected;
+  final Color accent;
+  final Color selectedFill;
+  final double fontSize;
+  final FontWeight? fontWeight;
+  final FontWeight? selectedFontWeight;
+
+  @override
+  Widget build(BuildContext context) => ChoiceChip(
+        showCheckmark: false,
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        backgroundColor: panelInk,
+        selectedColor: selectedFill,
+        side: BorderSide(
+          color: selected ? accent : cardLine,
+          width: selected ? 1.3 : 1,
+        ),
+        labelStyle: TextStyle(
+          fontSize: fontSize,
+          color: selected ? accent : gameInk,
+          fontWeight: selected
+              ? (selectedFontWeight ?? FontWeight.w800)
+              : (fontWeight ?? FontWeight.w600),
+        ),
+        label: Text(label),
+        selected: selected,
+        onSelected: onSelected,
+      );
+}
+
+ButtonStyle campusSegmentedButtonStyle({
+  Color accent = seafoam,
+  Color selectedFill = academicMist,
+}) =>
+    ButtonStyle(
+      backgroundColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? selectedFill : panelInk,
+      ),
+      foregroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? accent : gameInk,
+      ),
+      iconColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? accent : softInk,
+      ),
+      side: WidgetStateProperty.resolveWith(
+        (states) => BorderSide(
+          color: states.contains(WidgetState.selected) ? accent : cardLine,
+          width: states.contains(WidgetState.selected) ? 1.3 : 1,
+        ),
+      ),
+      textStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontSize: 13,
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w800
+              : FontWeight.w600,
+        ),
+      ),
+    );
 
 const achievementGoldInk = Color(0xff9c5d00);
 const achievementGoldFill = Color(0xfffff0c2);
@@ -192,43 +372,181 @@ final appTheme = ThemeData(
   )),
   inputDecorationTheme:
       const InputDecorationTheme(border: OutlineInputBorder()),
+  dialogTheme: const DialogThemeData(
+    backgroundColor: panelInk,
+    surfaceTintColor: Colors.transparent,
+    shape: campusDialogShape,
+  ),
+  bottomSheetTheme: const BottomSheetThemeData(
+    backgroundColor: panelInk,
+    surfaceTintColor: Colors.transparent,
+    shape: campusSheetShape,
+  ),
+);
+
+const campusDialogRadius = 18.0;
+const campusSheetRadius = 18.0;
+const campusDialogShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(campusDialogRadius)),
+);
+const campusSheetShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.vertical(
+    top: Radius.circular(campusSheetRadius),
+  ),
 );
 
 TextStyle sectionStyle(BuildContext context) =>
     Theme.of(context).textTheme.titleLarge!;
 
-class CampusChipLabel extends StatelessWidget {
-  const CampusChipLabel(this.text, {super.key, required this.selected});
+class CampusAccentCard extends StatelessWidget {
+  const CampusAccentCard({
+    super.key,
+    required this.accent,
+    required this.child,
+    this.fill = panelInk,
+    this.borderColor = cardLine,
+    this.borderWidth = 1.0,
+    this.radius = 12.0,
+    this.stripeWidth = 3.5,
+    this.padding = const EdgeInsets.fromLTRB(12, 10, 12, 10),
+    this.margin,
+    this.onTap,
+    this.inkWellKey,
+  });
 
-  final String text;
-  final bool selected;
+  final Color accent;
+  final Widget child;
+  final Color fill;
+  final Color borderColor;
+  final double borderWidth;
+  final double radius;
+  final double stripeWidth;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? margin;
+  final VoidCallback? onTap;
+  final Key? inkWellKey;
 
   @override
-  Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 16,
-            child: Opacity(
-              opacity: selected ? 1 : 0,
-              child: const Text(
-                '✓',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontWeight: FontWeight.w900),
-              ),
-            ),
-          ),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              softWrap: false,
-            ),
-          ),
-        ],
-      );
+  Widget build(BuildContext context) {
+    final inner = Container(
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(color: accent, width: stripeWidth),
+        ),
+      ),
+      padding: padding,
+      child: child,
+    );
+    final card = Material(
+      color: fill,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+        side: BorderSide(color: borderColor, width: borderWidth),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: onTap != null || inkWellKey != null
+          ? InkWell(
+              key: inkWellKey,
+              borderRadius: BorderRadius.circular(radius),
+              onTap: onTap,
+              child: inner,
+            )
+          : inner,
+    );
+    if (margin == null) return card;
+    return Padding(padding: margin!, child: card);
+  }
+}
+
+class CampusBottomActionBar extends StatelessWidget {
+  const CampusBottomActionBar({
+    super.key,
+    required this.child,
+    this.color = panelInk,
+    this.padding = const EdgeInsets.fromLTRB(16, 10, 16, 12),
+    this.showTopBorder = false,
+    this.topBorderColor = cardLine,
+    this.elevated = false,
+  });
+
+  final Widget child;
+  final Color color;
+  final EdgeInsetsGeometry padding;
+  final bool showTopBorder;
+  final Color topBorderColor;
+  final bool elevated;
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = SafeArea(
+      top: false,
+      child: Material(
+        color: color,
+        child: Padding(
+          padding: padding,
+          child: child,
+        ),
+      ),
+    );
+    if (!showTopBorder && !elevated) return bar;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color,
+        border: showTopBorder
+            ? Border(top: BorderSide(color: topBorderColor))
+            : null,
+        boxShadow: elevated
+            ? [
+                BoxShadow(
+                  color: const Color(0xff8a5a2b).withValues(alpha: .08),
+                  blurRadius: 18,
+                  spreadRadius: 1,
+                  offset: const Offset(0, -6),
+                ),
+              ]
+            : null,
+      ),
+      child: bar,
+    );
+  }
+}
+
+Future<bool> showCampusConfirmDialog(
+  BuildContext context, {
+  Key? dialogKey,
+  required String title,
+  required String message,
+  String cancelLabel = 'Cancel',
+  required String confirmLabel,
+  bool destructive = false,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      key: dialogKey,
+      backgroundColor: panelInk,
+      shape: campusDialogShape,
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: Text(cancelLabel),
+        ),
+        FilledButton(
+          style: destructive
+              ? FilledButton.styleFrom(
+                  backgroundColor: alert,
+                  foregroundColor: Colors.white,
+                )
+              : null,
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: Text(confirmLabel),
+        ),
+      ],
+    ),
+  );
+  return result == true;
 }
 
 class Panel extends StatelessWidget {

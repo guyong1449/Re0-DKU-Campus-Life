@@ -1,102 +1,25 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../domain/engine/campus_copy_config.dart';
-import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_dialogue_engine.dart';
-import '../../domain/engine/campus_requirements.dart' show campusEventEpigraphFor;
 import '../../domain/engine/campus_stat_preview.dart';
-import '../../domain/engine/campus_spark_engine.dart';
-import '../../domain/engine/campus_weekly_class.dart';
-import '../../domain/engine/campus_achievement_engine.dart';
-import 'campus_character_fx_palette.dart';
-import '../../domain/engine/campus_portrait_reactions.dart';
-import '../../domain/engine/campus_item_catalog.dart';
-import '../../domain/engine/campus_item_sources.dart';
-import '../../domain/engine/campus_shop_engine.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_dialogue.dart';
-import '../../domain/models/campus_item.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../../domain/models/campus_run.dart';
-import '../../domain/models/campus_spark_context.dart';
 import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
-import 'campus_event_scene.dart'
-    show
-        CampusContactAvatar,
-        CampusNpcStyle,
-        CampusSettlementSprite,
-        campusPersonStyle;
-import 'campus_item_bonuses.dart';
-import 'campus_stat_value.dart';
-import 'campus_item_icon.dart' show CampusProductIcon, campusItemRarityAccent;
-import 'campus_portrait.dart';
+import 'campus_dialogue_choice_widgets.dart';
+import 'campus_dialogue_outcome.dart';
+import 'campus_dialogue_settlement_view_data.dart';
 import 'campus_event_contact.dart';
-import 'campus_option_card.dart';
+import 'campus_event_scene.dart' show CampusContactAvatar, CampusNpcStyle, campusPersonStyle;
+import 'campus_role_badge.dart';
 
-part 'campus_dialogue_outcome.dart';
-part 'campus_dialogue_outcome_details.dart';
-part 'campus_dialogue_choice_widgets.dart';
-part 'campus_dialogue_drop_dialog.dart';
-part 'campus_dialogue_fx.dart';
-
-String _sparkStat(BuildContext context, String stat) {
-  final pair = CampusSharedCopy.statNames[stat];
-  if (pair != null) return context.choose(pair.$1, pair.$2);
-  return context.choose('Affinity', '好感度');
-}
-
-class CampusDialogueSettlement {
-  const CampusDialogueSettlement({
-    this.choiceId,
-    this.expression = CampusExpression.neutral,
-    this.choiceChanges = const {},
-    this.choiceRecovery = 0,
-    this.exhaustedBeforeAction = false,
-    this.actionChanges = const {},
-    this.weekChanges = const {},
-    this.drops = const [],
-    this.risk,
-    this.spark,
-    this.sparkBreakdown,
-    this.sparkGains = const {},
-    this.wellRestedBuff = false,
-    this.showSparkTip = false,
-    this.surprise = false,
-    this.weeklyClassBuff,
-    this.weeklyClassBuffKind,
-    this.dropSourceDomain,
-    this.achievements = const [],
-    this.affinityChange = 0,
-    this.giftItemId,
-    this.rewardsRun,
-  });
-
-  final String? choiceId;
-  final CampusExpression expression;
-  final Map<String, int> choiceChanges, actionChanges, weekChanges;
-  final int choiceRecovery;
-  final bool exhaustedBeforeAction;
-  final List<(String, int)> drops;
-  final DialogueRiskResolution? risk;
-  final String? spark;
-  final CampusSparkBreakdown? sparkBreakdown;
-  final Map<String, (int, int)> sparkGains;
-  final bool wellRestedBuff;
-  final bool showSparkTip;
-  final bool surprise;
-  final (String, String)? weeklyClassBuff;
-  final WeeklyClassBuff? weeklyClassBuffKind;
-  final (String, String)? dropSourceDomain;
-  final List<AchievementUnlockToast> achievements;
-  final int affinityChange;
-  final String? giftItemId;
-  final CampusRun? rewardsRun;
-}
+export 'campus_dialogue_drop_dialog.dart' show showCampusDroppedItemsDialog;
+export 'campus_dialogue_settlement_view_data.dart' show CampusDialogueSettlement;
 
 class CampusDialogueOverlay extends StatefulWidget {
   const CampusDialogueOverlay({
@@ -106,6 +29,7 @@ class CampusDialogueOverlay extends StatefulWidget {
     required this.appearance,
     required this.onChoice,
     this.onContinue,
+    this.resultMotionPending = false,
     this.title,
     this.intro,
     this.contact,
@@ -123,6 +47,7 @@ class CampusDialogueOverlay extends StatefulWidget {
   final CampusAppearance appearance;
   final String? title, intro;
   final VoidCallback? onContinue;
+  final bool resultMotionPending;
   final CampusEventContact? contact;
   final CampusNpcStyle? contactStyle;
   final bool castResolved;
@@ -145,93 +70,10 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
   CampusDialogueSettlement? _settlement;
   bool _saveFailed = false;
   bool _submitting = false;
-  bool _usingItem = false;
   int _unlockPulseToken = 0;
   Set<String> _unlockPulseChoices = const {};
 
-  Future<void> _useItem(String id) async {
-    if (_usingItem || _submitting || _settlement != null ||
-        !CampusShopEngine.canUseConsumable(widget.run, id)) {
-      return;
-    }
-    final lockedBefore = {
-      for (final choice in widget.scene.choices)
-        if (!choiceMeetsStatRequirements(widget.run, choice)) choice.choiceId,
-    };
-    setState(() => _usingItem = true);
-    var changed = false;
-    try {
-      changed = await widget.onUseItem!(id);
-    } catch (_) {
-      changed = false;
-    }
-    if (!mounted) return;
-    final unlocked = changed
-        ? {
-            for (final choice in widget.scene.choices)
-              if (lockedBefore.contains(choice.choiceId) &&
-                  choiceMeetsStatRequirements(widget.run, choice))
-                choice.choiceId,
-          }
-        : <String>{};
-    setState(() {
-      _usingItem = false;
-      if (unlocked.isNotEmpty) {
-        _unlockPulseChoices = unlocked;
-        _unlockPulseToken++;
-      }
-    });
-    if (unlocked.isNotEmpty) {
-      CampusAudio.feedbackForChoiceUnlock();
-    } else if (changed) {
-      CampusAudio.playChoiceTap();
-    }
-  }
-
-  bool _itemUnlocksChoice(CampusItem item) {
-    final pending = widget.scene.choices.where((choice) =>
-        choice.hasStatRequirements &&
-        !choiceMeetsStatRequirements(widget.run, choice));
-    if (pending.isEmpty) return false;
-    final trial = CampusRun.fromJson(widget.run.toJson());
-    return CampusShopEngine.useConsumable(trial, item.id) &&
-        pending.any((choice) => choiceMeetsStatRequirements(trial, choice));
-  }
-
-  Widget _supply(BuildContext context, CampusItem item,
-      {required bool helpful}) {
-    final energyDelta = item.statModifiers['energy'] ?? 0;
-    final canUse = CampusShopEngine.canUseConsumable(widget.run, item.id);
-    final effects = consumableModifierValues(item);
-    final name = context.choose(item.nameEn, item.nameZh);
-    final lowEnergy = energyDelta < 0 && widget.run.energy < -energyDelta;
-    final tooltip = [
-      name,
-      if (lowEnergy) context.choose('Not enough energy', '精力不足'),
-    ].join(' · ');
-    return _UsefulSupplyGlow(
-      active: helpful,
-      child: Tooltip(
-        message: tooltip,
-        child: ActionChip(
-          key: ValueKey('campus-event-use-${item.id}'),
-          avatar: CampusProductIcon(item: item, size: 18),
-          label: Wrap(
-            spacing: 5,
-            runSpacing: 3,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [Text(name), ...effects],
-          ),
-          onPressed: _usingItem || _submitting || !canUse
-              ? null : () => _useItem(item.id),
-        ),
-      ),
-    );
-  }
-
   final _outcomeAnchor = GlobalKey();
-  final _choicePanel = GlobalKey();
-  double? _pendingPanelHeight;
   Timer? _entryUnlockTimer;
 
   bool _isAttributeUnlockGate(DialogueChoice choice) {
@@ -262,6 +104,15 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
   @override
   void didUpdateWidget(covariant CampusDialogueOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.resultMotionPending && !widget.resultMotionPending) {
+      _scrollToOutcome();
+    } else if (!oldWidget.resultMotionPending && widget.resultMotionPending) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !widget.resultMotionPending) return;
+        final position = Scrollable.maybeOf(context)?.position;
+        if (position != null) position.jumpTo(position.minScrollExtent);
+      });
+    }
     if (oldWidget.scene.sceneId != widget.scene.sceneId) {
       _unlockPulseChoices = const {};
       _scheduleInitialUnlockReveal();
@@ -289,11 +140,8 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
   }
 
   Future<void> _choose(DialogueChoice choice) async {
-    if (_submitting || _usingItem || _effectiveSettlement != null) return;
+    if (_submitting || _effectiveSettlement != null) return;
     CampusAudio.playChoiceTap();
-    final renderBox = _choicePanel.currentContext?.findRenderObject();
-    _pendingPanelHeight =
-        renderBox is RenderBox && renderBox.hasSize ? renderBox.size.height : null;
     setState(() {
       _submitting = true;
       _selectedChoice = choice;
@@ -306,17 +154,20 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
         _settlement = widget.settlement == null ? settlement : null;
         _saveFailed = settlement == null;
       });
-      if (settlement != null) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          final result = _outcomeAnchor.currentContext;
-          if (mounted && result != null && Scrollable.maybeOf(result) != null) {
-            Scrollable.ensureVisible(result, alignment: .18);
-          }
-        });
-      }
+      if (settlement != null) _scrollToOutcome();
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  void _scrollToOutcome() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.resultMotionPending) return;
+      final result = _outcomeAnchor.currentContext;
+      if (result != null && Scrollable.maybeOf(result) != null) {
+        Scrollable.ensureVisible(result, alignment: .18);
+      }
+    });
   }
 
   @override
@@ -334,8 +185,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
             widget.scene.speakerNameZh,
           )
         : campusContactDisplayName(contact.name, context.isChinese);
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    final visible = reduced || _visible;
+    final visible = _visible;
     final lines =
         context.isChinese ? widget.scene.linesZh : widget.scene.linesEn;
     final intro = widget.intro?.trim();
@@ -355,37 +205,21 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
         when _selectedChoice != null) {
       final choice = _selectedChoice!;
       final risk = settlement.risk;
-      return _DialogueOutcome(
+      return CampusDialogueOutcome(
         key: _outcomeAnchor,
-        message: settlement.exhaustedBeforeAction
-            ? context.choose(
-                'Not enough energy to finish. The week ends here.',
-                '精力不够完成这次行动，本周到此结束。',
-              )
-            : context.choose(
-                risk?.feedbackEn ?? choice.resultTextEn,
-                risk?.feedbackZh ?? choice.resultTextZh,
-              ),
+        message: context.choose(
+          risk?.feedbackEn ?? choice.resultTextEn,
+          risk?.feedbackZh ?? choice.resultTextZh,
+        ),
         settlement: settlement,
         contact: contact,
         contactRun: widget.run,
         sceneId: widget.scene.sceneId,
         outline: widget.scene.sceneId.startsWith('weekly_class:')
-            ? const Color(0xffa5cbed)
+            ? weeklyClassOutline
             : null,
         appearance: widget.appearance,
         onContinue: widget.onContinue,
-      );
-    }
-    if (_submitting) {
-      return SizedBox(
-        key: const ValueKey('campus-dialogue-saving'),
-        height: _pendingPanelHeight ?? 48,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: Text(context.choose('Saving…', '正在保存…'),
-              style: const TextStyle(color: softInk)),
-        ),
       );
     }
     final contactStyle = widget.castResolved
@@ -394,20 +228,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
             (contact == null
                 ? null
                 : campusPersonStyle(widget.run, contact.styleKey,
-                    playerLook: widget.appearance.look));
-    final supplies = [
-      for (final entry in widget.run.consumables.entries)
-        if (entry.value > 0 && campusItemsById[entry.key] != null)
-          campusItemsById[entry.key]!,
-    ];
-    final helpful = {
-      for (final item in supplies)
-        if (_itemUnlocksChoice(item)) item.id
-    };
-    final visibleSupplies = supplies.where((item) =>
-        helpful.contains(item.id) || (widget.sparkSuppliesAvailable &&
-        ((item.statModifiers['sparkIgnitionPercent'] ?? 0) > 0 ||
-         (item.statModifiers['sparkIgnitionMultiplierPoints'] ?? 0) > 0)));
+                    roommateIsWoman: widget.appearance.look.isWoman));
     final dialogueBody = Column(mainAxisSize: MainAxisSize.min, children: [
       if (showIntro)
         Padding(
@@ -429,14 +250,27 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Builder(builder: (context) {
-                      final roleLabel = isRoommate
-                          ? context.choose('Roommate', '室友')
-                          : context.choose(
-                              contact.bond.label.$1 == 'Friendship'
-                                  ? 'Friend'
-                                  : contact.bond.label.$1,
-                              contact.bond.label.$2,
-                            );
+                      final customRole = widget.run.contactRoles[contact.id];
+                      final hasCustomRole =
+                          customRole != null && customRole.trim().isNotEmpty;
+                      final isCrush =
+                          widget.run.crushIds.contains(contact.id) ||
+                              contact.bond == CampusBond.romance;
+                      final roleKind = switch (contact.bond) {
+                        CampusBond.romance => CampusRoleKind.crush,
+                        CampusBond.mentor => CampusRoleKind.mentor,
+                        CampusBond.club => CampusRoleKind.club,
+                        CampusBond.friendship => isRoommate
+                            ? CampusRoleKind.roommate
+                            : isCrush
+                                ? CampusRoleKind.crush
+                                : widget.run.hasMetClassmate(contact.id)
+                                    ? CampusRoleKind.friend
+                                    : CampusRoleKind.classmate,
+                      };
+                      final roleLabel = hasCustomRole
+                          ? customRole.trim()
+                          : roleKind.defaultLabel;
                       final showNamedRole = speaker.trim().isNotEmpty &&
                           speaker.trim().toLowerCase() !=
                               roleLabel.trim().toLowerCase();
@@ -445,27 +279,33 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                         runSpacing: 4,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: academicMist,
-                              border: Border.all(
-                                  color: seafoam.withValues(alpha: .35)),
-                              borderRadius: BorderRadius.circular(30),
-                            ),
-                            child: Text(
-                              showNamedRole ? roleLabel : speaker,
-                              key: showNamedRole
-                                  ? const ValueKey(
-                                      'campus-dialogue-speaker-role')
-                                  : null,
-                              style: const TextStyle(
-                                color: seafoam,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
+                          showNamedRole
+                              ? CampusRoleBadge(
+                                  key: const ValueKey(
+                                      'campus-dialogue-speaker-role'),
+                                  kind: hasCustomRole
+                                      ? CampusRoleKind.custom
+                                      : roleKind,
+                                  label: roleLabel,
+                                  accentOverride: roleKind.ink,
+                                  mistOverride: roleKind.mist,
+                                  iconOverride: roleKind.icon,
+                                  fontSize: 11.5,
+                                  iconSize: 12.5,
+                                )
+                              : CampusTag.stat(
+                                  stat: 'academic',
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 4),
+                                  radius: 30,
+                                  child: Text(
+                                    speaker,
+                                    style: const TextStyle(
+                                      color: seafoam,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
                           if (showNamedRole)
                             Text(
                               speaker,
@@ -522,44 +362,42 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
           ),
         ),
       for (final choice in widget.scene.choices)
-        Padding(
-          padding: const EdgeInsets.only(top: 7),
-          child: _DialogueChoiceButton(
-            scene: widget.scene,
-            choice: choice,
-            run: widget.run,
-            preview: widget.previewForChoice?.call(choice),
-            chance: choice.isRisky
-                ? dialogueRiskSuccessChance(widget.run, choice)
-                : null,
-            onPressed: !_usingItem &&
-                    !_submitting &&
-                    (widget.canChoose?.call(choice) ?? true) &&
-                    choiceMeetsStatRequirements(widget.run, choice)
-                ? () => _choose(choice)
-                : null,
-            unlockPulse: _unlockPulseChoices.contains(choice.choiceId)
-                ? _unlockPulseToken
-                : 0,
-          ),
-        ),
-      if (widget.onUseItem != null && visibleSupplies.isNotEmpty) ...[
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 5,
-          children: [
-            for (final item in visibleSupplies)
-              _supply(context, item, helpful: helpful.contains(item.id)),
-          ],
-        ),
-      ],
+        Builder(builder: (context) {
+          final choiceAllowed = (widget.canChoose?.call(choice) ?? true) &&
+              choiceMeetsStatRequirements(widget.run, choice);
+          return Padding(
+            padding: const EdgeInsets.only(top: 7),
+            child: CampusDialogueChoiceButton(
+              scene: widget.scene,
+              choice: choice,
+              run: widget.run,
+              preview: widget.previewForChoice?.call(choice) ??
+                  CampusStatPreviewEngine.previewChoice(
+                    widget.run,
+                    widget.scene,
+                    choice,
+                    actorContactId: contact?.id,
+                  ),
+              actorContactId: contact?.id,
+              chance: choice.isRisky
+                  ? dialogueRiskSuccessChance(widget.run, choice)
+                  : null,
+              locked: !choiceAllowed,
+              onPressed: choiceAllowed && !_submitting
+                  ? () => _choose(choice)
+                  : null,
+              unlockPulse: _unlockPulseChoices.contains(choice.choiceId)
+                  ? _unlockPulseToken
+                  : 0,
+            ),
+          );
+        }),
     ]);
     return AnimatedOpacity(
-        duration: reduced ? Duration.zero : const Duration(milliseconds: 180),
+        duration: const Duration(milliseconds: 180),
         opacity: visible ? 1 : 0,
         child: AnimatedSlide(
-          duration: reduced ? Duration.zero : const Duration(milliseconds: 240),
+          duration: const Duration(milliseconds: 240),
           curve: Curves.easeOutCubic,
           offset: visible ? Offset.zero : const Offset(0, .08),
           child: Container(
@@ -571,12 +409,9 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
               border: Border.all(color: cardLine),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: KeyedSubtree(
-              key: _choicePanel,
-              child: Scrollable.maybeOf(context) == null
-                  ? SingleChildScrollView(child: dialogueBody)
-                  : dialogueBody,
-            ),
+            child: Scrollable.maybeOf(context) == null
+                ? SingleChildScrollView(child: dialogueBody)
+                : dialogueBody,
           ),
         ));
   }

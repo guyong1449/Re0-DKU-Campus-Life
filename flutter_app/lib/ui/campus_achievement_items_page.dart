@@ -5,9 +5,14 @@ import 'package:flutter/material.dart';
 import '../domain/engine/campus_achievement_engine.dart';
 import '../domain/engine/campus_weekly_rewards.dart';
 import '../domain/models/campus_run.dart';
+import '../domain/models/game.dart';
+import 'campus_ending_page.dart';
 import 'campus_achievement_page.dart';
+import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_career_report.dart';
+import 'widgets/campus_career_report_style.dart';
+import 'widgets/campus_ending_batch_export.dart';
 import 'widgets/campus_inventory_sheet.dart';
 import 'widgets/campus_network_sheet.dart';
 
@@ -19,6 +24,7 @@ class CampusAchievementItemsPage extends StatefulWidget {
     this.onChanged,
     this.onShopAction,
     this.onRenameContact,
+    this.onSocialAction,
     this.onCustomizeContact,
     this.onInviteContact,
     this.showItems = true,
@@ -26,9 +32,11 @@ class CampusAchievementItemsPage extends StatefulWidget {
     this.showAchievements = true,
     this.showEndings = false,
     this.footprintsAppearance,
+    this.catalog,
     this.embedded = false,
     this.itemsOpenRequest = 0,
     this.peopleOpenRequest = 0,
+    this.peopleContent,
     this.unreadAchievements = 0,
     this.onAchievementsSeen,
   });
@@ -38,12 +46,14 @@ class CampusAchievementItemsPage extends StatefulWidget {
   final VoidCallback? onChanged;
   final Future<bool> Function(String action, String itemId)? onShopAction;
   final Future<bool> Function(String id, String name)? onRenameContact;
+  final Future<bool> Function(String, Map<String, dynamic>)? onSocialAction;
   final Future<bool> Function(
     String id, {
     String? name,
     String? role,
     String? lookName,
     bool? isCrush,
+    CampusContactSpriteOverride? sprite,
   })? onCustomizeContact;
   final void Function(String targetId, String displayName, bool isProfessor)?
       onInviteContact;
@@ -52,9 +62,11 @@ class CampusAchievementItemsPage extends StatefulWidget {
   final bool showAchievements;
   final bool showEndings;
   final CampusAppearance? footprintsAppearance;
+  final GameCatalog? catalog;
   final bool embedded;
   final int itemsOpenRequest;
   final int peopleOpenRequest;
+  final Widget? peopleContent;
   final int unreadAchievements;
   final VoidCallback? onAchievementsSeen;
 
@@ -107,9 +119,7 @@ class _CampusAchievementItemsPageState
       ),
       const SizedBox(height: 14),
       AnimatedSwitcher(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 240),
+        duration: const Duration(milliseconds: 240),
         layoutBuilder: (current, _) => current ?? const SizedBox.shrink(),
         transitionBuilder: (child, animation) {
           final motion =
@@ -155,7 +165,7 @@ class _CampusAchievementItemsPageState
   ) =>
       switch (section) {
         _CollectionSection.items => [
-            const Text('Equipment', style: campusHeading),
+            Text(context.choose('Equipment', '已装备'), style: campusHeading),
             const SizedBox(height: 9),
             CampusEquippedSlots(
               run: widget.run,
@@ -166,7 +176,7 @@ class _CampusAchievementItemsPageState
                   : (id) => widget.onShopAction!('roguelikeUnequip', id),
             ),
             const SizedBox(height: 14),
-            const Text('Owned Equipment', style: campusHeading),
+            Text(context.choose('Owned Equipment', '已有装备'), style: campusHeading),
             CampusOwnedItemGrid(
               run: widget.run,
               keyPrefix: 'achievement-item',
@@ -177,7 +187,7 @@ class _CampusAchievementItemsPageState
                   : (id) => widget.onShopAction!('roguelikeEquip', id),
             ),
             const SizedBox(height: 16),
-            const Text('Consumables', style: campusHeading),
+            Text(context.choose('Consumables', '消耗品'), style: campusHeading),
             CampusConsumableGrid(
               run: widget.run,
               keyPrefix: 'achievement-consumable',
@@ -189,18 +199,24 @@ class _CampusAchievementItemsPageState
             ),
           ],
         _CollectionSection.people => [
-            const Text('Relationships', style: campusHeading),
+            Text(context.choose('Relationships', '人际关系'), style: campusHeading),
             const SizedBox(height: 8),
+            if (widget.peopleContent case final content?) ...[
+              content,
+              const SizedBox(height: 12),
+            ],
             CampusNetworkSheet(
               run: widget.run,
+              roommateIsWoman: widget.footprintsAppearance?.look.isWoman,
               embedded: true,
               onRename: widget.onRenameContact,
+              onSocialAction: widget.onSocialAction,
               onCustomize: widget.onCustomizeContact,
               onInvite: widget.onInviteContact,
             ),
           ],
         _CollectionSection.badges => [
-            const Text('Achievements', style: campusHeading),
+            Text(context.choose('Achievements', '成就'), style: campusHeading),
             const SizedBox(height: 8),
             CampusAchievementGrid(
               models: buildVisibleAchievements(widget.achievementState),
@@ -211,9 +227,80 @@ class _CampusAchievementItemsPageState
         _CollectionSection.footprints => [CampusFootprints(run: widget.run,
             appearance: widget.footprintsAppearance!)],
         _CollectionSection.endings => [
-            const Text('Ending Collection', style: campusHeading),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    context.choose('Ending Collection', '结局图鉴'),
+                    style: campusHeading,
+                  ),
+                ),
+                if (widget.catalog != null)
+                  OutlinedButton.icon(
+                    key: const ValueKey('ending-gallery-batch-export'),
+                    onPressed: () {
+                      showCampusEndingBatchExportDialog(
+                        context,
+                        run: widget.run,
+                        appearance: widget.footprintsAppearance ??
+                            const CampusAppearance(),
+                        catalog: widget.catalog!,
+                        unlockedEndingIds:
+                            widget.achievementState.unlockedEndingIds,
+                      );
+                    },
+                    style: OutlinedButton.styleFrom(
+                      elevation: 0,
+                      backgroundColor: careerReportPaper,
+                      foregroundColor: gameInk,
+                      side: const BorderSide(
+                        color: borderDefault,
+                        width: 0.75,
+                      ),
+                      minimumSize: const Size(0, 30),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      textStyle: careerReportLabelStyle.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.collections_bookmark_outlined,
+                      size: 14,
+                    ),
+                    label: Text(context.choose('Batch Export', '批量导出')),
+                  ),
+              ],
+            ),
             const SizedBox(height: 8),
-            CampusEndingGallery(run: widget.run),
+            CampusEndingGallery(
+              run: widget.run,
+              appearance:
+                  widget.footprintsAppearance ?? const CampusAppearance(),
+              unlockedEndingIds: widget.achievementState.unlockedEndingIds,
+              onSelectEnding: widget.catalog == null
+                  ? null
+                  : (endingId) {
+                      Navigator.of(context).push<void>(MaterialPageRoute(
+                        builder: (_) => CampusEndingPreviewPage(
+                          run: widget.run,
+                          appearance: widget.footprintsAppearance ??
+                              const CampusAppearance(),
+                          catalog: widget.catalog!,
+                          initialEndingId: endingId,
+                          unlockedEndingIds:
+                              widget.achievementState.unlockedEndingIds,
+                        ),
+                      ));
+                    },
+            ),
           ],
       };
 
@@ -224,15 +311,19 @@ class _CampusAchievementItemsPageState
 }
 
 enum _CollectionSection {
-  items('Items'),
-  people('People'),
-  badges('Badges'),
-  endings('Endings'),
-  footprints('Visits');
+  items,
+  people,
+  badges,
+  endings,
+  footprints;
 
-  const _CollectionSection(this.label);
-
-  final String label;
+  String label(BuildContext context) => switch (this) {
+        items => context.choose('Items', '物品'),
+        people => context.choose('People', '人物'),
+        badges => context.choose('Badges', '成就'),
+        endings => context.choose('Endings', '结局'),
+        footprints => context.choose('Visits', '足迹'),
+      };
 }
 
 class _CollectionNavigation extends StatelessWidget {
@@ -278,10 +369,11 @@ class _CollectionNavigation extends StatelessWidget {
                           backgroundColor: newDotAccent,
                           textColor: Colors.white,
                           child: Text(
-                          item.label,
+                          item.label(context),
                           key: ValueKey('collection-section-${item.name}'),
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: campusHeading.copyWith(
+                            fontSize: 15,
                             fontWeight: item == active
                                 ? FontWeight.w800
                                 : FontWeight.w600,
@@ -294,9 +386,7 @@ class _CollectionNavigation extends StatelessWidget {
               ]),
               AnimatedPositioned(
                 key: const ValueKey('collection-active-underline'),
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 240),
+                duration: const Duration(milliseconds: 240),
                 curve: Curves.easeOutCubic,
                 left: sections.indexOf(active) * width + width * .14,
                 bottom: 0,

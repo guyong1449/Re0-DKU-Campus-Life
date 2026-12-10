@@ -1,22 +1,32 @@
-part of 'campus_dialogue_overlay.dart';
+import 'dart:math' as math;
 
-class _SettlementBuffChip extends StatelessWidget {
-  const _SettlementBuffChip({
+import 'package:flutter/material.dart';
+
+import '../../domain/engine/campus_copy_config.dart';
+import '../../domain/engine/campus_dialogue_engine.dart';
+import '../language.dart';
+import '../theme.dart';
+import 'campus_stat_value.dart';
+
+class CampusDialogueSettlementBuffChip extends StatelessWidget {
+  const CampusDialogueSettlementBuffChip({
     super.key,
     required this.label,
     required this.icon,
-    required this.color,
+    required this.stat,
+    this.content,
   });
 
   final String label;
   final IconData icon;
-  final Color color;
+  final String stat;
+  final Widget? content;
 
   @override
-  Widget build(BuildContext context) => _SettlementTag(
-        margin: const EdgeInsets.only(bottom: 6),
-        fill: sparkMist,
-        child: Row(
+  Widget build(BuildContext context) {
+    final color = campusStatInk(stat);
+    final inner = content ??
+        Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 14, color: color),
@@ -24,17 +34,28 @@ class _SettlementBuffChip extends StatelessWidget {
             Flexible(
               child: Text(label,
                   style: TextStyle(
-                      color: color,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800)),
+                      color: color, fontSize: 12, fontWeight: FontWeight.w800)),
             ),
           ],
+        );
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        label: label,
+        excludeSemantics: content != null,
+        child: CampusDialogueSettlementTag.stat(
+          margin: const EdgeInsets.only(bottom: 6),
+          stat: stat,
+          child: inner,
         ),
-      );
+      ),
+    );
+  }
 }
 
-class _StaggeredSettlementReveal extends StatelessWidget {
-  const _StaggeredSettlementReveal({
+class CampusDialogueSettlementReveal extends StatelessWidget {
+  const CampusDialogueSettlementReveal({
+    super.key,
     required this.delayMs,
     required this.child,
   });
@@ -44,8 +65,6 @@ class _StaggeredSettlementReveal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    if (reduced) return child;
     const animMs = 145;
     final delay = math.min(delayMs, 35);
     final totalMs = delay + animMs;
@@ -74,8 +93,11 @@ class _StaggeredSettlementReveal extends StatelessWidget {
   }
 }
 
-class _OutcomeStateBar extends StatelessWidget {
-  const _OutcomeStateBar({required this.outcome});
+class CampusDialogueOutcomeStateBar extends StatelessWidget {
+  const CampusDialogueOutcomeStateBar({
+    super.key,
+    required this.outcome,
+  });
 
   final DialogueRiskOutcome? outcome;
 
@@ -88,10 +110,10 @@ class _OutcomeStateBar extends StatelessWidget {
       null => seafoam,
     };
     final label = switch (outcome) {
-      DialogueRiskOutcome.success => context.choose('Success', '成功'),
-      DialogueRiskOutcome.nearMiss => context.choose('Close call', '险胜'),
-      DialogueRiskOutcome.miss => context.choose('Missed', '失手'),
-      null => context.choose('Completed', '已完成'),
+      DialogueRiskOutcome.success => CampusTerms.success,
+      DialogueRiskOutcome.nearMiss => CampusTerms.closeCall,
+      DialogueRiskOutcome.miss => CampusTerms.missed,
+      null => CampusTerms.completed,
     };
     return Row(
       key: const ValueKey('dialogue-outcome-state'),
@@ -118,32 +140,17 @@ class _OutcomeStateBar extends StatelessWidget {
   }
 }
 
-({double opacity, double scale, double dx, double dy}) _outcomeCardVisual(
-    DialogueRiskOutcome? outcome, double progress) {
-  final reveal = Curves.easeOutCubic.transform(progress);
-  final shake = switch (outcome) {
-    DialogueRiskOutcome.nearMiss => 1.2,
-    DialogueRiskOutcome.miss => 2.0,
-    _ => 0.0,
-  };
-  return (
-    opacity: reveal,
-    scale: 1 +
-        (outcome == DialogueRiskOutcome.success ? .012 : 0) *
-            math.sin(progress * math.pi),
-    dx: math.sin(progress * math.pi * 6) * shake * (1 - progress),
-    dy: 4 * (1 - reveal),
-  );
-}
-
-class _OutcomeDeltaPills extends StatelessWidget {
-  const _OutcomeDeltaPills({
+class CampusDialogueOutcomeDeltaPills extends StatelessWidget {
+  const CampusDialogueOutcomeDeltaPills({
+    super.key,
     required this.changes,
     this.includeWrapperKey = true,
+    this.keyPrefix = 'dialogue-delta',
   });
 
   final Map<String, int> changes;
   final bool includeWrapperKey;
+  final String keyPrefix;
 
   static String statLabel(BuildContext context, String stat, int value) {
     final amount = value > 0 ? '+$value' : '$value';
@@ -165,10 +172,10 @@ class _OutcomeDeltaPills extends StatelessWidget {
       runSpacing: 6,
       children: [
         for (final (i, entry) in changes.entries.indexed)
-          _StaggeredSettlementReveal(
+          CampusDialogueSettlementReveal(
             delayMs: i * 55,
-            child: _OutcomeDeltaPill(
-              key: ValueKey('dialogue-delta-${entry.key}'),
+            child: CampusDialogueOutcomeDeltaPill(
+              key: ValueKey('$keyPrefix-${entry.key}'),
               label: statLabel(context, entry.key, entry.value),
               stat: entry.key,
               value: entry.value,
@@ -180,33 +187,35 @@ class _OutcomeDeltaPills extends StatelessWidget {
 }
 
 /// Shared frame for settlement attributes, Spark, affinity, and buffs.
-class _SettlementTag extends StatelessWidget {
-  const _SettlementTag({
+class CampusDialogueSettlementTag extends StatelessWidget {
+  const CampusDialogueSettlementTag({
     super.key,
-    required this.fill,
+    required this.style,
     required this.child,
     this.margin,
   });
 
-  final Color fill;
+  CampusDialogueSettlementTag.stat({
+    super.key,
+    required String stat,
+    required this.child,
+    this.margin,
+  }) : style = CampusTagStyle.stat(stat);
+
+  final CampusTagStyle style;
   final Widget child;
   final EdgeInsetsGeometry? margin;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => CampusTag(
+        style: style,
         margin: margin,
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
-        decoration: BoxDecoration(
-          color: fill,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xffa5cbed)),
-        ),
         child: child,
       );
 }
 
-class _OutcomeDeltaPill extends StatelessWidget {
-  const _OutcomeDeltaPill({
+class CampusDialogueOutcomeDeltaPill extends StatelessWidget {
+  const CampusDialogueOutcomeDeltaPill({
     super.key,
     required this.label,
     required this.stat,
@@ -224,7 +233,6 @@ class _OutcomeDeltaPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = campusStatInk(stat);
-    final fill = campusStatFill(stat);
     final mark = CampusStatMark.forKey(stat);
     final amountText = displayText ??
         (beforeValue != null
@@ -244,8 +252,8 @@ class _OutcomeDeltaPill extends StatelessWidget {
       child: Semantics(
         label: label,
         excludeSemantics: true,
-        child: _SettlementTag(
-          fill: fill,
+        child: CampusDialogueSettlementTag.stat(
+          stat: stat,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

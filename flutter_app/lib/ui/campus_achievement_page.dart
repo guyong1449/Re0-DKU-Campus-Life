@@ -43,7 +43,7 @@ class _CampusAchievementPageState extends State<CampusAchievementPage> {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
-                '${context.choose('New achievement: ', '新成就：')}'
+                '${widget.unlockToasts.last.isHiddenTier ? context.choose('Hidden tier unlocked: ', '解锁隐藏档位：') : context.choose('New achievement: ', '新成就：')}'
                 '${context.isChinese ? widget.unlockToasts.last.titleZh : campusAchievementTitleEn(widget.unlockToasts.last.trackId)} '
                 'Lv${widget.unlockToasts.last.level}',
                 style: const TextStyle(fontWeight: FontWeight.w800),
@@ -98,7 +98,9 @@ class _CampusAchievementGridState extends State<CampusAchievementGrid> {
     final total = models.fold(
         0,
         (sum, model) =>
-            sum + campusAchievementTracksById[model.id]!.tiers.length);
+            sum +
+            campusAchievementTracksById[model.id]!
+                .visibleTierCount(model.unlockedLevel));
     final activeBonuses = [
       for (final kind in AchievementBonusKind.values)
         if (bonuses.points(kind) > 0) kind,
@@ -113,43 +115,46 @@ class _CampusAchievementGridState extends State<CampusAchievementGrid> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
-          GestureDetector(onTap: () => setState(() => _bonusesExpanded = !_bonusesExpanded),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(
-                color: panelInk,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: cardLine),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.workspace_premium_outlined,
-                      size: 13, color: seafoam),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Bonuses (${activeBonuses.length})',
-                    style: const TextStyle(
-                      color: seafoam,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
+          if (activeBonuses.isNotEmpty)
+            GestureDetector(
+              onTap: () =>
+                  setState(() => _bonusesExpanded = !_bonusesExpanded),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: panelInk,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: cardLine),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.workspace_premium_outlined,
+                        size: 13, color: seafoam),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Bonuses (${activeBonuses.length})',
+                      style: const TextStyle(
+                        color: seafoam,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 2),
-                  Icon(
-                    _bonusesExpanded
-                        ? Icons.expand_less_rounded
-                        : Icons.expand_more_rounded,
-                    size: 16,
-                    color: seafoam,
-                  ),
-                ],
+                    const SizedBox(width: 2),
+                    Icon(
+                      _bonusesExpanded
+                          ? Icons.expand_less_rounded
+                          : Icons.expand_more_rounded,
+                      size: 16,
+                      color: seafoam,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
         ],
       ),
-      if (_bonusesExpanded) ...[
+      if (_bonusesExpanded && activeBonuses.isNotEmpty) ...[
         const SizedBox(height: 8),
         Semantics(
           container: true,
@@ -166,16 +171,29 @@ class _CampusAchievementGridState extends State<CampusAchievementGrid> {
               runSpacing: 6,
               children: [
                 for (final kind in activeBonuses)
-                  _ActiveBonusChip(
-                    icon: _bonusKindIcon(kind),
-                    accent: _bonusKindAccent(kind),
-                    label: kind.label(bonuses.points(kind)).$1,
-                  ),
-                if (activeBonuses.isEmpty)
-                  const Text(
-                    'No bonuses yet',
-                    style: TextStyle(fontSize: 12, color: softInk),
-                  ),
+                  Builder(builder: (context) {
+                    final accent = _bonusKindAccent(kind);
+                    return CampusTag(
+                      style: CampusTagStyle.fromColors(
+                        ink: accent,
+                        mist: Color.lerp(surfaceCard, accent, .10)!,
+                        fillAlpha: 1.0,
+                        outlineAlpha: 0.36,
+                      ),
+                      radius: 14,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: CampusAchievementBonusView(
+                        kind: kind,
+                        points: bonuses.points(kind),
+                        color: accent,
+                        iconSize: 13.5,
+                        fontSize: 11.5,
+                      ),
+                    );
+                  }),
               ],
             ),
           ),
@@ -186,32 +204,12 @@ class _CampusAchievementGridState extends State<CampusAchievementGrid> {
         type: MaterialType.transparency,
         child: Wrap(spacing: 6, runSpacing: 6, children: [
           for (final entry in _domains.entries)
-            ChoiceChip(
+            CampusChoiceChip(
               key: ValueKey('achievement-domain-${entry.key}'),
-              showCheckmark: false,
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              backgroundColor: panelInk,
-              selectedColor: _achievementDomainFill(entry.key),
-              side: BorderSide(
-                color: _domain == entry.key
-                    ? _achievementDomainAccent(entry.key)
-                    : cardLine,
-                width: _domain == entry.key ? 1.3 : 1,
-              ),
-              labelStyle: TextStyle(
-                fontSize: 11.5,
-                color: _domain == entry.key
-                    ? _achievementDomainAccent(entry.key)
-                    : gameInk,
-                fontWeight:
-                    _domain == entry.key ? FontWeight.w800 : FontWeight.w600,
-              ),
-              label: Text(entry.value),
+              label: entry.value,
               selected: _domain == entry.key,
+              accent: _achievementDomainAccent(entry.key),
+              selectedFill: _achievementDomainFill(entry.key),
               onSelected: (_) => setState(() => _domain = entry.key),
             ),
         ]),
@@ -264,12 +262,14 @@ class _AchievementCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unlocked = model.unlockedLevel;
-    final tiers = campusAchievementTracksById[model.id]!.tiers;
+    final track = campusAchievementTracksById[model.id]!;
+    final visibleTiers = track.visibleTiers(unlocked);
+    final hasHiddenNext = model.nextTier?.isHidden == true;
     final kind = AchievementBonusKind.forTrack(model.id)!;
     final earnedPoints = unlocked * kind.perTier;
-    final earned = kind.label(earnedPoints).$1;
-    final cap = kind.label(kind.cap).$1;
-    final target = model.nextTier?.targetValue ?? tiers.last.targetValue;
+    final target = hasHiddenNext
+        ? (visibleTiers.isNotEmpty ? visibleTiers.last.targetValue : 1)
+        : (model.nextTier?.targetValue ?? visibleTiers.last.targetValue);
     final domainAccent = _achievementDomainAccent(model.domain);
     final accent = unlocked == 0
         ? domainAccent.withValues(alpha: .72)
@@ -319,7 +319,7 @@ class _AchievementCard extends StatelessWidget {
               ),
               if (!model.isHidden) ...[
                 const SizedBox(width: 8),
-                Text('Lv.$unlocked/${tiers.length}',
+                Text('Lv.$unlocked/${visibleTiers.length}',
                     key: ValueKey('achievement-level-${model.id}'),
                     style: TextStyle(
                         color: accent,
@@ -332,9 +332,22 @@ class _AchievementCard extends StatelessWidget {
             ]),
             if (!model.isHidden && earnedPoints > 0) ...[
               const SizedBox(height: 5),
-              _AchievementBonusPill(
-                label: earned,
-                accent: accent,
+              CampusTag(
+                style: CampusTagStyle.fromColors(
+                  ink: accent,
+                  mist: accent,
+                  fillAlpha: 0.10,
+                  outlineAlpha: 0.35,
+                ),
+                radius: 14,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                child: CampusAchievementBonusView(
+                  kind: kind,
+                  points: earnedPoints,
+                  color: accent,
+                  iconSize: 13,
+                  fontSize: 11.5,
+                ),
               ),
             ],
             const SizedBox(height: 5),
@@ -348,7 +361,7 @@ class _AchievementCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: LinearProgressIndicator(
-                      value: model.nextTier == null
+                      value: model.nextTier == null || hasHiddenNext
                           ? 1
                           : (progress / target).clamp(0.0, 1.0),
                       minHeight: 4,
@@ -360,7 +373,10 @@ class _AchievementCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text('${progress.clamp(0, target)} / $target',
+                  Text(
+                      hasHiddenNext
+                          ? '$progress / ???'
+                          : '${progress.clamp(0, target)} / $target',
                       style: TextStyle(
                           color: accent,
                           fontSize: 11.5,
@@ -387,11 +403,7 @@ class _AchievementCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Text(
-                    'Shared cap: $cap',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  for (final tier in tiers)
+                  for (final tier in visibleTiers)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 5),
                       child: Row(
@@ -405,9 +417,41 @@ class _AchievementCard extends StatelessWidget {
                                 size: 17),
                             const SizedBox(width: 7),
                             Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${tier.isHidden ? 'Lv.${tier.level} [${context.choose('Hidden', '隐藏')}]' : 'Lv.${tier.level}'} · ${_achievementCondition(context, model, tier)}',
+                                  ),
+                                  const SizedBox(height: 2),
+                                  CampusAchievementBonusView(
+                                    kind: kind,
+                                    points: kind.perTier,
+                                    color: accent,
+                                    iconSize: 13,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ]),
+                    ),
+                  if (hasHiddenNext)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                                Icons.auto_awesome_outlined,
+                                color: accent.withValues(alpha: .72),
+                                size: 17),
+                            const SizedBox(width: 7),
+                            Expanded(
                                 child: Text(
-                              'Lv.${tier.level} · ${_achievementCondition(context, model, tier)}\n'
-                              '${tier.rewardDescEn}',
+                              'Lv.${model.nextTier!.level} · ${context.choose('Hidden tier · ???', '隐藏档位 · ???')}',
+                              style: const TextStyle(color: softInk),
                             )),
                           ]),
                     ),
@@ -418,31 +462,6 @@ class _AchievementCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _AchievementBonusPill extends StatelessWidget {
-  const _AchievementBonusPill({required this.label, required this.accent});
-
-  final String label;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: accent.withValues(alpha: .10),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: accent.withValues(alpha: .35), width: .8),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: accent,
-            fontSize: 11.5,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      );
 }
 
 Color _achievementDomainAccent(String domain) => switch (domain) {
@@ -471,6 +490,9 @@ String _achievementCondition(
   if (model.isHidden) {
     return context.choose(
         'Unlock by finding this route’s clue', '触发对应隐藏线索后解锁');
+  }
+  if (selectedTier == null && model.nextTier?.isHidden == true) {
+    return context.choose('Hidden tier ahead', '还有隐藏档位待触发');
   }
   final tier = selectedTier ?? model.nextTier;
   if (tier == null) {
@@ -510,7 +532,9 @@ String _achievementCondition(
         'Join $target campus life / club activities', '累计参加 $target 次校园生活 / 社团行动'),
     'event_handler' =>
       context.choose('Handle $target random events', '累计处理 $target 次随机事件'),
-    'first_equipment' => context.choose('Equip an item once', '首次装备一件道具'),
+    'first_equipment' => target == 1
+        ? context.choose('Equip an item once', '首次装备一件道具')
+        : context.choose('Equip gear $target times', '累计装备 $target 次道具'),
     'inspiration_combo' => context.choose(
         'Trigger a spark $target times', '累计触发 $target 次 ${CampusTerms.spark}'),
     'hidden_spark' ||
@@ -550,65 +574,14 @@ String _achievementStoryCopy(BuildContext context, String id) {
   final copy = CampusAchievementCopyCatalog.of(id);
   return context.choose(copy.storyEn, copy.storyZh);
 }
-IconData _bonusKindIcon(AchievementBonusKind kind) => switch (kind) {
-      AchievementBonusKind.academicSpark => Icons.school_outlined,
-      AchievementBonusKind.researchSpark => Icons.auto_awesome_rounded,
-      AchievementBonusKind.socialRisk => Icons.casino_outlined,
-      AchievementBonusKind.shopDiscount => Icons.local_offer_outlined,
-      AchievementBonusKind.energyMax => Icons.bolt_rounded,
-      AchievementBonusKind.rareDrop => Icons.card_giftcard_outlined,
-      AchievementBonusKind.startingMoney => CampusStatMark.money.icon,
-      AchievementBonusKind.restRecovery => Icons.bedtime_outlined,
-      AchievementBonusKind.workAndTaskBonus => CampusStatMark.money.icon,
-    };
-
 Color _bonusKindAccent(AchievementBonusKind kind) => switch (kind) {
-      AchievementBonusKind.academicSpark => sparkAccent,
-      AchievementBonusKind.researchSpark => sparkAccent,
+      AchievementBonusKind.academicSpark => CampusStatMark.spark.color,
+      AchievementBonusKind.researchSpark => CampusStatMark.spark.color,
       AchievementBonusKind.socialRisk => alert,
       AchievementBonusKind.shopDiscount => moneyAccent,
-      AchievementBonusKind.energyMax => energyAccent,
+      AchievementBonusKind.energyMax => CampusStatMark.energy.color,
       AchievementBonusKind.rareDrop => sky,
       AchievementBonusKind.startingMoney => CampusStatMark.money.color,
       AchievementBonusKind.restRecovery => seafoam,
       AchievementBonusKind.workAndTaskBonus => CampusStatMark.money.color,
     };
-
-class _ActiveBonusChip extends StatelessWidget {
-  const _ActiveBonusChip({
-    required this.icon,
-    required this.accent,
-    required this.label,
-  });
-
-  final IconData icon;
-  final Color accent;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: Color.lerp(surfaceCard, accent, .10),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: accent.withValues(alpha: .36), width: .9),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 13.5, color: accent),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-}

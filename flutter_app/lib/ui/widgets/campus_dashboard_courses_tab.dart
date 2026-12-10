@@ -1,44 +1,15 @@
-part of '../campus_roguelike_dashboard.dart';
+import 'dart:async';
 
-extension _DashboardCoursesController on _CampusRoguelikeDashboardState {
-  void _startCourseEditor() {
-    if (_busy || !run.canEditCurrentCourses) return;
-    _openCourses();
-    _updateDashboard(() => _chromeSession.editingCourses = true);
-  }
+import 'package:flutter/material.dart';
 
-  Future<void> _saveCourses(List<String> courseIds) async {
-    final requiredSelection = _courseSelectionRequired;
-    if (!requiredSelection &&
-        (!_chromeSession.editingCourses || !run.canEditCurrentCourses)) {
-      return;
-    }
-    final save = widget.onCourses;
-    if (save == null) {
-      _updateDashboard(() {
-        run
-          ..enrolledCourseIds = List.of(courseIds)
-          ..counters.courseSelectionRequired = false;
-        _chromeSession.editingCourses = false;
-        if (requiredSelection) _chromeSession.selectedTab = CampusTab.campus;
-      });
-      return;
-    }
-    final saved = await save(courseIds);
-    if (mounted && saved) {
-      _updateDashboard(() {
-        _chromeSession.editingCourses = false;
-        if (requiredSelection && !_courseSelectionRequired) {
-          _chromeSession.selectedTab = CampusTab.campus;
-          _openWeeklyRoutineIntroOrClass();
-        }
-      });
-    }
-  }
-}
+import '../../domain/models/campus_run.dart';
+import '../campus_onboarding_flow.dart';
+import '../language.dart';
+import '../theme.dart';
 
-class _DashboardCoursesTab extends StatelessWidget {
-  const _DashboardCoursesTab({
+class CampusDashboardCoursesTab extends StatelessWidget {
+  const CampusDashboardCoursesTab({
+    super.key,
     required this.run,
     required this.canClose,
     required this.busy,
@@ -46,12 +17,16 @@ class _DashboardCoursesTab extends StatelessWidget {
     required this.selectionRequired,
     required this.onToggleEdit,
     required this.onSave,
+    this.prereqTreeOpened = false,
+    this.onPrereqTreeOpened,
   });
 
   final CampusRun run;
   final bool canClose, busy, editing, selectionRequired;
   final VoidCallback onToggleEdit;
   final Future<void> Function(List<String>) onSave;
+  final bool prereqTreeOpened;
+  final VoidCallback? onPrereqTreeOpened;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -70,17 +45,6 @@ class _DashboardCoursesTab extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (run.canEditCurrentCourses)
-                  TextButton.icon(
-                    key: const ValueKey('campus-course-edit-toggle'),
-                    onPressed: busy ? null : () => onToggleEdit(),
-                    icon: Icon(editing ? Icons.close : Icons.edit_outlined,
-                        size: 16),
-                    label: Text(
-                    editing
-                        ? context.choose('Cancel edits', '取消编辑')
-                        : context.choose('Edit courses', '调整课表')),
-                  ),
               ]),
             ),
           Expanded(child: _courseSelection()),
@@ -96,10 +60,12 @@ class _DashboardCoursesTab extends StatelessWidget {
           editing,
         )),
         run: run,
-        allowEdits: editing && run.canEditCurrentCourses,
+        allowEdits: false,
         majorId: run.majorId,
         sessionIndex: run.sessionIndex,
         initialCourseIds: run.enrolledCourseIds,
+        prereqTreeOpened: prereqTreeOpened,
+        onPrereqTreeOpened: onPrereqTreeOpened,
         onComplete: onSave,
       );
 }

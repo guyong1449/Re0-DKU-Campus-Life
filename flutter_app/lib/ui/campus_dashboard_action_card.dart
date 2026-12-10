@@ -3,35 +3,28 @@ import 'package:flutter/material.dart';
 
 import '../domain/models/campus_activity.dart';
 
+import 'campus_dashboard_action_option.dart';
 import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_option_card.dart';
 
-
-
-
-typedef CampusDashboardActionOption = ({
-  String actionId,
-  String title,
-  String detail,
-  IconData icon,
-  String sceneSource,
-  Color color,
-  String? eventId,
-  bool forceDialogue,
-});
-
-class CampusEnterActionHint extends StatelessWidget {
-  const CampusEnterActionHint({super.key, required this.color});
+class CampusEnterActionButton extends StatelessWidget {
+  const CampusEnterActionButton({super.key, required this.color, this.onPressed});
 
   final Color color;
+  final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(10),
+  Widget build(BuildContext context) => FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: color,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(0, 26),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
         ),
         child: const Row(
           mainAxisSize: MainAxisSize.min,
@@ -45,8 +38,7 @@ class CampusEnterActionHint extends StatelessWidget {
               ),
             ),
             SizedBox(width: 3),
-            Icon(Icons.arrow_forward_rounded,
-                size: 13, color: Colors.white),
+            Icon(Icons.arrow_forward_rounded, size: 13, color: Colors.white),
           ],
         ),
       );
@@ -61,12 +53,14 @@ class CampusWeeklyActionCard extends StatelessWidget {
     this.eventPreviewTitle,
     this.eventPreviewDetail,
     this.deadlineLabel,
+    this.lockedLabel,
     this.mealRecoveryHint = false,
-    this.canForceFinish = false,
+    this.lowEnergy = false,
     this.flat = false,
     this.armed = false,
     required this.enabled,
     required this.onTap,
+    this.onInviteFriend,
   });
 
   final CampusDashboardActionOption option;
@@ -75,18 +69,25 @@ class CampusWeeklyActionCard extends StatelessWidget {
   final String? eventPreviewTitle;
   final String? eventPreviewDetail;
   final String? deadlineLabel;
+  final String? lockedLabel;
   final bool mealRecoveryHint;
-  final bool canForceFinish;
+  final bool lowEnergy;
   final bool flat;
   final bool armed;
   final bool enabled;
   final VoidCallback onTap;
+  final VoidCallback? onInviteFriend;
 
-  Color get _cardColor => switch (option.actionId) {
-        'class' => seafoam,
-        'research' => sky,
-        _ => option.color,
-      };
+  Color get _cardColor {
+    if (option.entryKind == CampusDashboardEntryKind.ifOpportunity) {
+      return option.color;
+    }
+    return switch (option.actionId) {
+      'class' => seafoam,
+      'research' => sky,
+      _ => option.color,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +99,7 @@ class CampusWeeklyActionCard extends StatelessWidget {
         key: ValueKey(_cardKey),
         color: isArmed ? armedFill : Colors.transparent,
         child: InkWell(
-          onTap: enabled ? onTap : null,
+          onTap: enabled && !armed ? onTap : null,
           child: Container(
             decoration: BoxDecoration(
               border: Border(
@@ -123,8 +124,7 @@ class CampusWeeklyActionCard extends StatelessWidget {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Color.lerp(
-                                stripeColor, Colors.white, .22)!,
+                            Color.lerp(stripeColor, Colors.white, .22)!,
                             stripeColor,
                             Color.lerp(stripeColor, Colors.black, .10)!,
                           ],
@@ -151,7 +151,7 @@ class CampusWeeklyActionCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
-        onTap: enabled ? onTap : null,
+        onTap: enabled && !armed ? onTap : null,
         child: _ActionStripe(
           action: option.actionId,
           highlight: mealRecoveryHint,
@@ -178,13 +178,17 @@ class CampusWeeklyActionCard extends StatelessWidget {
   }
 
   String get _cardKey {
-    if (option.eventId case final eventId?) return 'weekly-event-card-$eventId';
-    if (option.forceDialogue) {
-      return option.sceneSource == 'gcc'
-          ? 'weekly-system-push-card'
-          : option.icon == Icons.auto_stories_outlined
-              ? 'weekly-system-push-card-if-${option.sceneSource}'
-              : 'weekly-system-push-card-${option.sceneSource}';
+    switch (option.entryKind) {
+      case CampusDashboardEntryKind.queued:
+        return 'weekly-event-card-${option.eventId}';
+      case CampusDashboardEntryKind.ifOpportunity:
+        return 'weekly-system-push-card-if-${option.sceneSource}';
+      case CampusDashboardEntryKind.milestone:
+        return option.sceneSource == 'gcc'
+            ? 'weekly-system-push-card'
+            : 'weekly-system-push-card-${option.sceneSource}';
+      case CampusDashboardEntryKind.ordinary:
+        break;
     }
     if (option.actionId == 'meal') {
       return 'weekly-action-card-meal-${option.sceneSource}';
@@ -197,6 +201,9 @@ class CampusWeeklyActionCard extends StatelessWidget {
     }
     if (option.actionId == 'class' && option.sceneSource != 'gcc') {
       return 'weekly-action-card-class-${option.sceneSource}';
+    }
+    if (option.actionId == 'social') {
+      return 'weekly-action-card-social-${option.sceneSource}';
     }
     return 'weekly-action-card-${option.actionId}';
   }
@@ -219,18 +226,43 @@ class CampusWeeklyActionCard extends StatelessWidget {
                         style: campusAction,
                       ),
                     ),
-                    if (deadlineLabel case final label?) ...[
+                    if (lockedLabel case final label?) ...[
                       const SizedBox(width: 8),
-                      Container(
-                        key: ValueKey('weekly-deadline-${option.eventId}'),
+                      CampusTag(
+                        style: CampusTagStyle.fromColors(
+                          ink: softInk,
+                          mist: surfaceCard,
+                        ),
                         padding: const EdgeInsets.symmetric(
                             horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: _cardColor.withValues(alpha: .10),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                              color: _cardColor.withValues(alpha: .55)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.lock_outline_rounded,
+                                size: 11, color: softInk),
+                            const SizedBox(width: 3),
+                            Text(
+                              label,
+                              style: const TextStyle(
+                                color: softInk,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ),
+                      ),
+                    ],
+                    if (deadlineLabel case final label?) ...[
+                      const SizedBox(width: 8),
+                      CampusTag(
+                        key: ValueKey('weekly-deadline-${option.eventId}'),
+                        style: CampusTagStyle.fromColors(
+                          ink: _cardColor,
+                          mist: Color.lerp(surfaceCard, _cardColor, .16)!,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 2),
                         child: Text(
                           label,
                           style: TextStyle(
@@ -243,15 +275,12 @@ class CampusWeeklyActionCard extends StatelessWidget {
                     ],
                   ],
                 ),
-                if (canForceFinish)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
+                if (lowEnergy)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
                     child: Text(
-                      context.choose(
-                        'Low energy · Ends week if forced',
-                        'Low energy · 强行完成后结束本周',
-                      ),
-                      style: const TextStyle(
+                      'Low Energy',
+                      style: TextStyle(
                         color: energyAccent,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
@@ -275,11 +304,19 @@ class CampusWeeklyActionCard extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (flat || armed) ...[
+                if ((flat || armed) &&
+                    (eventPreviewDetail ??
+                            _description.detail(context.isChinese))
+                        .trim()
+                        .isNotEmpty) ...[
                   const SizedBox(height: 3),
                   Text(
-                    eventPreviewDetail ?? _description.detail(context.isChinese),
-                    maxLines: 3,
+                    _compactPreviewDetail(
+                      eventPreviewDetail ??
+                          _description.detail(context.isChinese),
+                      isChinese: context.isChinese,
+                    ),
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                         color: softInk, fontSize: 12.5, height: 1.32),
@@ -299,11 +336,12 @@ class CampusWeeklyActionCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: const [
                             Icon(Icons.bolt_rounded,
-                                size: 14, color: eventGold),
+                                size: 13.5, color: energyAccent),
                             SizedBox(width: 2),
                             Text('+${CampusBalanceConfig.mealRecoveryEnergy}',
                                 style: TextStyle(
-                                    color: eventGold,
+                                    color: energyAccent,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w800)),
                           ],
                         ),
@@ -315,7 +353,30 @@ class CampusWeeklyActionCard extends StatelessWidget {
           ),
           if (enabled && armed) ...[
             const SizedBox(width: 6),
-            CampusEnterActionHint(color: _cardColor),
+            if (onInviteFriend != null) ...[
+              Tooltip(
+                message: context.choose('Bring a friend', '带上朋友一起'),
+                child: SizedBox(
+                  width: 30,
+                  height: 28,
+                  child: OutlinedButton(
+                    key: ValueKey('weekly-invite-friend-$_cardKey'),
+                    onPressed: onInviteFriend,
+                    style: OutlinedButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      foregroundColor: _cardColor,
+                      side: BorderSide(color: _cardColor.withValues(alpha: .55)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                    ),
+                    child: const Icon(Icons.group_add_outlined, size: 15),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 5),
+            ],
+            CampusEnterActionButton(color: _cardColor, onPressed: onTap),
           ] else
             Icon(Icons.chevron_right_rounded, color: _cardColor),
         ]),
@@ -353,6 +414,49 @@ class CampusWeeklyActionCard extends StatelessWidget {
 Color _brightStripeColor(String action, {bool highlight = false}) =>
     campusActionAccent(action, highlight: highlight);
 
+int _lastMatchStart(RegExp pattern, String input) {
+  var last = -1;
+  for (final match in pattern.allMatches(input)) {
+    last = match.start;
+  }
+  return last;
+}
+
+String _compactPreviewDetail(String raw, {required bool isChinese}) {
+  final text = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (text.isEmpty) return text;
+  final maxChars = isChinese ? 36 : 84;
+  final minBreak = isChinese ? 14 : 32;
+  if (text.length <= maxChars) return text;
+
+  final slice = text.substring(0, maxChars + 1);
+  if (isChinese) {
+    final sentenceIdx = slice.lastIndexOf(RegExp(r'[。！？.!?]'));
+    if (sentenceIdx >= minBreak) {
+      return slice.substring(0, sentenceIdx + 1);
+    }
+    final clauseIdx = slice.lastIndexOf(RegExp(r'[，；、：,;:]'));
+    if (clauseIdx >= minBreak) {
+      return '${slice.substring(0, clauseIdx)}…';
+    }
+    return '${text.substring(0, maxChars).replaceFirst(RegExp(r'[，；、：,;:\s]+$'), '')}…';
+  }
+
+  final sentenceIdx = _lastMatchStart(RegExp(r'[.!?](?=\s|$)'), slice);
+  if (sentenceIdx >= minBreak) {
+    return slice.substring(0, sentenceIdx + 1);
+  }
+  final clauseIdx = _lastMatchStart(RegExp(r'[,;:](?=\s)'), slice);
+  if (clauseIdx >= minBreak) {
+    return '${slice.substring(0, clauseIdx)}…';
+  }
+  final spaceIdx = slice.lastIndexOf(' ');
+  if (spaceIdx >= minBreak) {
+    return '${slice.substring(0, spaceIdx)}…';
+  }
+  return '${text.substring(0, maxChars).trimRight()}…';
+}
+
 class _ActionStripe extends StatelessWidget {
   const _ActionStripe({
     required this.action,
@@ -372,7 +476,8 @@ class _ActionStripe extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = stripeColor ?? _brightStripeColor(action, highlight: highlight);
+    final color =
+        stripeColor ?? _brightStripeColor(action, highlight: highlight);
     final body = AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       curve: Curves.easeOutCubic,

@@ -1,4 +1,15 @@
-part of 'campus_dialogue_overlay.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../domain/engine/campus_copy_config.dart';
+import '../../domain/engine/campus_item_catalog.dart';
+import '../../domain/models/campus_relationship.dart';
+import '../language.dart';
+import '../theme.dart';
+import 'campus_event_contact.dart';
+import 'campus_item_bonuses.dart';
+import 'campus_item_icon.dart' show CampusProductIcon, campusItemRarityAccent;
 
 Future<void> showCampusDroppedItemsDialog(
   BuildContext context,
@@ -118,12 +129,12 @@ Future<void> showCampusDroppedItemsDialog(
                           item.flavorTextEn.isNotEmpty
                               ? item.flavorTextEn
                               : (item.isConsumable
-                                  ? 'Consumable · Use from bag or unlock common tasks'
+                                  ? 'Consumable · Use from bag'
                                   : 'Passive gear · Equip in bag for ongoing bonuses'),
                           item.flavorTextZh.isNotEmpty
                               ? item.flavorTextZh
                               : (item.isConsumable
-                                  ? '消耗品 · 可在背包使用或用于解锁任务'
+                                  ? '消耗品 · 可在背包中使用'
                                   : '装备道具 · 装备后提供持续加成'),
                         ),
                         style: const TextStyle(

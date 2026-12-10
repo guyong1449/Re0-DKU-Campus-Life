@@ -143,12 +143,11 @@ class _SyncGlowPulseState extends State<CampusSyncGlowPulse>
   late final AnimationController _pulse = AnimationController(
     vsync: this,
     duration: _period,
+    animationBehavior: AnimationBehavior.preserve,
   );
 
   void _sync() {
-    final animate = widget.active &&
-        TickerMode.of(context) &&
-        !MediaQuery.disableAnimationsOf(context);
+    final animate = widget.active && TickerMode.of(context);
     if (animate) {
       if (!_pulse.isAnimating) {
         final periodMs = _period.inMilliseconds;
@@ -193,7 +192,7 @@ class _SyncGlowPulseState extends State<CampusSyncGlowPulse>
                 0.018 *
                 (1.0 - (t - 0.06) / 0.22)
             : 0.0;
-        final content = Stack(
+        final content = Stack(fit: StackFit.passthrough,
           clipBehavior: Clip.none,
           children: [
             if (widget.fillColor != null)
@@ -360,12 +359,14 @@ class CampusSparklingBackpackHandle extends StatefulWidget {
     required this.totalCount,
     required this.sparkling,
     required this.accentColor,
+    this.starColors = const [],
     required this.onTap,
   });
 
   final int totalCount;
   final bool sparkling;
   final Color accentColor;
+  final List<Color> starColors;
   final VoidCallback? onTap;
 
   @override
@@ -378,13 +379,13 @@ class _SparklingBackpackHandleState extends State<CampusSparklingBackpackHandle>
   late final AnimationController _clock = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 3200),
+    animationBehavior: AnimationBehavior.preserve,
   );
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final animate =
-        !MediaQuery.disableAnimationsOf(context) && TickerMode.of(context);
+    final animate = TickerMode.of(context);
     if (animate && !_clock.isAnimating) {
       _clock.repeat();
     } else if (!animate) {
@@ -400,14 +401,13 @@ class _SparklingBackpackHandleState extends State<CampusSparklingBackpackHandle>
 
   @override
   Widget build(BuildContext context) {
-    final reduced = MediaQuery.disableAnimationsOf(context);
     final accent = widget.accentColor;
     final fill = Color.lerp(surfaceCard, accent, widget.sparkling ? .14 : .08)!;
     return AnimatedBuilder(
       animation: _clock,
       builder: (context, child) {
         final wave =
-            reduced ? 0.0 : 0.5 + 0.5 * math.sin(_clock.value * math.pi * 2);
+            0.5 + 0.5 * math.sin(_clock.value * math.pi * 2);
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -479,7 +479,6 @@ class _SparklingBackpackHandleState extends State<CampusSparklingBackpackHandle>
                 ),
               ),
             ),
-            if (!reduced)
               Positioned(
                 left: -12,
                 top: -10,
@@ -491,6 +490,8 @@ class _SparklingBackpackHandleState extends State<CampusSparklingBackpackHandle>
                       painter: _BackpackStarTwinklePainter(
                         clock: _clock,
                         active: widget.sparkling,
+                        accent: accent,
+                        starColors: widget.starColors,
                       ),
                     ),
                   ),
@@ -504,24 +505,38 @@ class _SparklingBackpackHandleState extends State<CampusSparklingBackpackHandle>
 }
 
 class _BackpackStarTwinklePainter extends CustomPainter {
-  _BackpackStarTwinklePainter({required this.clock, required this.active})
+  _BackpackStarTwinklePainter({
+    required this.clock,
+    required this.active,
+    required this.accent,
+    required this.starColors,
+  })
       : super(repaint: clock);
 
   final Animation<double> clock;
+  final Color accent;
+  final List<Color> starColors;
   final bool active;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final primary = starColors.isNotEmpty ? starColors[0] : accent;
+    final secondary = starColors.length > 1
+        ? starColors[1]
+        : Color.lerp(primary, Colors.white, 0.25)!;
+    final tertiary = starColors.length > 2
+        ? starColors[2]
+        : Color.lerp(primary, accent, 0.5)!;
     final stars = active
-        ? const [
-            (Offset(.16, .16), 6.2, 0.0, Color(0xffd9a426)),
-            (Offset(.08, .54), 4.6, 0.28, Color(0xff2c8c63)),
-            (Offset(.24, .86), 5.6, 0.56, Color(0xff4a8ed4)),
-            (Offset(.68, .10), 4.2, 0.78, Color(0xffe0b545)),
+        ? [
+            (const Offset(.16, .16), 6.2, 0.0, primary),
+            (const Offset(.08, .54), 4.6, 0.28, secondary),
+            (const Offset(.24, .86), 5.6, 0.56, tertiary),
+            (const Offset(.68, .10), 4.2, 0.78, primary),
           ]
-        : const [
-            (Offset(.18, .20), 4.8, 0.0, Color(0xffd4a942)),
-            (Offset(.14, .82), 3.8, 0.5, Color(0xff6da38b)),
+        : [
+            (const Offset(.18, .20), 4.8, 0.0, primary),
+            (const Offset(.14, .82), 3.8, 0.5, secondary),
           ];
     for (final (anchor, baseRadius, offset, color) in stars) {
       final phase = ((clock.value + offset) % 1.0);
@@ -539,5 +554,5 @@ class _BackpackStarTwinklePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _BackpackStarTwinklePainter old) =>
-      old.clock != clock || old.active != active;
+      old.clock != clock || old.active != active || old.accent != accent || old.starColors != starColors;
 }

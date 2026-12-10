@@ -133,6 +133,7 @@ IconData campusActivityIcon(CampusTask task) {
         CampusSetting.corporateOffice => Icons.business_center_outlined,
         CampusSetting.overpassSunset => Icons.tram_outlined,
         CampusSetting.railStation => Icons.train_outlined,
+        CampusSetting.airportTerminal => Icons.flight_takeoff_outlined,
         CampusSetting.redLightCrossing => Icons.traffic_outlined,
         CampusSetting.rainyDorm => Icons.umbrella_outlined,
         CampusSetting.dorm => Icons.weekend_outlined,

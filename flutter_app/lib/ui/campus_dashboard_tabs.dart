@@ -1,12 +1,123 @@
-part of 'campus_roguelike_dashboard.dart';
+import 'dart:async';
 
-extension _CampusDashboardTabViews on _CampusRoguelikeDashboardState {
-  Widget _collectionPage() => CampusAchievementItemsPage(
+import 'package:flutter/material.dart';
+
+import '../domain/engine/campus_achievement_engine.dart';
+import '../domain/engine/campus_copy_config.dart' show CampusClassmateRoster;
+import '../domain/engine/campus_weekly_rewards.dart';
+import '../domain/models/campus_appearance.dart';
+import '../domain/models/campus_run.dart';
+import '../domain/models/game.dart';
+import 'campus_achievement_items_page.dart';
+import 'campus_audio.dart';
+import 'campus_dashboard_nav_fx.dart';
+import 'campus_dashboard_session.dart';
+import '../domain/engine/campus_gameplay_week_progression.dart';
+import 'language.dart';
+import 'theme.dart';
+import 'widgets/campus_inventory_sheet.dart';
+import 'widgets/campus_mini_shop_sheet.dart';
+
+class CampusDashboardTabs {
+  const CampusDashboardTabs({
+    required ValueGetter<AchievementState> achievementState,
+    required ValueGetter<CampusAppearance> appearance,
+    required ValueGetter<GameCatalog?> catalog,
+    required ValueGetter<bool> busy,
+    required CampusDashboardChromeSession chromeSession,
+    required this.context,
+    required ValueGetter<bool> courseSelectionRequired,
+    required Future<bool> Function(String id,
+            {String? name,
+            String? role,
+            String? lookName,
+            bool? isCrush,
+            CampusContactSpriteOverride? sprite})
+        customizeContact,
+    required void Function(
+            {required String targetId,
+            required String displayName,
+            required bool isProfessor,
+            required bool isCrush})
+        invitePersonDirectly,
+    required Widget? Function() friendMealPicker,
+    required ValueGetter<Future<bool> Function(String, String)?> renameDispatch,
+    required ValueGetter<CampusRun> run,
+    required ValueChanged<int> selectTab,
+    required Future<bool> Function(String action, String itemId,
+            {bool itemFeedback})
+        shopAction,
+    required ValueGetter<Future<bool> Function(String, String)?> shopDispatch,
+    required void Function(VoidCallback) updateDashboard,
+    required CampusDashboardWeekSession weekSession,
+  })  : _getAchievementState = achievementState,
+        _getAppearance = appearance,
+        _getCatalog = catalog,
+        _getBusy = busy,
+        _chromeSession = chromeSession,
+        _getCourseSelectionRequired = courseSelectionRequired,
+        _customizeContact = customizeContact,
+        _invitePersonDirectly = invitePersonDirectly,
+        _friendMealPicker = friendMealPicker,
+        _getRenameDispatch = renameDispatch,
+        _getRun = run,
+        _selectTab = selectTab,
+        _shopAction = shopAction,
+        _getShopDispatch = shopDispatch,
+        _updateDashboard = updateDashboard,
+        _weekSession = weekSession;
+
+  final ValueGetter<AchievementState> _getAchievementState;
+  final ValueGetter<CampusAppearance> _getAppearance;
+  final ValueGetter<GameCatalog?> _getCatalog;
+  final ValueGetter<bool> _getBusy;
+  final CampusDashboardChromeSession _chromeSession;
+  final BuildContext context;
+  final ValueGetter<bool> _getCourseSelectionRequired;
+  final Future<bool> Function(String id,
+      {String? name,
+      String? role,
+      String? lookName,
+      bool? isCrush,
+      CampusContactSpriteOverride? sprite}) _customizeContact;
+  final void Function(
+      {required String targetId,
+      required String displayName,
+      required bool isProfessor,
+      required bool isCrush}) _invitePersonDirectly;
+  final Widget? Function() _friendMealPicker;
+  final ValueGetter<Future<bool> Function(String, String)?> _getRenameDispatch;
+  final ValueGetter<CampusRun> _getRun;
+  final ValueChanged<int> _selectTab;
+  final Future<bool> Function(String action, String itemId, {bool itemFeedback})
+      _shopAction;
+  final ValueGetter<Future<bool> Function(String, String)?> _getShopDispatch;
+  final void Function(VoidCallback) _updateDashboard;
+  final CampusDashboardWeekSession _weekSession;
+
+  AchievementState get _achievementState => _getAchievementState();
+  CampusAppearance get _appearance => _getAppearance();
+  GameCatalog? get _catalog => _getCatalog();
+  bool get _busy => _getBusy();
+  bool get _courseSelectionRequired => _getCourseSelectionRequired();
+  Future<bool> Function(String, String)? get _renameDispatch =>
+      _getRenameDispatch();
+  CampusRun get run => _getRun();
+  Future<bool> Function(String, String)? get _shopDispatch =>
+      _getShopDispatch();
+
+  Widget collectionPage(Future<bool> Function(String, Map<String, dynamic>)? socialAction) => CampusAchievementItemsPage(
+        onSocialAction: socialAction,
         run: run,
         achievementState: _achievementState,
-        peopleOpenRequest: _peopleOpenRequest,
+        peopleOpenRequest: _chromeSession.peopleOpenRequest,
+        peopleContent: _friendMealPicker(),
         onInviteContact: (targetId, displayName, isProfessor) {
-          if (_busy || _weekSession.weekendPromptScheduled) return;
+          if (_busy ||
+              _weekSession.weekendPromptScheduled ||
+              run.phase == CampusPhase.finale) {
+            return;
+          }
           CampusAudio.feedbackForTabSwitch();
           _selectTab(CampusTab.campus.index);
           final isCrush = !isProfessor &&
@@ -22,12 +133,12 @@ extension _CampusDashboardTabViews on _CampusRoguelikeDashboardState {
         unreadAchievements: unreadCampusAchievementCount(run),
         onAchievementsSeen: () {
           if (unreadCampusAchievementCount(run) == 0) return;
-          final persist = widget.onShopAction;
+          final persist = _shopDispatch;
           if (persist == null) {
             _updateDashboard(() => markCampusAchievementsSeen(run));
           } else {
             unawaited(persist('ackCampusAchievements', '').then((saved) {
-              if (mounted && saved) _updateDashboard(() {});
+              if (context.mounted && saved) _updateDashboard(() {});
             }));
           }
         },
@@ -36,11 +147,12 @@ extension _CampusDashboardTabViews on _CampusRoguelikeDashboardState {
         showItems: false,
         showNetwork: true,
         showEndings: true,
-        footprintsAppearance: widget.appearance,
+        footprintsAppearance: _appearance,
+        catalog: _catalog,
         onRenameContact: (id, name) async {
-          final persist = widget.onRenameContact;
+          final persist = _renameDispatch;
           final changed = persist == null || await persist(id, name);
-          if (mounted && changed) {
+          if (context.mounted && changed) {
             _updateDashboard(() {
               if (persist == null) run.contactNames[id] = name;
             });
@@ -50,10 +162,12 @@ extension _CampusDashboardTabViews on _CampusRoguelikeDashboardState {
         onCustomizeContact: _customizeContact,
       );
 
-  Widget _shopPage() => ListView(
+  Widget shopPage() => ListView(
         key: const ValueKey('shop-page'),
         children: [
-          if (_chromeSession.showNextWeekInShop && !_busy && !_courseSelectionRequired)
+          if (_chromeSession.showNextWeekInShop &&
+              !_busy &&
+              !_courseSelectionRequired)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
               child: FilledButton.icon(
@@ -96,7 +210,13 @@ extension _CampusDashboardTabViews on _CampusRoguelikeDashboardState {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Divider(height: 22, color: cardLine),
-                Text(context.choose('Equipment', '装备'), style: campusHeading),
+                Text(
+                  context.choose('Equipment', '装备'),
+                  style: campusHeading.copyWith(
+                    fontSize: 16,
+                    color: eventInk,
+                  ),
+                ),
                 const SizedBox(height: 10),
                 CampusEquippedSlots(
                   key: const ValueKey('campus-equipped-items'),
@@ -106,7 +226,13 @@ extension _CampusDashboardTabViews on _CampusRoguelikeDashboardState {
                 ),
                 CampusActiveSynergyBar(run: run),
                 const SizedBox(height: 12),
-                Text(context.choose('Owned equipment', '已拥有装备')),
+                Text(
+                  context.choose('Owned equipment', '已拥有装备'),
+                  style: campusHeading.copyWith(
+                    fontSize: 16,
+                    color: eventInk,
+                  ),
+                ),
                 CampusOwnedItemGrid(
                   run: run,
                   shrinkWrap: true,
@@ -114,8 +240,13 @@ extension _CampusDashboardTabViews on _CampusRoguelikeDashboardState {
                   onEquip: (id) => _shopAction('roguelikeEquip', id),
                 ),
                 const Divider(height: 22, color: cardLine),
-                Text(context.choose('Consumables', '消耗品'),
-                    style: campusHeading),
+                Text(
+                  context.choose('Consumables', '消耗品'),
+                  style: campusHeading.copyWith(
+                    fontSize: 16,
+                    color: eventInk,
+                  ),
+                ),
                 CampusConsumableGrid(
                   run: run,
                   shrinkWrap: true,
@@ -128,14 +259,14 @@ extension _CampusDashboardTabViews on _CampusRoguelikeDashboardState {
         ],
       );
 
-  String _timeLabel() {
-    if (run.campaignWeeks <= CampusRoguelikeEngine.sprintCampaignWeeks) {
+  String timeLabel() {
+    if (run.campaignWeeks <= CampusWeekProgression.sprintCampaignWeeks) {
       return 'Week ${run.totalWeekPlayed}/${run.campaignWeeks}';
     }
     return 'S${run.sessionIndex} · Week ${run.totalWeekPlayed}/${run.campaignWeeks}';
   }
 
-  String _routeLabel() {
+  String routeLabel() {
     final route = switch (run.goal) {
       'gpa' => 'perfect_gpa',
       'research' => 'tech_lover',

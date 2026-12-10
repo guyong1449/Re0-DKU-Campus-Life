@@ -1,887 +1,131 @@
-part of '../campus_roguelike_dashboard.dart';
+import 'dart:async';
 
-extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
-  int get _earlyRestSparkPercent =>
-      (CampusSparkEngine.wellRestedInspirationBonus * 100).round();
+import 'package:flutter/material.dart';
 
-  Widget _energyGuideBullets(BuildContext context, {bool showHint = false}) {
-    final cap = CampusRoguelikeEngine.energyMaxForRun(run);
-    const floor = CampusRoguelikeEngine.exhaustedRecoveryFloor;
-    const heavy = CampusBalanceConfig.heavyActionEnergyCost;
-    const light = CampusBalanceConfig.lightActionEnergyCost;
-    const deep = CampusBalanceConfig.deepRestMaxActions;
-    final exhausted =
-        (CampusBalanceConfig.exhaustedRecoveryRatio * 100).round();
-    const meals = CampusBalanceConfig.weeklyRecoveryMeals;
-    const mealRecovery = CampusBalanceConfig.mealRecoveryEnergy;
-    final mealsLeft =
-        math.max(0, meals - CampusRoguelikeEngine.recoveryMealsUsed(run));
-    final pipeline = ItemModifierPipeline.forRun(run);
-    final sparkRefund =
-        CampusSparkEngine.sparkEnergyRecoveryForRun(run, pipeline: pipeline);
-    final quote = _recoveryQuote(run.totalWeekPlayed, _actionSlot);
-    final isLow = run.energy < 30;
+import '../../domain/engine/campus_activity_tab_map.dart';
+import '../../domain/engine/campus_catalog_content.dart' show CampusTask;
+import '../../domain/engine/campus_copy_config.dart'
+    show CampusClassmateRoster, CampusMilestoneCopyCatalog, CampusTerms;
+import '../../domain/engine/campus_local_outings.dart'
+    show campusWeeklyInvitations, campusWeeklyOutings;
+import '../../domain/engine/campus_requirements.dart';
+import '../../domain/engine/campus_social.dart'
+    show campusPeers, campusRecurringContacts;
+import '../../domain/events/event_registry.dart';
+import '../../domain/models/campus_appearance.dart';
+import '../../domain/models/campus_run.dart';
+import '../../domain/models/campus_task_card.dart';
+import '../../domain/models/game.dart';
+import '../campus_dashboard_action_option.dart';
+import '../language.dart';
+import '../theme.dart';
+import 'campus_dashboard_options.dart' show campusActionCopy;
+import 'campus_event_scene.dart';
+import 'campus_home_profile.dart';
+import 'campus_stat_value.dart' show CampusStatMark;
+import 'campus_task_board.dart';
 
-    Widget statBox({
-      required IconData icon,
-      required String label,
-      required String value,
-      required Color accent,
-      required Color fill,
-    }) =>
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: fill,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: accent.withValues(alpha: .28)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(icon, size: 13.5, color: accent),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: accent,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  value,
-                  style: TextStyle(
-                    color: accent,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
+class CampusDashboardActionsTab {
+  const CampusDashboardActionsTab({
+    required Widget Function(CampusDashboardActionOption option,
+            {bool flat, bool locked, String? lockedLabel})
+        actionCard,
+    required List<Widget> Function({
+      required CampusDashboardActionOption restOption,
+      required Map<String, List<CampusDashboardActionOption>> tabOptions,
+    }) buildAreas,
+    required List<CampusDashboardActionOption> Function(BuildContext)
+        socialActions,
+    required ValueGetter<int> activityAmbientCue,
+    required VoidCallback advanceAmbientCue,
+    required ValueGetter<CampusAppearance> appearance,
+    required List<CampusDashboardActionOption> Function(BuildContext)
+        baseActions,
+    required ValueGetter<bool> busy,
+    required ValueGetter<bool> campusTabActive,
+    required ValueGetter<GameCatalog?> catalog,
+    required this.context,
+    required VoidCallback disarmOnScroll,
+    required ValueGetter<VoidCallback?> editProfile,
+    required CampusDashboardActionOption Function(QueuedCampusStory,
+            {bool isMajor})
+        eventOption,
+    required String Function(BuildContext, String) listEnergyLabel,
+    required List<CampusDashboardActionOption> Function(BuildContext)
+        readyStoryActions,
+    required Widget? Function() recoveryShortcut,
+    required String Function() routeLabel,
+    required ValueGetter<CampusRun> run,
+    required ValueGetter<int> scrollDisarmToken,
+    required Future<bool> Function(String action, String itemId,
+            {bool itemFeedback})
+        shopAction,
+    required VoidCallback startCourseEditor,
+    required ValueChanged<CampusTaskCard> startTaskCard,
+    VoidCallback? onDismissSparkIntro,
+  })  : _buildAreas = buildAreas,
+        _socialActions = socialActions,
+        _getActivityAmbientCue = activityAmbientCue,
+        _advanceAmbientCue = advanceAmbientCue,
+        _getAppearance = appearance,
+        _baseActions = baseActions,
+        _getBusy = busy,
+        _getCampusTabActive = campusTabActive,
+        _getCatalog = catalog,
+        _disarmOnScroll = disarmOnScroll,
+        _getEditProfile = editProfile,
+        _eventOption = eventOption,
+        _listEnergyLabel = listEnergyLabel,
+        _readyStoryActions = readyStoryActions,
+        _recoveryShortcut = recoveryShortcut,
+        _routeLabel = routeLabel,
+        _getRun = run,
+        _getScrollDisarmToken = scrollDisarmToken,
+        _shopAction = shopAction,
+        _startCourseEditor = startCourseEditor,
+        _startTaskCard = startTaskCard,
+        _onDismissSparkIntro = onDismissSparkIntro;
 
-    Widget iconTag(IconData icon, String text, Color accent, {Widget? value}) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-          decoration: BoxDecoration(
-            color: surfaceCard,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: borderDefault),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 12.5, color: accent),
-              const SizedBox(width: 3.5),
-              value ?? Text(
-                text,
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ),
-        );
+  final List<Widget> Function({
+    required CampusDashboardActionOption restOption,
+    required Map<String, List<CampusDashboardActionOption>> tabOptions,
+  }) _buildAreas;
+  final List<CampusDashboardActionOption> Function(BuildContext) _socialActions;
+  final ValueGetter<int> _getActivityAmbientCue;
+  final VoidCallback _advanceAmbientCue;
+  final ValueGetter<CampusAppearance> _getAppearance;
+  final List<CampusDashboardActionOption> Function(BuildContext) _baseActions;
+  final ValueGetter<bool> _getBusy;
+  final ValueGetter<bool> _getCampusTabActive;
+  final ValueGetter<GameCatalog?> _getCatalog;
+  final BuildContext context;
+  final VoidCallback _disarmOnScroll;
+  final ValueGetter<VoidCallback?> _getEditProfile;
+  final CampusDashboardActionOption Function(QueuedCampusStory, {bool isMajor})
+      _eventOption;
+  final String Function(BuildContext, String) _listEnergyLabel;
+  final List<CampusDashboardActionOption> Function(BuildContext)
+      _readyStoryActions;
+  final Widget? Function() _recoveryShortcut;
+  final String Function() _routeLabel;
+  final ValueGetter<CampusRun> _getRun;
+  final ValueGetter<int> _getScrollDisarmToken;
+  final Future<bool> Function(String action, String itemId, {bool itemFeedback})
+      _shopAction;
+  final VoidCallback _startCourseEditor;
+  final ValueChanged<CampusTaskCard> _startTaskCard;
+  final VoidCallback? _onDismissSparkIntro;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: isLow ? const Color(0xffffecd8) : surfaceCardMuted,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isLow ? energyAccent.withValues(alpha: .35) : borderSubtle,
-            ),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 1.5),
-                child: Icon(
-                  CampusStatMark.social.icon,
-                  size: 15,
-                  color: isLow ? energyAccent : CampusStatMark.social.color,
-                ),
-              ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  context.choose(
-                    '${quote.$1}: "${quote.$3}"',
-                    '${quote.$2}：「${quote.$4}」',
-                  ),
-                  style: const TextStyle(
-                    color: gameInk,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            statBox(
-              icon: CampusStatMark.energy.icon,
-              label: context.choose('Energy', '当前精力'),
-              value: '${run.energy} / $cap',
-              accent: isLow ? alert : energyAccent,
-              fill: isLow ? socialClayMist : energyMist,
-            ),
-            const SizedBox(width: 8),
-            statBox(
-              icon: Icons.ramen_dining_outlined,
-              label: context.choose(
-                  'Meals ($mealsLeft/$meals)', '补给餐 ($mealsLeft/$meals)'),
-              value: '+$mealRecovery',
-              accent: actionMealAccent,
-              fill: energyMist,
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 5,
-          runSpacing: 5,
-          children: [
-            iconTag(
-              CampusStatMark.energy.icon,
-              context.choose(
-                  'Heavy -$heavy · Light -$light', '重 -$heavy · 轻 -$light'),
-              energyAccent,
-            ),
-            iconTag(
-              Icons.bedtime_outlined,
-              context.choose(
-                '≤ $deep acts → $cap',
-                '≤ $deep 动早休 → 满 $cap',
-              ),
-              seafoam,
-            ),
-            iconTag(
-              CampusStatMark.spark.icon,
-              '+$_earlyRestSparkPercent% ×${CampusBalanceConfig.wellRestedActionCount}',
-              sparkAccent,
-            ),
-            if (sparkRefund > 0)
-              iconTag(
-                CampusStatMark.spark.icon,
-                '',
-                CampusStatMark.spark.color,
-                value: CampusStatValue(
-                  stat: CampusStatMark.energy,
-                  value: sparkRefund,
-                  label: context.choose('Energy recovered on Spark', '触发 Spark 时回复精力'),
-                  compact: true,
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: surfaceCard,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: borderSubtle),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 1.5),
-                child:
-                    Icon(Icons.warning_amber_rounded, size: 15, color: alert),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  context.choose(
-                    '< 30 highlights Energy · 0 ends the week ($exhausted% next week, min $floor)',
-                    '低于 30 标记精力 · 归零直接结束本周，下周恢复 $exhausted%（保底 $floor）',
-                  ),
-                  style: const TextStyle(
-                    color: softInk,
-                    fontSize: 11.5,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+  int get _activityAmbientCue => _getActivityAmbientCue();
+  CampusAppearance get _appearance => _getAppearance();
+  bool get _busy => _getBusy();
+  bool get _campusTabActive => _getCampusTabActive();
+  GameCatalog? get _catalog => _getCatalog();
+  VoidCallback? get _editProfile => _getEditProfile();
+  CampusRun get run => _getRun();
+  int get _scrollDisarmToken => _getScrollDisarmToken();
 
-  void _showEnergyRulesDialog() {
-    run.roguelikeCounters['energyGuideSeen'] = 1;
-    showDialog<void>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        key: const ValueKey('campus-energy-rules-dialog'),
-        backgroundColor: panelInk,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: cardLine),
-        ),
-        title: Row(
-          children: [
-            Icon(CampusStatMark.energy.icon, size: 19, color: energyAccent),
-            const SizedBox(width: 7),
-            Expanded(
-              child: Text(
-                dialog.choose('Energy', '精力'),
-                style: campusHeading.copyWith(fontSize: 16),
-              ),
-            ),
-          ],
-        ),
-        content: SingleChildScrollView(
-          child: _energyGuideBullets(dialog, showHint: true),
-        ),
-        actions: [
-          TextButton(
-            key: const ValueKey('campus-energy-guide-dismiss'),
-            onPressed: () => Navigator.of(dialog).pop(),
-            child: const Text(CampusTerms.gotIt),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _optionKey(CampusDashboardActionOption option) =>
-      '${run.totalWeekPlayed}|${option.actionId}|${option.sceneSource}|'
-      '${option.eventId}|${option.forceDialogue}|'
-      '${option.forceDialogue ? option.icon.codePoint : 0}';
-
-  void _armOrEnter(CampusDashboardActionOption option, VoidCallback onEnter) {
-    if (_busy || _weekSession.weekendPromptScheduled) return;
-    final key = _optionKey(option);
-    if (_chromeSession.armedOptionKey != key) {
-      _updateDashboard(() {
-        _chromeSession.armedOptionKey = key;
-        _chromeSession.armedAt = DateTime.now();
-      });
-      CampusAudio.playChoiceTap();
-      return;
-    }
-    if (_chromeSession.armedAt != null &&
-        DateTime.now().difference(_chromeSession.armedAt!) <
-            const Duration(milliseconds: 150)) {
-      return;
-    }
-    _updateDashboard(() {
-      _chromeSession.armedOptionKey = null;
-      _chromeSession.armedAt = null;
-    });
-    onEnter();
-  }
-
-  List<CampusDashboardActionOption> _baseActions(BuildContext context) {
-    final courseId = run.enrolledCourseIds.firstOrNull ??
-        majorPack(run.majorId).coreCourseIds.first;
-    return [
-      (
-        actionId: 'class',
-        title: courseCode(courseId),
-        detail:
-            context.choose('Practice problems for this week', '刷习题 / 巩固本周内容'),
-        icon: Icons.menu_book_outlined,
-        sceneSource: 'gcc',
-        color: seafoam,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      (
-        actionId: 'research',
-        title: context.choose('Research / Projects', '科研 / 项目'),
-        detail: context.choose('Check cluster queue / runs', '连服务器看队列 / 实验进度'),
-        icon: Icons.science_outlined,
-        sceneSource: 'lab',
-        color: sky,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      (
-        actionId: 'social',
-        title: context.choose('Social / Romance', '邀约 / 心动'),
-        detail: context.choose('Meals / chats / bonds', '约饭 / 聊天 / 关系进展'),
-        icon: Icons.volunteer_activism_rounded,
-        sceneSource: 'peerMeal',
-        color: actionSocialAccent,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      (
-        actionId: 'club',
-        title: context.choose('Clubs & Societies', '社团活动'),
-        detail: context.choose('View this week\'s club activity', '查看本周社团活动详情'),
-        icon: Icons.groups_2_outlined,
-        sceneSource: 'expo',
-        color: actionClubAccent,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      (
-        actionId: 'life',
-        title: context.choose('Take a walk around campus', '出去走走'),
-        detail: context.choose('Step out for fresh air', '放下课表 / 出门透气'),
-        icon: Icons.park_outlined,
-        sceneSource: 'baySunset',
-        color: const Color(0xff9c5a18),
-        eventId: null,
-        forceDialogue: false,
-      ),
-      (
-        actionId: 'work',
-        title: context.choose('Student Worker', 'Student Worker'),
-        detail: context.choose('DNAS / Library / Career Services / Research RA',
-            'DNAS / 图书馆 / Career Services / 科研 RA'),
-        icon: Icons.payments_outlined,
-        sceneSource: 'fair',
-        color: moneyAccent,
-        eventId: null,
-        forceDialogue: false,
-      ),
-      (
-        actionId: 'rest',
-        title: context.choose('Return to dorm', '回宿舍休整'),
-        detail: CampusWeekSettlement.isDeepRestEligible(run)
-            ? context.choose(
-                'Ends this week · ${CampusWeekSettlement.actionsTakenThisWeek(run)} action taken: full cap (${CampusRoguelikeEngine.energyMaxForRun(run)}) + next ${CampusBalanceConfig.wellRestedActionCount} Spark +$_earlyRestSparkPercent%',
-                '结束本周 · 本周仅行动 ${CampusWeekSettlement.actionsTakenThisWeek(run)} 次，下周回满上限（${CampusRoguelikeEngine.energyMaxForRun(run)}）且前 ${CampusBalanceConfig.wellRestedActionCount} 次 ${CampusTerms.spark} +$_earlyRestSparkPercent%')
-            : context.choose(
-                'Ends this week · ${CampusWeekSettlement.actionsTakenThisWeek(run)} actions taken: recover to ${CampusWeekSettlement.restEnergyPreview(run)} (≤ ${CampusRoguelikeEngine.deepRestMaxActions} action for full cap)',
-                '结束本周 · 本周已行动 ${CampusWeekSettlement.actionsTakenThisWeek(run)} 次，下周恢复至 ${CampusWeekSettlement.restEnergyPreview(run)}（本周 ≤ ${CampusRoguelikeEngine.deepRestMaxActions} 次行动可回满上限）'),
-        icon: Icons.bedtime_outlined,
-        sceneSource: 'rest',
-        color: energyMint,
-        eventId: null,
-        forceDialogue: false,
-      ),
-    ];
-  }
-
-  List<CampusDashboardActionOption> _socialActions(BuildContext context) => [
-        (
-          actionId: 'meal',
-          title: context.choose('Breakfast before class', '早八前的早餐'),
-          detail: context.choose('Breakfast / iced coffee', '吃早饭 / 带冰美式'),
-          icon: Icons.coffee_outlined,
-          sceneSource: 'campusBreakfast',
-          color: energyAccent,
-          eventId: null,
-          forceDialogue: false,
-        ),
-        (
-          actionId: 'meal',
-          title: context.choose('Canteen meal', '食堂简餐'),
-          detail: context.choose('Hot meal / milk tea', '吃热饭 / 顺路买奶茶'),
-          icon: Icons.ramen_dining_outlined,
-          sceneSource: 'noodlePickup',
-          color: energyAccent,
-          eventId: null,
-          forceDialogue: false,
-        ),
-        (
-          actionId: 'meal',
-          title: context.choose('Dinner with friends at Dayu Bay', '约朋友去大渔湾吃饭'),
-          detail:
-              context.choose('Share a table with a friend', '在大渔湾餐厅和同学拼桌聊天'),
-          icon: Icons.people_outline_rounded,
-          sceneSource: 'peerMeal',
-          color: energyAccent,
-          eventId: null,
-          forceDialogue: false,
-        ),
-        if (run.crushIds.isNotEmpty)
-          (
-            actionId: 'meal',
-            title: context.choose('Go for a walk', '一起散步'),
-            detail: context.choose(
-              'Pick someone to grab a drink or walk',
-              '选个人一起散步或喝杯东西',
-            ),
-            icon: Icons.favorite_outline_rounded,
-            sceneSource: 'dateMeet',
-            color: actionSocialAccent,
-            eventId: null,
-            forceDialogue: false,
-          ),
-      ];
-
-  List<CampusDashboardActionOption> _readyStoryActions(BuildContext context) {
-    final candidates = [
-      ..._baseActions(context),
-      ..._socialActions(context),
-    ];
-    final ready = <CampusDashboardActionOption>[];
-
-    // Slot 1: at most 1 IF progression card, prioritizing Stage 3 > Stage 2 > Stage 1.
-    ({int rank, CampusDashboardActionOption option})? bestIf;
-    for (final candidate in candidates) {
-      final previewRun = CampusRun.fromJson(run.toJson());
-      var scene = resolvePostAnimationDialogue(
-        previewRun,
-        candidate.actionId,
-        sceneSource: candidate.sceneSource,
-        forceIfOpportunity: true,
-        includeIfRoutes: true,
-        includeMilestones: false,
-        includeStageOne: false,
-      );
-      if (!scene.isIfScene && (bestIf == null || bestIf.rank < 1)) {
-        scene = resolvePostAnimationDialogue(
-          CampusRun.fromJson(run.toJson()),
-          candidate.actionId,
-          sceneSource: candidate.sceneSource,
-          forceIfOpportunity: false,
-          includeIfRoutes: true,
-          includeMilestones: false,
-          includeStageOne: true,
-        );
-      }
-      if (!scene.isIfScene) continue;
-      final rank = scene.sceneId.endsWith('_stage3')
-          ? 3
-          : scene.sceneId.endsWith('_stage2')
-              ? 2
-              : 1;
-      if (bestIf == null || rank > bestIf.rank) {
-        bestIf = (
-          rank: rank,
-          option: (
-            actionId: candidate.actionId,
-            title: context.choose(scene.speakerNameEn, scene.speakerNameZh),
-            detail: '',
-            icon: Icons.auto_stories_outlined,
-            sceneSource: candidate.sceneSource,
-            color: const Color(0xff6e5d8c),
-            eventId: null,
-            forceDialogue: true,
-          ),
-        );
-        if (rank == 3) break;
-      }
-    }
-    if (bestIf != null) ready.add(bestIf.option);
-
-    // Slot 2: at most 1 relationship milestone card, independent of IF routes.
-    for (final candidate in candidates) {
-      final previewRun = CampusRun.fromJson(run.toJson());
-      final scene = resolvePostAnimationDialogue(
-        previewRun,
-        candidate.actionId,
-        sceneSource: candidate.sceneSource,
-        includeIfRoutes: false,
-        includeMilestones: true,
-        includeStageOne: false,
-      );
-      if (!scene.isMilestoneScene) continue;
-      ready.add((
-        actionId: candidate.actionId,
-        title: context.choose(scene.speakerNameEn, scene.speakerNameZh),
-        detail: '',
-        icon: Icons.person_outline_rounded,
-        sceneSource: candidate.sceneSource,
-        color: _actionColor(candidate.actionId),
-        eventId: null,
-        forceDialogue: true,
-      ));
-      break;
-    }
-    return ready;
-  }
-
-  CampusDashboardActionOption _eventOption(
-    QueuedCampusStory extra, {
-    bool isMajor = false,
-  }) =>
-      (
-        actionId: extra.actionId,
-        title: _say(context, extra.titleFor(run)),
-        detail: _say(context, extra.introFor(run)),
-        icon: extra.sceneSource == 'dormCoop'
-            ? Icons.sports_esports_outlined
-            : switch (extra.actionId) {
-                'class' => CampusStatMark.academic.icon,
-                'research' => CampusStatMark.tech.icon,
-                'social' => CampusStatMark.social.icon,
-                'meal' || 'rest' => Icons.ramen_dining_outlined,
-                'club' => Icons.groups_2_outlined,
-                'work' => CampusStatMark.money.icon,
-                _ => Icons.event_note_outlined,
-              },
-        sceneSource: extra.sceneSource,
-        color: _actionColor(extra.actionId),
-        eventId: extra.id,
-        forceDialogue: false,
-      );
-
-  Color _actionColor(String actionId) => switch (actionId) {
-        'class' => seafoam,
-        'research' => sky,
-        'social' => actionSocialAccent,
-        'meal' || 'rest' => energyAccent,
-        'club' => actionClubAccent,
-        'life' || 'weekly-campus-outings' => const Color(0xff9c5a18),
-        'work' => moneyAccent,
-        _ => seafoam,
-      };
-
-  CampusActivityTag _activityTagForOption(CampusDashboardActionOption option) =>
-      campusActivityTagFor(
-        actionId: option.actionId,
-        sceneSource: option.sceneSource,
-        isUrgent: option.eventId != null,
-        isStory: option.forceDialogue,
-      );
-
-  CampusDashboardActionOption? _taskBoardAction(String actionId) {
-    final candidates = [
-      ..._baseActions(context),
-      ..._socialActions(context),
-    ];
-    final matching = candidates
-        .where((candidate) =>
-            candidate.actionId == actionId ||
-            campusActivityDomainFor(candidate.actionId,
-                    sceneSource: candidate.sceneSource) ==
-                campusActivityDomainFor(actionId))
-        .toList();
-    if (matching.isEmpty) return null;
-    return matching.firstWhere(
-      (candidate) => actionId == 'meal' && candidate.sceneSource == 'peerMeal',
-      orElse: () => matching.first,
-    );
-  }
-
-  Widget _recoveryPanel(CampusDashboardActionOption rest) {
-    final meals = _socialActions(context)
-        .where((o) => o.sceneSource != 'dateMeet')
-        .toList();
-    return Column(
-      key: const ValueKey('campus-recovery-panel'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Panel(
-          key: const ValueKey('campus-action-group-meal'),
-          color: panelInk,
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final meal in meals)
-                _recoveryChoice(meal, onChoose: () {
-                  final taskId = _sceneSession.choosingMealForTask;
-                  final canUseTask =
-                      CampusRecoveryMeal.forSource(meal.sceneSource) !=
-                              CampusRecoveryMeal.other &&
-                          taskId != null &&
-                          CampusTaskBoardEngine.cardForAction(
-                                  run, taskId, 'meal') !=
-                              null;
-                  _startAction(meal, taskCardId: canUseTask ? taskId : null);
-                }),
-              _recoveryChoice(rest, onChoose: () => _startAction(rest)),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _recoveryChoice(CampusDashboardActionOption option,
-      {required VoidCallback onChoose}) {
-    final isRest = option.actionId == 'rest';
-    final earlyRestEligible = isRest &&
-        CampusWeekSettlement.actionsTakenThisWeek(run) <=
-            CampusRoguelikeEngine.deepRestMaxActions;
-    final meal = CampusRecoveryMeal.forSource(option.sceneSource);
-    final mealsUsed = CampusRoguelikeEngine.recoveryMealsUsed(run);
-    const mealLimit = CampusRoguelikeEngine.weeklyRecoveryMeals;
-    final mealLimitReached = mealsUsed < 0 &&
-        !isRest &&
-        meal != CampusRecoveryMeal.other &&
-        mealsUsed >= mealLimit;
-    final price = _mealPrice(option.actionId, option.sceneSource);
-    final energyCost = isRest
-        ? 0
-        : CampusRoguelikeEngine.actionEnergyCost(run, option.actionId,
-            meal: meal);
-    final restEnergy = isRest ? CampusWeekSettlement.restEnergyPreview(run) : 0;
-    final restFills =
-        isRest && restEnergy >= CampusRoguelikeEngine.energyMaxForRun(run);
-    final gain = isRest
-        ? (restEnergy - run.energy).clamp(0, restEnergy)
-        : price > 0
-            ? _mealRecoveryPreview
-            : 0;
-    final energyLabel = restFills
-        ? context.choose('Full', '回满')
-        : gain > 0
-            ? '+$gain'
-            : energyCost > 0
-                ? '−$energyCost'
-                : null;
-    final key = isRest ? 'rest' : 'meal-${option.sceneSource}';
-    final armed = _chromeSession.armedOptionKey == _optionKey(option) &&
-        !_busy &&
-        !_weekSession.weekendPromptScheduled &&
-        !mealLimitReached &&
-        run.money >= price;
-    final canEnter = !_busy &&
-        !_weekSession.weekendPromptScheduled &&
-        !mealLimitReached &&
-        run.money >= price;
-    final subtitleWidget = mealLimitReached
-        ? Text(
-            context.choose(
-                'Weekly recovery uses reached ($mealsUsed/$mealLimit)',
-                '本周恢复次数已用完（$mealsUsed/$mealLimit）'),
-            style: const TextStyle(color: softInk, fontSize: 11.5),
-          )
-        : energyLabel == null && price == 0 && !isRest
-            ? null
-            : Wrap(
-                spacing: 10,
-                runSpacing: 3,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (isRest)
-                    Text(
-                      context.choose('Ends this week', '直接结束本周'),
-                      style: const TextStyle(
-                          color: softInk,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600),
-                    ),
-                  if (energyLabel != null)
-                    Semantics(
-                      label: context.choose(
-                          'Energy $energyLabel', '精力 $energyLabel'),
-                      excludeSemantics: true,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.bolt_rounded,
-                              size: 14.5, color: energyAccent),
-                          Text(energyLabel,
-                              style: const TextStyle(
-                                  color: energyAccent,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800)),
-                        ],
-                      ),
-                    ),
-                  if (price > 0)
-                    Text('−¥$price',
-                        style: const TextStyle(
-                            color: moneyAccent,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800)),
-                  if (earlyRestEligible)
-                    Semantics(
-                      label: context.choose(
-                        '${CampusTerms.wellRested}, next ${CampusBalanceConfig.wellRestedActionCount} actions ${CampusTerms.spark} plus $_earlyRestSparkPercent percentage points',
-                        '${CampusTerms.wellRested}，下周前 ${CampusBalanceConfig.wellRestedActionCount} 次行动 ${CampusTerms.spark} 增加 $_earlyRestSparkPercent 个百分点',
-                      ),
-                      excludeSemantics: true,
-                      child: Text(
-                        context.choose(
-                          'Next ${CampusBalanceConfig.wellRestedActionCount} Spark +$_earlyRestSparkPercent%',
-                          '下周前 ${CampusBalanceConfig.wellRestedActionCount} 次 ${CampusTerms.spark} +$_earlyRestSparkPercent%',
-                        ),
-                        key: const ValueKey('campus-early-rest-spark-bonus'),
-                        style: const TextStyle(
-                          color: sparkAccent,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                ],
-              );
-    final armedFill = Color.lerp(panelInk, energyAccent, .14)!;
-    return Material(
-      key: ValueKey('weekly-action-card-$key'),
-      color: armed ? armedFill : Colors.transparent,
-      child: InkWell(
-        onTap: canEnter ? () => _armOrEnter(option, onChoose) : null,
-        child: Opacity(
-          opacity: canEnter ? 1.0 : 0.48,
-          child: Container(
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: cardLine.withValues(alpha: .55),
-                  width: .7,
-                ),
-              ),
-            ),
-            child: Stack(
-              children: [
-                PositionedDirectional(
-                  start: 0,
-                  top: 7,
-                  bottom: 7,
-                  width: armed ? 4.5 : 3.5,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(3),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Color.lerp(
-                                energyAccent, const Color(0xffffe28a), .38)!,
-                            energyAccent,
-                            Color.lerp(energyAccent, eventGold, .28)!,
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 4),
-                  child: Semantics(
-                    selected: armed,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 11, vertical: 9),
-                      child: Row(
-                        children: [
-                          Icon(option.icon, color: energyAccent, size: 23),
-                          const SizedBox(width: 9),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(option.title, style: campusAction),
-                                if (subtitleWidget != null) ...[
-                                  const SizedBox(height: 3),
-                                  subtitleWidget,
-                                ],
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          armed
-                              ? const CampusEnterActionHint(color: energyAccent)
-                              : const Icon(Icons.chevron_right_rounded,
-                                  size: 20, color: energyAccent),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _listEnergyLabel(BuildContext context, String id) {
-    if (id == 'meal') return context.choose('Choose a meal', '展开选用餐方式');
-    final source = _taskBoardAction(id)?.sceneSource;
-    final energy = CampusRoguelikeEngine.actionEnergyCost(run, id,
-        meal: CampusRecoveryMeal.forSource(source));
-    final price = _mealPrice(id, source);
-    return [
-      if (energy > 0) 'BOLT:−$energy',
-      if (price > 0) ...[
-        if (_mealRecoveryPreview > 0) 'BOLT:+$_mealRecoveryPreview',
-        '−¥$price',
-      ],
-    ].join(' · ');
-  }
-
-  List<({String label, Color color})> _formatActionCardPreview(
-    CampusActionCardPreview preview, {
-    bool hideMealRecoveryEnergy = false,
-  }) =>
-      [
-        for (final entry in preview.deltas.entries)
-          if (!(hideMealRecoveryEnergy &&
-              entry.key == 'energy' &&
-              entry.value.min > 0))
-            if (entry.key == 'energy')
-              (
-                label: 'BOLT:${entry.value.format(entry.key)}',
-                color: energyAccent,
-              )
-            else
-              (
-                label: 'ICON:${entry.key}:${entry.value.format(entry.key)}',
-                color: campusStatInk(entry.key),
-              ),
-        if (preview.hasRisk)
-          (
-            label: 'ICON:chance:',
-            color: softInk,
-          ),
-      ];
-
-  List<({String label, Color color})> _actionPreviewStats(
-    BuildContext context,
-    String id, {
-    String? sceneSource,
-    DialogueScene? resolvedScene,
-    bool hideMealRecoveryEnergy = false,
-  }) =>
-      _formatActionCardPreview(
-        CampusStatPreviewEngine.previewActionCard(
-          run,
-          actionId: id,
-          sceneSource: sceneSource,
-          resolvedScene: resolvedScene,
-        ),
-        hideMealRecoveryEnergy: hideMealRecoveryEnergy,
-      );
-
-  Widget _campusPage() {
-    if (_sceneSession.activeTask case final task?) return _activeEventPage(task);
-    if (_sceneSession.showingRoutineIntro || _canOpenWeeklyClass || _canOpenWeeklyFestival) {
-      return _buildWeeklyRoutineIntro();
-    }
-    if (_courseSelectionRequired) {
-      return Center(
-        child: FilledButton(
-          onPressed: _openCourses,
-          child:
-              Text(context.choose('Choose this session’s courses', '先选本期课程')),
-        ),
-      );
-    }
+  Widget campusActivities() {
     final base = _baseActions(context);
     final researchUnlocked = run.totalWeekPlayed >= 3;
     final formalResearchOpen =
@@ -901,80 +145,246 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
             ? const <QueuedCampusStory>[]
             : campusMajorProjectsForDirection(run, direction),
     };
-    List<CampusDashboardActionOption> projectOptions(String direction) => [
-          for (final event in projectsByDirection[direction]!)
-            _eventOption(event, isMajor: true),
-        ];
     final projectIds = {
       for (final projects in projectsByDirection.values)
         for (final event in projects) event.id,
     };
-    final events = peekCampusExtraEventsForWeek(run)
-        .where((event) => !projectIds.contains(event.id))
-        .map(_eventOption)
-        .toList();
-    final stories = _readyStoryActions(context);
-    final specials = [...stories, ...events];
-    final research = researchUnlocked
-        ? [
-            base.firstWhere((option) => option.actionId == 'research'),
-            ...projectOptions('research'),
-            if (offlineDemoOpen)
-              (
-                actionId: 'research',
-                title: context.choose('Run an idle GPU experiment', '用空闲显卡跑实验'),
-                detail: context.choose(
-                    'Use the lab’s idle GPU window', '用实验室暂时空闲的 GPU 机时'),
-                icon: Icons.computer_rounded,
-                sceneSource: 'offlineDemo',
-                color: sky,
-                eventId: null,
-                forceDialogue: false,
-              ),
-          ]
-        : const <CampusDashboardActionOption>[];
-    List<CampusDashboardActionOption> dedupeOptions(
-        Iterable<CampusDashboardActionOption> items) {
-      final out = <CampusDashboardActionOption>[];
-      final seen = <String>{};
-      for (final opt in items) {
-        final k = '${opt.eventId ?? ''}|${opt.sceneSource}';
-        if (seen.add(k)) out.add(opt);
-      }
-      return out;
+
+    // Bucket maps for all 10 tabs: special/weekly events go on top of each tab.
+    final specialsByTab = <String, List<CampusDashboardActionOption>>{
+      for (final tab in CampusActivityTab.all) tab: [],
+    };
+    final regularsByTab = <String, List<CampusDashboardActionOption>>{
+      for (final tab in CampusActivityTab.all) tab: [],
+    };
+
+    void addToTab(
+      Map<String, List<CampusDashboardActionOption>> bucket,
+      String tab,
+      CampusDashboardActionOption option,
+    ) {
+      final resolvedTab =
+          tab == CampusActivityTab.research && !researchUnlocked
+              ? CampusActivityTab.study
+              : tab;
+      bucket[resolvedTab]!.add(option);
     }
 
-    const friendOutingIds = <String>{'alumniCoffee', 'bayBoardGame'};
-    final weeklyOutings = campusWeeklyOutings(run);
-    CampusDashboardActionOption outingOption(dynamic outing) => (
-          actionId: 'life',
-          title: _say(context, outing.title),
-          detail: _say(context, outing.detail),
-          icon: Icons.event_available_outlined,
-          sceneSource: outing.id,
-          color: friendOutingIds.contains(outing.id)
-              ? alert
-              : const Color(0xff9c5a18),
+    // 1. Place all IF opportunities exclusively in the Special tab.
+    final stories = _readyStoryActions(context);
+    for (final story in stories) {
+      if (story.entryKind == CampusDashboardEntryKind.ifOpportunity) {
+        final tab = tabForIfOpportunity(story.sceneSource);
+        specialsByTab[tab]!.add(story);
+      }
+    }
+    final currentWeek = run.totalWeekPlayed;
+    final pendingById = {
+      for (final pending in run.pendingExtraEvents) pending.eventId: pending,
+    };
+    final weeklyExtraEvents = peekCampusExtraEventsForWeek(run)
+        .where((event) => !projectIds.contains(event.id))
+        .toList()
+      ..sort((a, b) {
+        final pa = pendingById[a.id];
+        final pb = pendingById[b.id];
+        final dueA = pa?.dueWeek ??
+            (currentWeek + a.deadlineWeeks - 1)
+                .clamp(currentWeek, run.campaignWeeks);
+        final dueB = pb?.dueWeek ??
+            (currentWeek + b.deadlineWeeks - 1)
+                .clamp(currentWeek, run.campaignWeeks);
+        final byLimit = (dueA - currentWeek).compareTo(dueB - currentWeek);
+        if (byLimit != 0) return byLimit;
+        final freshA = (pa?.offeredWeek ?? currentWeek) >= currentWeek;
+        final freshB = (pb?.offeredWeek ?? currentWeek) >= currentWeek;
+        if (freshA != freshB) return freshA ? -1 : 1;
+        return 0;
+      });
+    for (final event in weeklyExtraEvents) {
+      final tab = tabForQueuedEvent(event);
+      addToTab(specialsByTab, tab, _eventOption(event));
+    }
+
+    // 2. Major projects routed via audited tab map.
+    for (final projects in projectsByDirection.values) {
+      for (final event in projects) {
+        final tab = tabForQueuedEvent(event);
+        addToTab(specialsByTab, tab, _eventOption(event, isMajor: true));
+      }
+    }
+
+    // 3. Friend milestone invitations -> Friends tab.
+    final socialInviteIds = <String>{
+      ...campusRecurringContacts.keys,
+      for (final id in campusPeers.keys)
+        if (!CampusClassmateRoster.legacyPeerToCore.containsKey(id)) id,
+      ...run.crushIds,
+    };
+    for (final id in socialInviteIds) {
+      if (!run.hasMetClassmate(id)) continue;
+      final role = CampusMilestoneCopyCatalog.roleForNode(id);
+      if (role == null) continue;
+      final node = run.socialNetwork[id];
+      if (node == null || node.pendingMilestoneLevels.isEmpty) continue;
+      final level = node.pendingMilestoneLevels.first;
+      final name = run.classmateName(id);
+      final displayName = context.choose(name.$1, name.$2);
+      final isCrush = run.crushIds.contains(id) || role == 'crush';
+      final copy = CampusMilestoneCopyCatalog.forNode(id, level);
+      final detail = context
+          .choose(copy.setup.$1, copy.setup.$2)
+          .replaceAll('{name}', displayName);
+      addToTab(
+        specialsByTab,
+        CampusActivityTab.friends,
+        (
+          actionId: 'social',
+          title: context.choose('Invite · $displayName', '邀约 · $displayName'),
+          detail: detail,
+          icon: isCrush
+              ? Icons.favorite_rounded
+              : Icons.mark_email_unread_outlined,
+          sceneSource: CampusMilestoneCopyCatalog.sceneId(id, level),
+          color: isCrush ? actionSocialInk : campusActionAccent('friends'),
           eventId: null,
-          forceDialogue: false,
-        );
-    final socialFriendsOptions = dedupeOptions([
-      ...projectOptions('social'),
-      (
-        actionId: 'social',
-        title: context.choose('Meet someone new', '认识新朋友'),
-        detail: context.choose(
-          'Join a campus mixer or accept an intro to meet new classmates',
-          '参加校园交流或同桌介绍，结识新的同学并建立联系',
+          entryKind: CampusDashboardEntryKind.milestone,
         ),
-        icon: Icons.person_add_alt_1_outlined,
-        sceneSource: 'peerInvite',
-        color: alert,
-        eventId: null,
-        forceDialogue: false,
+      );
+    }
+
+    // 4. Core / regular options per tab.
+    // Study
+    addToTab(
+      regularsByTab,
+      CampusActivityTab.study,
+      base.firstWhere((option) => option.actionId == 'class'),
+    );
+
+    // Research
+    if (researchUnlocked) {
+      final nextPaper = nextApprovedPaperEvent(run);
+      if (nextPaper != null) {
+        specialsByTab[CampusActivityTab.research]!.insert(
+          0,
+          (
+            actionId: 'research',
+            title: campusActionCopy(context, nextPaper.title),
+            detail: campusActionCopy(context, nextPaper.bodyFor(run)),
+            icon: Icons.edit_note_rounded,
+            sceneSource: 'approved:${nextPaper.id}',
+            color: sky,
+            eventId: null,
+            entryKind: CampusDashboardEntryKind.milestone,
+          ),
+        );
+      }
+      addToTab(
+        regularsByTab,
+        CampusActivityTab.research,
+        base.firstWhere((option) => option.actionId == 'research'),
+      );
+      if (offlineDemoOpen) {
+        addToTab(
+          regularsByTab,
+          CampusActivityTab.research,
+          (
+            actionId: 'research',
+            title: context.choose('Run an idle GPU experiment', '用空闲显卡跑实验'),
+            detail: context.choose(
+                'Use the lab’s idle GPU window', '用实验室暂时空闲的 GPU 机时'),
+            icon: Icons.computer_rounded,
+            sceneSource: 'offlineDemo',
+            color: sky,
+            eventId: null,
+            entryKind: CampusDashboardEntryKind.ordinary,
+          ),
+        );
+      }
+    }
+
+    // Social (meet new friends — each encounter can only happen once)
+    const newFriendEncounters = <({
+      String slotId,
+      String spotEn,
+      String spotZh,
+      String detailEn,
+      String detailZh,
+    })>[
+      (
+        slotId: 'che',
+        spotEn: 'CCTE Cafe',
+        spotZh: 'CCTE 咖啡吧',
+        detailEn: 'Share a table at the CCTE coffee counter and make a new friend',
+        detailZh: '在 CCTE 咖啡吧拼桌聊几句，认识一位新朋友',
       ),
+      (
+        slotId: 'maya',
+        spotEn: 'Gen-Ed Class',
+        spotZh: '通识课邻座',
+        detailEn: 'Chat after class with someone in your general-ed course',
+        detailZh: '下课顺路和邻座聊几句，认识一位新朋友',
+      ),
+      (
+        slotId: 'he',
+        spotEn: 'Library Lounge',
+        spotZh: '图书馆中庭',
+        detailEn: 'Strike up a conversation in the Library rest area',
+        detailZh: '在图书馆休息区搭句话，认识一位新朋友',
+      ),
+      (
+        slotId: 'yan',
+        spotEn: 'Dayu Bay Lawn',
+        spotZh: '湖畔草坪',
+        detailEn: 'Chat with a fellow DKU student by the lake at dusk',
+        detailZh: '傍晚在湖畔草坪聊上几句，认识一位新朋友',
+      ),
+    ];
+    for (final enc in newFriendEncounters) {
+      final met = run.hasMetClassmate(enc.slotId);
+      final name = run.classmateName(enc.slotId);
+      final displayName = context.choose(name.$1, name.$2);
+      addToTab(
+        regularsByTab,
+        CampusActivityTab.social,
+        (
+          actionId: 'social',
+          title: met
+              ? context.choose('Met · $displayName', '已认识 · $displayName')
+              : context.choose(
+                  'Meet someone new · ${enc.spotEn}',
+                  '认识新朋友 · ${enc.spotZh}',
+                ),
+          detail: met
+              ? context.choose(
+                  'Added to your contacts — invite $displayName anytime under Friends',
+                  '已认识 $displayName，可在「朋友」里多次约出来',
+                )
+              : context.choose(enc.detailEn, enc.detailZh),
+          icon: met
+              ? Icons.how_to_reg_outlined
+              : Icons.person_add_alt_1_outlined,
+          sceneSource: 'peerInvite:${enc.slotId}',
+          color: alert,
+          eventId: null,
+          entryKind: CampusDashboardEntryKind.ordinary,
+        ),
+      );
+    }
+    addToTab(
+      regularsByTab,
+      CampusActivityTab.social,
       base.firstWhere((option) => option.actionId == 'social'),
-      ..._socialActions(context).where((o) => o.sceneSource == 'dateMeet'),
+    );
+
+    // Friends (known friends, crush walks, gaming together)
+    for (final dateOpt
+        in _socialActions(context).where((o) => o.sceneSource == 'dateMeet')) {
+      addToTab(regularsByTab, CampusActivityTab.friends, dateOpt);
+    }
+    addToTab(
+      regularsByTab,
+      CampusActivityTab.friends,
       (
         actionId: 'life',
         title: context.choose('Hang out with friends', '和熟人一起玩'),
@@ -986,13 +396,12 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
         sceneSource: 'dormCoop',
         color: alert,
         eventId: null,
-        forceDialogue: false,
+        entryKind: CampusDashboardEntryKind.ordinary,
       ),
-      for (final outing in weeklyOutings)
-        if (friendOutingIds.contains(outing.id)) outingOption(outing),
-    ]);
-    final clubOptions = dedupeOptions([
-      ...projectOptions('club'),
+    );
+
+    // Clubs
+    for (final clubOpt in <CampusDashboardActionOption>[
       (
         actionId: 'club',
         title: context.choose('Robotics & Coding Club', '极客与算法社'),
@@ -1003,7 +412,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
         sceneSource: 'hackTeam',
         color: actionClubAccent,
         eventId: null,
-        forceDialogue: false,
+        entryKind: CampusDashboardEntryKind.ordinary,
       ),
       (
         actionId: 'club',
@@ -1014,7 +423,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
         sceneSource: 'clubMusical',
         color: actionClubAccent,
         eventId: null,
-        forceDialogue: false,
+        entryKind: CampusDashboardEntryKind.ordinary,
       ),
       (
         actionId: 'club',
@@ -1026,7 +435,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
         sceneSource: 'photoCrit',
         color: actionClubAccent,
         eventId: null,
-        forceDialogue: false,
+        entryKind: CampusDashboardEntryKind.ordinary,
       ),
       (
         actionId: 'club',
@@ -1038,7 +447,7 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
         sceneSource: 'fridayRun',
         color: actionClubAccent,
         eventId: null,
-        forceDialogue: false,
+        entryKind: CampusDashboardEntryKind.ordinary,
       ),
       (
         actionId: 'club',
@@ -1050,14 +459,23 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
         sceneSource: 'bayBoardGame',
         color: actionClubAccent,
         eventId: null,
-        forceDialogue: false,
+        entryKind: CampusDashboardEntryKind.ordinary,
       ),
       base.firstWhere((option) => option.actionId == 'club'),
-    ]);
-    final aroundCampusOptions = dedupeOptions([
-      ...projectOptions('life'),
+    ]) {
+      addToTab(regularsByTab, CampusActivityTab.clubs, clubOpt);
+    }
+
+    // Outings
+    addToTab(
+      regularsByTab,
+      CampusActivityTab.outings,
       base.firstWhere((option) => option.actionId == 'life'),
-      if (run.totalWeekPlayed >= 2)
+    );
+    if (run.totalWeekPlayed >= 2) {
+      addToTab(
+        regularsByTab,
+        CampusActivityTab.outings,
         (
           actionId: 'life',
           title: context.choose('Weekend trip', '周边走走'),
@@ -1066,474 +484,258 @@ extension _DashboardActionsTab on _CampusRoguelikeDashboardState {
           sceneSource: 'travel',
           color: const Color(0xff9c5a18),
           eventId: null,
-          forceDialogue: false,
+          entryKind: CampusDashboardEntryKind.ordinary,
         ),
-      for (final outing in weeklyOutings)
-        if (!friendOutingIds.contains(outing.id)) outingOption(outing),
-    ]);
+      );
+    }
+
+    // Work
+    addToTab(
+      regularsByTab,
+      CampusActivityTab.work,
+      base.firstWhere((option) => option.actionId == 'work'),
+    );
+
+    // 5. Weekly rotating outings & invitations routed to the top of each tab.
+    final weeklyOutings = <CampusTask>{
+      ...campusWeeklyOutings(run),
+      ...campusWeeklyInvitations(run),
+    };
+    for (final outing in weeklyOutings) {
+      final route = routeForOutingOrInvitation(
+        outing.id,
+        fallbackMetric: outing.metric,
+      );
+      final option = (
+        actionId: route.actionId,
+        title: campusActionCopy(context, outing.title),
+        detail: campusActionCopy(context, outing.detail),
+        icon: Icons.event_available_outlined,
+        sceneSource: outing.id,
+        color: campusActionAccent(route.tab),
+        eventId: null,
+        entryKind: CampusDashboardEntryKind.ordinary,
+      );
+      addToTab(specialsByTab, route.tab, option);
+    }
+
+    List<CampusDashboardActionOption> dedupeOptions(
+        Iterable<CampusDashboardActionOption> items) {
+      final out = <CampusDashboardActionOption>[];
+      final seen = <String>{};
+      for (final opt in items) {
+        final k = '${opt.entryKind.name}|${opt.eventId ?? ''}|${opt.sceneSource}';
+        if (seen.add(k)) out.add(opt);
+      }
+      return out;
+    }
+
+    final tabOptions = <String, List<CampusDashboardActionOption>>{
+      for (final tab in CampusActivityTab.all)
+        tab: dedupeOptions([
+          ...specialsByTab[tab]!,
+          ...regularsByTab[tab]!,
+        ]),
+    };
+
     return NotificationListener<ScrollStartNotification>(
       onNotification: (notification) {
         if (notification.dragDetails != null) {
-          _updateDashboard(() {
-            _chromeSession.armedOptionKey = null;
-            _chromeSession.armedAt = null;
-            _chromeSession.scrollDisarmToken++;
-          });
+          _disarmOnScroll();
         }
         return false;
       },
-      child: ListView(
+      child: SingleChildScrollView(
         key: const ValueKey('campus-daily-page'),
+        primary: false,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
-        children: [
-          if (_sceneSession.activeTask == null)
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             CampusHomeProfile(
               run: run,
-              catalog: widget.catalog,
+              catalog: _catalog,
               name: run.studentName,
-              appearance: widget.appearance,
+              appearance: _appearance,
               activityRoute: 'Route · ${_routeLabel()}',
-              onEdit: _busy ? null : widget.onEditProfile,
+              onEdit: _busy ? null : _editProfile,
               onEditCourses: _busy || !run.canEditCurrentCourses
                   ? null
                   : _startCourseEditor,
             ),
-          const SizedBox(height: 8),
-          ...[
-            Padding(
-              key: const ValueKey('campus-activity-heading'),
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(context.choose('Activities', '活动'),
-                      style: campusHeading.copyWith(fontSize: 16)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: SizedBox(
-                      height: 46,
-                      child: LayoutBuilder(
-                        builder: (context, constraints) => Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Semantics(
-                            button: true,
-                            label: context.choose('Wave', '打招呼'),
-                            child: InkWell(
-                              key: const ValueKey(
-                                  'campus-dashboard-player-stage'),
-                              splashColor: Colors.transparent,
-                              highlightColor: Colors.transparent,
-                              hoverColor: Colors.transparent,
-                              focusColor: Colors.transparent,
-                              onTap: () =>
-                                  _updateDashboard(() => _sceneSession.activityAmbientCue++),
-                              child: CampusMiniWalk(
-                                key: const ValueKey('campus-activity-player'),
-                                appearance: widget.appearance,
-                                cue: run.seed + _sceneSession.activityAmbientCue,
-                                portraitMode: true,
-                                roamWidth:
-                                    constraints.maxWidth.clamp(0.0, 168.0),
-                                active: _chromeSession.selectedTab == CampusTab.campus,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (run.roguelikeCounters['lastWeekEndReason'] == 3 &&
-                _actionSlot == 1)
+            const SizedBox(height: 8),
+            if (run.totalWeekPlayed == 1 &&
+                run.counters.actionSlot == 0 &&
+                run.roguelikeCounters['sparkIntroSeen'] != 1)
+              _sparkIntroBanner(),
+            ...[
               Padding(
-                key: const ValueKey('campus-energy-depleted-notice'),
+                key: const ValueKey('campus-activity-heading'),
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Text(
-                  context.choose(
-                    'Last week ended automatically when energy ran out. Restored to ${run.energy} (rest after at most ${CampusBalanceConfig.deepRestMaxActions} action(s) this week for full cap + spark).',
-                    '上周精力耗尽已自动结束本周，精力已恢复至 ${run.energy}（本周行动不超过 ${CampusBalanceConfig.deepRestMaxActions} 次后休整即可回满上限并拿 ${CampusTerms.spark} ）。',
-                  ),
-                  style: const TextStyle(
-                    color: energyAccent,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    height: 1.35,
-                  ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(context.choose('Activities', '活动'),
+                        style: campusHeading.copyWith(fontSize: 16)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: SizedBox(
+                        height: 46,
+                        child: LayoutBuilder(
+                          builder: (context, constraints) => Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Semantics(
+                              button: true,
+                              label: context.choose('Wave', '打招呼'),
+                              child: InkWell(
+                                key: const ValueKey(
+                                    'campus-dashboard-player-stage'),
+                                splashColor: Colors.transparent,
+                                highlightColor: Colors.transparent,
+                                hoverColor: Colors.transparent,
+                                focusColor: Colors.transparent,
+                                onTap: () => _advanceAmbientCue(),
+                                child: CampusMiniWalk(
+                                  key: const ValueKey('campus-activity-player'),
+                                  appearance: _appearance,
+                                  cue: run.seed + _activityAmbientCue,
+                                  portraitMode: true,
+                                  roamWidth:
+                                      constraints.maxWidth.clamp(0.0, 168.0),
+                                  active: _campusTabActive,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            CampusTaskBoard(
-              run: run,
-              showDailyCards: false,
-              disarmToken: _chromeSession.scrollDisarmToken,
-              onTask: _startTaskCard,
-              costLabelForAction: (id) => _listEnergyLabel(context, id),
-              onRefresh: () => _shopAction('roguelikeTaskBoardRefresh', ''),
-              onCashOut: _cashOutHit,
-              onUnlock: (itemId) => _shopAction('roguelikeTaskUnlock', itemId),
-              beforeCards: specials.isEmpty
-                  ? Padding(
-                      key: const ValueKey('campus-weekly-special-section'),
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        children: [
-                          const Expanded(
-                            child: Divider(
-                              color: borderDefault,
-                              thickness: 1,
-                              height: 1,
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            child: Text(
-                              context.choose(
-                                  'No special events this week', '本周暂无特殊事件'),
-                              style: const TextStyle(
-                                color: softInk,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          const Expanded(
-                            child: Divider(
-                              color: borderDefault,
-                              thickness: 1,
-                              height: 1,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : Panel(
-                      key: const ValueKey('campus-weekly-special-section'),
-                      color: panelInk,
-                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(context.choose("This Week's Special", '本周特殊'),
-                              style: campusHeading.copyWith(fontSize: 16)),
-                          const SizedBox(height: 6),
-                          for (final option in specials)
-                            _actionCard(option, flat: true),
-                        ],
-                      ),
-                    ),
-            ),
-            const SizedBox(height: 9),
-            ...() {
-              final areas = <({
-                String id,
-                String label,
-                IconData icon,
-                Color color,
-                List<CampusDashboardActionOption> options,
-              })>[
-                (
-                  id: 'meal',
-                  label: 'Food / Rest',
-                  icon: Icons.ramen_dining_outlined,
-                  color: energyAccent,
-                  options: const [],
-                ),
-                (
-                  id: 'research-academic',
-                  label: '${CampusTerms.study} / ${CampusTerms.research}',
-                  icon: CampusStatMark.academic.icon,
-                  color: sky,
-                  options: [
-                    ...projectOptions('class'),
-                    base.firstWhere((option) => option.actionId == 'class'),
-                    ...research,
-                  ],
-                ),
-                (
-                  id: 'social-friends',
-                  label: '${CampusTerms.social} / Friends',
-                  icon: CampusStatMark.social.icon,
-                  color: alert,
-                  options: socialFriendsOptions,
-                ),
-                (
-                  id: 'clubs',
-                  label: CampusTerms.club,
-                  icon: Icons.groups_2_outlined,
-                  color: actionClubAccent,
-                  options: clubOptions,
-                ),
-                (
-                  id: 'around-campus',
-                  label: '${CampusTerms.life} / Outings',
-                  icon: Icons.park_outlined,
-                  color: const Color(0xffc96a2b),
-                  options: aroundCampusOptions,
-                ),
-                (
-                  id: 'work',
-                  label: CampusTerms.work,
-                  icon: CampusStatMark.money.icon,
-                  color: moneyAccent,
-                  options: [
-                    ...projectOptions('work'),
-                    base.firstWhere((option) => option.actionId == 'work'),
-                  ],
-                ),
-              ];
-              final activeArea = areas.firstWhere(
-                (a) => a.id == _chromeSession.selectedActivityArea,
-                orElse: () => areas.first,
-              );
-              return <Widget>[
-                if (run.energy < 30 && activeArea.id != 'meal')
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        key: const ValueKey('activity-low-energy-jump'),
-                        onPressed: () {
-                          CampusAudio.feedbackForTabSwitch();
-                          _updateDashboard(() {
-                            _chromeSession.selectedActivityArea = 'meal';
-                            _chromeSession.armedOptionKey = null;
-                          });
-                        },
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: energyAccent,
-                          side: BorderSide(
-                              color: energyAccent.withValues(alpha: .65),
-                              width: 1.3),
-                          backgroundColor:
-                              Color.lerp(panelInk, energyAccent, .14),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                        ),
-                        icon: const Icon(Icons.bolt_rounded, size: 16),
-                        label: const Text(
-                          'Low Energy · Food / Rest',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Wrap(
-                    key: const ValueKey('campus-activity-area-bar'),
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final area in areas)
-                        Builder(builder: (context) {
-                          final selected = area.id == activeArea.id;
-                          final hasHighlight = area.options
-                              .any((o) => o.eventId != null || o.forceDialogue);
-                          final backpackMatch =
-                              _areaHasUsefulBackpackItem(area.id);
-                          final pillFill = selected
-                              ? Color.lerp(panelInk, area.color, .18)!
-                              : panelInk;
-                          return CampusSyncGlowPulse(
-                            active: backpackMatch,
-                            color: seafoam,
-                            borderRadius: 10,
-                            fillColor: pillFill,
-                            child: Material(
-                              color:
-                                  backpackMatch ? Colors.transparent : pillFill,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                side: BorderSide(
-                                  color: selected
-                                      ? area.color
-                                      : backpackMatch
-                                          ? seafoam.withValues(alpha: .65)
-                                          : cardLine,
-                                  width: selected || backpackMatch ? 1.4 : 1.0,
-                                ),
-                              ),
-                              child: InkWell(
-                                key: ValueKey('activity-area-tab-${area.id}'),
-                                borderRadius: BorderRadius.circular(10),
-                                onTap: () {
-                                  CampusAudio.playSoftTap();
-                                  _updateDashboard(() {
-                                    _chromeSession.selectedActivityArea = area.id;
-                                    _chromeSession.armedOptionKey = null;
-                                  });
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 7),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        area.icon,
-                                        size: 15,
-                                        color: selected ? area.color : softInk,
-                                      ),
-                                      const SizedBox(width: 5),
-                                      Flexible(
-                                        child: Text(
-                                          area.label,
-                                          style: TextStyle(
-                                            color:
-                                                selected ? area.color : gameInk,
-                                            fontSize: 12,
-                                            fontWeight: selected
-                                                ? FontWeight.w800
-                                                : FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                      if (hasHighlight && !selected) ...[
-                                        const SizedBox(width: 5),
-                                        Container(
-                                          key: ValueKey(
-                                              'activity-area-dot-${area.id}'),
-                                          width: 6,
-                                          height: 6,
-                                          decoration: BoxDecoration(
-                                            color: area.color,
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }),
-                    ],
-                  ),
-                ),
-                if (activeArea.id == 'meal')
-                  _recoveryPanel(base.firstWhere((o) => o.actionId == 'rest'))
-                else
-                  Container(
-                    key: ValueKey('campus-action-group-${activeArea.id}'),
-                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
-                    decoration: BoxDecoration(
-                      color: panelInk,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: cardLine),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (activeArea.options.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Text(
-                              context.choose(
-                                  'No activities in this area this week',
-                                  '本周该区域暂无活动'),
-                              style: const TextStyle(color: softInk),
-                            ),
-                          )
-                        else
-                          for (final option in activeArea.options)
-                            _actionCard(option, flat: true),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 10),
-                _campusPeopleInvitePanel(context),
-              ];
-            }(),
+              if (_recoveryShortcut() case final shortcut?) shortcut,
+              CampusTaskBoard(
+                run: run,
+                showDailyCards: false,
+                disarmToken: _scrollDisarmToken,
+                onTask: _startTaskCard,
+                costLabelForAction: (id) => _listEnergyLabel(context, id),
+                onRefresh: () => _shopAction('roguelikeTaskBoardRefresh', ''),
+                onUnlock: (itemId) =>
+                    _shopAction('roguelikeTaskUnlock', itemId),
+                beforeCards: const SizedBox.shrink(),
+              ),
+              const SizedBox(height: 9),
+              ..._buildAreas(
+                restOption: base.firstWhere((o) => o.actionId == 'rest'),
+                tabOptions: tabOptions,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 
-  Widget _actionCard(CampusDashboardActionOption option, {bool flat = false}) {
-    final event = campusExtraEventsById[option.eventId];
-    final outing = campusOutingChoice(option.sceneSource);
-    final mealPrice = _mealPrice(option.actionId, option.sceneSource);
-    final recoveryHint = mealPrice > 0 &&
-        run.money >= mealPrice &&
-        run.energy <= CampusRoguelikeEngine.mealRecoveryHintThreshold;
-    final resolvedScene = mealPrice == 0 && option.actionId != 'rest'
-        ? _resolveOptionScene(option)
-        : null;
-    final approved = resolvedScene == null
-        ? null
-        : approvedCampusEventsById[resolvedScene.sceneId];
-    final hasApprovedChoices = approved != null &&
-        resolvedScene!.choices
-            .any((choice) => choiceMeetsStatRequirements(run, choice));
-    final approvedBody = approved?.bodyFor(run);
-    final interceptedBySpecialScene = resolvedScene != null &&
-        approved == null &&
-        event == null &&
-        outing == null &&
-        !resolvedScene.sceneId.startsWith('regular:');
-    final fallbackSceneLine = resolvedScene == null
-        ? null
-        : context.choose(
-            resolvedScene.linesEn.firstOrNull ?? '',
-            resolvedScene.linesZh.firstOrNull ?? '',
-          );
-    final cardStats = _actionPreviewStats(
-      context,
-      option.actionId,
-      sceneSource: option.sceneSource,
-      resolvedScene: resolvedScene,
-      hideMealRecoveryEnergy: recoveryHint,
-    );
+  Widget _sparkIntroBanner() {
     return Padding(
-      padding: EdgeInsets.only(bottom: flat ? 0 : 7),
-      child: CampusWeeklyActionCard(
-        option: option,
-        flat: flat,
-        tag: _activityTagForOption(option),
-        eventPreviewTitle: option.forceDialogue
-            ? null
-            : hasApprovedChoices
-                ? context.choose(approved.title.$1, approved.title.$2)
-                : interceptedBySpecialScene
-                    ? context.choose('Special story event', '特殊剧情事件')
-                    : null,
-        eventPreviewDetail: option.forceDialogue
-            ? null
-            : hasApprovedChoices && approvedBody != null
-                ? context.choose(approvedBody.$1, approvedBody.$2)
-                : (interceptedBySpecialScene &&
-                        fallbackSceneLine != null &&
-                        fallbackSceneLine.isNotEmpty)
-                    ? fallbackSceneLine
-                    : null,
-        mealRecoveryHint: recoveryHint,
-        canForceFinish: option.actionId != 'rest' &&
-            mealPrice == 0 &&
-            run.energy > 0 &&
-            run.energy <
-                CampusRoguelikeEngine.actionEnergyCost(run, option.actionId),
-        stats: cardStats,
-        deadlineLabel: event == null
-            ? null
-            : context.choose(
-                event.deadlineLabelEn(run),
-                event.deadlineLabelZh(run),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        key: const ValueKey('campus-spark-intro-banner'),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(
+          color: sparkMist.withValues(alpha: .55),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: sparkAccent.withValues(alpha: .32)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  CampusStatMark.spark.icon,
+                  size: 16,
+                  color: CampusStatMark.spark.color,
+                ),
+                const SizedBox(width: 6),
+                const Expanded(
+                  child: Text(
+                    '${CampusTerms.spark} & ${CampusTerms.hit}',
+                    style: TextStyle(
+                      color: sparkAccent,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const Icon(
+                  Icons.local_fire_department_rounded,
+                  size: 15,
+                  color: flameComboAccent,
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Text(
+              context.choose(
+                'Trigger ${CampusTerms.spark} to multiply gains & build ${CampusTerms.hit}; consecutive misses build pity.',
+                '触发 ${CampusTerms.spark} 翻倍收益并叠 ${CampusTerms.hit}，连续未触发有保底。',
               ),
-        enabled: !_busy && !_weekSession.weekendPromptScheduled && run.money >= mealPrice,
-        armed: _chromeSession.armedOptionKey == _optionKey(option),
-        onTap: () => _armOrEnter(
-          option,
-          () => option.sceneSource == 'dateMeet' && option.eventId == null
-              ? _pickCrushInviteTarget(option)
-              : _startAction(option),
+              style: const TextStyle(
+                color: gameInk,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                height: 1.32,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.end,
+              children: [
+                OutlinedButton(
+                  key: const ValueKey('campus-spark-intro-details'),
+                  onPressed: () => showCampusSparkHelp(context, run),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: sparkAccent,
+                    side: BorderSide(color: sparkAccent.withValues(alpha: .42)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    textStyle: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  child: Text(context.choose('Details', '查看详情')),
+                ),
+                FilledButton(
+                  key: const ValueKey('campus-spark-intro-dismiss'),
+                  onPressed: _onDismissSparkIntro,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: sparkAccent,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    textStyle: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  child: Text(context.choose(CampusTerms.gotIt, '知道了')),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
