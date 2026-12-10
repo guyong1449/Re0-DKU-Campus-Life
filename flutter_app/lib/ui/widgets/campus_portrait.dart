@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'campus_custom_portrait_cropper.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -301,12 +300,6 @@ Future<CampusAppearance?> chooseCampusAppearance(
       ),
     );
 
-const campusReservedPortraitLooks = {
-  CampusPortraitLook.f04,
-  CampusPortraitLook.m14,
-  CampusPortraitLook.m15,
-};
-
 class _CampusWardrobe extends StatefulWidget {
   const _CampusWardrobe({required this.initial, required this.starting});
 
@@ -318,18 +311,15 @@ class _CampusWardrobe extends StatefulWidget {
 }
 
 class _CampusWardrobeState extends State<_CampusWardrobe> {
-  late CampusAppearance _appearance = widget.starting &&
-          campusReservedPortraitLooks.contains(widget.initial.look)
-      ? widget.initial.withPortrait(widget.initial.look.isWoman
-          ? CampusPortraitLook.f01
-          : CampusPortraitLook.m03)
+  late CampusAppearance _appearance = widget.starting
+      ? widget.initial.clearCustomPortrait()
       : widget.initial;
   late final _looks = [
-    for (final isWoman in [_appearance.look.isWoman, !_appearance.look.isWoman])
-      ...CampusPortraitLook.values.where((look) =>
-          look.isWoman == isWoman &&
-          (!campusReservedPortraitLooks.contains(look) ||
-              (!widget.starting && look == widget.initial.look))),
+    for (final isWoman in [
+      widget.initial.look.isWoman,
+      !widget.initial.look.isWoman,
+    ])
+      ...CampusPortraitLook.values.where((look) => look.isWoman == isWoman),
   ];
   CampusPortraitLook? _smilingLook;
   Timer? _smileTimer;
@@ -379,13 +369,6 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
         bottom: false,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-              child: CampusCustomPortraitActionBar(
-                appearance: _appearance,
-                onChanged: (updated) => setState(() => _appearance = updated),
-              ),
-            ),
             Expanded(
               child: GridView.builder(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),

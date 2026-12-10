@@ -13,10 +13,8 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val exportRequest = 3061
-    private val importPortraitRequest = 3062
     private val batchExportRequest = 3063
     private var pendingBatchExport: Pair<List<Pair<File, String>>, MethodChannel.Result>? = null
-    private var pendingPortraitImport: MethodChannel.Result? = null
     private var pendingExport: Pair<File, MethodChannel.Result>? = null
     private var bgmChannel: CampusBgmChannel? = null
 
@@ -88,28 +86,6 @@ class MainActivity : FlutterActivity() {
                     result.error("save_dialog", e.message, null)
                 }
             }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "edu.dku.cs306/portrait-import")
-            .setMethodCallHandler { call, result ->
-                if (call.method != "pickImage") {
-                    result.notImplemented()
-                    return@setMethodCallHandler
-                }
-                if (pendingPortraitImport != null) {
-                    result.error("busy", "An image picker is already open", null)
-                    return@setMethodCallHandler
-                }
-                try {
-                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "image/*"
-                    }
-                    pendingPortraitImport = result
-                    startActivityForResult(intent, importPortraitRequest)
-                } catch (e: Exception) {
-                    pendingPortraitImport = null
-                    result.error("pick_dialog", e.message, null)
-                }
-            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "edu.dku.cs306/storage")
             .setMethodCallHandler { call, result ->
                 if (call.method == "filesDirectory") {
@@ -128,38 +104,6 @@ class MainActivity : FlutterActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == importPortraitRequest) {
-            val result = pendingPortraitImport ?: return
-            pendingPortraitImport = null
-            if (resultCode != Activity.RESULT_OK) {
-                result.success(null)
-                return
-            }
-            val uri = data?.data
-            if (uri == null) {
-                result.success(null)
-                return
-            }
-            Thread {
-                try {
-                    val mime = contentResolver.getType(uri) ?: "image/png"
-                    val ext = when {
-                        mime.contains("jpeg", ignoreCase = true) || mime.contains("jpg", ignoreCase = true) -> "jpg"
-                        mime.contains("webp", ignoreCase = true) -> "webp"
-                        else -> "png"
-                    }
-                    val dir = File(filesDir, "custom_portraits").apply { mkdirs() }
-                    val dest = File(dir, "source_${System.currentTimeMillis()}.$ext")
-                    val input = contentResolver.openInputStream(uri)
-                        ?: error("Could not open the selected image")
-                    input.use { src -> dest.outputStream().use { dst -> src.copyTo(dst) } }
-                    runOnUiThread { result.success(dest.absolutePath) }
-                } catch (e: Exception) {
-                    runOnUiThread { result.error("import_failed", e.message, null) }
-                }
-            }.start()
-            return
-        }
         if (requestCode == batchExportRequest) {
             val (files, result) = pendingBatchExport ?: return
             pendingBatchExport = null

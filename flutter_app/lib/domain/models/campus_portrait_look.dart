@@ -199,8 +199,7 @@ enum CampusPortraitLook {
         m07Black => 'aeg',
         m07White => 'abeg',
         m09 => 'cdgh',
-        m16 => 'abcdefgh',
-        _ => '',
+        f04 || m14 || m15 || m16 => 'abcdefgh',
       }).contains(frame.name);
 
   String fullAsset(CampusPortraitFrame frame) =>

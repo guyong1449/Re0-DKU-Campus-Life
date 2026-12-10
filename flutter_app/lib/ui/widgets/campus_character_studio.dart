@@ -10,14 +10,7 @@ import '../theme.dart';
 import 'campus_event_scene.dart' show CampusContactAvatar;
 import 'campus_idle_face_picker.dart';
 import 'campus_npc_style.dart';
-import 'campus_custom_portrait_cropper.dart';
 import 'campus_portrait.dart';
-
-/// Shared selectable portrait looks (excluding reserved NPC/faculty portraits).
-final List<CampusPortraitLook> campusSelectableStudioLooks =
-    CampusPortraitLook.values
-        .where((look) => !campusReservedPortraitLooks.contains(look))
-        .toList(growable: false);
 
 /// Centralized full-screen studio scaffold (no backdrop shadow AlertDialog).
 class CampusStudioScaffold extends StatelessWidget {
@@ -226,13 +219,11 @@ class CampusStudioLookPicker extends StatefulWidget {
     required this.selectedLook,
     required this.onSelected,
     this.enabled = true,
-    this.includeCurrentReserved = true,
   });
 
   final CampusPortraitLook selectedLook;
   final ValueChanged<CampusPortraitLook> onSelected;
   final bool enabled;
-  final bool includeCurrentReserved;
 
   @override
   State<CampusStudioLookPicker> createState() => _CampusStudioLookPickerState();
@@ -243,13 +234,7 @@ class _CampusStudioLookPickerState extends State<CampusStudioLookPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final allLooks = <CampusPortraitLook>[
-      for (final look in CampusPortraitLook.values)
-        if (!campusReservedPortraitLooks.contains(look) ||
-            (widget.includeCurrentReserved && look == widget.selectedLook))
-          look,
-    ];
-    final looks = allLooks.where((look) {
+    final looks = CampusPortraitLook.values.where((look) {
       return switch (_filter) {
         'women' => look.isWoman,
         'men' => !look.isWoman,
@@ -703,12 +688,6 @@ class _CampusProfileStudioPageState extends State<CampusProfileStudioPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CampusCustomPortraitActionBar(
-                    appearance: _appearance,
-                    onChanged: (updated) =>
-                        setState(() => _appearance = updated),
-                  ),
-                  const SizedBox(height: 12),
                   CampusStudioLookPicker(
                     selectedLook: _appearance.look,
                     onSelected: (look) {

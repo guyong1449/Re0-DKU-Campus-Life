@@ -17,7 +17,6 @@ import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_course_picker_list.dart';
 import 'widgets/campus_course_toolbar.dart';
-import 'widgets/campus_custom_portrait_cropper.dart';
 import 'widgets/campus_portrait.dart';
 import 'widgets/campus_stat_value.dart';
 import 'widgets/campus_step_progress.dart';
@@ -97,14 +96,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   var _courseFilter = 'all';
   var _showCourseFilters = false;
   var _prereqTreeOpened = false;
-  static final _playerLooks = CampusPortraitLook.values
-      .where((look) => !campusReservedPortraitLooks.contains(look))
-      .toList(growable: false);
   late CampusAppearance _appearance = () {
-    final base = campusReservedPortraitLooks.contains(widget.initialAppearance.look)
-        ? widget.initialAppearance.withPortrait(widget.initialAppearance.look.isWoman
-            ? CampusPortraitLook.f01 : CampusPortraitLook.m03)
-        : widget.initialAppearance;
+    final base = widget.initialAppearance.clearCustomPortrait();
     return base.idleFaceFrame == null
         ? base.withIdleFace(base.look.welcomeSmileFrame)
         : base;

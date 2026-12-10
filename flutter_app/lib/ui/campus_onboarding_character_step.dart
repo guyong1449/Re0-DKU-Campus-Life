@@ -94,24 +94,14 @@ extension _OnboardingCharacterStep on _CampusOnboardingFlowState {
             SizedBox(height: compact ? 8 : 12),
             pronounsSection,
             SizedBox(height: compact ? 8 : 12),
-            CampusCustomPortraitActionBar(
+            CampusIdleFacePicker(
               appearance: _appearance,
-              compact: compact,
-              onChanged: (updated) {
-                _updateOnboarding(() => _appearance = updated);
+              keyPrefix: 'onboarding-idle-face',
+              onSelected: (frame) {
+                _updateOnboarding(
+                    () => _appearance = _appearance.withIdleFace(frame));
               },
             ),
-            if (!_appearance.hasCustomPortrait) ...[
-              SizedBox(height: compact ? 8 : 12),
-              CampusIdleFacePicker(
-                appearance: _appearance,
-                keyPrefix: 'onboarding-idle-face',
-                onSelected: (frame) {
-                  _updateOnboarding(
-                      () => _appearance = _appearance.withIdleFace(frame));
-                },
-              ),
-            ],
           ],
         );
         if (_showingCharacterGreeting) {
@@ -176,9 +166,9 @@ extension _OnboardingCharacterStep on _CampusOnboardingFlowState {
                   crossAxisSpacing: 8,
                   mainAxisSpacing: 8,
                 ),
-                itemCount: _CampusOnboardingFlowState._playerLooks.length,
+                itemCount: CampusPortraitLook.values.length,
                 itemBuilder: (context, index) {
-                  final look = _CampusOnboardingFlowState._playerLooks[index];
+                  final look = CampusPortraitLook.values[index];
                   final selected =
                       !_appearance.hasCustomPortrait && look == _appearance.look;
                   return Material(

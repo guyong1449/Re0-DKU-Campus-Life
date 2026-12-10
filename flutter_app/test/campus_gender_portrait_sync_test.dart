@@ -7,6 +7,7 @@ import 'package:dku_amcs_os_simulator/ui/campus_orientation_week.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_page_contract.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_start_page.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_character_studio.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_custom_portrait_cropper.dart';
 
 void main() {
   testWidgets(
@@ -26,7 +27,11 @@ void main() {
     ));
 
     Finder keyed(String key) => find.byKey(ValueKey(key));
-    final maleLook = keyed('onboarding-look:${CampusPortraitLook.m03.name}');
+    final grid = tester.widget<GridView>(keyed('onboarding-character-grid'));
+    expect(grid.childrenDelegate.estimatedChildCount, 21);
+    expect(find.byType(CampusCustomPortraitActionBar), findsNothing);
+
+    final maleLook = keyed('onboarding-look:${CampusPortraitLook.m14.name}');
     await tester.scrollUntilVisible(
       maleLook,
       200,
@@ -53,7 +58,7 @@ void main() {
     await tester.pump();
 
     expect(submitted, isNotNull);
-    expect(submitted!.appearance.look, CampusPortraitLook.m03);
+    expect(submitted!.appearance.look, CampusPortraitLook.m14);
     expect(submitted!.gender, 'man');
     expect(submitted!.pronouns, 'he');
   });
@@ -146,8 +151,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
+    expect(find.byType(CampusCustomPortraitActionBar), findsNothing);
     final maleLook =
-        find.byKey(ValueKey('studio-look:${CampusPortraitLook.m03.name}'));
+        find.byKey(ValueKey('studio-look:${CampusPortraitLook.m15.name}'));
     await tester.scrollUntilVisible(
       maleLook,
       200,
@@ -164,7 +170,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(saved, isNotNull);
-    expect(saved!.appearance.look, CampusPortraitLook.m03);
+    expect(saved!.appearance.look, CampusPortraitLook.m15);
     expect(saved!.gender, 'man');
     expect(saved!.pronouns, 'he');
   });
