@@ -24,7 +24,7 @@ extension _EventSearchScenes on _EventPainter {
         expression: t >= .72 ? finishFace(false) : CampusSpriteExpression.calm);
     runner(c, right, true, t < .72,
         moving ? campusActorTravelStride(find * 25, 1) : 0, false,
-        companion ?? character, blocking: CampusActorBlocking.fixedMark,
+        _partner, blocking: CampusActorBlocking.fixedMark,
         expression: t >= .72 ? finishFace(true) : CampusSpriteExpression.calm,
         frontHand: t >= .72 ? CampusHandPose.hold : null,
         heldProp: t < .72 ? null : (canvas, grip) => glyph(canvas,
@@ -60,7 +60,7 @@ extension _EventSearchScenes on _EventPainter {
     runner(c, const Offset(112, 149), false, true, 0, false, character,
         expression: t < .4 ? CampusSpriteExpression.surprise : spriteExpression(false));
     runner(c, const Offset(208, 147), true, false, 0, false,
-        companion ?? character);
+        _partner);
   }
 }
 
@@ -77,7 +77,7 @@ extension _DailyActions on _EventPainter {
     final phase = ambient == null ? null : castPhase(ambient, companionActor ? 1 : 0);
     final peeking = phase != null && phase >= .56 && phase < .71;
     runner(c, feet, companionActor, true, 0, false,
-        companionActor ? companion ?? character : character,
+        companionActor ? _partner : character,
         lyingDown: true,
         blocking: CampusActorBlocking.fixedMark,
         scale: scale,
@@ -86,6 +86,39 @@ extension _DailyActions on _EventPainter {
             : CampusSpriteExpression.tired,
         frontHand: CampusHandPose.hold,
         rearHand: CampusHandPose.desk);
+  }
+
+  void _heldCampusCamera(Canvas c, Offset at, double motion) {
+    const body = Color(0xff4b6070);
+    _propBox(c, at.dx - 3, at.dy - 6, 11, 7, 1.2, body);
+    box(c, at.dx - 1, at.dy - 7, 4, 2, .5, body);
+    dot(c, at.dx + 4, at.dy - 3, 2.6, const Color(0xff9dbac6));
+    dot(c, at.dx + 4, at.dy - 3, 1.25, const Color(0xff4d697b));
+    if (motion > .95) {
+      _drawSceneGlint(c, at.dx + 9, at.dy - 8, 3.2, const Color(0xfff4deb0));
+    }
+  }
+
+  void _heldWateringCan(Canvas c, Offset at, double pour) {
+    const blue = Color(0xff7da9b8);
+    _propBox(c, at.dx - 5, at.dy - 1, 13, 10, 2.5, blue);
+    outline(c, Path()..addOval(Rect.fromLTWH(at.dx - 8, at.dy, 8, 6)),
+        blue, 1.4);
+    final tip = at + Offset(15, 1 + 6 * pour);
+    line(c, at.dx + 6, at.dy + 3, tip.dx, tip.dy, blue, 1.8);
+    if (pour < .48) return;
+    for (var i = 0; i < 4; i++) {
+      final phase = ((spriteMotionSeconds ?? .3) * 3.0 + i * .24) % 1;
+      final p = Offset.lerp(tip, const Offset(155, 129), phase)!;
+      dot(c, p.dx, p.dy, .74, const Color(0xff82b4bf));
+    }
+  }
+
+  void _heldLaundry(Canvas c, Offset at, double motion) {
+    final y = at.dy - motion * 2.5;
+    _propBox(c, at.dx - 6, y - 2, 12, 7, 1.5, const Color(0xffd7e2de));
+    line(c, at.dx - 4, y + 3, at.dx + 4, y + 3,
+        const Color(0xff889fa7), .7);
   }
 
   void _drawDailyAction(
@@ -122,7 +155,7 @@ extension _DailyActions on _EventPainter {
         // A wall unit and a handheld remote, never recording equipment or a
         // line connecting the remote to the wall.
         const vent = Color(0xffcadfdf);
-        box(c, 233, 52, 53, 21, 4, const Color(0xfff8f4e9));
+        _propBox(c, 233, 52, 53, 21, 4, const Color(0xfff8f4e9));
         box(c, 237, 65, 45, 4, 1.3, vent);
         line(c, 239, 68, 279, 68, blue, .8);
         if (t > .38 && t < .72) dot(c, 280, 58, 1, const Color(0xff79ae96));
@@ -161,17 +194,12 @@ extension _DailyActions on _EventPainter {
           dot(c, px + 6, 122, 1.1, cream);
         }
       case 'dry':
-        box(c, 211, 92, 64, 52, 4, const Color(0xff81999a));
+        _propBox(c, 211, 92, 64, 52, 4, const Color(0xff81999a));
         oval(c, 241, 119, 37, 36, const Color(0xffdcebe4));
         oval(c, 241, 119, 27, 26, blue);
-        line(c, x + 7, 111, x + 22, 117, green, 3);
-        line(c, x + 22, 117, x + 31, 110, green, 3);
-        for (var i = 0; i < 3; i++) {
-          line(c, x + 25 + i * 4.0, 121, x + 27 + i * 4.0, 126, blue, 1.2);
-        }
         glyph(c, Icons.refresh_rounded, 195, 99 - pulse.abs() * 2, 14, orange);
       case 'payment':
-        box(c, 208, 91, 62, 52, 4, const Color(0xff81999a));
+        _propBox(c, 208, 91, 62, 52, 4, const Color(0xff81999a));
         oval(c, 239, 119, 36, 34, const Color(0xffe2eee6));
         oval(c, 239, 119, 27, 25, const Color(0xff829da0));
         box(c, x + 8, 99, 23, 29, 3, const Color(0xff4d5c68));
@@ -189,26 +217,8 @@ extension _DailyActions on _EventPainter {
           oval(c, px, 120, 8, 4, green);
           dot(c, px + 2, 117, 2.5, const Color(0xffd58a95));
         }
-        // Watering can held at the actor's side: body, lid, handle and spout.
-        box(c, x + 8, 108, 19, 15, 5, blue);
-        oval(c, x + 17, 107, 10, 3, blue);
-        outline(c, Path()..addOval(Rect.fromLTWH(x + 3, 111, 12, 9)), blue, 2);
-        line(c, x + 26, 111, x + 38, 105, blue, 2);
-        oval(c, x + 39, 104, 4, 3, blue);
-        for (var i = 0; i < 5; i++) {
-          line(c, x + 36 + i * 3.0, 107 + (i % 2) * 2.0, x + 48 + i * 2.0,
-              123 + i * 2.0, const Color(0xff66aeb2), 1.4);
-        }
-      case 'record':
-        box(c, x + 9, 108, 20, 25, 2, cream);
-        box(c, x + 9, 108, 4, 25, 1, const Color(0xff6b8d76));
-        for (var i = 0; i < 3; i++) {
-          line(c, x + 16, 115 + i * 5.0, x + 25, 115 + i * 5.0, wood, 1);
-        }
-        line(c, x + 2, 105, 128, 99, const Color(0xff5a7580), 1.2);
-        dot(c, 130, 98, 3, const Color(0xffd9a353));
       case 'volunteerRun':
-        box(c, 194, 112, 78, 30, 3, wood);
+        _propBox(c, 194, 112, 78, 30, 3, wood);
         line(c, 201, 140, 201, 147, _ink, 2);
         line(c, 263, 140, 263, 147, _ink, 2);
         for (var i = 0; i < 4; i++) {
@@ -240,7 +250,7 @@ extension _DailyActions on _EventPainter {
           dot(c, 129 + i * 3.0, 117 + (i % 2) * 2.0, 1.3,
               const Color(0xffa65743));
         }
-        box(c, 166, 112, 19, 15, 3, const Color(0xff8aaa70));
+        _propBox(c, 166, 112, 19, 15, 3, const Color(0xff8aaa70));
         dot(c, 175, 109, 5, const Color(0xffd97f70));
         c.restore();
       case 'tour':
@@ -269,31 +279,18 @@ extension _DailyActions on _EventPainter {
         for(final post in [125.0,174.0]) {
           line(c,post,98,post,114,wood,2);
         }
-        box(c,119,80,62,20,2,const Color(0xff365565));
+        _propBox(c,119,80,62,20,2,const Color(0xff365565));
         glyph(c,Icons.sports_soccer_rounded,150,90,8,cream);
         for(final xx in [132.0,167.0]){
           outline(c,Path()..addRect(Rect.fromLTWH(xx-2,86,4,8)),cream,1.2);
         }
         c.restore();
-      case 'travelPhoto':
-        box(c, x + (x < 150 ? 8 : -24), 105, 17, 13, 3,
-            const Color(0xff465566));
-        oval(c, x + (x < 150 ? 16 : -16), 111, 7, 7, blue);
-        for (var i = 0; i < 4; i++) {
-          line(c, 184 + i * 5.0, 78, 184 + i * 5.0, 97, green, 1);
-        }
-        line(c, 180, 98, 211, 98, wood, 2);
-        if (t > .47 && t < .54) {
-          oval(c, 183, 86, 23, 23, const Color(0x88fff2bd));
-        }
-        glyph(c, Icons.filter_center_focus_rounded, 194, 87, 23,
-            const Color(0xfff5e8c9));
       case 'exchange':
-        box(c, 211, 112, 31, 30, 4, const Color(0xff657b87));
+        _propBox(c, 211, 112, 31, 30, 4, const Color(0xff657b87));
         box(c, 216, 105, 21, 9, 3, const Color(0xff657b87));
         line(c, 221, 115, 221, 139, cream, 1);
         line(c, 230, 115, 230, 139, cream, 1);
-        box(c, 91, 86, 100, 49, 2, const Color(0xff768c78));
+        _propBox(c, 91, 86, 100, 49, 2, const Color(0xff768c78));
         box(c, 95, 90, 92, 41, 1, cream);
         line(c, 101, 122, 121, 117, green, 2);
         line(c, 121, 117, 143, 121, orange, 2);
@@ -346,7 +343,7 @@ extension _DailyActions on _EventPainter {
           line(c, cx - 4, cy + 4, cx - 10 - pulse.abs() * 2, cy + 5, fur, 2.8);
         }
       case 'find':
-        box(c, 214, 88, 57, 51, 3, const Color(0xff778a78));
+        _propBox(c, 214, 88, 57, 51, 3, const Color(0xff778a78));
         box(c, 220, 94, 45, 39, 1, cream);
         for (var i = 0; i < 3; i++) {
           line(c, 226, 101 + i * 9.0, 257, 101 + i * 9.0,
@@ -362,7 +359,7 @@ extension _DailyActions on _EventPainter {
         glyph(c, icon, 161, 135 - phase * 13, 19, const Color(0xffdda544));
         glyph(c, Icons.search_rounded, x + 12, 105, 11, blue);
       case 'countdown':
-        box(c, 112, 68, 76, 37, 3, const Color(0xff4b5d5d));
+        _propBox(c, 112, 68, 76, 37, 3, const Color(0xff4b5d5d));
         box(c, 117, 73, 66, 27, 2, const Color(0xffe5efcf));
         final seconds = (10 * (1 - phase)).ceil().clamp(0, 10);
         glyph(c, seconds == 0 ? Icons.celebration_rounded : Icons.timer_rounded,

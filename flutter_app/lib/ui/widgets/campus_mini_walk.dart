@@ -33,7 +33,7 @@ class CampusMiniWalk extends StatefulWidget {
 
 class _CampusMiniWalkState extends State<CampusMiniWalk>
     with SingleTickerProviderStateMixin {
-  late final _clock = _AmbientActorClock(this);
+  late final _clock = CampusAmbientActorClock(this);
   final _SpriteEyeTracks _eyeTracks = {};
   late CampusAmbientActorController _actor = _createActor();
   int? _lastCycle;
@@ -58,10 +58,7 @@ class _CampusMiniWalkState extends State<CampusMiniWalk>
         gestureDuration: widget.roamWidth == null ? 2.68 : 2.05,
       );
 
-  bool get _moving =>
-      widget.active &&
-      TickerMode.of(context) &&
-      !MediaQuery.disableAnimationsOf(context);
+  bool get _moving => widget.active && TickerMode.of(context);
 
   @override
   void didChangeDependencies() {
@@ -100,7 +97,7 @@ class _CampusMiniWalkState extends State<CampusMiniWalk>
             : 62.0;
     final bounds = widget.triangularRoam
         ? campusHomeRoamBounds(width)
-        : _linearActorBounds(
+        : campusLinearActorBounds(
             width,
             height - 6,
             widget.roamWidth == null ? (widget.portraitMode ? 14 : 43) : width,
@@ -113,7 +110,7 @@ class _CampusMiniWalkState extends State<CampusMiniWalk>
         child: AnimatedBuilder(
           animation: _clock,
           builder: (context, _) {
-            final pose = _moving
+            final pose = (_moving || _clock.seconds > 0)
                 ? _actor.sample(_clock.seconds, bounds, widget.cue)
                 : null;
             if (pose == null) _eyeTracks.clear();
@@ -181,8 +178,79 @@ class _MiniBeat {
   }
 }
 
+({double tilt, CampusHandPose? hand})? _homeMoveForScene(
+    String id, double elapsed, bool partner) {
+  final seconds = elapsed / 1000;
+  if (seconds < 0) return null;
+  final slot = (seconds / 2.6).floor();
+  final t = seconds % 2.6;
+  if (t < .32 || t > 2.22) return null;
+  final gesture =
+      _MiniBeat.pick(_castHash(id), slot + (partner ? 6 : 1)).gesture;
+  final a = (t - .32) / 1.90;
+  final lift = math.sin(a * math.pi);
+  final tilt = switch (gesture) {
+    _MiniGesture.bow ||
+    _MiniGesture.lookDown ||
+    _MiniGesture.think ||
+    _MiniGesture.sleepy ||
+    _MiniGesture.nod =>
+      .20 * lift,
+    _MiniGesture.glanceUp ||
+    _MiniGesture.stretch ||
+    _MiniGesture.reachUp ||
+    _MiniGesture.scan =>
+      -.19 * lift,
+    _MiniGesture.doubleTake => .21 * math.sin(a * 4 * math.pi) * lift,
+    _MiniGesture.wave ||
+    _MiniGesture.tap ||
+    _MiniGesture.walk ||
+    _MiniGesture.shrug ||
+    _MiniGesture.hop ||
+    _MiniGesture.waveBoth ||
+    _MiniGesture.fistPump ||
+    _MiniGesture.heelRock ||
+    _MiniGesture.sideLean ||
+    _MiniGesture.yawn ||
+    _MiniGesture.clap ||
+    _MiniGesture.hiccup ||
+    _MiniGesture.stepBack =>
+      .06 * lift,
+  };
+  final hand = switch (gesture) {
+    _MiniGesture.stretch ||
+    _MiniGesture.reachUp ||
+    _MiniGesture.wave ||
+    _MiniGesture.waveBoth =>
+      CampusHandPose.desk,
+    _MiniGesture.think ||
+    _MiniGesture.yawn =>
+      CampusHandPose.desk,
+    _MiniGesture.clap ||
+    _MiniGesture.fistPump ||
+    _MiniGesture.shrug =>
+      CampusHandPose.desk,
+    _MiniGesture.glanceUp ||
+    _MiniGesture.nod ||
+    _MiniGesture.tap ||
+    _MiniGesture.walk ||
+    _MiniGesture.lookDown ||
+    _MiniGesture.bow ||
+    _MiniGesture.hop ||
+    _MiniGesture.sleepy ||
+    _MiniGesture.scan ||
+    _MiniGesture.heelRock ||
+    _MiniGesture.sideLean ||
+    _MiniGesture.hiccup ||
+    _MiniGesture.stepBack ||
+    _MiniGesture.doubleTake =>
+      null,
+  };
+  return (tilt: tilt, hand: hand);
+}
+
 class _CampusMiniWalkPainter extends CustomPainter
-    with _CampusBrushes, _CampusPersonSprite, _AmbientActorDrawing {
+    with CampusCanvasBrushes, _CampusBrushes, _CampusPersonSprite, _AmbientActorDrawing {
   _CampusMiniWalkPainter(
     this.appearance,
     this.action,
@@ -277,7 +345,18 @@ class _CampusMiniWalkPainter extends CustomPainter
       _MiniGesture.doubleTake =>
         .31 * math.sin(gestureTime * math.pi * 4) * lift,
       _MiniGesture.shrug || _MiniGesture.sideLean => -.19 * lift,
-      _ => 0.0,
+      _MiniGesture.wave ||
+      _MiniGesture.tap ||
+      _MiniGesture.walk ||
+      _MiniGesture.hop ||
+      _MiniGesture.waveBoth ||
+      _MiniGesture.fistPump ||
+      _MiniGesture.heelRock ||
+      _MiniGesture.yawn ||
+      _MiniGesture.clap ||
+      _MiniGesture.hiccup ||
+      _MiniGesture.stepBack =>
+        0.0,
     };
     final headShift = switch (action) {
       _MiniGesture.glanceUp => -2.1 * lift,
@@ -286,7 +365,23 @@ class _CampusMiniWalkPainter extends CustomPainter
       _MiniGesture.lookDown || _MiniGesture.bow => 3.2 * lift,
       _MiniGesture.yawn => -.9 * lift,
       _MiniGesture.sleepy => 2.7 * lift,
-      _ => 0.0,
+      _MiniGesture.wave ||
+      _MiniGesture.stretch ||
+      _MiniGesture.tap ||
+      _MiniGesture.walk ||
+      _MiniGesture.shrug ||
+      _MiniGesture.hop ||
+      _MiniGesture.waveBoth ||
+      _MiniGesture.scan ||
+      _MiniGesture.fistPump ||
+      _MiniGesture.heelRock ||
+      _MiniGesture.sideLean ||
+      _MiniGesture.clap ||
+      _MiniGesture.hiccup ||
+      _MiniGesture.reachUp ||
+      _MiniGesture.stepBack ||
+      _MiniGesture.doubleTake =>
+        0.0,
     };
     final stride = walking && (u < .42 || u > .58)
         ? math.sin(travel * math.pi * 2) * .56 * lift
@@ -303,7 +398,27 @@ class _CampusMiniWalkPainter extends CustomPainter
       _MiniGesture.hiccup =>
         4 * math.pow(math.sin(gestureTime * math.pi * 3).abs(), 5) * lift,
       _MiniGesture.fistPump => 2.1 * lift,
-      _ => 0.0,
+      _MiniGesture.glanceUp ||
+      _MiniGesture.nod ||
+      _MiniGesture.wave ||
+      _MiniGesture.think ||
+      _MiniGesture.stretch ||
+      _MiniGesture.tap ||
+      _MiniGesture.walk ||
+      _MiniGesture.lookDown ||
+      _MiniGesture.shrug ||
+      _MiniGesture.bow ||
+      _MiniGesture.waveBoth ||
+      _MiniGesture.sleepy ||
+      _MiniGesture.scan ||
+      _MiniGesture.heelRock ||
+      _MiniGesture.sideLean ||
+      _MiniGesture.yawn ||
+      _MiniGesture.clap ||
+      _MiniGesture.reachUp ||
+      _MiniGesture.stepBack ||
+      _MiniGesture.doubleTake =>
+        0.0,
     };
     final facing = walking && delta.dx != 0
         ? outward == (delta.dx > 0)
@@ -334,7 +449,21 @@ class _CampusMiniWalkPainter extends CustomPainter
               _MiniGesture.yawn => CampusHandPose.desk,
               _MiniGesture.fistPump => CampusHandPose.desk,
               _MiniGesture.clap => CampusHandPose.desk,
-              _ => null,
+              _MiniGesture.glanceUp ||
+              _MiniGesture.nod ||
+              _MiniGesture.tap ||
+              _MiniGesture.walk ||
+              _MiniGesture.lookDown ||
+              _MiniGesture.bow ||
+              _MiniGesture.hop ||
+              _MiniGesture.sleepy ||
+              _MiniGesture.scan ||
+              _MiniGesture.heelRock ||
+              _MiniGesture.sideLean ||
+              _MiniGesture.hiccup ||
+              _MiniGesture.stepBack ||
+              _MiniGesture.doubleTake =>
+                null,
             },
       rearHand: lift <= .01
           ? null
@@ -342,7 +471,27 @@ class _CampusMiniWalkPainter extends CustomPainter
               _MiniGesture.waveBoth => CampusHandPose.desk,
               _MiniGesture.shrug => CampusHandPose.desk,
               _MiniGesture.clap => CampusHandPose.desk,
-              _ => null,
+              _MiniGesture.glanceUp ||
+              _MiniGesture.nod ||
+              _MiniGesture.wave ||
+              _MiniGesture.think ||
+              _MiniGesture.stretch ||
+              _MiniGesture.tap ||
+              _MiniGesture.walk ||
+              _MiniGesture.lookDown ||
+              _MiniGesture.bow ||
+              _MiniGesture.hop ||
+              _MiniGesture.sleepy ||
+              _MiniGesture.scan ||
+              _MiniGesture.fistPump ||
+              _MiniGesture.heelRock ||
+              _MiniGesture.sideLean ||
+              _MiniGesture.yawn ||
+              _MiniGesture.hiccup ||
+              _MiniGesture.reachUp ||
+              _MiniGesture.stepBack ||
+              _MiniGesture.doubleTake =>
+                null,
             },
     );
   }
@@ -356,7 +505,26 @@ class _CampusMiniWalkPainter extends CustomPainter
     final halo = switch (gesture) {
       _MiniGesture.wave || _MiniGesture.nod => const Color(0xff9fcbb5),
       _MiniGesture.think || _MiniGesture.stretch => const Color(0xffcfb4dc),
-      _ => const Color(0xffefc876),
+      _MiniGesture.glanceUp ||
+      _MiniGesture.tap ||
+      _MiniGesture.walk ||
+      _MiniGesture.lookDown ||
+      _MiniGesture.shrug ||
+      _MiniGesture.bow ||
+      _MiniGesture.hop ||
+      _MiniGesture.waveBoth ||
+      _MiniGesture.sleepy ||
+      _MiniGesture.scan ||
+      _MiniGesture.fistPump ||
+      _MiniGesture.heelRock ||
+      _MiniGesture.sideLean ||
+      _MiniGesture.yawn ||
+      _MiniGesture.clap ||
+      _MiniGesture.hiccup ||
+      _MiniGesture.reachUp ||
+      _MiniGesture.stepBack ||
+      _MiniGesture.doubleTake =>
+        const Color(0xffefc876),
     };
     oval(c, x, floor - 24, 33 + strength * 9, 32 + strength * 9,
         halo.withValues(alpha: strength * .30));
@@ -476,18 +644,26 @@ class _CampusSettlementSpriteState extends State<CampusSettlementSprite>
   late final _clock = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2400 * _cycleSlots),
+    animationBehavior: AnimationBehavior.preserve,
   );
   final _SpriteEyeTracks _eyeTracks = {};
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final moving =
-        TickerMode.of(context) && !MediaQuery.disableAnimationsOf(context);
+    final moving = TickerMode.of(context);
     if (moving && !_clock.isAnimating) {
       _clock.repeat();
     } else if (!moving) {
       _clock.stop();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant CampusSettlementSprite oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.appearance.look != oldWidget.appearance.look) {
+      _eyeTracks.clear();
     }
   }
 
@@ -525,29 +701,32 @@ class _CampusSettlementSpriteState extends State<CampusSettlementSprite>
           _MiniGesture.stepBack,
           _MiniGesture.heelRock,
         ],
-      _ => _MiniGesture.values,
+      CampusSpriteExpression.calm ||
+      CampusSpriteExpression.smirk ||
+      CampusSpriteExpression.squeeze ||
+      CampusSpriteExpression.surprise ||
+      CampusSpriteExpression.blink ||
+      CampusSpriteExpression.talk =>
+        _MiniGesture.values,
     };
   }
 
   @override
   Widget build(BuildContext context) {
-    final reduced = MediaQuery.disableAnimationsOf(context);
     final pool = _gesturePool();
     return ExcludeSemantics(
       child: RepaintBoundary(
         child: AnimatedBuilder(
           animation: _clock,
           builder: (context, _) {
-            final total = reduced ? 0.35 : _clock.value * _cycleSlots;
+            final total = _clock.value * _cycleSlots;
             final slot = total.floor();
             final u = (total - slot).clamp(0.0, 1.0);
             final action = pool[
                 (slot + widget.appearance.look.index + widget.expression.index) %
                     pool.length];
             final anchor = Offset(widget.size.width * 0.5, widget.size.height - 4);
-            final CampusActorPose? pose = reduced
-                ? null
-                : (
+            final CampusActorPose pose = (
                     point: anchor,
                     right: slot.isEven,
                     phase: CampusActorPhase.gesture,
@@ -565,7 +744,7 @@ class _CampusSettlementSpriteState extends State<CampusSettlementSprite>
                 pose,
                 anchor,
                 _eyeTracks,
-                reduced ? null : total * 2.4,
+                total * 2.4,
               ),
             );
           },

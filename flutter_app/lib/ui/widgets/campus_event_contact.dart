@@ -25,7 +25,8 @@ CampusEventContact? campusResolveStoryCast(
   final id = switch (cast) {
     CampusSoloStoryCast() => null,
     CampusRoleStoryCast(:final styleKey) => styleKey,
-    CampusDialogueStoryCast() => scene.contactId == null || scene.contactId!.isEmpty
+    CampusDialogueStoryCast() => scene.contactId == null ||
+            scene.contactId!.trim().isEmpty
         ? throw StateError('Scene lacks its authored contact: ${scene.sceneId}')
         : scene.contactId,
   };
@@ -42,9 +43,11 @@ CampusEventContact? campusIfVisualContact(
   final key = switch (sceneId) {
     'if_esports_stage3' => 'roommate',
     'if_pride_stage3' => 'role:if_pride:project-teammate',
-    'if_wrath_stage1' || 'if_wrath_stage2' || 'if_wrath_stage3' =>
+    'if_wrath_stage1' ||
+    'if_wrath_stage2' ||
+    'if_wrath_stage3' =>
       'role:if_wrath:teammate',
-    'if_envy_stage2' || 'if_envy_stage3' => 'role:if_envy:classmate',
+    'if_envy_stage1' || 'if_envy_stage3' => 'role:if_envy:classmate',
     _ => throw StateError('No in-person cast for IF scene $sceneId'),
   };
   return campusContactById(run, key, fallbackName: role);
@@ -53,7 +56,6 @@ CampusEventContact? campusIfVisualContact(
 /// Resolve the story identity from its node, not from a similarly named NPC.
 String? campusMilestoneContactId(String sceneId) =>
     CampusMilestoneCopyCatalog.parseSceneId(sceneId)?.nodeId;
-
 
 /// Canonical single-source resolver from an explicit [contactId].
 CampusEventContact campusContactById(
@@ -65,7 +67,12 @@ CampusEventContact campusContactById(
     final canonical = contactId == 'crush' ? run.activeCrushId : contactId;
     if (!CampusClassmateRoster.crushSlots.contains(canonical)) {
       final real = campusContactById(run, canonical);
-      return (id: real.id, styleKey: real.styleKey, name: real.name, bond: CampusBond.romance);
+      return (
+        id: real.id,
+        styleKey: real.styleKey,
+        name: real.name,
+        bond: CampusBond.romance
+      );
     }
     return (
       id: canonical,
@@ -74,11 +81,12 @@ CampusEventContact campusContactById(
       bond: CampusBond.romance,
     );
   }
-  if (campusRecurringContacts.containsKey(contactId)) {
+  final normalizedPeer = CampusClassmateRoster.normalizeClassmateSlot(contactId);
+  if (campusRecurringContacts.containsKey(normalizedPeer)) {
     return (
-      id: contactId,
-      styleKey: 'contact-$contactId',
-      name: run.classmateName(contactId),
+      id: normalizedPeer,
+      styleKey: 'contact-$normalizedPeer',
+      name: run.classmateName(normalizedPeer),
       bond: CampusBond.friendship,
     );
   }
@@ -93,14 +101,12 @@ CampusEventContact campusContactById(
     );
   }
   if (contactId == 'professor:@active') {
-    final course = run.enrolledCourseIds.firstOrNull;
-    final prof =
-        course == null ? run.visitingProfessor : run.instructor(course);
-    final key = 'professor:${prof.$2}';
+    final (profKey, displayName) = run.activeProfessor();
+    final key = 'professor:$profKey';
     return (
       id: key,
       styleKey: key,
-      name: run.contactDisplayName(key, prof),
+      name: displayName,
       bond: CampusBond.mentor,
     );
   }
@@ -129,9 +135,27 @@ CampusEventContact campusContactById(
   );
 }
 
+/// Resolves an explicit target contact ID only when it maps to a canonical
+/// tracked relationship contact (including `peer:` and `crush` aliases).
+CampusEventContact? campusTrackedTargetContact(
+  CampusRun run,
+  String? targetContactId,
+) {
+  final trimmed = targetContactId?.trim();
+  if (trimmed == null || trimmed.isEmpty) return null;
+  final canonical = campusRelationshipContactId(run, trimmed);
+  if (canonical == null) return null;
+  if (!campusTracksContactAffinity(run, canonical) &&
+      !campusRecurringContacts.containsKey(canonical) &&
+      !run.crushIds.contains(canonical)) {
+    return null;
+  }
+  return campusContactById(run, canonical);
+}
+
 CampusEventContact? campusEventContact(CampusRun run, DialogueScene scene) {
   final explicit = scene.contactId;
-  if (explicit != null && explicit.isNotEmpty) {
+  if (explicit != null && explicit.trim().isNotEmpty) {
     return campusContactById(
       run,
       explicit,
@@ -155,6 +179,7 @@ CampusEventContact? campusEventContact(CampusRun run, DialogueScene scene) {
       (name.$2.trim().isNotEmpty && zh == name.$2.trim());
 
   for (final id in campusPeers.keys) {
+    if (CampusClassmateRoster.legacyPeerToCore.containsKey(id)) continue;
     if (exactMatch(campusPeerName(run, id))) {
       return campusContactById(run, 'peer:$id');
     }
@@ -175,7 +200,7 @@ CampusEventContact? campusEventContact(CampusRun run, DialogueScene scene) {
       return campusContactById(run, 'professor:${name.$2}', fallbackName: name);
     }
   }
-  for (final name in run.professorEncounters.values) {
+  for (final name in run.knownProfessors().values.map((entry) => entry.name)) {
     if (exactMatch(name)) {
       return campusContactById(run, 'professor:${name.$2}', fallbackName: name);
     }
@@ -244,8 +269,8 @@ CampusEventContact? campusAuthoredEventContact(
     if (ordinary != null) return ordinary;
   }
 
-  final hasSceneSpeaker =
-      scene.speakerNameEn.trim().isNotEmpty || scene.speakerNameZh.trim().isNotEmpty;
+  final hasSceneSpeaker = scene.speakerNameEn.trim().isNotEmpty ||
+      scene.speakerNameZh.trim().isNotEmpty;
   final namedRole = role ??
       (hasSceneSpeaker ? (scene.speakerNameEn, scene.speakerNameZh) : null);
   if (namedRole == null) return null;
@@ -268,7 +293,9 @@ CampusEventContact? campusAuthoredEventContact(
   if (recurringId != null) {
     return campusContactById(run, recurringId);
   }
-  final roleKey = namedRole.$1.trim().isNotEmpty ? namedRole.$1.trim() : namedRole.$2.trim();
+  final roleKey = namedRole.$1.trim().isNotEmpty
+      ? namedRole.$1.trim()
+      : namedRole.$2.trim();
   if (roleKey.isEmpty) return null;
   final id = 'role:${scene.sceneId}:$roleKey';
   return (
@@ -278,7 +305,6 @@ CampusEventContact? campusAuthoredEventContact(
     bond: CampusBond.friendship,
   );
 }
-
 
 CampusEventContact? _ordinaryEventContact(
   CampusRun run,
@@ -296,7 +322,8 @@ CampusEventContact? _ordinaryEventContact(
       'npc:passerby',
     ('seller', _) || (_, '卖家') => 'npc:seller',
     ('interviewer', _) || (_, '面试官') => 'professor:mock-interviewer',
-    ('local resident' || 'resident', _) || (_, '老街坊' || '当地居民') =>
+    ('local resident' || 'resident', _) ||
+    (_, '老街坊' || '当地居民') =>
       'npc:resident',
     ('test participant', _) || (_, '受试同学') => 'npc:study-participant',
     ('interviewee', _) || (_, '受访者') => 'npc:interview-speaker',

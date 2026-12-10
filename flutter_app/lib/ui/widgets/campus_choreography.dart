@@ -2,211 +2,36 @@ part of 'campus_event_scene.dart';
 
 enum _HeldFood { lollipop, sandwich, pizza, drumstick, chopsticks, fork }
 
-@visibleForTesting
-bool campusSceneUsesAmbientLocomotion(
-    {required bool partner,
-    required bool hasAmbientActor,
-    required bool moving,
-    required bool seated}) {
-  return !partner && hasAmbientActor && !moving && !seated;
-}
-
-// Task gestures use the live action clock, not the old entrance cutscene.
-({CampusHandPose front, CampusHandPose? rear, double motion, double headTilt, double headShift})?
-    campusSceneTaskGesture(CampusSceneActivity action, double phase,
-        {bool partner = false}) {
-  final p = (phase + (partner ? .42 : 0)) % 1;
-  double pulse(double start, double end) {
-    if (p <= start || p >= end) return 0;
-    final t = (p - start) / (end - start);
-    return math.sin(math.pi * t) * math.sin(math.pi * t);
-  }
-
-  final work = pulse(.08, .42) + .9 * pulse(.48, .80);
-  final reach = pulse(.10, .71);
-  switch (action) {
-    case CampusSceneActivity.compute ||
-          CampusSceneActivity.debug ||
-          CampusSceneActivity.compare ||
-          CampusSceneActivity.submit ||
-          CampusSceneActivity.model ||
-          CampusSceneActivity.prototype ||
-          CampusSceneActivity.arcadePlay:
-      final tap = work * math.sin(10 * math.pi * p);
-      return (
-        front: CampusHandPose.desk,
-        rear: CampusHandPose.desk,
-        motion: (tap + 1) / 2,
-        headTilt: .11 * work,
-        headShift: 2.6 * work
-      );
-    case CampusSceneActivity.write ||
-          CampusSceneActivity.peerReview ||
-          CampusSceneActivity.listen ||
-          CampusSceneActivity.revision ||
-          CampusSceneActivity.record:
-      final strokes = math.sin(8 * math.pi * p) * work;
-      return (
-        front: CampusHandPose.desk,
-        rear: CampusHandPose.desk,
-        motion: (strokes + 1) / 2,
-        headTilt: .16 * work,
-        headShift: 3 * work
-      );
-    case CampusSceneActivity.phone:
-      return (
-        front: CampusHandPose.desk,
-        rear: CampusHandPose.desk,
-        motion: reach,
-        headTilt: .20 * reach,
-        headShift: 3.8 * reach
-      );
-    case CampusSceneActivity.drink:
-      return (
-        front: CampusHandPose.raise,
-        rear: null,
-        motion: reach,
-        headTilt: -.20 * reach,
-        headShift: -2.0 * reach
-      );
-    case CampusSceneActivity.gameTable:
-      return (
-        front: CampusHandPose.desk,
-        rear: CampusHandPose.desk,
-        motion: reach,
-        headTilt: -.13 * reach,
-        headShift: 2.4 * reach
-      );
-    default:
-      return null;
-  }
-}
-
-({double step, double stride, double tilt, CampusHandPose? hand})? _homeMoveForScene(
-    String id, double elapsed, bool seated, bool partner) {
-  final seconds = elapsed / 1000;
-  if (seconds < 0) return null;
-  final slot = (seconds / 2.6).floor();
-  final t = seconds % 2.6;
-  if (t < .32 || t > 2.22) return null;
-  final gesture =
-      _MiniBeat.pick(_castHash(id), slot + (partner ? 6 : 1)).gesture;
-  final a = (t - .32) / 1.90;
-  final lift = math.sin(a * math.pi);
-  const step = 0.0;
-  const stride = 0.0;
-  final tilt = switch (gesture) {
-    _MiniGesture.bow ||
-    _MiniGesture.lookDown ||
-    _MiniGesture.think ||
-    _MiniGesture.sleepy ||
-    _MiniGesture.nod =>
-      .20 * lift,
-    _MiniGesture.glanceUp ||
-    _MiniGesture.stretch ||
-    _MiniGesture.reachUp ||
-    _MiniGesture.scan =>
-      -.19 * lift,
-    _MiniGesture.doubleTake => .21 * math.sin(a * 4 * math.pi) * lift,
-    _ => .06 * lift,
-  };
-  final hand = switch (gesture) {
-    _MiniGesture.stretch ||
-    _MiniGesture.reachUp ||
-    _MiniGesture.wave ||
-    _MiniGesture.waveBoth =>
-      CampusHandPose.desk,
-    _MiniGesture.think ||
-    _MiniGesture.yawn =>
-      CampusHandPose.desk,
-    _MiniGesture.clap ||
-    _MiniGesture.fistPump ||
-    _MiniGesture.shrug =>
-      CampusHandPose.desk,
-    _ => null,
-  };
-  return (step: step, stride: stride, tilt: tilt, hand: hand);
-}
-
 extension _EventChoreography on _EventPainter {
-  void _drawFamilyMartOden(Canvas c, double t) {
-    final phase = sceneAmbientPhase ?? t;
-    // Serve forward; after settlement only the steam continues.
-    final service = t >= 1 ? 1.0 : phase;
-    final handoff =
-        Curves.easeInOut.transform(((service - .15) / .42).clamp(0.0, 1.0));
-    final second =
-        Curves.easeInOut.transform(((service - .36) / .48).clamp(0.0, 1.0));
-    const steel = Color(0xff7b8b84);
-    const green = Color(0xff287a52);
-    const trim = Color(0xff2c9d51);
-    const counterBlue = Color(0xff1689bd);
-    const ivory = Color(0xfffff8e6);
-    const broth = Color(0xffbb724a);
-    const daikon = Color(0xfff2cf87);
-    final clerk = campusPersonStyle(null, 'npc:clerk');
-
-    // Authored, identifiable shop worker behind a low counter. The two
-    // customers stand in the open foreground rather than behind a locker.
-    const clerkX = 91.0;
-    if (hasScenePartner) {
-      runner(c, const Offset(clerkX, 127), false, true, 0, false, character,
-          scale: .90,
-          actorStyle: clerk,
-          paintGroundShadow: false,
-          frontHand: CampusHandPose.desk);
+  void _drawVolunteerFinish(Canvas c, double phase) {
+    const route = CampusTravelLoop.volunteers;
+    final margin = (route.distance - 300) / 2;
+    final period = route.period(spriteLoopSeconds);
+    _drawDailyAction(c, CampusSceneActivity.volunteerRun.name, phase, 168, 246);
+    final live = sceneAmbientPhase != null;
+    final seconds = timelineMilliseconds / 1000;
+    for (var slot = 0; slot < 2; slot++) {
+      final travel = live
+          ? route.phase(seconds, slot, spriteLoopSeconds,
+              paired: false, speed: spriteMotionSpeed)
+          : (slot == 0 ? .56 : .39);
+      if (travel < 0 || travel >= 1) continue;
+      final pose = campusWalkingRoutePose(travel * period,
+          period: period, route: CampusWalkingRoute.offscreenWrap,
+          from: -margin, to: 300 + margin, paceVariation: route.pace, gaitSlot: slot);
+      if (slot == 0) {
+        _drawCrowdMember(c, Offset(pose.x, 149), 0, right: pose.right,
+            scale: .82, stride: live ? pose.stride : 0,
+            cheerful: true, authoredBackground: true);
+      } else {
+        runner(c, Offset(pose.x, 152), false, pose.right,
+            live ? pose.stride : 0, false, character,
+            scale: .86, blocking: CampusActorBlocking.fixedMark,
+            expression: CampusSpriteExpression.smile, authoredExpression: true,
+            frontHand: CampusHandPose.chest,
+            handMotion: live ? .5 + .5 * math.sin(seconds * math.pi * 3) : 0);
+      }
     }
-    box(c, clerkX - 6, 109, 12, 8, 1.2, green);
-    line(c, clerkX - 3, 109, clerkX + 3, 109, ivory, .85);
-    box(c, clerkX, 111, 3, 2, .5, ivory);
-    box(c, 44, 122, 106, 15, 2, const Color(0xfffafcfb));
-    box(c, 42, 119, 110, 3, 1, trim);
-    box(c, 44, 134, 106, 2, 1, counterBlue);
-    // Uncovered stainless oden pan with separate broth wells and daikon.
-    box(c, 105, 110, 28, 9, 1.5, steel);
-    oval(c, 119, 110, 28, 6, steel);
-    oval(c, 119, 110, 24, 4.5, broth);
-    line(c, 116, 108.2, 116, 112, steel, .85);
-    oval(c, 110, 109.5, 5, 2.5, daikon);
-    oval(c, 124, 109.7, 6, 2.5, daikon);
-    final ladle = 2 * math.sin(phase * math.pi * 2);
-    line(c, 118, 110, 129, 101 + ladle, steel, 1.3);
-    oval(c, 118, 110, 6, 2.5, const Color(0xffa8b7ab));
-
-    const player = Offset(151, 148);
-    const guest = Offset(183, 154);
-    runner(c, player, false, false, 0, false, character,
-        frontHand: CampusHandPose.hold);
-    if (hasScenePartner) {
-      runner(c, guest, true, false, 0, false, companion ?? character,
-          castFriend: true, frontHand: CampusHandPose.hold);
-    }
-
-    void cup(
-        double startX, double endX, double progress, double beat, double endY) {
-      final x = startX + (endX - startX) * progress;
-      final y =
-          113 + (endY - 113) * progress - 5 * math.sin(progress * math.pi);
-      // Straight sides, a paper band and an open rim. No takeout lid or clips.
-      box(c, x - 4, y, 8, 10, .8, ivory);
-      oval(c, x, y + 10, 8, 2.3, ivory);
-      box(c, x - 4, y + 4.5, 8, 2.3, 0, trim);
-      oval(c, x, y, 8.3, 2.9, ivory);
-      oval(c, x, y, 6.7, 1.7, broth);
-      dot(c, x - .8, y - .3, 1.05, daikon);
-      final drift = (phase + beat) % 1;
-      outline(
-          c,
-          Path()
-            ..moveTo(x + 1, y - 3 - drift * 4)
-            ..quadraticBezierTo(
-                x - 2, y - 6 - drift * 4, x + 1, y - 9 - drift * 4),
-          ivory.withValues(alpha: .70 * (1 - drift)),
-          .9);
-    }
-
-    cup(110, player.dx - 13, handoff, 0, 124);
-    if (hasScenePartner) cup(120, guest.dx - 13, second, .45, 129);
   }
 
   void _drawEventActivity(Canvas c, double timeline) {
@@ -218,6 +43,10 @@ extension _EventChoreography on _EventPainter {
       return;
     }
     final t = (timeline / _resultStart).clamp(0.0, 1.0);
+    if (action == CampusSceneActivity.volunteerRun) {
+      _drawVolunteerFinish(c, t);
+      return;
+    }
     if (action == CampusSceneActivity.serveOden) {
       _drawFamilyMartOden(c, t);
       return;
@@ -248,6 +77,8 @@ extension _EventChoreography on _EventPainter {
     final beat = math.sin(t * math.pi * 4);
     final theatreAudience = action == CampusSceneActivity.audience &&
         setting == CampusSetting.theatre;
+    final backstage = action == CampusSceneActivity.backstage &&
+        setting == CampusSetting.theatre;
     final homeGame = action == CampusSceneActivity.arcadePlay &&
         (setting == CampusSetting.dormGaming ||
             setting == CampusSetting.groupGaming);
@@ -264,22 +95,37 @@ extension _EventChoreography on _EventPainter {
           CampusSceneActivity.mentor
         }.contains(action);
     final stage = setting.stageAnchors;
-    final needsTemporaryTable = const {
-      CampusSceneActivity.booth,
-      CampusSceneActivity.packBooth,
-      CampusSceneActivity.gameTable,
-      CampusSceneActivity.prep,
-      CampusSceneActivity.dumpling,
-      CampusSceneActivity.zongzi,
-      CampusSceneActivity.pumpkin,
-      CampusSceneActivity.couplet,
-    }.contains(action);
-    final drawTemporaryTable =
-        !stage.hasBuiltInSurface && stage.allowTemporaryTable && needsTemporaryTable;
-    final hasSurface = stage.hasBuiltInSurface || drawTemporaryTable;
+    final surfaceReq = action.surfaceRequirement;
+    final needsTable = switch (surfaceReq) {
+      CampusSurfaceRequirement.requiredForegroundTable => true,
+      CampusSurfaceRequirement.optionalTableOrHandheld =>
+        stage.hasBuiltInForegroundSurface || stage.allowForegroundTable,
+      CampusSurfaceRequirement.none => false,
+    };
+    final drawForegroundTable = needsTable &&
+        !stage.hasBuiltInForegroundSurface &&
+        stage.allowForegroundTable;
+    final tabletop = !needsTable
+        ? null
+        : drawForegroundTable
+            ? _SceneTabletop.foreground
+            : switch (stage.builtInForegroundSurface) {
+                final bounds? => _SceneTabletop(bounds),
+                null => null,
+              };
+    final hasSurface = tabletop != null;
+    if (surfaceReq == CampusSurfaceRequirement.requiredForegroundTable &&
+        !hasSurface) {
+      throw StateError(
+          '[FailFast:scene.surface] Activity "${action.name}" in "$id" '
+          'requires a foreground table, but setting "${setting.name}" has '
+          'neither builtInForegroundSurface nor allowForegroundTable.');
+    }
     final seated = homeGame ||
         switch (action) {
-          CampusSceneActivity.audience || CampusSceneActivity.ride => true,
+          CampusSceneActivity.audience ||
+          CampusSceneActivity.ride ||
+          CampusSceneActivity.piano => true,
           CampusSceneActivity.write ||
           CampusSceneActivity.peerReview ||
           CampusSceneActivity.compute ||
@@ -314,7 +160,7 @@ extension _EventChoreography on _EventPainter {
       x = 119 - gap;
       fx = 181 + gap;
     } else if (action == CampusSceneActivity.piano) {
-      x = 139;
+      x = _pianoKeyboardCenter;
       fx = 238;
     } else if (action == CampusSceneActivity.riddle) {
       x = 124;
@@ -327,21 +173,12 @@ extension _EventChoreography on _EventPainter {
       // The two vacant middle seats line up with the central aisle.
       x = 129;
       fx = 181;
+    } else if (backstage) {
+      x = 104;
+      fx = 196;
     }
     final solo = !hasScenePartner;
-    final atTable = homeGame ||
-        action.family == CampusActivityFamily.academic ||
-        {
-          CampusSceneActivity.booth,
-          CampusSceneActivity.packBooth,
-          CampusSceneActivity.gameTable,
-          CampusSceneActivity.drink,
-          CampusSceneActivity.prep,
-          CampusSceneActivity.dumpling,
-          CampusSceneActivity.zongzi,
-          CampusSceneActivity.pumpkin,
-          CampusSceneActivity.couplet
-        }.contains(action);
+    final atTable = needsTable;
     if (atTable && hasSurface) {
       x = stage.leftAnchorX;
       fx = stage.rightAnchorX;
@@ -354,10 +191,6 @@ extension _EventChoreography on _EventPainter {
     if (action == CampusSceneActivity.water) {
       x = 108;
       fx = 210;
-    }
-    if (action == CampusSceneActivity.volunteerRun) {
-      x = 168;
-      fx = 246;
     }
     if (action == CampusSceneActivity.catMeet) {
       x = 180;
@@ -379,32 +212,35 @@ extension _EventChoreography on _EventPainter {
     const arrival = .24;
     final a = Curves.easeInOut.transform((t / arrival).clamp(0.0, 1.0));
     c.save();
-    if (atTable && drawTemporaryTable) {
-      final offset = switch (entrance) {
-        CampusEntrance.leftTogether || CampusEntrance.waitForFriend => -18.0,
-        CampusEntrance.rightTogether || CampusEntrance.joinFriend => 19.0,
-        _ => 0.0
-      };
-      c.translate(offset, 0);
-      _drawEventTable(c);
+    if (drawForegroundTable) {
+      final offset = stage.hasBackdropFurniture
+          ? 0.0
+          : switch (entrance) {
+              CampusEntrance.leftTogether || CampusEntrance.waitForFriend =>
+                -18.0,
+              CampusEntrance.rightTogether || CampusEntrance.joinFriend => 19.0,
+              _ => 0.0
+            };
+      if (offset != 0) c.translate(offset, 0);
+      _drawEventTable(c, style: stage.foregroundTableStyle);
     }
+    if (backstage) _drawSocialAction(c, action, t, x, fx, tabletop: null);
     if (seated &&
-        drawTemporaryTable &&
+        drawForegroundTable &&
         !outdoor &&
         !parting &&
         action != CampusSceneActivity.piano &&
-        !theatreAudience) {
+        !theatreAudience &&
+        action != CampusSceneActivity.audience) {
       for (final chair in [x, if (!solo) fx]) {
         _drawEventChair(c, chair);
       }
     }
-    // Screens, poster stands and the volunteer counter sit behind the actors.
+    // Screens and poster stands sit behind the actors.
     if (action.family == CampusActivityFamily.academic) {
-      _drawAcademicAction(c, action, t, hasSurface: hasSurface);
+      _drawAcademicAction(c, action, t, tabletop: tabletop);
     }
-    if (action == CampusSceneActivity.volunteerRun) {
-      _drawDailyAction(c, action.name, t, x, fx);
-    }
+    final cupsInHands = <bool>{};
     for (final atRight in [true, false]) {
       if (solo && atRight) continue;
       final other = swapRoles ? !atRight : atRight;
@@ -416,9 +252,10 @@ extension _EventChoreography on _EventPainter {
           workstation ||
           action == CampusSceneActivity.catMeet ||
           action == CampusSceneActivity.piano ||
-          action == CampusSceneActivity.riddle;
+          action == CampusSceneActivity.riddle ||
+          action == CampusSceneActivity.audience;
       // Use only the clear near-side floor, keeping every shoe outside table legs.
-      final start = waiting || fixed
+      final start = waiting || fixed || backstage
           ? 0.0
           : (atRight ? 1 : -1) *
               (entrance == CampusEntrance.fromBack ? 10 : 31);
@@ -444,7 +281,9 @@ extension _EventChoreography on _EventPainter {
                   ? math.sin(t / arrival * 4 * math.pi) *
                       (atRight ? -1 : 1)
                   : 0.0;
-      final y = theatreAudience
+      final y = backstage
+          ? 111.0
+          : theatreAudience
           ? 161 - 19 * downAisle + 7 * intoRow
           : action == CampusSceneActivity.ride
               ? 137.0
@@ -458,7 +297,8 @@ extension _EventChoreography on _EventPainter {
           : parting
               ? atRight
               : !atRight;
-      final crouch = id == 'campusCatPlay';
+      final crouch = action == CampusSceneActivity.catMeet && !moving &&
+          id != 'cat' && !other;
       final candy = action == CampusSceneActivity.watchScare && t >= .65;
       final gesture = switch (action) {
         CampusSceneActivity.part when t > .7 => 4.0 + beat * 1.5,
@@ -474,17 +314,25 @@ extension _EventChoreography on _EventPainter {
           moving: moving,
           seated: seated);
       final taskPose = livePhase != null && !moving && !ambientLocomotion
-          ? campusSceneTaskGesture(action, livePhase, partner: other)
+          ? campusSceneTaskGesture(action, livePhase,
+              partner: other, hasSurface: hasSurface)
           : null;
       final sceneMicro = livePhase != null &&
+              action != CampusSceneActivity.piano &&
               taskPose == null &&
               !moving &&
               !ambientLocomotion &&
               !outdoor &&
               !parting
-          ? _homeMoveForScene(id, castSeconds(other ? 1 : 0) * 1000,
-              seated, other)
+          ? _homeMoveForScene(id, castSeconds(other ? 1 : 0) * 1000, other)
           : null;
+      final sits = theatreAudience
+          ? t >= .58
+          : crouch || (seated && (waiting || fixed || a >= 1));
+      final carriesCup = action == CampusSceneActivity.drink &&
+          (tabletop == null || taskPose != null);
+      if (carriesCup) cupsInHands.add(atRight);
+      final feet = Offset(footX, y);
       c.save();
       if (crouch) {
         c.translate(footX, y);
@@ -493,37 +341,63 @@ extension _EventChoreography on _EventPainter {
       }
       runner(
           c,
-          Offset(footX + (sceneMicro?.step ?? 0), y),
+          feet,
           other,
           face,
-          stride + (sceneMicro?.stride ?? 0),
+          stride,
           action == CampusSceneActivity.accept && t > .70,
-          other ? companion ?? character : character,
+          other ? _partner : character,
           bond: other ? bond : null,
           castFriend: other && companion != null,
-          seated: theatreAudience
-              ? t >= .58
-              : crouch ||
-                  (seated && (waiting || fixed || a >= 1)) ||
-                  action == CampusSceneActivity.piano && !atRight,
+          seated: sits,
+          seatSupport: crouch
+              ? _SeatSupport.ground
+              : theatreAudience || action == CampusSceneActivity.piano ||
+                  action == CampusSceneActivity.ride
+                  ? _SeatSupport.builtIn
+                  : _SeatSupport.chair,
+          blocking: ambientLocomotion
+              ? CampusActorBlocking.adaptive
+              : CampusActorBlocking.fixedMark,
           gesture: ambientLocomotion ? 0 : gesture,
-          frontHand: taskPose?.front ?? sceneMicro?.hand,
+          frontHand: (carriesCup && taskPose == null) ||
+                  (action == CampusSceneActivity.card && tabletop == null)
+              ? CampusHandPose.hold
+              : taskPose?.front ?? sceneMicro?.hand,
           rearHand: taskPose?.rear,
           handMotion: taskPose?.motion ?? 0,
           rearHandMotion: taskPose?.motion ?? 0,
-          heldProp: action == CampusSceneActivity.drink && taskPose != null
-              ? (canvas, grip) {
-                  final cx = grip.dx, cy = grip.dy - 2;
-                  box(canvas, cx - 3, cy - 5, 6, 9, 1.3, const Color(0xfff2deab));
-                  oval(canvas, cx, cy - 5, 6.3, 2, const Color(0xffa57355));
-                  line(canvas, cx - 2.4, cy, cx + 2.4, cy, const Color(0xff76a59a), 1.35);
-                }
-              : null,
+          heldProp: carriesCup
+              ? (canvas, grip) => _drawSceneCup(
+                    canvas, grip.translate(0, 4), rightSide: atRight)
+              : action == CampusSceneActivity.card && tabletop == null
+                  ? (canvas, grip) => _milestonePaper(canvas, grip)
+              : taskPose == null || other
+                  ? null
+                  : switch (action) {
+                      CampusSceneActivity.record => (canvas, grip) =>
+                        _milestonePaper(canvas, grip),
+                      CampusSceneActivity.travelPhoto => (canvas, grip) =>
+                        _heldCampusCamera(canvas, grip, taskPose.motion),
+                      CampusSceneActivity.water => (canvas, grip) =>
+                        _heldWateringCan(canvas, grip, taskPose.motion),
+                      CampusSceneActivity.wash || CampusSceneActivity.dry =>
+                        (canvas, grip) => _heldLaundry(canvas, grip, taskPose.motion),
+                      _ => null,
+                    },
           headTilt: taskPose?.headTilt ?? sceneMicro?.tilt ?? 0,
           headShift: taskPose?.headShift ?? 0,
           food: candy ? _HeldFood.lollipop : null,
           bite: candy ? _biteBetween(t, .67, .98) : 0);
       c.restore();
+    }
+    if (action == CampusSceneActivity.drink && tabletop != null) {
+      for (final atRight in [false, if (!solo) true]) {
+        if (!cupsInHands.contains(atRight)) {
+          final base = tabletop.contact(across: atRight ? .69 : .32);
+          _drawSceneCup(c, base, rightSide: atRight);
+        }
+      }
     }
     // Items in use appear only once their owners can reach them.
     if (!outdoor &&
@@ -533,9 +407,6 @@ extension _EventChoreography on _EventPainter {
         action != CampusSceneActivity.pickup &&
         action != CampusSceneActivity.catMeet &&
         t < arrival) {
-      if (action == CampusSceneActivity.drink && hasSurface) {
-        box(c, 144, 108, 11, 14, 2, const Color(0xff8dc1ae));
-      }
       c.restore();
       return;
     }
@@ -543,29 +414,15 @@ extension _EventChoreography on _EventPainter {
       case CampusActivityFamily.academic:
         break;
       case CampusActivityFamily.social:
-        if (!theatreAudience) {
-          _drawSocialAction(c, action, t, x, fx, hasSurface: hasSurface);
+        if (!theatreAudience && !backstage) {
+          _drawSocialAction(c, action, t, x, fx, tabletop: tabletop);
         }
       case CampusActivityFamily.daily:
-        if (action != CampusSceneActivity.volunteerRun &&
-            action != CampusSceneActivity.pickup) {
+        if (action != CampusSceneActivity.pickup) {
           _drawDailyAction(c, action.name, t, x, fx);
         }
       case CampusActivityFamily.special:
-        if (action == CampusSceneActivity.piano) {
-          if (t > .44 && t < .80) {
-            final lift = math.sin((t - .44) / .36 * math.pi);
-            fill(
-                c,
-                Path()
-                  ..moveTo(195, 55)
-                  ..lineTo(210 - 12 * lift, 53 - 4 * lift)
-                  ..lineTo(213 - 13 * lift, 64 - 3 * lift)
-                  ..lineTo(195, 67)
-                  ..close(),
-                const Color(0xfffff4dd));
-          }
-        } else if (action == CampusSceneActivity.riddle) {
+        if (action == CampusSceneActivity.riddle) {
           line(c, x + 6, 124, x + 13, 115 - beat, _ink, 2);
         } else if (action == CampusSceneActivity.watchScare && t < .65) {
           fill(
@@ -580,34 +437,6 @@ extension _EventChoreography on _EventPainter {
         }
     }
     c.restore();
-  }
-}
-
-extension _EventFurniture on _CampusBrushes {
-  void _drawEventTable(Canvas c) {
-    _occupyProp(c, const Rect.fromLTRB(117, 116, 183, 129));
-    const top = Color(0xffbc906a), edge = Color(0xff885d47);
-    for (final x in [127.0, 173.0]) {
-      box(c, x, 128, 3, 18, 1, edge);
-      oval(c, x + 2, 147, 8, 2, const Color(0x407c6b58));
-    }
-    fill(
-        c,
-        Path()
-          ..moveTo(124, 116)
-          ..lineTo(176, 116)
-          ..lineTo(183, 126)
-          ..lineTo(117, 126)
-          ..close(),
-        top);
-    box(c, 117, 125, 66, 4, 1, edge);
-  }
-
-  void _drawEventChair(Canvas c, double x) {
-    box(c, x - 8, 128, 16, 8, 1.5, const Color(0xff8a6957));
-    for (final dx in [-6.0, 5.0]) {
-      line(c, x + dx, 135, x + dx, 146, const Color(0xff735342), 2);
-    }
   }
 }
 

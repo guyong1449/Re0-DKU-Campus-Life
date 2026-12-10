@@ -1,4 +1,13 @@
-part of 'campus_event_scene.dart';
+import 'dart:ui' show Color;
+
+import '../../domain/engine/campus_catalog.dart';
+import '../../domain/engine/campus_copy_config.dart';
+import '../../domain/models/campus_appearance.dart';
+import '../../domain/models/campus_relationship.dart';
+import '../../domain/models/campus_run.dart';
+import 'campus_scene_registry.dart' show campusSceneSpec;
+import 'scene/campus_scene_spec.dart' show CampusSetting;
+import 'scene/campus_sprite_palette.dart';
 
 enum CampusClassmateShirt {
   mistBlue(Color(0xff90adbf)),
@@ -20,6 +29,11 @@ enum CampusClassmateShirt {
 /// The six appearance choices are packed into [code] in the documented radix
 /// order. Keeping the code stable makes an NPC look the same across scenes.
 class CampusNpcStyle {
+  static Iterable<Color> get outfitShirts =>
+      _outfits.map((outfit) => Color(outfit.$1));
+  static int get outfitCount => _outfits.length;
+  static List<int> get outfitShirtHexes => [for (final o in _outfits) o.$1];
+
   const CampusNpcStyle(
     this.code,
     this.faculty, {
@@ -29,7 +43,28 @@ class CampusNpcStyle {
     this.featuredPeer = false,
     this.heritage,
     this.classmateShirt,
+    this.profile,
   });
+
+  factory CampusNpcStyle.fromProfile(CampusActorProfile profile) =>
+      CampusNpcStyle(
+        profile.code,
+        profile.faculty,
+        ta: profile.ta,
+        namedPortrait: profile.portraitLook,
+        staffRole: profile.staffRole,
+        featuredPeer: !profile.isInternational &&
+            const {'peer:maya', 'peer:yan', 'peer:che'}
+                .contains(profile.canonicalKey),
+        heritage: profile.heritage,
+        classmateShirt: !profile.faculty &&
+                !profile.ta &&
+                !profile.usePortraitWardrobe
+            ? CampusClassmateShirt.forName(profile.rosterEnName)
+            : null,
+        profile: profile,
+      );
+
 
   final int code;
 
@@ -45,12 +80,56 @@ class CampusNpcStyle {
   final bool featuredPeer;
   final CampusNpcHeritage? heritage;
   final CampusClassmateShirt? classmateShirt;
+  final CampusActorProfile? profile;
+
+  bool get hasCustomLook => profile?.hasCustomLook ?? false;
+  CampusContactSpriteOverride? get spriteOverride => profile?.spriteOverride;
+
+  CampusNpcStyle withSpriteOverride(CampusContactSpriteOverride override) {
+    final base = profile;
+    final hasOverride = !override.isEmpty;
+    final updatedProfile = base == null
+        ? null
+        : CampusActorProfile(
+            canonicalKey: base.canonicalKey,
+            code: base.code,
+            portraitLook: base.portraitLook,
+            skinHex: base.skinHex,
+            hairHex: override.hairColorHex ?? base.hairHex,
+            irisHex: base.irisHex,
+            isWoman: base.isWoman,
+            usePortraitWardrobe: !hasOverride && base.usePortraitWardrobe,
+            faculty: base.faculty,
+            ta: base.ta,
+            heritage: base.heritage,
+            customLook: base.customLook,
+            staffRole: base.staffRole,
+            rosterEnName: base.rosterEnName,
+            spriteOverride: hasOverride ? override : null,
+          );
+    return CampusNpcStyle(
+      code,
+      faculty,
+      ta: ta,
+      namedPortrait: namedPortrait,
+      staffRole: staffRole,
+      featuredPeer: featuredPeer,
+      heritage: heritage,
+      classmateShirt: classmateShirt,
+      profile: updatedProfile,
+    );
+  }
+
+  bool get usesHeritagePalette =>
+      profile?.usesHeritagePalette ?? (!usePortraitWardrobe && isInternational);
+  bool get usePortraitWardrobe => profile?.usePortraitWardrobe ?? featuredPeer;
 
   bool get isInternational => heritage?.isInternational ?? false;
 
-  bool get isWoman => namedPortrait?.isWoman ?? code.isOdd;
+  bool get isWoman => profile?.isWoman ?? namedPortrait?.isWoman ?? code.isOdd;
 
   CampusPortraitLook get portrait {
+    if (profile case final p?) return p.portraitLook;
     if (namedPortrait case final look?) return look;
     if (ta) {
       // Reuse the young student looks; the TA pool drops the two most
@@ -98,7 +177,10 @@ class CampusNpcStyle {
   int get _look => code ~/ 2;
   int get hairShape => _look % 8;
   Color get hair {
-    if (heritage case final h? when h.isInternational) {
+    if (spriteOverride?.hairColorHex case final hex?) return Color(hex);
+    if (profile case final p?) return Color(p.hairHex);
+    if (usePortraitWardrobe) return portrait.spritePalette.hair;
+    if (heritage case final h? when usesHeritagePalette) {
       final base = Color(h.hairHexes[(_look ~/ 8) % h.hairHexes.length]);
       return faculty
           ? Color.lerp(base, const Color(0xff9aa0a6), .28)!
@@ -131,11 +213,12 @@ class CampusNpcStyle {
         : base;
   }
 
-  Color get skin => heritage != null && heritage!.isInternational
-      ? Color(heritage!.skinHex)
-      : portrait.spritePalette.skin;
+  Color get skin => (profile == null ? null : Color(profile!.skinHex)) ??
+      (usesHeritagePalette
+          ? Color(heritage!.skinHex)
+          : portrait.spritePalette.skin);
 
-  Color? get iris => heritage != null && heritage!.isInternational
+  Color? get iris => profile != null ? Color(profile!.irisHex) : usesHeritagePalette
       ? Color(heritage!.irisHex)
       : null;
 
@@ -170,6 +253,9 @@ class CampusNpcStyle {
   static const _taOutfitIndices = <int>[4, 0, 6, 3, 10, 8];
 
   (int, int, int, int) get _outfit {
+    if (spriteOverride?.outfitIndex case final idx?) {
+      return _outfits[idx.abs() % _outfits.length];
+    }
     final slot = _look ~/ 384;
     if (faculty) {
       return _facultyOutfits[portrait] ?? _facultyOutfits[CampusPortraitLook.m15]!;
@@ -180,16 +266,24 @@ class CampusNpcStyle {
     return _outfits[slot % _outfits.length];
   }
 
-  Color get shirt => staffRole == 'community-host'
-      ? const Color(0xff648c86)
-      : classmateShirt?.color ?? Color(_outfit.$1);
+  Color get shirt => spriteOverride?.outfitIndex != null
+      ? Color(_outfit.$1)
+      : usePortraitWardrobe
+          ? portrait.spritePalette.shirt
+          : staffRole == 'community-host'
+              ? const Color(0xff648c86)
+              : classmateShirt?.color ?? Color(_outfit.$1);
 
   int get accessory => (_look ~/ 3840) % 4;
-  Color get collar => staffRole == 'community-host'
-      ? const Color(0xffeadcc5)
-      : Color(_outfit.$2);
+  Color get collar => spriteOverride?.outfitIndex != null
+      ? Color(_outfit.$2)
+      : usePortraitWardrobe
+          ? portrait.spritePalette.collar
+          : staffRole == 'community-host'
+              ? const Color(0xffeadcc5)
+              : Color(_outfit.$2);
   bool get tiedHair => hairShape == 1 || hairShape == 4 || hairShape == 7;
-  bool get glasses => accessory == 1;
+  bool get glasses => spriteOverride?.glasses ?? (accessory == 1);
 
   // Derive the wardrobe independently without changing existing face identities.
   int get _wardrobe => (((code + 1) * 48271) % 2147483647 * 48271) % 2147483647;
@@ -218,14 +312,16 @@ class CampusNpcStyle {
       other.staffRole == staffRole &&
       other.featuredPeer == featuredPeer &&
       other.heritage == heritage &&
-      other.classmateShirt == classmateShirt;
+      other.classmateShirt == classmateShirt &&
+      other.profile == profile;
 
   @override
   int get hashCode => Object.hash(
-      code, faculty, ta, namedPortrait, staffRole, featuredPeer, heritage, classmateShirt);
+      code, faculty, ta, namedPortrait, staffRole, featuredPeer, heritage,
+      classmateShirt, profile);
 }
 
-int _castHash(String text) {
+int campusCastHash(String text) {
   var value = 17;
   for (final unit in text.codeUnits) {
     value = (value * 31 + unit) & 0x7fffffff;
@@ -233,147 +329,11 @@ int _castHash(String text) {
   return value;
 }
 
-String? _classmateSlotIdFromStyleKey(String key) {
-  if (key.startsWith('peer:')) {
-    final id = key.substring(5);
-    return id;
-  }
-  if (key.startsWith('contact-')) {
-    final raw = key.substring(8);
-    if (raw == 'crush' || CampusClassmateRoster.crushSlots.contains(raw)) {
-      return raw;
-    }
-    if (campusRecurringContacts.containsKey(raw)) return raw;
-  }
-  return null;
-}
-
 CampusNpcStyle campusPersonStyle(CampusRun? run, String key,
-    {CampusPortraitLook? playerLook}) {
-  if (key == 'npc:senior-student') {
-    return const CampusNpcStyle(6240, false,
-        namedPortrait: CampusPortraitLook.m01, staffRole: 'senior-student');
-  }
-  if (key == 'npc:senior-woman') {
-    return const CampusNpcStyle(6241, false,
-        namedPortrait: CampusPortraitLook.f01, staffRole: 'senior-student');
-  }
-  if (key == 'npc:community-host') {
-    return const CampusNpcStyle(6243, false,
-        namedPortrait: CampusPortraitLook.f11, staffRole: 'community-host');
-  }
-  if (key == 'npc:resident') {
-    return const CampusNpcStyle(6240, false,
-        namedPortrait: CampusPortraitLook.m06, staffRole: 'resident');
-  }
-  if (key == 'professor:mock-interviewer') {
-    return const CampusNpcStyle(6251, true,
-        namedPortrait: CampusPortraitLook.f04);
-  }
-  // Canonicalize crush keys so relationship sheet, dialogue, and scenes match.
-  final canonicalKey = switch (key) {
-    'peer:crush' || 'contact-romance' ||
-    'contact-${CampusClassmateRoster.primaryCrushSlot}' => 'contact-crush',
-    _ => key,
-  };
-  final faculty = canonicalKey.startsWith('professor:');
-  final isTa = canonicalKey.startsWith('ta:');
-  final classmateId = _classmateSlotIdFromStyleKey(canonicalKey);
-  final index = faculty
-      ? run?.facultyAppearanceSlot(canonicalKey.substring(10)) ?? -1
-      : canonicalKey.startsWith('peer:')
-          ? campusPeers.keys.toList().indexOf(canonicalKey.substring(5))
-          : canonicalKey.startsWith('contact-')
-              ? CampusClassmateRoster.canonicalSlots
-                  .indexOf(classmateId ?? canonicalKey.substring(8))
-              : -1;
-  final slot = index < 0
-      ? 1024 + _castHash(canonicalKey) % 175000
-      : (canonicalKey.startsWith('contact-') ? 128 : 0) + index;
-  // A permutation of the appearance pool keeps roster entries distinct and
-  // alternates gender. Faculty, TA and student slots use separate offsets so
-  // the three roles never collide on the same derived code.
-  final seed = run?.seed ?? 306;
-  final roleOffset = faculty ? 271 : (isTa ? 137 : 0);
-  final baseCode =
-      ((seed % 184320) * 8191 + (slot + roleOffset) * 19741) % 184320;
-  final adHocRoleIdentity = canonicalKey.startsWith('role:')
-      ? CampusClassmateRoster.assignSlot(seed, canonicalKey)
-      : null;
-  final customLook =
-      classmateId != null && run != null ? run.customLookFor(classmateId) : null;
-  final authoredWoman = faculty
-      ? CampusRun.builtInFacultyIsWoman(canonicalKey.substring(10))
-      : customLook != null
-          ? customLook.isWoman
-          : classmateId != null && run != null
-          ? (classmateId == 'roommate' &&
-                  run.playerIsWoman == null &&
-                  playerLook != null
-              ? playerLook.isWoman
-              : run.classmateIsWoman(classmateId))
-          : canonicalKey.startsWith('story-person:')
-              ? CampusClassmateRoster.isWoman(canonicalKey.substring(13))
-              : canonicalKey.startsWith('speaker:')
-                  ? CampusClassmateRoster.isWoman(canonicalKey.substring(8))
-                  : adHocRoleIdentity?.isWoman;
-  final heritage = faculty
-      ? CampusFacultyRoster.heritageFor(canonicalKey.substring(10))
-      : classmateId != null && run != null
-          ? run.classmateHeritage(classmateId)
-          : canonicalKey.startsWith('story-person:')
-              ? CampusClassmateRoster.heritageFor(canonicalKey.substring(13))
-              : canonicalKey.startsWith('speaker:')
-                  ? CampusClassmateRoster.heritageFor(canonicalKey.substring(8))
-                  : adHocRoleIdentity?.heritage;
-  final code = authoredWoman == null
-      ? baseCode
-      : (baseCode ~/ 2) * 2 + (authoredWoman ? 1 : 0);
-  final resolvedWoman = code.isOdd;
-  final isIntl = heritage?.isInternational ?? false;
-  final String? classmateName = classmateId != null && run != null
-      ? run.classmateName(classmateId).$1
-      : canonicalKey.startsWith('story-person:')
-          ? canonicalKey.substring(13)
-          : canonicalKey.startsWith('speaker:')
-              ? canonicalKey.substring(8)
-              : adHocRoleIdentity?.en;
-  return CampusNpcStyle(
-    code,
-    faculty,
-    ta: isTa,
-    heritage: heritage,
-    classmateShirt: !faculty && !isTa
-        ? CampusClassmateShirt.forName(classmateName)
-        : null,
-    staffRole: canonicalKey == 'contact-roommate'
-        ? 'roommate'
-        : canonicalKey.startsWith('npc:')
-            ? canonicalKey.substring(4)
-            : null,
-    featuredPeer: !isIntl &&
-        const {'peer:maya', 'peer:yan', 'peer:che'}.contains(canonicalKey),
-    namedPortrait: customLook ?? switch (canonicalKey) {
-      'peer:maya' ||
-      'peer:he' ||
-      'peer:zhou' ||
-      'peer:yan' ||
-      'peer:che' =>
-        _resolveNamedPortrait(
-          canonicalKey,
-          seed,
-          playerLook: playerLook,
-          isWoman: resolvedWoman,
-        ),
-      'npc:clerk' => CampusPortraitLook.m14,
-      'npc:guard' => CampusPortraitLook.m06,
-      'npc:familiar' => CampusPortraitLook.f06,
-      'npc:passerby' => CampusPortraitLook.f03,
-      'npc:seller' => CampusPortraitLook.m05,
-      _ => null,
-    },
-  );
-}
+        {bool? roommateIsWoman}) =>
+    CampusNpcStyle.fromProfile(
+      resolveCampusActorProfile(run, key, roommateIsWoman: roommateIsWoman),
+    );
 
 CampusNpcStyle campusSceneNpc(CampusRun? run, CampusTask task,
     {String? person}) {
@@ -430,6 +390,8 @@ CampusNpcStyle campusSceneNpc(CampusRun? run, CampusTask task,
     if (run != null) {
       if (visitor) {
         name = run.visitingProfessor.$2;
+      } else if (run.researchMentorKey != null) {
+        name = run.researchMentorKey;
       } else if (task.id == 'contact' &&
           run.mentorCourse == null &&
           run.courses.isNotEmpty) {

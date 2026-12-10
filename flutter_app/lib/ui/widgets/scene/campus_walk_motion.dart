@@ -12,6 +12,59 @@ const campusWalkPace = .8;
 double campusRegularWalkPeriod(double seconds) => seconds / campusWalkPace;
 const campusPavilionWalkPeriodSeconds = 8.8;
 
+const campusFieldTripRendezvousMilliseconds = 3750;
+const campusTourWalkMargin = 20.0;
+const campusTourWalkDistance = 300 + 2 * campusTourWalkMargin;
+const campusTourWalkSpacing = 50.0;
+const campusTourWalkPaceVariation = .46;
+
+/// Physical routes own the clock used by both the painter and the preview.
+enum CampusTravelLoop {
+  tour(distance: campusTourWalkDistance, spacing: campusTourWalkSpacing,
+      pace: campusTourWalkPaceVariation, slowWalk: true),
+  gardenTour(distance: campusTourWalkDistance, spacing: campusTourWalkSpacing,
+      pace: campusTourWalkPaceVariation, slowWalk: true, introMs: campusFieldTripRendezvousMilliseconds),
+  pavilion(distance: 352, spacing: 50,
+      fixedPeriod: campusPavilionWalkPeriodSeconds, pairedCount: 3),
+  track(distance: 358, spacing: 52),
+  swimming(distance: 368, spacing: 54),
+  cycling(distance: 396, spacing: 74),
+  volunteers(distance: 356, spacing: 43, pace: .32, slowWalk: true,
+      soloCount: 2),
+  gallery(distance: 344, spacing: 48, pace: .15, slowWalk: true),
+  photography(distance: 364, spacing: 0, fixedPeriod: 9 / campusWalkPace),
+  beside(distance: 437, spacing: 0, pace: .33, fixedPeriod: 8.8,
+      pairedCount: 1),
+  lampWalk(distance: 437, spacing: 0, pace: .33, fixedPeriod: 8.8,
+      pairedCount: 1, introMs: 4200);
+
+  const CampusTravelLoop({required this.distance, required this.spacing,
+    this.pace = .48, this.slowWalk = false, this.fixedPeriod,
+    this.soloCount = 1, this.pairedCount = 2, this.introMs = 0});
+
+  final double distance, spacing, pace;
+  final bool slowWalk;
+  final double? fixedPeriod;
+  final int soloCount, pairedCount, introMs;
+
+  double period(double ambientSeconds) =>
+      fixedPeriod ?? (slowWalk ? campusRegularWalkPeriod(ambientSeconds) : ambientSeconds);
+
+  int _count(bool paired) => paired ? pairedCount : soloCount;
+
+  double cycleSeconds(double ambientSeconds,
+          {required bool paired, double speed = 1}) =>
+      campusFormationCycleSeconds(distance: distance,
+          period: period(ambientSeconds), minPixelSpacing: spacing,
+          paceVariation: pace, speed: speed, castCount: _count(paired));
+
+  double phase(double seconds, int slot, double ambientSeconds,
+          {required bool paired, double speed = 1}) =>
+      campusOneWayFormationPhase(seconds, slot, distance: distance,
+          period: period(ambientSeconds), minPixelSpacing: spacing,
+          paceVariation: pace, speed: speed, castCount: _count(paired));
+}
+
 /// A delay derived from the slowest point, not the average speed.
 double campusFormationGapSeconds({
   required double distance,
@@ -25,6 +78,21 @@ double campusFormationGapSeconds({
       minPixelSpacing / (distance / period * (1 - paceVariation)));
 }
 
+double campusFormationCycleSeconds({
+  required double distance,
+  required double period,
+  required double minPixelSpacing,
+  required int castCount,
+  double paceVariation = .48,
+  double speed = 1,
+}) =>
+    period +
+    (castCount - 1) * campusFormationGapSeconds(
+      distance: distance, period: period, minPixelSpacing: minPixelSpacing,
+      paceVariation: paceVariation, speed: speed,
+    ) +
+    campusOffscreenReentrySeconds * speed;
+
 double campusOneWayFormationPhase(double seconds, int slot, {
   required double distance, required double period, required double minPixelSpacing,
   double paceVariation = .48, double speed = 1,
@@ -37,12 +105,11 @@ double campusOneWayFormationPhase(double seconds, int slot, {
   // One clock for the whole formation: the pause begins when the last
   // person has cleared the right edge, not when the leader leaves.
   final local = castCount == null || seconds < 0 ? seconds : seconds %
-      (period + (castCount - 1) * gap + campusOffscreenReentrySeconds * speed);
+      campusFormationCycleSeconds(distance: distance, period: period,
+        minPixelSpacing: minPixelSpacing, castCount: castCount,
+        paceVariation: paceVariation, speed: speed);
   return (local - slot * gap) / period;
 }
-
-double campusGroupWalkElapsed(double seconds, int slot, {double speed = 1}) =>
-    seconds - slot * campusGroupWalkGapSeconds * speed;
 
 /// Takes elapsed time, never a folded scene pose. Positions and facing are
 /// sampled together: a one-way reset occurs outside the frame; a return walk
@@ -73,7 +140,8 @@ double campusGroupWalkElapsed(double seconds, int slot, {double speed = 1}) =>
     return (
       x: from + (to - from) * walk,
       right: to > from,
-      stride: campusActorTravelStride(distance * walk + lead, strideScale) *
+      // Traverse a full left/right gait over two step lengths.
+      stride: campusActorTravelStride((distance * walk + lead) / 2, strideScale) *
           .55 * math.sqrt(speed),
     );
   }

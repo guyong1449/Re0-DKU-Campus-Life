@@ -2,7 +2,8 @@ import '../scene/campus_scene_spec.dart';
 
 CampusSceneSpec defaultCampusSceneSpec(
   CampusSetting setting,
-  CampusSceneActivity activity, [
+  CampusSceneActivity activity,
+  CampusScenePlayback playback, [
   EventAct act = EventAct.walk,
   bool solo = true,
   (String, String)? speaker,
@@ -14,4 +15,5 @@ CampusSceneSpec defaultCampusSceneSpec(
         speaker: speaker,
         ambientLoop: act == EventAct.walk
             ? CampusAmbientLoop.walking
-            : CampusAmbientLoop.working);
+            : CampusAmbientLoop.working,
+        playback: playback);

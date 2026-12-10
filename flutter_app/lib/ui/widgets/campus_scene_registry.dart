@@ -1,17 +1,28 @@
+import 'dart:convert';
+
 import '../../domain/engine/campus_catalog.dart';
 import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/engine/campus_fallback_policy.dart';
+import '../../domain/engine/campus_if_catalog.dart';
+import '../../domain/engine/campus_metadata.g.dart';
 import '../../domain/engine/campus_weekly_class.dart';
 import '../../domain/events/event_registry.dart';
-import '../../domain/models/campus_dialogue.dart';
+import '../../domain/models/campus_dialogue.dart' show DialogueScene;
+import '../../domain/models/campus_run.dart';
 import 'scene/campus_scene_spec.dart';
 import 'scene/campus_walk_motion.dart';
 import 'scene_registry/scene_defaults.dart';
 import 'scene_registry/if_stage_specs.dart';
+export 'scene_registry/if_stage_specs.dart' show choiceSceneSpecs;
+import 'scene_registry/ending_specs.dart';
 import 'scene_registry/dining_and_locations.dart';
 import 'scene_registry/campaign_stories.dart';
-import 'scene_registry/daily_and_social.dart';
+import 'scene_registry/daily_actions_specs.dart';
+import 'scene_registry/fixed_event_specs.dart';
+import 'scene_registry/social_outing_specs.dart';
+import 'scene_registry/weekly_class_and_holiday_specs.dart';
 import 'scene_registry/approved_and_core.dart';
+import 'scene_registry/workshop_specs.dart';
 
 /// Each occurrence resolves one visual contract; named events never follow a
 /// narrative sceneSource into a different event's visuals.
@@ -26,116 +37,253 @@ bool campusUsesScientificPosters(String id, String? source) {
       source != 'conference';
 }
 
-CampusSceneLighting campusSceneLighting(CampusTask task) =>
-    campusSceneSpec(task).lighting;
+CampusSceneLighting campusSceneLighting(
+  CampusTask task, {
+  CampusRun? run,
+  String? choiceId,
+  String? variant,
+}) =>
+    campusSceneSpec(task, run: run, choiceId: choiceId, variant: variant)
+        .lighting;
 
-CampusSetting _classroomSettingForCourse(String rawCourse,
-    {WeeklyClassVenue? fallbackVenue}) {
-  if (fallbackVenue == WeeklyClassVenue.poster) {
-    return CampusSetting.posterHall;
+final _classroomSceneData =
+    jsonDecode(campusClassroomScenesJson) as Map<String, dynamic>;
+final _classroomCourseCodes =
+    Map<String, String>.from(_classroomSceneData['courseCodes'] as Map);
+
+String _canonicalClassroomCourse(String value) {
+  final code = value.replaceAll(RegExp(r'\s+'), '').toUpperCase();
+  return _classroomCourseCodes[code] ?? code;
+}
+
+final _classroomScenes = Map<String, ({
+  CampusSetting setting,
+  CampusSetting? scheduledSeminar,
+})>.unmodifiable({
+  for (final entry in (_classroomSceneData['courses']
+      as Map<String, dynamic>).entries)
+    entry.key: (
+      setting: CampusSetting.values.byName(entry.value['setting'] as String),
+      scheduledSeminar: _scheduledSeminarFor(entry.key, entry.value),
+    ),
+});
+
+CampusSetting? _scheduledSeminarFor(String course, Map<String, dynamic> data) {
+  if (data['useScheduledVenue'] != true) return null;
+  final venue = data['scheduledSeminar'];
+  if (venue is! String) {
+    return CampusFallbackPolicy.failMissingConfig(
+        'scene.course', 'No scheduled seminar binding for "$course"');
   }
-  final course = rawCourse.replaceAll(RegExp(r'[\s_-]+'), '').toUpperCase();
-  return switch (course) {
-    'CS101' || 'COMPSCI101' || 'MATH101' || 'MATH105' =>
-      CampusSetting.tieredHall,
-    'PE' => CampusSetting.badmintonHall,
-    'CHEM110' => CampusSetting.teachingLab,
-    'ARHU102' => CampusSetting.screeningRoom,
-    'ARHU101' || 'IS205' => CampusSetting.mediaClass,
-    'CCORE202' || 'SOSC101' => CampusSetting.hybridForum,
-    _ when course.startsWith('EAP') || course.startsWith('WOC') ||
-        course.startsWith('WRITING') =>
-      CampusSetting.seminarRoom,
-    _ when course.startsWith('BIOL') => CampusSetting.biologyLab,
-    _ when course.startsWith('PHYS') => CampusSetting.physicsLab,
-    _ when course.startsWith('CHEM') => CampusSetting.teachingLab,
-    _ when course.startsWith('MATSCI') || course.startsWith('ENV') =>
-      CampusSetting.materialsLab,
-    _ when course.startsWith('MEDIA') || course.startsWith('ARTS') ||
-        course.startsWith('DES') =>
-      CampusSetting.mediaClass,
-    _
-        when ((course.startsWith('CS') || course.startsWith('COMPSCI')) &&
-                course != 'CS208' &&
-                course != 'COMPSCI208') ||
-            course.startsWith('STAT') ||
-            course.startsWith('DATA') =>
-      CampusSetting.computerClass,
-    _ => switch (fallbackVenue) {
-        WeeklyClassVenue.computer => CampusSetting.computerClass,
-        WeeklyClassVenue.seminar =>
-          RegExp(r'^(MATH|STAT|PHYS|ECON|FIN|CHEM|BIOL)').hasMatch(course)
-              ? CampusSetting.lecture
-              : CampusSetting.seminarRoom,
-        WeeklyClassVenue.lab => CampusSetting.materialsLab,
-        WeeklyClassVenue.media => CampusSetting.mediaClass,
-        WeeklyClassVenue.poster => CampusSetting.posterHall,
-        null => CampusSetting.lecture,
-      },
+  return CampusSetting.values.byName(venue);
+}
+
+CampusSetting _classroomSettingForCourse(String course,
+    {WeeklyClassVenue? scheduledVenue}) {
+  final binding = _classroomScenes[_canonicalClassroomCourse(course)];
+  if (binding == null) {
+    return CampusFallbackPolicy.failMissingConfig(
+        'scene.course', 'No classroom binding for "$course"');
+  }
+  if (scheduledVenue == WeeklyClassVenue.poster) return CampusSetting.posterHall;
+  final seminar = binding.scheduledSeminar;
+  if (seminar == null || scheduledVenue == null) {
+    return binding.setting;
+  }
+  return switch (scheduledVenue) {
+    WeeklyClassVenue.computer => CampusSetting.computerClass,
+    WeeklyClassVenue.seminar => seminar,
+    WeeklyClassVenue.lab => CampusSetting.materialsLab,
+    WeeklyClassVenue.media => CampusSetting.mediaClass,
+    WeeklyClassVenue.poster => CampusSetting.posterHall,
   };
 }
 
-CampusSceneSpec campusWeeklyClassSceneSpec(CampusWeeklyClassSession session) {
+CampusSceneSpec campusWeeklyClassSceneSpec(
+  CampusWeeklyClassSession session, {
+  String? choiceId,
+}) {
+  if (choiceId == 'weekly_class:skipSocial') {
+    return const CampusSceneSpec(
+      CampusSetting.cafe,
+      CampusSceneActivity.drink,
+      EventAct.chat,
+      isSolo: false,
+      ambientLoop: CampusAmbientLoop.breathing,
+      visualContactId: 'mentor_club',
+      playback: CampusScenePlayback.pingPong,
+    );
+  }
+  if (choiceId == 'weekly_class:skip') {
+    return const CampusSceneSpec(
+      CampusSetting.dorm,
+      CampusSceneActivity.sleep,
+      EventAct.walk,
+      isSolo: true,
+      ambientLoop: CampusAmbientLoop.breathing,
+      playback: CampusScenePlayback.pingPong,
+    );
+  }
+  if (choiceId == 'weekly_class:skipWork') {
+    return const CampusSceneSpec(
+      CampusSetting.parcelDesk,
+      CampusSceneActivity.booth,
+      EventAct.walk,
+      isSolo: true,
+      ambientLoop: CampusAmbientLoop.working,
+      playback: CampusScenePlayback.pingPong,
+    );
+  }
   final act = switch (session.activity) {
     WeeklyClassActivity.compute ||
     WeeklyClassActivity.debug ||
     WeeklyClassActivity.prototype =>
       EventAct.lab,
     WeeklyClassActivity.ask => EventAct.talk,
-    _ => EventAct.homework,
+    WeeklyClassActivity.listen ||
+    WeeklyClassActivity.model ||
+    WeeklyClassActivity.write ||
+    WeeklyClassActivity.peerReview ||
+    WeeklyClassActivity.submit ||
+    WeeklyClassActivity.present =>
+      EventAct.homework,
   };
   return CampusSceneSpec(
-    _classroomSettingForCourse(session.courseId, fallbackVenue: session.venue),
+    _classroomSettingForCourse(session.courseId, scheduledVenue: session.venue),
     CampusSceneActivity.values.byName(session.activity.name),
     act,
     isSolo: false,
     ambientLoop: CampusAmbientLoop.working,
     speaker: session.professor,
     cueMode: CampusSceneCueMode.classroom,
+    playback: CampusScenePlayback.pingPong,
   );
 }
 
-const _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
+final _authoredCampusSceneRegistry = <String, CampusSceneSpec>{
   ...diningAndLocations,
   ...campaignStories,
-  ...dailyAndSocial,
+  ...dailyActionSceneSpecs,
+  ...fixedEventSceneSpecs,
+  ...socialOutingSceneSpecs,
+  ...weeklyClassAndHolidaySceneSpecs,
   ...approvedAndCore,
+  ...workshopSceneSpecs,
 };
 
-final campusSceneRegistry =
-    Map<String, CampusSceneSpec>.unmodifiable(_authoredCampusSceneRegistry);
+final campusSceneRegistry = _buildSceneRegistry();
 
+final _sceneBindingsById = _uniqueSceneBindings([
+  campusSceneRegistry,
+  campusEndingSpecs,
+  campusEndingVariantSpecs,
+  {
+    for (final entry in ifStageSceneSpecs.entries)
+      'if_${entry.key.$1}_stage${entry.key.$2}': entry.value,
+  },
+  {
+    for (final role in const ['roommate', 'study_partner', 'senior', 'rival',
+      'mentor_club'])
+      for (final level in const [1, 2, 3, 4])
+        CampusMilestoneCopyCatalog.sceneId(role, level):
+          _networkMilestoneScene(role, level)!,
+    for (final node in CampusClassmateRoster.crushSlots)
+      for (final level in const [1, 2, 3, 4])
+        CampusMilestoneCopyCatalog.sceneId(node, level):
+          _crushMilestoneScene(node, level)!,
+  },
+]);
+
+
+Map<String, CampusSceneSpec> _buildSceneRegistry() {
+  return _uniqueSceneBindings([
+    diningAndLocations, campaignStories, dailyActionSceneSpecs, fixedEventSceneSpecs, socialOutingSceneSpecs, weeklyClassAndHolidaySceneSpecs, approvedAndCore,
+    workshopSceneSpecs, _activitySceneBindings(_authoredCampusSceneRegistry),
+  ]);
+}
+
+Map<String, CampusSceneSpec> _uniqueSceneBindings(
+    Iterable<Map<String, CampusSceneSpec>> groups) {
+  final result = <String, CampusSceneSpec>{};
+  for (final group in groups) {
+    for (final entry in group.entries) {
+      if (result.containsKey(entry.key)) {
+        throw StateError('Duplicate campus scene binding: ${entry.key}');
+      }
+      result[entry.key] = entry.value;
+    }
+  }
+  return Map.unmodifiable(result);
+}
 
 /// Authored stories bind by their stable copy key, never by the session or
 /// the action that opened the story. Cast identity is resolved separately.
 CampusTask campusVisualTaskForDialogue(CampusTask entry, String dialogueId) {
-  final story = campusEventRegistry.byId[dialogueId];
-  final isQueuedStory = story?.pool != null;
-  final rawKey = dialogueId;
-  final milestone = CampusMilestoneCopyCatalog.parseSceneId(rawKey);
-  final key = milestone == null
-      ? rawKey
-      : CampusMilestoneCopyCatalog.sceneId(milestone.nodeId, milestone.level);
-  final hasScene = campusIfRouteIdFromSceneId(key) != null ||
-      milestone != null ||
-      campusSceneRegistry.containsKey(key);
-  if (!hasScene) {
-    if (isQueuedStory || rawKey.startsWith('if_') ||
-        rawKey.startsWith('network_milestone:')) {
-      CampusFallbackPolicy.failMissingConfig(
-          'scene.dialogue', 'No registered scene for dialogue "$dialogueId"');
-    }
-    return entry; // Selectable venues and courses carry their own visual key.
+  final invitation = campusInvitationSceneId(entry.sceneSource ?? entry.id);
+  if (invitation != null && dialogueId == 'regular:${entry.sceneSource ?? entry.id}') {
+    final id = invitation;
+    final task = CampusTask(id, entry.title, entry.detail, entry.metric,
+      entry.ap, entry.points, sceneSource: id, contactBond: entry.contactBond);
+    campusSceneSpec(task);
+    return task;
   }
-  if (key == entry.id && !isQueuedStory) return entry;
-  return CampusTask(key, entry.title, entry.detail, entry.metric,
+  final story = campusEventRegistry.byId[dialogueId];
+  if (story is ScheduledCampusStory) {
+    if (story.sceneKeys.contains(entry.visualKey)) return entry;
+    return CampusFallbackPolicy.failMissingConfig('scene.dialogue',
+        'Scene "${entry.visualKey}" is not registered for schedule "$dialogueId"');
+  }
+  if (dialogueId == 'regular:${entry.sceneSource ?? entry.id}' ||
+      dialogueId == 'regular:${entry.id}') {
+    campusSceneSpec(entry);
+    return entry;
+  }
+  final key = dialogueId;
+  if (key == entry.visualKey) {
+    campusSceneSpec(entry);
+    return entry;
+  }
+  final result = CampusTask(key, entry.title, entry.detail, entry.metric,
       entry.ap, entry.points, contactBond: entry.contactBond);
+  campusSceneSpec(result);
+  return result;
 }
 
-CampusSceneSpec campusSceneSpec(CampusTask task) =>
-    _resolveScene(task.id, task.sceneSource, task.metric, task.course);
+/// Resolve visuals using the branch selected alongside the dialogue copy.
+CampusSceneSpec campusSceneForDialogue(CampusTask task, DialogueScene dialogue,
+        {String? choiceId}) =>
+    campusSceneSpec(task, variant: dialogue.visualVariant, choiceId: choiceId);
 
-CampusSetting eventSetting(CampusTask task) => campusSceneSpec(task).setting;
+CampusSceneSpec campusSceneSpec(
+  CampusTask task, {
+  CampusRun? run,
+  String? choiceId,
+  String? variant,
+}) =>
+    _resolveScene(
+      campusInvitationSceneId(task.visualKey) ?? task.visualKey,
+      task.sceneSource,
+      task.metric,
+      task.course,
+      run: run,
+      choiceId: choiceId,
+      variant: variant,
+    );
+
+CampusSetting eventSetting(
+  CampusTask task, {
+  CampusRun? run,
+  String? choiceId,
+  String? variant,
+}) =>
+    campusSceneSpec(task, run: run, choiceId: choiceId, variant: variant)
+        .setting;
+
+final _ifRoutesById = {
+  for (final route in campusIfRoutes) route.id: route,
+};
+
+final _ifSceneIdPattern = RegExp(r'^if_(.+)_stage([123])$');
 
 CampusSceneSpec? _crushMilestoneScene(String nodeId, int level) {
   const dusk = CampusSceneLighting.evening;
@@ -144,16 +292,16 @@ CampusSceneSpec? _crushMilestoneScene(String nodeId, int level) {
   final venue = switch ((nodeId, level)) {
     ('crush_1', 1) => (CampusSetting.lake, CampusSceneActivity.tour, EventAct.walk, dusk),
     ('crush_1', 2) => (CampusSetting.bayBalcony, CampusSceneActivity.drink, EventAct.chat, dusk),
-    ('crush_1', 3) => (CampusSetting.coveredWalk, CampusSceneActivity.doorRain, EventAct.chat, dusk),
+    ('crush_1', 3) => (CampusSetting.sportsLawn, CampusSceneActivity.audience, EventAct.date, dusk),
     ('crush_1', 4) => (CampusSetting.bayBalcony, CampusSceneActivity.tour, EventAct.walk, night),
     ('crush_2', 1) => (CampusSetting.cafe, CampusSceneActivity.peerReview, EventAct.chat, day),
-    ('crush_2', 2) => (CampusSetting.treeAvenue, CampusSceneActivity.tour, EventAct.walk, dusk),
-    ('crush_2', 3) => (CampusSetting.convenienceStore, CampusSceneActivity.eat, EventAct.meal, night),
-    ('crush_2', 4) => (CampusSetting.bayBalcony, CampusSceneActivity.meet, EventAct.chat, dusk),
+    ('crush_2', 2) => (CampusSetting.convenienceStore, CampusSceneActivity.eat, EventAct.meal, night),
+    ('crush_2', 3) => (CampusSetting.treeAvenue, CampusSceneActivity.tour, EventAct.walk, dusk),
+    ('crush_2', 4) => (CampusSetting.cafe, CampusSceneActivity.eat, EventAct.date, dusk),
     ('crush_3', 1) => (CampusSetting.coveredWalk, CampusSceneActivity.doorRain, EventAct.chat, night),
-    ('crush_3', 2) => (CampusSetting.campusGate, CampusSceneActivity.meet, EventAct.chat, CampusSceneLighting.morning),
+    ('crush_3', 2) => (CampusSetting.atrium, CampusSceneActivity.meet, EventAct.chat, CampusSceneLighting.morning),
     ('crush_3', 3) => (CampusSetting.treeAvenue, CampusSceneActivity.tour, EventAct.walk, night),
-    ('crush_3', 4) => (CampusSetting.readingSteps, CampusSceneActivity.meet, EventAct.chat, dusk),
+    ('crush_3', 4) => (CampusSetting.academicWaterCourt, CampusSceneActivity.meet, EventAct.chat, dusk),
     _ => null,
   };
   if (venue == null) return null;
@@ -167,76 +315,140 @@ CampusSceneSpec? _crushMilestoneScene(String nodeId, int level) {
     ambientLoop: switch (activity) {
       CampusSceneActivity.doorRain => CampusAmbientLoop.rain,
       CampusSceneActivity.tour => CampusAmbientLoop.walking,
-      _ => CampusAmbientLoop.breathing,
+      CampusSceneActivity.microwave ||
+      CampusSceneActivity.serveOden ||
+      CampusSceneActivity.wakeRush ||
+      CampusSceneActivity.write ||
+      CampusSceneActivity.peerReview ||
+      CampusSceneActivity.compute ||
+      CampusSceneActivity.compare ||
+      CampusSceneActivity.debug ||
+      CampusSceneActivity.present ||
+      CampusSceneActivity.listen ||
+      CampusSceneActivity.ask ||
+      CampusSceneActivity.poster ||
+      CampusSceneActivity.submit ||
+      CampusSceneActivity.revision ||
+      CampusSceneActivity.accept ||
+      CampusSceneActivity.mentor ||
+      CampusSceneActivity.contest ||
+      CampusSceneActivity.model ||
+      CampusSceneActivity.interview ||
+      CampusSceneActivity.meet ||
+      CampusSceneActivity.prototype ||
+      CampusSceneActivity.audience ||
+      CampusSceneActivity.backstage ||
+      CampusSceneActivity.soundcheck ||
+      CampusSceneActivity.perform ||
+      CampusSceneActivity.hangPhoto ||
+      CampusSceneActivity.viewPhoto ||
+      CampusSceneActivity.portrait ||
+      CampusSceneActivity.booth ||
+      CampusSceneActivity.packBooth ||
+      CampusSceneActivity.career ||
+      CampusSceneActivity.gameTable ||
+      CampusSceneActivity.arcadePlay ||
+      CampusSceneActivity.pizza ||
+      CampusSceneActivity.chicken ||
+      CampusSceneActivity.eat ||
+      CampusSceneActivity.drink ||
+      CampusSceneActivity.cart ||
+      CampusSceneActivity.prep ||
+      CampusSceneActivity.dumpling ||
+      CampusSceneActivity.zongzi ||
+      CampusSceneActivity.mooncake ||
+      CampusSceneActivity.pumpkin ||
+      CampusSceneActivity.couplet ||
+      CampusSceneActivity.card ||
+      CampusSceneActivity.sleep ||
+      CampusSceneActivity.remote ||
+      CampusSceneActivity.pickup ||
+      CampusSceneActivity.roommateParcels ||
+      CampusSceneActivity.roommatePacking ||
+      CampusSceneActivity.watchSunset ||
+      CampusSceneActivity.boardTrain ||
+      CampusSceneActivity.leaveCrossing ||
+      CampusSceneActivity.listenToRain ||
+      CampusSceneActivity.phone ||
+      CampusSceneActivity.wash ||
+      CampusSceneActivity.dry ||
+      CampusSceneActivity.payment ||
+      CampusSceneActivity.water ||
+      CampusSceneActivity.record ||
+      CampusSceneActivity.volunteerRun ||
+      CampusSceneActivity.picnic ||
+      CampusSceneActivity.sportsWatch ||
+      CampusSceneActivity.travelPhoto ||
+      CampusSceneActivity.catMeet ||
+      CampusSceneActivity.find ||
+      CampusSceneActivity.countdown ||
+      CampusSceneActivity.ride ||
+      CampusSceneActivity.swim ||
+      CampusSceneActivity.part ||
+      CampusSceneActivity.piano ||
+      CampusSceneActivity.jog ||
+      CampusSceneActivity.riddle ||
+      CampusSceneActivity.watchScare =>
+        CampusAmbientLoop.breathing,
     },
     speaker: ('Companion', '同伴'),
-    walkingRoute: activity == CampusSceneActivity.tour
-        ? CampusWalkingRoute.offscreenWrap
-        : CampusWalkingRoute.turnBack,
-    playbackOverride: switch ((nodeId, level)) {
-      ('crush_1', 3) || ('crush_3', 1) => CampusScenePlayback.pingPong,
+    travelLoop: activity == CampusSceneActivity.tour
+        ? CampusTravelLoop.beside
+        : null,
+    playback: switch ((nodeId, level)) {
+      ('crush_3', 1) => CampusScenePlayback.pingPong,
       ('crush_3', 2) => CampusScenePlayback.forward,
-      _ => null,
+      _ when activity == CampusSceneActivity.tour =>
+        CampusScenePlayback.offscreenWrap,
+      _ => CampusScenePlayback.pingPong,
     },
   );
 }
 
 CampusSceneSpec _resolveScene(
-    String id, String? source, String metric, String? courseId) {
-  final milestone = CampusMilestoneCopyCatalog.parseSceneId(id);
-  if (milestone != null) {
-    final crushScene = _crushMilestoneScene(milestone.nodeId, milestone.level);
-    if (crushScene != null) return crushScene;
-    final trackScene = _networkMilestoneScene(milestone.roleId, milestone.level);
-    if (trackScene != null) return trackScene;
-    CampusFallbackPolicy.failMissingConfig(
-        'scene.milestone', 'No registered scene for milestone "$id"');
-  }
-  if (id == 'dateMeet' && source == 'fair') {
-    return defaultCampusSceneSpec(CampusSetting.posterHall, CampusSceneActivity.booth,
-        EventAct.chat, false, ('Companion', '同伴'));
-  }
-  // The legacy route ID also names an evening backdrop. Its lunch variant
-  // carries shareTable as the source and uses the indoor daytime canteen.
-  if (id == 'canteenNight' && source == 'shareTable') {
-    return campusSceneRegistry['canteen']!;
-  }
-  if (id == 'sortRush' && source == 'commonsMaze') {
-    return campusSceneRegistry['commonsMaze']!;
-  }
-  if (id.startsWith('peerInvite:') && id.endsWith(':lake')) {
-    return const CampusSceneSpec(
-        CampusSetting.bayBalcony, CampusSceneActivity.tour, EventAct.walk,
-        isSolo: false, ambientLoop: CampusAmbientLoop.walking,
-        speaker: ('Friend', '朋友'), walkingRoute: CampusWalkingRoute.offscreenWrap);
-  }
-  if (id == 'dateMeet' || id == 'peerChat' || id.startsWith('peerInvite:')) {
-    final variant = campusSceneRegistry[source];
-    if (variant != null) {
-      return CampusSceneSpec(variant.setting, variant.activity, variant.act,
-          isSolo: false,
-          ambientLoop: variant.ambientLoop,
-          lighting: variant.lighting,
-          speaker: campusSceneRegistry[id]?.speaker ??
-              variant.speaker ??
-              ('Companion', '同伴'),
-          interaction: variant.interaction,
-          walkingRoute: variant.walkingRoute,
-          cueMode: variant.cueMode,
-          posterStyle: variant.posterStyle,
-          photographyWorkshop: variant.photographyWorkshop,
-          playbackOverride: variant.playbackOverride,
-          matchingUniformShirt: variant.matchingUniformShirt);
+  String id,
+  String? source,
+  String metric,
+  String? courseId, {
+  CampusRun? run,
+  String? choiceId,
+  String? variant,
+}) {
+  final ifMatch = _ifSceneIdPattern.firstMatch(id);
+  if (ifMatch != null) {
+    final routeId = ifMatch.group(1)!;
+    final stage = int.parse(ifMatch.group(2)!);
+    final resolvedVariant = variant ?? _ifRoutesById[routeId]?.variantKeyFor(run);
+    if (choiceId != null) {
+      final choiceSpec =
+          ifStageChoiceSpecs[(resolvedVariant ?? routeId, stage, choiceId)] ??
+              ifStageChoiceSpecs[(routeId, stage, choiceId)];
+      if (choiceSpec != null) return choiceSpec;
+    }
+    if (resolvedVariant != null) {
+      final variantSpec = ifStageVariantSpecs[(routeId, stage, resolvedVariant)];
+      if (variantSpec != null) return variantSpec;
     }
   }
-  if (campusIfRouteIdFromSceneId(id) != null) {
-    return _resolveIfScene(id);
+  if (choiceId != null) {
+    final choiceSpec = choiceSceneSpecs[(id, choiceId)];
+    if (choiceSpec != null) return choiceSpec;
   }
-  final named = campusSceneRegistry[id];
+  final named = _sceneBindingsById[id];
   if (named != null) return named;
-  if (id.startsWith('classroom:') || id.startsWith('weekly_class:')) {
-    final parts = id.split(':');
-    final course = courseId ?? (parts.length > 1 ? parts[1] : parts.last);
+  final parts = id.split(':');
+  final course = switch (parts) {
+    ['classroom' || 'weekly_class' || 'course', final String key] => key,
+    ['weekly_class', final String key, final String week]
+        when (int.tryParse(week) ?? -1) >= 0 => key,
+    _ => null,
+  };
+  if (course != null) {
+    if (courseId != null &&
+        _canonicalClassroomCourse(courseId) != _canonicalClassroomCourse(course)) {
+      return CampusFallbackPolicy.failMissingConfig('scene.course',
+          'Scene "$id" declares course "$courseId" instead of "$course"');
+    }
     final setting = _classroomSettingForCourse(course);
     return CampusSceneSpec(
       setting, CampusSceneActivity.listen, EventAct.talk,
@@ -246,79 +458,114 @@ CampusSceneSpec _resolveScene(
       posterStyle: campusUsesScientificPosters(id, source)
           ? CampusPosterStyle.scientific
           : CampusPosterStyle.exhibition,
+      playback: CampusScenePlayback.pingPong,
     );
   }
-  if (id.startsWith('dining:')) return campusSceneRegistry['meal']!;
-  if (id.startsWith('peerMeal:')) {
-    return _resolvePeerMealVenue(id.split(':').last);
-  }
-  if (id.startsWith('peerStudy:')) {
-    return id.endsWith(':research')
-        ? defaultCampusSceneSpec(CampusSetting.teamStudy, CampusSceneActivity.compare, EventAct.lab,
-            false, ('Classmate', '同学'))
-        : defaultCampusSceneSpec(CampusSetting.library, CampusSceneActivity.peerReview,
-            EventAct.talk, false, ('Classmate', '同学'));
-  }
-  if (id.startsWith('outing:')) {
-    if (source == 'mammamia' || source == 'goobne') {
-      return _resolvePeerMealVenue(source!);
-    }
-    return switch (id.split(':').last) {
-      '0' => defaultCampusSceneSpec(CampusSetting.cafe, CampusSceneActivity.drink,
-          EventAct.meal, false, ('Companion', '同伴')),
-      '1' => defaultCampusSceneSpec(CampusSetting.bayBistro, CampusSceneActivity.eat,
-          EventAct.meal, false, ('Companion', '同伴'), CampusSceneLighting.evening),
-      '2' => defaultCampusSceneSpec(CampusSetting.bayBikePath, CampusSceneActivity.ride,
-          EventAct.walk, false, ('Companion', '同伴'), CampusSceneLighting.evening),
-      '3' => defaultCampusSceneSpec(CampusSetting.foodCart, CampusSceneActivity.eat,
-          EventAct.meal, false, ('Companion', '同伴')),
-      '4' => defaultCampusSceneSpec(CampusSetting.theatre, CampusSceneActivity.audience,
-          EventAct.music, false, ('Companion', '同伴')),
-      '5' => defaultCampusSceneSpec(CampusSetting.gallery, CampusSceneActivity.viewPhoto,
-          EventAct.talk, false, ('Companion', '同伴')),
-      _ => CampusFallbackPolicy.failMissingConfig(
-          'scene.outing',
-          'Unknown outing scene "$id" (source="$source")',
-        ),
-    };
-  }
-  if (id.startsWith('course:') || id.startsWith('makeup:')) {
-    return defaultCampusSceneSpec(
-        CampusSetting.library, CampusSceneActivity.write, EventAct.homework);
-  }
-  if (id.startsWith('facultyCustom:')) {
-    return defaultCampusSceneSpec(CampusSetting.facultyOffice, CampusSceneActivity.mentor,
-        EventAct.talk, false, ('Professor', '教授'));
-  }
-  if (id.startsWith('relationCustom:') || id.startsWith('peerInvite:')) {
-    return campusSceneRegistry['peerChat']!;
-  }
-  if (source != null) {
-    final bySource = campusSceneRegistry[source];
-    if (bySource != null) return bySource;
-  }
-  final authored =
-      campusProgrammes[id]?.sceneSource ?? campusRouteTasks[id]?.sceneSource;
-  final programme = campusSceneRegistry[authored];
-  if (programme != null) return programme;
-  throw StateError(
+  return CampusFallbackPolicy.failMissingConfig(
+    'scene.id',
     'Unregistered campus scene for id="$id", source="$source", metric="$metric", course="$courseId"',
   );
 }
 
-CampusSceneSpec _resolvePeerMealVenue(String venue) {
-  return switch (venue) {
-    'mammamia' => defaultCampusSceneSpec(CampusSetting.pizzeria, CampusSceneActivity.pizza,
-        EventAct.meal, false, ('Friend', '朋友'), CampusSceneLighting.evening),
-    'goobne' => defaultCampusSceneSpec(CampusSetting.chicken, CampusSceneActivity.chicken,
-        EventAct.meal, false, ('Friend', '朋友'), CampusSceneLighting.evening),
-    'stalls' => defaultCampusSceneSpec(CampusSetting.foodCart, CampusSceneActivity.eat,
-        EventAct.meal, false, ('Friend', '朋友'), CampusSceneLighting.evening),
-    _ => CampusFallbackPolicy.failMissingConfig(
-        'scene.peerMeal',
-        'Unknown peerMeal venue "$venue"',
-      ),
+// Dynamic producers bind stable keys directly. The render registry never
+// interprets week, slot, revision or contact components to select a venue.
+Map<String, CampusSceneSpec> _activitySceneBindings(
+    Map<String, CampusSceneSpec> base) {
+  const friend = ('Friend', '朋友');
+  const companion = ('Companion', '同伴');
+  const professor = ('Professor', '教授');
+  const dusk = CampusSceneLighting.evening;
+  const loop = CampusScenePlayback.pingPong;
+  const wrap = CampusScenePlayback.offscreenWrap;
+  return {
+    'peerInvite:lake': const CampusSceneSpec(
+      CampusSetting.bayBalcony, CampusSceneActivity.tour, EventAct.walk,
+      isSolo: false, ambientLoop: CampusAmbientLoop.walking,
+      speaker: friend,
+      playback: wrap, travelLoop: CampusTravelLoop.tour),
+    'peerInvite:shanghai': _withScenePartner(base['shanghai']!, friend),
+    'peerInvite:hangzhou': _withScenePartner(base['hangzhou']!, friend),
+    'peerInvite:theatre': _withScenePartner(base['theatre']!, friend),
+    'peerInvite:stalls': _withScenePartner(base['stalls']!, friend),
+    'peerMeal:mammamia': defaultCampusSceneSpec(CampusSetting.pizzeria,
+      CampusSceneActivity.pizza, loop, EventAct.meal, false, friend, dusk),
+    'peerMeal:goobne': defaultCampusSceneSpec(CampusSetting.chicken,
+      CampusSceneActivity.chicken, loop, EventAct.meal, false, friend, dusk),
+    'peerMeal:stalls': defaultCampusSceneSpec(CampusSetting.foodCart,
+      CampusSceneActivity.eat, loop, EventAct.meal, false, friend, dusk),
+    'peerStudy:academic': defaultCampusSceneSpec(CampusSetting.library,
+      CampusSceneActivity.peerReview, loop, EventAct.talk, false, friend),
+    'peerStudy:research': defaultCampusSceneSpec(CampusSetting.teamStudy,
+      CampusSceneActivity.compare, loop, EventAct.lab, false, friend),
+    'course:practice': defaultCampusSceneSpec(CampusSetting.library,
+      CampusSceneActivity.write, loop, EventAct.homework),
+    'course:midterm': defaultCampusSceneSpec(CampusSetting.library,
+      CampusSceneActivity.write, loop, EventAct.homework),
+    'course:makeup': defaultCampusSceneSpec(CampusSetting.library,
+      CampusSceneActivity.write, loop, EventAct.homework),
+    'facultyCustom': defaultCampusSceneSpec(CampusSetting.facultyOffice,
+      CampusSceneActivity.mentor, loop, EventAct.talk, false, professor),
+    'relationCustom': base['peerChat']!,
+    'dateMeet:fair': defaultCampusSceneSpec(CampusSetting.posterHall,
+      CampusSceneActivity.booth, loop, EventAct.chat, false, companion),
+    'dateMeet:guestLecture': _withScenePartner(base['guestLecture']!, companion),
+    'dateMeet:teachBack': _withScenePartner(base['teachBack']!, companion),
+    'dateMeet:hackTeam': _withScenePartner(base['hackTeam']!, companion),
+    'dateMeet:social': _withScenePartner(base['social']!, companion),
+    'dateMeet:cultureBooth': _withScenePartner(base['cultureBooth']!, companion),
+    'dateMeet:studyBuddy': _withScenePartner(base['studyBuddy']!, companion),
+    'dateMeet:majorMixer': _withScenePartner(base['majorMixer']!, companion),
+    'canteenNight:shareTable': base['canteen']!,
+    'outing:bubbleTea': defaultCampusSceneSpec(CampusSetting.cafe,
+      CampusSceneActivity.drink, loop, EventAct.meal, false, companion),
+    'outing:dinner:mammamia': defaultCampusSceneSpec(CampusSetting.pizzeria,
+      CampusSceneActivity.pizza, loop, EventAct.meal, false, companion, dusk),
+    'outing:dinner:goobne': defaultCampusSceneSpec(CampusSetting.chicken,
+      CampusSceneActivity.chicken, loop, EventAct.meal, false, companion, dusk),
+    'outing:dinner:stalls': defaultCampusSceneSpec(CampusSetting.foodCart,
+      CampusSceneActivity.eat, loop, EventAct.meal, false, companion, dusk),
+    'outing:bistroDinner': defaultCampusSceneSpec(CampusSetting.bayBistro,
+      CampusSceneActivity.eat, loop, EventAct.meal, false, companion, dusk),
+    'outing:dayuBayRide': const CampusSceneSpec(CampusSetting.bayBikePath,
+      CampusSceneActivity.ride, EventAct.walk,
+      isSolo: false, speaker: companion, lighting: dusk,
+      ambientLoop: CampusAmbientLoop.walking, playback: wrap,
+      travelLoop: CampusTravelLoop.cycling),
+    'outing:dayuBayStalls': defaultCampusSceneSpec(CampusSetting.foodCart,
+      CampusSceneActivity.eat, loop, EventAct.meal, false, companion),
+    'outing:studentMusical': defaultCampusSceneSpec(CampusSetting.theatre,
+      CampusSceneActivity.audience, loop, EventAct.music, false, companion),
+    'outing:friendPhotoShow': const CampusSceneSpec(CampusSetting.gallery,
+      CampusSceneActivity.viewPhoto, EventAct.talk,
+      isSolo: false, speaker: companion, ambientLoop: CampusAmbientLoop.working,
+      playback: wrap, travelLoop: CampusTravelLoop.gallery),
   };
+}
+
+CampusSceneSpec campusSceneSpecWithPartner(
+  CampusSceneSpec variant,
+  (String, String) speaker,
+) =>
+    _withScenePartner(variant, speaker);
+
+CampusSceneSpec _withScenePartner(CampusSceneSpec variant, (String, String) speaker) {
+  return CampusSceneSpec(variant.setting, variant.activity, variant.act,
+    isSolo: false,
+    ambientLoop: variant.ambientLoop,
+    lighting: variant.lighting,
+    speaker: speaker,
+    interaction: variant.interaction,
+    cueMode: variant.cueMode,
+    posterStyle: variant.posterStyle,
+    photographyWorkshop: variant.photographyWorkshop,
+    galleryArtwork: variant.galleryArtwork,
+    dormLightsOut: variant.dormLightsOut,
+    convenienceStoreExterior: variant.convenienceStoreExterior,
+    playback: variant.playback,
+    matchingUniformShirt: variant.matchingUniformShirt,
+    drawer: variant.drawer, visualContactId: variant.visualContactId,
+    travelLoop: variant.travelLoop, loopsOnChoice: variant.loopsOnChoice,
+    motionMilliseconds: variant.motionMilliseconds);
 }
 
 CampusSceneSpec? _networkMilestoneScene(String roleId, int level) {
@@ -328,13 +575,13 @@ CampusSceneSpec? _networkMilestoneScene(String roleId, int level) {
   final venue = switch ((roleId, level)) {
     ('roommate', 1) => (CampusSetting.dorm, CampusSceneActivity.roommateParcels, EventAct.chat, day),
     ('roommate', 2) => (CampusSetting.dorm, CampusSceneActivity.drink, EventAct.chat, dusk),
-    ('roommate', 3) => (CampusSetting.dorm, CampusSceneActivity.dry, EventAct.chat, night),
+    ('roommate', 3) => (CampusSetting.dorm, CampusSceneActivity.eat, EventAct.chat, night),
     ('roommate', 4) => (CampusSetting.dorm, CampusSceneActivity.roommatePacking, EventAct.chat, day),
     ('study_partner', 1) => (CampusSetting.library, CampusSceneActivity.compare, EventAct.homework, day),
     ('study_partner', 2) => (CampusSetting.library, CampusSceneActivity.peerReview, EventAct.homework, day),
     ('study_partner', 3) => (CampusSetting.seminarRoom, CampusSceneActivity.ask, EventAct.talk, day),
     ('study_partner', 4) => (CampusSetting.teamStudy, CampusSceneActivity.write, EventAct.homework, dusk),
-    ('senior', 1) => (CampusSetting.academicFront, CampusSceneActivity.meet, EventAct.walk, day),
+    ('senior', 1) => (CampusSetting.coveredWalk, CampusSceneActivity.meet, EventAct.walk, day),
     ('senior', 2) => (CampusSetting.cafe, CampusSceneActivity.compare, EventAct.chat, day),
     ('senior', 3) => (CampusSetting.courtyard, CampusSceneActivity.peerReview, EventAct.talk, day),
     ('senior', 4) => (CampusSetting.academicFront, CampusSceneActivity.portrait, EventAct.chat, day),
@@ -352,31 +599,13 @@ CampusSceneSpec? _networkMilestoneScene(String roleId, int level) {
   final (setting, action, act, lighting) = venue;
   return defaultCampusSceneSpec(
     setting,
-    action,
+    action, action == CampusSceneActivity.packBooth || (roleId == 'senior' && level == 4)
+        ? CampusScenePlayback.forward
+        : CampusScenePlayback.pingPong,
     act,
     false,
-    campusRecurringContacts[roleId] ?? ('Companion', '同伴'),
-    lighting,
-  );
-}
-
-CampusSceneSpec _resolveIfScene(String id) {
-  final routeId = campusIfRouteIdFromSceneId(id);
-  final stage = id.endsWith('_stage3')
-      ? 3
-      : id.endsWith('_stage2')
-          ? 2
-          : id.endsWith('_stage1')
-              ? 1
-              : null;
-  final spec = routeId != null && stage != null
-      ? ifStageSceneSpecs[(routeId, stage)]
-      : null;
-  if (spec == null) {
-    CampusFallbackPolicy.failMissingConfig(
-      'scene.if',
-      'Unregistered IF scene for id="$id" (routeId="$routeId", stage="$stage")',
-    );
-  }
-  return spec;
+    campusRecurringContacts[roleId] ??
+        CampusFallbackPolicy.failMissingConfig(
+            'scene.milestone', 'Missing recurring contact for "$roleId"'),
+    lighting);
 }

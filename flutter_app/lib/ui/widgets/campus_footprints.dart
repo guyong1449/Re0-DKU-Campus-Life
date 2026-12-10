@@ -1,10 +1,13 @@
 import '../../domain/engine/campus_weekly_class.dart';
+import '../../domain/engine/campus_portrait_reactions.dart' show CampusFaceBeat;
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_copy_config.dart';
 
 import '../../domain/events/event_registry.dart';
 import '../../domain/models/campus_appearance.dart';
+import '../../domain/models/campus_career.dart';
+import '../language.dart';
 import '../../domain/models/campus_run.dart';
 import '../../domain/engine/campus_catalog.dart';
 import '../theme.dart';
@@ -57,6 +60,7 @@ class _CampusFootprintsState extends State<CampusFootprints> {
     List<(ScheduledCampusStory, String)> all,
     List<(ScheduledCampusStory, String)> seen,
     Iterable<String> seenCourses,
+    List<CampusSceneReplay> replays,
     int totalCount,
   }) _groupData(int index) {
     final all = [
@@ -82,11 +86,13 @@ class _CampusFootprintsState extends State<CampusFootprints> {
         : <String>{};
     final seenCourses = courses.where((course) =>
         run.sceneSeenCount(CampusWeeklyClassEngine.sceneKey(course)) > 0);
+    final replays = index == 3 ? run.sceneReplays.values.toList() : <CampusSceneReplay>[];
     return (
       all: all,
+      replays: replays,
       seen: seen,
       seenCourses: seenCourses,
-      totalCount: all.length + courses.length,
+      totalCount: all.length + courses.length + replays.length,
     );
   }
 
@@ -124,7 +130,7 @@ class _CampusFootprintsState extends State<CampusFootprints> {
                 ),
               ),
               Text(
-                '${data.seen.length + data.seenCourses.length} / ${data.totalCount}',
+                '${data.seen.length + data.seenCourses.length + data.replays.length} / ${data.totalCount}',
                 style: const TextStyle(
                   color: softInk,
                   fontSize: 12.5,
@@ -134,15 +140,15 @@ class _CampusFootprintsState extends State<CampusFootprints> {
             ],
           ),
           const SizedBox(height: 10),
-          if (data.seen.isEmpty && data.seenCourses.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Text(
-                'No visits yet',
-                style: TextStyle(color: softInk),
-              ),
-            ),
           for (final (event, key) in data.seen) _card(context, event, key),
+          for (final replay in data.replays)
+            _sceneCard(
+              context,
+              CampusTask(replay.sceneKey, replay.title, ('', ''), 'life', 0, 0),
+              context.choose(replay.title.$1, replay.title.$2),
+              'footprint:replay:${replay.key}',
+              replay: replay,
+            ),
           for (final course in data.seenCourses)
             _sceneCard(
               context,
@@ -172,50 +178,33 @@ class _CampusFootprintsState extends State<CampusFootprints> {
         for (final (index, group) in _groups.indexed)
           Builder(builder: (context) {
             final data = _groupData(index);
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Material(
-                color: panelInk,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: const BorderSide(color: cardLine),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  key: ValueKey('campus-footprints-group-$index'),
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => setState(() => _selectedGroup = index),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      border: Border(
-                        left: BorderSide(color: group.accent, width: 3.5),
-                      ),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 12),
-                    child: Row(
+            return CampusAccentCard(
+              accent: group.accent,
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 12, vertical: 12),
+              inkWellKey: ValueKey('campus-footprints-group-$index'),
+              onTap: () => setState(() => _selectedGroup = index),
+              child: Row(
+                children: [
+                  Icon(group.icon, color: group.accent, size: 22),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(group.icon, color: group.accent, size: 22),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(group.title, style: campusHeading),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${data.seen.length + data.seenCourses.length} / ${data.totalCount}',
-                                style: const TextStyle(
-                                    color: softInk, fontSize: 12.5),
-                              ),
-                            ],
-                          ),
+                        Text(group.title, style: campusHeading),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${data.seen.length + data.seenCourses.length + data.replays.length} / ${data.totalCount}',
+                          style: const TextStyle(
+                              color: softInk, fontSize: 12.5),
                         ),
-                        const Icon(Icons.chevron_right_rounded, color: softInk),
                       ],
                     ),
                   ),
-                ),
+                  const Icon(Icons.chevron_right_rounded, color: softInk),
+                ],
               ),
             );
           }),
@@ -236,16 +225,21 @@ class _CampusFootprintsState extends State<CampusFootprints> {
 
   Widget _sceneCard(
       BuildContext context, CampusTask task, String caption, String key,
-      {ScheduledCampusStory? story}) {
-    final spec = campusSceneSpec(task);
-    final contact = story == null
-        ? null
-        : campusResolveStoryCast(run, story.dialogueFor(run), story.cast,
-            isSolo: spec.isSolo);
+      {ScheduledCampusStory? story, CampusSceneReplay? replay}) {
+    final spec = campusSceneSpec(task,
+        variant: replay?.variant, choiceId: replay?.choiceId);
+    final instructor = task.course == null ? null : run.instructor(task.course!);
+    final contact = story != null
+        ? campusResolveStoryCast(run, story.dialogueFor(run), story.cast,
+            isSolo: spec.isSolo)
+        : instructor == null
+            ? null
+            : campusContactById(run, 'professor:${instructor.$2}',
+                fallbackName: instructor);
     final speaker = spec.isSolo
         ? null
-        : campusPersonStyle(run, contact?.styleKey ?? 'role:${task.id}:partner',
-            playerLook: appearance.look);
+        : campusPersonStyle(run, replay?.styleKey ?? contact?.styleKey ?? 'role:${task.id}:partner',
+            roommateIsWoman: appearance.look.isWoman);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(
@@ -263,8 +257,25 @@ class _CampusFootprintsState extends State<CampusFootprints> {
               content: SingleChildScrollView(
                   child: SizedBox(
                 width: 380,
-                child: CampusEventScene(
-                  task: task,
+                 child: replay != null
+                     ? CampusLiveEventViewport(
+                         task: task,
+                         appearance: appearance,
+                         spec: spec,
+                         npc: speaker,
+                         settledChoiceId: replay.choiceId,
+                          occurrence: replay.occurrence,
+                          resultExpression: replay.expression,
+                          resultBeat: switch (replay.outcome) {
+                            CampusReplayOutcome.success => CampusFaceBeat.success,
+                            CampusReplayOutcome.nearMiss => CampusFaceBeat.nearMiss,
+                            CampusReplayOutcome.miss => CampusFaceBeat.miss,
+                            null => null,
+                          },
+                         requirePairedCast: !spec.isSolo,
+                       )
+                     : CampusEventScene(
+                   task: task,
                   title: caption,
                   reward: '',
                   appearance: appearance,
@@ -274,12 +285,17 @@ class _CampusFootprintsState extends State<CampusFootprints> {
                   index: 0,
                   total: 0,
                   live: true,
-                  reduced: MediaQuery.disableAnimationsOf(context),
                   onEnd: () {},
                   onSkip: () {},
                 ),
               )),
               actions: [
+                if (replay?.feedback case (final en, final zh))
+                  if (en.isNotEmpty || zh.isNotEmpty)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(context.choose(en, zh)),
+                    ),
                 TextButton(
                     onPressed: () => Navigator.of(context).pop(),
                     child: const Text(CampusTerms.close)),
@@ -292,7 +308,8 @@ class _CampusFootprintsState extends State<CampusFootprints> {
           ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: CampusSceneStill(
-                  task: task, run: run, appearance: appearance, npc: speaker)),
+                  task: task, run: run, appearance: appearance, npc: speaker,
+                   spec: spec, settledChoiceId: replay?.choiceId)),
           Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Text(caption)),

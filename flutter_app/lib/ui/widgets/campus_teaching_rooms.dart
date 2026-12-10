@@ -224,10 +224,6 @@ extension _TeachingRoom on _EventPainter {
   // They animate the specific operation while preserving the shared sprite.
   void _biologyLabAction(Canvas c, double progress) {
     final q = progress.clamp(0.0, 1.0).toDouble();
-    final hand = 206 + q * 8;
-    line(c, 207, 114, hand, 99, const Color(0xff344e54), 1.5);
-    box(c, hand - 2, 94 + q * 3, 4, 13, 1, const Color(0xffb8d9d8));
-    dot(c, hand, 105 + q * 3, 1.1, const Color(0xffbd7b7f));
     // The demonstration sample is set down on a grounded bench.
     oval(c, 182, 139, 53, 3, const Color(0x2963625a));
     box(c, 156, 114, 52, 4, 1, const Color(0xff777e78));
@@ -236,12 +232,12 @@ extension _TeachingRoom on _EventPainter {
     }
     oval(c, 176, 114, 14, 5, const Color(0xff66837a));
     oval(c, 176, 112, 11, 3, const Color(0xffd6e9da));
+    dot(c, 176, 112, 1 + .45 * q, const Color(0xff82ae9f));
   }
 
   void _physicsLabAction(Canvas c, double progress) {
     final q = progress.clamp(0.0, 1.0).toDouble();
     final x = 116 + q * 21;
-    line(c, 209, 114, x, 87, const Color(0xff344e54), 1.5);
     box(c, x - 2, 83, 5, 5, 1, const Color(0xffd6be81));
     line(c, 56, 77, 241, 77, const Color(0x99e7d084), .65);
     dot(c, 57 + q * 182, 77, 1.6, const Color(0xffffedac));
@@ -251,7 +247,6 @@ extension _TeachingRoom on _EventPainter {
     final q = progress.clamp(0.0, 1.0).toDouble();
     // The researcher slides a labeled puck into the SEM stage and starts scan.
     final x = 155 + q * 39;
-    line(c, 208, 114, x, 91, const Color(0xff344e54), 1.5);
     box(c, x - 4, 88, 8, 4, 1, const Color(0xff89999a));
     oval(c, x, 88, 4, 2, const Color(0xffd4a66b));
     if (q > .45) {
@@ -502,6 +497,17 @@ extension _TeachingRoom on _EventPainter {
     c.restore();
   }
 
+  static const _seminarWhiteboard = Rect.fromLTWH(12.5, 49.5, 57, 22);
+  static const _seminarWhiteboardPaint = Color(0xfff7f8f4);
+
+  void _drawSeminarWhiteboardContent(
+      Canvas c, [void Function(Canvas, Rect)? draw]) {
+    const area = _seminarWhiteboard;
+    box(c, area.left, area.top, area.width, area.height, 0,
+        _seminarWhiteboardPaint);
+    draw?.call(c, area);
+  }
+
   void _teachingRoom(Canvas c, CampusSetting room, double time) {
     final dark = room == CampusSetting.screeningRoom;
     box(c, 0, 34, 300, 73, 0, dark ? const Color(0xff334352) : _roomWall);
@@ -576,7 +582,7 @@ extension _TeachingRoom on _EventPainter {
       _roomPane(c, 246, 50);
       // Reference 02/08: large whiteboard on the left of the back wall.
       box(c, 10, 47, 62, 27, 1, _roomSteel);
-      box(c, 12.5, 49.5, 57, 22, 0, const Color(0xfff7f8f4));
+      _drawSeminarWhiteboardContent(c);
       box(c, 10, 75, 62, 1.6, 0, _roomLeg);
       line(c, 17, 56, 58, 56, const Color(0xff9fb3ad), .9);
       line(c, 17, 61, 49, 61, const Color(0xff9fb3ad), .9);

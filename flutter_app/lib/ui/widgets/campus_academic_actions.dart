@@ -7,6 +7,14 @@ part of 'campus_event_scene.dart';
 // QA 重点：手不过长、笔/书/电脑贴桌面、人物不与背景展板融为一体（见方案第 5 节 A1–A7）。
 
 extension _AcademicActions on _EventPainter {
+  void _drawAcademicDisplayStand(Canvas c, Rect screen, Color frame) {
+    const floor = 146.0;
+    for (final x in [screen.left + 7, screen.right - 7]) {
+      line(c, x, screen.bottom - 2, x, floor, frame, 2.2);
+      oval(c, x, floor, 9, 3, frame);
+    }
+  }
+
   /// Draws the freestanding rolling whiteboard used by the teach-back scene.
   /// Call before the two actors so they remain in front of the room backdrop.
   void _drawRollingWhiteboardScene(Canvas c, double t) {
@@ -41,8 +49,12 @@ extension _AcademicActions on _EventPainter {
   }
 
   void _drawAcademicAction(
-      Canvas c, CampusSceneActivity action, double t, {required bool hasSurface}) {
-    if (!hasSurface) return;
+    Canvas c, CampusSceneActivity action, double t, {
+    required _SceneTabletop? tabletop,
+  }) {
+    final freestanding = action == CampusSceneActivity.present ||
+        action == CampusSceneActivity.poster;
+    if (tabletop == null && !freestanding) return;
     const paper = Color(0xfffff5d8);
     const ink = Color(0xff354840);
     const teal = Color(0xff4b8d7d);
@@ -56,7 +68,11 @@ extension _AcademicActions on _EventPainter {
     void screen(double sx, double sy, double w, double h) {
       _propBox(c, sx, sy, w, h, 2, ink);
       box(c, sx + 2, sy + 2, w - 4, h - 5, 1, const Color(0xffc5e3d3));
-      box(c, sx + w * .35, sy + h - 3, w * .3, 2, 1, ink);
+      final bottom = sy + h;
+      if (bottom < 127) {
+        box(c, sx + w * .45, bottom - 1, w * .10, 127 - bottom + 1, .7, ink);
+      }
+      box(c, sx + w * .32, 126, w * .36, 1.5, .7, ink);
     }
 
     void ruledLines(double lx, double ly, int count, double dy, double len,
@@ -66,7 +82,8 @@ extension _AcademicActions on _EventPainter {
       }
     }
 
-    switch (action) {
+    void paintProps(Canvas c) {
+      switch (action) {
       case CampusSceneActivity.write:
         sheet(128, 119, 38, 8);
         for (var i = 0; i < 3; i++) {
@@ -79,7 +96,7 @@ extension _AcademicActions on _EventPainter {
         sheet(132, 118, 32, 9);
         // Keep the second book resting on the tabletop; the characters' hand
         // gestures provide the motion for this discussion scene.
-        sheet(106, 116, 20, 8);
+        sheet(121, 116, 14, 11);
         ruledLines(136, 120, 3, 2.0, 21);
       case CampusSceneActivity.compute:
         // adventGlowingScreen 的 IDE/Terminal 由背景层自绘，抑制共享通用显示器避免叠第二台。
@@ -97,18 +114,18 @@ extension _AcademicActions on _EventPainter {
           }
         }
       case CampusSceneActivity.compare:
-        screen(116, 104, 69, 28);
-        line(c, 150, 107, 150, 128, const Color(0xff8fa69a), .8);
+        screen(122, 103, 56, 24);
+        line(c, 150, 107, 150, 123, const Color(0xff8fa69a), .8);
         for (var side = 0; side < 2; side++) {
-          final ox = side == 0 ? 122.0 : 156.0;
+          final ox = side == 0 ? 126.0 : 153.0;
           for (var i = 0; i < 5; i++) {
             final yy = 122 - i * 3.0 + math.sin((i + t * 4) * 1.2) * 3;
-            dot(c, ox + i * 5.0, yy, 1,
+            dot(c, ox + i * 4.0, yy, 1,
                 side == 0 ? teal : const Color(0xffc17c58));
             if (i > 0) {
               final py =
                   122 - (i - 1) * 3.0 + math.sin((i - 1 + t * 4) * 1.2) * 3;
-              line(c, ox + (i - 1) * 5.0, py, ox + i * 5.0, yy,
+              line(c, ox + (i - 1) * 4.0, py, ox + i * 4.0, yy,
                   side == 0 ? teal : const Color(0xffc17c58), 1);
             }
           }
@@ -121,7 +138,8 @@ extension _AcademicActions on _EventPainter {
         box(c, 132, 118, 26, 2, 1, teal);
         if (!bad) glyph(c, Icons.check_rounded, 163, 116, 10, teal);
       case CampusSceneActivity.present:
-        box(c, 121, 91, 58, 34, 2, ink);
+        _drawAcademicDisplayStand(c, const Rect.fromLTWH(121, 91, 58, 34), ink);
+        _propBox(c, 121, 91, 58, 34, 2, ink);
         box(c, 124, 94, 52, 28, 1, const Color(0xfff7f8f4));
         box(c, 124, 94, 52, 5, 0, _campusBlue);
         final reveal = (t * 5).floor().clamp(0, 4);
@@ -138,7 +156,8 @@ extension _AcademicActions on _EventPainter {
         sheet(145, 119, 28, 8);
         ruledLines(149, 121, 2, 2.0, 16);
       case CampusSceneActivity.poster:
-        box(c, 109, 83, 83, 43, 1, ink);
+        _drawAcademicDisplayStand(c, const Rect.fromLTWH(109, 83, 83, 43), ink);
+        _propBox(c, 109, 83, 83, 43, 1, ink);
         box(c, 112, 86, 77, 37, 0, paper);
         for (var i = 0; i < 3; i++) {
           box(c, 118 + i * 21.0, 92, 16, 13, 1,
@@ -152,13 +171,7 @@ extension _AcademicActions on _EventPainter {
         box(c, 132, 117, 27, 2, 1, teal);
         box(c, 154, 121, 12, 5, 1, const Color(0xff6ca184));
         if (t > .62) {
-          c.save();
-          c.translate(0, -(_castIdle(0)?.rise ?? 0));
-          box(c, 139, 91, 43, 23, 2, const Color(0xffd8c9a7));
-          box(c, 141, 92, 39, 19, 1, paper);
-          glyph(c, Icons.check_circle_rounded, 160, 101, 11, teal);
-          line(c, 151, 107, 169, 107, teal, 1);
-          c.restore();
+          glyph(c, Icons.check_circle_rounded, 158, 115, 10, teal);
         }
       case CampusSceneActivity.revision:
         sheet(128, 110, 43, 17);
@@ -172,18 +185,11 @@ extension _AcademicActions on _EventPainter {
         }
       case CampusSceneActivity.accept:
         sheet(130, 111, 39, 16);
-        box(c, 128, 108, 43, 3, 1, const Color(0xffd6ba7a));
         if (t > .3) {
-          c.save();
-          c.translate(0, -(_castIdle(0)?.rise ?? 0));
-          box(c, 136, 86, 37, 24, 2, const Color(0xffd7c9a8));
-          box(c, 138, 87, 33, 20, 1, paper);
-          glyph(c, Icons.mark_email_read_rounded, 154, 96, 11, teal);
-          c.restore();
-          if (t > .76) {
-            glyph(c, Icons.star_rounded, 127 + pulse.abs(), 89, 8,
-                const Color(0xffe1b95d));
-          }
+          const envelope = Rect.fromLTWH(139, 113, 22, 12);
+          _propBox(c, envelope.left, envelope.top, envelope.width,
+              envelope.height, 1.1, const Color(0xffe6d3aa));
+          glyph(c, Icons.mark_email_read_rounded, 150, 119, 9, teal);
         }
       case CampusSceneActivity.mentor:
         screen(129, 106, 43, 22);
@@ -191,16 +197,16 @@ extension _AcademicActions on _EventPainter {
           line(c, 134, 112 + i * 4.0, 150 + i * 3.0, 112 + i * 4.0, teal, 1);
         }
       case CampusSceneActivity.contest:
-        sheet(105, 113, 24, 12);
-        ruledLines(108, 116, 3, 3.0, 16);
-        screen(147, 108, 34, 20);
+        sheet(124, 116, 17, 11);
+        ruledLines(127, 118, 3, 2.2, 10);
+        screen(143, 107, 33, 19);
         ruledLines(152, 114, 3, 4.0, 18, width: .8);
-        box(c, 179, 98, 18, 10, 2, const Color(0xfffff1c9));
-        glyph(c, Icons.timer_rounded, 188, 103, 8, const Color(0xffbd7958));
+        box(c, 163, 117, 12, 10, 1.5, const Color(0xfffff1c9));
+        glyph(c, Icons.timer_rounded, 169, 122, 8, const Color(0xffbd7958));
       case CampusSceneActivity.model:
-        sheet(111, 115, 29, 10);
-        ruledLines(115, 118, 3, 2.5, 19);
-        screen(150, 106, 36, 22);
+        sheet(123, 116, 25, 11);
+        ruledLines(127, 118, 3, 2.5, 15);
+        screen(150, 106, 28, 20);
         for (var i = 0; i < 3; i++) {
           box(c, 155, 112 + i * 4.0, 7 + ((step + i) % 3) * 3.0, 1.5, .5, teal);
         }
@@ -208,7 +214,9 @@ extension _AcademicActions on _EventPainter {
         box(c, 132, 115, 19, 12, 1, const Color(0xffb6a27f));
         sheet(134, 116, 15, 9);
         ruledLines(137, 118, 3, 2.0, 8, width: .6);
-        glyph(c, Icons.mic_rounded, 177, 115, 11, const Color(0xff77928a));
+        box(c, 169, 125, 9, 2, .8, ink);
+        line(c, 173, 125, 173, 117, ink, 1.3);
+        oval(c, 173, 115, 6, 7, const Color(0xff77928a));
       case CampusSceneActivity.meet:
         sheet(137, 118, 27, 8);
         if (t > .55) {
@@ -236,6 +244,13 @@ extension _AcademicActions on _EventPainter {
         }
       default:
         break;
+      }
+    }
+
+    if (freestanding) {
+      paintProps(c);
+    } else {
+      tabletop!.place(c, paintProps, artContact: const Offset(150, 127));
     }
   }
 }

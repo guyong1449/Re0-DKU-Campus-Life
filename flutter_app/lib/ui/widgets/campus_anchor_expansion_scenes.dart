@@ -14,231 +14,6 @@ extension _CampusAnchorScenePainter on _EventPainter {
         sceneLighting == CampusSceneLighting.evening;
     final seat = night ? const Color(0xff767489) : const Color(0xff939f8b);
 
-    // Paint the room in planes so light has somewhere to land.
-    void wash(Rect rect, Color from, Color to, {bool horizontal = false}) {
-      c.drawRect(
-          rect,
-          Paint()
-            ..shader = ui.Gradient.linear(rect.topLeft,
-                horizontal ? rect.topRight : rect.bottomLeft, [from, to]));
-    }
-
-    void window(double x, double y, double w, double h) {
-      final frame = night ? const Color(0xff8b8dac) : const Color(0xfff7efe1);
-      box(c, x - 2, y - 1, w + 4, h + 5, 2, const Color(0x3241405c));
-      box(c, x, y, w, h, 1.5, frame);
-      final pane = Rect.fromLTWH(x + 2, y + 2, w - 4, h - 4);
-      c.save();
-      c.clipRect(pane);
-      wash(pane, night ? const Color(0xff202d56) : const Color(0xffc4dcd9),
-          night ? const Color(0xff53648f) : const Color(0xffe6dfc6));
-      if (night) {
-        dot(c, x + w * .7, y + 10, 3.2, const Color(0xffffdfaa));
-        dot(c, x + w * .7 + 1.5, y + 9, 2.5, const Color(0xff27355e));
-        for (var i = 0; i < 8; i++) {
-          dot(c, x + 5 + i * (w - 10) / 7, y + 4 + (i * 11) % 17,
-              i.isEven ? .7 : .45, const Color(0xb8eadbb6));
-        }
-        for (var i = 0; i < 6; i++) {
-          final tower = 7.0 + (i * 7) % 10;
-          final xx = x + 3 + i * w / 6;
-          box(c, xx, y + h - tower - 1, w / 7, tower, .3,
-              const Color(0xff303958));
-          box(c, xx + 2, y + h - tower + 2, 1.5, 1.5, .2,
-              const Color(0xffcda779));
-        }
-      } else {
-        for (var i = 0; i < 4; i++) {
-          final xx = x + w * (.11 + i * .27);
-          oval(c, xx, y + h * .76, w * .27, h * .18,
-              i.isEven ? const Color(0xff92ada0) : const Color(0xffb2c2a6));
-          line(c, xx, y + h * .76, xx, y + h, const Color(0xff87988a), .7);
-        }
-      }
-      line(c, x + w / 2, y + 1, x + w / 2, y + h, frame, 1.15);
-      line(c, x + 1, y + h * .65, x + w, y + h * .65, frame, .9);
-      c.restore();
-      box(c, x - 2, y + h, w + 4, 2.7, .65, frame);
-    }
-
-    void frame(double x, double y, double w, double h, Color color) {
-      box(c, x + 1, y + 1, w, h, 1, const Color(0x33473c4a));
-      box(c, x, y, w, h, 1, paper);
-      box(c, x + 2, y + 2, w - 4, h - 4, .4, color);
-    }
-
-    void pinboard(double x, double y, double w, double h) {
-      frame(x, y, w, h, const Color(0xffab8a68));
-      for (var n = 0; n < 5; n++) {
-        final xx = x + 5 + n * (w - 16) / 5;
-        final yy = y + 6 + (n * 3) % 8;
-        box(c, xx, yy, 8, 10, .4, [paper, gold, sage][n % 3]);
-        dot(c, xx + 4, yy + 1, .66, clay);
-        line(c, xx + 1, yy + 4, xx + 6, yy + 4, const Color(0x66715a4d), .55);
-      }
-    }
-
-    void fabric(double x, double y, double w, double h, Color color) {
-      box(c, x, y, w, h, 1.7, color);
-      for (var i = 1; i < 5; i++) {
-        final xx = x + i * w / 5;
-        line(c, xx, y + 1, xx - 1.4, y + h - 1, const Color(0x22f4dcd1), 1.15);
-      }
-    }
-
-    void plant(double x, double y) {
-      line(c, x, y, x - 1, y - 20, const Color(0xff657a6c), 1);
-      for (var i = 0; i < 5; i++) {
-        final dx = i.isEven ? -4.7 : 4.1;
-        oval(c, x + dx, y - 6 - i * 3.5, 8, 3.8,
-            i.isEven ? const Color(0xff678879) : const Color(0xff91a68d));
-      }
-      box(c, x - 5, y - 1, 10, 8, 1, const Color(0xffb67e68));
-      box(c, x - 5.5, y - 2, 11, 2.4, .55, const Color(0xffcc9b7d));
-    }
-
-    void cabinet(double x, double y, double w, double h) {
-      final base = night ? const Color(0xff66617b) : const Color(0xffa38e75);
-      oval(c, x + w / 2, y + h + 1, w, 3, const Color(0x3a42394a));
-      box(c, x, y, w, h - 2, 1.4, base);
-      box(c, x - 1, y, w + 2, 2, 1, Color.lerp(base, paper, .24)!);
-      for (final xx in [x + 4, x + w - 7]) {
-        box(c, xx, y + h - 3, 3, 4, .6, ink);
-      }
-      line(c, x + w / 2, y + 3, x + w / 2, y + h - 3, ink, .6);
-      for (final dx in [-3.0, 3.0]) {
-        dot(c, x + w / 2 + dx, y + h / 2, .7, paper);
-      }
-    }
-
-    final evening = sceneLighting == CampusSceneLighting.evening;
-    final wallTop = night
-        ? (evening ? const Color(0xff403653) : const Color(0xff283552))
-        : const Color(0xfff1e4cf);
-    final wallBase = night
-        ? (evening ? const Color(0xff7a6172) : const Color(0xff545778))
-        : const Color(0xffe4d7c2);
-    const sharedSets = {
-      'library_opposite_seat',
-      'top_student_notes_share',
-      'campus_scrim_sub',
-      'esports_replay_review',
-      'semester_notes_rag'
-    };
-    final useSharedSet = sharedSets.contains(id);
-    if (id == 'campus_scrim_sub' || id == 'esports_replay_review') {
-      _dkuPhotoWhiteRoom(c, afterHours: night);
-      _drawTimedEnvironment(c);
-    } else if (useSharedSet) {
-      // Use the same glazing, pendant lights and back tables as other
-      // library events. Only the actors' foreground table belongs here.
-      drawSetting(c, setting, t);
-      _drawTimedEnvironment(c);
-    } else {
-      wash(const Rect.fromLTWH(0, 34, 300, 85), wallTop, wallBase);
-      final floorBase = night
-          ? (evening ? const Color(0xff594756) : const Color(0xff424665))
-          : const Color(0xffc1aa8d);
-      _drawInteriorFloor(
-        c,
-        119,
-        floorBase,
-        tiles: id == 'extra_iced_coffee' ||
-            id == 'station_waiting_homework' ||
-            id == 'semester_notes_rag',
-      );
-      box(c, 0, 34, 300, 4, 0, const Color(0x234e3d51));
-      line(c, 0, 118, 300, 118,
-          night ? const Color(0xff76718c) : const Color(0xfff5e7d0), 2);
-    }
-
-    if (!useSharedSet) {
-      switch (id) {
-        case 'late_study_stream_first':
-          window(182, 46, 73, 54);
-          fabric(175, 45, 16, 56, const Color(0xff666084));
-          fabric(249, 45, 16, 56, const Color(0xff666084));
-          pinboard(36, 49, 73, 35);
-          box(c, 204, 110, 77, 20, 3, const Color(0xff555069));
-          fabric(209, 112, 62, 13, const Color(0xffa08188));
-          box(c, 261, 107, 17, 9, 3, const Color(0xffd7b9a7));
-          break;
-        case 'podcast_comment_dm':
-          window(43, 46, 61, 47);
-          fabric(47, 46, 12, 48, const Color(0xff796985));
-          frame(133, 51, 23, 25, const Color(0xffa3868b));
-          frame(161, 52, 19, 21, const Color(0xff807e9e));
-          box(c, 204, 78, 72, 42, 3, const Color(0xff514561));
-          fabric(205, 100, 72, 21, const Color(0xff7f688d));
-          box(c, 208, 95, 25, 11, 3, const Color(0xffb496a5));
-          break;
-        case 'top_student_notes_share':
-          window(168, 46, 100, 48);
-          pinboard(30, 52, 62, 39);
-          cabinet(210, 102, 54, 22);
-          plant(237, 94);
-          break;
-        case 'copy_mentor_schedule':
-          window(193, 45, 69, 49);
-          frame(45, 49, 47, 14, const Color(0xff758c87));
-          _anchorSign(c, 'TALK', 68, 56, color: paper, size: 6);
-          // Low stage and freestanding lectern. Seats on the other side
-          // are floor-mounted, not just rectangles at tabletop height.
-          box(c, 10, 113, 99, 11, 1, const Color(0xffa88b70));
-          box(c, 10, 112, 99, 3, 1, const Color(0xffd4b89a));
-          oval(c, 53, 113, 32, 3.5, const Color(0x44705c50));
-          box(c, 40, 75, 26, 38, 1.2, const Color(0xffb39674));
-          box(c, 36, 73, 34, 5, 1, const Color(0xff826951));
-          line(c, 56, 73, 56, 66, ink, 1);
-          line(c, 56, 66, 60, 64, ink, 1);
-          for (var i = 0; i < 4; i++) {
-            final x = 153 + 31.0 * i;
-            oval(c, x + 13, 131, 25, 3, const Color(0x36705c50));
-            box(c, x + 4, 100, 19, 18, 2, seat);
-            box(c, x + 2, 117, 23, 4, 1, const Color(0xff778779));
-            line(c, x + 5, 121, x + 5, 130, ink, 1.1);
-            line(c, x + 22, 121, x + 22, 130, ink, 1.1);
-          }
-          break;
-        case 'extra_iced_coffee':
-          window(35, 44, 151, 61);
-          box(c, 204, 60, 77, 59, 1.5, const Color(0xffc9ae8f));
-          box(c, 198, 88, 85, 8, 1.3, const Color(0xffaa805e));
-          frame(215, 64, 45, 15, const Color(0xff789189));
-          _anchorSign(c, 'TEA', 238, 71, color: paper, size: 6);
-          for (var i = 0; i < 3; i++) {
-            box(c, 214 + i * 13.0, 82, 5, 6, 1, [gold, sage, clay][i]);
-          }
-          break;
-        case 'local_model_breakthrough':
-          window(191, 46, 74, 46);
-          pinboard(25, 51, 68, 30);
-          cabinet(207, 106, 62, 18);
-          plant(252, 98);
-          break;
-        case 'semester_notes_rag':
-          window(178, 46, 94, 52);
-          frame(31, 52, 89, 35, const Color(0xfff2eadb));
-          for (var i = 0; i < 5; i++) {
-            box(c, 43 + 13.0 * i, 65 + (i % 2) * 5, 9, 7, .5,
-                [sage, clay, gold][i % 3]);
-          }
-          break;
-        case 'friday_suzhou_impulse':
-          window(185, 48, 78, 53);
-          fabric(178, 46, 15, 56, const Color(0xff826781));
-          fabric(256, 46, 17, 56, const Color(0xff826781));
-          frame(43, 50, 43, 35, const Color(0xff8f97a5));
-          for (var i = 0; i < 3; i++) {
-            oval(c, 55 + i * 10.0, 62 + (i % 2) * 8, 8, 4, sage);
-          }
-          box(c, 220, 104, 25, 28, 2.5, const Color(0xffa57a71));
-          line(c, 225, 101, 239, 101, sage, 1.5);
-          box(c, 225, 110, 13, 6, .6, paper);
-          break;
-      }
-    }
-
     void chair(double x, double y) {
       box(c, x - 11, y - 26, 17, 17, 2, seat);
       box(c, x - 10, y - 9, 20, 3.5, 1.2, seat);
@@ -248,7 +23,7 @@ extension _CampusAnchorScenePainter on _EventPainter {
 
     void table(double x, double width, {double y = 132}) {
       const ground = 151.0;
-      final top = setting == CampusSetting.readingWindows || useSharedSet
+      final top = setting == CampusSetting.readingWindows
           ? const Color(0xffeeeae0)
           : (night ? const Color(0xff927b79) : const Color(0xffb49373));
       oval(c, x + width / 2, ground, width + 4, 4, const Color(0x41705c50));
@@ -293,7 +68,7 @@ extension _CampusAnchorScenePainter on _EventPainter {
       var grip = at;
       if (!partner || hasScenePartner) {
         runner(c, at, partner, right, 0, false,
-            partner ? companion ?? character : character,
+            partner ? _partner : character,
             castFriend: partner && companion != null,
             seated: sitting,
             blocking: CampusActorBlocking.fixedMark,
@@ -459,15 +234,126 @@ extension _CampusAnchorScenePainter on _EventPainter {
     }
   }
 
-  void _anchorSign(Canvas c, String s, double x, double y,
-      {required Color color, required double size}) {
-    final label = TextPainter(
+}
+
+extension _CampusOnlineMeetingScene on _EventPainter {
+  void _meetingText(
+      Canvas c, String text, Offset position, double size, Color color) {
+    final painter = TextPainter(
       text: TextSpan(
-          text: s,
-          style: TextStyle(fontFamily: 'Roboto', color: color, fontSize: size)),
+        text: text,
+        style: TextStyle(
+          fontSize: size,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
       textDirection: TextDirection.ltr,
+      maxLines: 1,
     )..layout();
-    label.paint(c, Offset(x - label.width / 2, y - label.height / 2));
-    label.dispose();
+    painter.paint(c, position);
+    painter.dispose();
+  }
+}
+
+extension _CampusTutoringArrivalScene on _EventPainter {
+  void _drawKunshanParentTutoring(Canvas c) {
+
+    // One pass: approach, parent opens the door, greeting, then the student
+    // peeks out. The hosted scene holds its final arrangement afterwards.
+    final p = openingMotionProgress(milliseconds: 2300);
+    double beat(double from, double to) =>
+        ((p - from) / (to - from)).clamp(0.0, 1.0);
+    final approach = Curves.easeOut.transform(beat(0, .3));
+    final open = Curves.easeInOut.transform(beat(.27, .48));
+    final greet = beat(.50, .77);
+    final peek = Curves.easeOut.transform(beat(.70, .90));
+
+    const wood = Color(0xffad795c);
+    const trims = Color(0xff86654d);
+    const interior = Color(0xffffe7b7);
+    const door = CampusSceneDoor(
+      opening: Rect.fromLTRB(175, 47, 233, 133),
+      hingeRight: false, swing: 46, skew: 8,
+      panel: wood, edge: trims, handle: Color(0xffe8c491),
+      panelDetail: Color(0x557e5941),
+    );
+    // The landing faces a warm apartment entry and its front room.
+    box(c, 0, 34, 300, 102, 0, const Color(0xffd3c4ae));
+    box(c, 0, 134, 300, 28, 0, const Color(0xffa8998a));
+    box(c, 0, 131, 300, 4, 0, const Color(0xff978674));
+    box(c, 0, 34, 52, 97, 0, const Color(0xffb4aea2));
+    line(c, 52, 34, 52, 131, const Color(0xff948b80), 1.1);
+    for (final x in [18.0, 83.0, 147.0, 219.0, 271.0]) {
+      line(c, x, 135, x + 8, 162, const Color(0x62928274), .75);
+    }
+    box(c, 34, 53, 40, 45, 1, const Color(0xff837d74));
+    box(c, 37, 56, 34, 39, 1, const Color(0xffaeb8b5));
+    line(c, 54, 56, 54, 95, const Color(0xff8b9189), 1);
+    line(c, 37, 78, 71, 78, const Color(0xff8b9189), 1);
+    box(c, 88, 95, 45, 4, 1, trims);
+    box(c, 92, 98, 3, 21, 1, trims);
+    box(c, 127, 98, 3, 21, 1, trims);
+    box(c, 101, 87, 9, 8, 2, const Color(0xffb07c67));
+    oval(c, 105, 86, 10, 7, const Color(0xff86947a));
+    oval(c, 110, 82, 7, 5, const Color(0xff86947a));
+
+    // A household number plate, entry mat, shoe cabinet and warm lamp.
+    box(c, 147, 43, 18, 9, 2, const Color(0xff766a59));
+    _meetingText(c, '302', const Offset(149, 43), 7, const Color(0xfff5e3bb));
+    box(c, 171, 43, 66, 94, 3, trims);
+    box(c, 175, 47, 58, 86, .5, interior);
+    box(c, 181, 107, 50, 24, 1, const Color(0xffe3b988));
+    box(c, 189, 62, 21, 23, 1, const Color(0xffc89a72));
+    box(c, 191, 64, 17, 19, 1, const Color(0xffbec3a2));
+    line(c, 199.5, 64, 199.5, 83, const Color(0xffe0cf9f), .8);
+    line(c, 191, 73.5, 208, 73.5, const Color(0xffe0cf9f), .8);
+    _storyWorktop(c, 180, 105, 28, const Color(0xffbe9270));
+    box(c, 188, 103, 10, 2, .5, const Color(0xff777f72));
+    box(c, 211, 96, 20, 22, 2, const Color(0xffb98563));
+    line(c, 213, 102, 229, 102, const Color(0xffecd5b5), .8);
+    line(c, 213, 109, 229, 109, const Color(0xffecd5b5), .8);
+    line(c, 221, 47, 221, 61, trims, .8);
+    oval(c, 221, 66, 20, 15, const Color(0x44fff7d9));
+    box(c, 217, 62, 8, 3, 1.4, const Color(0xfff7f0d1));
+    box(c, 163, 137, 76, 7, 3, const Color(0xff9c8879));
+    box(c, 172, 138, 55, 1.3, .5, const Color(0xffbaab97));
+    box(c, 146, 78, 10, 15, 2, const Color(0xffb79e84));
+    dot(c, 151, 86, 1.7, const Color(0xffeee2cf));
+
+    c.save();
+    c.clipRect(door.opening);
+    if (peek > 0) {
+      runner(c, Offset(236 - 12 * peek, 132), false, false, 0, false, character,
+          scale: .74,
+          crowdStyle: campusPersonStyle(null, 'crowd:$_crowdSeed:1'),
+          expression: CampusSpriteExpression.surprise,
+          headTilt: -.10,
+          paintGroundShadow: false);
+    }
+    if (open > .14 && hasScenePartner) {
+      final wave = greet > 0 && greet < 1 ? math.sin(math.pi * greet) : 0.0;
+      runner(c, const Offset(204, 134), true, false, 0, false,
+          _partner,
+          scale: 1.11,
+          expression: CampusSpriteExpression.smile,
+          frontHand: CampusHandPose.raise,
+          handMotion: wave,
+          paintGroundShadow: false,
+          showSceneCue: false);
+    }
+    c.restore();
+
+    door.paintLeaf(c, open);
+
+    final moving = approach > 0 && approach < 1;
+    final step = moving ? campusActorTravelStride(63 * approach, 1) * .70 : 0.0;
+    final wave = greet > 0 && greet < 1 ? math.sin(math.pi * greet) : 0.0;
+    final hero = Offset(72 + 63 * approach, 145);
+    runner(c, hero, false, true, step, false, character,
+        expression: greet > 0
+            ? CampusSpriteExpression.smile
+            : CampusSpriteExpression.calm,
+        frontHand: wave > 0 ? CampusHandPose.hold : null);
   }
 }

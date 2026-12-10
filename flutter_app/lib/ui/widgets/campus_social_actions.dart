@@ -7,6 +7,14 @@ part of 'campus_event_scene.dart';
 // QA 重点：多人间距不压团、递物前后手物闭合、人物与背景层级正确（见方案第 5 节 A1–A7）。
 
 extension _SocialActions on _EventPainter {
+  void _drawSceneCup(Canvas c, Offset base, {required bool rightSide}) {
+    final (x, y) = (base.dx, base.dy);
+    final color = rightSide ? const Color(0xffd4a472) : const Color(0xff8dc1ae);
+    _propBox(c, x - 5, y - 14, 10, 14, 2, color);
+    oval(c, x, y - 13.5, 10, 2.6, const Color(0xffa57355));
+    line(c, x + 1, y - 14, x + 3.5, y - 20, const Color(0xfff5ecd5), 1.3);
+  }
+
   /// The project fair's display board and the two students discussing it.
   // ignore: unused_element
   void _drawProjectRecruitmentBooth(Canvas c, double t) {
@@ -14,7 +22,7 @@ extension _SocialActions on _EventPainter {
     const paper = Color(0xfff5efd9);
     const ink = Color(0xff465d65);
     // A standing research poster with a small chart and diagram panels.
-    box(c, 133, 76, 42, 43, 2, board);
+    _propBox(c, 133, 76, 42, 43, 2, board);
     box(c, 136, 79, 36, 37, 1, paper);
     box(c, 140, 83, 28, 4, 1, const Color(0xff78968d));
     line(c, 141, 90, 162, 90, ink, 1);
@@ -132,8 +140,6 @@ extension _SocialActions on _EventPainter {
       (atBin, Offset(150, 145)),
       (.59, Offset(150, 145)),
       (onBelt, Offset(194, 147)),
-      (.84, Offset(194, 147)),
-      (1.0, Offset(165, 149)),
     ];
     final pickingUp = t >= .18 && t < .29;
     final tipping = t >= atBin && t < .59;
@@ -153,7 +159,7 @@ extension _SocialActions on _EventPainter {
       _drawReturnTray(c, tray, hasScraps: false);
     }
     final grip = _drawWalkingActor(c, t, path,
-        right: t < .84, hand: hand, satisfied: t >= onBelt);
+        right: true, hand: hand, satisfied: t >= onBelt);
     if (carrying) {
       final tilt =
           tipping ? .63 * math.sin((t - atBin) / (.59 - atBin) * math.pi) : 0.0;
@@ -186,10 +192,11 @@ extension _SocialActions on _EventPainter {
       box(c, seat - 14, 130, 28, 6, 2, white);
       box(c, seat - 12, 130, 24, 3, 1.2, blueSeat);
       runner(c, Offset(x, 144), teacher, !teacher, 0, false,
-          teacher ? companion ?? character : character,
-          seated: true, blocking: CampusActorBlocking.fixedMark, scale: .85, castFriend: teacher,
+          teacher ? _partner : character,
+          seated: true, seatSupport: _SeatSupport.builtIn,
+          blocking: CampusActorBlocking.fixedMark, scale: .85, castFriend: teacher,
           headTilt: wave * .035,
-          gesture: wave > 0 ? wave * 2.2 : 0,
+          frontHand: wave > 0 ? CampusHandPose.desk : null, handMotion: wave.clamp(0.0, 1.0),
           expression: wave > .55
               ? CampusSpriteExpression.talk
               : CampusSpriteExpression.calm);
@@ -215,10 +222,10 @@ extension _SocialActions on _EventPainter {
       line(c, micX - 8, 124, micX + 8, 124, _ink, 2);
       oval(c, micX, 90, 9, 12, plum);
       runner(c, Offset(other ? 226 : 74, 146), other, !other, 0, false,
-          other ? companion ?? character : character,
+          other ? _partner : character,
           blocking: CampusActorBlocking.fixedMark,
           castFriend: other,
-          gesture: pulse * 2.5,
+          frontHand: pulse > .63 ? CampusHandPose.raise : null, handMotion: pulse,
           expression: pulse > .63
               ? CampusSpriteExpression.talk
               : CampusSpriteExpression.calm);
@@ -304,12 +311,16 @@ extension _SocialActions on _EventPainter {
       line(c, grip.dx + 3, grip.dy + 1, grip.dx + 6, grip.dy + 5, metal, 1.1);
     }
     if (t >= tested) {
-      glyph(c, Icons.music_note_rounded, 169, 81 - 13 * (t - tested), 13, gold);
+      final pulse = sceneAmbientPhase ?? 0;
+      glyph(c, Icons.music_note_rounded, 169,
+          80 - 3 * math.sin(pulse * 2 * math.pi), 13,
+          CampusScenePalette.accent(gold));
     }
     const audience = [51.0, 77.0, 103.0, 207.0, 233.0, 259.0];
     for (final (slot, x) in audience.indexed) {
       _drawCrowdMember(c, Offset(x, 160), slot + 3,
-          right: x < 150, scale: .25, seated: true, cheerful: t >= tested);
+          right: x < 150, scale: .25, seated: true,
+          seatSupport: _SeatSupport.builtIn, cheerful: t >= tested);
     }
   }
 
@@ -328,12 +339,10 @@ extension _SocialActions on _EventPainter {
       (.10, Offset(65, 147)),
       (.38, Offset(133, 146)),
       (.66, Offset(214, 150)),
-      (.85, Offset(214, 150)),
-      (1.0, Offset(170, 145)),
     ];
     final crouch = t >= .68 && t < .85;
     final grip = _drawWalkingActor(c, t, actorPath,
-        right: t < .85,
+        right: true,
         hand: crouch ? CampusHandPose.desk : CampusHandPose.raise,
         satisfied: t >= catchAt,
         crouch: crouch);
@@ -356,7 +365,8 @@ extension _SocialActions on _EventPainter {
 
   void _drawSocialAction(
       Canvas c, CampusSceneActivity action, double t, double x, double fx,
-      {required bool hasSurface}) {
+      {required _SceneTabletop? tabletop}) {
+    final hasSurface = tabletop != null;
     const wood = Color(0xff9a684b);
     const paper = Color(0xfffff4d5);
     const accent = Color(0xffc66f50);
@@ -378,7 +388,7 @@ extension _SocialActions on _EventPainter {
         // Small stage and a compact audience row leave the scene open.
         final inTheatre = setting == CampusSetting.theatre;
         if (!inTheatre) {
-          box(c, 130, 102, 40, 12, 2, const Color(0xff825c70));
+          _propBox(c, 130, 102, 40, 12, 2, const Color(0xff825c70));
         }
         _drawCrowdMember(c, Offset(150, inTheatre ? 117 : 105), 0,
             right: true, scale: .34, cheerful: true);
@@ -390,12 +400,16 @@ extension _SocialActions on _EventPainter {
               right: xx < mid,
               scale: inTheatre ? .31 : .25,
               seated: true,
-              gesture: pulse.abs() * 4);
+              seatSupport: inTheatre ? _SeatSupport.builtIn : _SeatSupport.chair,
+              handPose: CampusHandPose.raise, handMotion: pulse.abs().clamp(0.0, 1.0));
         }
       case CampusSceneActivity.backstage:
-        line(c, 122, 77, 122, 115, wood, 3);
-        line(c, 179, 77, 179, 115, wood, 3);
-        line(c, 122, 78, 179, 78, wood, 2);
+        // The rack's feet sit on the rear stage deck, behind both actors.
+        c.save();
+        c.translate(0, -10);
+        line(c, 128, 76, 128, 115, wood, 3);
+        line(c, 172, 76, 172, 115, wood, 3);
+        line(c, 128, 77, 172, 77, wood, 2);
         fill(
             c,
             Path()
@@ -408,6 +422,7 @@ extension _SocialActions on _EventPainter {
         final pull = 3 * pulse;
         line(c, 138, 83, 143 + pull, 107, const Color(0xffead6a5), 1.5);
         box(c, 151, 108, 11, 6, 1, const Color(0xffd59a54));
+        c.restore();
       case CampusSceneActivity.soundcheck:
         line(c, mid, 93, mid, 118, _ink, 2);
         line(c, mid - 8, 118, mid + 8, 118, _ink, 2);
@@ -428,7 +443,7 @@ extension _SocialActions on _EventPainter {
         line(c, mid - 17, 106, mid - 25, 100 - pulse, _ink, 2);
         for (var i = 0; i < 3; i++) {
           glyph(c, Icons.music_note_rounded, mid - 21 + i * 12.0, 87 - i * 3,
-              12, const Color(0xff85688b));
+              12, CampusScenePalette.accent(const Color(0xff85688b)));
         }
       case CampusSceneActivity.hangPhoto:
         box(c, mid - 17, 83, 34, 29, 2, wood);
@@ -443,12 +458,13 @@ extension _SocialActions on _EventPainter {
           dot(c, left + 19, 109, 7, const Color(0xffffefb1));
         }
       case CampusSceneActivity.booth:
-        if (id == 'dateMeet' && setting == CampusSetting.posterHall) {
+        if (id == 'dateMeet:fair') {
           _drawProjectRecruitmentBooth(c, t);
           break;
         }
         if (setting == CampusSetting.parcelDesk) {
-          // The club carton stays on the packing table as the tape is drawn across its seam.
+          if (!hasSurface) break;
+          // The club carton sits solidly on the foreground packing table as the tape is drawn across its seam.
           box(c, mid - 14, 106, 28, 16, 1.4, wood);
           line(c, mid - 14, 109, mid + 13, 109, _ink, .8);
           box(c, mid - 14, 107, 3 + 24 * t, 3, .5, paper);
@@ -489,8 +505,10 @@ extension _SocialActions on _EventPainter {
         final phase = sceneAmbientPhase;
         final roll = phase == null ? 0.0 : ((phase - .22) / .36).clamp(0.0, 1.0);
         final hop = math.sin(roll * math.pi).abs();
-        final dx = mid + 18 + 14 * Curves.easeOut.transform(roll);
-        final dy = 111 - 10 * hop;
+        final landing = tabletop.contact(
+            across: .64 + .19 * Curves.easeOut.transform(roll), depth: .64);
+        final dx = landing.dx;
+        final dy = landing.dy - 3.5 - 10 * hop;
         c.save();
         c.translate(dx, dy);
         c.rotate(math.pi * 2 * roll);
@@ -501,7 +519,8 @@ extension _SocialActions on _EventPainter {
       case CampusSceneActivity.arcadePlay:
         if (setting == CampusSetting.dormGaming ||
             setting == CampusSetting.groupGaming) {
-          // Two seats share a screen mounted on the table; both controllers stay in reach.
+          if (!hasSurface) break;
+          // Two seats share a screen mounted on the foreground table; both controllers rest on the tabletop.
           box(c, mid - 17, 96, 34, 19, 1.5, _ink);
           box(c, mid - 15, 98, 30, 15, .7, const Color(0xffa8cbbd));
           line(c, mid, 115, mid, 120, wood, 2);
@@ -511,10 +530,10 @@ extension _SocialActions on _EventPainter {
           }
           dot(c, mid - 9 + 12 * t, 105 - pulse * 1.8, 1.5, _campusBlue);
           dot(c, mid + 10 - 8 * t, 104 - pulse, 1.5, accent);
-          for (final pos in [left + 9, right - 9]) {
-            box(c, pos - 4, 118, 8, 4, 1.8, _ink);
-            dot(c, pos - 1.5, 119.6, .6, paper);
-            dot(c, pos + 1.7, 119.6, .6, accent);
+          for (final pos in [mid - 20.0, mid + 20.0]) {
+            box(c, pos - 4, 119, 8, 4, 1.8, _ink);
+            dot(c, pos - 1.5, 120.6, .6, paper);
+            dot(c, pos + 1.7, 120.6, .6, accent);
           }
           break;
         }
@@ -528,11 +547,6 @@ extension _SocialActions on _EventPainter {
         line(c, left + 11, 119, left + 11 + pulse, 112, _ink, 2);
         dot(c, right - 11, 119, 2.4, wood);
         line(c, right - 11, 119, right - 11 - pulse, 112, _ink, 2);
-      case CampusSceneActivity.drink:
-        if (hasSurface && sceneAmbientPhase == null) {
-          box(c, mid - 5, 107, 11, 16, 2, const Color(0xff8dc1ae));
-          line(c, mid + 1, 107, mid + 4, 100, paper, 1.4);
-        }
       case CampusSceneActivity.cart:
         final pass =
             Curves.easeInOut.transform(((t - .35) / .45).clamp(0.0, 1.0));
@@ -624,6 +638,7 @@ extension _SocialActions on _EventPainter {
 
         c.restore();
       case CampusSceneActivity.couplet:
+        if (!hasSurface) break;
         box(c, mid - 29, 81, 14, 39, 1, const Color(0xffb95143));
         box(c, mid + 15, 81, 14, 39, 1, const Color(0xffb95143));
         box(c, mid - 16, 80, 32, 13, 1, const Color(0xffc95e48));
@@ -635,10 +650,13 @@ extension _SocialActions on _EventPainter {
         line(c, mid - 13, 104, mid - 5, 104 + pulse, const Color(0xff443e38),
             1.4);
       case CampusSceneActivity.card:
-        box(c, mid - 12, 103, 13, 18, 2, const Color(0xff9bb9ae));
-        box(c, mid + 1, 101, 13, 18, 2, const Color(0xffdca27d));
-        dot(c, mid - 5, 109, 2, const Color(0xffffe6ad));
-        dot(c, mid + 8, 107, 2, const Color(0xffffe6ad));
+        if (tabletop == null) break;
+        tabletop.place(c, (canvas) {
+          _propBox(canvas, -13, -12, 13, 12, 2, const Color(0xff9bb9ae));
+          _propBox(canvas, 1, -13, 13, 13, 2, const Color(0xffdca27d));
+          dot(canvas, -6, -6, 2, const Color(0xffffe6ad));
+          dot(canvas, 7, -7, 2, const Color(0xffffe6ad));
+        });
       default:
         break;
     }

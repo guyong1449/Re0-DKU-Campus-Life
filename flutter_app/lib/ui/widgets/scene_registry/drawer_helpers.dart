@@ -12,7 +12,8 @@ void _lateNightDesk(_EventPainter a, Canvas c, double _) {
 }
 
 void _studyWhiteboard(_EventPainter a, Canvas c, double t) {
-  final phase = (t / _resultStart).clamp(0.0, 1.0);
+  final phase = a.sceneAmbientPhase ?? (t / _resultStart).clamp(0.0, 1.0);
+  final motion = a.sceneAmbientPhase ?? t;
   a._drawAmbientDetail(c);
   a._sceneOccupied.add(const Rect.fromLTRB(118, 53, 187, 132));
   c.save();
@@ -21,12 +22,15 @@ void _studyWhiteboard(_EventPainter a, Canvas c, double t) {
   c.restore();
   a.runner(c, const Offset(79, 150), false, true, 0, false, a.character);
   a.runner(c, const Offset(222, 150), true, false, 0, false,
-      a.companion ?? a.character, gesture: 2 + math.sin(t * math.pi * 8) * 2);
+      a._partner,
+      castFriend: true,
+      frontHand: CampusHandPose.raise,
+      handMotion: .5 + .5 * math.sin(motion * math.pi * 8));
   a._drawActivityAccent(c);
 }
 
 void _gardenSearch(_EventPainter a, Canvas c, double t) {
   a._drawAmbientDetail(c);
-  a._drawGardenSearch(c, (t / _resultStart).clamp(0.0, 1.0));
+  a._drawGardenSearch(c, a._highlightProgress(.64));
   a._drawActivityAccent(c);
 }

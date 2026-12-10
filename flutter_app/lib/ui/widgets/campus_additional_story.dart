@@ -3,32 +3,20 @@ part of 'campus_event_scene.dart';
 ({double x, double bend, double stride, double wheel}) campusBayRidePose(
     double phase) {
   final p = phase % 1;
-  final x = -48 + 396 * campusOneWayTravelProgress(p);
+  final length = CampusTravelLoop.cycling.distance;
+  final x = (300 - length) / 2 + length * campusOneWayTravelProgress(p);
   return (
     x: x,
     bend: 3.5 * math.sin(2 * math.pi * p),
-    stride: .65 * math.sin((x + 48) / 396 * math.pi * 26),
+    stride: .65 * math.sin((x + (length - 300) / 2) / length * math.pi * 26),
     wheel: (x + 48) / 10.5,
   );
 }
 
 extension _AdditionalCampusStory on _EventPainter {
   void _drawFoldedGallery(Canvas c) {
-    const floor = Color(0xffb8aa9a), panel = Color(0xfffbf9f1);
-    const frame = Color(0xff6a746d);
+    const panel = Color(0xfffbf9f1);
     final phase = sceneAmbientPhase;
-    box(c, 0, 34, 300, 128, 0, const Color(0xffe7e2d9));
-    box(c, 0, 113, 300, 49, 0, floor);
-    for (final (x, y, w, h, color) in const [
-      (24.0, 49.0, 43.0, 30.0, Color(0xff9fbea9)),
-      (124.0, 47.0, 47.0, 32.0, Color(0xffd1a388)),
-      (228.0, 47.0, 45.0, 28.0, Color(0xff9fb2c8)),
-    ]) {
-      box(c, x, y, w, h, 1, frame);
-      box(c, x + 2, y + 2, w - 4, h - 4, 0, panel);
-      box(c, x + 5, y + 5, w - 10, h - 10, 1, color);
-      oval(c, x + w * .65, y + h * .37, 8, 6, panel);
-    }
     void fold(double x, double y) {
       fill(
           c,
@@ -53,27 +41,20 @@ extension _AdditionalCampusStory on _EventPainter {
     fold(194, 73);
     fold(249, 71);
     void walk(bool other) {
-      final elapsed = phase == null
-          ? .26 * campusRegularWalkPeriod(spriteLoopSeconds)
-          : campusGroupWalkElapsed(timelineMilliseconds / 1000, other ? 1 : 0,
-              speed: spriteMotionSpeed);
-      final pose = campusWalkingRoutePose(
-        elapsed,
-        period: campusRegularWalkPeriod(spriteLoopSeconds),
-        route: CampusWalkingRoute.turnBack,
-        from: other ? 185.0 : 57.0,
-        to: other ? 249.0 : 119.0,
-      );
-      final looking = phase == null || pose.stride == 0.0;
+      final progress = _highlightProgress(.77);
+      final start = other ? .22 : .08;
+      final end = other ? .74 : .62;
+      const length = 58.0, scale = .9;
+      final distance = length * _sceneTravel(progress, start, end);
+      final looking = phase == null || progress >= end;
       runner(
           c,
-          Offset(phase == null ? (other ? 217.0 : 88.0) : pose.x,
-              other ? 145 : 151),
+          Offset((other ? 185.0 : 57.0) + distance, other ? 145 : 151),
           other,
-          pose.right,
-          phase == null ? 0.0 : pose.stride,
+          true,
+          _sceneStride(distance, length, scale),
           false,
-          other ? companion ?? character : character,
+          other ? _partner : character,
           castFriend: other,
           blocking: CampusActorBlocking.fixedMark,
           expression: looking
@@ -92,11 +73,9 @@ extension _AdditionalCampusStory on _EventPainter {
     void rider(bool friend) {
       final travel = phase == null
           ? null
-          : campusOneWayFormationPhase(
-              timelineMilliseconds / 1000, friend ? 1 : 0,
-              distance: 396, period: spriteLoopSeconds,
-              minPixelSpacing: 74, speed: spriteMotionSpeed,
-              castCount: hasScenePartner ? 2 : 1);
+          : CampusTravelLoop.cycling.phase(
+              timelineMilliseconds / 1000, friend ? 1 : 0, spriteLoopSeconds,
+              speed: spriteMotionSpeed, paired: hasScenePartner);
       if (travel != null && (travel < 0 || travel >= 1)) return;
       final pose = travel == null
           ? (x: friend ? 96.0 : 169.0, bend: 0.0, stride: 0.0, wheel: 0.0)
@@ -124,7 +103,7 @@ extension _AdditionalCampusStory on _EventPainter {
       line(c, far.dx - 2.6, far.dy, far.dx + 2.6, far.dy, steel, 1);
       var grip = seat;
       runner(c, seat, friend, true, 0, false,
-          friend ? companion ?? character : character,
+          friend ? _partner : character,
           castFriend: friend,
           scale: .88,
           seated: true,
@@ -245,17 +224,7 @@ extension _AdditionalCampusStory on _EventPainter {
         moving ? 2 * math.sin((sceneAmbientPhase ?? 0) * math.pi * 2) : 0.0;
     final night = sceneLighting == CampusSceneLighting.midnight ||
         sceneLighting == CampusSceneLighting.evening;
-    final glass = night ? const Color(0xff2d4255) : const Color(0xffa5c0be);
     final beam = night ? const Color(0xff75898d) : const Color(0xff547372);
-    box(c, 0, 34, 300, 128, 0,
-        night ? const Color(0xff566473) : const Color(0xffdce6e0));
-    box(c, 16, 44, 269, 61, 2, glass);
-    box(c, 0, 112, 300, 50, 0,
-        night ? const Color(0xff55575f) : const Color(0xffb5aea0));
-    for (final x in [20.0, 105.0, 196.0, 280.0]) {
-      line(c, x, 44, x, 107, beam, 1);
-      line(c, x, 112, x + 7, 147, const Color(0xffa0998c), .8);
-    }
     line(c, 105, 78, 267, 78, beam, 1.3);
     line(c, 105, 78, 105, 148, beam, 1.7);
     line(c, 267, 78, 267, 148, beam, 1.7);
@@ -301,8 +270,6 @@ extension _AdditionalCampusStory on _EventPainter {
   }
 
   void _drawRoommateTurns(Canvas c) {
-    const dark = CampusSceneLighting.midnight;
-    _drawDormLoft(c, dark);
     final phase = sceneAmbientPhase ?? .6;
     final glance = phase > .43 && phase < .79;
     if (hasScenePartner) {
@@ -319,13 +286,12 @@ extension _AdditionalCampusStory on _EventPainter {
         line(c, x, y + 4, x + 5, y + 4, shade, .9);
       }
     }
-    _drawEventChair(c, 110);
     runner(c, const Offset(111, 144), false, !glance, 0, false, character,
         seated: true,
         expression:
             glance ? CampusSpriteExpression.smile : CampusSpriteExpression.calm,
         headTilt: glance ? -.19 : .11,
-        frontHand: glance ? CampusHandPose.hold : CampusHandPose.hold);
+        frontHand: CampusHandPose.hold);
     box(c, 130, 112, 29, 15, 2, const Color(0xff3a4e60));
     box(c, 133, 114, 23, 10, 1, const Color(0xffb4cbc6));
     line(c, 135, 118, 154, 118, const Color(0xff739b93), 1);
@@ -347,7 +313,6 @@ extension _AdditionalCampusStory on _EventPainter {
     box(c, 106, 126, 104, 4, 1, const Color(0xffa87257));
     line(c, 111, 130, 111, 150, const Color(0xff795447), 2);
     line(c, 204, 130, 204, 150, const Color(0xff795447), 2);
-    _drawEventChair(c, 98);
     box(c, 130, 90, 63, 34, 2, ink);
     box(c, 133, 93, 57, 28, 1, const Color(0xffe7f0ec));
     line(c, 139, 97, 183, 97, mint, 1.1);
@@ -367,9 +332,8 @@ extension _AdditionalCampusStory on _EventPainter {
         headShift: think ? 2 : .4);
     if (hasScenePartner) {
       final cheer = math.sin(phase * 4 * math.pi).abs();
-      _drawEventChair(c, 224);
       runner(c, const Offset(224, 148), true, false, 0, true,
-          companion ?? character,
+          _partner,
           castFriend: true,
           seated: true,
           expression: CampusSpriteExpression.grin,
@@ -381,4 +345,14 @@ extension _AdditionalCampusStory on _EventPainter {
       line(c, 112, 102, 118, 98, const Color(0xffbe7d65), 1.25);
     }
   }
+}
+
+@visibleForTesting
+double campusBadmintonPlayerX(double phase, {bool opponent = false}) {
+  final wave =
+      (1 + math.sin((phase + (opponent ? .41 : .11)) * 4 * math.pi)) / 2;
+  // The painter's court is always 300 logical units wide.
+  final start = opponent ? 186.0 : 48.0;
+  final end = opponent ? 252.0 : 114.0;
+  return (start + (end - start) * wave).clamp(start, end);
 }

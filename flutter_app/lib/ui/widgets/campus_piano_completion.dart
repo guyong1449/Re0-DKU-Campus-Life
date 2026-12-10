@@ -1,5 +1,7 @@
 part of 'campus_event_scene.dart';
 
+const _pianoKeyboardCenter = 188.5;
+
 extension _PianoRoom on _EventPainter {
   void _pianoRoom(Canvas c, double t) {
     c.save();
@@ -116,8 +118,8 @@ extension _PianoRoom on _EventPainter {
     line(c, 40, 117, 260, 117, const Color(0xff506d66), 1.6);
 
     // Upright piano body, keyboard, music stand, and open score.
-    box(c, 143, 66, 91, 55, 4, const Color(0xff523b32));
-    box(c, 148, 72, 81, 43, 2, const Color(0xff76523e));
+    box(c, 143, 78, 91, 43, 4, const Color(0xff523b32));
+    box(c, 148, 84, 81, 31, 2, const Color(0xff76523e));
     box(c, 150, 104, 77, 12, 1, const Color(0xfff4e8cf));
     for (var i = 0; i < 14; i++) {
       final x = 151.0 + i * 5.35;
@@ -126,121 +128,57 @@ extension _PianoRoom on _EventPainter {
         box(c, x - 1.3, 104, 2.6, 7, .5, const Color(0xff292b2c));
       }
     }
-    // Music rest supports two open pages, with visible staff marks.
-    fill(
-        c,
-        Path()
-          ..moveTo(162, 69)
-          ..lineTo(170, 51)
-          ..lineTo(216, 51)
-          ..lineTo(223, 69)
-          ..close(),
-        const Color(0xff4b3932));
-    fill(
-        c,
-        Path()
-          ..moveTo(169, 64)
-          ..lineTo(174, 53)
-          ..lineTo(194, 55)
-          ..lineTo(193, 67)
-          ..close(),
-        const Color(0xfffff4dc));
-    fill(
-        c,
-        Path()
-          ..moveTo(195, 55)
-          ..lineTo(214, 53)
-          ..lineTo(219, 64)
-          ..lineTo(195, 67)
-          ..close(),
-        const Color(0xfffff4dc));
-    for (var i = 0; i < 3; i++) {
-      line(c, 174, 57 + i * 3.0, 192, 59 + i * 3.0, const Color(0xffa8957e),
-          .55);
-      line(c, 197, 59 + i * 2.5, 214, 57 + i * 2.5, const Color(0xffa8957e),
-          .55);
-    }
+    final turn = sceneAmbientPhase;
+    _drawPianoScore(c, turn == null ? null : turn % 1);
     box(c, 148, 117, 5, 13, 1, const Color(0xff493a34));
     box(c, 222, 117, 5, 13, 1, const Color(0xff493a34));
 
-    // Piano bench sits to the left, with clear room for the seated player.
-    box(c, 124, 127, 31, 6, 2, const Color(0xff6b4938));
-    box(c, 128, 133, 3, 11, 1, const Color(0xff493a34));
-    box(c, 149, 133, 3, 11, 1, const Color(0xff493a34));
+    const x = _pianoKeyboardCenter;
+    box(c, x - 15.5, 127, 31, 6, 2, const Color(0xff6b4938));
+    for (final leg in [x - 11.5, x + 9.5]) {
+      box(c, leg, 133, 3, 11, 1, const Color(0xff493a34));
+    }
     c.restore();
   }
-}
 
-class _CompletionFlourish extends StatelessWidget {
-  const _CompletionFlourish(
-      {required this.setting,
-      required this.act,
-      required this.accent,
-      required this.progress,
-      required this.reduced});
+  void _drawPianoScore(Canvas c, double? phase) {
+    const x = _pianoKeyboardCenter;
+    const paper = Color(0xfffff4dc);
+    const ink = Color(0xffa8957e);
+    fill(c, Path()
+      ..moveTo(x - 29, 80)
+      ..lineTo(x - 23, 64)
+      ..lineTo(x + 23, 64)
+      ..lineTo(x + 29, 80)
+      ..close(), const Color(0xff4b3932));
+    for (final side in [-1.0, 1.0]) {
+      fill(c, Path()
+        ..moveTo(x, 68)
+        ..lineTo(x + 20 * side, 66)
+        ..lineTo(x + 24 * side, 76)
+        ..lineTo(x, 79)
+        ..close(), paper);
+      for (var i = 0; i < 3; i++) {
+        line(c, x + 2 * side, 70 + i * 2.6, x + 19 * side,
+            68 + i * 2.6, ink, .55);
+      }
+    }
 
-  final CampusSetting setting;
-  final EventAct act;
-  final Color accent;
-  final double progress;
-  final bool reduced;
-
-  @override
-  Widget build(BuildContext context) {
-    final travel =
-        reduced ? 1.0 : Curves.easeOutCubic.transform(progress.clamp(0.0, 1.0));
-    final icon = switch (setting) {
-      CampusSetting.garden ||
-      CampusSetting.wuhanCherryLane => Icons.eco_rounded,
-      CampusSetting.theatre ||
-      CampusSetting.pianoRoom =>
-        Icons.music_note_rounded,
-      CampusSetting.kitchen ||
-      CampusSetting.workshop ||
-      CampusSetting.lanterns ||
-      CampusSetting.dining ||
-      CampusSetting.haunted =>
-        Icons.celebration_rounded,
-      CampusSetting.lecture || CampusSetting.tieredHall || CampusSetting.seminarRoom ||
-      CampusSetting.hybridForum => Icons.slideshow_outlined,
-      CampusSetting.mediaClass || CampusSetting.screeningRoom => Icons.movie_outlined,
-      CampusSetting.computerClass || CampusSetting.cubicles || CampusSetting.digitalHub => Icons.save_outlined,
-      CampusSetting.lab ||
-      CampusSetting.hackathon =>
-        Icons.lightbulb_outline_rounded,
-      CampusSetting.lake || CampusSetting.pool => Icons.auto_awesome,
-      _ when act == EventAct.music => Icons.music_note_rounded,
-      _ => Icons.auto_awesome,
-    };
-    return IgnorePointer(
-      child: Transform.translate(
-        offset: reduced
-            ? Offset.zero
-            : Offset(14 * (1 - travel), 14 * (1 - travel) - 6 * travel),
-        child: Stack(clipBehavior: Clip.none, children: [
-          Positioned(
-              left: 5,
-              top: 7,
-              child: Icon(icon,
-                  key: const ValueKey('completion-star'),
-                  size: 15,
-                  color: accent)),
-          Positioned(
-              left: 24,
-              top: 3,
-              child: Icon(Icons.auto_awesome,
-                  size: 8, color: Color.lerp(accent, Colors.white, .3))),
-          Positioned(
-              left: 17,
-              top: 21,
-              child: Icon(
-                  icon == Icons.music_note_rounded
-                      ? Icons.music_note_rounded
-                      : Icons.grain_rounded,
-                  size: 9,
-                  color: Color.lerp(accent, Colors.white, .18))),
-        ]),
-      ),
-    );
+    // A single leaf rotates around the binding; the book stays on the stand.
+    if (phase == null || phase <= .45 || phase >= .71) return;
+    final progress = Curves.easeInOut.transform((phase - .45) / .26);
+    final angle = progress * math.pi;
+    final edge = math.cos(angle);
+    final lift = math.sin(angle) * 9;
+    fill(c, Path()
+      ..moveTo(x, 68)
+      ..quadraticBezierTo(x + 10 * edge, 66 - lift * .75, x + 20 * edge, 66 - lift)
+      ..lineTo(x + 24 * edge, 76 - lift)
+      ..quadraticBezierTo(x + 12 * edge, 77 - lift * .75, x, 79)
+      ..close(), Color.lerp(paper, const Color(0xffdfccaf), lift / 25)!);
+    for (var i = 0; i < 3; i++) {
+      line(c, x + 2 * edge, 70 + i * 2.6, x + 19 * edge,
+          68 + i * 2.6 - lift * .85, ink, .55);
+    }
   }
 }

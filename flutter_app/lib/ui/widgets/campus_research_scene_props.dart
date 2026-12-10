@@ -1,25 +1,11 @@
 part of 'campus_event_scene.dart';
 
 extension _ResearchSceneProps on _EventPainter {
-  bool drawResearchSceneProps(Canvas c, double t) {
-    final p = sceneAmbientPhase ??
-        (t >= _resultStart || timelineMilliseconds <= 0
-            ? .0
-            : (t / _resultStart).clamp(0.0, 1.0));
-    switch (id) {
-      case 'interactive_installation':
-        _researchRobot(c, p);
-      case 'archive_manuscript':
-        _researchArchive(c, p);
-      case 'behavior_replication_check':
-        _researchBehavior(c, p);
-      case 'ppe_argument_map':
-        _researchArgument(c, p);
-      default:
-        return false;
-    }
-    return true;
-  }
+  double _researchScenePhase(double t) =>
+      sceneAmbientPhase ??
+      (t >= _resultStart || timelineMilliseconds <= 0
+          ? 0.0
+          : (t / _resultStart).clamp(0.0, 1.0));
 
   static const _rsInk = Color(0xff526773);
   static const _rsPaper = Color(0xfff5ebd4);
@@ -27,18 +13,12 @@ extension _ResearchSceneProps on _EventPainter {
   static const _rsSage = Color(0xff719382);
   static const _rsClay = Color(0xffb77668);
 
-  void _researchRoom(Canvas c, Color wall, Color floor) {
-    box(c, 0, 34, 300, 128, 0, wall);
-    box(c, 0, 123, 300, 39, 0, floor);
-  }
-
   void _researchPerson(Canvas c, Offset at,
       {bool primary = true,
       int crowdSlot = 1,
       bool right = false,
       bool seated = false,
       double size = .78,
-      double gesture = 0,
       CampusHandPose? hand,
       double handMotion = 0,
       void Function(Canvas, Offset)? heldProp,
@@ -46,20 +26,19 @@ extension _ResearchSceneProps on _EventPainter {
     if (!hasScenePartner) return;
     if (!primary) {
       _drawCrowdMember(c, at, crowdSlot,
-          right: right, scale: size, seated: seated, gesture: gesture,
+          right: right, scale: size, seated: seated,
           handPose: hand, handMotion: handMotion, heldProp: heldProp);
       return;
     }
-    runner(c, at, true, right, 0, false, companion ?? character,
+    runner(c, at, true, right, 0, false, _partner,
         scale: size,
         seated: seated,
         bond: bond,
         castFriend: companion != null,
-        blocking: seated ? CampusActorBlocking.fixedMark : CampusActorBlocking.adaptive,
+        blocking: CampusActorBlocking.fixedMark,
         frontHand: hand,
         handMotion: handMotion,
         heldProp: heldProp,
-        gesture: gesture,
         expression: face);
   }
 
@@ -71,15 +50,7 @@ extension _ResearchSceneProps on _EventPainter {
 
   void _researchRobot(Canvas c, double p) {
     final reach = math.sin(p * 2 * math.pi);
-    _researchRoom(c, const Color(0xffdedbcf), const Color(0xffb7b3ae));
-    box(c, 39, 45, 222, 74, 3, const Color(0xffc3c8c0));
-    for (final x in [53.0, 223.0]) {
-      box(c, x, 53, 24, 56, 1, _rsPaper);
-      for (var i = 0; i < 3; i++) {
-        line(c, x + 4, 70.0 + i * 7, x + 20, 70.0 + i * 7, _rsWood, 1);
-      }
-    }
-    box(c, 113, 128, 78, 18, 3, _rsInk);
+    _propBox(c, 113, 128, 78, 18, 3, _rsInk);
     box(c, 125, 100, 53, 29, 4, const Color(0xffaabbb5));
     box(c, 128, 107, 47, 14, 2, _rsInk);
     for (var i = 0; i < 4; i++) {
@@ -102,40 +73,14 @@ extension _ResearchSceneProps on _EventPainter {
         scale: .88,
         frontHand: CampusHandPose.chest,
         expression: CampusSpriteExpression.stern);
-    _researchPerson(c, const Offset(220, 146), gesture: 3 - reach * 2);
+    _researchPerson(c, const Offset(220, 146), size: .88);
   }
 
   void _researchSurvey(Canvas c, double p) {
     final nod = math.sin(p * math.pi * 2);
-    _researchRoom(c, const Color(0xffdee5dc), const Color(0xffb7c1ab));
-    for (var i = 0; i < 5; i++) {
-      final x = 11.0 + i * 57;
-      final top = 45.0 + (i * 7 % 25);
-      box(
-          c,
-          x,
-          top,
-          51,
-          105 - top,
-          1,
-          const [
-            Color(0xffaebabb),
-            Color(0xffbcb5a9),
-            Color(0xff99acaf)
-          ][i % 3]);
-      for (var col = 0; col < 4; col++) {
-        for (var row = 0; row < 3; row++) {
-          box(c, x + 5 + col * 11, top + 5 + row * 9, 6, 5, .4,
-              const Color(0xffdfe1d4));
-        }
-      }
-    }
-    box(c, 0, 112, 300, 18, 0, const Color(0xffd3c6ad));
-    line(c, 0, 133, 300, 133, const Color(0xffddd6be), 1.4);
     runner(c, const Offset(89, 151), false, true, 0, false, character,
         scale: .88, frontHand: CampusHandPose.raise);
-    _researchPerson(c, const Offset(212, 148),
-        gesture: 2 + nod * 2,
+    _researchPerson(c, const Offset(212, 148), size: .88,
         face: nod > .2
             ? CampusSpriteExpression.talk
             : CampusSpriteExpression.calm);
@@ -152,9 +97,9 @@ extension _ResearchSceneProps on _EventPainter {
 
   void _researchArchive(Canvas c, double p) {
     final lean = math.sin(p * 2 * math.pi);
-    _researchRoom(c, const Color(0xffded2bd), const Color(0xffb8a48d));
-    for (final row in [67.0, 86.0, 105.0]) {
-      box(c, 10, row - 17, 112, 20, 1, const Color(0xff998777));
+    _propBox(c, 8, 61, 113, 79, 2, const Color(0xff998777));
+    for (final row in [81.0, 101.0, 121.0]) {
+      box(c, 10, row - 17, 109, 19, 1, const Color(0xff7f6e61));
       for (var i = 0; i < 11; i++) {
         final h = 8.0 + (i % 3) * 3;
         box(
@@ -217,9 +162,11 @@ extension _ResearchSceneProps on _EventPainter {
     final testing = reactionTimeTrial && storyChoice != null && !markSample
         ? storyChoice!.phase
         : p;
-    _researchRoom(c, const Color(0xffdfe1d7), const Color(0xffb6c0b1));
-    box(c, 24, 49, 247, 59, 4, const Color(0xffc1ccc4));
-    _propBox(c, 70, 61, 54, 35, 3, _rsInk);
+    // Repaint only the active screen face, not the digital hub backdrop.
+    c.save();
+    c.translate(90, 69);
+    c.scale(31 / 48, 16 / 29);
+    c.translate(-73, -64);
     box(c, 73, 64, 48, 29, 1, const Color(0xfff0e7d1));
     dot(c, 83, 76, 3 + tap.abs(), _rsClay);
     box(c, 100, 73, 8, 8, 1, _rsSage);
@@ -244,13 +191,12 @@ extension _ResearchSceneProps on _EventPainter {
         _featuredLabel(c, '!', const Offset(109, 87), 4.5, _rsPaper);
       }
     }
-    line(c, 96, 96, 96, 110, _rsInk, 2);
+    c.restore();
     runner(c, const Offset(64, 150), false, true, 0, false, character,
-        seated: true, scale: .84, frontHand: CampusHandPose.desk,
+        scale: .84, frontHand: CampusHandPose.chest,
         blocking: CampusActorBlocking.fixedMark);
-    _researchPerson(c, const Offset(205, 149),
-        seated: true,
-        size: .83,
+    _researchPerson(c, const Offset(142, 149),
+        size: .84,
         hand: CampusHandPose.hold,
         handMotion: (1 + math.sin((p - .08) * 6 * math.pi)) / 2,
         heldProp: (canvas, grip) {
@@ -264,46 +210,38 @@ extension _ResearchSceneProps on _EventPainter {
         face: reactionTimeTrial && testing < .25
             ? CampusSpriteExpression.surprise
             : CampusSpriteExpression.calm);
-    _researchTable(c, 80, 126, 111);
-    box(c, 89, 121, 22, 6, 1, _rsInk);
-    for (var i = 0; i < 3; i++) {
-      dot(c, 93.0 + 6 * i, 124, 1.2, _rsPaper);
-    }
   }
 
   void _researchArgument(Canvas c, double p) {
     final turn = math.sin(p * math.pi * 2);
-    _researchRoom(c, const Color(0xffe4decf), const Color(0xffbfb19e));
-    _propBox(c, 76, 42, 147, 65, 3, _rsWood);
-    box(c, 80, 46, 139, 57, 1, const Color(0xffedf0e4));
-    box(c, 134, 53, 31, 12, 2, _rsInk);
-    for (var i = 0; i < 3; i++) {
-      final x = 107.0 + i * 42;
-      final color = [_rsSage, _rsClay, const Color(0xff8b7d9c)][i];
-      line(c, 149, 66, x, 85, color, 1.45);
-      line(c, x, 85, x + 2, 79, color, 1.45);
-      line(c, x, 85, x + 5, 84, color, 1.45);
-      box(c, x - 11, 86, 23, 10, 1.5, color);
-    }
+    _drawSeminarWhiteboardContent(c, (c, area) {
+      final center = area.center.dx;
+      box(c, center - 5, area.top + 3, 10, 3, 1, _rsInk);
+      for (var i = 0; i < 3; i++) {
+        final x = center + (i - 1) * 16;
+        final color = [_rsSage, _rsClay, const Color(0xff8b7d9c)][i];
+        final tip = area.top + 15;
+        line(c, center, area.top + 7, x, tip, color, 1.1);
+        line(c, x, tip, x - 2, tip - 3, color, 1.1);
+        line(c, x, tip, x + 2, tip - 3, color, 1.1);
+        box(c, x - 4, tip + 1, 8, 3, .9, color);
+      }
+    });
     runner(c, const Offset(68, 149), false, true, 0, false, character,
         scale: .85,
-        gesture: 3 + turn * 3,
+        frontHand: turn > .2 ? CampusHandPose.raise : null, handMotion: .5 + .5 * turn,
         expression: turn > .2
             ? CampusSpriteExpression.talk
             : CampusSpriteExpression.calm);
     _researchPerson(c, const Offset(233, 149),
-        gesture: 3 - 2 * turn,
+        hand: turn < -.2 ? CampusHandPose.raise : null, handMotion: .5 - .5 * turn,
         face: turn < -.2
             ? CampusSpriteExpression.talk
             : CampusSpriteExpression.calm);
-    _researchPerson(c, const Offset(155, 139),
+    _researchPerson(c, const Offset(155, 146),
         primary: false,
         crowdSlot: 1,
         right: turn > 0,
-        seated: true,
-        size: .66,
-        gesture: 2 + turn.abs());
-    _researchTable(c, 111, 135, 86);
-    box(c, 139, 131, 17, 5, 1, _rsPaper);
+        size: .66);
   }
 }

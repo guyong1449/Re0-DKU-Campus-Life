@@ -1,35 +1,46 @@
 part of 'campus_event_scene.dart';
 
 extension _SpecificStoryProps on _EventPainter {
-  bool drawSpecificStoryScene(Canvas c, double t) {
-    final scripted = sceneAmbientPhase == null && timelineMilliseconds <= 0
-        ? 1.0
-        : (t / _resultStart).clamp(0.0, 1.0);
+  double _specificStoryScripted(double t) =>
+      sceneAmbientPhase == null && timelineMilliseconds <= 0
+          ? 1.0
+          : (t / _resultStart).clamp(0.0, 1.0);
+
+  void _drawEncryptedUsb(Canvas c, double t) {
+    final progress = sceneAmbientPhase == null
+        ? _specificStoryScripted(t)
+        : campusLiveForwardProgress(spec, timelineMilliseconds / 1000);
+    _storyUsb(c, progress);
+  }
+
+  void _drawLibraryRainWalk(Canvas c, double t) {
+    final scripted = _specificStoryScripted(t);
     final ambient = sceneAmbientPhase ?? (scripted < 1 ? scripted : 0.0);
-    final p = Curves.easeInOut.transform(
-      sceneAmbientPhase == null || t >= _resultStart
-          ? scripted
-          : (timelineMilliseconds / 2550).clamp(0.0, 1.0),
-    );
-    switch (id) {
-      case 'encrypted_usb':
-        _storyUsb(c, p);
-      case 'library_rain_walk':
-        _storyGlassEntry(c, ambient);
-      case 'ai_bluff_report':
-        _storyAiAssignment(c, ambient);
-      default:
-        return false;
-    }
-    return true;
+    final walk = sceneAmbientPhase == null
+        ? scripted
+        : campusLiveForwardProgress(spec, timelineMilliseconds / 1000);
+    _storyGlassEntry(c, ambient, walk);
   }
 
-  void _storyFloor(Canvas c, Color wall, Color floor, {double horizon = 122}) {
-    box(c, 0, 34, 300, 128, 0, wall);
-    box(c, 0, horizon, 300, 162 - horizon, 0, floor);
-    line(c, 0, horizon, 300, horizon, floor.withAlpha(192), 2);
+  void _drawAiBluffReport(Canvas c, double t) {
+    final scripted = _specificStoryScripted(t);
+    final ambient = sceneAmbientPhase ?? (scripted < 1 ? scripted : 0.0);
+    _storyAiAssignment(c, ambient);
   }
 
+
+  _SceneTabletop _storyWorktop(
+      Canvas c, double x, double y, double width, Color top) {
+    final surface = _SceneTabletop(Rect.fromLTWH(x, y, width, 7));
+    box(c, x + 5, surface.bounds.bottom - 4, 3, 27, .8, const Color(0xffa7a8a5));
+    box(c, x + width - 8, surface.bounds.bottom - 4, 3, 27, .8,
+        const Color(0xffa7a8a5));
+    _propBox(c, surface.bounds.left, surface.bounds.top, surface.bounds.width,
+        surface.bounds.height, 2, top);
+    line(c, x + 2, surface.bounds.bottom - 1, x + width - 2,
+        surface.bounds.bottom - 1, const Color(0x52757369), 1);
+    return surface;
+  }
   Path _storyPolygon(List<Offset> points) {
     final path = Path()..moveTo(points.first.dx, points.first.dy);
     for (final point in points.skip(1)) {
@@ -38,127 +49,127 @@ extension _SpecificStoryProps on _EventPainter {
     return path..close();
   }
 
-  void _storyWorktop(Canvas c, double x, double y, double width, Color top) {
-    box(c, x + 5, y + 3, 3, 27, .8, const Color(0xffa7a8a5));
-    box(c, x + width - 8, y + 3, 3, 27, .8, const Color(0xffa7a8a5));
-    _propBox(c, x, y, width, 7, 2, top);
-    line(c, x + 2, y + 6, x + width - 2, y + 6, const Color(0x52757369), 1);
-  }
-
-  void _storyBookshelves(Canvas c) {
-    for (final x in [10.0, 205.0]) {
-      box(c, x, 47, 84, 72, 2, const Color(0xffa18470));
-      box(c, x + 3, 50, 78, 65, 1, const Color(0xffd4bca1));
-      const spine = [
-        Color(0xffaa746e),
-        Color(0xff8b9a91),
-        Color(0xff8a91a2),
-        Color(0xffcf9e69),
-      ];
-      for (var row = 0; row < 3; row++) {
-        final shelf = 70.0 + row * 21;
-        for (var i = 0; i < 10; i++) {
-          final height = 9 + ((i * 7 + row * 3) % 9);
-          box(c, x + 5 + i * 7, shelf - height, 5, height.toDouble(), .8,
-              spine[(i + row * 5) % spine.length]);
-        }
-        box(c, x + 3, shelf, 78, 2.5, 0, const Color(0xffa18470));
-      }
-    }
-  }
+  static const _usbPickupCurve = Cubic(0.16, 1.0, 0.3, 1.0);
+  static const _usbStandCurve = Cubic(0.23, 1.0, 0.32, 1.0);
+  static final _usbBookLeftPage = Path()
+    ..moveTo(-14, -6.5)
+    ..lineTo(-17, -13.5)
+    ..lineTo(-2, -12.5)
+    ..lineTo(1, -6.5)
+    ..close();
+  static final _usbBookRightPage = Path()
+    ..moveTo(1, -6.5)
+    ..lineTo(1, -14.5)
+    ..lineTo(16, -12.5)
+    ..lineTo(17, -6.5)
+    ..close();
 
   void _storyUsb(Canvas c, double p) {
-    _storyFloor(c, const Color(0xffeee2cd), const Color(0xffcbb89d));
-    _storyBookshelves(c);
-    box(c, 111, 49, 78, 55, 1, const Color(0xffc6d1ca));
-    line(c, 150, 49, 150, 104, const Color(0xff9eaea7), 1);
-    var hand = const Offset(132, 126);
-    runner(c, const Offset(121, 151), false, true, 0, false, character,
-        scale: .91,
-        expression: p > .42 && p < .79
-            ? CampusSpriteExpression.surprise
-            : CampusSpriteExpression.calm,
-        gesture: p < .4 ? 2 + p * 7 : 5,
-        frontHand: p >= .82 ? CampusHandPose.raise : null,
-        onGrip: (canvas, grip) => hand = _scenePoint(canvas, grip));
-    _storyWorktop(c, 130, 119, 117, const Color(0xffbe9d7e));
+    const desk = _SceneTabletop(_dormLoftDesk);
+    // Rest the open reference book squarely on the clear center-right of the
+    // loft desk top (y = 107), clear of both the left book stack (43..65) and
+    // the desk lamp (118..131).
+    final book = desk.contact(across: .61, depth: 0);
     c.save();
-    c.translate(153, 116);
-    c.rotate(-.39 * (1 - (p / .53).clamp(0.0, 1.0)));
-    box(c, -15, -5, 32, 6, 1, const Color(0xff946353));
-    box(c, -14, -8, 30, 6, .8, const Color(0xfff0e2c5));
-    fill(
-        c,
-        _storyPolygon(const [
-          Offset(-14, -8),
-          Offset(-17, -17),
-          Offset(-2, -16),
-          Offset(1, -8),
-        ]),
-        const Color(0xfffbf2dc));
-    fill(
-        c,
-        _storyPolygon(const [
-          Offset(1, -8),
-          Offset(1, -20),
-          Offset(16, -18),
-          Offset(17, -8),
-        ]),
-        const Color(0xffe8d7b4));
+    c.translate(book.dx, book.dy);
+    oval(c, 1, .2, 32, 2.2, const Color(0x28776248));
+    box(c, -15, -4.5, 32, 4.5, 1, const Color(0xff946353));
+    box(c, -14, -6.5, 30, 4.5, .8, const Color(0xfff0e2c5));
+    fill(c, _usbBookLeftPage, const Color(0xfffbf2dc));
+    fill(c, _usbBookRightPage, const Color(0xffe8d7b4));
+    line(c, 1, -6.5, 1, -13.5, const Color(0xffc9b79c), .7);
     for (var i = 0; i < 3; i++) {
-      line(c, -13, -14.0 + i * 2, -4, -13.0 + i * 2, const Color(0xffb5a389),
-          .65);
+      line(c, -13, -11.5 + i * 1.6, -4, -10.5 + i * 1.6,
+          const Color(0xffb5a389), .65);
+    }
+    for (var i = 0; i < 2; i++) {
+      line(c, 4, -11.5 + i * 1.8, 13, -10.7 + i * 1.8,
+          const Color(0xffbba98e), .6);
     }
     c.restore();
-    final fall = ((p - .25) / .49).clamp(0.0, 1.0);
-    final catchUp =
-        Curves.easeInOut.transform(((p - .85) / .15).clamp(0.0, 1.0));
-    final usb = Offset.lerp(Offset(153 + fall * 30, 101 + 16 * fall * fall),
-        hand, catchUp)!;
-    if (p > .23) {
+
+    const slideStart = .06,
+        edge = .24,
+        landed = .44,
+        bounceEnd = .52,
+        bendStart = .58,
+        pickup = .77,
+        standEnd = .93;
+    const feet = Offset(165, 151);
+    const scale = .91;
+    final tucked = book + const Offset(9.0, -5.8);
+    final tableEdge = Offset(desk.bounds.right + 1.5, desk.bounds.top - 1.5);
+    final floor = feet + const Offset(-9.3, -.8);
+    final slide = _cue(p, slideStart, edge);
+    final fall = ((p - edge) / (landed - edge)).clamp(0.0, 1.0);
+    final bounce = ((p - landed) / (bounceEnd - landed)).clamp(0.0, 1.0);
+    final bendDown = _usbPickupCurve
+        .transform(((p - bendStart) / (pickup - bendStart)).clamp(0.0, 1.0));
+    final standUp = _usbStandCurve
+        .transform(((p - pickup) / (standEnd - pickup)).clamp(0.0, 1.0));
+    final reach = p < pickup ? bendDown : 1.0 - standUp;
+    final inspect = _cue(p, .84, .98);
+    final holding = p >= pickup;
+
+    if (!holding) {
+      late final Offset usb;
+      late final double angle;
+      if (p < edge) {
+        usb = Offset(
+          ui.lerpDouble(tucked.dx, tableEdge.dx, slide)!,
+          ui.lerpDouble(
+              tucked.dy, tableEdge.dy, Curves.easeIn.transform(slide))!,
+        );
+        angle = ui.lerpDouble(-.12, .28, slide)!;
+      } else if (p < landed) {
+        usb = Offset(
+          ui.lerpDouble(
+              tableEdge.dx, floor.dx, Curves.easeOut.transform(fall))!,
+          ui.lerpDouble(tableEdge.dy, floor.dy, fall * fall)!,
+        );
+        angle = .28 * (1 - fall) + math.sin(fall * math.pi) * .95;
+      } else if (p < bounceEnd) {
+        final hop = math.sin(bounce * math.pi);
+        usb = Offset(floor.dx, floor.dy - hop * 4.2);
+        angle = -.18 * hop;
+      } else {
+        usb = floor;
+        angle = 0;
+      }
+
+      if (p >= landed) {
+        final hop = p < bounceEnd ? math.sin(bounce * math.pi) : 0.0;
+        oval(c, floor.dx + 1, floor.dy + 2.8, 12 - hop * 2.5, 2 - hop * .35,
+            const Color(0x38776248).withValues(alpha: .22 - hop * .07));
+      } else if (fall > .35) {
+        final shadow = ((fall - .35) / .65).clamp(0.0, 1.0);
+        oval(c, usb.dx + 1, floor.dy + 2.8, 6 + 6 * shadow, 1.2 + .8 * shadow,
+            const Color(0x38776248).withValues(alpha: .22 * shadow));
+      }
+
       c.save();
       c.translate(usb.dx, usb.dy);
-      c.rotate(math.sin(fall * math.pi) * .96);
-      box(c, -5, -2.1, 8, 4.2, .9, const Color(0xff314852));
-      box(c, 3, -1.45, 3, 2.9, .4, const Color(0xffd1d7cc));
-      dot(c, -3, 0, .63, const Color(0xffe7b969));
+      c.rotate(angle);
+      _oldUsb(c, Offset.zero);
       c.restore();
     }
+
+    final lookDown =
+        .06 + .16 * _cue(p, .34, .56) - .12 * _cue(p, pickup, standEnd);
+    runner(c, feet, false, false, 0, false, character,
+        scale: scale,
+        floorReach: reach,
+        headTilt: lookDown,
+        authoredExpression: true,
+        expression: p >= .18 && p < .54
+            ? CampusSpriteExpression.surprise
+            : CampusSpriteExpression.calm,
+        frontHand: CampusHandPose.desk,
+        handMotion: inspect,
+        heldProp: holding ? (canvas, grip) => _oldUsb(canvas, grip) : null);
   }
 
-  void _storyGlassEntry(Canvas c, double ambient) {
-    _storyFloor(c, const Color(0xff202e47), const Color(0xff25334e));
-    box(c, 76, 40, 224, 98, 0, const Color(0xff38465d));
-    for (var pane = 0; pane < 5; pane++) {
-      final x = 86.0 + 40 * pane;
-      box(c, x, 53, 37, 73, 0, const Color(0xff697077));
-      box(c, x + 2, 55, 33, 67, 0, const Color(0xff66656a));
-      if (pane == 1 || pane == 2) {
-        box(c, x + 2, 76, 33, 45, 0, const Color(0xff887666));
-        for (var i = 0; i < 3; i++) {
-          line(c, x + 3, 85.0 + i * 10, x + 33, 85.0 + i * 10,
-              const Color(0xff635f61), 2);
-        }
-        box(c, x + 3, 54, 31, 70, 0, const Color(0x226c97b7));
-        box(c, x + (pane == 1 ? 31 : 3), 88, 2, 11, 1, const Color(0xffcbc6af));
-      } else {
-        box(c, x + 2, 55, 33, 67, 0, const Color(0x554a6d97));
-      }
-      line(c, x + 5, 83, x + 28, 62, const Color(0x567992b8), 1.4);
-      line(c, x + 9, 86, x + 30, 66, const Color(0x327992b8), .8);
-    }
-    box(c, 76, 47, 224, 6, 0, const Color(0xff243452));
-    box(c, 76, 126, 224, 7, 0, const Color(0xff4e5264));
-    box(c, 128, 133, 77, 3, 0, const Color(0xff7a6b60));
-    fill(
-        c,
-        _storyPolygon(const [
-          Offset(127, 136),
-          Offset(201, 136),
-          Offset(235, 161),
-          Offset(104, 161),
-        ]),
-        const Color(0x21787465));
+  void _storyGlassEntry(Canvas c, double ambient, double walk) {
     for (var i = 0; i < 25; i++) {
       final x = (i * 67) % 310 - 5.0;
       final y = 34 + ((i * 43 + 151 * ambient) % 126);
@@ -168,19 +179,21 @@ extension _SpecificStoryProps on _EventPainter {
       final x = 12.0 + (i * 74) % 280;
       oval(c, x, 143.0 + (i * 3) % 19, 19, 2, const Color(0xff424d67));
     }
-    final gait = math.sin(ambient * math.pi * 4);
-    runner(c, Offset(101 + 8 * gait, 145), false, true,
-        math.sin(ambient * math.pi * 8) * .65, false, character,
+    final distance = 24 * Curves.easeOut.transform(walk);
+    final stride = walk > 0 && walk < 1
+        ? campusActorTravelStride(distance, .82) * (1 - walk)
+        : 0.0;
+    runner(c, Offset(101 + distance, 145), false, true,
+        stride, false, character,
         expression: CampusSpriteExpression.squeeze, scale: .82);
     if (hasScenePartner) {
-      runner(c, Offset(145 + 5 * gait, 145), true, true, gait * .4, false,
-          companion ?? character,
-          bond: bond, scale: .8);
+      runner(c, Offset(145 + distance, 145), true, true, -stride, false,
+          _partner,
+          bond: bond, scale: .82);
     }
   }
 
   void _storyAiAssignment(Canvas c, double ambient) {
-    _storyFloor(c, const Color(0xffe9e4d8), const Color(0xffc9bda8));
     box(c, 196, 46, 85, 67, 3, const Color(0xffd9d8cb));
     box(c, 200, 50, 77, 58, 1, const Color(0xffe8e9df));
     for (var i = 0; i < 4; i++) {
@@ -189,7 +202,8 @@ extension _SpecificStoryProps on _EventPainter {
     }
     runner(c, const Offset(109, 151), false, true, 0, false, character,
         seated: true,
-        gesture: 3 + 2 * math.sin(ambient * math.pi * 4),
+        frontHand: CampusHandPose.desk,
+      handMotion: .5 + .5 * math.sin(ambient * math.pi * 4),
         expression: CampusSpriteExpression.stern,
         scale: .93);
     _storyWorktop(c, 125, 122, 117, const Color(0xffb89d87));

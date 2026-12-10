@@ -1,61 +1,5 @@
 part of 'campus_event_scene.dart';
 
-CampusPortraitLook? _activePlayerLook;
-
-void setCampusActivePlayerLook(CampusPortraitLook? look) {
-  _activePlayerLook = look;
-}
-
-const _studentWomanSelectableLooks = <CampusPortraitLook>[
-  CampusPortraitLook.f01,
-  CampusPortraitLook.f03,
-  CampusPortraitLook.f06,
-  CampusPortraitLook.f07,
-  CampusPortraitLook.f20,
-];
-
-const _studentManSelectableLooks = <CampusPortraitLook>[
-  CampusPortraitLook.m01,
-  CampusPortraitLook.m03,
-  CampusPortraitLook.m05,
-  CampusPortraitLook.m06,
-  CampusPortraitLook.m09,
-];
-
-CampusPortraitLook? _resolveNamedPortrait(
-  String key,
-  int seed, {
-  CampusPortraitLook? playerLook,
-  bool? isWoman,
-}) {
-  final excluded = <CampusPortraitLook>{
-    if ((playerLook ?? _activePlayerLook) case final p?) p,
-  };
-  const peerSlots = ['peer:maya', 'peer:yan', 'peer:che', 'peer:he', 'peer:zhou'];
-  final slotIndex = peerSlots.indexOf(key);
-  if (slotIndex >= 0) {
-    final wantWoman =
-        isWoman ?? (key == 'peer:maya' || key == 'peer:yan');
-    final source =
-        wantWoman ? _studentWomanSelectableLooks : _studentManSelectableLooks;
-    final pool = [
-      for (final look in source)
-        if (!excluded.contains(look)) look,
-    ];
-    final effective = pool.isNotEmpty ? pool : source;
-    final start = (seed.abs() + (wantWoman ? 0 : 7)) % effective.length;
-    return effective[(start + slotIndex) % effective.length];
-  }
-  return switch (key) {
-    'npc:clerk' => CampusPortraitLook.m14,
-    'npc:guard' => CampusPortraitLook.m06,
-    'npc:familiar' => CampusPortraitLook.f06,
-    'npc:passerby' => CampusPortraitLook.f03,
-    'npc:seller' => CampusPortraitLook.m05,
-    _ => null,
-  };
-}
-
 enum _SpriteHair {
   sideBob,
   roundBob,
@@ -213,7 +157,26 @@ extension _CampusCrowdHair on CampusNpcStyle {
         switch (portrait) {
           CampusPortraitLook.f04 => _SpriteClothes.cardigan,
           CampusPortraitLook.m16 => _SpriteClothes.blazer,
-          _ => _SpriteClothes.loopTie,
+          CampusPortraitLook.f03 ||
+          CampusPortraitLook.f20 ||
+          CampusPortraitLook.m03 ||
+          CampusPortraitLook.m09 ||
+          CampusPortraitLook.m14 ||
+          CampusPortraitLook.f01 ||
+          CampusPortraitLook.f06 ||
+          CampusPortraitLook.f07 ||
+          CampusPortraitLook.m01 ||
+          CampusPortraitLook.m05 ||
+          CampusPortraitLook.m06 ||
+          CampusPortraitLook.f11 ||
+          CampusPortraitLook.m15 ||
+          CampusPortraitLook.f05 ||
+          CampusPortraitLook.m04 ||
+          CampusPortraitLook.m07Black ||
+          CampusPortraitLook.m07White ||
+          CampusPortraitLook.f09Black ||
+          CampusPortraitLook.f09White =>
+            _SpriteClothes.loopTie,
         },
         _SpriteBag.satchel,
         const Color(0xff7b6656),
@@ -251,10 +214,28 @@ extension _CampusCrowdHair on CampusNpcStyle {
       Color(0xff5b6e80),
       Color(0xff8c7a6b),
     ];
+    final ov = spriteOverride;
+    final resolvedHair = ov?.hairStyle == null
+        ? crowdHair
+        : _SpriteHair.values.where((h) => h.name == ov!.hairStyle).firstOrNull ??
+            crowdHair;
+    final defaultClothes =
+        plainStudentClothes[(code ~/ 4) % plainStudentClothes.length];
+    final resolvedClothes = ov?.clothes == null
+        ? defaultClothes
+        : _SpriteClothes.values
+                .where((c) => c.name == ov!.clothes)
+                .firstOrNull ??
+            defaultClothes;
+    final defaultBag = studentBags[(code ~/ 12) % studentBags.length];
+    final resolvedBag = ov?.bag == null
+        ? defaultBag
+        : _SpriteBag.values.where((b) => b.name == ov!.bag).firstOrNull ??
+            defaultBag;
     return _SpriteWardrobe(
-      crowdHair,
-      plainStudentClothes[(code ~/ 4) % plainStudentClothes.length],
-      studentBags[(code ~/ 12) % studentBags.length],
+      resolvedHair,
+      resolvedClothes,
+      resolvedBag,
       bagColors[(code ~/ 16) % bagColors.length],
     );
   }
@@ -343,7 +324,14 @@ extension _SpriteWardrobeArt on _CampusBrushes {
           8.0,
           -29.0
         ),
-      _ => (-14.5, -28.2, 7.0, -31.0),
+      _SpriteHair.slightPart ||
+      _SpriteHair.spikes ||
+      _SpriteHair.wisps ||
+      _SpriteHair.cowlick ||
+      _SpriteHair.neat ||
+      _SpriteHair.covered ||
+      _SpriteHair.softPart =>
+        (-14.5, -28.2, 7.0, -31.0),
     };
     final (left, leftTip, right, rightTip) = profile;
     if (shape == _SpriteHair.ribbon) {
@@ -398,7 +386,13 @@ extension _SpriteWardrobeArt on _CampusBrushes {
       case _SpriteHair.slightPart || _SpriteHair.neat || _SpriteHair.softPart:
         bangs.quadraticBezierTo(9, -37, 4.8, -42);
         bangs.quadraticBezierTo(-1.5, -37.2, -10.5, -35);
-      default:
+      case _SpriteHair.sideBob ||
+          _SpriteHair.waves ||
+          _SpriteHair.sideLock ||
+          _SpriteHair.spikes ||
+          _SpriteHair.wisps ||
+          _SpriteHair.layers ||
+          _SpriteHair.cowlick:
         bangs.quadraticBezierTo(8, -37, 4, -42);
         bangs.lineTo(4, -38);
         bangs.lineTo(-1, -41);

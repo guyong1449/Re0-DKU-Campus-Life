@@ -6,7 +6,6 @@ part of 'campus_event_scene.dart';
 // 对照参考图库：reference_images/DKU/ 的 05 食堂与餐饮、11 咖啡社交与周边；餐厅内景参考图待补。
 // 分工：只画餐饮环境与道具；人物动作由动作层绘制。
 
-typedef _MealPlate = ({String dish, double time, double placement});
 
 extension _DiningArt on _CampusBrushes {
   static const _returnBeltX = 204.0;
@@ -356,10 +355,11 @@ extension _MealChoreography on _EventPainter {
               ? CampusSpriteExpression.smile
               : CampusSpriteExpression.calm;
       runner(c, foot, other, !atRight, stride, false,
-          other ? companion ?? character : character,
+          other ? _partner : character,
           bond: other ? bond : null,
           castFriend: other && companion != null,
           seated: isSeated,
+          seatSupport: _SeatSupport.builtIn,
           expression: expression);
     }
 
@@ -415,6 +415,9 @@ extension _MealChoreography on _EventPainter {
     } else {
       _drawEventTable(c);
     }
+    final tabletop = bistro
+        ? const _SceneTabletop(Rect.fromLTRB(118.5, 115.5, 181.5, 126.5))
+        : _SceneTabletop.foreground;
     if (id == 'ev_dayuwan_new_spot') {
       // The booking is for a group, not the two-seat regular dinner.
       oval(c, 150, 122, 87, 14, const Color(0xfff4e6c9));
@@ -456,14 +459,25 @@ extension _MealChoreography on _EventPainter {
           ? math.max(_biteBetween(t, seatedAt + offset, .70 + offset),
               _biteBetween(t, .75 + offset, .93 + offset))
           : _biteBetween((living + (other ? .48 : 0)) % 1, .18, .68);
+      final carrying = placement < 1;
+      Offset? hand;
       runner(c, foot, other, !atRight, stride, false,
-          other ? companion ?? character : character,
+          other ? _partner : character,
           bond: other ? bond : null,
           castFriend: other && companion != null,
-          seated: placement >= 1,
-          plate: (dish: serving, time: t, placement: placement),
-          food: dishesStayOnTable || t >= seatedAt ? utensil : null,
+          seated: !carrying,
+          seatSupport: _SeatSupport.builtIn,
+          carryingPlate: carrying,
+          onWorldGrip: carrying ? (grip) => hand = grip : null,
+          food: carrying ? null : utensil,
           bite: bite);
+      final landing = tabletop.contact(
+          across: solo ? .34 : (atRight ? .75 : .25), depth: .57);
+      final center = carrying
+          ? Offset.lerp(hand!.translate(atRight ? -7 : 7, -2),
+              landing, placement)!
+          : landing;
+      _drawCampusDish(c, serving, t, center, onTable: !carrying);
     }
   }
 }

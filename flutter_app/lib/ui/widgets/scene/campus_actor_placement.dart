@@ -77,6 +77,7 @@ CampusFloor campusFloorFor(CampusSetting setting) => switch (setting) {
       CampusSetting.academicFront ||
       CampusSetting.academicWaterCourt ||
       CampusSetting.railStation ||
+      CampusSetting.airportTerminal ||
       CampusSetting.redLightCrossing =>
         CampusFloor.plaza,
       CampusSetting.theatre ||
@@ -156,8 +157,10 @@ enum CampusEntrance {
   fromBack,
   turnIn;
 
-  double get walkDirection =>
-      switch (this) { rightTogether || joinFriend || turnIn => -1, _ => 1 };
+  double get walkDirection => switch (this) {
+        rightTogether || joinFriend || turnIn => -1,
+        leftTogether || meetAcross || waitForFriend || fromBack => 1,
+      };
 
   Offset position(double time,
       {required Offset target, required bool companion}) {
@@ -182,7 +185,12 @@ enum CampusEntrance {
     final bend = switch (this) {
       turnIn => Offset(companion ? 16 : 27, -7),
       fromBack => Offset(companion ? 9 : -12, -3),
-      _ => Offset(0, companion ? -2 : 2)
+      leftTogether ||
+      rightTogether ||
+      meetAcross ||
+      waitForFriend ||
+      joinFriend =>
+        Offset(0, companion ? -2 : 2),
     };
     return Offset.lerp(start, target, u)! + bend * math.sin(math.pi * u);
   }

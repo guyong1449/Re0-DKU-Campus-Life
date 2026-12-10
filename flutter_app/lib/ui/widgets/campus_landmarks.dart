@@ -395,3 +395,19 @@ extension _CampusLandmarks on _EventPainter {
     }
   }
 }
+
+/// Use elapsed time for the one-shot walk, and only wrap the seated motion.
+@visibleForTesting
+({double entry, double sway}) campusTheatreSeatMotion(double? seconds,
+    int slot, {required double speed, required double period}) {
+  if (seconds == null) return (entry: 1.0, sway: 0.0);
+  final age = campusActorBeatSeconds(seconds, slot, speed: speed);
+  const entrance = 1.75;
+  final entry = age + 1e-9 >= entrance
+      ? 1.0
+      : Curves.easeInOut.transform((age / entrance).clamp(0.0, 1.0));
+  final seatedAge = math.max(0.0, age - entrance);
+  final sway = math.sin(seatedAge / period * 2 * math.pi) *
+      (seatedAge / .35).clamp(0.0, 1.0);
+  return (entry: entry, sway: sway);
+}

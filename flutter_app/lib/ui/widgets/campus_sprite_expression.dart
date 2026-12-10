@@ -34,7 +34,60 @@ CampusSpriteExpression spriteExpressionFor(CampusExpression expression) =>
       CampusExpression.blushHappyLaugh ||
       CampusExpression.blushHappySmile =>
         CampusSpriteExpression.bright,
-      _ =>
+      CampusExpression.neutral ||
+      CampusExpression.smile ||
+      CampusExpression.laugh ||
+      CampusExpression.happySmile ||
+      CampusExpression.happyLaugh ||
+      CampusExpression.resignedSmile ||
+      CampusExpression.resignedLaugh ||
+      CampusExpression.angry ||
+      CampusExpression.angryTalk ||
+      CampusExpression.blush ||
+      CampusExpression.blushLaugh ||
+      CampusExpression.blushSmile ||
+      CampusExpression.blushTalk ||
+      CampusExpression.challengingLaugh ||
+      CampusExpression.challengingSmile ||
+      CampusExpression.flustered ||
+      CampusExpression.flusteredLaugh ||
+      CampusExpression.flusteredSmile ||
+      CampusExpression.flusteredTalk ||
+      CampusExpression.sad ||
+      CampusExpression.sadTalk ||
+      CampusExpression.scared ||
+      CampusExpression.scaredLaugh ||
+      CampusExpression.scaredSmile ||
+      CampusExpression.scaredTalk ||
+      CampusExpression.surprised ||
+      CampusExpression.surprisedSmile ||
+      CampusExpression.surprisedTalk ||
+      CampusExpression.surprisedLaugh ||
+      CampusExpression.sweat ||
+      CampusExpression.sweatLaugh ||
+      CampusExpression.sweatSmile ||
+      CampusExpression.sweatTalk ||
+      CampusExpression.embarrassedLaughClosed ||
+      CampusExpression.embarrassedSmileClosed ||
+      CampusExpression.furious ||
+      CampusExpression.furiousTalk ||
+      CampusExpression.furiousLaugh ||
+      CampusExpression.furiousLaughClosed ||
+      CampusExpression.furiousSmile ||
+      CampusExpression.furiousSmileClosed ||
+      CampusExpression.furiousPoliteLaugh ||
+      CampusExpression.furiousPoliteSmile ||
+      CampusExpression.worriedSweat ||
+      CampusExpression.worriedSweatTalk ||
+      CampusExpression.sadLaugh ||
+      CampusExpression.sadSmile ||
+      CampusExpression.seriousLaugh ||
+      CampusExpression.seriousSmile ||
+      CampusExpression.focused ||
+      CampusExpression.refreshed ||
+      CampusExpression.tired ||
+      CampusExpression.dismayed ||
+      CampusExpression.moved =>
         spriteExpressionForMood(CampusPortraitMood.fromExpression(expression)),
     };
 
@@ -64,9 +117,10 @@ CampusSpriteExpression campusSceneExpressionBeat(
     CampusSpriteExpression.smile ||
     CampusSpriteExpression.talk ||
     CampusSpriteExpression.surprise => CampusSpriteExpression.smirk,
-    _ => (variant + cycle).isEven
-        ? CampusSpriteExpression.smirk
-        : CampusSpriteExpression.bright,
+    CampusSpriteExpression.calm || CampusSpriteExpression.blink =>
+      (variant + cycle).isEven
+          ? CampusSpriteExpression.smirk
+          : CampusSpriteExpression.bright,
   };
 }
 
@@ -109,7 +163,12 @@ class CampusSpriteEyeMotion {
       CampusSpriteExpression.smirk ||
       CampusSpriteExpression.sad =>
         true,
-      _ => false,
+      CampusSpriteExpression.calm ||
+      CampusSpriteExpression.smile ||
+      CampusSpriteExpression.grin ||
+      CampusSpriteExpression.surprise ||
+      CampusSpriteExpression.talk =>
+        false,
     };
     if (elapsed >= (narrow ? .37 : .60)) {
       _recoveryStart = null;

@@ -1,35 +1,19 @@
 part of 'campus_event_scene.dart';
 
 extension _IfHighlightArt on _EventPainter {
-  double _highlightProgress(double still, {int? durationMs}) {
+  double _highlightProgress(double still) {
     if (progress >= _resultStart) return 1;
-    if (sceneAmbientPhase == null) {
-      if (timelineMilliseconds == 0) return still;
-      return (progress / _resultStart).clamp(0.0, 1.0);
-    }
-    return (timelineMilliseconds /
-            (durationMs ?? spec.ambientLoop.milliseconds - 400))
-        .clamp(0.0, 1.0);
-  }
-
-  bool _drawIfHighlightAction(Canvas c) {
-    switch (spec.activity) {
-      case CampusSceneActivity.watchSunset:
-        _watchOverpass(c);
-      case CampusSceneActivity.boardTrain:
-        _passRailGate(c);
-      case CampusSceneActivity.leaveCrossing:
-        _turnFromCrossing(c);
-      case CampusSceneActivity.listenToRain:
-        _lieByRainWindow(c);
-      default:
-        return false;
-    }
-    return true;
+    if (sceneAmbientPhase == null && timelineMilliseconds == 0) return still;
+    const span = _resultStart - campusEntranceEnd - .02;
+    return ((progress - campusEntranceEnd - .01) / span).clamp(0.0, 1.0);
   }
 
   void _ifGradient(Canvas c, Rect rect, List<Color> colors,
       {bool sideways = false}) {
+    if (const bool.fromEnvironment('CAMPUS_AUDIT_BACKDROPS') &&
+        colors.every((color) => color.a == 1)) {
+      auditOpaquePaint(c, rect);
+    }
     c.drawRect(
       rect,
       Paint()
@@ -101,17 +85,8 @@ extension _IfHighlightArt on _EventPainter {
       final y = 119.0 + i * 9 % 8;
       oval(c, x, y, 26, 19 + i % 6,
           i.isEven ? const Color(0xff787a74) : const Color(0xff6b6e70));
-      if (i % 4 == 1) {
-        box(c, x - 7, y - 4, 14, 8, 0, const Color(0xffbbb0a1));
-        fill(
-            c,
-            _storyPolygon([
-              Offset(x - 9, y - 3),
-              Offset(x - 1, y - 9),
-              Offset(x + 6, y - 8),
-              Offset(x + 9, y - 3),
-            ]),
-            const Color(0xff625e6c));
+      if (i % 5 == 2) {
+        oval(c, x + 2, y - 5, 16, 10, const Color(0xff84867f));
       }
     }
     const concrete = Color(0xff68657a);
@@ -172,7 +147,7 @@ extension _IfHighlightArt on _EventPainter {
             ..quadraticBezierTo(x, y - h, end.dx, end.dy),
           const Color(0xff514c60),
           h * .11);
-      final on = ((phase - .19 - i * .073) / .048).clamp(0.0, 1.0);
+      final on = ((phase - .19 - i * .053) / .048).clamp(0.0, 1.0);
       oval(c, end.dx, end.dy + .4, h * 1.65 * on, h * 1.18 * on,
           const Color(0xffffc685).withValues(alpha: .31 * on));
       dot(c, end.dx, end.dy + .4, .54 + on * h * .105,
@@ -193,319 +168,203 @@ extension _IfHighlightArt on _EventPainter {
     line(c, 5.5, 34, 5.5, 129, const Color(0xffeed0b4), .95);
   }
 
-  void _watchOverpass(Canvas c) {
-    final p = _highlightProgress(.46, durationMs: 8100);
-    if (p >= .95) return;
+  double _ifSceneExitProgress(double still) {
+    final choice = storyChoice;
+    if (progress >= _resultStart && choice != null) {
+      return choice.phase.clamp(0.0, 1.0);
+    }
+    return _highlightProgress(still);
+  }
 
-    final turn = Curves.easeInOut.transform(((p - .14) / .20).clamp(0.0, 1.0));
-    final hesitation = math.sin(math.pi * ((p - .17) / .28).clamp(0.0, 1.0));
-    final walk = ((p - .41) / .54).clamp(0.0, 1.0);
-    final distance =
-        180 * campusOneWayTravelProgress(walk);
-    final stride = walk == 0 ? 0.0 : campusActorTravelStride(distance, .83) * .49;
-    runner(
-        c, Offset(141 + distance, 153), false, true, stride, false, character,
+  double _sceneTravel(double p, double start, double end) =>
+      campusOneWayTravelProgress(((p - start) / (end - start)).clamp(0.0, 1.0));
+
+  double _sceneStride(double distance, double total, double scale) =>
+      distance <= 0 || distance >= total
+          ? 0
+          : campusActorTravelStride(distance, scale);
+
+  void _watchOverpass(Canvas c, {bool remain = false}) {
+    final p = _ifSceneExitProgress(.46);
+    final stays = remain || storyChoice?.id == 'if_stage3_enter:galaxy_railway';
+    final turn = Curves.easeInOut.transform(_cue(p, .48, .60));
+    final distance = stays ? 0.0 : 194 * _sceneTravel(p, .58, 1);
+    final face = p < .25
+        ? CampusSpriteExpression.calm
+        : p < .49 || stays
+            ? CampusSpriteExpression.sad
+            : CampusSpriteExpression.smile;
+    runner(c, Offset(141 + distance, 153), false, true,
+        _sceneStride(distance, 194, .83), false, character,
         scale: .83,
         blocking: CampusActorBlocking.fixedMark,
         bagOverride: _SpriteBag.none,
-        expression: CampusSpriteExpression.sad,
+        expression: face,
+        authoredExpression: true,
         headYaw: -1 + 2 * turn,
-        headTilt: .14 - .20 * hesitation,
-        headShift: 1.8,
-        frontHand: hesitation > 0 ? CampusHandPose.desk : null);
+        headTilt: p >= .25 && p < .49 ? -.07 : .04,
+        headShift: 1.8);
   }
 
-  void _drawRailStation(Canvas c, double t) {
-    _ifGradient(c, const Rect.fromLTWH(0, 34, 300, 83), const [
-      Color(0xff495164),
-      Color(0xffded0c2),
-      Color(0xffb0a8a1),
-    ]);
-    for (final y in [39.0, 44.0, 49.0, 54.0, 59.0, 63.0, 67.0, 70.0]) {
-      line(c, 0, y, 300, y, const Color(0x986f645f), .7);
-    }
-    for (final (x, y, w) in const [
-      (15.0, 39.0, 66.0),
-      (117.0, 39.0, 70.0),
-      (222.0, 39.0, 62.0),
-      (0.0, 54.0, 44.0),
-      (86.0, 54.0, 53.0),
-      (171.0, 54.0, 53.0),
-      (250.0, 54.0, 48.0),
-      (24.0, 65.0, 43.0),
-      (224.0, 65.0, 43.0),
-    ]) {
-      box(c, x, y, w, y < 50 ? 2.4 : 1.5, .5, const Color(0xfffbe9d0));
-    }
-    _ifGradient(c, const Rect.fromLTWH(0, 73, 300, 36), const [
-      Color(0xffa5a7b1),
-      Color(0xffceafa0),
-    ]);
-    for (var i = 0; i < 17; i++) {
-      final x = i * 18.0;
-      box(c, x, 94 - i * 7 % 14, 15, 21, 0, const Color(0xff777f8a));
-      line(c, x, 74, x, 108, const Color(0xff555c68), 1.5);
-    }
-    line(c, 0, 84, 300, 84, const Color(0xff656874), 1.2);
-    box(c, 0, 95, 300, 14, 0, const Color(0xffb7aaa0));
-    for (final (x, w) in const [(12.0, 10.0), (91.0, 76.0), (214.0, 14.0)]) {
-      box(c, x, 66, w, 44, 0, const Color(0xffc8bab0));
-      line(c, x + w - 1, 66, x + w - 1, 110, const Color(0xff9d918a), 1.0);
-      for (final y in [76.0, 87.0, 98.0]) {
-        line(c, x, y, x + w, y, const Color(0xffb2a39a), .55);
-      }
-    }
-    box(c, 99, 63, 62, 20, 1, const Color(0xff393943));
-    for (var row = 0; row < 4; row++) {
-      final y = 67.0 + row * 4;
-      for (var col = 0; col < 5; col++) {
-        final x = 103.0 + col * 11;
-        line(c, x, y, x + 3 + (row + col) % 4, y,
-            col == 4 ? const Color(0xffb6d88a) : const Color(0xffe3b27a), .9);
-      }
-    }
-    box(c, 171, 71, 40, 10, 1, const Color(0xff445a70));
-    final title = TextPainter(
-      text: const TextSpan(
-          text: '昆山南站',
-          style: TextStyle(
-              color: Color(0xfff5eee1),
-              fontFamily: 'CampusTitle',
-              fontWeight: FontWeight.w900,
-              fontSize: 7)),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    title.paint(c, Offset(191 - title.width / 2, 76 - title.height / 2));
-    title.dispose();
-    _ifGradient(c, const Rect.fromLTWH(0, 109, 300, 53), const [
-      Color(0xffa59b96),
-      Color(0xffddd1c7),
-      Color(0xffbbb1ad),
-    ]);
-    for (final x in [0.0, 39.0, 85.0, 132.0, 184.0, 228.0, 272.0, 313.0]) {
-      line(c, 157 + (x - 157) * .62, 109, x, 162, const Color(0x70978b86), .65);
-    }
-    for (final y in [115.0, 127.0, 144.0]) {
-      line(c, 0, y, 300, y, const Color(0x75978b86), .65);
-    }
-    for (var i = 0; i < 5; i++) {
-      final x = 4.0 + i * 15;
-      box(c, x, 99, 14, 7, 1.3, const Color(0xff666c82));
-      box(c, x, 106, 14, 3, 1, const Color(0xff7d8190));
-      line(c, x + 2, 109, x + 3, 113, const Color(0xff655f65), 1);
-    }
-  }
+  void _submitThenListen(Canvas c) => _renderIfDormDesk(c, listen: true);
+  void _rewriteSharedDocument(Canvas c) => _renderIfDormDesk(c, listen: false);
 
-  void _gateHousing(Canvas c, double x, double y, double s,
-      {required bool open}) {
-    c.save();
-    c.translate(x, y);
-    c.scale(s);
-    oval(c, 14, 0, 40, 6, const Color(0x36716164));
-    box(c, 0, -19, 32, 19, 2, const Color(0xff9295a0));
-    box(c, 1, -19, 30, 4, 1.4, const Color(0xffd0cbd0));
-    box(c, 0, -16, 7, 15, 1, const Color(0xff657180));
-    line(c, 9, -4, 29, -4, const Color(0xffb4b5bb), .75);
-    box(c, 2, -22, 9, 5, 1.3, const Color(0xff434653));
-    final led = open ? const Color(0xff9ef1ba) : const Color(0xffe49387);
-    if (open) {
-      outline(
-          c,
-          Path()
-            ..moveTo(4, -19.4)
-            ..lineTo(8.8, -19.4)
-            ..moveTo(7, -21)
-            ..lineTo(9, -19.4)
-            ..lineTo(7, -17.9),
-          led,
-          .75);
-    } else {
-      line(c, 5, -20.5, 8, -17.8, led, .8);
-      line(c, 5, -17.8, 8, -20.5, led, .8);
-    }
-    c.restore();
-  }
-
-  void _passRailGate(Canvas c) {
+  void _renderIfDormDesk(Canvas c, {required bool listen}) {
     final p = _highlightProgress(.61);
-    final approach = (p / .34).clamp(0.0, 1.0);
-    final pass = ((p - .51) / .43).clamp(0.0, 1.0);
-    final reach =
-        ((p - .27) / .13).clamp(0.0, 1.0) * ((.62 - p) / .13).clamp(0.0, 1.0);
-    final open =
-        ((p - .44) / .10).clamp(0.0, 1.0) * ((.98 - p) / .12).clamp(0.0, 1.0);
-    final x = 55 + 96 * approach + 78 * pass;
-    final y = 151 - 4 * approach - 20 * pass;
-
-    _gateHousing(c, 162, 115, .75, open: false);
-    _gateHousing(c, 160, 131, .86, open: open > .12);
-    final barrier = 1 - open;
-    fill(
-        c,
-        _storyPolygon([
-          const Offset(170, 114),
-          Offset(170 + 4 * barrier, 114 + 12 * barrier),
-          Offset(170 + 4 * barrier, 123 + 12 * barrier),
-          const Offset(170, 123),
-        ]),
-        const Color(0xb1bc655f));
-    runner(c, Offset(x, y), false, true, 0, false, character,
-        scale: .77 - .08 * pass,
-        blocking: CampusActorBlocking.fixedMark,
-        bagOverride: _SpriteBag.backpack,
-        expression: CampusSpriteExpression.calm,
-        frontHand: reach > 0 ? CampusHandPose.desk : null,
-        headTilt: .17 * reach);
-    if (reach > .72) {
-      box(c, x + 22, y - 18, 5, 3, .65, const Color(0xfff3dfc8));
+    final typing = listen ? p < .24 : p < .86;
+    final saved = p >= (listen ? .25 : .86);
+    final mutedCursors = p > .34;
+    final rewritten = p >= .49;
+    final puttingOn = listen && p >= .56 && p < .68;
+    final headphonesOn = listen && p >= .68;
+    const feet = Offset(76, 131);
+    // Existing dorm desk surface spans x 29–140 at y 107.
+    _propBox(c, 94, 82, 28, 22, 1.6, const Color(0xff485565));
+    box(c, 96, 84, 24, 18.5, 1, const Color(0xffd8e3e3));
+    box(c, 91, 104, 34, 2.5, .9, const Color(0xff8d9698));
+    if (listen && saved) {
+      for (var i = 0; i < 3; i++) {
+        final y = 90.0 + i * 3.2;
+        line(c, 99, y, 117 - i * 4, y, const Color(0xff749597), .8);
+      }
+      if (headphonesOn) {
+        for (var i = 0; i < 4; i++) {
+          final x = 109.0 + i * 2;
+          final h = 1.1 + 1.7 * (.5 + .5 * math.sin(p * 21 + i * 1.3));
+          line(c, x, 97 - h, x, 97 + h, const Color(0xff447582), .65);
+        }
+      }
+    } else {
+      final rows = listen || p < .35
+          ? 5
+          : rewritten
+              ? 2 + ((p - .49) * 10).clamp(0, 3).floor()
+              : 1;
+      for (var i = 0; i < rows; i++) {
+        final y = 87.0 + i * 2.75;
+        line(c, 98.5, y, 117 - (i * 3 % 5), y,
+            const Color(0xff8196a3), .68);
+      }
+      if (!listen && !mutedCursors) {
+        line(c, 108, 89, 108, 91, const Color(0xffc78c85), 1.1);
+        line(c, 114, 94, 114, 96, const Color(0xff84a796), 1.1);
+      }
+      final cursorY = 87 + 2.75 * (rows - 1);
+      if (!saved && (p * 14).floor().isEven) {
+        line(c, 109, cursorY - 1.1, 109, cursorY + 1.2,
+            const Color(0xff456e91), .8);
+      }
     }
-    fill(
-        c,
-        _storyPolygon([
-          const Offset(182, 137),
-          Offset(182 - 4 * barrier, 137 - 10 * barrier),
-          Offset(182 - 4 * barrier, 145 - 10 * barrier),
-          const Offset(182, 145),
-        ]),
-        const Color(0xb1bc655f));
-    _gateHousing(c, 174, 153, 1, open: open > .12);
+    if (listen) {
+      c.save();
+      c.clipRect(const Rect.fromLTRB(192, 47, 232, 94));
+      oval(c, 206, 85, 39, 11, const Color(0x42b9c5bc));
+      oval(c, 222, 86, 21, 8, const Color(0x38f3d49c));
+      outline(c, _storyPolygon(const [
+        Offset(197, 80), Offset(207, 79), Offset(207, 85), Offset(197, 85),
+      ]), const Color(0x4cc1d4dd), .6);
+      c.restore();
+    } else {
+      // Keep Pride S2 late-night window dark without the greenish midnight room cast.
+      c.save();
+      c.clipRect(const Rect.fromLTRB(192, 47, 232, 94));
+      box(c, 192, 47, 40, 47, 0, const Color(0xff233349));
+      for (var i = 0; i < 7; i++) {
+        final x = 194 + i * 5.0;
+        box(c, x, 81 + (i % 3) * 3, 3.8, 12 - (i % 3) * 3, .3,
+            const Color(0xff3c4c63));
+        if (i.isEven) dot(c, x + 1.7, 87, .63, const Color(0xffffd78b));
+      }
+      dot(c, 225, 55, 3.2, const Color(0xffe6e6ec));
+      line(c, 212, 47, 212, 94, const Color(0xfff2e9da), 1);
+      line(c, 192, 72, 232, 72, const Color(0xfff2e9da), 1);
+      c.restore();
+    }
+    final pose = puttingOn
+        ? CampusHandPose.raise
+        : typing
+            ? CampusHandPose.desk
+            : null;
+    runner(c, feet, false, true, 0, false, character,
+        seated: true,
+        scale: .86,
+        blocking: CampusActorBlocking.fixedMark,
+        expression: listen && headphonesOn
+            ? CampusSpriteExpression.smile
+            : !listen && !saved
+                ? CampusSpriteExpression.stern
+                : CampusSpriteExpression.calm,
+        authoredExpression: true,
+        headTilt: typing ? .12 : -.06,
+        frontHand: pose,
+        handMotion: typing ? .5 + .5 * math.sin(p * 69) : 0,
+        heldProp: puttingOn ? (canvas, at) => _ifHeadphones(canvas, at, .42) : null);
+    if (headphonesOn) {
+      _ifHeadphones(c, const Offset(76.6, 102.6), .86, tilt: -.06);
+    }
   }
 
-  void _drawRedLightCrossing(Canvas c, double t) {
-    _ifGradient(c, const Rect.fromLTWH(0, 34, 300, 93), const [
-      Color(0xff858096),
-      Color(0xffb29bb0),
-      Color(0xffd0aea8),
-    ]);
-    final facade = _storyPolygon(const [
-      Offset(12, 46),
-      Offset(118, 49),
-      Offset(229, 76),
-      Offset(229, 111),
-      Offset(12, 124),
-    ]);
-    fill(c, facade, const Color(0xffd9beb0));
+  void _ifHeadphones(Canvas c, Offset at, double scale, {double tilt = 0}) {
     c.save();
-    c.clipPath(facade);
-    _ifGradient(c, const Rect.fromLTWH(22, 56, 205, 65), const [
-      Color(0xff76788a),
-      Color(0xffbeb2a9),
-      Color(0xffc79c7b),
-    ]);
-    for (var i = 0; i < 14; i++) {
-      final x = 23.0 + i * 15;
-      final top = 53 + i * 1.6;
-      final base = 123 - i * .82;
-      line(c, x, top, x, base, const Color(0xff645e65), i == 6 ? 3.2 : 1.15);
-      if (i % 3 != 0) {
-        line(c, x + 3, base - 8, x + 12, base - 8.8, const Color(0xffeccc96),
-            1.6);
-        line(c, x + 3, top + 14, x + 11, top + 14, const Color(0x9deccba5), .7);
-      }
-    }
-    line(c, 17, 84, 229, 95, const Color(0xff716977), 1.7);
-    line(c, 17, 55, 229, 79, const Color(0xffe0c9b6), 4);
-    line(c, 17, 118, 229, 107, const Color(0xffd8bdab), 3.4);
+    c.translate(at.dx, at.dy);
+    c.rotate(tilt);
+    c.scale(scale);
+    const ink = Color(0xff515666);
+    const cushion = Color(0xff788092);
+    outline(c, Path()
+      ..moveTo(-11.8, .5)..cubicTo(-11.8, -14.8, 11.8, -14.8, 11.8, .5), ink, 1.9);
+    oval(c, -12.0, 1.2, 3.6, 6.8, ink);
+    oval(c, 12.0, 1.2, 3.6, 6.8, ink);
+    oval(c, -11.4, 1.2, 1.5, 4.6, cushion);
+    oval(c, 11.4, 1.2, 1.5, 4.6, cushion);
     c.restore();
-    for (final (x, y, size) in const [
-      (36.0, 114.0, 1.1),
-      (170.0, 111.0, .84),
-      (270.0, 110.0, .62)
-    ]) {
-      line(c, x, y, x + 5, y - 36 * size, const Color(0xff756557), 3 * size);
-      for (var i = 0; i < 6; i++) {
-        oval(
-            c,
-            x + (i % 3 - 1) * 13 * size,
-            y - (33 + i * 3) * size,
-            28 * size,
-            24 * size,
-            i.isEven ? const Color(0xff747c66) : const Color(0xff888a6d));
-      }
-    }
-    fill(
-        c,
-        _storyPolygon(const [
-          Offset(0, 123),
-          Offset(300, 106),
-          Offset(300, 148),
-          Offset(0, 143),
-        ]),
-        const Color(0xff5e596c));
-    line(c, 0, 124, 300, 106, const Color(0xffbaaaab), 1.7);
-    for (var i = 0; i < 7; i++) {
-      final x = 196.0 + i * 14;
-      fill(
-          c,
-          _storyPolygon([
-            Offset(x + 9, 113),
-            Offset(x + 16, 112),
-            Offset(x + 5, 136),
-            Offset(x - 4, 135.5),
-          ]),
-          const Color(0xffded0c9));
-    }
-    fill(
-        c,
-        _storyPolygon(const [
-          Offset(0, 143),
-          Offset(300, 144),
-          Offset(300, 162),
-          Offset(0, 162),
-        ]),
-        const Color(0xffc0ada7));
-    line(c, 0, 143, 300, 145, const Color(0xffead2bc), 1.5);
-    for (var i = 0; i < 12; i++) {
-      line(c, i * 27.0, 145, i * 30.0 - 14, 162, const Color(0x5d9c8988), .6);
-    }
-    line(c, 0, 153, 300, 154, const Color(0x5d9c8988), .65);
-    final red = ((_highlightProgress(.55) - .19) / .08).clamp(0.0, 1.0);
-    const pole = Color(0xff41434e);
-    line(c, 265, 148, 265, 79, pole, 3.4);
-    box(c, 257, 75, 16, 27, 3, pole);
-    box(c, 259, 77, 12, 22, 2, const Color(0xff30313b));
-    oval(c, 265, 83, 23 * red, 22 * red,
-        const Color(0xfff66b5b).withValues(alpha: .27 * red));
-    final stop =
-        Color.lerp(const Color(0xff663e46), const Color(0xffff7163), red)!;
-    dot(c, 265, 80, 1.45, stop);
-    line(c, 265, 82, 265, 86, stop, 1.4);
-    line(c, 262, 83.7, 268, 83.7, stop, 1.2);
-    line(c, 263.7, 89, 265, 85, stop, 1.1);
-    line(c, 265, 85, 266.5, 89, stop, 1.1);
-    dot(c, 265, 95, 2.2,
-        red > .05 ? const Color(0xff3e5553) : const Color(0xff87c8a8));
   }
 
-  void _turnFromCrossing(Canvas c) {
-    final p = _highlightProgress(.63);
-    final waits = storyChoice?.id == 'if_stage3_decline:pride';
-    final approachGroup = _cue(p, .07, .71);
-    final catchUp = _resultCue('if_stage3_decline:pride');
-    final groupX = 291 - 60 * approachGroup - 16 * catchUp;
-    final groupY = 132 + 16 * catchUp;
-    final wave = math.sin(2 * math.pi * p);
-    _drawCrowdMember(c, Offset(groupX + 20, groupY - 4), 3,
-        right: false, scale: .64, stride: .26 * wave);
-    runner(c, Offset(groupX, groupY), true, false, .43 * wave, false,
-        companion ?? character,
-        scale: .72,
-        blocking: CampusActorBlocking.fixedMark,
-        expression: CampusSpriteExpression.calm,
-        frontHand: CampusHandPose.raise);
-    final approach = (p / .21).clamp(0.0, 1.0);
-    final leave = waits ? 0.0 : ((p - .39) / .59).clamp(0.0, 1.0);
-    final x = 172 + 30 * approach - 170 * leave * leave;
-    final distance = leave > 0 ? leave * leave * 170 : approach * 30;
-    final walking = p < .21 || leave > 0 && leave < 1;
-    runner(c, Offset(x, 153), false, waits || p < .30,
-        walking ? campusActorTravelStride(distance, .87) : 0, false, character,
-        blocking: CampusActorBlocking.fixedMark,
-        scale: .87,
-        expression: walking
-            ? CampusSpriteExpression.stern
+  void _wrathIcedAmericanoHandoff(Canvas c, double p) {
+    final step = _cue(p, .05, .44);
+    final takesCup = p >= .52;
+    final settle = _cue(p, .56, .82);
+    final nod = math.sin(math.pi * _cue(p, .60, .86));
+    final us = Offset(108 + 24 * step, 150);
+    final them = Offset(185 - 27 * step, 150);
+    void icedAmericano(Canvas canvas, Offset grip) {
+      line(canvas, grip.dx + .9, grip.dy - 11.2, grip.dx + .2, grip.dy - 6.8,
+          const Color(0xff4a545c), .85);
+      box(canvas, grip.dx - 3.3, grip.dy - 7.0, 6.6, 11.2, 1.2,
+          const Color(0xff5b3e30));
+      box(canvas, grip.dx - 2.6, grip.dy - 6.0, 2.2, 2.0, .4,
+          const Color(0xcce2eef2));
+      box(canvas, grip.dx + .3, grip.dy - 5.4, 2.0, 1.9, .4,
+          const Color(0xcce2eef2));
+      box(canvas, grip.dx - 3.4, grip.dy - 2.5, 6.8, 3.8, .5,
+          const Color(0xffd7c1a3));
+      oval(canvas, grip.dx, grip.dy - 6.9, 7.0, 1.8, const Color(0xffe9e4d8));
+    }
+    final walking = step > 0 && step < 1;
+    runner(c, them, true, false,
+        walking ? campusActorTravelStride(27 * step, .90) : 0, false,
+        _partner, scale: .90, blocking: CampusActorBlocking.fixedMark,
+        bagOverride: _SpriteBag.none, authoredExpression: true,
+        expression: !takesCup
+            ? CampusSpriteExpression.calm
+            : settle < .65
+                ? CampusSpriteExpression.talk
+                : CampusSpriteExpression.smile,
+        headTilt: .11 * nod,
+        frontHand: takesCup
+            ? (settle < .45 ? CampusHandPose.chest : null)
+            : CampusHandPose.hold,
+        heldProp: takesCup ? null : icedAmericano);
+    runner(c, us, false, true,
+        walking ? campusActorTravelStride(24 * step, .92) : 0, false, character,
+        scale: .92, blocking: CampusActorBlocking.fixedMark,
+        bagOverride: _SpriteBag.none, authoredExpression: true,
+        expression: takesCup
+            ? CampusSpriteExpression.smile
             : CampusSpriteExpression.calm,
-        headTilt: leave > 0 && leave < 1 ? .11 : 0);
+        headTilt: takesCup ? .08 * nod : 0,
+        frontHand: CampusHandPose.hold,
+        heldProp: takesCup ? icedAmericano : null);
   }
 
   void _drawRainyDorm(Canvas c, double t) {
@@ -601,6 +460,16 @@ extension _IfHighlightArt on _EventPainter {
   void _lieByRainWindow(Canvas c) {
     final phase = sceneAmbientPhase;
     final breath = phase == null ? 0.0 : math.sin(phase * 2 * math.pi) * .9;
+    if (setting == CampusSetting.dorm) {
+      // Rain belongs to the real loft window; the existing mattress is the bed.
+      const window = Rect.fromLTRB(193, 48, 231, 93);
+      _drawSceneRain(c, window, drops: 16);
+      runner(c, Offset(69, 63 + breath * .25), false, true, 0, false, character,
+          lyingDown: true, blocking: CampusActorBlocking.fixedMark, scale: .74,
+          authoredExpression: true, expression: CampusSpriteExpression.tired);
+      box(c, 56, 54 - breath, 72, 12 + breath, 3, const Color(0xff899b93));
+      return;
+    }
     oval(c, 154, 151, 174, 10, const Color(0x544a4c60));
     box(c, 67, 125, 171, 23, 4, const Color(0xff9d7d71));
     box(c, 72, 125, 160, 17, 4, const Color(0xffd4c8bd));
@@ -611,9 +480,8 @@ extension _IfHighlightArt on _EventPainter {
         lyingDown: true,
         blocking: CampusActorBlocking.fixedMark,
         scale: .98,
-        expression: phase != null && phase > .66 && phase < .89
-            ? CampusSpriteExpression.calm
-            : CampusSpriteExpression.tired,
+        authoredExpression: true,
+        expression: CampusSpriteExpression.tired,
         frontHand: CampusHandPose.hold,
         rearHand: CampusHandPose.desk);
     box(c, 149, 120 - breath, 78, 24 + breath, 6, const Color(0xff819ca7));
@@ -621,19 +489,6 @@ extension _IfHighlightArt on _EventPainter {
     for (final y in [131.0, 137.0]) {
       line(c, 156, y - breath * .35, 221, y, const Color(0xff98aeb6), .8);
     }
-  }
-
-  bool _drawRoommateMilestoneProps(Canvas c) {
-    final phase = sceneAmbientPhase ?? .5;
-    switch (spec.activity) {
-      case CampusSceneActivity.roommateParcels:
-        _roommateParcels(c, phase);
-      case CampusSceneActivity.roommatePacking:
-        _roommatePacking(c, phase);
-      default:
-        return false;
-    }
-    return true;
   }
 
   void _cardboardParcel(Canvas c, double x, double y, double w, double h) {
@@ -687,7 +542,7 @@ extension _IfHighlightArt on _EventPainter {
         bagOverride: _SpriteBag.none,
         expression: spriteExpression(false));
     runner(c, const Offset(181, 147), true, phase > .55, 0, false,
-        companion ?? character,
+        _partner,
         scale: .88,
         blocking: CampusActorBlocking.fixedMark,
         bagOverride: _SpriteBag.none,
@@ -696,7 +551,7 @@ extension _IfHighlightArt on _EventPainter {
   }
 
   void _roommatePacking(Canvas c, double phase) {
-    box(c, 246, 63, 26, 27, 1.4, const Color(0xfff0e5d5));
+    _propBox(c, 246, 63, 26, 27, 1.4, const Color(0xfff0e5d5));
     box(c, 246, 63, 26, 5, 1.2, const Color(0xffb78378));
     for (var i = 0; i < 4; i++) {
       line(c, 250, 72 + i * 4.0, 269, 72 + i * 4.0, const Color(0xffbaaa9a),
@@ -711,7 +566,7 @@ extension _IfHighlightArt on _EventPainter {
         heldCloth: true,
         expression: spriteExpression(false));
     runner(c, const Offset(207, 148), true, false, 0, false,
-        companion ?? character,
+        _partner,
         scale: .87,
         blocking: CampusActorBlocking.fixedMark,
         bagOverride: _SpriteBag.none,
@@ -719,7 +574,7 @@ extension _IfHighlightArt on _EventPainter {
         expression: spriteExpression(true));
 
     oval(c, 154, 153, 65, 9, const Color(0x5068545e));
-    box(c, 136, 120, 41, 18, 3, const Color(0xff6d7584));
+    _propBox(c, 136, 120, 41, 18, 3, const Color(0xff6d7584));
     box(c, 139, 122, 35, 13, 2, const Color(0xff9ba5b0));
     line(c, 143, 130, 170, 130, const Color(0xffd6d8d0), .8);
     box(c, 128, 134, 59, 17, 3, const Color(0xff626d7f));

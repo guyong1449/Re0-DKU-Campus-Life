@@ -1,118 +1,5 @@
 part of 'campus_event_scene.dart';
 
-const campusWakeSpriteScale = .72;
-
-/// The arrival is not a loop: after reaching the desk the actor stays there.
-({double x, double stride, double reach, double lamp, bool facingRight})
-    campusDormArrival(double seconds) {
-  final walk = ((seconds - .18) / 2.05).clamp(0.0, 1.0);
-  final progress = Curves.easeInOutCubic.transform(walk);
-  final step = math.sin(progress * math.pi * 15) *
-      math.sin(walk * math.pi).clamp(0.0, 1.0);
-  final reach = math.sin(((seconds - 2.26) / .66).clamp(0.0, 1.0) * math.pi);
-  return (
-    x: 262 - 154 * progress,
-    stride: step * .64,
-    reach: reach,
-    lamp: Curves.easeOutCubic.transform(((seconds - 2.56) / .25).clamp(0.0, 1.0)),
-    facingRight: seconds >= 2.23,
-  );
-}
-
-
-typedef CampusWakePose = ({
-  Offset feet,
-  double rotation,
-  bool jumping,
-  CampusSpriteExpression face
-});
-
-CampusWakePose campusWakePose(double progress) {
-  final t = progress.clamp(0.0, 1.0);
-  double slice(double start, double end) =>
-      ((t - start) / (end - start)).clamp(0.0, 1.0);
-  if (t < .17) {
-    return (
-      feet: const Offset(119, 67),
-      rotation: -math.pi / 2,
-      jumping: false,
-      face: CampusSpriteExpression.blink
-    );
-  }
-  if (t < .40) {
-    final p = Curves.easeOutCubic.transform(slice(.17, .40));
-    return (
-      feet: Offset(119 + 18 * p, 67),
-      rotation: (-math.pi / 2) * (1 - p),
-      jumping: false,
-      face: CampusSpriteExpression.surprise
-    );
-  }
-  if (t < .79) {
-    final p = slice(.40, .79);
-    return (
-      feet: Offset(137 + 65 * p, 67 + 79 * p * p - 18 * math.sin(math.pi * p)),
-      rotation: 0,
-      jumping: true,
-      face: CampusSpriteExpression.squeeze
-    );
-  }
-  return (
-    feet: Offset(202 + 10 * Curves.easeOut.transform(slice(.79, 1)), 146),
-    rotation: 0,
-    jumping: false,
-    face:
-        t < .94 ? CampusSpriteExpression.squeeze : CampusSpriteExpression.stern
-  );
-}
-
-CampusSpriteExpression campusLiveSceneFace(
-    CampusSceneActivity action, double phase,
-    {int variant = 0, bool companion = false, double? timelineMilliseconds,
-    bool preStaggered = false}) {
-  // Let faces react once per phrase while keeping neutral as the baseline.
-  final bias = (variant % 3) * .19 + (companion && !preStaggered ? .63 : 0);
-  final classPace = action == CampusSceneActivity.listen;
-  final phrase = classPace ? 8.0 : 5.4;
-  final beat = timelineMilliseconds == null
-      ? ((phase + bias / phrase) % 1) * phrase
-      : timelineMilliseconds / 1000 + bias;
-  final cycle = (beat / phrase).floor();
-  final elapsed = beat % phrase;
-  if (action == CampusSceneActivity.sleep) return CampusSpriteExpression.tired;
-  if (elapsed < 1.55 || elapsed >= (classPace ? 2.79 : 2.85)) {
-    return CampusSpriteExpression.calm;
-  }
-  return switch (action) {
-    CampusSceneActivity.phone || CampusSceneActivity.remote => cycle.isEven
-        ? CampusSpriteExpression.smile
-        : CampusSpriteExpression.surprise,
-    CampusSceneActivity.listen ||
-    CampusSceneActivity.ask ||
-    CampusSceneActivity.present ||
-    CampusSceneActivity.peerReview ||
-    CampusSceneActivity.interview ||
-    CampusSceneActivity.mentor =>
-      (cycle + (companion ? 1 : 0)).isEven
-          ? CampusSpriteExpression.talk
-          : CampusSpriteExpression.smile,
-    CampusSceneActivity.compute ||
-    CampusSceneActivity.debug ||
-    CampusSceneActivity.revision ||
-    CampusSceneActivity.write ||
-    CampusSceneActivity.model ||
-    CampusSceneActivity.submit =>
-      cycle.isEven
-          ? CampusSpriteExpression.smirk
-          : CampusSpriteExpression.smile,
-    CampusSceneActivity.audience || CampusSceneActivity.perform ||
-    CampusSceneActivity.riddle || CampusSceneActivity.catMeet ||
-    CampusSceneActivity.jog || CampusSceneActivity.drink =>
-      cycle.isEven ? CampusSpriteExpression.smile : CampusSpriteExpression.grin,
-    _ => CampusSpriteExpression.smile,
-  };
-}
-
 extension _CampusTimeStaging on _EventPainter {
   void _drawDormLoft(Canvas c, CampusSceneLighting time, {bool lightsOut = false}) {
     final deep = time == CampusSceneLighting.midnight;
@@ -123,8 +10,8 @@ extension _CampusTimeStaging on _EventPainter {
             ? const Color(0xffbdb6ab)
             : const Color(0xff2c424b))
         : eve
-            ? const Color(0xffd6c7b4)
-            : const Color(0xffece5d7);
+            ? const Color(0xffcabba7)
+            : const Color(0xffe3dac9);
     final floor = deep
         ? const Color(0xff424f58)
         : eve
@@ -185,9 +72,11 @@ extension _CampusTimeStaging on _EventPainter {
     for (final x in [22.0, 45.0, 68.0, 91.0, 114.0, 140.0]) {
       line(c, x, 47, x, 56, wood, 1.2);
     }
-    box(c, 29, 107, 111, 4, 1, oak);
-    line(c, 36, 111, 36, 130, wood, 1.7);
-    line(c, 135, 111, 135, 130, wood, 1.7);
+    const desk = _dormLoftDesk;
+    box(c, desk.left, desk.top, desk.width, desk.height, 1, oak);
+    for (final x in [desk.left + 7, desk.right - 5]) {
+      line(c, x, desk.bottom, x, desk.bottom + 19, wood, 1.7);
+    }
     for (var i = 0; i < 4; i++) {
       final x = 151.0 + i * 9.1, y = 72.0 + i * 14.0;
       box(c, x, y, 10.5, 129 - y, 1.1, wood);
@@ -220,7 +109,7 @@ extension _CampusTimeStaging on _EventPainter {
     if (eve && lampOn) {
       line(c, 178, 34, 178, 42, trim, 1.2);
       oval(c, 178, 45, 29, 7, const Color(0xffffe4a7));
-      oval(c, 151, 137, 161, 18, const Color(0x41ffe1ac));
+      oval(c, 151, 137, 161, 18, const Color(0x22ffe1ac));
     }
     if (lampOn) {
       fill(
@@ -231,8 +120,8 @@ extension _CampusTimeStaging on _EventPainter {
             ..lineTo(153, 112)
             ..lineTo(87, 112)
             ..close(),
-          deep ? const Color(0x69ffdb91) : const Color(0x43ffdb91));
-      oval(c, 119, 109, 64, 8, const Color(0x52ffe4ad));
+          deep ? const Color(0x3affdb91) : const Color(0x28ffdb91));
+      oval(c, 119, 109, 64, 8, const Color(0x2effe4ad));
     }
     line(c, 128, 107, 128, 93, trim, 1.5);
     box(c, 118, 89, 13, 5, 1, trim);
@@ -246,14 +135,13 @@ extension _CampusTimeStaging on _EventPainter {
             ..lineTo(186, 145)
             ..lineTo(133, 145)
             ..close(),
-          const Color(0x3dfff1bb));
+          const Color(0x22fff1bb));
     }
   }
 
   void _drawReturnToDorm(Canvas c) {
     final elapsed = eyeTime ?? 3.2;
     final pose = campusDormArrival(elapsed);
-    _drawDormLoft(c, sceneLighting, lightsOut: true);
     const light = Color(0xfff3d08c);
     if (pose.lamp > 0) {
       // This light belongs to the desk surface, not to the backdrop.
@@ -291,6 +179,7 @@ extension _CampusTimeStaging on _EventPainter {
         room == CampusSetting.convenienceStore ||
         room == CampusSetting.bayBistro ||
         spec.activity == CampusSceneActivity.doorRain ||
+        spec.activity == CampusSceneActivity.microwave ||
         spec.activity == CampusSceneActivity.wakeRush) {
       return;
     }
@@ -335,7 +224,7 @@ extension _CampusTimeStaging on _EventPainter {
     final phase = t >= _resultStart
         ? 1.0
         : (sceneAmbientPhase != null
-            ? campusLiveForwardProgress(spec.ambientLoop, timelineMilliseconds / 1000)
+            ? campusLiveForwardProgress(spec, timelineMilliseconds / 1000)
             : t / _resultStart).clamp(0.0, 1.0);
     final pose = campusWakePose(phase);
     final shift = anim ? 1.7 * math.sin(timelineMilliseconds * .050) : 0.0;

@@ -1,14 +1,7 @@
 part of 'campus_event_scene.dart';
 
 extension _CampusPhoneStoryProps on _EventPainter {
-  bool drawSpecificPhoneScene(Canvas c, double t) {
-    final variant = switch (id) {
-      'ev_album_full' || 'phoneStorageAlbum' => 0,
-      'anonymous_treehole' => 1,
-      'concert_ticket_scam' => 2,
-      _ => -1,
-    };
-    if (variant < 0) return false;
+  void _drawPhoneStoryScene(Canvas c, double t, {required int variant}) {
 
     // The props track the same movement as the hand; the screen stays well
     // outside the face silhouette even at the top of the gesture.
@@ -41,8 +34,7 @@ extension _CampusPhoneStoryProps on _EventPainter {
 
     if (variant == 1) _drawAnonymizedScreenshot(c, wave);
     if (variant == 2) {
-      // Reveal in sequence, then hold the completed chat. An instantaneous
-      // or reduced-motion frame presents the meaningful final state.
+      // Reveal in sequence, then hold the completed chat.
       final reveal = ambient != null
           ? (timelineMilliseconds / 1650).clamp(0.0, 1.0)
           : timelineMilliseconds > 0
@@ -50,10 +42,10 @@ extension _CampusPhoneStoryProps on _EventPainter {
               : 1.0;
       _drawTicketChat(c, reveal);
     }
-    return true;
   }
 
   void _drawPhoneSeat(Canvas c, Offset p) {
+    _registerSeat(c, p);
     final x = p.dx, y = p.dy;
     box(c, x - 15, y - 30, 8, 22, 3, const Color(0xffbaa98e));
     box(c, x - 16, y - 11, 22, 5, 2.5, const Color(0xffd1bea0));
