@@ -77,7 +77,7 @@ class CampusDashboardSceneStage {
     final sceneTask = presentation.visualTask;
     final sceneSpec = presentation.spec;
     final eventContact = presentation.contact;
-    final resolvedNpc = presentation.style;
+    final resolvedNpc = presentation.style?.avoidingPlayerLook(_appearance.look);
     final resultMotionPending = active.isSettled &&
         !active.resultMotionFinished &&
         campusSceneResultMotionMilliseconds(

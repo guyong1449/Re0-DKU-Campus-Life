@@ -293,7 +293,8 @@ mixin _CampusPersonSprite on _CampusBrushes {
       if (canRoam) at += Offset(reaction.shift, 0);
       gesture += reaction.gesture;
     }
-    final style = actorStyle ?? (friend ? npcStyle : null);
+    final style = (actorStyle ?? (friend ? npcStyle : null))
+        ?.avoidingPlayerLook(playerLook);
     final renderStyle = crowdStyle ?? style;
     final look = renderStyle?.portrait ??
         (friend ? null : playerLook) ??
@@ -349,7 +350,8 @@ mixin _CampusPersonSprite on _CampusBrushes {
     final hairTone = HSLColor.fromColor(baseHair);
     final preserveHeritageHair =
         renderStyle?.usesHeritagePalette ?? false;
-    final hair = (renderStyle?.spriteOverride?.hairColorHex != null) ||
+    final hair = renderStyle?.npcAppearance != null ||
+            (renderStyle?.spriteOverride?.hairColorHex != null) ||
             usePortraitAppearance ||
             !(naturalPalette || isNpc)
         ? baseHair
@@ -561,7 +563,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
         ..lineTo(5, -33);
       outline(c, glasses, _ink, 1);
     }
-    if (crowdStyle == null && look.isWoman) {
+    if (crowdStyle == null && (style?.isWoman ?? look.isWoman)) {
       final blush = Color.lerp(skin, const Color(0xffcf7b78), .48)!;
       oval(c, -3, -30.2, 3.7, 1.7, blush);
       oval(c, 10, -30.5, 3.0, 1.5, blush);

@@ -14,6 +14,26 @@ typedef CampusPortraitPaletteHex = ({
   int iris,
 });
 
+enum CampusNpcAppearance {
+  interviewer(true, 0xff50425d, 0xff635665, 0xff386b65, 0xfff2e1bd),
+  shopClerk(false, 0xff443830, 0xff684936, 0xff843f46, 0xfff7e5c3),
+  facultyMentor(false, 0xff68636b, 0xff535f64, 0xff394d6d, 0xffcfdfd7);
+
+  const CampusNpcAppearance(
+      this.isWoman, this.hair, this.iris, this.shirt, this.collar);
+
+  final bool isWoman;
+  final int hair, iris, shirt, collar;
+
+  CampusPortraitPaletteHex get palette => (
+        hair: hair,
+        skin: campusDefaultSkinHex,
+        shirt: shirt,
+        collar: collar,
+        iris: iris,
+      );
+}
+
 CampusPortraitPaletteHex campusPortraitPaletteHex(CampusPortraitLook look) =>
     switch (look) {
       CampusPortraitLook.f03 => (
@@ -271,11 +291,13 @@ class CampusActorProfile {
     this.staffRole,
     this.rosterEnName,
     this.spriteOverride,
+    this.npcAppearance,
   });
 
   final String canonicalKey;
   final int code;
-  final CampusPortraitLook portraitLook;
+  final CampusPortraitLook? portraitLook;
+  final CampusNpcAppearance? npcAppearance;
   final int skinHex;
   final int hairHex;
   final int irisHex;
@@ -301,6 +323,7 @@ class CampusActorProfile {
       other.canonicalKey == canonicalKey &&
       other.code == code &&
       other.portraitLook == portraitLook &&
+      other.npcAppearance == npcAppearance &&
       other.skinHex == skinHex &&
       other.hairHex == hairHex &&
       other.irisHex == irisHex &&
@@ -319,6 +342,7 @@ class CampusActorProfile {
         canonicalKey,
         code,
         portraitLook,
+        npcAppearance,
         skinHex,
         hairHex,
         irisHex,
@@ -398,7 +422,7 @@ CampusPortraitLook _resolveNamedPeerPortrait(
   return pool[(start + slotIndex) % pool.length];
 }
 
-CampusPortraitLook _defaultPortraitForRole({
+CampusPortraitLook? campusDefaultPortraitForRole({
   required int code,
   required bool faculty,
   required bool ta,
@@ -421,28 +445,24 @@ CampusPortraitLook _defaultPortraitForRole({
     final pool = isWoman ? taWomen : taMen;
     return pool[lookIndex % pool.length];
   }
-  final pool = switch ((faculty, isWoman)) {
-    (true, true) => const [CampusPortraitLook.f04],
-    (true, false) => const [
-        CampusPortraitLook.m15,
-        // m14 reserved for npc:clerk
-        CampusPortraitLook.m16,
-      ],
-    (false, true) => const [
+  if (faculty) {
+    return !isWoman && lookIndex.isOdd ? CampusPortraitLook.m16 : null;
+  }
+  final pool = isWoman
+      ? const [
         CampusPortraitLook.f03,
         CampusPortraitLook.f01,
         CampusPortraitLook.f06,
         CampusPortraitLook.f07,
         CampusPortraitLook.f20,
-      ],
-    (false, false) => const [
-        CampusPortraitLook.m01,
-        CampusPortraitLook.m03,
-        CampusPortraitLook.m05,
-        CampusPortraitLook.m06,
-        CampusPortraitLook.m09,
-      ],
-  };
+        ]
+      : const [
+          CampusPortraitLook.m01,
+          CampusPortraitLook.m03,
+          CampusPortraitLook.m05,
+          CampusPortraitLook.m06,
+          CampusPortraitLook.m09,
+        ];
   return pool[lookIndex % pool.length];
 }
 
@@ -540,13 +560,6 @@ CampusActorProfile resolveCampusActorProfile(
         CampusPortraitLook.m06,
         staffRole: 'resident',
       );
-    case 'professor:mock-interviewer':
-      return _fixedActorProfile(
-        key,
-        6251,
-        CampusPortraitLook.f04,
-        faculty: true,
-      );
   }
 
   final canonicalKey = canonicalCampusActorKey(key);
@@ -620,6 +633,7 @@ CampusActorProfile resolveCampusActorProfile(
 
   final portraitLook = customLook ??
       switch (canonicalKey) {
+        'professor:mock-interviewer' || 'npc:clerk' => null,
         'peer:maya' ||
         'peer:he' ||
         'peer:zhou' ||
@@ -630,12 +644,11 @@ CampusActorProfile resolveCampusActorProfile(
             seed,
             isWoman: resolvedWoman,
           ),
-        'npc:clerk' => CampusPortraitLook.m14,
         'npc:guard' => CampusPortraitLook.m06,
         'npc:familiar' => CampusPortraitLook.f06,
         'npc:passerby' => CampusPortraitLook.f03,
         'npc:seller' => CampusPortraitLook.m05,
-        _ => _defaultPortraitForRole(
+        _ => campusDefaultPortraitForRole(
             code: code,
             faculty: faculty,
             ta: isTa,
@@ -643,7 +656,15 @@ CampusActorProfile resolveCampusActorProfile(
           ),
       };
 
-  final palette = campusPortraitPaletteHex(portraitLook);
+  final npcAppearance = portraitLook != null
+      ? null
+      : canonicalKey == 'npc:clerk'
+          ? CampusNpcAppearance.shopClerk
+          : canonicalKey == 'professor:mock-interviewer' || resolvedWoman
+              ? CampusNpcAppearance.interviewer
+              : CampusNpcAppearance.facultyMentor;
+  final palette =
+      npcAppearance?.palette ?? campusPortraitPaletteHex(portraitLook!);
   final usesHeritage = customLook == null && isIntl;
   final lookIndex = code ~/ 2;
 
@@ -653,6 +674,7 @@ CampusActorProfile resolveCampusActorProfile(
           ? heritage!.skinHex
           : campusDefaultSkinHex;
   final hairHex = spriteOverride?.hairColorHex ??
+      npcAppearance?.hair ??
       (usePortraitWardrobe
           ? palette.hair
           : usesHeritage
@@ -662,7 +684,8 @@ CampusActorProfile resolveCampusActorProfile(
                   return faculty ? _lerpArgb(base, 0xff9aa0a6, .28) : base;
                 }()
               : _defaultNpcHairHex(code: code, faculty: faculty, ta: isTa));
-  final irisHex = usesHeritage ? heritage!.irisHex : palette.iris;
+  final irisHex =
+      npcAppearance?.iris ?? (usesHeritage ? heritage!.irisHex : palette.iris);
 
   final staffRole = canonicalKey == 'contact-roommate'
       ? 'roommate'
@@ -677,8 +700,9 @@ CampusActorProfile resolveCampusActorProfile(
     skinHex: skinHex,
     hairHex: hairHex,
     irisHex: irisHex,
-    isWoman: portraitLook.isWoman,
+    isWoman: npcAppearance?.isWoman ?? portraitLook!.isWoman,
     usePortraitWardrobe: usePortraitWardrobe,
+    npcAppearance: npcAppearance,
     faculty: faculty,
     ta: isTa,
     heritage: heritage,

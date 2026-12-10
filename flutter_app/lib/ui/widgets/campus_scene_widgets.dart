@@ -143,7 +143,7 @@ class _SceneDrawingState extends State<_SceneDrawing> {
   Widget build(BuildContext context) {
     final look = widget.appearance.look;
     final motionKey = (widget.task.visualKey, widget.task.sceneSource, widget.spec);
-    final partner = widget.npc;
+    final partner = widget.npc?.avoidingPlayerLook(look);
     final hasPartner =
         !widget.spec.isSolo && (partner != null || widget.companion != null);
     final wardrobeKey = (widget.task.visualKey, look, partner, widget.companion,
@@ -185,7 +185,7 @@ class _SceneDrawingState extends State<_SceneDrawing> {
         widget.appearance.character,
         widget.companion,
         widget.progress,
-        widget.npc,
+        partner,
         bond,
         widget.appearance.look,
         widget.scoreChange,

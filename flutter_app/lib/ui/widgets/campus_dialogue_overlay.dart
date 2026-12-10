@@ -224,11 +224,12 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
     }
     final contactStyle = widget.castResolved
         ? widget.contactStyle
-        : widget.contactStyle ??
-            (contact == null
-                ? null
-                : campusPersonStyle(widget.run, contact.styleKey,
-                    roommateIsWoman: widget.appearance.look.isWoman));
+        : (widget.contactStyle ??
+                (contact == null
+                    ? null
+                    : campusPersonStyle(widget.run, contact.styleKey,
+                        roommateIsWoman: widget.appearance.look.isWoman)))
+            ?.avoidingPlayerLook(widget.appearance.look);
     final dialogueBody = Column(mainAxisSize: MainAxisSize.min, children: [
       if (showIntro)
         Padding(
