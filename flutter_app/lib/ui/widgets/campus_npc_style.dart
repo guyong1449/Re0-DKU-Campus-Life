@@ -146,13 +146,13 @@ class CampusNpcStyle {
     final look = portrait;
     if (look == null ||
         playerLook == null ||
-        _faceFor(look) != _faceFor(playerLook)) {
+        _artworkKey(look) != _artworkKey(playerLook)) {
       return this;
     }
     final candidates = CampusPortraitLook.values
         .where((candidate) =>
             candidate.isWoman == look.isWoman &&
-            _faceFor(candidate) != _faceFor(playerLook))
+            _artworkKey(candidate) != _artworkKey(playerLook))
         .toList(growable: false);
     return CampusNpcStyle(
       code,
@@ -168,7 +168,9 @@ class CampusNpcStyle {
     );
   }
 
-  static CampusPortraitLook _faceFor(CampusPortraitLook look) => switch (look) {
+  // Independent character IDs can still share a portrait's facial artwork.
+  // Group them only when comparing what appears together in a scene.
+  static CampusPortraitLook _artworkKey(CampusPortraitLook look) => switch (look) {
         CampusPortraitLook.f09White => CampusPortraitLook.f09Black,
         CampusPortraitLook.m07White => CampusPortraitLook.m07Black,
         _ => look,
