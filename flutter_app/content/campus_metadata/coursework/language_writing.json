@@ -1,0 +1,128 @@
+{
+  "EAP101A": {
+    "first": [
+      "Interview a classmate on home vs. class languages and summarize one contrast",
+      "采访同学在家和课堂上的语言习惯，用英语总结一处差异"
+    ],
+    "second": [
+      "Quote one interview line and explain what triggers the language switch",
+      "从采访里挑一句原话，说说对方通常在什么场合切换语言"
+    ],
+    "classroom": [
+      "Talking about how we speak at home, a classmate slips into dialect mid-story and the teacher asks him to keep that exact line in his draft.",
+      "聊起在家怎么说话，有同学讲着讲着蹦出一句方言，老师特意让他把那句原话留进稿子里"
+    ]
+  },
+  "EAP101B": {
+    "first": [
+      "Compare two learners’ language motivations with one example each",
+      "对比两位同学学外语的动机，各自举一个例子"
+    ],
+    "second": [
+      "Revise a short paragraph on learning English using peer feedback",
+      "照着同伴的反馈改写一段关于学英语动力的短文"
+    ],
+    "classroom": [
+      "We project an interview quote next to our summary, and by line three the interviewee laughs and says, “I definitely wasn’t that sure.”",
+      "把采访原话和我们写的摘要并排投出来，刚读到第三行，受访同学就笑着喊停：“我当时可没说得这么笃定。”"
+    ]
+  },
+  "EAP102A": {
+    "first": [
+      "Transcribe three class notes and tag each source",
+      "整理三条课堂笔记并标清来源"
+    ],
+    "second": [
+      "Capture one everyday cultural detail in two sentences",
+      "用两句话记下一件日常里的文化小细节"
+    ],
+    "classroom": [
+      "We start with how people host guests in their dorms, four classmates give four different habits, and everyone grabs one for field notes.",
+      "拿宿舍里怎么招呼客人开场，四个人说出四种完全不同的习惯，大家各挑一种写进观察笔记"
+    ]
+  },
+  "EAP102B": {
+    "first": [
+      "Rewrite the opening sentence of a paragraph for clarity",
+      "把一段文字的首句改写得更清楚"
+    ],
+    "second": [
+      "List three contrasts with one sharp sentence each",
+      "列出三个对比点，每个各写一句"
+    ],
+    "classroom": [
+      "Reading my field notes to someone who missed the event, their very first question lands right on the context I forgot to include.",
+      "把现场笔记念给没去活动的同桌听，对方张口问的第一个问题正好戳中我漏掉的背景"
+    ]
+  },
+  "WOC": {
+    "first": [
+      "Split one tangled sentence in two and read it aloud",
+      "把一句绕口的长句拆成两句再念一遍"
+    ],
+    "second": [
+      "Recap a partner’s argument in under a minute",
+      "用一分钟复述同桌的核心观点"
+    ],
+    "classroom": [
+      "After a one-minute talk, listeners repeat the single takeaway they remember, and it’s surprisingly far from the point I thought I was making.",
+      "做完一分钟发言后让听众只复述最记得的一句，大家记住的和我原本想强调的差得挺远"
+    ]
+  },
+  "WOC201": {
+    "first": [
+      "Cite two sources properly with page numbers",
+      "规范引用两篇文献并标清页码"
+    ],
+    "second": [
+      "Break one dense sentence into two clean ones",
+      "把一句塞得太满的长句拆成两句清爽的"
+    ],
+    "classroom": [
+      "Partners read two short op-eds with opposite stances, only to realize halfway through that both authors are citing the exact same survey.",
+      "同桌各自读一篇立场相反的短评，读到一半才发现两边引用的居然是同一份调查"
+    ]
+  },
+  "WOC202": {
+    "first": [
+      "Draft a response letter addressing two reviewer comments",
+      "写一封回复信回应两条审稿意见"
+    ],
+    "second": [
+      "Tighten three paragraphs into one focused argument",
+      "把三段论据收拢成一条更聚焦的论证"
+    ],
+    "classroom": [
+      "Putting two openings of the same paper side by side, draft one promises the whole city, while draft two finally names the one street it studies.",
+      "把同一篇论文改过的两个开头贴一起，初稿想聊整座城市，第二版总算说清只研究哪一条街"
+    ]
+  },
+  "WOC211": {
+    "first": [
+      "Write one crisp sentence stating a testable research gap",
+      "用一句话点清一个可检验的研究缺口"
+    ],
+    "second": [
+      "Reframe your research question around two key papers",
+      "结合两篇核心文献重写你的研究问题"
+    ],
+    "classroom": [
+      "Right after my proposal pitch, the first question is: “If you started tomorrow, where would you look for your very first piece of evidence?”",
+      "刚讲完选题，老师张口第一句就问：“要是明天就开工，你去哪儿找第一条证据？”"
+    ]
+  },
+  "WRIT": {
+    "first": [
+      "Spot the main claim in a peer’s draft and flag one spot needing evidence",
+      "找出同桌初稿的中心论点，标出一处缺证据的地方"
+    ],
+    "second": [
+      "Revise your opening so the guiding question is clear right away",
+      "改一下开头第一段，让读者一眼看出你要回答什么问题"
+    ],
+    "classroom": [
+      "My partner reads my opening about my grandmother and won’t stop asking about her kitchen radio, so draft two starts with that radio.",
+      "让同桌看我的初稿，我本来想写外婆，她读完却一直追问厨房里那台老收音机，第二稿我就从收音机写起"
+    ]
+  }
+}

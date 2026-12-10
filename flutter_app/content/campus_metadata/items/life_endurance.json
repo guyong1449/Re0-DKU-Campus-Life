@@ -1,0 +1,120 @@
+{
+  "coffee_monthly_pass": {
+    "id": "coffee_monthly_pass",
+    "nameZh": "校园咖啡月卡",
+    "nameEn": "Campus Coffee Pass",
+    "category": "energy",
+    "rarity": "common",
+    "isConsumable": false,
+    "price": 120,
+    "flavorTextZh": "常去那家店的店员早就记住你喝什么了，赶早八路过就能直接拿走一杯",
+    "flavorTextEn": "The campus barista already knows your order, making 8 a.m. pickups effortless.",
+    "statModifiers": {
+      "restBonus": 10,
+      "inspirationPercent": 5,
+      "sparkEnergyRecovery": 1
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "bike_monthly_pass": {
+    "id": "bike_monthly_pass",
+    "nameZh": "保温杯",
+    "nameEn": "Insulated Tumbler",
+    "category": "energy",
+    "rarity": "common",
+    "isConsumable": false,
+    "price": 80,
+    "flavorTextZh": "早上灌满冰美式或者热茶带进教学楼，一上午不用来回跑水房",
+    "flavorTextEn": "Fill it with iced coffee or hot tea in the morning and you are set through lunch.",
+    "statModifiers": {
+      "energyCostReductionPercent": 10
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "delivery_saver_pass": {
+    "id": "delivery_saver_pass",
+    "nameZh": "外卖神券包",
+    "nameEn": "Delivery Mega-Coupon Pack",
+    "category": "energy",
+    "rarity": "common",
+    "isConsumable": false,
+    "price": 90,
+    "flavorTextZh": "晚上赶作业懒得出校门，领张券点个饭送到宿舍楼下划算很多",
+    "flavorTextEn": "Handy when you are too busy to leave campus and want dinner delivered downstairs for less.",
+    "statModifiers": {
+      "shopDiscountPercent": 15,
+      "socialCostReductionPercent": 10
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "magnetic_power_bank": {
+    "id": "magnetic_power_bank",
+    "nameZh": "人体工学腰靠",
+    "nameEn": "Ergonomic Lumbar Cushion",
+    "category": "energy",
+    "rarity": "common",
+    "isConsumable": false,
+    "price": 110,
+    "flavorTextZh": "在图书馆一坐就是三四个小时，背后垫着防止腰酸",
+    "flavorTextEn": "Sitting in the library for three or four hours straight is much easier with this behind your back.",
+    "statModifiers": {
+      "energyCostReductionPercent": 12
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "campus_skateboard": {
+    "id": "campus_skateboard",
+    "nameZh": "滑板",
+    "nameEn": "Campus Skateboard",
+    "category": "energy",
+    "rarity": "common",
+    "isConsumable": false,
+    "price": 150,
+    "flavorTextZh": "从宿舍到教学楼滑过去只要几分钟，风吹着挺凉快",
+    "flavorTextEn": "Cuts the trip from the dorm to the academic building down to a breezy few minutes.",
+    "statModifiers": {
+      "energyCostReductionPercent": 14
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": "wanderer"
+  },
+  "electric_scooter": {
+    "id": "electric_scooter",
+    "nameZh": "电动滑板车",
+    "nameEn": "Electric Scooter",
+    "category": "energy",
+    "rarity": "epic",
+    "isConsumable": false,
+    "price": 440,
+    "flavorTextZh": "跨楼赶课不用一路小跑，拧一下把手就能准点到教室门口",
+    "flavorTextEn": "No more sprinting between buildings, cruise right up to class on time.",
+    "statModifiers": {
+      "energyCostReductionPercent": 24,
+      "inspirationPercent": 8
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": "wanderer"
+  },
+  "neck_massager": {
+    "id": "neck_massager",
+    "nameZh": "肩颈按摩仪",
+    "nameEn": "Neck Massager",
+    "category": "energy",
+    "rarity": "epic",
+    "isConsumable": false,
+    "price": 460,
+    "flavorTextZh": "盯了一晚上屏幕脖子发僵的时候套上热敷一会儿，整个人跟着放松下来",
+    "flavorTextEn": "Wrap it around stiff shoulders after a long night at the desk to unwind.",
+    "statModifiers": {
+      "sparkMultiplierPoints": 35,
+      "lowEnergySparkMultiplierPoints": 20,
+      "sparkEnergyRecovery": 8
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "plannedLab": {
+    "id": "plannedLab",
+    "title": [
+      "Lab notebook check",
+      "去实验室跑一组实验"
+    ],
+    "detail": [
+      "Once this batch of experiments is done, I'll log the results and the setup together in my notebook.",
+      "这组实验跑完，把结果和当时的配置一起记进本子"
+    ],
+    "metric": "research",
+    "ap": 2,
+    "points": 8,
+    "from": 3
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "rest": {
+    "id": "rest",
+    "title": [
+      "Rest",
+      "补觉"
+    ],
+    "detail": [
+      "Recover 1 energy",
+      "恢复 1 点精力"
+    ],
+    "metric": "energy",
+    "ap": 1,
+    "points": 1
+  }
+}

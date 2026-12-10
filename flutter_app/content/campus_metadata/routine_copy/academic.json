@@ -1,0 +1,29 @@
+{
+  "gcc": {
+    "category": "academic",
+    "speakerZh": "小吴",
+    "speakerEn": "Xiao Wu",
+    "setupZh": "刚听完这周的核心课，你和小吴留在 AB 教室整理笔记，顺手翻到作业最后还留着两道选做题。",
+    "setupEn": "Right after this week’s core class, you and Xiao Wu stay in the AB classroom to review your notes and spot two optional problems at the end of the sheet.",
+    "promptZh": "",
+    "promptEn": ""
+  },
+  "lessonOffline": {
+    "category": "academic",
+    "speakerZh": "AB 自习区",
+    "speakerEn": "AB study area",
+    "setupZh": "一个人在 AB 自习区看复习录屏，刚放到最关键的推导步骤，校园网突然断线，进度条在原地转了半天圈。好在电脑里还存着本地课件。",
+    "setupEn": "While reviewing a lecture recording solo in the AB study area, campus Wi-Fi drops right at the key derivation step. Luckily, you still have the local slides saved.",
+    "promptZh": "",
+    "promptEn": ""
+  },
+  "officeMap": {
+    "category": "academic",
+    "speakerZh": "教授",
+    "speakerEn": "Professor",
+    "setupZh": "你提前发了邮件约好 Office Hours，带着整理好的课程和科研问题敲开教授办公室的门，教授笑着示意你坐下聊。",
+    "setupEn": "After emailing ahead for office hours, you knock on the professor’s office door with your notes ready, and they wave you in to sit down.",
+    "promptZh": "",
+    "promptEn": ""
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "key": "choices",
+  "shape": "map",
+  "ids": [
+    "exhibit",
+    "campusCatPlay",
+    "tieredShorts",
+    "filmScoreRoom",
+    "bayBoardGame",
+    "homeMatch",
+    "band",
+    "clubMusical",
+    "bayRide",
+    "alumniCoffee",
+    "fieldTripWanxiang",
+    "fieldTripFilmArchive",
+    "fieldTripYipuGarden",
+    "fieldTripMuseumOfWu",
+    "couplets",
+    "dragonBoat"
+  ]
+}

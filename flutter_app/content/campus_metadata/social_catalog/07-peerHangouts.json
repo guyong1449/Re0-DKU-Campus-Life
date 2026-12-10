@@ -1,0 +1,59 @@
+{
+  "peerHangouts": [
+    {
+      "venue": "shanghai",
+      "activity": [
+        "a day in Shanghai",
+        "周末去上海"
+      ],
+      "line": [
+        "Want to take an early train to Shanghai on Saturday and walk along the river?",
+        "周六要不要坐早班车去上海，沿着江边走一走？"
+      ]
+    },
+    {
+      "venue": "hangzhou",
+      "activity": [
+        "a day by West Lake",
+        "周末去杭州"
+      ],
+      "line": [
+        "How about Hangzhou and West Lake on Sunday? I’ll look up the trains back.",
+        "周日去杭州逛西湖怎么样？回程的车我来查。"
+      ]
+    },
+    {
+      "venue": "lake",
+      "activity": [
+        "a walk at Dayu Bay",
+        "去大渔湾散步"
+      ],
+      "line": [
+        "Want to loop around the lake after class? You left that story half told over dinner last time, and I still want to hear the rest.",
+        "下课要不要绕着湖走两圈？上次吃饭你讲到一半那件事，我还等着听后半段呢。"
+      ]
+    },
+    {
+      "venue": "theatre",
+      "activity": [
+        "the student musical",
+        "去看音乐剧"
+      ],
+      "line": [
+        "I've got two seats for Friday's show. Want to sit next to me?",
+        "周五那场我订到了两个座位，你要坐我旁边吗？"
+      ]
+    },
+    {
+      "venue": "stalls",
+      "activity": [
+        "the waterfront stalls",
+        "去大渔湾逛小摊"
+      ],
+      "line": [
+        "That stall we passed last time is set up again. Want to go grab something and split it?",
+        "上次路过的那家摊子又支起来啦，一起去买点分着吃？"
+      ]
+    }
+  ]
+}

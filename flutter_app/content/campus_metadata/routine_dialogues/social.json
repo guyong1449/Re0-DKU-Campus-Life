@@ -1,0 +1,240 @@
+{
+  "peerMeal": [
+    {
+      "choiceId": "accept_drink:peerMeal",
+      "labelZh": "收下饮料，说声谢谢",
+      "labelEn": "Take the drink and say thanks",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "energy": 6
+      },
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你笑着接过饮料塞进书包，顺口跟小赵约好下回换你请客",
+      "resultTextEn": "You smile, tuck the drink into your bag, and promise the next round is on you."
+    },
+    {
+      "choiceId": "catch_up:peerMeal",
+      "labelZh": "把饮料留给小赵，再聊一会儿",
+      "labelEn": "Let them keep it and stay to chat",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "social": 2
+      },
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你们沿着回宿舍的路吐槽完这周的作业量，一路晃回寝室楼下才各自上楼。",
+      "resultTextEn": "You trade stories about this week’s workload on the walk back until you reach the dorm building."
+    }
+  ],
+  "dormCoop": [
+    {
+      "choiceId": "join:dormCoop",
+      "labelZh": "和小赵组队",
+      "labelEn": "Join Xiao Zhao",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "counterDeltas": {
+        "gameCount": 1
+      },
+      "statDeltas": {
+        "social": 2
+      },
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你们配合着把最后一波团战打赢，小赵摘下耳机拍桌笑了一声，顺口约好周末再开一局。",
+      "resultTextEn": "You pull off the final team fight together; Xiao Zhao laughs, pulls off their headset, and calls dibs on a rematch this weekend."
+    },
+    {
+      "choiceId": "stay:dormCoop",
+      "labelZh": "在旁边看一局",
+      "labelEn": "Watch one match",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "energy": 2
+      },
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你搬过凳子在旁边给小赵报点看了一局，一边看一边把桌上剩的半包薯片吃完了。",
+      "resultTextEn": "You pull up a chair to call out plays for a match and split the rest of the chips on the desk."
+    }
+  ],
+  "dateMeet": [
+    {
+      "choiceId": "date_catch_up:dateMeet",
+      "labelZh": "聊聊这周过得怎么样",
+      "labelEn": "Catch up on the past week",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "social": 1
+      },
+      "moneyDelta": -15,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你们端着热饮从湖心亭一路聊回宿舍区，快到门禁点才笑着各自回去。",
+      "resultTextEn": "You walk back from the Water Pavilion with warm drinks, talking all the way until the dorm gates nearly close."
+    },
+    {
+      "choiceId": "date_ask:dateMeet",
+      "tags": [
+        "romanticDate"
+      ],
+      "labelZh": "约他下周单独出来",
+      "labelEn": "Ask them out next week",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "riskSuccessStoryTags": [
+        "mem:romantic_choice"
+      ],
+      "statDeltas": {
+        "social": 2
+      },
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "riskStat": "social",
+      "riskBaseChance": 0.52,
+      "riskNearTextZh": "他笑着说下周还有场 presentation 要排，等定下空档就第一时间发你消息。",
+      "riskNearTextEn": "They smile and mention a presentation next week, promising to text as soon as their slot opens up.",
+      "riskMissTextZh": "他顿了一下，笑着说最近作业太赶想先顾着上课，不过平时一起吃个饭还是随时叫我。",
+      "riskMissTextEn": "They pause with a polite smile, saying they want to focus on classes for now though casual meals are always welcome.",
+      "resultTextZh": "他眼睛亮了一下，当场翻出手机和你敲定了下周六傍晚在湖边碰面。",
+      "resultTextEn": "Their eyes light up as they pull out their phone and lock in Saturday evening by the lake."
+    }
+  ],
+  "expo": [
+    {
+      "choiceId": "volunteer:expo",
+      "labelZh": "义务帮摊位招新",
+      "labelEn": "Volunteer at the recruitment table",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "energy": -2,
+        "social": 2
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你在摊位前发了一轮日程表，顺便给大家介绍了社团平时的活动。忙活完这一阵，还认识了几个想来参加排练的新同学",
+      "resultTextEn": "You hand out schedules and meet a few students who want to come to rehearsal."
+    },
+    {
+      "choiceId": "browse:expo",
+      "labelZh": "拿张活动日程随便逛逛",
+      "labelEn": "Pick up a schedule and wander around",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "energy": -1,
+        "social": 1
+      },
+      "moneyDelta": 0,
+      "energyRecovery": 1,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你边逛边听了一会儿排练，临走前跟隔壁摊位的同学交换了联系方式。",
+      "resultTextEn": "You listen to a bit of rehearsal as you browse and swap contact details with a student at the next table."
+    }
+  ],
+  "fair": [
+    {
+      "choiceId": "check_till:fair",
+      "labelZh": "多留一会儿把收尾做完，补登工时",
+      "labelEn": "Stay a bit longer to wrap up and log extra hours",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {},
+      "moneyDelta": 15,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "材料全部归档完毕，负责人把这段额外工时一起记进了工资单。",
+      "resultTextEn": "Everything is filed away, and the coordinator adds the extra time to your timesheet."
+    },
+    {
+      "choiceId": "pack_up:fair",
+      "labelZh": "按点登记工时，和来接班的小宋交接",
+      "labelEn": "Log your shift and hand over on time",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "social": 2
+      },
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你登记好工时，把待办交接给小宋，顺便聊了两句",
+      "resultTextEn": "You log your hours, hand over the checklist, and chat briefly with Xiao Song."
+    }
+  ],
+  "peerInvite": [
+    {
+      "choiceId": "swap_contacts:peerInvite",
+      "labelZh": "交换联系方式，约一次同组自习",
+      "labelEn": "Swap contacts and plan a study session",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "social": 2,
+        "academic": 1
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你们互相加了好友，对着课表很快敲定了下周一起自习的时间。有人搭伴复习，拖延的念头都少了点",
+      "resultTextEn": "You trade contact details and pencil in a study session for next week."
+    },
+    {
+      "choiceId": "coffee_chat:peerInvite",
+      "labelZh": "买杯咖啡，顺便多聊半小时",
+      "labelEn": "Grab coffee and stay to chat for half an hour",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "social": 3,
+        "energy": 2
+      },
+      "moneyDelta": -18,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "一杯咖啡喝完，从选课聊到社团，俩人聊得挺投机",
+      "resultTextEn": "Over coffee, the talk moves from courses to clubs and you click right away."
+    }
+  ]
+}

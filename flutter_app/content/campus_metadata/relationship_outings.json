@@ -1,0 +1,76 @@
+{
+  "outings": [
+    {
+      "title": [
+        "get bubble tea",
+        "买奶茶"
+      ],
+      "success": [
+        "We were so deep in talking about our week that the staff had to call our order number twice before we noticed, then we grabbed our usual drinks.",
+        "排队的时候我们聊这周的事聊得太起劲，店员喊了两遍取餐号，我们才回过神来，拿上常点的那两杯。"
+      ],
+      "slots": 1,
+      "sceneKey": "outing:bubbleTea"
+    },
+    {
+      "title": [
+        "get dinner at Dayu Bay",
+        "去大渔湾吃饭"
+      ],
+      "success": [
+        "We got to Dayu Bay, grabbed a window table at a small bistro, and each ordered a house special. As soon as the dishes landed we started trading bites and cleared every plate.",
+        "到了大渔湾找了家靠窗小馆坐下，一人点了一道招牌菜。菜一上桌就忙着互相夹菜尝味道，最后居然光盘了。"
+      ],
+      "slots": 1,
+      "sceneKey": "outing:bistroDinner"
+    },
+    {
+      "title": [
+        "ride to Dayu Bay",
+        "骑车去大渔湾兜风"
+      ],
+      "success": [
+        "We rode a stretch along the waterfront, then parked our bikes by the embankment when the evening glow spread across the sky. Sharing a bottle of water in the breeze, we only headed back once the lakeside lamps flickered on.",
+        "沿着水岸骑了一段，撞见大片晚霞就干脆把车停在堤边。两个人吹着晚风分喝了一瓶水，等湖面路灯全亮起来才骑车返程。"
+      ],
+      "slots": 2,
+      "sceneKey": "outing:dayuBayRide"
+    },
+    {
+      "title": [
+        "browse the stalls at Dayu Bay",
+        "去大渔湾逛小摊"
+      ],
+      "success": [
+        "We wandered past all the stalls at Dayu Bay, then circled back to the entrance and bought skewers from the stand that smelled so good on our way in.",
+        "我们在大渔湾把摊位逛了一圈，最后还是绕回入口，买了刚进来时就闻着特别香的那家烤串。"
+      ],
+      "slots": 3,
+      "sceneKey": "outing:dayuBayStalls"
+    },
+    {
+      "title": [
+        "see the student musical",
+        "去看音乐剧"
+      ],
+      "success": [
+        "On the walk back we were still humming the opening song, then both blanked on the lyrics at the same line, froze for a second and cracked up.",
+        "回去的路上我们还在哼开场曲，哼到同一句突然一起忘词了，愣了两秒就笑出来。"
+      ],
+      "slots": 2,
+      "sceneKey": "outing:studentMusical"
+    },
+    {
+      "title": [
+        "see a friend’s photo show",
+        "去看朋友的摄影展"
+      ],
+      "success": [
+        "Our friend first showed us the one hanging on the wall, then pulled up the dozen shots in his phone that came before it. Turns out he'd waited there a long time for that one.",
+        "朋友先给我们看墙上挂着的那张，又翻出手机里之前拍的十几张，原来他在那儿等了好久才等到那一张。"
+      ],
+      "slots": 3,
+      "sceneKey": "outing:friendPhotoShow"
+    }
+  ]
+}

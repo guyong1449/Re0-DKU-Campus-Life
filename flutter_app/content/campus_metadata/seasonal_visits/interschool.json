@@ -1,0 +1,62 @@
+{
+  "visitorDay": {
+    "id": "visitorDay",
+    "title": [
+      "Show a visiting friend around DKU",
+      "带外校朋友逛 DKU"
+    ],
+    "detail": [
+      "My friend kept seeing my lake photos, so this time I'm the guide. Under that tree we shoot the same angle as last time.",
+      "朋友老刷到我拍的湖，这次要我带路。到了那棵树下，我们照着上次的角度又拍了一张。"
+    ],
+    "metric": "life",
+    "ap": 2,
+    "points": 4,
+    "sceneSource": "gardenClub"
+  },
+  "nyuChallenge": {
+    "id": "nyuChallenge",
+    "title": [
+      "Join a DKU–NYU Shanghai challenge",
+      "和上纽同学做创新挑战"
+    ],
+    "detail": [
+      "Our NYU Shanghai teammates are waiting in the Qiantan courtyard, and with ten minutes to go we run through the prototype one more time.",
+      "上纽的队友在前滩校园的庭院等着，演示还有十分钟，我们正好把原型再跑一遍。"
+    ],
+    "metric": "academic",
+    "ap": 2,
+    "points": 5,
+    "sceneSource": "nyuQiantan"
+  },
+  "xjtluCup": {
+    "id": "xjtluCup",
+    "title": [
+      "Cheer at an intercollegiate match",
+      "去西浦看校际比赛"
+    ],
+    "detail": [
+      "My friend and I meet in front of the Central Building for the match, and at halftime he hands me the scoreboard.",
+      "我和朋友约在中心楼前碰头，一起去看比赛。中场休息的时候，他把记分板塞给了我。"
+    ],
+    "metric": "life",
+    "ap": 2,
+    "points": 4,
+    "sceneSource": "xjtluCentral"
+  },
+  "wuhanVisit": {
+    "id": "wuhanVisit",
+    "title": [
+      "Visit Wuhan University in spring",
+      "春天去武大交流"
+    ],
+    "detail": [
+      "A Wuhan University student shows us Cherry Blossom Avenue. Right at the stone arches of the Old Dormitories the wind picks up, so we stop for a photo.",
+      "武大的同学带我们逛樱花大道，走到老斋舍的拱门前刚好起风，我们赶紧停下来拍了一张。"
+    ],
+    "metric": "life",
+    "ap": 3,
+    "points": 5,
+    "sceneSource": "wuhanCherryLane"
+  }
+}

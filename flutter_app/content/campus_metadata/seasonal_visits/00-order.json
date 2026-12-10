@@ -1,0 +1,19 @@
+{
+  "key": "tasks",
+  "shape": "map",
+  "ids": [
+    "algoRelay",
+    "mathModel",
+    "fridayRun",
+    "parkRun",
+    "bayNightRun",
+    "visitorDay",
+    "nyuChallenge",
+    "xjtluCup",
+    "shanghaiDay",
+    "hangzhouDay",
+    "wuhanVisit",
+    "courseShowcase",
+    "gradPhoto"
+  ]
+}

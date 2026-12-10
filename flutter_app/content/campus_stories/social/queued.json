@@ -1,0 +1,2079 @@
+[
+  {
+    "kind": "queued",
+    "order": 5,
+    "id": "model_un_debate",
+    "title": [
+      "A Last-Minute Model UN Amendment",
+      "模联突降修正案"
+    ],
+    "opening": [
+      "Just before the vote, an unexpected amendment lands in the Model UN chat. Placards shoot up around the room.",
+      "模拟联合国辩论眼看就要进入投票，群里突然空降一份谁都没预料到的临时修正案。满场代表瞬间齐刷刷举牌要求发言。"
+    ],
+    "cast": {
+      "kind": "dialogue"
+    },
+    "actionId": "club",
+    "sceneSource": "guestLecture",
+    "pool": "opportunity",
+    "majorIds": [
+      "ppe",
+      "inst_gov"
+    ],
+    "dialogue": {
+      "sceneId": "model_un_debate",
+      "contactId": "role:model_un_debate:delegate",
+      "speakerNameZh": "模联代表",
+      "speakerNameEn": "Delegate",
+      "expressionTag": "competitive",
+      "linesZh": [
+        "模拟联合国辩论眼看就要进入投票，群里突然空降一份谁都没预料到的临时修正案。满场代表瞬间齐刷刷举牌要求发言。"
+      ],
+      "linesEn": [
+        "Just before the vote, an unexpected amendment lands in the Model UN chat. Placards shoot up around the room."
+      ],
+      "choices": [
+        {
+          "choiceId": "extra_safe:model_un_debate",
+          "labelZh": "飞快翻条款，把己方核心条件咬死",
+          "labelEn": "Scan the clauses and defend your group’s core position",
+          "requiredContactId": "mentor_club",
+          "storyTags": [
+            "mem:shared_social"
+          ],
+          "statDeltas": {
+            "academic": 2,
+            "social": 1
+          },
+          "fixedEffects": true,
+          "contactDelta": 4,
+          "resultTextZh": "你趁着前面发言的空档把几条关键款项核对了一遍。轮到你举牌发言时，论点和原文条款条条对得上，对面一时挑不出毛病。",
+          "resultTextEn": "When you raise the placard, every argument matches the text."
+        },
+        {
+          "choiceId": "if_stage1_hook:pride",
+          "labelZh": "起身满场串门，趁休会拉起临时联盟",
+          "labelEn": "Work the room and put together a temporary coalition",
+          "statDeltas": {
+            "social": 6
+          },
+          "fixedEffects": true,
+          "advanceIfRouteId": "pride",
+          "isIfHook": true,
+          "riskStat": "social",
+          "riskBaseChance": 0.54,
+          "riskIfRouteId": "pride",
+          "riskNearTextZh": "你跑了好几个代表团总算把票数凑齐了。不过为了换支持，最后还是忍痛让掉了一条次要条款。",
+          "riskNearTextEn": "The bloc barely holds, at the cost of one minor clause",
+          "riskMissTextZh": "几国代表各自坚持底线，临时联盟还没进表决就散了。你只好先退回原来的立场。",
+          "riskMissTextEn": "Too many delegates refuse to budge and the coalition falls apart before the vote, sending you back to your original stance.",
+          "resultTextZh": "你挨个跟几国代表碰完头，大伙当场就点头响应了。新拟的修正案顺利凑够附议，直接按你的版本进了表决。",
+          "resultTextEn": "Several delegations join and your version reaches the vote."
+        },
+        {
+          "choiceId": "extra_rest:model_un_debate",
+          "labelZh": "不抢麦了，利落交一份书面立场声明",
+          "labelEn": "Skip the fight for the microphone and submit a written position",
+          "statDeltas": {
+            "energy": 5
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你把核心意见整理成几条书面声明交给了主席团。观点照样记进了会议记录，自己也不用跟着满场扯皮耗精力。",
+          "resultTextEn": "Your position enters the minutes without another draining floor fight."
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 40,
+    "id": "badminton_court_opening",
+    "title": [
+      "A Last-Minute Badminton Court",
+      "捡漏晚间羽毛球场"
+    ],
+    "opening": [
+      "Someone just dropped an evening indoor badminton booking in the sports chat. They need a player who can grab a racket and head over right now.",
+      "运动群里刚有人临时退了一块晚间的室内羽毛球场。对面问有没有人现在就能拎拍过去补位。"
+    ],
+    "cast": {
+      "kind": "role",
+      "styleKey": "role:badminton_court_opening:court-partner",
+      "name": [
+        "Badminton partner",
+        "球友"
+      ]
+    },
+    "actionId": "club",
+    "sceneSource": "badmintonHall",
+    "pool": "opportunity",
+    "dialogue": {
+      "sceneId": "badminton_court_opening",
+      "speakerNameZh": "羽毛球搭档",
+      "speakerNameEn": "Badminton partner",
+      "expressionTag": "competitive",
+      "linesZh": [
+        "运动群里刚有人临时退了一块晚间的室内羽毛球场。对面问有没有人现在就能拎拍过去补位。"
+      ],
+      "linesEn": [
+        "Someone just dropped an evening indoor badminton booking in the sports chat. They need a player who can grab a racket and head over right now."
+      ],
+      "choices": [
+        {
+          "choiceId": "extra_safe:badminton_court_opening",
+          "labelZh": "秒回“我来”，抓起球拍和水壶就冲",
+          "labelEn": "Reply “I’m in,” grab your racket and water, and go",
+          "requiredContactId": "mentor_club",
+          "storyTags": [
+            "mem:shared_social"
+          ],
+          "statDeltas": {
+            "social": 1,
+            "energy": 6
+          },
+          "fixedEffects": true,
+          "contactDelta": 4,
+          "resultTextZh": "你一路小跑赶到球馆，正好补上缺人的双打位。整晚的场次一场没落，打得浑身痛快。",
+          "resultTextEn": "You fill the doubles slot on time and use the full evening court."
+        },
+        {
+          "choiceId": "extra_risk:badminton_court_opening",
+          "labelZh": "拽上小赵组队，挑战一口气连打几场",
+          "labelEn": "Take Xiao Zhao and try playing several games in a row",
+          "requiredContactId": "roommate",
+          "statDeltas": {
+            "social": 5,
+            "energy": 8
+          },
+          "fixedEffects": true,
+          "contactDelta": 4,
+          "riskStat": "social",
+          "riskBaseChance": 0.54,
+          "riskIfRouteId": "envy",
+          "riskNearTextZh": "连着打下来体力有点见底，最后几球全靠和小赵互相补位才没丢分。散场时两个人都喘得说不出话。",
+          "riskNearTextEn": "You scrape through the extra game and survive the last rallies by rotating.",
+          "riskMissTextZh": "打到后半程小腿开始发紧，最后一局回球频频下网。两人对视一眼笑出声，干脆挥拍提前收了场。",
+          "riskMissTextEn": "Your calves tighten in the later games and shots start clipping the net, so you laugh and call it early.",
+          "resultTextZh": "你们连着打了四五场，最后还抢下了关键局点。一场球打完，两个人的站位配合一下子默契了不少。",
+          "resultTextEn": "Several games and a clutch point quickly build team chemistry."
+        },
+        {
+          "choiceId": "extra_rest:badminton_court_opening",
+          "labelZh": "今天腿有点酸，把坑让给住得近的同学",
+          "labelEn": "Give the spot to someone closer and rest your legs",
+          "statDeltas": {
+            "energy": 5,
+            "social": 1
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你在群里回了句腿酸去不了，很快就有住得近的同学接手了场地。你放心地早早回寝室歇着，晚上过得挺舒坦。",
+          "resultTextEn": "The court stays used without derailing your entire evening."
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 41,
+    "id": "track_night_run",
+    "title": [
+      "A Running Partner After Dark",
+      "夜跑碰上熟人"
+    ],
+    "opening": [
+      "You put on headphones for a quiet jog around the track. Not far into the first lap, a familiar runner falls naturally into your pace.",
+      "本来只想戴着耳机在操场慢跑散散心。刚跑出没多远，旁边就有个熟面孔自然跟上了你的步子。"
+    ],
+    "cast": {
+      "kind": "role",
+      "styleKey": "role:track_night_run:running_partner"
+    },
+    "actionId": "rest",
+    "sceneSource": "trackLaps",
+    "pool": "turnaround",
+    "dialogue": {
+      "sceneId": "track_night_run",
+      "speakerNameZh": "夜跑搭档",
+      "speakerNameEn": "Running partner",
+      "expressionTag": "warm",
+      "linesZh": [
+        "本来只想戴着耳机在操场慢跑散散心。刚跑出没多远，旁边就有个熟面孔自然跟上了你的步子。"
+      ],
+      "linesEn": [
+        "You put on headphones for a quiet jog around the track. Not far into the first lap, a familiar runner falls naturally into your pace."
+      ],
+      "choices": [
+        {
+          "choiceId": "extra_safe:track_night_run",
+          "labelZh": "保持能聊天的配速轻松跑完两圈",
+          "labelEn": "Finish two easy laps at a pace you can talk at",
+          "requiredContactId": "roommate",
+          "storyTags": [
+            "mem:shared_social"
+          ],
+          "statDeltas": {
+            "social": 1,
+            "energy": 7
+          },
+          "fixedEffects": true,
+          "contactDelta": 4,
+          "resultTextZh": "你们一直保持着能随口搭话的步速，两圈跑下来一点不喘。边跑边聊完最近的新鲜事，心情也跟着轻松了不少。",
+          "resultTextEn": "Two easy laps keep both breathing and conversation comfortable."
+        },
+        {
+          "choiceId": "extra_risk:track_night_run",
+          "labelZh": "提议最后一圈比一场冲刺，看谁先冲线",
+          "labelEn": "Challenge them to a sprint on the final lap",
+          "requiredContactId": "study_partner",
+          "statDeltas": {
+            "social": 4,
+            "energy": 8
+          },
+          "fixedEffects": true,
+          "contactDelta": 4,
+          "riskStat": "energy",
+          "riskBaseChance": 0.54,
+          "riskIfRouteId": "envy",
+          "riskNearTextZh": "最后提速那段你咬牙才没被甩开，脚底下差点跟不上步子。冲完线整个人直喘粗气，只好绕着操场多走了一圈才缓过来。",
+          "riskNearTextEn": "You barely hold the pace and need an extra walking lap afterward.",
+          "riskMissTextZh": "你冲刺起早了，跑到后半程直接岔了气。最后一段只好放慢步子走下来，扶着栏杆歇了好一会儿才喘匀。",
+          "riskMissTextEn": "Sprinting too early triggers a side stitch, leaving you walking the final stretch to catch your breath by the railing.",
+          "resultTextZh": "最后一圈两人一起咬牙冲了过去，停下来喘着气击了个掌。流完这身汗，聊起天来比平时更放得开了。",
+          "resultTextEn": "You finish the fast lap together and find chemistry beyond studying."
+        },
+        {
+          "choiceId": "extra_rest:track_night_run",
+          "labelZh": "放慢改成绕场散步一圈就回",
+          "labelEn": "Slow to a walk, do a lap, and head back",
+          "statDeltas": {
+            "energy": 6,
+            "social": 1
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你们索性放慢步子绕着操场溜达了一圈，身上微微出了点汗。既活动开了筋骨，回寝室也不会累得倒头就睡。",
+          "resultTextEn": "You get some movement without adding to the fatigue"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 42,
+    "id": "pool_lane_checkin",
+    "title": [
+      "Running Into a Friend at the Pool",
+      "游泳馆偶遇朋友"
+    ],
+    "opening": [
+      "You walk up to the pool ready to get in and see a friend you haven’t made plans with in ages warming up. You both smile.",
+      "换好泳衣刚走到泳池边准备下水，正好撞见好久没约上的朋友也在旁边热身。俩人一眼认出对方，笑着打了个招呼。"
+    ],
+    "cast": {
+      "kind": "role",
+      "styleKey": "role:pool_lane_checkin:friend"
+    },
+    "actionId": "rest",
+    "sceneSource": "swim",
+    "pool": "pressure",
+    "dialogue": {
+      "sceneId": "pool_lane_checkin",
+      "speakerNameZh": "同泳道同学",
+      "speakerNameEn": "Lane partner",
+      "expressionTag": "warm",
+      "linesZh": [
+        "换好泳衣刚走到泳池边准备下水，正好撞见好久没约上的朋友也在旁边热身。俩人一眼认出对方，笑着打了个招呼。"
+      ],
+      "linesEn": [
+        "You walk up to the pool ready to get in and see a friend you haven’t made plans with in ages warming up. You both smile."
+      ],
+      "choices": [
+        {
+          "choiceId": "extra_safe:pool_lane_checkin",
+          "labelZh": "并排慢悠悠游几圈，顺便在池边聊会儿近况",
+          "labelEn": "Swim a few easy laps together and catch up by the pool",
+          "requiredContactId": "roommate",
+          "storyTags": [
+            "mem:shared_social"
+          ],
+          "statDeltas": {
+            "social": 2,
+            "energy": 7
+          },
+          "fixedEffects": true,
+          "contactDelta": 4,
+          "resultTextZh": "你们在泳道里慢悠悠并排游了几个来回，游累了就趴在池边聊会儿近况。上岸时浑身热乎乎的，肩背一下子轻了不少。",
+          "resultTextEn": "You swim a few easy laps side by side and chat at the pool edge. Getting out, your shoulders feel much lighter."
+        },
+        {
+          "choiceId": "if_stage1_hook:pride",
+          "labelZh": "互相较劲约着游满目标距离，痛快出趟汗",
+          "labelEn": "Challenge each other to a target distance",
+          "statDeltas": {
+            "social": 5,
+            "energy": 8
+          },
+          "fixedEffects": true,
+          "advanceIfRouteId": "pride",
+          "isIfHook": true,
+          "riskStat": "energy",
+          "riskBaseChance": 0.54,
+          "riskIfRouteId": "pride",
+          "riskNearTextZh": "你们咬着牙把约好的趟数游完了。不过游到最后手臂发沉，动作都已经有些散了。",
+          "riskNearTextEn": "The set barely finishes and form loosens over the last two lengths.",
+          "riskMissTextZh": "中途换气没踩准呛了一口水，整段节奏彻底乱了。你只好游到池边扒着浮标歇了好一阵。",
+          "riskMissTextEn": "A mistimed breath pulls in water and breaks your rhythm, forcing a long breather at the lane wall.",
+          "resultTextZh": "你跟着对方的速度一路咬紧没掉队，顺顺利利把约好的距离游满了。上岸甩了甩头发，这趟游得特别痛快。",
+          "resultTextEn": "You match each other's pace all the way to the target distance. Climbing out of the pool, it feels like a great workout."
+        },
+        {
+          "choiceId": "extra_rest:pool_lane_checkin",
+          "labelZh": "打个招呼各自按自己的节奏放松游",
+          "labelEn": "Say hello and swim at your own pace",
+          "statDeltas": {
+            "energy": 7,
+            "social": 1
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你按自己的节奏慢悠悠游了一会儿，不用迁就谁的速度。上岸冲完热水澡，紧绷了一天的肩背总算彻底松了下来。",
+          "resultTextEn": "The swim loosens your body without becoming another test"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 43,
+    "id": "dayuwan_evening_ride",
+    "title": [
+      "An Evening Ride Around Dayu Bay",
+      "大渔湾兜风骑车"
+    ],
+    "opening": [
+      "The sun has just set. A cool breeze comes off the lake and everyone agrees to take one more loop around the bay.",
+      "太阳刚落下去，大渔湾的湖风吹在脸上挺舒服。骑到湾边时大伙意犹未尽，一致提议再多绕一小圈。"
+    ],
+    "cast": {
+      "kind": "role",
+      "styleKey": "role:dayuwan_evening_ride:riding-buddy",
+      "name": [
+        "Riding buddy",
+        "骑行搭档"
+      ]
+    },
+    "actionId": "rest",
+    "sceneSource": "bayRide",
+    "pool": "turnaround",
+    "tags": [
+      "mealOuting"
+    ],
+    "dialogue": {
+      "sceneId": "dayuwan_evening_ride",
+      "speakerNameZh": "骑行搭档",
+      "speakerNameEn": "Ride partner",
+      "expressionTag": "warm",
+      "linesZh": [
+        "太阳刚落下去，大渔湾的湖风吹在脸上挺舒服。骑到湾边时大伙意犹未尽，一致提议再多绕一小圈。"
+      ],
+      "linesEn": [
+        "The sun has just set. A cool breeze comes off the lake and everyone agrees to take one more loop around the bay."
+      ],
+      "choices": [
+        {
+          "choiceId": "extra_safe:dayuwan_evening_ride",
+          "labelZh": "沿着亮灯的环湾绿道痛快再骑一圈",
+          "labelEn": "Take another lap along the lit greenway",
+          "requiredContactId": "roommate",
+          "storyTags": [
+            "mem:shared_social"
+          ],
+          "counterDeltas": {
+            "wandererCount": 1
+          },
+          "statDeltas": {
+            "social": 1,
+            "energy": 8
+          },
+          "fixedEffects": true,
+          "contactDelta": 4,
+          "grantItemId": "dayuwan_takoyaki",
+          "resultTextZh": "绿道边路灯全亮起来了，迎着凉风蹬完这一圈特别畅快。骑回起点时天刚好擦黑，这一天收尾得舒舒服服的。",
+          "resultTextEn": "Cool air and a safe route make the loop a clean end to the day."
+        },
+        {
+          "choiceId": "extra_rest:dayuwan_evening_ride",
+          "labelZh": "在湖边石阶坐着吹会儿风，歇够了就返程",
+          "labelEn": "Sit on the lakeside steps and enjoy the breeze before riding back",
+          "statDeltas": {
+            "energy": 7,
+            "social": 1
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你在湖边石阶上坐着看天色一点点暗下来，腿脚彻底歇过来了。吹够了晚风再骑车回去，一点也不觉得累。",
+          "resultTextEn": "You watch the light change and give your body real recovery."
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 47,
+    "id": "library_tea_room",
+    "title": [
+      "An Unexpected Tea Tasting",
+      "误入茶局"
+    ],
+    "opening": [
+      "You only meant to refill your hot water on the third floor. Xiao Wu pulls you into a tea tasting, and the smell of tea wakes you right up.",
+      "原本只是去三楼接杯热水提神，路过茶室却被小吴一把拉进了品茶活动。一进门满屋子的茶香，一下把困意赶跑了一半。"
+    ],
+    "cast": {
+      "kind": "dialogue"
+    },
+    "actionId": "rest",
+    "sceneSource": "guestLecture",
+    "pool": "turnaround",
+    "dialogue": {
+      "sceneId": "library_tea_room",
+      "contactId": "study_partner",
+      "speakerNameZh": "小吴",
+      "speakerNameEn": "Xiao Wu",
+      "expressionTag": "warm",
+      "linesZh": [
+        "原本只是去三楼接杯热水提神，路过茶室却被小吴一把拉进了品茶活动。一进门满屋子的茶香，一下把困意赶跑了一半。"
+      ],
+      "linesEn": [
+        "You only meant to refill your hot water on the third floor. Xiao Wu pulls you into a tea tasting, and the smell of tea wakes you right up."
+      ],
+      "choices": [
+        {
+          "choiceId": "extra_safe:library_tea_room",
+          "labelZh": "坐下蹭完一轮热茶，神清气爽回去自习",
+          "labelEn": "Stay for a round of hot tea, then go back to your work",
+          "requiredContactId": "roommate",
+          "storyTags": [
+            "mem:shared_social"
+          ],
+          "statDeltas": {
+            "social": 2,
+            "energy": 6
+          },
+          "fixedEffects": true,
+          "contactDelta": 4,
+          "resultTextZh": "几杯热茶下肚，发胀的脑袋总算清明了些。歇这么一会儿刚刚好，你起身道了谢，神清气爽地回去继续自习。",
+          "resultTextEn": "The hot tea clears your head without swallowing the study session."
+        },
+        {
+          "choiceId": "extra_risk:library_tea_room",
+          "labelZh": "和小吴凑热闹参加一轮盲品猜茶",
+          "labelEn": "Join a blind tasting with Xiao Wu",
+          "requiredContactId": "study_partner",
+          "statDeltas": {
+            "social": 5,
+            "energy": 8
+          },
+          "fixedEffects": true,
+          "contactDelta": 4,
+          "riskStat": "energy",
+          "riskBaseChance": 0.54,
+          "riskIfRouteId": "envy",
+          "riskNearTextZh": "你们俩连蒙带猜答对了好几款，玩得挺开心。就是晚上回寝室躺床上翻来覆去，茶劲上来比平时晚睡了好一会儿。",
+          "riskNearTextEn": "Several guesses land, though the caffeine delays sleep",
+          "riskMissTextZh": "几杯茶喝下来全猜岔了产区，逗得满屋子笑成一片。你干脆把茶罐上的名字拍下来存好，打算回头慢慢认。",
+          "riskMissTextEn": "You miss all three origins in the blind tasting, drawing laughs around the table as you snap a photo of the labels.",
+          "resultTextZh": "没想到你们俩手感这么准，端上来的茶样猜中了一大半。赢了包小茶样带回去，以后路过茶室肯定还会想起这回。",
+          "resultTextEn": "You identify most teas and gain a shared third-floor memory."
+        },
+        {
+          "choiceId": "extra_rest:library_tea_room",
+          "labelZh": "接满热水礼貌摆摆手，先回座位清待办",
+          "labelEn": "Refill your water, politely wave, and get back to your to-do list",
+          "statDeltas": {
+            "academic": 1,
+            "energy": 5
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你跟小吴摆摆手谢过好意，接满热水就先撤了。回到座位趁着头脑还清醒，很快把今天的待办清了一半。",
+          "resultTextEn": "You wave Xiao Wu off, refill your cup, and head back to your desk to get through your to-do list."
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 66,
+    "id": "ev_midnight_dm",
+    "title": [
+      "Late-Night DM",
+      "半夜私信"
+    ],
+    "opening": [
+      "Your big course project just scored well when a classmate messages late at night. They loved your prototype and want to help polish version two. Meanwhile, a TA has just sent detailed comments on an assignment for another class.",
+      "课程大项目刚拿到高分，深夜手机突然弹出隔壁同学的私信，说试跑了你的原型觉得很惊艳，想拉你一起打磨第二版。同一时间，助教也刚批完你另一门课的作业，留了一串细碎的修改建议。"
+    ],
+    "cast": {
+      "kind": "solo"
+    },
+    "actionId": "research",
+    "sceneSource": "demoProjection",
+    "pool": "opportunity",
+    "anchorRouteIds": [
+      "this_war_of_mine",
+      "trade_time_for_world"
+    ],
+    "oneShot": true,
+    "dialogue": {
+      "sceneId": "ev_midnight_dm",
+      "speakerNameZh": "",
+      "speakerNameEn": "",
+      "expressionTag": "warm",
+      "linesZh": [
+        "课程大项目刚拿到高分，深夜手机突然弹出隔壁同学的私信，说试跑了你的原型觉得很惊艳，想拉你一起打磨第二版。同一时间，助教也刚批完你另一门课的作业，留了一串细碎的修改建议。"
+      ],
+      "linesEn": [
+        "Your big course project just scored well when a classmate messages late at night. They loved your prototype and want to help polish version two. Meanwhile, a TA has just sent detailed comments on an assignment for another class."
+      ],
+      "choices": [
+        {
+          "choiceId": "ev_midnight_dm:a",
+          "labelZh": "不睡了，照着助教批注死磕到满分",
+          "labelEn": "Stay up and work through every TA comment",
+          "storyTags": [
+            "mem:perfected_draft"
+          ],
+          "counterDeltas": {
+            "imitationCount": 1
+          },
+          "statDeltas": {
+            "academic": 3,
+            "energy": -2
+          },
+          "fixedEffects": true,
+          "resultTextZh": "折腾到后半夜，平板里的红批总算全部划掉。合上屏幕时桌面清得干干净净，心里踏实了不少。",
+          "resultTextEn": "You grind late into the night, crossing off red markups one by one until everything is clean."
+        },
+        {
+          "choiceId": "ev_midnight_dm:b",
+          "labelZh": "连夜修完原型 bug，认真回复对方约第二版",
+          "labelEn": "Fix the prototype bug tonight and agree to collaborate on version two",
+          "storyTags": [
+            "mem:prototype_user"
+          ],
+          "statDeltas": {
+            "tech": 2,
+            "social": 2,
+            "energy": -2
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你连夜把那个 bug 修掉推了上去，没想到对面也没睡，秒回了一句“能跑了”。俩人顺势敲定了下周碰头，继续推进第二版。",
+          "resultTextEn": "You push the fix late that night; they reply right away saying it runs, and you set up a follow-up for next week."
+        },
+        {
+          "choiceId": "ev_midnight_dm:c",
+          "labelZh": "回一句“明早细看”，合上电脑先睡",
+          "labelEn": "Reply “I’ll take a look tomorrow,” shut the laptop, and sleep",
+          "statDeltas": {
+            "energy": 6
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你给两边都回了句明早细看，直接合上电脑钻进了被窝。手头的事本来就够稳了，今晚先好好睡一觉比什么都强。",
+          "resultTextEn": "It is solid enough to hand in, time to give yourself a break tonight."
+        },
+        {
+          "choiceId": "ev_midnight_dm:d",
+          "labelZh": "趁头脑还清醒，把批注和原型 bug 一口气全清掉",
+          "labelEn": "Clear the TA comments and fix the prototype bug in one go",
+          "requiredStats": {
+            "academic": 75,
+            "tech": 60
+          },
+          "storyTags": [
+            "mem:perfected_draft",
+            "mem:prototype_user"
+          ],
+          "statDeltas": {
+            "academic": 3,
+            "tech": 3,
+            "social": 2
+          },
+          "fixedEffects": true,
+          "resultTextZh": "思路顺起来手速飞快，没费多大劲就把修改稿和修好的第二版一并交了出去。两边都没耽误，居然还能早早洗漱睡觉。",
+          "resultTextEn": "In peak flow, you submit the polished draft and push the v2 fix quickly enough to still get to bed on time."
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 69,
+    "id": "ev_dayuwan_new_spot",
+    "title": [
+      "A New Spot in Dayu Bay",
+      "大渔湾上新"
+    ],
+    "opening": [
+      "Your friends book a big table at a new Dayu Bay restaurant and agree to split dinner. The mains have just arrived when someone suggests trying the new dessert shop by the lake. Back in your dorm, tonight’s assignment is still open on your laptop.",
+      "周末大家在大渔湾新开的餐厅订了大桌，出发前群里说好晚饭 AA。主菜刚上齐，气氛正热，有人提议吃完去湖边新开的糖水铺再坐会儿；可你宿舍电脑上还开着今晚要收尾的作业。"
+    ],
+    "cast": {
+      "kind": "role",
+      "styleKey": "role:ev_dayuwan_new_spot:friends",
+      "name": [
+        "Friends",
+        "同学"
+      ]
+    },
+    "actionId": "social",
+    "sceneSource": "dinner",
+    "pool": "opportunity",
+    "anchorRouteIds": [
+      "vainglory",
+      "envy"
+    ],
+    "tags": [
+      "mealOuting"
+    ],
+    "oneShot": true,
+    "dialogue": {
+      "sceneId": "ev_dayuwan_new_spot",
+      "speakerNameZh": "同学",
+      "speakerNameEn": "Friends",
+      "expressionTag": "warm",
+      "linesZh": [
+        "周末大家在大渔湾新开的餐厅订了大桌，出发前群里说好晚饭 AA。主菜刚上齐，气氛正热，有人提议吃完去湖边新开的糖水铺再坐会儿；可你宿舍电脑上还开着今晚要收尾的作业。"
+      ],
+      "linesEn": [
+        "Your friends book a big table at a new Dayu Bay restaurant and agree to split dinner. The mains have just arrived when someone suggests trying the new dessert shop by the lake. Back in your dorm, tonight’s assignment is still open on your laptop."
+      ],
+      "choices": [
+        {
+          "choiceId": "ev_dayuwan_new_spot:a",
+          "labelZh": "难得聚齐，吃完晚饭顺路去湖边糖水铺再坐会儿",
+          "labelEn": "Go for dessert after dinner while everyone’s together",
+          "storyTags": [
+            "mem:splurged_dinner"
+          ],
+          "counterDeltas": {
+            "vaingloryACount": 1
+          },
+          "statDeltas": {
+            "social": 4,
+            "energy": -3
+          },
+          "moneyDelta": -60,
+          "fixedEffects": true,
+          "resultTextZh": "你付了自己的饭钱和甜品钱。大家坐到店里快打烊，临走把下次聚餐也约好了。",
+          "resultTextEn": "You pay your share of dinner and order dessert. You talk until closing time and make plans to meet again."
+        },
+        {
+          "choiceId": "ev_dayuwan_new_spot:b",
+          "labelZh": "正常 AA 吃好晚饭，饭后沿湖散步聊会儿就回",
+          "labelEn": "Split dinner and take a brief walk by the lake before heading back",
+          "statDeltas": {
+            "social": 2,
+            "energy": 4
+          },
+          "moneyDelta": -40,
+          "fixedEffects": true,
+          "resultTextZh": "你们各自付了晚饭钱，沿着大渔湾走了一段。吹过湖风回校时，你觉得整个人轻松了不少。",
+          "resultTextEn": "Everyone pays their share. A walk along the lake leaves you feeling refreshed by the time you head back."
+        },
+        {
+          "choiceId": "ev_dayuwan_new_spot:c",
+          "labelZh": "吃完主菜先打个招呼撤退，回校把作业收个尾",
+          "labelEn": "Say goodbye after the main course and finish the assignment on campus",
+          "statDeltas": {
+            "academic": 2,
+            "social": 1,
+            "energy": -2
+          },
+          "moneyDelta": -25,
+          "fixedEffects": true,
+          "resultTextZh": "你在群里转了自己那份饭钱，回校把作业最后一段改完。朋友还发来一张湖边合照。",
+          "resultTextEn": "You send your share of the bill and finish the last section back on campus. Your friends send you a photo from the lake."
+        }
+      ]
+    },
+    "choiceOnlyRewards": true
+  },
+  {
+    "kind": "queued",
+    "order": 70,
+    "id": "ev_silent_group_chat",
+    "title": [
+      "Why Is the Club Chat So Quiet?",
+      "社团群怎么没人回消息"
+    ],
+    "opening": [
+      "The event’s wrapping up. The student in charge asks the club chat for a quick hand moving equipment afterward. Minutes go by without a single reply.",
+      "活动快结束了，负责撤场的同学在社团群里问了一句：“待会儿有空来搭把手搬器材的吗？很快就能收完。”消息发出去好一会儿，群里一直静悄悄的，谁也没回。"
+    ],
+    "cast": {
+      "kind": "solo"
+    },
+    "actionId": "social",
+    "sceneSource": "music",
+    "pool": "opportunity",
+    "anchorRouteIds": [
+      "dance_hall",
+      "greed",
+      "pride",
+      "sloth"
+    ],
+    "oneShot": true,
+    "dialogue": {
+      "sceneId": "ev_silent_group_chat",
+      "speakerNameZh": "",
+      "speakerNameEn": "",
+      "expressionTag": "awkward",
+      "linesZh": [
+        "活动快结束了，负责撤场的同学在社团群里问了一句：“待会儿有空来搭把手搬器材的吗？很快就能收完。”消息发出去好一会儿，群里一直静悄悄的，谁也没回。"
+      ],
+      "linesEn": [
+        "The event’s wrapping up. The student in charge asks the club chat for a quick hand moving equipment afterward. Minutes go by without a single reply."
+      ],
+      "choices": [
+        {
+          "choiceId": "ev_silent_group_chat:a",
+          "labelZh": "私信拉上朋友一块去搭把手，顺便收完摊唠会儿嗑",
+          "labelEn": "Message someone you know and help take down the event together",
+          "storyTags": [
+            "mem:livehouse_pack"
+          ],
+          "statDeltas": {
+            "social": 3,
+            "energy": -2
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你拉上朋友一起过去帮忙，几个人边收器材边瞎扯，活儿干得飞快。散场时还顺带认识了好几个社团里的新面孔。",
+          "resultTextEn": "Stacking tables and trading jokes after closing, you end up meeting several new faces."
+        },
+        {
+          "choiceId": "ev_silent_group_chat:b",
+          "labelZh": "叹口气直接回“我来”，自己一个人把收尾全揽了",
+          "labelEn": "Sigh, reply “I’ll do it,” and take care of it yourself",
+          "storyTags": [
+            "mem:solo_carry_event"
+          ],
+          "counterDeltas": {
+            "greedCount": 1,
+            "prideCount": 1
+          },
+          "statDeltas": {
+            "tech": 1,
+            "energy": -3
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你一个人忙前忙后，硬是把器材清点和场地收尾全扛了下来。负责人看在眼里特别感激，临走还问你下学期愿不愿意来带队。",
+          "resultTextEn": "You run the whole wrap-up single-handedly; the organizer asks if you want to lead next semester."
+        },
+        {
+          "choiceId": "ev_silent_group_chat:c",
+          "labelZh": "默默把群折叠掉，先专心忙自己的事",
+          "labelEn": "Mute the group and focus on your own work",
+          "storyTags": [
+            "mem:muted_group"
+          ],
+          "counterDeltas": {
+            "sleepCount": 1,
+            "prideCount": 1
+          },
+          "statDeltas": {
+            "energy": 4,
+            "social": 1
+          },
+          "fixedEffects": true,
+          "resultTextZh": "把群折叠掉之后手机倒是清净了，你专心忙完了自己的事。只是晚上点开聊天列表时，余光还是扫到了那条没人回的消息。",
+          "resultTextEn": "Your notifications stay quiet, though your eyes still catch that thread when you open your chat list at night."
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 74,
+    "id": "two_crushes_table",
+    "title": [
+      "An Honest Talk Over Dinner",
+      "饭桌上的真心话"
+    ],
+    "opening": [
+      "Dinner was meant to be low-key. As the dishes arrive, {对象名} sets down their chopsticks and says, “You’ve been tense for weeks and keep turning down dinner. Did I do something wrong?” The table falls quiet.",
+      "原本约好轻松吃顿晚饭，菜刚上齐没聊几句，{对象名}突然放下筷子，很认真地问你：“感觉你这几周一直绷着，连平时约饭也总推掉，是不是我哪儿惹你不开心了？”饭桌一下子安静下来。"
+    ],
+    "cast": {
+      "kind": "role",
+      "styleKey": "crush",
+      "name": [
+        "Close companion",
+        "熟悉的同伴"
+      ]
+    },
+    "actionId": "social",
+    "sceneSource": "dinner",
+    "pool": "pressure",
+    "anchorRouteIds": [
+      "meeting_you",
+      "envy",
+      "wrath"
+    ],
+    "oneShot": true,
+    "dialogue": {
+      "sceneId": "two_crushes_table",
+      "speakerNameZh": "",
+      "speakerNameEn": "",
+      "expressionTag": "shy",
+      "linesZh": [
+        "原本约好轻松吃顿晚饭，菜刚上齐没聊几句，{对象名}突然放下筷子，很认真地问你：“感觉你这几周一直绷着，连平时约饭也总推掉，是不是我哪儿惹你不开心了？”饭桌一下子安静下来。"
+      ],
+      "linesEn": [
+        "Dinner was meant to be low-key. As the dishes arrive, {对象名} sets down their chopsticks and says, “You’ve been tense for weeks and keep turning down dinner. Did I do something wrong?” The table falls quiet."
+      ],
+      "choices": [
+        {
+          "choiceId": "two_crushes_table:a",
+          "labelZh": "实话实说最近课业压得喘不过气，认真安抚{对象名}别多想",
+          "labelEn": "Explain how much coursework has been weighing on you and reassure them",
+          "requiredContactId": "crush",
+          "statDeltas": {
+            "social": 3,
+            "energy": -1
+          },
+          "fixedEffects": true,
+          "contactDelta": 2,
+          "resultTextZh": "{对象名}松了口气，说还以为自己做错了什么。你们继续吃饭，终于不用再互相猜。",
+          "resultTextEn": "They let out a breath. Neither of you needs to guess why you’ve been saying no anymore.",
+          "moneyDelta": -25
+        },
+        {
+          "choiceId": "two_crushes_table:b",
+          "labelZh": "借着这个机会把最近攒着的焦虑和心里话倒出来，两人彻底聊开",
+          "labelEn": "Tell them what you’ve been holding back and talk it all through",
+          "requiredContactId": "crush",
+          "riskSupportNodeId": "crush",
+          "riskMissStoryTags": [
+            "regret:broken_trust"
+          ],
+          "riskMissCounterDeltas": {
+            "wrathCount": 1
+          },
+          "statDeltas": {
+            "social": 6,
+            "energy": 4
+          },
+          "fixedEffects": true,
+          "contactDelta": 5,
+          "riskStat": "social",
+          "riskBaseChance": 0.48,
+          "riskNearTextZh": "话说到一半你还是有点卡壳，只挑了些皮毛讲出来。{对象名}没追问，只轻声问你能不能改天找个空一点的晚上接着聊。",
+          "riskNearTextEn": "You manage to say part of it. They ask if you can finish talking another day.",
+          "riskMissTextZh": "说着说着两个人情绪都有点上头，越聊越别扭。最后谁也没法往下接，只好先约好改天冷静下来再聊。",
+          "riskMissTextEn": "You both get overwhelmed and decide to finish the conversation another day.",
+          "resultTextZh": "菜慢慢凉了，你们倒把这几周赶作业的焦躁、小组分工的别扭一件件聊开了，也约好下次别再自己憋着。",
+          "resultTextEn": "The dishes go cold while you finally talk through the past few weeks of deadline stress and awkward group-project friction, agreeing not to bottle it up next time.",
+          "moneyDelta": -25
+        },
+        {
+          "choiceId": "two_crushes_table:c",
+          "labelZh": "笑着打哈哈说“想太多啦我就是犯懒”，把话题糊弄过去",
+          "labelEn": "Laugh it off and say you’ve just been lazy",
+          "storyTags": [
+            "regret:broken_trust"
+          ],
+          "statDeltas": {
+            "social": -2,
+            "energy": 2
+          },
+          "fixedEffects": true,
+          "resultTextZh": "{对象名}重新拿起筷子，顺着你换了话题，气氛却还是有点别扭。",
+          "resultTextEn": "They pick up their chopsticks again. The topic moves on, but the question is still there.",
+          "moneyDelta": -25
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 76,
+    "id": "encrypted_usb",
+    "title": [
+      "An Upperclassman’s Old Flash Drive",
+      "学长遗落的旧 U 盘"
+    ],
+    "opening": [
+      "Flipping through the reference books Xiao Xu gave you before graduating back in your dorm, an old labeled USB drive slips out. You message him to ask about mailing it back, and he replies: “Keep it, there are some old notes on there if you want to look.”",
+      "在宿舍翻小徐学长毕业前转送的参考书，夹层滑出一个贴着旧标签的 U 盘。你发微信问要不要寄回，他很随意地说：“哦哦没事，不用寄了，里面好像还有点以前的笔记，你可以看看。”"
+    ],
+    "cast": {
+      "kind": "solo"
+    },
+    "actionId": "research",
+    "sceneSource": "dormCoop",
+    "pool": "turnaround",
+    "anchorRouteIds": [
+      "gluttony"
+    ],
+    "oneShot": true,
+    "dialogue": {
+      "sceneId": "encrypted_usb",
+      "contactId": "senior",
+      "speakerNameZh": "",
+      "speakerNameEn": "",
+      "expressionTag": "quiet",
+      "linesZh": [
+        "在宿舍翻小徐学长毕业前转送的参考书，夹层滑出一个贴着旧标签的 U 盘。你发微信问要不要寄回，他很随意地说：“哦哦没事，不用寄了，里面好像还有点以前的笔记，你可以看看。”"
+      ],
+      "linesEn": [
+        "Flipping through the reference books Xiao Xu gave you before graduating back in your dorm, an old labeled USB drive slips out. You message him to ask about mailing it back, and he replies: “Keep it, there are some old notes on there if you want to look.”"
+      ],
+      "choices": [
+        {
+          "choiceId": "encrypted_usb:a",
+          "labelZh": "翻出几份公共课笔记认真参考，整理进自己的文件夹",
+          "labelEn": "Read the shared course notes and file what’s useful",
+          "statDeltas": {
+            "academic": 2,
+            "social": 1
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你把里面几份整理得最清楚的笔记归进自己文件夹，省了不少翻书的功夫。吸收了有用的部分，也没打乱自己原本的学习节奏。",
+          "resultTextEn": "You file away the clearest notes and save yourself a lot of digging. You take what helps without disrupting your own study rhythm."
+        },
+        {
+          "choiceId": "encrypted_usb:b",
+          "labelZh": "好奇点开里面附带的复习节奏和日程表，先照着跑一周看看",
+          "labelEn": "Open their study plan and try following it for a week",
+          "requiredContactId": "senior",
+          "riskSupportNodeId": "senior",
+          "riskSuccessStoryTags": [
+            "mem:senior_usb_drive"
+          ],
+          "riskNearStoryTags": [
+            "mem:senior_usb_drive"
+          ],
+          "riskSuccessCounterDeltas": {
+            "imitationCount": 1,
+            "gluttonyCount": 1
+          },
+          "riskNearCounterDeltas": {
+            "imitationCount": 1,
+            "gluttonyCount": 1
+          },
+          "riskMissCounterDeltas": {
+            "gluttonyCount": 1
+          },
+          "statDeltas": {
+            "academic": 3,
+            "tech": 3
+          },
+          "fixedEffects": true,
+          "contactDelta": 3,
+          "grantItemId": "senior_usb_drive",
+          "riskStat": "academic",
+          "riskBaseChance": 0.56,
+          "riskNearTextZh": "照搬到第三天就有点水土不服，你一边删掉不适用的条目，一边还是会翻开看一眼“换作他会怎么选”。",
+          "riskNearTextEn": "The routine stops fitting by day three. Even while deleting entries, you still wonder what they would have chosen.",
+          "riskMissTextZh": "试了两天发现别人的作息根本套不进你的课表。刚到周中就顾此失彼，原本的安排全乱了套。",
+          "riskMissTextEn": "Their routine does not fit your schedule, and your week falls apart by Wednesday.",
+          "resultTextZh": "照着小徐的节奏试了几天居然意外地顺手。一下午就把之前攒着的活儿清掉大半，效率高了不少。",
+          "resultTextEn": "The borrowed rhythm works almost too well, and your efficiency jumps within days."
+        },
+        {
+          "choiceId": "encrypted_usb:c",
+          "labelZh": "道谢后把 U 盘收进抽屉，还是按自己的步调慢慢来",
+          "labelEn": "Thank them, file away the drive, and keep your own pace",
+          "statDeltas": {
+            "energy": 6,
+            "tech": 1
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你回了个表情包道谢，把 U 盘收进了抽屉角落。别人的经验再好也终究是别人的，还是按自己的步调走最踏实。",
+          "resultTextEn": "Plenty of paths work, sticking to your own pace feels much better."
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 77,
+    "id": "library_rain_walk",
+    "title": [
+      "Rain After Closing",
+      "闭馆后的雨夜"
+    ],
+    "opening": [
+      "The library closing bell rings and the lights go out row by row. You open your umbrella outside and find {对象名} stuck under the awning without one.",
+      "闭馆铃刚落，图书馆大厅的灯光一排排暗了下来。你撑伞走出大门，发现外头不知什么时候下起了细雨，{对象名}正站在屋檐下发愁没带伞。"
+    ],
+    "cast": {
+      "kind": "dialogue"
+    },
+    "actionId": "life",
+    "sceneSource": "rain",
+    "pool": "turnaround",
+    "anchorRouteIds": [
+      "galaxy_railway",
+      "college_daily_life"
+    ],
+    "oneShot": true,
+    "dialogue": {
+      "sceneId": "library_rain_walk",
+      "contactId": "crush",
+      "speakerNameZh": "",
+      "speakerNameEn": "",
+      "expressionTag": "sad",
+      "linesZh": [
+        "闭馆铃刚落，图书馆大厅的灯光一排排暗了下来。你撑伞走出大门，发现外头不知什么时候下起了细雨，{对象名}正站在屋檐下发愁没带伞。"
+      ],
+      "linesEn": [
+        "The library closing bell rings and the lights go out row by row. You open your umbrella outside and find {对象名} stuck under the awning without one."
+      ],
+      "choices": [
+        {
+          "choiceId": "library_rain_walk:a",
+          "labelZh": "顺口问{对象名}要不要拼一把伞，一起走到宿舍区路口",
+          "labelEn": "Offer to share your umbrella as far as the dorm turnoff",
+          "statDeltas": {
+            "social": 3,
+            "energy": 4
+          },
+          "fixedEffects": true,
+          "resultTextZh": "伞面不大，两个人的外侧肩膀都淋湿了一点，一路聊的却是明天食堂吃什么。",
+          "resultTextEn": "The umbrella barely fits you both. You make it to the dorm turnoff chatting about tomorrow’s lunch."
+        },
+        {
+          "choiceId": "library_rain_walk:b",
+          "labelZh": "礼貌点个头自己撑伞离开，点开常听的深夜直播边听边走",
+          "labelEn": "Nod, walk on under your umbrella, and put on your usual late-night stream",
+          "storyTags": [
+            "mem:listened_stream"
+          ],
+          "counterDeltas": {
+            "galaxyCount": 1
+          },
+          "statDeltas": {
+            "social": 4,
+            "energy": 7
+          },
+          "fixedEffects": true,
+          "riskStat": "social",
+          "riskBaseChance": 0.48,
+          "riskNearTextZh": "路上信号不太好，直播断断续续卡了几次。好在走到寝室楼下前，还是顺顺利利听完了大半段。",
+          "riskNearTextEn": "The stream buffers a few times, but you still hear most of it.",
+          "riskMissTextZh": "刚走出没几步手机就没了信号，直播页面一直转圈圈。一路听着雨声走回寝室，连上 Wi-Fi 才重新加载出来。",
+          "riskMissTextEn": "The signal drops a few steps down the path and the stream buffers endlessly. It doesn’t reconnect until you’re back on dorm Wi-Fi.",
+          "resultTextZh": "你戴上耳机，听着主播轻快的声音一路走回宿舍楼下。有这阵聊天的动静陪着，连外头的雨声都没那么闷了。",
+          "resultTextEn": "The voice on the stream keeps you company until you reach the dorm."
+        },
+        {
+          "choiceId": "library_rain_walk:c",
+          "labelZh": "自己戴上耳机放一首喜欢的歌，听着雨声快步回寝洗个热水澡",
+          "labelEn": "Play a favorite song and hurry back for a hot shower",
+          "statDeltas": {
+            "energy": 8,
+            "social": 1
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你听着歌快步走回寝室，赶紧冲了个热乎乎的澡。热水浇下来那一刻，泡了一整晚图书馆的疲惫全跟着蒸汽散了。",
+          "resultTextEn": "The hot shower clears a whole evening of fog"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 78,
+    "id": "concert_ticket_scam",
+    "title": [
+      "An Overpriced Resale Ticket",
+      "溢价转票"
+    ],
+    "opening": [
+      "A stranger offers a front-row ticket for a concert you missed out on, at twice the original price. They want a transfer outside the ticket platform within five minutes. Their profile does look like a real fan’s.",
+      "开票没抢到的心仪演唱会突然有人私信转前排票，价格直接翻倍，还催你五分钟内脱离平台直接转账。对方头像和主页看着确实挺像老粉的。"
+    ],
+    "cast": {
+      "kind": "solo"
+    },
+    "actionId": "life",
+    "sceneSource": "music",
+    "pool": "pressure",
+    "anchorRouteIds": [
+      "vainglory"
+    ],
+    "oneShot": true,
+    "deadlineWeeks": 2,
+    "delayStrategy": "coolingInterest",
+    "dialogue": {
+      "sceneId": "concert_ticket_scam",
+      "speakerNameZh": "",
+      "speakerNameEn": "",
+      "expressionTag": "alarmed",
+      "linesZh": [
+        "开票没抢到的心仪演唱会突然有人私信转前排票，价格直接翻倍，还催你五分钟内脱离平台直接转账。对方头像和主页看着确实挺像老粉的。"
+      ],
+      "linesEn": [
+        "A stranger offers a front-row ticket for a concert you missed out on, at twice the original price. They want a transfer outside the ticket platform within five minutes. Their profile does look like a real fan’s."
+      ],
+      "choices": [
+        {
+          "choiceId": "concert_ticket_scam:a",
+          "labelZh": "冷静下来，老实回官方平台刷退票",
+          "labelEn": "Wait for returns on the official ticket platform",
+          "statDeltas": {
+            "energy": 6,
+            "social": 1
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你关掉私聊，把提醒只留给官方平台。半夜放出一张回流看台票，虽是看台位，总算顺利抢到手了。",
+          "resultTextEn": "A legitimate seat returns after midnight. The view is not perfect, but both the order and your pulse are secure."
+        },
+        {
+          "choiceId": "concert_ticket_scam:b",
+          "labelZh": "太想看现场了，心一横先垫钱秒转二手前排",
+          "labelEn": "Take the chance and transfer the money for the front-row ticket",
+          "counterDeltas": {
+            "vaingloryACount": 1
+          },
+          "riskMissCounterDeltas": {
+            "vaingloryACount": 2
+          },
+          "statDeltas": {
+            "social": 6,
+            "energy": 8
+          },
+          "moneyDelta": -130,
+          "fixedEffects": true,
+          "riskStat": "social",
+          "riskBaseChance": 0.5,
+          "riskNearTextZh": "最后确实拿到票了，只是转赠拖到临演前才办妥，等消息那会儿挺煎熬的。",
+          "riskNearTextEn": "The ticket is real, but the name transfer clears only two days before the show after a week of suspense.",
+          "riskMissTextZh": "付款后头像和聊天记录一起消失。你保存证据报了警，终于明白那句“五分钟内转账”为什么催得那么急。",
+          "riskMissTextEn": "The account and chat vanish after payment. You save the evidence and report the scam, finally understanding the five-minute pressure.",
+          "resultTextZh": "转账回执刚跳出来，对方就发来一张能查验的实名票。你盯着前排座号心跳加快，也开始认真算下个月的伙食费。",
+          "resultTextEn": "The verified ticket appears with a front-row seat number, along with a painful hole in next month's food budget."
+        },
+        {
+          "choiceId": "concert_ticket_scam:c",
+          "labelZh": "省下这笔钱，周末窝在寝室点份外卖看高清录屏",
+          "labelEn": "Save the money, get delivery, and watch the recording in your dorm",
+          "statDeltas": {
+            "energy": 8,
+            "social": 1
+          },
+          "moneyDelta": -25,
+          "fixedEffects": true,
+          "resultTextZh": "你点了一份喜欢的夜宵，把演唱会录屏投到寝室墙上。少了现场的尖叫，倒也不用为一张票赌掉整月生活费。",
+          "resultTextEn": "You project the show on the dorm wall with late-night snacks, trading the crowd for a month without ticket debt."
+        }
+      ]
+    },
+    "choiceOnlyRewards": true
+  },
+  {
+    "kind": "queued",
+    "order": 81,
+    "id": "dayuwan_sunset_bike",
+    "title": [
+      "A Ride to Dayu Bay",
+      "大渔湾骑行"
+    ],
+    "opening": [
+      "The sky clears after class and the west turns orange. You and {对象名} rent bikes and head to Dayu Bay on a whim. Halfway down the boardwalk, the battery indicator starts flashing with just two bars left.",
+      "下午下课天色突然放晴，西边烧起一大片好看的晚霞，你和{对象名}临时兴起扫车去大渔湾兜风。刚骑到木栈道一半，车把上的电量灯突然开始一闪一闪，只剩最后两格。"
+    ],
+    "cast": {
+      "kind": "dialogue"
+    },
+    "actionId": "social",
+    "sceneSource": "baySunset",
+    "pool": "opportunity",
+    "anchorRouteIds": [
+      "meeting_you"
+    ],
+    "tags": [
+      "mealOuting"
+    ],
+    "oneShot": true,
+    "dialogue": {
+      "sceneId": "dayuwan_sunset_bike",
+      "contactId": "crush",
+      "speakerNameZh": "",
+      "speakerNameEn": "",
+      "expressionTag": "warm",
+      "linesZh": [
+        "下午下课天色突然放晴，西边烧起一大片好看的晚霞，你和{对象名}临时兴起扫车去大渔湾兜风。刚骑到木栈道一半，车把上的电量灯突然开始一闪一闪，只剩最后两格。"
+      ],
+      "linesEn": [
+        "The sky clears after class and the west turns orange. You and {对象名} rent bikes and head to Dayu Bay on a whim. Halfway down the boardwalk, the battery indicator starts flashing with just two bars left."
+      ],
+      "choices": [
+        {
+          "choiceId": "dayuwan_sunset_bike:a",
+          "labelZh": "就近停在桥头石阶，安安静静看完这片晚霞",
+          "labelEn": "Stop by the bridge steps and watch the rest of the sunset",
+          "counterDeltas": {
+            "wandererCount": 1
+          },
+          "statDeltas": {
+            "social": 2,
+            "energy": 6
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你们把车停在桥头，肩并肩看橘红一点点沉进水面。回程还有余电，谁也没急着先开口。",
+          "resultTextEn": "You park by the bridge and watch the orange glow sink into the water side by side. With battery to spare for the ride back, neither of you rushes to speak.",
+          "moneyDelta": -8
+        },
+        {
+          "choiceId": "dayuwan_sunset_bike:b",
+          "labelZh": "冲去最北头拍全景，赌顺风能一路滑回校门",
+          "labelEn": "Race north for a panorama and count on the tailwind to get you back",
+          "requiredContactId": "crush",
+          "riskSupportNodeId": "crush",
+          "counterDeltas": {
+            "wandererCount": 1
+          },
+          "statDeltas": {
+            "social": 6,
+            "energy": 4
+          },
+          "fixedEffects": true,
+          "contactDelta": 4,
+          "riskStat": "energy",
+          "riskBaseChance": 0.55,
+          "riskNearTextZh": "全景倒是拍到了，可骑到离校门还有一段路时车子彻底断了电。两个人只好轮流推着沉甸甸的电车慢慢往回走。",
+          "riskNearTextEn": "You get the panorama, but the battery dies well before the campus gate, leaving you to take turns pushing the bikes back.",
+          "riskMissTextZh": "紧赶慢赶冲到最北头，天边的云已经彻底灰了下来。电量也见了底，俩人只好满处找还车点重新扫码换车。",
+          "riskMissTextEn": "The clouds have gone gray by the time you arrive, and you still have to swap bikes.",
+          "resultTextZh": "你们一路顺风冲到北头，刚好赶上太阳沉进湖面的最后一刻。拍完全景骑回校门锁车时，车把上的电量正好还剩最后一格。",
+          "resultTextEn": "You catch the sunset and dock the bike with one bar left",
+          "moneyDelta": -8
+        },
+        {
+          "choiceId": "dayuwan_sunset_bike:c",
+          "labelZh": "稳妥掉头去便利店买两瓶热饮，慢慢散步走回去",
+          "labelEn": "Turn around for two hot drinks and stroll back",
+          "statDeltas": {
+            "social": 1,
+            "energy": 7
+          },
+          "moneyDelta": -18,
+          "fixedEffects": true,
+          "resultTextZh": "晚霞没追上，热饮却一路暖着手。你们推车走回校门，把没看到的日落约到了下一次。",
+          "resultTextEn": "You miss the sunset, but warm drinks keep your hands toasty as you walk the bikes back and promise to catch it next time."
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 83,
+    "id": "gym_badminton_deuce",
+    "title": [
+      "Badminton Match Point",
+      "羽毛球赛点"
+    ],
+    "opening": [
+      "Your hard-won indoor badminton court is almost out of time, and two experienced opponents have tied it at 20. Your racket grips are slick with sweat, and even the next court stops to watch.",
+      "体育馆好不容易抢到的室内羽毛球场眼看就要到点，对面两个老手硬把比分咬成 20 平。球拍拍柄都汗湿了，连隔壁场的同学都停下来围观这颗赛点球。"
+    ],
+    "cast": {
+      "kind": "dialogue"
+    },
+    "actionId": "social",
+    "sceneSource": "gym",
+    "pool": "opportunity",
+    "anchorRouteIds": [
+      "dance_hall"
+    ],
+    "oneShot": true,
+    "dialogue": {
+      "sceneId": "gym_badminton_deuce",
+      "contactId": "roommate",
+      "speakerNameZh": "",
+      "speakerNameEn": "",
+      "expressionTag": "competitive",
+      "linesZh": [
+        "体育馆好不容易抢到的室内羽毛球场眼看就要到点，对面两个老手硬把比分咬成 20 平。球拍拍柄都汗湿了，连隔壁场的同学都停下来围观这颗赛点球。"
+      ],
+      "linesEn": [
+        "Your hard-won indoor badminton court is almost out of time, and two experienced opponents have tied it at 20. Your racket grips are slick with sweat, and even the next court stops to watch."
+      ],
+      "choices": [
+        {
+          "choiceId": "gym_badminton_deuce:a",
+          "labelZh": "不急着杀球，拉几拍高远球磨对面先失误",
+          "labelEn": "Stay patient and hit high clears until they make a mistake",
+          "statDeltas": {
+            "social": 2,
+            "energy": -2
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你耐心拉了几拍高远球，终于逼得对面一拍打出了界。场边跟着起哄叫好，你们越打越顺，顺势拿下了最后几分。",
+          "resultTextEn": "A patient string of high clears finally forces an out-of-bounds shot. The sidelines cheer as you close out the final points cleanly."
+        },
+        {
+          "choiceId": "gym_badminton_deuce:b",
+          "labelZh": "抓对面发球偏高的机会，网前扑杀赌一拍定胜负",
+          "labelEn": "Pounce on a high serve at the net and go for a winner",
+          "requiredContactId": "roommate",
+          "riskSupportNodeId": "roommate",
+          "statDeltas": {
+            "social": 6,
+            "energy": -2
+          },
+          "fixedEffects": true,
+          "contactDelta": 3,
+          "riskStat": "energy",
+          "riskBaseChance": 0.5,
+          "riskNearTextZh": "你一个箭步冲上网前把球扑死了，场边一阵叫好。不过落地太猛，散场下楼时小腿酸得只能扶着扶手慢慢挪。",
+          "riskNearTextEn": "You win, but your calves are so sore that you need the handrail.",
+          "riskMissTextZh": "你挥拍太猛力道过头，球直接啪地一声挂在了网上。大伙哄堂大笑，一路调侃你到球馆熄灯。",
+          "riskMissTextEn": "You swing too hard and send it into the net. The others are still laughing when the lights go out.",
+          "resultTextZh": "那一拍网前扑杀干净利落，直接把赛点拿了下来。散场时对面老手拍着你肩膀夸手感好，顺手把你拉进了他们的核心抢场群。",
+          "resultTextEn": "The badminton regulars invite you into their court-booking group."
+        },
+        {
+          "choiceId": "gym_badminton_deuce:c",
+          "labelZh": "到点痛快收拍，跟大伙一块在场边好好拉伸",
+          "labelEn": "Call it on time and stretch with everyone",
+          "statDeltas": {
+            "social": 1,
+            "energy": 6
+          },
+          "fixedEffects": true,
+          "resultTextZh": "比分停在二十平。你们把场地让给下一组，靠墙拉伸时看见对面也冲你竖了下拇指。",
+          "resultTextEn": "You call it at 20-all and hand the court to the next group; stretching by the wall, you catch the other pair giving you a thumbs-up."
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 84,
+    "id": "campus_livehouse_encore",
+    "title": [
+      "Soundcheck Trouble",
+      "试音突发状况"
+    ],
+    "opening": [
+      "Just before the campus band and comedy night starts, the lead singer’s mic stand slips and the mic drops. At the sound desk, {peer:maya} spots you in the front row and waves you over.",
+      "校园乐队和脱口秀拼盘夜眼看就要开场，主唱麦架螺丝突然滑丝，话筒直往下掉。后台手忙脚乱，控台的{peer:maya}一眼看见前排的你，赶紧招手让你搭把手。"
+    ],
+    "cast": {
+      "kind": "dialogue"
+    },
+    "actionId": "club",
+    "sceneSource": "music",
+    "pool": "opportunity",
+    "anchorRouteIds": [
+      "dance_hall"
+    ],
+    "oneShot": true,
+    "dialogue": {
+      "sceneId": "campus_livehouse_encore",
+      "contactId": "peer:maya",
+      "speakerNameZh": "{peer:maya}",
+      "speakerNameEn": "{peer:maya}",
+      "expressionTag": "alarmed",
+      "linesZh": [
+        "校园乐队和脱口秀拼盘夜眼看就要开场，主唱麦架螺丝突然滑丝，话筒直往下掉。后台手忙脚乱，控台的{peer:maya}一眼看见前排的你，赶紧招手让你搭把手。"
+      ],
+      "linesEn": [
+        "Just before the campus band and comedy night starts, the lead singer’s mic stand slips and the mic drops. At the sound desk, {peer:maya} spots you in the front row and waves you over."
+      ],
+      "choices": [
+        {
+          "choiceId": "campus_livehouse_encore:a",
+          "labelZh": "飞奔去器材室搬备用麦架，帮忙把地胶贴牢",
+          "labelEn": "Get a spare stand and tape down the cables",
+          "statDeltas": {
+            "social": 3,
+            "energy": -2
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你在开场前总算把备用麦架架好，还顺手把地胶贴得平平整整。第一声鼓点砸下来时，{peer:maya}从控台后朝你比了个大拇指。",
+          "resultTextEn": "You get the spare mic stand locked in and the cables taped down right before curtain. As the first drumbeat hits, {peer:maya} flashes a thumbs-up from the booth."
+        },
+        {
+          "choiceId": "campus_livehouse_encore:b",
+          "labelZh": "趁换线空档接过手麦，上台讲几句暖场段子救场",
+          "labelEn": "Take a handheld mic and do a quick bit of warm-up comedy",
+          "requiredContactId": "mentor_club",
+          "riskSupportNodeId": "mentor_club",
+          "statDeltas": {
+            "social": 6,
+            "energy": -2
+          },
+          "fixedEffects": true,
+          "contactDelta": 4,
+          "riskStat": "social",
+          "riskBaseChance": 0.48,
+          "riskNearTextZh": "讲完一个梗台下安静了好几秒，你握着麦稍微有点尴尬。还好旁边贝斯手及时拨了几个试音，顺势把大家的注意力拉了过去。",
+          "riskNearTextEn": "Five seconds of silence pass before a bass sound check saves you.",
+          "riskMissTextZh": "上了台被聚光灯一晃，你脑子一空把准备好的梗忘了个精光。站在台上干笑了两声，脸红着把麦递回给了工作人员。",
+          "riskMissTextEn": "You forget the words and laugh awkwardly as your face goes red.",
+          "resultTextZh": "你临场抖的两个校园包袱把全场都逗乐了，后台顺利换完线都没人察觉。散场后好几个社团跑来找你，问愿不愿意去主持他们的招新。",
+          "resultTextEn": "The room laughs, and three clubs ask you to host their recruitment events."
+        },
+        {
+          "choiceId": "campus_livehouse_encore:c",
+          "labelZh": "帮忙喊来值班的同学，自己退回座位安心听歌",
+          "labelEn": "Get the student worker on duty, then go back to your seat",
+          "statDeltas": {
+            "energy": 6,
+            "social": 1
+          },
+          "fixedEffects": true,
+          "resultTextZh": "值班同学很快赶过来接了手。你退回前排坐下时刚好赶上灯光暗下，开场第一首歌正好响起。",
+          "resultTextEn": "The student worker steps right in. You make it back to the front row just as the lights dim for the opening song."
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 85,
+    "id": "dorm_mahjong_after_midterm",
+    "title": [
+      "One Seat Short in the Common Room",
+      "活动室三缺一"
+    ],
+    "opening": [
+      "After a tough midterm, you head downstairs in your residence hall to take out the trash and hear mahjong tiles clacking in the common room. Xiao Zhao leans out: “We’re one short! Want to play a couple of rounds?”",
+      "刚考完一门硬核期中下楼倒垃圾，路过宿舍楼公共活动室听见里面哗啦啦打麻将的声音。小赵探出头冲你笑：“正好三缺一，来不来搓两把放松一下？”"
+    ],
+    "cast": {
+      "kind": "dialogue"
+    },
+    "actionId": "life",
+    "sceneSource": "dormCoop",
+    "pool": "turnaround",
+    "anchorRouteIds": [
+      "college_daily_life"
+    ],
+    "oneShot": true,
+    "dialogue": {
+      "sceneId": "dorm_mahjong_after_midterm",
+      "contactId": "roommate",
+      "speakerNameZh": "小赵",
+      "speakerNameEn": "Xiao Zhao",
+      "expressionTag": "competitive",
+      "linesZh": [
+        "刚考完一门硬核期中下楼倒垃圾，路过宿舍楼公共活动室听见里面哗啦啦打麻将的声音。小赵探出头冲你笑：“正好三缺一，来不来搓两把放松一下？”"
+      ],
+      "linesEn": [
+        "After a tough midterm, you head downstairs in your residence hall to take out the trash and hear mahjong tiles clacking in the common room. Xiao Zhao leans out: “We’re one short! Want to play a couple of rounds?”"
+      ],
+      "choices": [
+        {
+          "choiceId": "dorm_mahjong_after_midterm:a",
+          "labelZh": "痛快坐下搓两圈就撤，输家请大家喝贩卖机苏打水",
+          "labelEn": "Play two rounds and have the loser buy vending-machine soda for everyone",
+          "counterDeltas": {
+            "gameCount": 1
+          },
+          "statDeltas": {
+            "social": 3,
+            "energy": 6
+          },
+          "moneyDelta": -6,
+          "fixedEffects": true,
+          "resultTextZh": "两圈结束你小输一瓶苏打水。活动室笑声散得正好，回寝时脑子里那张期中卷终于不再翻页。",
+          "resultTextEn": "Two rounds end with you down one soda. Laughter fades at just the right time, and the midterm paper finally stops replaying in your head."
+        },
+        {
+          "choiceId": "dorm_mahjong_after_midterm:b",
+          "labelZh": "手感来了，全程死憋大牌冲一把清一色",
+          "labelEn": "Go for a big one-suit hand while your luck holds",
+          "riskSupportNodeId": "roommate",
+          "counterDeltas": {
+            "gameCount": 1
+          },
+          "statDeltas": {
+            "social": 6,
+            "energy": 7
+          },
+          "fixedEffects": true,
+          "riskStat": "social",
+          "riskBaseChance": 0.46,
+          "riskNearTextZh": "大牌眼看做不成了，你赶紧见好就收改做小牌。最后总算蹭了个平胡，没空手下桌。",
+          "riskNearTextEn": "A small winning hand saves some face",
+          "riskMissTextZh": "手里捏着几张生张舍不得拆，结果一连给对家点了两炮。大家笑得前仰后合，你乖乖起身去贩卖机承包了全桌饮料。",
+          "riskMissTextEn": "You deal into two winning hands and end up buying drinks for the table.",
+          "resultTextZh": "没想到最后一张真的让你自摸到了清一色，手气好得离谱。一桌人瞬间炸开了锅，连路过的同学都凑过来围观拍照。",
+          "resultTextEn": "You draw the winning tile yourself, and everyone crowds around for a photo.",
+          "moneyDelta": -15
+        },
+        {
+          "choiceId": "dorm_mahjong_after_midterm:c",
+          "labelZh": "站门口看两把热闹，拍拍屁股上楼补觉去",
+          "labelEn": "Watch a couple of rounds from the door and go upstairs for a nap",
+          "statDeltas": {
+            "energy": 7
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你看完两把便挥手上楼。楼下洗牌声隔着门渐渐变轻，这一觉睡得比考前任何一晚都沉。",
+          "resultTextEn": "You watch two hands and head upstairs. The shuffling tiles fade behind your door, and you sleep deeper than any night before exams."
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 95,
+    "id": "shanghai_weekend_last_train",
+    "title": [
+      "The Last Train",
+      "末班高铁"
+    ],
+    "opening": [
+      "A Saturday exhibition trip to Shanghai runs into the evening. The last high-speed train to Kunshan South leaves in under half an hour. At the metro exit, the toast shop you’ve been eyeing all afternoon pulls its last tray out of the oven.",
+      "周六临时去上海看展，逛到天黑才惊觉回昆山南的末班高铁只剩不到半小时发车。刚冲出地铁口，排了一下午的网红吐司店刚好端出最后一盘热吐司。"
+    ],
+    "cast": {
+      "kind": "solo"
+    },
+    "actionId": "life",
+    "sceneSource": "shanghaiDay",
+    "pool": "opportunity",
+    "anchorRouteIds": [
+      "wanderer",
+      "college_daily_life"
+    ],
+    "oneShot": true,
+    "dialogue": {
+      "sceneId": "shanghai_weekend_last_train",
+      "speakerNameZh": "",
+      "speakerNameEn": "",
+      "expressionTag": "pressure",
+      "linesZh": [
+        "周六临时去上海看展，逛到天黑才惊觉回昆山南的末班高铁只剩不到半小时发车。刚冲出地铁口，排了一下午的网红吐司店刚好端出最后一盘热吐司。"
+      ],
+      "linesEn": [
+        "A Saturday exhibition trip to Shanghai runs into the evening. The last high-speed train to Kunshan South leaves in under half an hour. At the metro exit, the toast shop you’ve been eyeing all afternoon pulls its last tray out of the oven."
+      ],
+      "choices": [
+        {
+          "choiceId": "shanghai_weekend_last_train:a",
+          "labelZh": "忍痛路过直接奔进站口，在站台买瓶热奶茶安慰自己",
+          "labelEn": "Skip the toast, run into the station, and buy hot milk tea on the platform",
+          "statDeltas": {
+            "social": 2,
+            "energy": 6
+          },
+          "moneyDelta": -35,
+          "fixedEffects": true,
+          "resultTextZh": "你咬咬牙扭头直奔进站口，赶在停检前顺利刷证上了车。没买到吐司有点可惜，好在手里那杯热奶茶一直暖到了昆山。",
+          "resultTextEn": "You clear the gate with time to spare. Hot milk tea may not smell like toast, yet it keeps your hands warm all the way back to Kunshan."
+        },
+        {
+          "choiceId": "shanghai_weekend_last_train:b",
+          "labelZh": "冲过去秒付拎走热吐司，一路小跑赶检票口",
+          "labelEn": "Buy the toast in a snap and run for the ticket gate",
+          "counterDeltas": {
+            "wandererCount": 1
+          },
+          "statDeltas": {
+            "social": 6,
+            "energy": 5
+          },
+          "moneyDelta": -48,
+          "fixedEffects": true,
+          "riskStat": "energy",
+          "riskBaseChance": 0.52,
+          "riskNearTextZh": "你一路狂奔总算踩点挤上了车厢。低头一看袋子里的吐司被挤扁了一半，撕一块放嘴里照样香得不行。",
+          "riskNearTextEn": "You make the train. The toast is half crushed but still tastes good.",
+          "riskMissTextZh": "你拎着热乎乎的吐司冲到检票口，眼睁睁看着闸机跳成了红灯。只好在候车厅啃着吐司改签拼车，折腾到半夜才回校。",
+          "riskMissTextEn": "The gate turns red with the warm toast still in your hand. You rebook and share a ride back to campus.",
+          "resultTextZh": "你秒付拎起袋子一路小跑，赶在停检前最后一刻冲进了车厢。刚坐下喘口气，袋子里飘出来的黄油香引得旁边好几个人直回头看。",
+          "resultTextEn": "You make it onto the train just before the gate closes. As you catch your breath, the warm smell of butter fills the seats around you."
+        },
+        {
+          "choiceId": "shanghai_weekend_last_train:c",
+          "labelZh": "改签下一班慢车，慢悠悠吃完热吐司再回校",
+          "labelEn": "Switch to a slower train, enjoy the toast, and head back afterward",
+          "counterDeltas": {
+            "wandererCount": 1
+          },
+          "statDeltas": {
+            "energy": 8,
+            "social": 1
+          },
+          "moneyDelta": -45,
+          "fixedEffects": true,
+          "grantItemId": "saturday_rail_ticket",
+          "resultTextZh": "你坐在店外把热吐司慢慢吃完，再搭慢车晃回昆山。到校已晚，周末却像真的多出了一小段。",
+          "resultTextEn": "You finish the hot toast outside the shop and catch the slow train back to Kunshan. You arrive late, but the weekend feels a little longer."
+        }
+      ]
+    },
+    "choiceOnlyRewards": true
+  },
+  {
+    "kind": "queued",
+    "order": 97,
+    "id": "podcast_comment_dm",
+    "title": [
+      "A Long Message After the Podcast",
+      "录完播客收到一条长私信"
+    ],
+    "opening": [
+      "A campus audio diary you made last week lands on the front page. Before bed, a listener tells you that your line about letting yourself slow down got them through an anxious week.",
+      "上周录的一期校园音频随笔意外被推上了首页。睡前刷后台时你收到一条长私信，对方说你那句“允许自己慢半拍”陪他熬过了很焦虑的一周。"
+    ],
+    "cast": {
+      "kind": "solo"
+    },
+    "actionId": "social",
+    "sceneSource": "podcast_comment_dm",
+    "pool": "turnaround",
+    "anchorRouteIds": [
+      "galaxy_railway"
+    ],
+    "oneShot": true,
+    "usesFixedStorySettlement": true,
+    "dialogue": {
+      "sceneId": "podcast_comment_dm",
+      "speakerNameZh": "",
+      "speakerNameEn": "",
+      "expressionTag": "warm",
+      "linesZh": [
+        "上周录的一期校园音频随笔意外被推上了首页。睡前刷后台时你收到一条长私信，对方说你那句“允许自己慢半拍”陪他熬过了很焦虑的一周。"
+      ],
+      "linesEn": [
+        "A campus audio diary you made last week lands on the front page. Before bed, a listener tells you that your line about letting yourself slow down got them through an anxious week."
+      ],
+      "choices": [
+        {
+          "choiceId": "podcast_comment_dm:a",
+          "labelZh": "认真写一段走心回复，顺口问对方下期想听什么话题",
+          "labelEn": "Write a thoughtful reply and ask what they’d like to hear next",
+          "storyTags": [
+            "mem:podcast_listener_reply"
+          ],
+          "counterDeltas": {
+            "galaxyCount": 1
+          },
+          "statDeltas": {
+            "social": 4,
+            "energy": 4
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你认认真真写了一段回复发过去，没过多久对方又回了两个想听的新话题。你顺手把它们记进备忘录，下期节目一下子有了着落。",
+          "resultTextEn": "They send two ideas, and you add both to your notes"
+        },
+        {
+          "choiceId": "podcast_comment_dm:b",
+          "labelZh": "把这条留言念进下期深夜电台，做一期专门的听众来信",
+          "labelEn": "Read their message on the next show and make a listener-mail episode",
+          "storyTags": [
+            "mem:started_stream"
+          ],
+          "counterDeltas": {
+            "galaxyCount": 1
+          },
+          "statDeltas": {
+            "social": 5,
+            "tech": 2,
+            "energy": -1
+          },
+          "fixedEffects": true,
+          "riskStat": "social",
+          "riskBaseChance": 0.55,
+          "riskNearTextZh": "对方挺高兴的，不过想先听听剪出来的效果再决定。你答应下来，把这段素材先留到了下期节目里。",
+          "riskNearTextEn": "They want to hear the edit first, so you hold it for next time.",
+          "riskMissTextZh": "对方回消息说有点不好意思，还是别在节目里公开念了。你尊重他的想法，把这条私信好好留在后台没放进脚本。",
+          "riskMissTextEn": "They prefer to keep it private, so it stays off the air",
+          "resultTextZh": "对方爽快答应了匿名分享，这期听众来信播出去后反响特别好。评论区里也陆续多了不少人，开始讲起自己的故事。",
+          "resultTextEn": "They agree to share it anonymously, and other listeners tell their own stories."
+        },
+        {
+          "choiceId": "podcast_comment_dm:c",
+          "labelZh": "截张图存进收藏夹当动力，回个笑脸表情就去睡",
+          "labelEn": "Save a screenshot, send a smile, and go to bed",
+          "storyTags": [
+            "mem:podcast_listener_reply"
+          ],
+          "counterDeltas": {
+            "galaxyCount": 1
+          },
+          "statDeltas": {
+            "social": 2,
+            "energy": 6
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你回了个笑脸表情，把这条长私信截了图存进收藏夹。关灯睡觉时心里暖乎乎的，觉得这期节目没白录。",
+          "resultTextEn": "You save the screenshot alongside the episode"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 101,
+    "id": "copy_mentor_schedule",
+    "title": [
+      "Chatting About a Senior After the Talk",
+      "讲座后和主讲人聊起认识的学长"
+    ],
+    "opening": [
+      "After a guest talk, you chat with the speaker as the room clears and happen to mention a senior you already know. The speaker lights up, recalling how sharply that senior used to tackle projects, and adds, “If you got along with them, your own instincts must be solid too.”",
+      "听完一场经验分享讲座，散场后你顺路和台上的主讲人聊了几句，聊着聊着提到之前认识的那位学长。主讲人眼睛一亮，说起他当年做项目时那套干脆利落的路数，顺口也夸了你几句：“能跟他聊得来，你的眼光和功底肯定也不差。”"
+    ],
+    "cast": {
+      "kind": "role",
+      "styleKey": "role:copy_mentor_schedule:speaker",
+      "name": [
+        "Speaker",
+        "主讲人"
+      ]
+    },
+    "actionId": "research",
+    "sceneSource": "copy_mentor_schedule",
+    "pool": "opportunity",
+    "anchorRouteIds": [
+      "gluttony"
+    ],
+    "oneShot": true,
+    "usesFixedStorySettlement": true,
+    "dialogue": {
+      "sceneId": "copy_mentor_schedule",
+      "speakerNameZh": "主讲人",
+      "speakerNameEn": "Guest speaker",
+      "expressionTag": "warm",
+      "linesZh": [
+        "听完一场经验分享讲座，散场后你顺路和台上的主讲人聊了几句，聊着聊着提到之前认识的那位学长。主讲人眼睛一亮，说起他当年做项目时那套干脆利落的路数，顺口也夸了你几句：“能跟他聊得来，你的眼光和功底肯定也不差。”"
+      ],
+      "linesEn": [
+        "After a guest talk, you chat with the speaker as the room clears and happen to mention a senior you already know. The speaker lights up, recalling how sharply that senior used to tackle projects, and adds, “If you got along with them, your own instincts must be solid too.”"
+      ],
+      "choices": [
+        {
+          "choiceId": "copy_mentor_schedule:a",
+          "labelZh": "顺着主讲人的话记下几条关键启发，回头融合进自己的研究方向",
+          "labelEn": "Keep the ideas that fit and fold them into your own research",
+          "statDeltas": {
+            "academic": 2,
+            "social": 2,
+            "energy": 3
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你把主讲人提到的几条核心思路记进了笔记本。回头对照自己的课题一看，原本有点模糊的研究方向一下子清楚了不少。",
+          "resultTextEn": "You note one suggestion to try and see your own direction more clearly."
+        },
+        {
+          "choiceId": "copy_mentor_schedule:b",
+          "labelZh": "听得心里一热，把主讲人提起的那套学长路数照着练一轮",
+          "labelEn": "Borrow the senior’s approach mentioned by the speaker and try it out",
+          "counterDeltas": {
+            "imitationCount": 1
+          },
+          "statDeltas": {
+            "academic": 3,
+            "tech": 3,
+            "energy": -2
+          },
+          "fixedEffects": true,
+          "riskStat": "academic",
+          "riskBaseChance": 0.55,
+          "riskNearTextZh": "照着练了一轮发现大体框架确实管用。不过中间有几步和你的课题不太贴合，还得按自己的情况重新调一调。",
+          "riskNearTextEn": "It works, but two steps need adapting to your project",
+          "riskMissTextZh": "整套方法直接套到手头的问题上反而处处别扭。你干脆把它拆散，只挑出有用的环节重新试了一遍。",
+          "riskMissTextEn": "The whole approach does not fit, so you test it piece by piece.",
+          "resultTextZh": "你把这套路数从头到尾跑完了第一轮，思路比之前利落了不少。顺带也摸清了哪几个步骤最适合留下来自己用。",
+          "resultTextEn": "The full method runs, and you identify a few steps worth keeping."
+        },
+        {
+          "choiceId": "copy_mentor_schedule:c",
+          "labelZh": "笑着道谢，顺口问主讲人改天有空能不能再慢慢请教",
+          "labelEn": "Thank them and ask if you can talk again sometime",
+          "statDeltas": {
+            "social": 3,
+            "energy": 5
+          },
+          "fixedEffects": true,
+          "resultTextZh": "主讲人爽快地答应改天有空再细聊，和你互加了联系方式。临走前还顺口留了个有意思的问题，让你回去先琢磨琢磨。",
+          "resultTextEn": "They agree to talk again and leave you with a question to think about."
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 102,
+    "id": "library_opposite_seat",
+    "title": [
+      "A Familiar Face Across the Library",
+      "图书馆对面坐着熟悉的人"
+    ],
+    "opening": [
+      "You settle into a free window seat in the afternoon. {对象名} is diagonally across from you. They look up and smile.",
+      "下午在图书馆找了个靠窗空位刚坐下，一抬头却发现斜对面正坐着{对象名}。对方刚好也抬眼望过来，冲你笑了笑。"
+    ],
+    "cast": {
+      "kind": "dialogue"
+    },
+    "actionId": "class",
+    "sceneSource": "library_opposite_seat",
+    "pool": "opportunity",
+    "anchorRouteIds": [
+      "meeting_you"
+    ],
+    "oneShot": true,
+    "usesFixedStorySettlement": true,
+    "dialogue": {
+      "sceneId": "library_opposite_seat",
+      "contactId": "crush",
+      "speakerNameZh": "心动对象",
+      "speakerNameEn": "Someone special",
+      "expressionTag": "shy",
+      "linesZh": [
+        "下午在图书馆找了个靠窗空位刚坐下，一抬头却发现斜对面正坐着{对象名}。对方刚好也抬眼望过来，冲你笑了笑。"
+      ],
+      "linesEn": [
+        "You settle into a free window seat in the afternoon. {对象名} is diagonally across from you. They look up and smile."
+      ],
+      "choices": [
+        {
+          "choiceId": "library_opposite_seat:a",
+          "labelZh": "轻轻点个头继续各自专心自习，在草稿纸角落多写了半页笔记",
+          "labelEn": "Nod and study, adding half a page to your notes",
+          "statDeltas": {
+            "academic": 3,
+            "social": 1
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你们谁也没出声打扰，各自低头专心看书。等你不知不觉多写完半页草稿纸再抬头时，对面也刚好翻到了下一页。",
+          "resultTextEn": "You fill half a page just as they turn to the next one"
+        },
+        {
+          "choiceId": "library_opposite_seat:b",
+          "labelZh": "趁{对象名}去接水的功夫，递张小便签约下课后一起走去食堂",
+          "labelEn": "Leave a small note asking if they want to walk to the canteen after class",
+          "requiredContactId": "crush",
+          "riskSuccessStoryTags": [
+            "mem:lust_invitation",
+            "mem:romantic_choice"
+          ],
+          "statDeltas": {
+            "social": 5,
+            "energy": 2
+          },
+          "fixedEffects": true,
+          "contactDelta": 1,
+          "riskStat": "social",
+          "riskBaseChance": 0.55,
+          "riskNearTextZh": "{对象名}接完水回来看到便签，低头想了想写了几行字推过来。那天正好有课时间对不上，但还是主动在下面补了另一个空闲时段。",
+          "riskNearTextEn": "They cannot make it that day, so they write down another time.",
+          "riskMissTextZh": "还没等{对象名}回来，下课铃先响了，回来后便匆匆收拾好书包赶去了下一节课。你只好把没送出去的小便签重新夹回草稿本里。",
+          "riskMissTextEn": "They rush to class, and you tuck the note into your notebook.",
+          "resultTextZh": "{对象名}回来一眼就看到了桌上的便签，嘴角微微弯了一下，提笔写了个“好”字，轻轻往你的方向推了过来。",
+          "resultTextEn": "They read the note, write yes, and slide it back"
+        },
+        {
+          "choiceId": "library_opposite_seat:c",
+          "labelZh": "强装淡定，低头专心把眼前这组题先刷完",
+          "labelEn": "Keep your eyes on the problems and get an unusually productive hour",
+          "requiredContactId": "crush",
+          "storyTags": [
+            "mem:lust_invitation"
+          ],
+          "statDeltas": {
+            "academic": 2,
+            "energy": 4
+          },
+          "fixedEffects": true,
+          "contactDelta": 1,
+          "resultTextZh": "你强装淡定把注意力全收回到题目上，笔尖一直没停。等回过神来，手里最难啃的那几道题居然全做完了。",
+          "resultTextEn": "You lock in on the problem set without looking up. Before you know it, the hardest questions are already done."
+        }
+      ]
+    }
+  },
+  {
+    "kind": "queued",
+    "order": 103,
+    "id": "extra_iced_coffee",
+    "title": [
+      "An Extra Milk Tea",
+      "多买了一杯奶茶"
+    ],
+    "opening": [
+      "On a break, you buy cheese-foam milk tea and the second cup is half price. Just outside, you spot {对象名} carrying a thick pile of books.",
+      "课间顺路去买奶茶，正好赶上第二杯半价，手里多拎出一杯热乎乎的芝士奶绿。刚走出来，正好在走廊碰上{对象名}抱着厚厚一叠书路过。"
+    ],
+    "cast": {
+      "kind": "dialogue"
+    },
+    "actionId": "social",
+    "sceneSource": "extra_iced_coffee",
+    "pool": "turnaround",
+    "anchorRouteIds": [
+      "meeting_you"
+    ],
+    "oneShot": true,
+    "usesFixedStorySettlement": true,
+    "dialogue": {
+      "sceneId": "extra_iced_coffee",
+      "contactId": "crush",
+      "speakerNameZh": "心动对象",
+      "speakerNameEn": "Someone special",
+      "expressionTag": "shy",
+      "linesZh": [
+        "课间顺路去买奶茶，正好赶上第二杯半价，手里多拎出一杯热乎乎的芝士奶绿。刚走出来，正好在走廊碰上{对象名}抱着厚厚一叠书路过。"
+      ],
+      "linesEn": [
+        "On a break, you buy cheese-foam milk tea and the second cup is half price. Just outside, you spot {对象名} carrying a thick pile of books."
+      ],
+      "choices": [
+        {
+          "choiceId": "extra_iced_coffee:a",
+          "labelZh": "把多出来的那杯递过去，笑着说“刚好活动多买了一杯，分你喝”",
+          "labelEn": "Hand them the extra cup and explain the deal",
+          "requiredContactId": "crush",
+          "requiredStats": {
+            "money": 18
+          },
+          "storyTags": [
+            "mem:lust_invitation"
+          ],
+          "statDeltas": {
+            "social": 4,
+            "energy": 4
+          },
+          "moneyDelta": -18,
+          "fixedEffects": true,
+          "contactDelta": 1,
+          "resultTextZh": "{对象名}愣了一下，赶紧把书往怀里拢了拢，腾出一只手接过热奶茶，笑着跟你道了声谢，说正好渴了。",
+          "resultTextEn": "They free a hand for the warm cup and thank you with a smile."
+        },
+        {
+          "choiceId": "extra_iced_coffee:b",
+          "labelZh": "边递奶茶边帮{对象名}分担半摞书，一路聊到教学楼门口",
+          "labelEn": "Offer the tea, take half the books, and talk on the way",
+          "requiredContactId": "crush",
+          "requiredStats": {
+            "money": 18
+          },
+          "riskSuccessStoryTags": [
+            "mem:lust_invitation"
+          ],
+          "statDeltas": {
+            "social": 5,
+            "energy": 2
+          },
+          "moneyDelta": -18,
+          "fixedEffects": true,
+          "contactDelta": 1,
+          "riskStat": "social",
+          "riskBaseChance": 0.55,
+          "riskNearTextZh": "{对象名}笑着接过了奶茶，顺手也让你帮忙拎了半摞书。可惜离上课没剩几步路，俩人只来得及仓促聊了两句。",
+          "riskNearTextEn": "They take the tea but only have a moment before class",
+          "riskMissTextZh": "{对象名}说赶着去图书馆还书怕来不及，笑着摆手婉拒了。你只好自己拎着两杯奶茶往回走，留着第二杯晚点喝。",
+          "riskMissTextEn": "They are rushing to return the books and politely decline",
+          "resultTextZh": "你帮着分担了半摞书，两个人一路有说有笑走到教学楼门口。临分开把书递回去时，手里那两杯热奶茶一滴也没洒。",
+          "resultTextEn": "You talk all the way to the building and nothing spills"
+        },
+        {
+          "choiceId": "extra_iced_coffee:c",
+          "labelZh": "跟{对象名}打个招呼聊两句近况，两杯都拎回自习室慢慢喝",
+          "labelEn": "Say hi, catch up briefly, then take both cups back to study",
+          "statDeltas": {
+            "social": 2,
+            "energy": 6
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你们站在走廊里简单聊了两句近况就各自忙去了。回到自习室你把第二杯奶茶放在桌角，留着晚点犯困时慢慢喝。",
+          "resultTextEn": "Back in the study room, you keep the second cup for later"
+        }
+      ]
+    },
+    "choiceOnlyRewards": true
+  },
+  {
+    "kind": "queued",
+    "order": 106,
+    "id": "friday_suzhou_impulse",
+    "title": [
+      "The Japan Trip Adds Up",
+      "日签实在太贵了..."
+    ],
+    "opening": [
+      "At night you find a tempting Japan itinerary on your phone. You have already explored Shanghai, Suzhou, and Hangzhou and want to go farther over break. Then you add up the visa, flight, and hotel.",
+      "晚上刷手机看到一篇超心动的日本自由行攻略，上海苏州杭州周边都逛遍了，真想趁假期飞远一点。结果一查签证费加机酒价格，钱包直接凉了半截。"
+    ],
+    "cast": {
+      "kind": "solo"
+    },
+    "actionId": "life",
+    "sceneSource": "friday_suzhou_impulse",
+    "pool": "opportunity",
+    "anchorRouteIds": [
+      "wanderer"
+    ],
+    "oneShot": true,
+    "usesFixedStorySettlement": true,
+    "dialogue": {
+      "sceneId": "friday_suzhou_impulse",
+      "speakerNameZh": "",
+      "speakerNameEn": "",
+      "expressionTag": "awkward",
+      "linesZh": [
+        "晚上刷手机看到一篇超心动的日本自由行攻略，上海苏州杭州周边都逛遍了，真想趁假期飞远一点。结果一查签证费加机酒价格，钱包直接凉了半截。"
+      ],
+      "linesEn": [
+        "At night you find a tempting Japan itinerary on your phone. You have already explored Shanghai, Suzhou, and Hangzhou and want to go farther over break. Then you add up the visa, flight, and hotel."
+      ],
+      "choices": [
+        {
+          "choiceId": "friday_suzhou_impulse:a",
+          "labelZh": "咬咬牙下定决心先把签证办下来，给大学留一场真正的远行",
+          "labelEn": "Commit to the visa and make room for one proper trip abroad",
+          "requiredStats": {
+            "money": 400
+          },
+          "counterDeltas": {
+            "wandererCount": 1
+          },
+          "statDeltas": {
+            "social": 2,
+            "energy": 8
+          },
+          "moneyDelta": -240,
+          "fixedEffects": true,
+          "resultTextZh": "你打开文档把签证材料和大致预算一条条列了出来，顺手查好了办签流程。虽然钱包紧了点，但这趟远行总算迈出了第一步。",
+          "resultTextEn": "Separating the paperwork and budget gives the trip a first step."
+        },
+        {
+          "choiceId": "friday_suzhou_impulse:b",
+          "labelZh": "理智劝退但心痒难耐，把签证材料和路线攻略仔仔细细存进收藏夹慢慢攒钱",
+          "labelEn": "Save the visa checklist and itinerary, then keep putting money away",
+          "counterDeltas": {
+            "wandererCount": 1
+          },
+          "statDeltas": {
+            "academic": 1,
+            "energy": 6
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你把心仪的路线和签证清单分门别类存进了收藏夹。虽然眼下还去不了，但看着这份攻略，攒钱倒也有了奔头。",
+          "resultTextEn": "You save the itinerary and paperwork separately for when the budget allows."
+        },
+        {
+          "choiceId": "friday_suzhou_impulse:c",
+          "labelZh": "算了太贵了，关掉攻略先睡个好觉省下这笔钱",
+          "labelEn": "Close the itinerary and keep the money for now",
+          "statDeltas": {
+            "energy": 7,
+            "social": 1
+          },
+          "fixedEffects": true,
+          "resultTextZh": "你干脆划掉了攻略页面，把手机扣在床头。今晚不用再跟机票价格较劲，踏踏实实睡了个好觉。",
+          "resultTextEn": "You close the page and stop fighting with flight prices for tonight."
+        }
+      ]
+    },
+    "choiceOnlyRewards": true
+  }
+]

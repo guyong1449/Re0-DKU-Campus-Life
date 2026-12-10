@@ -1,0 +1,20 @@
+{
+  "lab": {
+    "category": "research",
+    "speakerZh": "小孙",
+    "speakerEn": "Xiao Sun",
+    "setupZh": "在 IB 实验室刚 SSH 连上集群，扫了眼队列，前一轮实验总算跑完了，小孙也把配置文件补齐了。",
+    "setupEn": "You SSH into the cluster from the IB lab and see the previous run finally cleared, with Xiao Sun’s updated config ready.",
+    "promptZh": "",
+    "promptEn": ""
+  },
+  "offlineDemo": {
+    "category": "research",
+    "speakerZh": "小孙",
+    "speakerEn": "Xiao Sun",
+    "setupZh": "吃完晚饭和小孙晃回 IB，连上实验室服务器一看，居然正好空着一个 GPU 节点。",
+    "setupEn": "Back in IB with Xiao Sun after dinner, you check the lab server and spot an idle GPU node sitting open.",
+    "promptZh": "",
+    "promptEn": ""
+  }
+}

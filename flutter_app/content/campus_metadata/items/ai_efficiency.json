@@ -1,0 +1,150 @@
+{
+  "ai_membership": {
+    "id": "ai_membership",
+    "nameZh": "AI 会员订阅",
+    "nameEn": "AI Membership",
+    "category": "academic",
+    "rarity": "rare",
+    "isConsumable": false,
+    "price": 200,
+    "flavorTextZh": "这是一款我的外置大脑",
+    "flavorTextEn": "Basically my external brain",
+    "statModifiers": {
+      "academicPercent": 28,
+      "techPercent": 28
+    },
+    "unlockedChoiceTag": "ask_ai_to_review",
+    "choiceLabelZh": "扔给 AI 会员过一遍思路漏洞",
+    "choiceLabelEn": "Run a quick logic check with AI Membership",
+    "choiceResultZh": "AI 很快标出两处没说圆的前提，你当场把论点补上了。再从头顺了一遍，整段逻辑比刚才清楚多了",
+    "choiceResultEn": "The AI flags two hidden assumptions right away, letting you tighten your argument on the spot.",
+    "ifAffinityRouteId": "advent"
+  },
+  "literature_manager": {
+    "id": "literature_manager",
+    "nameZh": "学术文献管理库",
+    "nameEn": "Research Library Manager",
+    "category": "academic",
+    "rarity": "rare",
+    "isConsumable": false,
+    "price": 160,
+    "flavorTextZh": "PDF 和引用格式全收在一起，交稿前不用翻十几个文件夹找出处",
+    "flavorTextEn": "Keeps your PDFs and citations in one place so you are not digging through folders before submission.",
+    "statModifiers": {
+      "academicPercent": 30
+    },
+    "unlockedChoiceTag": "trace_the_citation",
+    "choiceLabelZh": "用文献管理库直接溯源原始出处",
+    "choiceLabelEn": "Trace the original citation in Research Library Manager",
+    "choiceResultZh": "照着引用链翻回原始论文，关键数据一下子就对上了。你顺手把出处补进注释，心里踏实了不少",
+    "choiceResultEn": "Following the citation trail straight to the primary paper locks the key numbers into place.",
+    "ifAffinityRouteId": null
+  },
+  "latex_notion_library": {
+    "id": "latex_notion_library",
+    "nameZh": "LaTeX / Notion 会员",
+    "nameEn": "LaTeX / Notion Plus",
+    "category": "academic",
+    "rarity": "common",
+    "isConsumable": false,
+    "price": 120,
+    "flavorTextZh": "课表、笔记和作业模板都现成摆着，新开文档直接往里填就行",
+    "flavorTextEn": "Ready-made templates for notes and assignments so you can start writing right away.",
+    "statModifiers": {
+      "academicPercent": 15,
+      "energyCostReductionPercent": 8,
+      "sparkMultiplierPoints": 12
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "cross_major_timetable": {
+    "id": "cross_major_timetable",
+    "nameZh": "手冲咖啡滤杯套装",
+    "nameEn": "Pour-Over Coffee Kit",
+    "category": "academic",
+    "rarity": "rare",
+    "isConsumable": false,
+    "price": 0,
+    "flavorTextZh": "下课回寝手冲一壶热咖啡，给室友也倒上一杯，快哉快哉",
+    "flavorTextEn": "Pour yourself a fresh cup after class and share one with friends dropping by, good ideas always come up over coffee.",
+    "statModifiers": {
+      "restBonus": 5,
+      "crossMajorEventWeightPercent": 20,
+      "inspirationPercent": 7
+    },
+    "unlockedChoiceTag": "audit_cross_major_class",
+    "choiceLabelZh": "冲一壶手冲咖啡，聊聊跨专业怎么看这事",
+    "choiceLabelEn": "Brew a pour-over and trade cross-major perspectives",
+    "choiceResultZh": "边喝咖啡边天南海北地聊着，倒真聊出了一个跨专业的切入点。聊完你顺手记在备忘录里，越想越觉得可行",
+    "choiceResultEn": "Over a fresh pour-over, the chat opens up and sparks an unexpected cross-disciplinary angle.",
+    "ifAffinityRouteId": null
+  },
+  "time_block_planner": {
+    "id": "time_block_planner",
+    "nameZh": "高效日程本",
+    "nameEn": "Time-Block Planner",
+    "category": "academic",
+    "rarity": "rare",
+    "isConsumable": false,
+    "price": 220,
+    "flavorTextZh": "按天把这周的 DDL 和活动排清楚，不怕忘事",
+    "flavorTextEn": "Laying out deadlines day by day keeps the week from sneaking up on you.",
+    "statModifiers": {
+      "energyMax": 15,
+      "sparkMultiplierPoints": 18,
+      "sparkEnergyRecovery": 2
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "dual_core_schedule": {
+    "id": "dual_core_schedule",
+    "nameZh": "双核日程表",
+    "nameEn": "Dual-Core Schedule",
+    "category": "academic",
+    "rarity": "epic",
+    "isConsumable": false,
+    "price": 360,
+    "flavorTextZh": "就算一周空隙不多，也能顺着课表的色块排开，可不能错过好玩的",
+    "flavorTextEn": "Even in a packed week, you can tuck fun plans into the gaps between class blocks.",
+    "statModifiers": {
+      "weeklyRestBonus": 15
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "campus_radar_pass": {
+    "id": "campus_radar_pass",
+    "nameZh": "校园情报网",
+    "nameEn": "Campus Radar Pass",
+    "category": "academic",
+    "rarity": "rare",
+    "isConsumable": false,
+    "price": 260,
+    "flavorTextZh": "各个社团群和公告栏的消息汇总在一块，校园里有什么热闹总能早点知道",
+    "flavorTextEn": "Club chats and campus boards in one feed, so you hear about campus events before they fill up.",
+    "statModifiers": {
+      "weeklyEventCapBonus": 1
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "pomodoro_timer": {
+    "id": "pomodoro_timer",
+    "nameZh": "番茄钟计时器",
+    "nameEn": "Pomodoro Timer",
+    "category": "academic",
+    "rarity": "epic",
+    "isConsumable": false,
+    "price": 340,
+    "flavorTextZh": "把手机扣过去拧上二十五分钟，发呆的工夫少了一大半",
+    "flavorTextEn": "Flip your phone over, wind it for twenty-five minutes, and get through a clean block of work.",
+    "statModifiers": {
+      "academicPercent": 38,
+      "sparkMultiplierPoints": 25
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  }
+}

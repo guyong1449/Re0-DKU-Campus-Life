@@ -1,0 +1,60 @@
+{
+  "countdown": {
+    "id": "countdown",
+    "title": [
+      "Count down to the new year",
+      "和朋友一起跨年"
+    ],
+    "detail": [
+      "We hold up our phones arguing over whose clock is right, until the room next door starts “three, two, one,” and we hurry to join in.",
+      "大家举着手机吵到底谁的钟最准，隔壁已经喊起“三、二、一”，我们赶紧跟着喊。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3,
+    "sceneSource": "winterBreak"
+  },
+  "couplets": {
+    "id": "couplets",
+    "title": [
+      "Write Spring Festival couplets",
+      "春节给宿舍写春联"
+    ],
+    "detail": [
+      "My roommate holds the red paper down for me. Halfway through the last character I realize there's no room left, so we laugh and squeeze what remains into a smaller size.",
+      "室友帮我压住红纸。最后一个字写到一半才发现地方不够，我们笑着把剩下的字挤小了一圈。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3,
+    "sceneSource": "winterBreak"
+  },
+  "winterBreak": {
+    "id": "winterBreak",
+    "title": [
+      "Swap winter holiday cards",
+      "放假前交换贺卡"
+    ],
+    "detail": [
+      "My roommate leaves this week, so we agreed to write each other a card before they go.",
+      "室友这周就要走了，我们说好走之前互相写张贺卡"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3
+  },
+  "newYearTable": {
+    "id": "newYearTable",
+    "title": [
+      "Make dumplings for Lunar New Year",
+      "春节一起包饺子"
+    ],
+    "detail": [
+      "The wrappers and two bowls of filling are all set out, and there's still an empty chair at the table.",
+      "饺子皮和两盆馅都摆好了，桌边还空着一把椅子"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3
+  }
+}

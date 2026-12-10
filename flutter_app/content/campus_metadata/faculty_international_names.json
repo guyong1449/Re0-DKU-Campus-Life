@@ -1,0 +1,96 @@
+{
+  "surnames": [
+    {
+      "en": "Bennett",
+      "zh": "贝内特"
+    },
+    {
+      "en": "Morgan",
+      "zh": "摩根"
+    },
+    {
+      "en": "Clarke",
+      "zh": "克拉克"
+    },
+    {
+      "en": "Patel",
+      "zh": "帕特尔"
+    },
+    {
+      "en": "Haddad",
+      "zh": "哈达德"
+    },
+    {
+      "en": "Ortiz",
+      "zh": "奥尔蒂斯"
+    },
+    {
+      "en": "Brooks",
+      "zh": "布鲁克斯"
+    },
+    {
+      "en": "Reed",
+      "zh": "里德"
+    },
+    {
+      "en": "Costa",
+      "zh": "科斯塔"
+    },
+    {
+      "en": "Rahman",
+      "zh": "拉赫曼"
+    }
+  ],
+  "givenNames": [
+    {
+      "en": "Eleanor",
+      "zh": "埃莉诺",
+      "isWoman": true
+    },
+    {
+      "en": "Daniel",
+      "zh": "丹尼尔",
+      "isWoman": false
+    },
+    {
+      "en": "Amelia",
+      "zh": "阿米莉亚",
+      "isWoman": true
+    },
+    {
+      "en": "Oliver",
+      "zh": "奥利弗",
+      "isWoman": false
+    },
+    {
+      "en": "Priya",
+      "zh": "普丽娅",
+      "isWoman": true
+    },
+    {
+      "en": "Leila",
+      "zh": "莱拉",
+      "isWoman": true
+    },
+    {
+      "en": "Sofia",
+      "zh": "索菲亚",
+      "isWoman": true
+    },
+    {
+      "en": "Samuel",
+      "zh": "塞缪尔",
+      "isWoman": false
+    },
+    {
+      "en": "Aisha",
+      "zh": "艾莎",
+      "isWoman": true
+    },
+    {
+      "en": "Mateo",
+      "zh": "马特奥",
+      "isWoman": false
+    }
+  ]
+}

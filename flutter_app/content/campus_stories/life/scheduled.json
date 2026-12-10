@@ -1,0 +1,855 @@
+[
+  {
+    "kind": "scheduled",
+    "order": 7,
+    "id": "festival:mooncake",
+    "title": [
+      "Sharing Mid-Autumn Mooncakes",
+      "中秋分月饼"
+    ],
+    "opening": [
+      "Xiao Zhao drops a box of mooncakes onto the dorm table. “Pork, five-nut, molten custard, want to cut them into quarters so we can try them all?”",
+      "小赵拎回来一盒月饼摊在宿舍桌上：“鲜肉、五仁、流心都有，全切四瓣分着尝两口？”"
+    ],
+    "cast": {
+      "kind": "role",
+      "styleKey": "roommate"
+    },
+    "role": [
+      "Roommate",
+      "室友"
+    ],
+    "scene": "dormMooncake",
+    "choices": [
+      {
+        "label": [
+          "Quarter every mooncake so each person gets a bite",
+          "拿刀把每种切四瓣，一人尝一口"
+        ],
+        "result": [
+          "You try every flavor over hot tea and talk well into the night before getting ready for bed.",
+          "你们把每种口味都切开尝了一遍，配着热茶越聊越起劲。直到夜深了，两人才意犹未尽地各自去洗漱"
+        ],
+        "miss": null,
+        "deltas": {
+          "energy": 6,
+          "social": 3
+        },
+        "required": {},
+        "riskStat": null
+      },
+      {
+        "label": [
+          "Take a couple of pieces next door",
+          "带两块去隔壁寝室串门"
+        ],
+        "result": [
+          "They’re already having a late snack, so you join the table.",
+          "推开门刚好碰上隔壁也在吃夜宵，大家一拍即合把吃的凑到了一起。几个人围着拼成的一大桌，边吃边聊热闹得很"
+        ],
+        "miss": [
+          "They’re all working on deadlines, so you leave the mooncakes on the corner of their desk and head back without bothering them.",
+          "隔壁几个人正盯着电脑赶 DDL，你把月饼放他们桌角，没多打扰就退出来了。"
+        ],
+        "deltas": {
+          "social": 4,
+          "energy": -9
+        },
+        "required": {},
+        "riskStat": "social"
+      },
+      {
+        "label": [
+          "Buy two cups of hot tea to go with the mooncakes",
+          "下楼买两杯热茶回来配着吃"
+        ],
+        "result": [
+          "The tea cuts through the richness. Xiao Zhao says this beats going out.",
+          "热茶端回来刚好解了月饼的甜腻，满屋子都是茶香。小赵捧着杯子直说，这顿比跑去外头聚餐还舒坦"
+        ],
+        "miss": null,
+        "deltas": {
+          "energy": 7,
+          "social": 3,
+          "money": -20
+        },
+        "required": {},
+        "riskStat": null
+      }
+    ]
+  },
+  {
+    "kind": "scheduled",
+    "order": 8,
+    "id": "festival:halloweenPumpkin",
+    "title": [
+      "Halloween Pumpkin Carving",
+      "万圣节刻南瓜"
+    ],
+    "opening": [
+      "Round pumpkins cover the activity-room table. A friend hands you a carving knife. “These go in the hallway tonight. What face should we give it?”",
+      "活动室长桌上排满圆滚滚的南瓜，朋友递来一把小刻刀：“今晚摆廊道用的，刻个啥表情？”"
+    ],
+    "cast": {
+      "kind": "role",
+      "styleKey": "role:festival:halloweenPumpkin:club-friend"
+    },
+    "role": [
+      "Club friend",
+      "社团朋友"
+    ],
+    "scene": "pumpkinCarve",
+    "choices": [
+      {
+        "label": [
+          "Carve a classic grin with triangular eyes",
+          "老老实实刻个经典三角眼笑脸"
+        ],
+        "result": [
+          "An electric candle lights it up nicely in the hall",
+          "三两下刻好经典笑脸，把电子蜡烛塞进去点亮。摆到走廊里一看，暖黄的灯光透出来还挺像样"
+        ],
+        "miss": null,
+        "deltas": {
+          "energy": 9,
+          "social": 3
+        },
+        "required": {},
+        "riskStat": null
+      },
+      {
+        "label": [
+          "Use a pixel grid to carve a detailed pattern",
+          "照着像素画网格刻个复杂图案"
+        ],
+        "result": [
+          "The lit outline is crisp and several people stop to take photos.",
+          "照着网格一点点抠完，点亮后透出来的轮廓特别利落。刚摆出去没多久，就好几个路过的同学停下来拍照"
+        ],
+        "miss": [
+          "You slice the nose off and have to stick it back on with a toothpick.",
+          "刻到细节时手一滑，下刀太狠把南瓜鼻子给刻断了。你俩对着笑场半天，只好找了根牙签勉强插回去固定"
+        ],
+        "deltas": {
+          "tech": 3,
+          "social": 3,
+          "energy": -10
+        },
+        "required": {},
+        "riskStat": "tech"
+      },
+      {
+        "label": [
+          "Carve one side each and make a two-faced pumpkin",
+          "和朋友一人刻一半拼成双面南瓜灯"
+        ],
+        "result": [
+          "One side smiles and the other makes a face. The club votes it the best.",
+          "你和朋友各刻一半，拼出来一面微笑、一面搞怪，反差感十足。最后亮灯投票，这颗双面南瓜直接拿了全场最佳"
+        ],
+        "miss": null,
+        "deltas": {
+          "social": 4,
+          "energy": 9
+        },
+        "required": {
+          "social": 55
+        },
+        "riskStat": null
+      }
+    ]
+  },
+  {
+    "kind": "scheduled",
+    "order": 9,
+    "id": "festival:thanksgivingKitchen",
+    "title": [
+      "Thanksgiving in the Dorm Kitchen",
+      "感恩节宿舍厨房"
+    ],
+    "opening": [
+      "The dorm hallway smells like roasted chicken. A friend leans out of the shared kitchen in an apron: “Oven’s almost done, come help chop the veggies and plate up.”",
+      "公共厨房的香味飘了半条走廊，朋友系着围裙探出头喊你：“烤箱快好了，快来搭把手切个菜摆盘。”"
+    ],
+    "cast": {
+      "kind": "role",
+      "styleKey": "role:festival:thanksgivingKitchen:meal-friend"
+    },
+    "role": [
+      "Friend",
+      "朋友"
+    ],
+    "scene": "thanksKitchen",
+    "choices": [
+      {
+        "label": [
+          "Roll up your sleeves and prep the vegetables",
+          "挽起袖子洗菜切配菜"
+        ],
+        "result": [
+          "Everyone crowds around the long table. It’s livelier than the dining hall.",
+          "配菜洗切摆盘一气呵成，烤鸡也刚好香喷喷地出炉。大伙围着长桌吃得热火朝天，比在食堂热闹多了"
+        ],
+        "miss": null,
+        "deltas": {
+          "energy": 10,
+          "social": 3
+        },
+        "required": {},
+        "riskStat": null
+      },
+      {
+        "label": [
+          "Volunteer to cook your favorite stir-fry",
+          "自告奋勇掌勺炒个拿手菜"
+        ],
+        "result": [
+          "Half disappears as soon as it hits the table and everyone asks for the recipe.",
+          "你颠勺炒出来的拿手菜刚端上桌，转眼就被抢光了一大半。大家边吃边夸，还追着你要菜谱"
+        ],
+        "miss": [
+          "The edges burn a little, but it still tastes pretty good",
+          "一时没留神火候大了点，菜边微微炒焦了一圈。好在调味没翻车，大家尝了尝都说味道还不错"
+        ],
+        "deltas": {
+          "social": 4,
+          "energy": -10
+        },
+        "required": {},
+        "riskStat": "energy"
+      },
+      {
+        "label": [
+          "Bring two bottles of sparkling drinks to dinner",
+          "顺路买两瓶气泡饮料带去聚餐"
+        ],
+        "result": [
+          "Everyone raises a glass and no one mentions next week’s exam.",
+          "冰镇气泡水倒满一圈，一桌人热热闹闹举杯碰了个响。整顿饭吃下来，默契得谁都没提下周的考试"
+        ],
+        "miss": null,
+        "deltas": {
+          "social": 4,
+          "energy": 10,
+          "money": -25
+        },
+        "required": {},
+        "riskStat": null
+      }
+    ]
+  },
+  {
+    "kind": "scheduled",
+    "order": 10,
+    "id": "festival:newYearDumpling",
+    "title": [
+      "New Year’s Eve Dumplings",
+      "跨年包饺子"
+    ],
+    "opening": [
+      "There’s an hour until midnight. Wrappers and filling cover the counter, and everyone’s comparing their folds to see which dumplings will hold.",
+      "窗外倒计时还有一小时，公共区案板上摆着面皮和馅，大家正比谁包的饺子最不会露馅。"
+    ],
+    "cast": {
+      "kind": "role",
+      "styleKey": "roommate"
+    },
+    "role": [
+      "Roommate",
+      "室友"
+    ],
+    "scene": "newYearTable",
+    "choices": [
+      {
+        "label": [
+          "Fold carefully and boil a full tray",
+          "老实捏褶子，包满一整盘下锅"
+        ],
+        "result": [
+          "The dumplings come out just after midnight. Dipped in vinegar, they’re just right.",
+          "你老老实实捏满一整盘，算好时间下锅煮熟。零点刚过，热腾腾的饺子端上桌，蘸着醋吃下去胃里暖暖的"
+        ],
+        "miss": null,
+        "deltas": {
+          "energy": 11,
+          "social": 3
+        },
+        "required": {},
+        "riskStat": null
+      },
+      {
+        "label": [
+          "Hide a piece of candy in one dumpling for luck",
+          "偷偷往一个饺子里塞颗糖当彩头"
+        ],
+        "result": [
+          "Xiao Zhao bites into it first and jokes that the year is set.",
+          "饺子刚盛出来，小赵第一口就咬到了那颗藏着的糖，举着筷子笑得合不拢嘴，说今年肯定要走运"
+        ],
+        "miss": [
+          "You forget which dumpling it was, and nobody tastes it",
+          "下锅时你光顾着聊天，压根忘了在那个饺子上做记号。一锅饺子分完，直到最后也没搞清到底被谁吃掉了"
+        ],
+        "deltas": {
+          "social": 4,
+          "energy": 8
+        },
+        "required": {},
+        "riskStat": "social"
+      },
+      {
+        "label": [
+          "Get everyone together for a New Year’s postcard photo",
+          "组织大伙合影发张跨年明信片"
+        ],
+        "result": [
+          "Everyone squeezes into the frame flashing peace signs, making it the warmest photo of the term.",
+          "你架好手机定好倒计时，一屋子人笑闹着挤进镜头前比耶。洗出来做成跨年明信片，成了这学期最暖的一张照片"
+        ],
+        "miss": null,
+        "deltas": {
+          "social": 5,
+          "energy": 9
+        },
+        "required": {
+          "social": 60
+        },
+        "riskStat": null
+      }
+    ]
+  },
+  {
+    "kind": "scheduled",
+    "order": 11,
+    "id": "festival:winterReturn",
+    "title": [
+      "Back from Winter Break",
+      "寒假收尾返校"
+    ],
+    "opening": [
+      "You wheel your suitcase into the dorm. The sticky notes from before break are still on your desk, and the new term’s timetable is already up.",
+      "拖着行李箱推开宿舍门，书桌角还贴着放假前留的便签，新学期课表已经挂出来了。"
+    ],
+    "cast": {
+      "kind": "solo"
+    },
+    "role": null,
+    "scene": "winterReturnDorm",
+    "choices": [
+      {
+        "label": [
+          "Unpack and make a first-week to-do list",
+          "把行李归置整齐，列好第一周待办"
+        ],
+        "result": [
+          "With a clear desk, it’s easier to get back into the swing of term.",
+          "把衣服和杂物归置妥当，顺手列好第一周的待办清单。看着清爽下来的书桌，人也跟着利索起来，进新学期状态快了不少"
+        ],
+        "miss": null,
+        "deltas": {
+          "academic": 3,
+          "energy": 9
+        },
+        "required": {},
+        "riskStat": null
+      },
+      {
+        "label": [
+          "Read the prep materials in the library before everyone gets back",
+          "趁着人还没全到，先去图书馆把预习材料翻一遍"
+        ],
+        "result": [
+          "When the instructor asks a question in the first class, you’re the only one with a ready answer.",
+          "空荡荡的图书馆效率格外高，你踏踏实实把预习材料翻了一遍。等开学第一节课老师随口提问，全班只有你顺顺当当答了上来"
+        ],
+        "miss": [
+          "You get sleepy after just a few pages and head back to the dorm early.",
+          "刚返校实在静不下心，翻了没几页眼皮就开始打架。眼看效率实在一般，你干脆收起书早早回了宿舍"
+        ],
+        "deltas": {
+          "academic": 4,
+          "energy": -10
+        },
+        "required": {},
+        "riskStat": "energy"
+      },
+      {
+        "label": [
+          "Share treats from home with people on your floor",
+          "把从家带的特产分给同楼层同学"
+        ],
+        "result": [
+          "Making the rounds also gives you a good sense of how this term’s courses will go.",
+          "拎着特产挨个敲门打招呼，同楼层的熟人见了都挺开心。一圈聊下来，你还顺便打听清了这学期各门课的节奏"
+        ],
+        "miss": null,
+        "deltas": {
+          "social": 4,
+          "energy": 8
+        },
+        "required": {},
+        "riskStat": null
+      }
+    ]
+  },
+  {
+    "kind": "scheduled",
+    "order": 15,
+    "id": "festival:nationalDay",
+    "title": [
+      "A Quiet National Day on Campus",
+      "国庆留校慢节奏"
+    ],
+    "opening": [
+      "Day three of the holiday: the teaching buildings are nearly empty, the canteen has zero line, and the library window seats are all open.",
+      "国庆第三天，教学楼几乎没人，食堂不用排队，连图书馆靠窗的好位置都空着一大排。"
+    ],
+    "cast": {
+      "kind": "solo"
+    },
+    "role": null,
+    "scene": "nationalDayCampus",
+    "choices": [
+      {
+        "label": [
+          "Grab a library window seat and make the most of the quiet",
+          "趁清静去图书馆占个窗边座位安心自习"
+        ],
+        "result": [
+          "Nobody interrupts you all afternoon, and you finish two weeks’ worth of reading.",
+          "挑了个采光最好的窗边位，一整下午安安静静没人打扰。平时总拖着的阅读任务，居然一口气全清完了"
+        ],
+        "miss": null,
+        "deltas": {
+          "academic": 4,
+          "energy": -9
+        },
+        "required": {},
+        "riskStat": null
+      },
+      {
+        "label": [
+          "Build the little personal project you’ve been putting off",
+          "一口气把拖了很久的个人小项目搭起来"
+        ],
+        "result": [
+          "Without interruptions, you work twice as fast and have a demo by evening.",
+          "少了平时琐事打断，写起代码来顺手多了。忙活到傍晚，拖了很久的小项目终于把初版演示跑了出来"
+        ],
+        "miss": [
+          "A dependency trips you up and you spend the evening in the documentation.",
+          "刚搭好架子就碰上一个棘手的依赖冲突，怎么配都报错。你翻了一晚上文档，进度还是停在原地"
+        ],
+        "deltas": {
+          "tech": 5,
+          "energy": -10
+        },
+        "required": {},
+        "riskStat": "tech"
+      },
+      {
+        "label": [
+          "Ask the group chat who’s still on campus and get hot pot together",
+          "在群里喊一声，约同样留校的同学吃顿火锅"
+        ],
+        "result": [
+          "You fill a table with people who stayed behind and have a livelier dinner than the holiday itself.",
+          "消息刚发出去就有好几个人响应，很快凑齐了一桌留校党。热气腾腾的火锅一上桌，大家吃得比回家过节还热闹"
+        ],
+        "miss": null,
+        "deltas": {
+          "social": 4,
+          "energy": 11,
+          "money": -25
+        },
+        "required": {},
+        "riskStat": null
+      }
+    ]
+  },
+  {
+    "kind": "scheduled",
+    "order": 20,
+    "id": "outing:gardenWalk",
+    "title": [
+      "A Walk in the Campus Garden",
+      "校园花园散步"
+    ],
+    "opening": [
+      "Hours of staring at a screen have left your eyes dry. Out by the sunny garden path, the bench is warm and a couple of campus cats are curled up asleep on the grass.",
+      "盯了一下午屏幕，眼睛直发酸。走到花园小道边时，阳光刚好晒暖了长椅，几只校猫正蜷在草边打盹。"
+    ],
+    "cast": {
+      "kind": "solo"
+    },
+    "role": null,
+    "scene": "gardenBenchWalk",
+    "choices": [
+      {
+        "label": [
+          "Sit in the sun for a bit without thinking about anything",
+          "什么都不想，坐长椅上晒会儿太阳"
+        ],
+        "result": [
+          "Your eyes feel better, and you get more done when you head back to class.",
+          "闭着眼在暖融融的太阳底下放空了一阵，发酸的眼睛舒服多了。再走回教室看课件，整个人也没那么累了"
+        ],
+        "miss": null,
+        "deltas": {
+          "energy": 7,
+          "social": 4
+        },
+        "required": {},
+        "riskStat": null
+      },
+      {
+        "label": [
+          "Crouch by the grass and gently play with a cat",
+          "凑过去蹲着轻轻逗逗草边的小猫"
+        ],
+        "result": [
+          "It rubs against your trousers and rolls over, and you chat with another student there to see the cats.",
+          "小猫一点不怕生，凑过来蹭着你裤脚翻起了肚皮。旁边刚好也有同学来撸猫，你们蹲在草边顺口聊了起来"
+        ],
+        "miss": [
+          "The cat bolts as soon as you reach out, but it’s fun just to watch.",
+          "你刚小心翼翼伸出手，小猫警觉地瞥了一眼就扭头钻进了草丛。虽然没摸到，看着它一溜烟跑远的背影也挺乐"
+        ],
+        "deltas": {
+          "social": 3,
+          "energy": 6
+        },
+        "required": {},
+        "riskStat": "social"
+      },
+      {
+        "label": [
+          "Use the quiet to run through your afternoon presentation in your head",
+          "趁着安静在脑子里把下午的展示顺一遍"
+        ],
+        "result": [
+          "It goes surprisingly smoothly without notes and you feel ready.",
+          "趁着花园里清静，你在脑子里把下午要讲的展示从头顺了一遍。没看稿子也讲得挺连贯，心里一下子有底了"
+        ],
+        "miss": null,
+        "deltas": {
+          "academic": 3,
+          "energy": 5
+        },
+        "required": {
+          "academic": 55
+        },
+        "riskStat": null
+      }
+    ]
+  },
+  {
+    "kind": "scheduled",
+    "order": 22,
+    "id": "outing:parcelKit",
+    "title": [
+      "Moving Supplies from the Parcel Station",
+      "快递站抬物资"
+    ],
+    "opening": [
+      "The club’s supply boxes are stacked by the parcel station. The top box is split at the corner, and a sweaty classmate is looking for tape.",
+      "快递站门口堆着社团刚到的几大箱物料，最上面那箱边角裂开了，同学正满头汗找胶带。"
+    ],
+    "cast": {
+      "kind": "role",
+      "styleKey": "role:outing:parcelKit:clubmate"
+    },
+    "role": [
+      "Club member",
+      "社团同学"
+    ],
+    "scene": "parcelKit",
+    "choices": [
+      {
+        "label": [
+          "Borrow tape, seal the box, and carry it back together",
+          "借来胶带封好箱口，两人一起抬回去"
+        ],
+        "result": [
+          "Nothing falls out, and you chat the whole way",
+          "你们找快递站借来胶带把裂口缠结实，一人一头抬着往回走。路上边聊边搬，没掉一件东西就把活干完了"
+        ],
+        "miss": null,
+        "deltas": {
+          "social": 3,
+          "energy": -10
+        },
+        "required": {},
+        "riskStat": null
+      },
+      {
+        "label": [
+          "Carry two boxes at once and save everyone a trip",
+          "一口气扛起两箱替大家省一趟来回"
+        ],
+        "result": [
+          "You haul everything into the activity room in no time, and someone hands you cold water.",
+          "你咬牙一口气扛起两箱，没几趟就把物资全搬进了活动室。大伙看着你满头汗，赶紧递过来一瓶冰水"
+        ],
+        "miss": [
+          "Your arms ache going up the stairs, so you set the boxes down to catch your breath.",
+          "扛着两箱爬楼梯实在沉，走到半道胳膊就酸得发软。你只好把箱子放台阶上喘了口气，缓了一会儿才继续往上搬"
+        ],
+        "deltas": {
+          "social": 4,
+          "energy": -11
+        },
+        "required": {},
+        "riskStat": "energy"
+      },
+      {
+        "label": [
+          "Check the packing list before splitting up the load",
+          "先按清单快速清点核对再分装搬运"
+        ],
+        "result": [
+          "You find a missing pack on the spot, instead of discovering it on the day of the event.",
+          "你拉着大家按清单一项项点了一遍，当场就查出商家少发了一包物料。趁早联系补发，省得活动当天抓瞎"
+        ],
+        "miss": null,
+        "deltas": {
+          "academic": 3,
+          "social": 3,
+          "energy": -10
+        },
+        "required": {
+          "tech": 50
+        },
+        "riskStat": null
+      }
+    ]
+  },
+  {
+    "kind": "scheduled",
+    "order": 24,
+    "id": "outing:nightRun",
+    "title": [
+      "Lakeside Night Run",
+      "湖畔夜跑"
+    ],
+    "opening": [
+      "Your head feels foggy after evening study. You lace up and jog onto the lakeside track; the night breeze is cool, and a few runners ahead are already picking up pace.",
+      "晚自习出来脑子有点发沉，换上跑鞋踏上环湖跑道，晚风正好，前面几个夜跑社的同学刚迈开步子。"
+    ],
+    "cast": {
+      "kind": "solo"
+    },
+    "role": null,
+    "scene": "trackLaps",
+    "choices": [
+      {
+        "label": [
+          "Jog a few laps at your own pace and stretch afterward",
+          "按自己节奏慢跑几圈再拉伸"
+        ],
+        "result": [
+          "After a light sweat and a hot shower, you’re sure you’ll sleep well.",
+          "吹着晚风慢悠悠跑完，做好拉伸，身上刚好微微出了层汗。回宿舍冲个热水澡，今晚肯定能睡得特别香"
+        ],
+        "miss": null,
+        "deltas": {
+          "energy": 7,
+          "academic": 4
+        },
+        "required": {},
+        "riskStat": null
+      },
+      {
+        "label": [
+          "Dig in and match the group for a fast run",
+          "咬牙跟上前面配速冲一趟长跑"
+        ],
+        "result": [
+          "You beat your best pace and add a few of the runners afterward.",
+          "跟着大部队一路咬牙坚持下来，居然刷新了自己最好的配速。跑完一起拉伸时，还和夜跑社的同学互加了好友"
+        ],
+        "miss": [
+          "You get a stitch halfway and walk back to the dorm instead.",
+          "跟得太急，跑到后半程肚子隐隐岔了气。你赶紧放慢脚步，改成了快走慢慢溜达回宿舍"
+        ],
+        "deltas": {
+          "energy": 6,
+          "social": 3
+        },
+        "required": {},
+        "riskStat": "energy"
+      },
+      {
+        "label": [
+          "Put on music and run two steady laps",
+          "戴上耳机听着歌匀速刷完两圈"
+        ],
+        "result": [
+          "Somewhere on the run, you work out what to do on the day’s assignment.",
+          "耳机里放着轻快的歌，你踩着节拍匀速刷完了两圈。停下来喘口气时，白天一直没想通的作业思路居然也顺了"
+        ],
+        "miss": null,
+        "deltas": {
+          "energy": 7,
+          "academic": 3
+        },
+        "required": {
+          "energy": 65
+        },
+        "riskStat": null
+      }
+    ]
+  },
+  {
+    "kind": "scheduled",
+    "order": 41,
+    "id": "outing:poolSwim",
+    "title": [
+      "A Swim at the Pool",
+      "泳池游泳"
+    ],
+    "opening": [
+      "Your shoulders are stiff from sitting for days. You change into your swimsuit and head to the poolside. The lanes aren’t busy and the water’s just warm enough.",
+      "连坐几天肩膀发僵，换好泳衣站到池边，今天泳道人不多，水温刚好不凉。"
+    ],
+    "cast": {
+      "kind": "solo"
+    },
+    "role": null,
+    "scene": "poolSwim",
+    "choices": [
+      {
+        "label": [
+          "Swim a few easy laps at your own pace",
+          "按自己节奏慢游几个来回活动开"
+        ],
+        "result": [
+          "A few easy laps in the pool loosen up your stiff neck and shoulders.",
+          "不赶时间，在水里慢悠悠游了几个来回。上岸擦干头发时，连坐几天僵硬的肩颈一下舒展开了"
+        ],
+        "miss": null,
+        "deltas": {
+          "energy": 7,
+          "academic": 4
+        },
+        "required": {},
+        "riskStat": null
+      },
+      {
+        "label": [
+          "Set yourself a target for a long nonstop swim",
+          "给自己定个目标，一口气游完一趟长距离"
+        ],
+        "result": [
+          "You feel refreshed afterward and can concentrate better on your writing that evening.",
+          "咬牙游完定下的目标，虽然有点累，但整个人清醒了不少。晚上回到书桌前写东西，居然怎么都不走神了"
+        ],
+        "miss": [
+          "Your arms ache near the end, so you climb out and rest by the pool for a while before showering.",
+          "游到后半程胳膊越来越酸，实在划不动了。你只好提前爬上岸，在池边坐着缓了好一会儿才去冲澡"
+        ],
+        "deltas": {
+          "energy": 6,
+          "academic": 3
+        },
+        "required": {},
+        "riskStat": "energy"
+      },
+      {
+        "label": [
+          "Team up with the swimmer in the next lane for a relay set",
+          "和隔壁泳道的同学约着游了组接力"
+        ],
+        "result": [
+          "You pace each other and swim faster than usual, then head back to the dorm together.",
+          "有人在旁边互相带着节奏，这组接力游得比平时快了不少。游完两人都挺畅快，换好衣服顺路一起回了宿舍"
+        ],
+        "miss": null,
+        "deltas": {
+          "energy": 7,
+          "social": 4
+        },
+        "required": {
+          "energy": 65
+        },
+        "riskStat": null
+      }
+    ]
+  },
+  {
+    "kind": "scheduled",
+    "order": 42,
+    "id": "outing:pianoRoom",
+    "title": [
+      "Piano Practice",
+      "琴房练琴"
+    ],
+    "opening": [
+      "Passing the arts building, you find an unlocked practice room. You sit at the piano bench, looking out at the lawn.",
+      "路过艺术楼发现有间空琴房没锁，推门坐到琴凳上，窗外正好能看见草坪。"
+    ],
+    "cast": {
+      "kind": "solo"
+    },
+    "role": null,
+    "scene": "pianoPracticeRoom",
+    "choices": [
+      {
+        "label": [
+          "Play your best-known piece slowly to loosen up your fingers",
+          "慢慢弹一遍最熟的曲子放松手指"
+        ],
+        "result": [
+          "After playing through the piece slowly, the noise in your head finally quiets down.",
+          "你把最熟的那首曲子放慢速度弹了一遍，手指在琴键上渐渐松开。一曲结束，脑子里乱糟糟的杂念一下静了下来"
+        ],
+        "miss": null,
+        "deltas": {
+          "energy": 7,
+          "academic": 4
+        },
+        "required": {},
+        "riskStat": null
+      },
+      {
+        "label": [
+          "Try the fast passage you got stuck on last time",
+          "趁手感不错，把上次总弹不顺的那段快板练下来"
+        ],
+        "result": [
+          "The passage you kept stumbling over goes cleanly on the first try, and you can’t help feeling pleased.",
+          "之前连着错了好几遍的那几个小节，这次居然一口气全弹对了。你收回手对着琴键笑了一声，心里暗爽"
+        ],
+        "miss": [
+          "You still miss two notes, so you laugh, close the lid and call it a break.",
+          "弹到最快那几拍还是错按了两个音，手指有点跟不上。你索性笑着合上琴盖，不跟自己较劲，权当歇会儿"
+        ],
+        "deltas": {
+          "energy": 6,
+          "academic": 3
+        },
+        "required": {},
+        "riskStat": "tech"
+      },
+      {
+        "label": [
+          "Play an improvised duet with the student from the next room",
+          "碰上隔壁琴房的同学来串门，两人即兴合了一段四手联弹"
+        ],
+        "result": [
+          "You play surprisingly well together and agree to perform at the next club show.",
+          "两人即兴合了一段四手联弹，节奏居然合得意外默契。弹完意犹未尽，干脆约好下次社团演出一起上台"
+        ],
+        "miss": null,
+        "deltas": {
+          "energy": 6,
+          "social": 5
+        },
+        "required": {
+          "social": 55
+        },
+        "riskStat": null
+      }
+    ]
+  }
+]

@@ -1,0 +1,108 @@
+{
+  "mentor_club": [
+    {
+      "setup": [
+        "The last box of club supplies is still by the door after rehearsal.",
+        "排练散场了，门口还剩最后一箱社团物料"
+      ],
+      "line": [
+        "Can you grab the other end? The storage room is around the corner.",
+        "搭把手抬一下另一头？拐个弯就是储物间了。"
+      ],
+      "reply": [
+        "Carry it over together",
+        "搭手把箱子抬进储物间"
+      ],
+      "replyResult": [
+        "You carry the box onto the shelf together and learn which rack holds the club’s spare gear. Next time someone needs supplies, you will know exactly where to look.",
+        "两个人一前一后把箱子放上货架，顺便认清了社团备用物料平时都归在哪排。以后再帮忙拿东西，不用挨个箱子翻了。"
+      ],
+      "keep": [
+        "Hold the storage-room door",
+        "先去前头把储物间的门抵开"
+      ],
+      "keepResult": [
+        "You hurry ahead to prop open the heavy spring door until they set the box inside. Heading back out, they laugh and say you saved them from having to wedge it with a foot again.",
+        "你快步走在前头把带弹簧的门抵开，等对方把箱子放进架子才松手。出来时他笑着说多亏你手快，不然每次都得拿脚卡门。"
+      ]
+    },
+    {
+      "setup": [
+        "{name} puts away the sign-in sheet after the event",
+        "活动散场，{name}把签到表收进文件夹"
+      ],
+      "line": [
+        "Were you the one who got the last group seated? Thanks for catching that.",
+        "刚才最后那拨人是你引进去坐下的吧？多亏你留心看了一眼。"
+      ],
+      "reply": [
+        "Ask about the next event",
+        "顺口问问下次活动还缺人不"
+      ],
+      "replyResult": [
+        "They send over the roster for the next event and ask if you want to run the check-in desk. Your schedule is clear, so you sign your name in on the spot.",
+        "他顺手把下次活动的排班表发了过来，问你要不要来管签到台。你扫了眼时间正好没课，当场就把名字填了上去。"
+      ],
+      "keep": [
+        "Offer to help with cleanup again",
+        "说下次收尾有需要再叫我"
+      ],
+      "keepResult": [
+        "They fish the last unopened drink out of the cooler and press it into your hand. Packing up the remaining supplies together, you chat all the way out of the hall.",
+        "他从冰桶里摸出最后一瓶没开的饮料塞给你，说收尾最费劲，下次肯定先喊你。你们把剩下的物资装进纸箱，一路聊着出了活动室。"
+      ]
+    },
+    {
+      "setup": [
+        "Two names are missing from the rehearsal roster",
+        "彩排名单上有两位同学临时还没赶到"
+      ],
+      "line": [
+        "You know the flow by now. Can we switch the first two acts?",
+        "流程你都摸熟了，要不咱们先把前两个节目换个顺序？"
+      ],
+      "reply": [
+        "Cue the second act first",
+        "去后台通知第二组先候场"
+      ],
+      "replyResult": [
+        "You head backstage to cue the second act early and help them check their mics. Just as they walk off to applause, the original first group arrives breathless and ready to go.",
+        "你赶紧钻去后台通知第二组提前候场，顺手帮他们把麦试好。等第二组演完下来，原定第一组的人刚好气喘吁吁地赶到后台。"
+      ],
+      "keep": [
+        "Move the welcome speech forward",
+        "先让主持人上台垫两句开场"
+      ],
+      "keepResult": [
+        "You signal the host to step out and warm up the crowd with a quick intro. Those extra two minutes give both groups just enough breathing room to set their props behind the curtain.",
+        "你示意主持人先上台和观众互动暖暖场。多争取出来的这两分钟，刚好够两组同学在幕布后把道具摆齐。"
+      ]
+    },
+    {
+      "setup": [
+        "After the last showcase, {name} opens a fresh planning folder.",
+        "最后一场专场结束，{name}新建了个下学期策划文件夹。"
+      ],
+      "line": [
+        "Pick something you want to run next term. We can start with one small event.",
+        "下学期挑个你想牵头的活动呗，先从一场小规模的做起。"
+      ],
+      "reply": [
+        "Pitch a short lunchtime showcase",
+        "提议搞个午间快闪小展示"
+      ],
+      "replyResult": [
+        "You pitch a short lunchtime pop-up showcase in the courtyard next term. Their eyes light up, and they immediately block off ten minutes on the calendar for a quick test run.",
+        "你提议下学期在教学楼中庭搞个午间快闪小展示。他眼睛一亮，当场在日历上先约了十分钟碰头试排，打算看看现场反响。"
+      ],
+      "keep": [
+        "Write a handover for next term’s team",
+        "帮着给下届写份交接文档"
+      ],
+      "keepResult": [
+        "You write up the venue-booking steps and lessons learned for next term’s team. They add the check-in template and pin the whole folder to the top of the club chat.",
+        "你帮着把场地借用流程和踩过的坑写进了交接文档。他把签到表模板补进去，又把整个文件夹置顶在了社团大群里。"
+      ]
+    }
+  ]
+}

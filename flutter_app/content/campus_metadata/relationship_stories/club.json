@@ -1,0 +1,42 @@
+{
+  "clubWelcome": {
+    "bond": "club",
+    "title": [
+      "Try a club session",
+      "去社团玩一晚"
+    ],
+    "message": [
+      "{name} asked: “Are you free tonight? Our club is hosting a welcome mixer, come over and I'll introduce you to a few people.”",
+      "{name}问我：“今晚有空吗？我们社团办迎新破冰，你过来玩吧，我给你介绍几个人。”"
+    ],
+    "action": [
+      "Go to the welcome session",
+      "去参加迎新"
+    ],
+    "success": [
+      "When I walked in I only knew the person who opened the door, but two icebreaker rounds broke the silence fast. By the time we were stacking chairs at the end, I was trading jokes with everyone.",
+      "刚进门时我只认识帮我开门的那个人，玩了两轮破冰小游戏下来就熟络了。等到散场一起收椅子的时候，已经能跟大家互相吐槽了。"
+    ],
+    "romantic": false
+  },
+  "clubShowcase": {
+    "bond": "club",
+    "title": [
+      "Help with the showcase",
+      "帮忙准备社团展示"
+    ],
+    "message": [
+      "{name} sent me the showcase schedule: “I'd like you to lead one part in the middle. You explained it clearly to the newcomers last time. Sound good?”",
+      "{name}把展示流程发给我：“中间有一段想让你来主讲，你上次给新人讲得挺清楚的，行吗？”"
+    ],
+    "action": [
+      "Take a showcase shift",
+      "接下这段展示"
+    ],
+    "success": [
+      "My hands were shaking a bit at first, but when someone in the crowd chimed in, I relaxed and hit my stride. After everyone cleared out, my friend and I folded up the tables and chairs together.",
+      "上台时我还有点发抖，后来台下有人接了句我的话，我一下就放松了，越讲越顺。散场后和朋友一起把桌椅收好。"
+    ],
+    "romantic": true
+  }
+}

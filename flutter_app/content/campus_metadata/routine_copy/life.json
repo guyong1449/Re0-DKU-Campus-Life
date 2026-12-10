@@ -1,0 +1,47 @@
+{
+  "noodlePickup": {
+    "category": "life",
+    "speakerZh": "CCTW 食堂",
+    "speakerEn": "CCTW Canteen",
+    "setupZh": "食堂刚出锅的热菜还冒着香气，你一个人端着餐盘找了个靠窗晒得到太阳的位置坐下，喝了两口热汤胃里暖和了不少。离下节课还有些空闲，不用急着赶路。",
+    "setupEn": "Fresh dishes just came out at CCTW. You grab a sunny window seat on your own, take a sip of hot soup, and finally unwind. There is still plenty of time before your next class.",
+    "promptZh": "",
+    "promptEn": ""
+  },
+  "campusBreakfast": {
+    "category": "life",
+    "speakerZh": "食堂早餐档",
+    "speakerEn": "Breakfast counter",
+    "setupZh": "早八上课前还有点空，你快步走到食堂早餐窗口，刚出笼的包子和现磨咖啡香味正往外飘。",
+    "setupEn": "With a little time before your 8 a.m. lecture, you walk solo to the breakfast counter where hot steamed buns and fresh coffee are ready.",
+    "promptZh": "",
+    "promptEn": ""
+  },
+  "travel": {
+    "category": "life",
+    "speakerZh": "校门公交站",
+    "speakerEn": "Campus bus stop",
+    "setupZh": "难得这周空出半天，你背上小包走到校门公交站，下一班去校外的班车快发车了。",
+    "setupEn": "With a rare half-day open in your schedule, you walk to the campus gate bus stop, the next bus into town leaves in ten minutes.",
+    "promptZh": "",
+    "promptEn": ""
+  },
+  "baySunset": {
+    "category": "life",
+    "speakerZh": "大渔湾步道",
+    "speakerEn": "Dayu Bay boardwalk",
+    "setupZh": "傍晚你一个人溜达到校外的大渔湾木栈道吹风，水面映着晚霞，一只黑猫蹲在栏杆边歪着头打量你的镜头。",
+    "setupEn": "You stroll out to the Dayu Bay boardwalk at dusk by yourself. Sunset colors reflect on the water while a black cat sits by the railing looking at your camera.",
+    "promptZh": "",
+    "promptEn": ""
+  },
+  "rest": {
+    "category": "life",
+    "speakerZh": "宿舍",
+    "speakerEn": "Dorm room",
+    "setupZh": "回到宿舍放下书包，桌上的台灯暖暖地亮着。忙了一周的课和作业，总算能喘口气了。",
+    "setupEn": "Back in your dorm, you set your backpack down under the warm desk lamp, another busy week is finally wrapping up.",
+    "promptZh": "",
+    "promptEn": ""
+  }
+}

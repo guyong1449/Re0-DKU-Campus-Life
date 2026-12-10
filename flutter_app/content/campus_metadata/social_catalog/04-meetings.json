@@ -1,0 +1,564 @@
+{
+  "meetings": {
+    "homeMatch": {
+      "people": [
+        "che",
+        "zhou"
+      ],
+      "greeting": [
+        "Coming to the next match?",
+        "下周那场你也来吗？到时候给你留个位子"
+      ]
+    },
+    "tieredShorts": {
+      "people": [
+        "maya",
+        "yan"
+      ],
+      "greeting": [
+        "Did you catch the last shot?",
+        "最后那个镜头你看清了吗？我还想再看一遍"
+      ]
+    },
+    "bayBoardGame": {
+      "people": [
+        "zhou",
+        "he"
+      ],
+      "greeting": [
+        "Same table next time?",
+        "下次还来这桌吗？我把开局的时间发你"
+      ]
+    },
+    "studyRoomCoop": {
+      "people": [
+        "che",
+        "maya"
+      ],
+      "greeting": [
+        "Shall I send you the room code next time?",
+        "下次我们联机，我也把房间号发你？"
+      ]
+    },
+    "photoCrit": {
+      "people": [
+        "yan",
+        "he"
+      ],
+      "greeting": [
+        "Can I see the other crop?",
+        "刚才另一版照片能发我看看吗？"
+      ]
+    },
+    "openRehearsal": {
+      "people": [
+        "maya",
+        "zhou"
+      ],
+      "greeting": [
+        "Which line got lost in the chorus?",
+        "合唱进来的时候，你也没听清那句吗？"
+      ]
+    },
+    "posterWalk": {
+      "people": [
+        "che",
+        "he"
+      ],
+      "greeting": [
+        "Did you get a picture of that chart?",
+        "你拍到刚才那张图了吗？我还想再看看"
+      ]
+    },
+    "bookTranslation": {
+      "people": [
+        "maya",
+        "yan"
+      ],
+      "greeting": [
+        "Which translation would you keep?",
+        "刚才那两版译文，你更想留下哪版？"
+      ]
+    },
+    "boardgameTeach": {
+      "people": [
+        "zhou",
+        "che"
+      ],
+      "greeting": [
+        "Want to join our next game?",
+        "下次我们再开一局，你要一起来吗？"
+      ]
+    },
+    "fieldNotebook": {
+      "people": [
+        "he",
+        "yan"
+      ],
+      "greeting": [
+        "Want to compare field notes?",
+        "我好奇你记下了什么，能一起看看吗？"
+      ]
+    },
+    "audioEdit": {
+      "people": [
+        "maya",
+        "che"
+      ],
+      "greeting": [
+        "Let me hear your edit?",
+        "你刚才那段脚步声接好了？我想听听"
+      ]
+    },
+    "mapStories": {
+      "people": [
+        "zhou",
+        "he"
+      ],
+      "greeting": [
+        "Where did you mark the old ferry?",
+        "你把老渡口标在哪了？我也去过那附近"
+      ]
+    },
+    "algoRelay": {
+      "people": [
+        "che",
+        "zhou"
+      ],
+      "greeting": [
+        "How did you get through the last problem? I keep getting stuck on that set of edge cases.",
+        "你最后那题是怎么过的？我一直卡在那组边界上。"
+      ]
+    },
+    "mathModel": {
+      "people": [
+        "he",
+        "zhou"
+      ],
+      "greeting": [
+        "I want another close look at the plot you made. Could you send me a copy?",
+        "你之前画的那张图我想再细看下，能发我一份吗？"
+      ]
+    },
+    "fridayRun": {
+      "people": [
+        "he",
+        "che"
+      ],
+      "greeting": [
+        "Still running next week? I know a route with way more tree shade.",
+        "下周还跑吗？我知道一条树荫更多的路线。"
+      ]
+    },
+    "parkRun": {
+      "people": [
+        "yan",
+        "che"
+      ],
+      "greeting": [
+        "I got a shot of that finish line, and it came out nice. Want me to send you a copy?",
+        "刚才冲线那下我拍到了，挺好看的。要我发你一份吗？"
+      ]
+    },
+    "visitorDay": {
+      "people": [
+        "yan",
+        "he"
+      ],
+      "greeting": [
+        "You brought a friend along! Want me to take a photo of you two together?",
+        "你还带了朋友来呀！要不要我给你们拍张合照？"
+      ]
+    },
+    "nyuChallenge": {
+      "people": [
+        "che",
+        "zhou"
+      ],
+      "greeting": [
+        "Next time you come to Shanghai, remember to bring the final version so I can take a look.",
+        "下次你们来上海，记得把最后那版带上，我想瞧瞧"
+      ]
+    },
+    "xjtluCup": {
+      "people": [
+        "yan",
+        "zhou"
+      ],
+      "greeting": [
+        "I caught that last goal on camera. Want to watch the replay together?",
+        "最后那个进球我拍到了，要不要一起看下回放？"
+      ]
+    },
+    "shanghaiDay": {
+      "people": [
+        "yan",
+        "maya"
+      ],
+      "greeting": [
+        "Coming again next weekend? I've got a few little spots saved near the station, and I can show you around.",
+        "下个周末还来吗？我存了几家车站附近的小店，到时候带你去。"
+      ]
+    },
+    "hangzhouDay": {
+      "people": [
+        "he",
+        "yan"
+      ],
+      "greeting": [
+        "Let's have my friend pass the photos around later, I really like that shot of the bridge reflection.",
+        "待会儿把照片分给大家吧，刚才那张桥的倒影我挺喜欢。"
+      ]
+    },
+    "wuhanVisit": {
+      "people": [
+        "zhou",
+        "he"
+      ],
+      "greeting": [
+        "I'll send you the intro for the course we just talked about?",
+        "刚聊到的那门课，我把介绍发你？"
+      ]
+    },
+    "courseShowcase": {
+      "people": [
+        "che",
+        "zhou"
+      ],
+      "greeting": [
+        "You mentioned an idea you didn't get to try, what was it?",
+        "你刚说有个点子没机会试，是哪个来着？"
+      ]
+    },
+    "gradPhoto": {
+      "people": [
+        "yan",
+        "maya"
+      ],
+      "greeting": [
+        "You're in this one too. Add me on WeChat and I'll send you the original.",
+        "这张里边也有你，加个微信呗，我把原图发你"
+      ]
+    },
+    "countdown": {
+      "people": [
+        "maya",
+        "zhou"
+      ],
+      "greeting": [
+        "Happy New Year! Did you manage to film us counting down just now?",
+        "新年快乐！刚才一起倒数那段你拍下来了吗？"
+      ]
+    },
+    "pumpkinCarve": {
+      "people": [
+        "maya",
+        "yan"
+      ],
+      "greeting": [
+        "Want to put both lanterns side by side and take a photo?",
+        "要不把两盏灯摆一块儿拍一张？"
+      ]
+    },
+    "couplets": {
+      "people": [
+        "he",
+        "zhou"
+      ],
+      "greeting": [
+        "Can I have that last sheet of red paper? I want to write another 福.",
+        "剩下那张红纸能给我吗？我想再写个福字"
+      ]
+    },
+    "moonCake": {
+      "people": [
+        "yan",
+        "he"
+      ],
+      "greeting": [
+        "Did you catch that? I think this one's osmanthus filling.",
+        "你尝出来了吗？我吃着像桂花馅"
+      ]
+    },
+    "thanksKitchen": {
+      "people": [
+        "zhou",
+        "maya"
+      ],
+      "greeting": [
+        "Did you mix this sauce yourself? I want to try making it next time.",
+        "这酱你自己调的吗？下次我也照着试试"
+      ]
+    },
+    "boothShift": {
+      "people": [
+        "che",
+        "zhou"
+      ],
+      "greeting": [
+        "The student from the stall next door saved me a sticker and asked when I'm on shift again.",
+        "隔壁摊的同学给我留了张贴纸，还问我哪天再去值班"
+      ]
+    },
+    "soundCheck": {
+      "people": [
+        "maya",
+        "zhou"
+      ],
+      "greeting": [
+        "The singer on stage ran over and asked, \"Could you still hear my last line once the band kicked in?\"",
+        "台上那位同学跑下来问我：“乐队一进来，我最后那句你还能听清吗？”"
+      ]
+    },
+    "speakerQuestion": {
+      "people": [
+        "zhou",
+        "he"
+      ],
+      "greeting": [
+        "The person next to me flipped their notes to the same page: \"I've got a question about this too, wanna go up together?\"",
+        "旁边的同学把笔记翻到同一页：“这个我也想问问，一起去？”"
+      ]
+    },
+    "hangPrints": {
+      "people": [
+        "yan",
+        "maya"
+      ],
+      "greeting": [
+        "The student holding the frame waved me over: \"Step back a bit, does the right side still look off?\"",
+        "扶着画框的同学冲我招手：“你往后站两步看看，右边是不是还歪着？”"
+      ]
+    },
+    "demoRehearsal": {
+      "people": [
+        "che",
+        "zhou"
+      ],
+      "greeting": [
+        "My teammate handed me the clicker: \"You go first next round; I'll sit in front and time you.\"",
+        "队友把翻页笔塞到我手里：“下回你先上，我坐底下给你掐表”"
+      ]
+    },
+    "swapNotes": {
+      "people": [
+        "he",
+        "zhou"
+      ],
+      "greeting": [
+        "The person next to me slid their notebook over: \"I wrote down that line, can I take a photo of your diagram?\"",
+        "旁边的同学把本子推过来：“这句我记下了，你那张图能拍给我吗？”"
+      ]
+    },
+    "projectInterview": {
+      "people": [
+        "che",
+        "he"
+      ],
+      "greeting": [
+        "The student trying our project figured out a different way to use it and asked us to ping him when the next version is ready.",
+        "来试用的同学自己摸索出另一种用法，还问我们下一版好了能不能喊他"
+      ]
+    },
+    "shareTable": {
+      "people": [
+        "yan",
+        "he"
+      ],
+      "greeting": [
+        "The student across from me looked at my skewers: \"Where'd you get those? I walked around the whole time and couldn't find the stall.\"",
+        "对面的同学看着我手里的烤串：“这哪儿买的？我转了一圈都没找着”"
+      ]
+    },
+    "hackTeam": {
+      "people": [
+        "che",
+        "zhou"
+      ],
+      "greeting": [
+        "My teammate swings the laptop around. \"You were standing way back during the demo. Come sit, I'll run it once more and show you how it works.\"",
+        "队友把电脑转过来：“你刚才站那么远，过来坐，我再跑一遍给你看，看它怎么跑通的。”"
+      ]
+    },
+    "clubMusical": {
+      "people": [
+        "maya",
+        "yan"
+      ],
+      "greeting": [
+        "People started heading out and the student next to me is still humming. \"Which one did you like best? I can't stop singing the opener.\"",
+        "散场了大家往门口走，旁边同学还哼着调子：“你最喜欢哪首？开场那段我到现在都没停下来。”"
+      ]
+    },
+    "guestLecture": {
+      "people": [
+        "zhou",
+        "he"
+      ],
+      "greeting": [
+        "The student next to me circled the same page and leans over. \"Did you catch the book name? I want to write it down.\"",
+        "旁边的同学跟我圈了同一页，凑过来：“老师刚说的那本书，你听清书名没？我想记下来。”"
+      ]
+    },
+    "friendPhoto": {
+      "people": [
+        "yan",
+        "maya"
+      ],
+      "greeting": [
+        "We stand in front of the same photo for a while. \"Have you ever seen the lake that red before?\" the student next to me asks.",
+        "我们俩在那张照片前停了好一会儿，旁边的同学问：“湖边你见过这么红的晚霞没？”"
+      ]
+    },
+    "gardenClub": {
+      "people": [
+        "he",
+        "yan"
+      ],
+      "greeting": [
+        "The last name tag goes in, and the student next to me holds up their phone. \"Look, a week ago these seedlings were this tiny.\"",
+        "最后一块名牌刚插稳，旁边的同学就把手机递过来：“你看，上个星期这棵苗才这么点。”"
+      ]
+    },
+    "theatreNight": {
+      "people": [
+        "maya",
+        "zhou"
+      ],
+      "greeting": [
+        "Someone backstage hands me a script. \"Could you hear that last line from the seats? From the doorway it sounded a bit thin.\"",
+        "后台有人把剧本塞给我：“刚才最后那句，你坐台下能听清吗？我站门口觉得有点飘。”"
+      ]
+    },
+    "majorMixer": {
+      "people": [
+        "zhou",
+        "che"
+      ],
+      "greeting": [
+        "Neither of us left after the panel. Turns out we both wanted to ask the senior about the same elective, so we said we'd go over together.",
+        "散场后我们都没急着走，一聊发现俩人都想问那位学长同一门选修课，就约好一起过去。"
+      ]
+    },
+    "greenTrail": {
+      "people": [
+        "he",
+        "che"
+      ],
+      "greeting": [
+        "At the last stop my teammate unfolds the map and runs a finger along it. \"I think we looped around in a big circle at the start.\"",
+        "最后一站出来，队友把那张地图摊给我看，手指在上面划着：“咱俩开头好像绕了好大一圈。”"
+      ]
+    },
+    "morningSeat": {
+      "people": [
+        "zhou",
+        "he"
+      ],
+      "greeting": [
+        "I got here early and left a seat next to me. Did you find somewhere to sit?",
+        "我到得早，旁边空了一个位子。你找到座位了吗？"
+      ]
+    },
+    "canteenNight": {
+      "people": [
+        "yan",
+        "he"
+      ],
+      "greeting": [
+        "The lunch window just opened. Want to grab a tray together and find a table?",
+        "午饭窗口刚开，要不要一起去端餐盘，再拼个桌？"
+      ]
+    },
+    "bayNightRun": {
+      "people": [
+        "he",
+        "che"
+      ],
+      "greeting": [
+        "Still up for the night loop? I'll meet you by the lakeside path after dinner.",
+        "今晚还跑不跑？晚饭后我在湖边步道等你。"
+      ]
+    },
+    "libraryClose": {
+      "people": [
+        "maya",
+        "zhou"
+      ],
+      "greeting": [
+        "Closing already? I packed up too, let's walk out of the reading room together.",
+        "要闭馆了？我也收拾好了，一块儿走出自习区吧。"
+      ]
+    },
+    "laundryFold": {
+      "people": [
+        "he",
+        "che"
+      ],
+      "greeting": [
+        "Your dryer's done too? Let's carry the baskets downstairs and fold our clothes together.",
+        "你烘干机也好了？一块儿把篮子端下楼，叠完衣服再上去。"
+      ]
+    },
+    "clubRehearsal": {
+      "people": [
+        "maya",
+        "yan"
+      ],
+      "greeting": [
+        "The practice room is free this afternoon. Want to run through the verse once more before the chorus?",
+        "下午排练室空着，副歌进来之前，主歌要不要再合一遍？"
+      ]
+    },
+    "midAutumn": {
+      "people": [
+        "yan",
+        "he"
+      ],
+      "greeting": [
+        "The student beside me holds up a riddle card. \"Did you get this one? I've been stuck on it forever.\"",
+        "旁边的同学把一张灯谜举到我眼前：“这张你猜出来没？我都卡好久了。”"
+      ]
+    },
+    "halloween": {
+      "people": [
+        "maya",
+        "che"
+      ],
+      "greeting": [
+        "Once we're out of the haunted house I realize the person with the cat face who kept walking ahead of me is in my class.",
+        "出鬼屋才看清，那个一直走在我前面、画着猫脸的人，居然跟我上同一门课。"
+      ]
+    },
+    "friendsgiving": {
+      "people": [
+        "zhou",
+        "maya"
+      ],
+      "greeting": [
+        "The student at the next table brings over a plate. \"I made it the way my family does. Want to try? It might need more salt.\"",
+        "隔壁桌的同学端着个盘子过来：“按家里做法做的，你尝尝？咸淡可能得调调。”"
+      ]
+    },
+    "newYearTable": {
+      "people": [
+        "he",
+        "zhou"
+      ],
+      "greeting": [
+        "My dumpling bursts open again, and the student at the next table walks over. \"Here, let me show you another way to seal it.\"",
+        "我捏的饺子又漏馅了，隔壁桌的同学看见了，笑着走过来：“来，我教你换个收口法。”"
+      ]
+    },
+    "earthDay": {
+      "people": [
+        "he",
+        "yan"
+      ],
+      "greeting": [
+        "The teammate who's been tallying litter grabs my arm. \"Hold on, look at that bird in the tree.\"",
+        "记了一路垃圾数量的同学忽然拉住我：“先别走，你抬头看树上那只鸟。”"
+      ]
+    }
+  }
+}

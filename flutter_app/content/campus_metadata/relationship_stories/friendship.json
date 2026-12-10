@@ -1,0 +1,62 @@
+{
+  "friendTea": {
+    "bond": "friendship",
+    "title": [
+      "Tea after class",
+      "下课去喝茶"
+    ],
+    "message": [
+      "{name} is waiting outside the classroom and asks: “Do you have another class? If not, want to grab tea?”",
+      "{name}站在教室门口，看到我就问：“下节还上不上？有空的话，一起去喝杯茶？”"
+    ],
+    "action": [
+      "Get tea and catch up",
+      "一起去喝茶"
+    ],
+    "success": [
+      "It was supposed to be one cup, but we went from course selection to changing majors. By the time we checked our phones it was nearly dark, so we walked straight over for dinner.",
+      "本来就说随便喝一杯，结果从选课一路聊到转专业。等再看手机时天都快黑了，正好顺便去吃晚饭。"
+    ],
+    "romantic": false
+  },
+  "lakePicnic": {
+    "bond": "friendship",
+    "title": [
+      "Picnic by the lake",
+      "去湖边野餐"
+    ],
+    "message": [
+      "{name} spread out the picnic blanket, then smacked their forehead: “The snacks! Did I leave them on that bench across the garden?”",
+      "{name}把野餐毯一铺，拍了下脑门：“糟了，零食！刚才是不是搁在花园那头长椅上了？”"
+    ],
+    "action": [
+      "Go find the picnic snacks",
+      "一起回去拿零食"
+    ],
+    "success": [
+      "Luckily the paper bag was still sitting untouched on the bench, so we jogged back to the lake with it. We tore open the chips and cold drinks, trading stories about our classes until the sunset lit up the water.",
+      "好在纸袋还原封不动放在长椅上，两个人拎着零食小跑回湖边。拆开薯片和冰饮料边吃边吐槽这学期的课，再抬头时湖面都染上晚霞了。"
+    ],
+    "romantic": false
+  },
+  "friendProject": {
+    "bond": "friendship",
+    "title": [
+      "A weekend side project",
+      "周末一起做个小项目"
+    ],
+    "message": [
+      "{name} messaged: “Want to try that project together this weekend? Let's build the feature you want most first.”",
+      "{name}发来消息：“周末一起试试那个项目？先把最想要的那个功能做出来”"
+    ],
+    "action": [
+      "Make a first draft together",
+      "一起做第一版"
+    ],
+    "success": [
+      "After an afternoon of hacking away, the first prototype finally loaded in the browser. We clicked through every button logging bugs and circled the top two fixes on the whiteboard.",
+      "折腾了一下午，第一版原型终于在浏览器里跑起来了。我们凑在一块点着按钮测出好几个小毛病，顺手在白板上圈出最先要改的两处。"
+    ],
+    "romantic": true
+  }
+}

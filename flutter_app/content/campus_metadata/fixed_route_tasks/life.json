@@ -1,0 +1,102 @@
+{
+  "trackLaps": {
+    "id": "trackLaps",
+    "title": [
+      "A few laps before dinner",
+      "晚饭前去操场跑两圈"
+    ],
+    "detail": [
+      "Take the outside lane at an easy pace",
+      "沿着外圈慢慢跑，跑完正好去吃饭"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 1
+  },
+  "campusCatPlay": {
+    "id": "campusCatPlay",
+    "title": [
+      "Sit with the campus cat",
+      "去树荫下逗猫"
+    ],
+    "detail": [
+      "A tabby is watching a fallen leaf on the path",
+      "小路边的猫正盯着一片落叶，我蹲下来陪它玩一会儿"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 1
+  },
+  "clubMusical": {
+    "id": "clubMusical",
+    "title": [
+      "See the student musical",
+      "去看音乐剧"
+    ],
+    "detail": [
+      "A friend sent me my seat number. I've heard them rehearse that opening song for weeks, and tonight I finally get to see the whole show.",
+      "朋友把座位号发给我了。开场那首歌我听他们排了好几周，今晚终于能看整场了"
+    ],
+    "metric": "life",
+    "ap": 2,
+    "points": 6
+  },
+  "guestLecture": {
+    "id": "guestLecture",
+    "title": [
+      "Catch a talk at the library",
+      "去图书馆听讲座"
+    ],
+    "detail": [
+      "Today the library is hosting a Kunshan traditional crafts artisan who's bringing some pieces along. I want to hear how he learned when he first started out.",
+      "今天图书馆请了位做昆山传统手艺的师傅，还带了作品来。我想听听他刚入行时是怎么学的"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3
+  },
+  "friendPhoto": {
+    "id": "friendPhoto",
+    "title": [
+      "See a friend’s photography show",
+      "去看朋友的摄影展"
+    ],
+    "detail": [
+      "A friend sent a photo of the exhibition setup. I recognized that corner by the lake right away and want to see the full-size print.",
+      "朋友发来一张布展的照片。我一眼就认出了湖边那个拐角，想去看看洗出来的大图"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3
+  },
+  "hackTeam": {
+    "id": "hackTeam",
+    "title": [
+      "Join a HackDKU team",
+      "和同学组队参加 HackDKU"
+    ],
+    "detail": [
+      "A classmate was calling for teammates in the group chat. We booked a discussion room and want to get the feature we most want to demo working first.",
+      "同学在群里喊人组队。我们约了间讨论室，想先把最想演示的那个功能做出来"
+    ],
+    "metric": "life",
+    "ap": 2,
+    "points": 6
+  },
+  "labWrapup": {
+    "id": "labWrapup",
+    "title": [
+      "Tidy up the lab bench at term's end",
+      "结课周整理实验台面"
+    ],
+    "detail": [
+      "This is the last session before the break. I rinse the glassware, wipe the bench, log the remaining readings in my notebook, and put the equipment back where it belongs.",
+      "这是放假前最后一次进实验室。我洗净器皿、擦干台面，把剩下的读数记进本子，器材一件件归回原位。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3,
+    "from": 3,
+    "sceneSource": "labUpdate"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "studyBuddy": {
+    "id": "studyBuddy",
+    "title": [
+      "Meet a study partner",
+      "约同学一起做两道题"
+    ],
+    "detail": [
+      "After class I'm still stuck on one problem, so I'll check my solution with a classmate next to me and, if we hit it off, add them on WeChat.",
+      "下课还有一道题我没绕明白，打算找旁边同学对对解法，聊得来就加个微信"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 3
+  },
+  "teachBack": {
+    "id": "teachBack",
+    "title": [
+      "Host a whiteboard session",
+      "给同学讲一道题"
+    ],
+    "detail": [
+      "My study partner from last time showed up with two classmates and pointed at the whiteboard: \"Can you draw that example from yesterday again?\" So I picked up a marker and went through it.",
+      "上次一起做题的同学今天带了两个人来，指着白板说：“你把昨天那个例子再画一遍呗？”我就拿笔从头画了一遍。"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 5
+  }
+}

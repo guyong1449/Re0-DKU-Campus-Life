@@ -1,0 +1,58 @@
+{
+  "BIOL110": {
+    "first": [
+      "Sketch the four phases of mitosis with chromosome counts",
+      "画出有丝分裂四个时期并标出染色体数"
+    ],
+    "second": [
+      "Compare plant and animal cells under the microscope",
+      "在显微镜下记录动、植物细胞结构的异同"
+    ],
+    "classroom": [
+      "When it’s my turn at the microscope, the onion slide is just a blur of white until the professor nudges the focus knob and the cell walls snap into view.",
+      "轮到我看洋葱切片时视野里一片白，教授帮我轻拧了一下调焦旋钮，细胞壁一下就清楚了"
+    ]
+  },
+  "CHEM110": {
+    "first": [
+      "Balance Fe burning in O₂ and track the oxidation states",
+      "配平铁在氧气中燃烧的方程式并标出化合价变化"
+    ],
+    "second": [
+      "Calculate the pH of 0.10 mol/L acetic acid (Ka = 1.8×10⁻⁵)",
+      "算一下 0.10 mol/L 醋酸溶液的 pH（Ka = 1.8×10⁻⁵）"
+    ],
+    "classroom": [
+      "Slipping a sheet of white paper under the flask finally shows the faint pink tint my lab partner kept swearing was there.",
+      "滴定时往锥形瓶底下垫了张白纸，我这才看清搭档念叨半天的那抹淡粉色"
+    ]
+  },
+  "IS205": {
+    "first": [
+      "Turn a pop-science headline into a testable hypothesis",
+      "把一条科普爆款标题改写成可检验的假设"
+    ],
+    "second": [
+      "Summarize a paper’s claim and missing evidence in four lines",
+      "用四句话概括论文结论和它缺少的证据"
+    ],
+    "classroom": [
+      "Reading a journal paper together, the professor circles the sample size and control group in Methods, then has us flip to Results to match every number.",
+      "带着读期刊论文时，教授圈出方法里的样本量和对照组，让大家翻到结果部分逐个对数字"
+    ]
+  },
+  "PHYS121": {
+    "first": [
+      "Hang weights on a cart, measure acceleration, and verify F = ma",
+      "给小车挂砝码测加速度，验证 F = ma"
+    ],
+    "second": [
+      "Sketch projectile motion and label velocity at the peak",
+      "画出斜抛轨迹并标出最高点的速度分量"
+    ],
+    "classroom": [
+      "Breaking projectile velocity into horizontal and vertical arrows on the board makes it obvious why vertical speed hits zero at the top while horizontal speed never blinks.",
+      "教授把斜抛的速度箭头拆成水平和竖直两段，最高点竖直归零、水平不变一下就看明白了"
+    ]
+  }
+}

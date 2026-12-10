@@ -1,0 +1,212 @@
+{
+  "labUpdate": {
+    "id": "labUpdate",
+    "title": [
+      "Deliver this week’s lab update",
+      "准备周五的组会"
+    ],
+    "detail": [
+      "It's my turn to present at Friday's meeting. I need to turn this week's results into one plot that classmates can read at a glance before then.",
+      "周五组会轮到我讲，这周的数据得赶在那之前做成一张图，旁边同学扫一眼就能看懂"
+    ],
+    "metric": "research",
+    "ap": 2,
+    "points": 5
+  },
+  "contact": {
+    "id": "contact",
+    "title": [
+      "Ask a professor after class",
+      "课后向老师咨询科研机会"
+    ],
+    "detail": [
+      "We didn't finish that class question, so I'm heading to office hours to follow up, and I'll ask whether I can sit in on a lab meeting too.",
+      "课上那个问题没聊完，我准备去办公室坐一会儿接着问，顺便问问能不能去旁听组会"
+    ],
+    "metric": "research",
+    "ap": 1,
+    "points": 2
+  },
+  "referral": {
+    "id": "referral",
+    "title": [
+      "Ask a senior for an introduction",
+      "找学长聊聊实验室方向"
+    ],
+    "detail": [
+      "A senior in the club says outsiders can sit in on their lab meetings. He asked if I want to go with him next time, and I'm still thinking about it.",
+      "社团里的学长说他们组会可以旁听，问我要不要下次跟他一块儿去，我还在想"
+    ],
+    "metric": "research",
+    "ap": 1,
+    "points": 2
+  },
+  "pitch": {
+    "id": "pitch",
+    "title": [
+      "Pitch a student project",
+      "和同学一起写项目申请"
+    ],
+    "detail": [
+      "We've squeezed our idea onto one page and plan to take it to a mentor, asking where it makes sense to start.",
+      "我们把想做的事压在一页纸上，准备拿去给老师看看，顺便问问从哪一步开始比较靠谱"
+    ],
+    "metric": "research",
+    "ap": 1,
+    "points": 2
+  },
+  "visit": {
+    "id": "visit",
+    "title": [
+      "Visit the lab meeting",
+      "第一次去听组会"
+    ],
+    "detail": [
+      "The instructor messaged back and told me to sit in on this week's discussion. Once it wraps up, we'll talk about where I could start.",
+      "老师回我了，让我这周先去听听讨论，散会后再聊我能从哪儿做起"
+    ],
+    "metric": "research",
+    "ap": 1,
+    "points": 3
+  },
+  "pilot": {
+    "id": "pilot",
+    "title": [
+      "Benchmark the baseline",
+      "先把基线跑一遍"
+    ],
+    "detail": [
+      "First I'll run it with the original settings and jot down the numbers, so later on I can tell whether a change actually did anything.",
+      "先用原来的设置跑一遍，把数都记下来。以后一动东西，才知道到底有没有起作用"
+    ],
+    "metric": "research",
+    "ap": 2,
+    "points": 5
+  },
+  "compare": {
+    "id": "compare",
+    "title": [
+      "Test one change",
+      "跑一组对照实验"
+    ],
+    "detail": [
+      "This round I only tweak one thing and leave every other parameter alone, then compare the gap against the baseline from before.",
+      "这轮只动一个地方，别的参数一个不碰，看看差多少，回头跟刚才的基线对一下"
+    ],
+    "metric": "research",
+    "ap": 2,
+    "points": 7
+  },
+  "share": {
+    "id": "share",
+    "title": [
+      "Show the lab a first result",
+      "组会上讲讲实验结果"
+    ],
+    "detail": [
+      "Both sets of numbers are in, so I'll overlay them on one plot and ask people how they read it. Even if the change made things slower, I'll say so straight.",
+      "两组数都出来了，我把它们叠在一张图上，想听听大家怎么解读，就算这次改完更慢，我也照实讲"
+    ],
+    "metric": "research",
+    "ap": 2,
+    "points": 7
+  },
+  "topicExperiment": {
+    "id": "topicExperiment",
+    "title": [
+      "Investigate my question",
+      "试试我的研究想法"
+    ],
+    "detail": [
+      "The idea I scribbled down earlier is finally testable. I want to set up a comparison first and see whether the results actually back my guess.",
+      "之前随手记下的想法终于能试了，我想先设一组对照，看结果会不会真的印证我的猜测"
+    ],
+    "metric": "research",
+    "ap": 2,
+    "points": 5
+  },
+  "paperDraft": {
+    "id": "paperDraft",
+    "title": [
+      "Write the paper",
+      "开始写论文"
+    ],
+    "detail": [
+      "All the plots are in. I'll put the question I want to answer right at the top, and give the result that didn't go as expected a slide of its own.",
+      "图都齐了，我先把要回答的问题写在最上面，那组没照预期走的结果，也单独留一页讲讲"
+    ],
+    "metric": "research",
+    "ap": 3,
+    "points": 6
+  },
+  "paperSubmit": {
+    "id": "paperSubmit",
+    "title": [
+      "Submit before the deadline",
+      "把论文投出去"
+    ],
+    "detail": [
+      "Before the deadline we went through it again, fixed the plot with the broken layout, hit submit, and now we're waiting for the confirmation email.",
+      "截稿前我们又从头过了一遍，把排版错位的那张图改好，点了提交，现在就等确认邮件"
+    ],
+    "metric": "research",
+    "ap": 1,
+    "points": 3
+  },
+  "paperReply": {
+    "id": "paperReply",
+    "title": [
+      "Answer the reviewers",
+      "回复审稿意见"
+    ],
+    "detail": [
+      "A reviewer is questioning that odd result. I'm going to rerun it under the same settings and spell out the reasons in my response.",
+      "有位审稿人对那组反常结果有疑问，我准备按原来的设置再跑一遍，写答复时把理由讲透"
+    ],
+    "metric": "research",
+    "ap": 2,
+    "points": 5
+  },
+  "paperDecision": {
+    "id": "paperDecision",
+    "title": [
+      "The acceptance email",
+      "论文中了"
+    ],
+    "detail": [
+      "The email opened with “Congratulations!” I screenshotted it straight to my coauthors, and next we still need to check the author list on the final version together.",
+      "邮件第一行写着 Congratulations！我立刻截图发给合作者，接下来我们还得一起核对终稿的作者名单"
+    ],
+    "metric": "research",
+    "ap": 1,
+    "points": 3
+  },
+  "conference": {
+    "id": "conference",
+    "title": [
+      "Present the paper at the conference",
+      "去会上讲论文"
+    ],
+    "detail": [
+      "Someone in the audience pressed on the unexpected data. Lucky I brought backup slides, so I can pull up the comparison we ran and throw it on the screen.",
+      "台下有人追问那组反常数据，还好我带了备用页，把当时的对照结果翻出来投到屏幕上"
+    ],
+    "metric": "research",
+    "ap": 3,
+    "points": 6
+  },
+  "mentorJunior": {
+    "id": "mentorJunior",
+    "title": [
+      "Coach a first-time researcher",
+      "带社团新人跑实验"
+    ],
+    "detail": [
+      "This junior tried the paper a few times and just couldn't reproduce the figure. We sat down and compared configs line by line, then left the rerun to them.",
+      "有个学弟照着论文试了几次，图就是复现不出来。我们坐下来把配置逐行对了一遍，剩下让他自己再跑一次"
+    ],
+    "metric": "research",
+    "ap": 2,
+    "points": 4
+  }
+}

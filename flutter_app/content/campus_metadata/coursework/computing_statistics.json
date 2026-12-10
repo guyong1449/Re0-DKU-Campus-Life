@@ -1,0 +1,310 @@
+{
+  "CS101": {
+    "first": [
+      "Write a loop to sum 1 to 100 and print the total",
+      "写个循环求 1 到 100 的和并打印出来"
+    ],
+    "second": [
+      "Run binary search on a sorted array and count comparisons",
+      "在有序数组里写二分查找并数一下比较次数"
+    ],
+    "classroom": [
+      "We try predicting a loop’s final output and I’m off by one, so the professor steps through just the last iteration on the projector.",
+      "课上猜循环最后会打印什么，我少算了一轮，教授直接把最后一次迭代单步跑给我们看"
+    ]
+  },
+  "CS201": {
+    "first": [
+      "Write a single-pass function to get a linked list’s length",
+      "写个只遍历一遍的链表求长度函数"
+    ],
+    "second": [
+      "Trace every swap of quicksort on [3, 1, 2]",
+      "手推一遍快排处理 [3, 1, 2] 时的每次交换"
+    ],
+    "classroom": [
+      "The professor borrows three meal cards from the front row to demo a queue, first card in, first card back.",
+      "讲队列时教授借了前排三张校园卡当道具，谁先交上去就谁先拿回来，一眼就懂"
+    ]
+  },
+  "CS203": {
+    "first": [
+      "Draw the complete graph K3 and label each vertex degree",
+      "画出三点完全图 K3 并标出每个顶点的度数"
+    ],
+    "second": [
+      "Verify De Morgan’s laws with a truth table",
+      "列张真值表验证德摩根律"
+    ],
+    "classroom": [
+      "Two lines into a proof someone raises a counterexample; the professor hands over half the board and the whole class hunts down the hidden gap.",
+      "证明刚写两行就有人举出反例，教授直接让出半块黑板，全班顺着那个例子一起找漏洞"
+    ]
+  },
+  "CS204": {
+    "first": [
+      "Sketch a two-level decision tree for a tiny dataset",
+      "画一棵两层决策树"
+    ],
+    "second": [
+      "Write a heuristic and check whether it is admissible",
+      "写一个启发式函数并判断它满不满足可采纳性"
+    ],
+    "classroom": [
+      "Two groups get the same maze, we’re still celebrating finding the exit while the table next door is already counting who took fewer steps.",
+      "两组拿到同一张迷宫图，我们刚高兴找到出口，隔壁组已经在比谁走的步数更少"
+    ]
+  },
+  "CS205": {
+    "first": [
+      "Compute 0x1F shifted left by two bits by hand",
+      "手算 0x1F 左移两位的结果"
+    ],
+    "second": [
+      "Write −5 in two’s complement binary",
+      "写出 -5 的补码二进制表示"
+    ],
+    "classroom": [
+      "We split an integer into raw bytes and the hex on the projector looks backwards until someone in the front row blurts out little-endian.",
+      "把一个整数拆成字节投影出来，顺序看着全是反的，前排终于有人反应过来是小端序"
+    ]
+  },
+  "CS208": {
+    "first": [
+      "Compute one point’s perspective projection by hand",
+      "手算一个三维点的透视投影坐标"
+    ],
+    "second": [
+      "Write a transform matrix that rotates the camera east",
+      "写一条把相机视线转向东边的变换矩阵"
+    ],
+    "classroom": [
+      "The professor kills one light while rotating the teapot model, and watching the spout finally makes it obvious which way the highlight moves.",
+      "旋转茶壶模型时教授故意关掉一盏灯，大家盯着壶嘴，这才看清高光到底跟着哪边走"
+    ]
+  },
+  "CS303": {
+    "first": [
+      "Label the search intent behind three sample queries",
+      "给三个搜索词各自标出查询意图"
+    ],
+    "second": [
+      "Calculate one term’s TF-IDF score by hand",
+      "手算一个词的 TF-IDF 权重"
+    ],
+    "classroom": [
+      "Everyone searches the same word and swaps result lists, then spends ten minutes arguing over which link actually deserves to sit on top.",
+      "全班搜同一个词再互换结果，到底哪条最该排第一，大家争了足足十分钟"
+    ]
+  },
+  "CS306": {
+    "first": [
+      "Trace three processes through a round-robin queue",
+      "手推三个进程在时间片轮转队列里的执行顺序"
+    ],
+    "second": [
+      "Mark where two threads block on the same lock",
+      "标出两条线程同时卡在同一把锁上的位置"
+    ],
+    "classroom": [
+      "Three of us line up at the front, say one sentence, walk to the back, and by my second turn round-robin scheduling clicks completely.",
+      "叫了三个人在讲台前排队，每人说一句就绕到队尾，轮到我第二次开口时时间片轮转彻底秒懂"
+    ]
+  },
+  "CS307": {
+    "first": [
+      "Sketch a class diagram for the checkout module",
+      "画出下单模块的类图"
+    ],
+    "second": [
+      "Write three edge-case tests for price calculation",
+      "给计价逻辑补三个边界测试用例"
+    ],
+    "classroom": [
+      "We pick a function name nobody could decipher, rename it, and swap code again, this time nobody has to lean over and explain what it does.",
+      "挑了个连搭档都看不懂的函数名重命名后再互换代码，这回总算不用隔着桌子喊解释了"
+    ]
+  },
+  "CS308": {
+    "first": [
+      "Derive an upper bound on merge-sort comparisons",
+      "推导归并排序比较次数的上界"
+    ],
+    "second": [
+      "Mark Dijkstra’s chosen vertex in each round",
+      "在图上标出 Dijkstra 每轮选出的最近点"
+    ],
+    "classroom": [
+      "We benchmark two sorting algorithms, the group that crushed tiny arrays quietly redraws its plot once the input size scales up.",
+      "课上拿秒表比两种排序，小数组跑得飞快的那组把输入规模一拉大，赶紧重画了曲线"
+    ]
+  },
+  "CS309": {
+    "first": [
+      "Compute MSE across three sample predictions",
+      "手算三个样本的均方误差（MSE）"
+    ],
+    "second": [
+      "Work through one gradient-descent update by hand",
+      "手推一步梯度下降参数更新"
+    ],
+    "classroom": [
+      "Our model hits 100% accuracy on the first try; the professor asks where the test set came from, and we quietly scroll up to redo the split.",
+      "模型第一次就跑出满分，教授随口问测试集怎么分的，我们翻回上面一格代码赶紧重切数据"
+    ]
+  },
+  "CS310": {
+    "first": [
+      "Define primary and foreign keys for a student table",
+      "给学生选课表设计主键和外键"
+    ],
+    "second": [
+      "Flag the redundant columns in two enrollment rows",
+      "标出两行选课记录里的冗余字段"
+    ],
+    "classroom": [
+      "We join two lost-and-found tables and miss one condition, suddenly a single cafeteria umbrella has seventeen owners.",
+      "拿失物招领表练 JOIN，漏写一个连接条件，食堂捡到的一把伞一下多出十七个主人"
+    ]
+  },
+  "CS311": {
+    "first": [
+      "Label the application-layer headers of an HTTP request",
+      "标出一个 HTTP 请求里的应用层头部字段"
+    ],
+    "second": [
+      "Sketch the packet sequence of a TCP three-way handshake",
+      "画出 TCP 三次握手的报文交互顺序"
+    ],
+    "classroom": [
+      "Front row passes paper packets and the back row sends ACKs, when one slip gets dropped in the middle, we watch a live retransmission unfold.",
+      "前排传纸条，后排回确认，中间故意截掉一张，全班第一次肉眼看见什么叫超时重传"
+    ]
+  },
+  "CS320": {
+    "first": [
+      "List three fault-injection points in a service",
+      "列出服务里三处可以做故障注入的点"
+    ],
+    "second": [
+      "Sketch a fault tree for the login flow",
+      "给登录流程画一棵故障树"
+    ],
+    "classroom": [
+      "We hand our freshly fixed app to a classmate and the very first thing they tap is Cancel, straight onto our test checklist.",
+      "把刚修好的程序给同桌试，人家第一下就点了取消，这条路径立马被我们补进测试清单"
+    ]
+  },
+  "CS401": {
+    "first": [
+      "Weigh the replica-count trade-off for a web service",
+      "写一份网站副本数取舍的分析"
+    ],
+    "second": [
+      "Decide whether a billing service fits in one region",
+      "判断计费服务适不适合只部署在单个区域"
+    ],
+    "classroom": [
+      "We split a request queue across three servers on the board; the professor erases one node and the other two lines immediately snowball.",
+      "白板上把请求队列分给三个服务节点，教授随手擦掉一个，剩下两队眼看着就排长了"
+    ]
+  },
+  "CS403": {
+    "first": [
+      "Write a small postfix expression evaluator",
+      "写一个后缀表达式求值器"
+    ],
+    "second": [
+      "Sketch the AST for a simple while loop",
+      "画出一个 while 循环的抽象语法树（AST）"
+    ],
+    "classroom": [
+      "Two groups parse the same parenthesized expression into two different trees and get two answers, the cleanest intro to operator precedence.",
+      "同一句带括号的表达式画出了两棵树，算出两个数，直接引出了运算符优先级"
+    ]
+  },
+  "CS404": {
+    "first": [
+      "Trace the carry delay through a ripple-carry adder",
+      "算一下行波进位加法器的进位延迟"
+    ],
+    "second": [
+      "Label the registers and buses used in instruction fetch",
+      "标出取指阶段用到的寄存器和总线"
+    ],
+    "classroom": [
+      "There’s a bubble left blank in the pipeline diagram, and the professor waits for us to spot which instruction is still waiting on data before drawing the next cycle.",
+      "流水线图里故意空了一拍，教授等我们找出哪条指令还在等数据才肯往下画"
+    ]
+  },
+  "CS405": {
+    "first": [
+      "Outline three steps to poll a sensor in the main loop",
+      "写出主循环里读取传感器的三个步骤"
+    ],
+    "second": [
+      "Explain who clears the interrupt flag and when",
+      "写清中断服务里由谁、在什么时候清标志位"
+    ],
+    "classroom": [
+      "We wire a physical button to the board and one gentle tap increments the counter three times, nobody ever forgets debouncing after that.",
+      "给开发板接上实体按键，轻轻按一下计数跳了三下，这下“消抖”两个字再也不用死背了"
+    ]
+  },
+  "CS406": {
+    "first": [
+      "Check De Morgan’s law with a truth table",
+      "用真值表验证德摩根律"
+    ],
+    "second": [
+      "Write the logical negation of 'all students pass'",
+      "写出“所有学生都及格”的逻辑否定"
+    ],
+    "classroom": [
+      "We write a safety invariant for an elevator controller, and the group next door tweaks one initial state and immediately hands back a counterexample.",
+      "刚给电梯控制器写完一条安全性质，隔壁组只改了一个初始状态就找出反例"
+    ]
+  },
+  "STAT101": {
+    "first": [
+      "Compute mean and standard deviation for a small sample",
+      "算一组小样本的均值和标准差"
+    ],
+    "second": [
+      "Draw a boxplot for the same dataset",
+      "给同一组数据画一张箱线图"
+    ],
+    "classroom": [
+      "Splitting a survey by class flips a gap that looked obvious in the pooled numbers, we have to rethink the explanation from scratch.",
+      "把调查数据按班级拆开重算，合并时看着很明显的差距居然反过来了，解释全得推倒重来"
+    ]
+  },
+  "STAT102": {
+    "first": [
+      "Compute mean and median and explain when they split apart",
+      "算一组数据的均值和中位数，说说什么时候两者会拉得很开"
+    ],
+    "second": [
+      "Plot a histogram and check whether it’s right- or left-skewed",
+      "画张直方图，判断分布是左偏还是右偏"
+    ],
+    "classroom": [
+      "Drop one sky-high salary into a wage dataset, the mean shoots up while the median barely budges.",
+      "往工资数据里塞进一个超高收入样本，均值噌地往上跳，中位数却几乎没动"
+    ]
+  },
+  "STAT301": {
+    "first": [
+      "Run a two-sample t-test by hand",
+      "手算一次两样本 t 检验"
+    ],
+    "second": [
+      "Explain why a p-value is not P(H₀ is true)",
+      "说清楚为什么 p 值不是“零假设为真的概率”"
+    ],
+    "classroom": [
+      "Assuming no difference between groups, we shuffle the labels and recompute until a reference distribution builds itself right on screen.",
+      "先假设两组没差别，反复打乱标签重算，屏幕上慢慢堆出了一张直观的参照分布图"
+    ]
+  }
+}

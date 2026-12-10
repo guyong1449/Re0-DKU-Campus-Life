@@ -1,0 +1,374 @@
+{
+  "iced_americano": {
+    "id": "iced_americano",
+    "nameZh": "冰美式",
+    "nameEn": "Iced Americano",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 25,
+    "flavorTextZh": "第一口确实苦，不过喝完半杯，下一节课就能听进去了",
+    "flavorTextEn": "Bitter at first sip, but half a cup later the next lecture actually clicks.",
+    "statModifiers": {
+      "energy": 8,
+      "sparkIgnitionPercent": 15
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "dayuwan_takoyaki": {
+    "id": "dayuwan_takoyaki",
+    "nameZh": "章鱼小丸子",
+    "nameEn": "Takoyaki",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 30,
+    "flavorTextZh": "刚出炉还烫嘴的章鱼小丸子，洒满木鱼花，边走边分着吃最香",
+    "flavorTextEn": "Piping-hot takoyaki topped with bonito flakes, best shared on the walk back.",
+    "statModifiers": {
+      "energy": 8,
+      "social": 2
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "energy_drink": {
+    "id": "energy_drink",
+    "nameZh": "功能饮料",
+    "nameEn": "Energy Drink",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 35,
+    "flavorTextZh": "从冰柜里拿出来拉开拉环，留给真要赶作业的晚上喝",
+    "flavorTextEn": "Cold from the fridge, saved for the night you really have to push through a deadline.",
+    "statModifiers": {
+      "energy": 18
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "blind_box_figure": {
+    "id": "blind_box_figure",
+    "nameZh": "盲盒小摆件",
+    "nameEn": "Blind-box Desk Figure",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 45,
+    "flavorTextZh": "拆开之前谁也不知道会抽到哪一只，摆在书架上还挺热闹",
+    "flavorTextEn": "No telling which figure is inside until you open it, adds a bit of life to your shelf.",
+    "statModifiers": {
+      "social": 6
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "pocket_mint_tin": {
+    "id": "pocket_mint_tin",
+    "nameZh": "薄荷糖铁盒",
+    "nameEn": "Pocket Mint Tin",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 20,
+    "flavorTextZh": "早课听着发困时含一颗挺提神，还能分同桌一颗",
+    "flavorTextEn": "Pop one when an early lecture drags, and pass one to the classmate beside you.",
+    "statModifiers": {
+      "academic": 4,
+      "energy": 4,
+      "sparkIgnitionPercent": 10
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "saturday_rail_ticket": {
+    "id": "saturday_rail_ticket",
+    "nameZh": "周六高铁早鸟票",
+    "nameEn": "Saturday Early-bird Rail Ticket",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 65,
+    "flavorTextZh": "坐半小时车去隔壁城市逛一天，晚上回来脑子清爽不少",
+    "flavorTextEn": "A quick train ride out of town for the day, you come back feeling refreshed.",
+    "statModifiers": {
+      "energy": 8,
+      "social": 4
+    },
+    "unlockedChoiceTag": "take_saturday_trip",
+    "choiceLabelZh": "掏出周六高铁早鸟票，顺口约一趟短途出行",
+    "choiceLabelEn": "Mention the Saturday Rail Ticket and pitch a short day trip",
+    "choiceResultZh": "一说去隔壁城市透口气，大家立马就答应了。几个人凑在一起，很快把车次和想去的店都定了下来。",
+    "choiceResultEn": "A quick out-of-town break clicks right away, and you lock in both the train and a stop to visit.",
+    "ifAffinityRouteId": null
+  },
+  "familymart_oden": {
+    "id": "familymart_oden",
+    "nameZh": "深夜关东煮",
+    "nameEn": "Late-Night Oden",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 0,
+    "flavorTextZh": "下自习路过全家买一杯，捧在手里一路走回宿舍刚好暖手",
+    "flavorTextEn": "Grabbed from FamilyMart after evening study, keeps both hands warm on the walk back.",
+    "statModifiers": {
+      "energy": 8,
+      "social": 3
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "milk_tea_coupon": {
+    "id": "milk_tea_coupon",
+    "nameZh": "珍珠奶茶",
+    "nameEn": "Bubble Milk Tea",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 35,
+    "flavorTextZh": "吃完饭顺路点一杯七分糖少冰，点亮一个下午",
+    "flavorTextEn": "Grab a cup from the canteen milk tea counter right after lunch, brightens up the whole afternoon.",
+    "statModifiers": {
+      "social": 5,
+      "sparkIgnitionMultiplierPoints": 45
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "free_coffee_stamp": {
+    "id": "free_coffee_stamp",
+    "nameZh": "咖啡券",
+    "nameEn": "Coffee Voucher",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 0,
+    "flavorTextZh": "志愿服务拿到的校内咖啡券，犯困的时候刚好去换一杯",
+    "flavorTextEn": "A campus coffee voucher earned from volunteering, perfect for a free cup whenever you get sleepy.",
+    "statModifiers": {
+      "energy": 8,
+      "sparkIgnitionPercent": 12
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "delivery_coupon": {
+    "id": "delivery_coupon",
+    "nameZh": "外卖券",
+    "nameEn": "Delivery Coupon",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 0,
+    "flavorTextZh": "刚好够抵掉配送费再减一点，晚上点夜宵不用肉疼了",
+    "flavorTextEn": "Covers delivery and knocks a bit off the bill for a late-night order.",
+    "statModifiers": {
+      "energy": 8
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "butter_croissant": {
+    "id": "butter_croissant",
+    "nameZh": "黄油牛角面包",
+    "nameEn": "Butter Croissant",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 22,
+    "flavorTextZh": "刚烤好的牛角包咬下去直掉渣，课间垫肚子正好",
+    "flavorTextEn": "Warm, flaky croissant, just right for a quick bite between classes.",
+    "statModifiers": {
+      "energy": 7,
+      "academic": 3
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "fresh_sandwich": {
+    "id": "fresh_sandwich",
+    "nameZh": "现做三明治",
+    "nameEn": "Fresh Deli Sandwich",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 28,
+    "flavorTextZh": "夹得满满当当的三明治，中午来不及坐食堂时边走边吃也能管饱",
+    "flavorTextEn": "Hearty enough to keep you full when there is no time to sit down for lunch.",
+    "statModifiers": {
+      "energy": 16
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "iced_lemon_tea": {
+    "id": "iced_lemon_tea",
+    "nameZh": "冰镇柠檬茶",
+    "nameEn": "Iced Lemon Tea",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 18,
+    "flavorTextZh": "酸酸凉凉一大杯，下午犯困的时候喝两口特别解腻提神",
+    "flavorTextEn": "Cold, tart, and refreshing, just the thing for a sleepy afternoon.",
+    "statModifiers": {
+      "energy": 7,
+      "tech": 3
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "convenience_onigiri": {
+    "id": "convenience_onigiri",
+    "nameZh": "便利店热饭团",
+    "nameEn": "Warm Onigiri",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 16,
+    "flavorTextZh": "微波炉叮三十秒，撕开海苔两口吃完就能接着干活",
+    "flavorTextEn": "Thirty seconds in the microwave and you have quick fuel to get back to work.",
+    "statModifiers": {
+      "energy": 8
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "drip_coffee_bag": {
+    "id": "drip_coffee_bag",
+    "nameZh": "手冲挂耳咖啡",
+    "nameEn": "Pour-Over Drip Coffee",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 32,
+    "flavorTextZh": "在宿舍烧壶热水自己冲一杯，比速溶香得多",
+    "flavorTextEn": "Brew a cup with the dorm kettle, way better than instant",
+    "statModifiers": {
+      "energy": 16
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "usbc_adapter": {
+    "id": "usbc_adapter",
+    "nameZh": "Type-C 转接头",
+    "nameEn": "USB-C Adapter",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 35,
+    "flavorTextZh": "小组展示前投影仪连不上时从包里摸出它，省得满楼借转接线",
+    "flavorTextEn": "Keep it in your bag so you are never scrambling for a projector adapter before a presentation.",
+    "statModifiers": {
+      "tech": 4,
+      "academic": 3
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "cat_treat_stick": {
+    "id": "cat_treat_stick",
+    "nameZh": "便利店猫条",
+    "nameEn": "Campus Cat Treat",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 15,
+    "flavorTextZh": "虽然想喂猫，但是要遵守 APA 的规则哦",
+    "flavorTextEn": "Tempting as it is to feed the campus cats, remember to follow APA rules.",
+    "statModifiers": {
+      "social": 5,
+      "energy": 6
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "clear_umbrella": {
+    "id": "clear_umbrella",
+    "nameZh": "透明折叠伞",
+    "nameEn": "Clear Folding Umbrella",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 30,
+    "flavorTextZh": "昆山动不动就下阵雨，包里常备一把，自己的电脑可不能淋湿了",
+    "flavorTextEn": "Handy for sudden Kunshan showers so your bag and notes stay dry.",
+    "statModifiers": {
+      "energy": 8,
+      "academic": 3
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "hand_warmer_pack": {
+    "id": "hand_warmer_pack",
+    "nameZh": "暖宝宝贴",
+    "nameEn": "Heat Pack",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 30,
+    "flavorTextZh": "冬天口袋里揣一片暖呼呼的，去教学楼的路上舒展多了",
+    "flavorTextEn": "Kunshan winter wind cuts right through, keep one in your pocket and the walk to class feels much warmer.",
+    "statModifiers": {
+      "energy": 6,
+      "sparkIgnitionPercent": 18
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "steam_eye_mask": {
+    "id": "steam_eye_mask",
+    "nameZh": "蒸汽热敷眼罩",
+    "nameEn": "Warm Steam Eye Mask",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 0,
+    "flavorTextZh": "睡前戴上热敷一刻钟，看了一整天屏幕发涩的眼睛舒服不少",
+    "flavorTextEn": "Fifteen minutes of warm steam before bed eases a full day of screen strain.",
+    "statModifiers": {
+      "energy": 8,
+      "sparkIgnitionMultiplierPoints": 25
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "club_free_sticker_pack": {
+    "id": "club_free_sticker_pack",
+    "nameZh": "社团限定贴纸包",
+    "nameEn": "Club Limited Sticker Pack",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 0,
+    "flavorTextZh": "活动散场前领的一包贴纸，贴电脑上或者跟朋友换着玩都不错",
+    "flavorTextEn": "Picked up at the end of a club event, fun for your laptop lid or trading with friends.",
+    "statModifiers": {
+      "social": 5
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "dorm_snack_stash": {
+    "id": "dorm_snack_stash",
+    "nameZh": "室友分享的零食袋",
+    "nameEn": "Roommate's Snack Stash",
+    "category": "consumable",
+    "rarity": "common",
+    "isConsumable": true,
+    "price": 0,
+    "flavorTextZh": "室友塞过来一大袋薯片和饼干，熄灯前分着吃能聊到挺晚",
+    "flavorTextEn": "A stash of chips and cookies from your roommate, easy excuse to stay up chatting.",
+    "statModifiers": {
+      "energy": 8,
+      "social": 4
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  }
+}

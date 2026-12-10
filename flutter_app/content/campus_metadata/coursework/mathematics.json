@@ -1,0 +1,366 @@
+{
+  "MATH101": {
+    "first": [
+      "Find the critical points of f(x) = x³ − 3x and check monotonicity",
+      "求 f(x) = x³ − 3x 的驻点并判断单调区间"
+    ],
+    "second": [
+      "Estimate ∫₀² x² dx with four left-endpoint rectangles",
+      "把 [0, 2] 四等分，用左端点矩形估算 x² 的定积分"
+    ],
+    "classroom": [
+      "We point out the steepest stretch on a photo of a ramp, then zoom way in until the curve looks straight and slope clicks.",
+      "先在坡道照片上指哪一段最陡，再把那一小截不断放大，斜率的感觉一下就出来了"
+    ]
+  },
+  "MATH105": {
+    "first": [
+      "Find a so the piecewise function is continuous at x = 2",
+      "求参数 a，让分段函数在 x = 2 处连续"
+    ],
+    "second": [
+      "Use derivatives to find the local extrema of f(x) = x³ − 3x",
+      "用导数求 f(x) = x³ − 3x 的极大值和极小值"
+    ],
+    "classroom": [
+      "The professor sketches a curve with a tiny hole at x = 2, we check the left and right limits first, then figure out what value patches the gap.",
+      "白板上画了条带空心断点的小曲线，大家先算左右极限，再一起填上刚好能让它连起来的那个值"
+    ]
+  },
+  "MATH201": {
+    "first": [
+      "Find the tangent plane to f(x, y) = x²y at (1, 2)",
+      "求 f(x, y) = x²y 在点 (1, 2) 处的切平面"
+    ],
+    "second": [
+      "Compute the directional derivative along (1, 1)",
+      "用方向导数算沿向量 (1, 1) 的变化率"
+    ],
+    "classroom": [
+      "We trace routes up a contour map, turns out the straightest path to the summit is also the most brutal climb.",
+      "对着等高线图各画一条上山路线，画完发现最直的那条刚好也是最陡、最累人的"
+    ]
+  },
+  "MATH202": {
+    "first": [
+      "Give two 3×3 matrices where AB ≠ BA",
+      "举两个三阶矩阵说明 AB ≠ BA"
+    ],
+    "second": [
+      "Find the eigenvalues and eigenvectors of matrix A",
+      "求矩阵 A 的特征值和特征向量"
+    ],
+    "classroom": [
+      "Two arrows stay frozen on the grid paper, yet the moment we switch bases, both coordinate pairs beside them completely change.",
+      "方格纸上的两个箭头一动没动，换了组基底后，旁边标着的坐标数却全变了"
+    ]
+  },
+  "MATH203": {
+    "first": [
+      "Prove continuity directly from the ε–δ definition",
+      "用 ε-δ 极限定义证明函数连续"
+    ],
+    "second": [
+      "Evaluate ∫ x eˣ dx using integration by parts",
+      "用分部积分算一下 ∫ x eˣ dx"
+    ],
+    "classroom": [
+      "Each table gets the same limit with a stricter error bound; swapping drafts finally shows why δ has to shrink with ε.",
+      "每组拿到同一个极限和更苛刻的误差要求，互换草稿才看清为什么邻域得跟着缩"
+    ]
+  },
+  "MATH206": {
+    "first": [
+      "Find the distribution of the sum of two dice",
+      "算一下同时掷两枚骰子点数之和的分布"
+    ],
+    "second": [
+      "Rewrite a Bayes problem in terms of conditional probability",
+      "用条件概率把一道贝叶斯题重新理顺"
+    ],
+    "classroom": [
+      "A bag of colored beans goes around the room, and the back row refuses to calculate anything until we settle one thing: with or without replacement?",
+      "装满彩色豆子的袋子传了一圈，后排坚持先问清楚一个前提再动笔：抽完放不放回去？"
+    ]
+  },
+  "MATH301": {
+    "first": [
+      "List every outcome in the sample space",
+      "列出样本空间里的全部可能结果"
+    ],
+    "second": [
+      "Compute the probability of the union of two events",
+      "求两个事件并集的概率"
+    ],
+    "classroom": [
+      "Two rows flip coins, some people see the first toss while others only know the rules, so we write down exactly what each side knows.",
+      "相邻两排轮流抛硬币，有人知道前排结果，有人只知道规则，先把各自掌握的信息列出来再算"
+    ]
+  },
+  "MATH302": {
+    "first": [
+      "Run three steps of Newton’s method for √2",
+      "用牛顿法迭代三次估算 √2"
+    ],
+    "second": [
+      "Compare midpoint and trapezoid rules on one integral",
+      "对比中点法和梯形法算同一个积分的误差"
+    ],
+    "classroom": [
+      "We cut floating-point precision in half, the first few rows still match, then scroll down and the two columns drift completely apart.",
+      "把迭代代码的小数精度砍掉一半，头几行还对得上，往下一翻两列数字就越飘越远"
+    ]
+  },
+  "MATH303": {
+    "first": [
+      "Solve y'' + y = 0 explicitly",
+      "求 y'' + y = 0 的显式通解"
+    ],
+    "second": [
+      "Sketch the solution’s phase-plane trajectory",
+      "画出这个解在相平面里的轨迹"
+    ],
+    "classroom": [
+      "Same differential equation, three initial conditions, we guess where the trajectories head before the phase portrait lights up on screen.",
+      "同一个方程换三组初值，先猜轨迹往哪儿拐，再把相图投出来对答案"
+    ]
+  },
+  "MATH306": {
+    "first": [
+      "Find all quadratic residues mod 11",
+      "找出模 11 下的所有二次剩余"
+    ],
+    "second": [
+      "Verify Fermat’s little theorem mod 17",
+      "用模 17 验证一下费马小定理"
+    ],
+    "classroom": [
+      "The professor writes a massive power on the board, while everyone reaches for calculators, the front row is asked to list just the first six remainders.",
+      "黑板上写了个大得吓人的幂，大家刚想掏计算器，教授先让第一排把前六个余数写出来"
+    ]
+  },
+  "MATH307": {
+    "first": [
+      "Split 1 / (z² − 1) into partial fractions",
+      "把 1 / (z² − 1) 拆成部分分式"
+    ],
+    "second": [
+      "Confirm that z = 1 is a simple pole",
+      "验证 z = 1 是一阶简单极点"
+    ],
+    "classroom": [
+      "We map a tiny grid through a conformal transform, every square bends into curves, yet the corners still meet at crisp right angles.",
+      "把复平面上的小方格做完共形映射，线条全弯了，可每个交角依然保持直角"
+    ]
+  },
+  "MATH308": {
+    "first": [
+      "Find the supremum on a closed interval",
+      "写出闭区间上的上确界"
+    ],
+    "second": [
+      "Give a set whose infimum is never attained",
+      "举一个取不到下确界的例子"
+    ],
+    "classroom": [
+      "Every time someone says “close enough,” the professor hands them the chalk, turns out those two words take two full lines to nail down.",
+      "只要有人脱口而出“足够接近”，教授就把粉笔递过去，轮到我才发现这四个字得写两行才能说严密"
+    ]
+  },
+  "MATH317": {
+    "first": [
+      "Price a European option on a binomial tree",
+      "用二叉树给欧式期权定价"
+    ],
+    "second": [
+      "Compute annualized volatility from log returns",
+      "根据对数收益率算年化波动率"
+    ],
+    "classroom": [
+      "We overlay two return curves with nearly identical averages, it’s the ugly drawdowns that make everyone hesitate.",
+      "把两条收益曲线叠在一起，平均收益差不多，真正让人犹豫的还是大跌那几天"
+    ]
+  },
+  "MATH401": {
+    "first": [
+      "Write out the nonzero multiplication group mod 7",
+      "写出模 7 的非零乘法群"
+    ],
+    "second": [
+      "List the order of every element in the group",
+      "列出群里每个元素的阶"
+    ],
+    "classroom": [
+      "We number the corners of a paper square, flip then rotate vs. rotate then flip land the labels in completely different spots.",
+      "给正方形纸片四个角编上号，先翻再转和先转再翻，最后角上的数字落在了不同位置"
+    ]
+  },
+  "MATH403": {
+    "first": [
+      "Check that u = sin(x − t) satisfies the wave equation",
+      "验证 u = sin(x − t) 满足波动方程"
+    ],
+    "second": [
+      "Sketch the superposition of two initial wave profiles",
+      "画出两组初始波形叠加后的样子"
+    ],
+    "classroom": [
+      "We swap the boundary temperatures on a metal bar and replay the heat simulation, this time the back row nails the steady-state curve.",
+      "换掉金属条两端的边界温度重放热传导动画，这回后排一下猜中了稳态曲线"
+    ]
+  },
+  "MATH404": {
+    "first": [
+      "Simulate first-passage times for a 1D random walk",
+      "模拟一维随机游走的首达时间"
+    ],
+    "second": [
+      "Apply Itô’s lemma to f(x) = x²",
+      "对 f(x) = x² 应用伊藤引理"
+    ],
+    "classroom": [
+      "Everyone simulates a day at the cafeteria, slow down just one counter for a few minutes and the lunch queue stretches out the door.",
+      "全班各自模拟一天的食堂排队，只要有一个窗口偶尔慢一点，午饭高峰的队尾就排出去老远"
+    ]
+  },
+  "MATH405": {
+    "first": [
+      "Derive the closed-form solution for ridge regression",
+      "推导岭回归的闭式解"
+    ],
+    "second": [
+      "Prove that the L2 norm is convex",
+      "证明 L2 范数是凸函数"
+    ],
+    "classroom": [
+      "We decompose a campus photo into a matrix and add singular values back one by one, betting on which rank makes the library recognizable.",
+      "把校园照片拆成矩阵做 SVD，逐个加回奇异值，大家打赌第几个开始能认出图书馆"
+    ]
+  },
+  "MATH406": {
+    "first": [
+      "Build an exponential model for single-sided printing",
+      "给单面打印用量建个指数模型"
+    ],
+    "second": [
+      "Fit the model parameters from sample data",
+      "用采样数据拟合模型参数"
+    ],
+    "classroom": [
+      "Modeling shuttle wait times goes smoothly until someone raises a hand and asks what happens to the queue on rainy days.",
+      "给校车候车时间建模算得挺顺，直到有人举手问：那下雨天的数据怎么办？"
+    ]
+  },
+  "MATH407": {
+    "first": [
+      "Locate the event horizon in the Schwarzschild metric",
+      "求史瓦西度规下的事件视界"
+    ],
+    "second": [
+      "Compute the gravitational redshift for a static observer",
+      "算静态观测者的引力红移因子"
+    ],
+    "classroom": [
+      "Comparing clocks along two trajectories feels abstract until we actually trace each worldline on the spacetime diagram.",
+      "比两条路径上的时钟读数一开始很抽象，自己在时空图上把世界线描出来一下就通了"
+    ]
+  },
+  "MATH408": {
+    "first": [
+      "Compute the Gaussian curvature of a sphere",
+      "算一下球面的高斯曲率"
+    ],
+    "second": [
+      "Derive the geodesic equations on a cylinder",
+      "推导圆柱面上的测地线方程"
+    ],
+    "classroom": [
+      "We trace the straightest paths we can on a globe, two routes leaving the equator in parallel still collide at the north pole.",
+      "在球面上尽量画直线，两个人从赤道平行出发，走到北极居然又碰头了"
+    ]
+  },
+  "MATH409": {
+    "first": [
+      "Show that an open disk is an open set",
+      "证明平面上的开圆盘是开集"
+    ],
+    "second": [
+      "Construct a ray that meets a curve in two points",
+      "构造一条与曲线相交于两点的射线"
+    ],
+    "classroom": [
+      "Each table gets a loop of string to twist into six shapes, then argues over which ones can morph into each other without scissors.",
+      "每组发了根绳圈摆出六种形状，大家争着说清哪些不用剪断就能互相变过去"
+    ]
+  },
+  "MATH411": {
+    "first": [
+      "Simulate ten price paths and compare their endpoints",
+      "模拟十条价格路径并对比终点分布"
+    ],
+    "second": [
+      "Price a European call with two different step sizes",
+      "换两种时间步长给欧式看涨期权估值"
+    ],
+    "classroom": [
+      "Five simulated price paths start from the exact same dot, and lining up a ruler at the end shows just how far apart they spread.",
+      "从同一点画出五条随机价格路径，在末端拿尺子一比，五个终点能拉开这么大差距"
+    ]
+  },
+  "MATH412": {
+    "first": [
+      "Check boundedness of an operator on C[0, 1]",
+      "检验 C[0, 1] 上给定算子的有界性"
+    ],
+    "second": [
+      "Prove a self-adjoint operator has real eigenvalues",
+      "证明自伴算子的特征值都是实数"
+    ],
+    "classroom": [
+      "We start with ordinary projections in the plane; switching to function spaces, the exact same distance formula still does the heavy lifting.",
+      "先从普通平面上的投影讲起，换成函数空间后，黑板上算距离的那套路居然原封不动照样管用"
+    ]
+  },
+  "MATH413": {
+    "first": [
+      "Find a diagonal matrix’s eigenvalues by hand and check in NumPy",
+      "手算对角矩阵特征值并用 NumPy 对一下"
+    ],
+    "second": [
+      "Rewrite a matrix-multiply loop to use FMA cleanly",
+      "改写矩阵乘法循环来更好地利用 FMA"
+    ],
+    "classroom": [
+      "Running the same numerical solver with two step sizes, the slower group gets to pin the first clean error plot on the wall.",
+      "同一道数值题换两种步长跑，算得更慢的那组反而先把误差曲线贴上了墙"
+    ]
+  },
+  "MATH414": {
+    "first": [
+      "Set up a constrained QP and write its Lagrangian",
+      "写出带约束二次规划及其拉格朗日函数"
+    ],
+    "second": [
+      "Formulate an LQR problem with its Riccati equation",
+      "写出 LQR 问题并列出对应的黎卡提方程"
+    ],
+    "classroom": [
+      "We tune a controller to stop a sliding cart, the error drops fast, yet the cart still rocks back and forth twice before settling.",
+      "调了个让小车停稳的控制器，误差是降下来了，小车却还是来回晃了两下才停下来"
+    ]
+  },
+  "MATH450": {
+    "first": [
+      "Construct a dense subset of measure zero",
+      "构造一个测度为零的稠密集"
+    ],
+    "second": [
+      "Prove a countable union of null sets has measure zero",
+      "证明可数个零测集的并集仍是零测集"
+    ],
+    "classroom": [
+      "We cover every rational in an interval with tiny neighborhoods, the board fills up, yet the total length can still be squeezed as small as we want.",
+      "给区间里的每个有理数套上一小段开区间，黑板快写满了，总长度却还能压得任意小"
+    ]
+  }
+}

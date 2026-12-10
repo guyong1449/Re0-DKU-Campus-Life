@@ -1,0 +1,32 @@
+{
+  "shanghaiDay": {
+    "id": "shanghaiDay",
+    "title": [
+      "Spend Saturday in Shanghai",
+      "周六约朋友逛上海"
+    ],
+    "detail": [
+      "We only bought round-trip tickets to Shanghai. After lunch at that little shop, nobody's in a hurry, so we wander along the river.",
+      "我们就买了去上海的往返票。中午从小店里出来，谁都不赶时间，就沿着江边一路晃过去。"
+    ],
+    "metric": "life",
+    "ap": 2,
+    "points": 4,
+    "sceneSource": "shanghai"
+  },
+  "hangzhouDay": {
+    "id": "hangzhouDay",
+    "title": [
+      "Take a weekend trip to Hangzhou",
+      "周末约朋友去杭州"
+    ],
+    "detail": [
+      "We walk along West Lake until our feet ache and duck into a noodle shop. My friend scrolls through photos: \"That bridge back there was really pretty.\"",
+      "西湖边走了一路，脚都快磨破了，我们拐进路边一家面馆坐下。朋友翻着手机相册说：“刚才那座桥真好看。”"
+    ],
+    "metric": "life",
+    "ap": 3,
+    "points": 5,
+    "sceneSource": "hangzhou"
+  }
+}

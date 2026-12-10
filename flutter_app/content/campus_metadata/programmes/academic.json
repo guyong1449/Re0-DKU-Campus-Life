@@ -1,0 +1,152 @@
+{
+  "ecoHumanities": {
+    "id": "ecoHumanities",
+    "title": [
+      "Old maps of a wetland",
+      "一张老地图里的湿地"
+    ],
+    "detail": [
+      "The speaker lays two maps side by side. We trace a waterway that disappears between editions.",
+      "两张旧地图上，同一个地名挪了位置。听完报告，大家围过去找那条消失的水道"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "guestLecture"
+  },
+  "fieldNotebook": {
+    "id": "fieldNotebook",
+    "title": [
+      "A page of field notes",
+      "写一页田野笔记"
+    ],
+    "detail": [
+      "We mark which lines record something we saw and which ones are guesses.",
+      "老师请我们先记下看到的东西，再圈出那些其实是自己猜的细节"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "teachBack"
+  },
+  "oralHistory": {
+    "id": "oralHistory",
+    "title": [
+      "Listening to local oral histories",
+      "和社区来宾聊口述史"
+    ],
+    "detail": [
+      "A visitor plays an interview. Three neighbors remember three names for the same corner.",
+      "来宾带来一段录音。同一个路口，几个人记得的叫法都不同"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "projectInterview"
+  },
+  "translationLab": {
+    "id": "translationLab",
+    "title": [
+      "Two subtitles for one line",
+      "同一句台词怎么翻"
+    ],
+    "detail": [
+      "We rewind a line of dialogue and compare two sets of subtitles.",
+      "投影上并排放着两版字幕，大家把电影倒回去重听了一遍"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "teachBack"
+  },
+  "mapStories": {
+    "id": "mapStories",
+    "title": [
+      "Add a local story to a map",
+      "给社区地图补一个地点"
+    ],
+    "detail": [
+      "A community partner points out an old ferry landing. We add the story to the map.",
+      "合作方指着图上的空白处说，这里以前是个渡口。我帮忙把故事标了上去"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "projectInterview"
+  },
+  "dataWalk": {
+    "id": "dataWalk",
+    "title": [
+      "Read a chart without its title",
+      "读一张没有标题的图"
+    ],
+    "detail": [
+      "Our two guesses disagree. When the legend comes back we see why.",
+      "主讲人先遮住图例。隔壁同学和我猜出两个答案，揭开后才发现单位读反了"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "data"
+  },
+  "posterWalk": {
+    "id": "posterWalk",
+    "title": [
+      "Ask a question at a poster session",
+      "和课题组同学逛海报展"
+    ],
+    "detail": [
+      "The author changes the unit on the horizontal axis so we can compare two lines.",
+      "在一张海报前站了好一会儿。作者把横轴换了个单位，我才看懂两条线差在哪"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "poster"
+  },
+  "publicArchive": {
+    "id": "publicArchive",
+    "title": [
+      "Tracing a letter through the archive",
+      "看档案员整理一封旧信"
+    ],
+    "detail": [
+      "Two postmarks give us just enough information to trace the route of a letter.",
+      "信封上有两个邮戳。大家对着日期把这封信走过的路线连在一起"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "friendPhoto"
+  },
+  "designFeedback": {
+    "id": "designFeedback",
+    "title": [
+      "Ask a visitor to try our prototype",
+      "请校外来宾试试项目原型"
+    ],
+    "detail": [
+      "A visitor mistakes our button for a caption and sketches where they expected to click.",
+      "来宾把按钮当成说明文字。我把笔记本递过去，请他画出本来想点的位置"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "demoRehearsal"
+  },
+  "guestMethods": {
+    "id": "guestMethods",
+    "title": [
+      "A visiting researcher on interviewing",
+      "听来访学者讲访谈方法"
+    ],
+    "detail": [
+      "We listen to two versions of one question and try rewriting our own.",
+      "同一个问题换了种问法，录音里的回答就完全不同。大家各自改写了自己的提问"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "guestLecture"
+  }
+}

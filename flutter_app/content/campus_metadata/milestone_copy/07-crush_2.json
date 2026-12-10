@@ -1,0 +1,108 @@
+{
+  "crush_2": [
+    {
+      "setup": [
+        "Sharing a campus café table with {name} to finish homework gets derailed when an obscure indie track plays over the speakers. You barely finish two problems before comparing entire playlists.",
+        "和{name}在校园咖啡厅拼桌赶作业，结果两人都被音响里放的一首冷门独立乐队吸走了注意力。题没写几道，反倒把各自歌单翻了个底朝天。"
+      ],
+      "line": [
+        "I just sent you my late-night study playlist on WeChat. Next time we come here, your drink is on me—and you owe me your top three tracks.",
+        "刚把我熬夜写作业常听的歌单发你微信上了。下次再来这杯我请，不过你得把你私藏的三首歌交出来。"
+      ],
+      "reply": [
+        "Say deal and send back three favorite tracks on the spot",
+        "笑着说一言为定，当场挑了三首私藏发过去"
+      ],
+      "replyResult": [
+        "You put on their first track on the walk back to the dorms. Two minutes later your phone buzzes—they are already listening to yours and typing out a full track-by-track review.",
+        "回寝路上你刚戴上耳机听了两首，手机就震了起来。他已经点开了你发的那几首，正兴致勃勃地逐首给你写听后感。"
+      ],
+      "keep": [
+        "Thank them and save the playlist for later",
+        "道声谢，把歌单存进了收藏夹"
+      ],
+      "keepResult": [
+        "They wave goodbye at the café door and joke that your next homework session will probably be just as unproductive. Still, they tell you to text whenever you need a study break.",
+        "他在咖啡厅门口冲你摆摆手，打趣说下次拼桌八成还是写不完作业。不过话音一转，又说写累了随时喊他出来换换脑子。"
+      ]
+    },
+    {
+      "setup": [
+        "After an evening campus event wraps up past nine, you bump into {name} staring at the last two skewers in the FamilyMart oden pot. You end up sharing a cup at the window counter.",
+        "晚上活动散场已经九点多，在全家关东煮锅前撞见{name}正盯着最后两串萝卜和鱼豆腐纠结。你们干脆拼了一碗，端到靠窗吧台边吃边歇脚。"
+      ],
+      "line": [
+        "How is it that every time my group project goes off the rails, I somehow end up running into you right when I need someone to vent to?",
+        "怎么每次我小组会开得一头包，刚好就能撞见你这个最佳吐槽搭子？"
+      ],
+      "reply": [
+        "Hand them a napkin and ask for the full story",
+        "递张纸巾过去，让他把离谱经过从头讲一遍"
+      ],
+      "replyResult": [
+        "They act out the whole meeting with deadpan impressions until you are both laughing over the empty oden cup. By the time you step outside, their bad mood has completely vanished.",
+        "他绘声绘色地学了段组员的离谱发言，逗得你捧着关东煮纸杯直笑。等两人吃完推门出去，他刚才那点郁闷早散得没影了。"
+      ],
+      "keep": [
+        "Tell them to just text you directly next time instead of waiting for luck",
+        "说以后想吐槽直接发消息就行，别光靠偶遇"
+      ],
+      "keepResult": [
+        "They grin and say they are definitely holding you to that before midterms. On the walk out, they insist on grabbing two hot soy milks for the road.",
+        "他笑着应下来，说那期中周之前自己可就真不客气了。临出门前，他还顺手从暖柜拿了两盒热豆奶塞给你一盒。"
+      ]
+    },
+    {
+      "setup": [
+        "Walking back toward the dorms at dusk, you run into {name} wheeling their bike out from the academic building. Instead of riding ahead, they lock it by the path and fall into step beside you.",
+        "傍晚回寝路上碰见{name}推着单车从教学楼出来。明明骑车三分钟就到楼下，他偏把车锁在路边，跟着你往体育馆外圈慢慢绕了一段。"
+      ],
+      "line": [
+        "Okay, full disclosure—my dorm was back at that last corner. I just did not feel like cutting our conversation short yet.",
+        "好吧，坦白交代——我宿舍就在刚才那个路口。我就是觉得今天的话还没聊完，想多待一会儿。"
+      ],
+      "reply": [
+        "Smile and admit you figured that out two turns ago",
+        "笑着说刚才拐弯就看出来了，自己也挺乐意多走一段"
+      ],
+      "replyResult": [
+        "They laugh with relief and ask if you want to skip the cafeteria for a proper dinner off campus this weekend. Walking the rest of the way, you trade restaurant picks nonstop.",
+        "他听完明显松了口气，顺势约你这周末逃一次食堂、去校外好好吃顿饭。剩下的半段路，你们一路都在互相报想吃的店名。"
+      ],
+      "keep": [
+        "Tease them for abandoning their bike and tell them to ask earlier next time",
+        "打趣他连车都不要了，说下次直接早点约就行"
+      ],
+      "keepResult": [
+        "They grin and pull out their phone on the spot to check when your classes line up this week. Before jogging back for their bike, they lock in Friday evening.",
+        "他爽快地掏出手机，当场跟你对起了这周的空课表。折回去取单车前，已经把周五晚上的档期敲定了。"
+      ]
+    },
+    {
+      "setup": [
+        "After browsing the weekend campus market, you and {name} share a slice of tiramisu under the café patio umbrellas. They turn their phone toward you, showing a note titled with seven food spots around Kunshan you once mentioned in passing.",
+        "周末逛完校园市集，你和{name}坐在咖啡厅外面的遮阳伞下分吃一块提拉米苏。他把手机转过来给你看，备忘录里整整齐齐记了七八家你之前随口提过的昆山小店。"
+      ],
+      "line": [
+        "What do you say—want to leave the rest of this term’s weekends open so we can work through this list together?",
+        "怎么样，这学期剩下的周末要不要干脆都包场，咱俩一家一家把这份清单全打卡了？"
+      ],
+      "reply": [
+        "Laugh and add one more noodle shop to the bottom of their note",
+        "笑着点头，顺手在备忘录末尾又添了家面馆"
+      ],
+      "replyResult": [
+        "Their eyes brighten right away, and they immediately circle the first spot for next Saturday. You stay at the patio table until dusk debating which order makes the best route.",
+        "他眼睛一下亮了起来，当场把第一家圈定成下周六的目标。你们在露天桌边一直坐到傍晚，兴致勃勃地排起了打卡路线。"
+      ],
+      "keep": [
+        "Smile and say yes as long as they help pick the food spots",
+        "笑着应下来，说只要他负责挑吃的就行"
+      ],
+      "keepResult": [
+        "They accept the title of chief food scout without hesitation. Walking back toward the dorms, they promise to send over the finalized weekend plan tonight.",
+        "他一口接下首席探店官的活儿，拍胸脯保证绝不踩雷。往宿舍走的路上，他已经在盘算今晚先发哪两家给你投票了。"
+      ]
+    }
+  ]
+}

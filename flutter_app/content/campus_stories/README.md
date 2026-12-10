@@ -1,8 +1,8 @@
 # Campus stories
 
-Edit the JSON here. The four files group events by theme; `kind` selects
-queued or scheduled behavior, and `order` preserves the draw order within
-each kind independently of the file or theme. Keep event and choice IDs
+Edit the JSON here. Each theme keeps separate `queued.json` and
+`scheduled.json` files. `kind` selects behavior and `order` preserves the
+draw order within each kind independently of file or theme. Keep event and choice IDs
 stable. Localized pairs are always [English, Chinese].
 
 From the Flutter app directory, run:

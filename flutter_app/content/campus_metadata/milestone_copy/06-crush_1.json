@@ -1,0 +1,108 @@
+{
+  "crush_1": [
+    {
+      "setup": [
+        "Leaving the Library at dusk, you spot {name} by the lakeside pavilion trying to photograph a duck against the sunset. They turn around and show you a completely blurry shot, laughing at their own luck.",
+        "傍晚从图书馆出来，在湖心亭边撞见{name}正举着手机对着落日和野鸭抓拍。他转头看见你，顺手把镜头里那张拍糊的残影递过来，自嘲蹲了半天白忙活。"
+      ],
+      "line": [
+        "I waited ten minutes for that shot and got a smudge. Want to walk over to the dining hall and help me scout a better angle next time?",
+        "蹲了十分钟就拍出个残影。正好顺路去食堂，下次要不要一起找个好点的机位？"
+      ],
+      "reply": [
+        "Point out the bridge rail and promise to come along next time",
+        "指了指桥栏那边，答应下次一起拍"
+      ],
+      "replyResult": [
+        "Their face lights up right away, and they test the angle from the bridge on the spot. Walking to dinner together, they ask which days your evening classes finish before sunset.",
+        "他眼睛一亮，当场走到桥栏边试着构了个图。一路往食堂走的工夫，还顺口打听你哪天下午下课早、能赶上日落。"
+      ],
+      "keep": [
+        "Laugh at the blurry duck and offer to try a shot on your phone",
+        "笑着调侃那张糊图，掏手机帮他补拍一张"
+      ],
+      "keepResult": [
+        "You catch the duck right as it ripples across the orange reflection and AirDrop the photo over. Halfway back to your dorm, they text that they already set it as their lock screen.",
+        "你刚好抓拍到野鸭划开晚霞倒影的一瞬间，顺手传给了他。刚走回宿舍楼下，他就发消息说已经设成锁屏了。"
+      ]
+    },
+    {
+      "setup": [
+        "On Friday evening you ride out to Dayu Bay with {name}, stopping by a waterfront stall for two warm low-sugar milk teas. Sitting on a bench to catch your breath, they pull up a map on their phone.",
+        "周五傍晚和{name}骑车去大渔湾吹风，中途在岸边小摊买了两杯少糖热奶茶。坐在长椅上歇脚时，他掏出手机翻出一张店铺截图给你看。"
+      ],
+      "line": [
+        "A new bakery just opened down the street with matcha puffs. If you are not buried in homework tomorrow afternoon, want to go check it out together?",
+        "前面街口新开了家甜品店，听说抹茶泡芙卖得特别快。要是明天下午不赶作业，要不要一起去尝尝？"
+      ],
+      "reply": [
+        "Say yes and block off Saturday afternoon right away",
+        "爽快答应下来，把周六下午空出来"
+      ],
+      "replyResult": [
+        "They grin and immediately pin the shop on the map so neither of you forgets. Before unlocking the bikes, they tell you to skip lunch snacks so you have room for dessert.",
+        "他笑着立刻在地图里标了收藏，还顺手设了个提醒。临推车返程前，特意叮嘱你明天午饭别吃太撑，留着肚子吃泡芙。"
+      ],
+      "keep": [
+        "Say you will text as soon as you wrap up your coursework",
+        "说把手头作业收完尾就第一时间发消息"
+      ],
+      "keepResult": [
+        "They laugh and tell you not to rush, saying they can grab a table first while you wrap up. They even offer to pick up an extra puff if the line gets long.",
+        "他笑着说不急，等你写完再出来就行。要是下午排队人多，他可以先过去占个位，顺便帮你把泡芙留好。"
+      ]
+    },
+    {
+      "setup": [
+        "An evening breeze picks up halfway through the outdoor movie on the campus lawn. {name} drapes the spare hoodie from their backpack over your shoulders and sits a little closer.",
+        "晚上校园草坪放露天电影，看到一半起了阵凉风。{name}从包里翻出多带的一件卫衣披到你肩上，自己也往这边挪近了半步。"
+      ],
+      "line": [
+        "Honestly, I barely followed the plot tonight—I kept looking over to see which jokes made you laugh.",
+        "说实话，今晚的电影我压根没看进去多少，大半场都在偷偷看你笑没笑。"
+      ],
+      "reply": [
+        "Smile and admit you noticed them glancing over the whole time",
+        "笑着拆穿他，说自己其实早就察觉到了"
+      ],
+      "replyResult": [
+        "They rub the back of their neck and laugh, admitting they are terrible at hiding it. When the credits roll, they walk you all the way back and say you do not need to return the hoodie until next week.",
+        "他不好意思地挠了挠后颈，笑说自己本来就藏不住心事。散场后他一路送你回寝，还说卫衣不急着还，下周见面再带就行。"
+      ],
+      "keep": [
+        "Pull the hoodie tighter and tease them for skipping the ending",
+        "拉紧卫衣打趣他，说回头得罚他补看结局"
+      ],
+      "keepResult": [
+        "They laugh softly and say they will gladly rewatch it with you anytime. Neither of you hurries off the lawn even after the projector clicks shut.",
+        "他轻笑一声，说只要是你陪着看，再重刷一遍也乐意。放映机关掉后，两个人也没急着散场，就着路灯慢慢往宿舍走。"
+      ]
+    },
+    {
+      "setup": [
+        "Walking along the Dayu Bay boardwalk at dusk, you pass the same milk-tea stall from your first ride out here. {name} slows down, looks over at you, and naturally takes your hand.",
+        "傍晚沿着大渔湾木栈道慢慢散步，刚好路过上次骑车买奶茶的那家小摊。{name}放慢步子转头看你，很自然地牵起了你的手。"
+      ],
+      "line": [
+        "From now on, whether we are biking out here or hunting for dessert in Kunshan, I do not want to be just your photo buddy anymore.",
+        "以后不管是来大渔湾吹风，还是去昆山老街找好吃的，我不想只当你的拍照搭子了。"
+      ],
+      "reply": [
+        "Hold their hand back and say you were waiting for them to say it",
+        "反手握紧他的手，笑着说等这句话很久了"
+      ],
+      "replyResult": [
+        "They break into a wide grin and swing your hand lightly as you keep walking by the water. Before you even reach the bike rack, they are already planning where to go next weekend.",
+        "他一下笑开了，牵着你的手顺着湖边接着往前走。还没走到停单车的地方，就已经开始盘算下周末带你去哪儿玩了。"
+      ],
+      "keep": [
+        "Give their hand a gentle squeeze and nod with a smile",
+        "轻轻捏了捏他的手，笑着点点头"
+      ],
+      "keepResult": [
+        "They stay quiet for a beat, looking genuinely relieved, then suggest one more lap along the boardwalk. Before parting at the dorm gate, you agree to grab breakfast before tomorrow’s morning class.",
+        "他愣了半秒才笑出来，拉着你沿着木栈道又多绕了一小圈。临到宿舍楼下分开前，你们顺口约好了明天早课前一起买早饭。"
+      ]
+    }
+  ]
+}

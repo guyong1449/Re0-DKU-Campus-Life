@@ -1,0 +1,717 @@
+{
+  "courses": {
+    "ARHU101": {
+      "setting": "mediaClass"
+    },
+    "ARHU102": {
+      "setting": "screeningRoom"
+    },
+    "BEHAV101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "BEHAV201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "BIOL110": {
+      "setting": "biologyLab"
+    },
+    "BIOL201": {
+      "setting": "biologyLab"
+    },
+    "BIOL202": {
+      "setting": "biologyLab"
+    },
+    "BIOL214": {
+      "setting": "biologyLab"
+    },
+    "BIOL310": {
+      "setting": "biologyLab"
+    },
+    "BIOL311": {
+      "setting": "biologyLab"
+    },
+    "BIOL314": {
+      "setting": "biologyLab"
+    },
+    "BIOL405": {
+      "setting": "biologyLab"
+    },
+    "CCORE101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "CCORE201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "CCORE202": {
+      "setting": "hybridForum"
+    },
+    "CHEM110": {
+      "setting": "teachingLab"
+    },
+    "CHEM301": {
+      "setting": "teachingLab"
+    },
+    "COMPDSGN490": {
+      "setting": "seminarRoom"
+    },
+    "CS101": {
+      "setting": "tieredHall"
+    },
+    "CS201": {
+      "setting": "computerClass"
+    },
+    "CS203": {
+      "setting": "computerClass"
+    },
+    "CS204": {
+      "setting": "computerClass"
+    },
+    "CS205": {
+      "setting": "computerClass"
+    },
+    "CS208": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "CS303": {
+      "setting": "computerClass"
+    },
+    "CS306": {
+      "setting": "computerClass"
+    },
+    "CS307": {
+      "setting": "computerClass"
+    },
+    "CS308": {
+      "setting": "computerClass"
+    },
+    "CS309": {
+      "setting": "computerClass"
+    },
+    "CS310": {
+      "setting": "computerClass"
+    },
+    "CS311": {
+      "setting": "computerClass"
+    },
+    "CS320": {
+      "setting": "computerClass"
+    },
+    "CS401": {
+      "setting": "computerClass"
+    },
+    "CS403": {
+      "setting": "computerClass"
+    },
+    "CS404": {
+      "setting": "computerClass"
+    },
+    "CS405": {
+      "setting": "computerClass"
+    },
+    "CS406": {
+      "setting": "computerClass"
+    },
+    "CULANTH101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "CULANTH206": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "CULSOC201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "CULSOC301": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "DS101": {
+      "setting": "computerClass"
+    },
+    "DS201": {
+      "setting": "computerClass"
+    },
+    "DS202": {
+      "setting": "computerClass"
+    },
+    "DS301": {
+      "setting": "computerClass"
+    },
+    "DS302": {
+      "setting": "computerClass"
+    },
+    "EAP101A": {
+      "setting": "seminarRoom"
+    },
+    "EAP101B": {
+      "setting": "seminarRoom"
+    },
+    "EAP102A": {
+      "setting": "seminarRoom"
+    },
+    "EAP102B": {
+      "setting": "seminarRoom"
+    },
+    "EASTER": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "ECON101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "ECON201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "ECON202": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "ECON205": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "ECON301": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "ECON302": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "ECON317": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "ELECTIVE": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "ENVIR101": {
+      "setting": "materialsLab"
+    },
+    "ENVIR102": {
+      "setting": "materialsLab"
+    },
+    "ENVIR201": {
+      "setting": "materialsLab"
+    },
+    "ENVIR202": {
+      "setting": "materialsLab"
+    },
+    "ENVIR301": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "ENVIR304": {
+      "setting": "materialsLab"
+    },
+    "ENVIRON201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "ETHICS201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "GCHINA108": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "GCHINA202": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "GCHINA203": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "GCHINA205": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "GCHINA304": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "GCHINA305": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "GCHINA306": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "GCHINA390": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "GCHINA490": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "GCULS101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "GLHLTH101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "GLHLTH201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "GLHLTH202": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "GLHLTH301": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "GLHLTH302": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "GLHLTH305": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "HIST101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "HIST201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "HIST227": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "HUM101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "INFOSCI102": {
+      "setting": "computerClass"
+    },
+    "INFOSCI103": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "INFOSCI104": {
+      "setting": "mediaClass"
+    },
+    "INFOSCI302": {
+      "setting": "computerClass"
+    },
+    "INSTGOV201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "INSTGOV301": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "IS205": {
+      "setting": "mediaClass"
+    },
+    "LIT101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "LIT208": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "MATH101": {
+      "setting": "tieredHall"
+    },
+    "MATH105": {
+      "setting": "tieredHall"
+    },
+    "MATH201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH202": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH203": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH206": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH301": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH302": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH303": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH306": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH307": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH308": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH317": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH401": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH403": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH404": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH405": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH406": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH407": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH408": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH409": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH411": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH412": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH413": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH414": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATH450": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "lecture"
+    },
+    "MATSCI101": {
+      "setting": "materialsLab"
+    },
+    "MATSCI201": {
+      "setting": "materialsLab"
+    },
+    "MATSCI202": {
+      "setting": "materialsLab"
+    },
+    "MATSCI310": {
+      "setting": "materialsLab"
+    },
+    "MEDIART101": {
+      "setting": "mediaClass"
+    },
+    "MEDIART102": {
+      "setting": "mediaClass"
+    },
+    "MEDIART201": {
+      "setting": "mediaClass"
+    },
+    "MEDIART202": {
+      "setting": "mediaClass"
+    },
+    "MEDIART206": {
+      "setting": "mediaClass"
+    },
+    "MEDIART207": {
+      "setting": "mediaClass"
+    },
+    "MEDIART301": {
+      "setting": "mediaClass"
+    },
+    "MEDIART302": {
+      "setting": "mediaClass"
+    },
+    "MEDIART305": {
+      "setting": "mediaClass"
+    },
+    "NEURO101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "NEURO201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "PE": {
+      "setting": "badmintonHall"
+    },
+    "PE101": {
+      "setting": "badmintonHall"
+    },
+    "PHIL101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "PHYS121": {
+      "setting": "physicsLab"
+    },
+    "PHYS303": {
+      "setting": "physicsLab"
+    },
+    "POLECON201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "POLSCI101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "POLSCI201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "PPE101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "PPE202": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "PPE303": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "PROJECT": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "PSY101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "PSY201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "PUBPOL101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "PUBPOL201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "PUBPOL205": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "PUBPOL301": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "PUBPOL303": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "RELIG101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "SOCIOL101": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "SOCIOL201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "SOSC101": {
+      "setting": "hybridForum"
+    },
+    "SOSC102": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "STAT101": {
+      "setting": "computerClass"
+    },
+    "STAT102": {
+      "setting": "computerClass"
+    },
+    "STAT202": {
+      "setting": "computerClass"
+    },
+    "STAT301": {
+      "setting": "computerClass"
+    },
+    "STATS101": {
+      "setting": "computerClass"
+    },
+    "SW1": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "SW2": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "VMS201": {
+      "setting": "lecture",
+      "useScheduledVenue": true,
+      "scheduledSeminar": "seminarRoom"
+    },
+    "WOC": {
+      "setting": "seminarRoom"
+    },
+    "WOC201": {
+      "setting": "seminarRoom"
+    },
+    "WOC202": {
+      "setting": "seminarRoom"
+    },
+    "WOC211": {
+      "setting": "seminarRoom"
+    },
+    "WRIT": {
+      "setting": "seminarRoom"
+    },
+    "WRIT101": {
+      "setting": "seminarRoom"
+    }
+  }
+}

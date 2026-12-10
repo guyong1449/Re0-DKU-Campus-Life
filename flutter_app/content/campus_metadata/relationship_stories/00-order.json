@@ -1,0 +1,18 @@
+{
+  "key": "stories",
+  "shape": "map",
+  "ids": [
+    "friendTea",
+    "profCoffee",
+    "lakePicnic",
+    "arcadeDate",
+    "profLunch",
+    "friendProject",
+    "clubWelcome",
+    "clubShowcase",
+    "dateInvite",
+    "dateMeet",
+    "dateTogether",
+    "dateWalk"
+  ]
+}

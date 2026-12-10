@@ -1,0 +1,108 @@
+{
+  "crush_3": [
+    {
+      "setup": [
+        "Leaving the study room past ten in a light rain, you are rummaging through your bag under the eaves without an umbrella. {name} steps over, tilts theirs almost entirely over your side, and walks you all the way to your dorm.",
+        "晚上十点多从自习室出来赶上小雨，你站在楼檐下正翻包找伞。{name}默默走过来把伞往你这边倾了大半，一路送你到宿舍楼下，自己半边肩膀都淋湿了。"
+      ],
+      "line": [
+        "No trouble at all, head upstairs and get some rest early tonight.",
+        "小事。今晚早点休息，明天见。"
+      ],
+      "reply": [
+        "Thank them and say you will treat them to coffee next time",
+        "道声谢，说下次顺路请他喝杯咖啡"
+      ],
+      "replyResult": [
+        "They nod with a quiet smile and say they will hold you to it once midterms wrap. Watching them step back into the rain, you notice they waited until your dorm door clicked shut.",
+        "他轻轻点了点头，说好，等这周忙完就来兑现。等你刷卡进了宿舍门回头一看，他才撑起伞转身走进雨里。"
+      ],
+      "keep": [
+        "Say thanks and text them once you get back to your room",
+        "道了声谢，上楼后发消息问他到了没"
+      ],
+      "keepResult": [
+        "A minute later their reply comes through: “Just got back, dried off already. Good night.” Looking at the timestamp, you realize they messaged the second they walked in.",
+        "没过一分钟他就回了消息：“刚到寝室，已经擦干了，晚安。”看这回复速度，多半是一进门就先拿起手机回的你。"
+      ]
+    },
+    {
+      "setup": [
+        "A few days ago you casually mentioned craving a fresh croissant from the bakery near the gate. Before morning class, {name} catches you in the hallway and hands over a paper bag that is still warm.",
+        "前几天聊天时你随口提过一句想吃校门口面包店刚出炉的牛角包。隔天早课前在教学楼走廊碰见{name}，他从纸袋里拿出还带着热气的牛角包递给你。"
+      ],
+      "line": [
+        "I passed by right as a fresh batch came out, so I grabbed an extra one for you.",
+        "刚好路过赶上新出炉，就多买了一个"
+      ],
+      "reply": [
+        "Thank them warmly and joke that they have a really good memory",
+        "笑着道谢，顺口夸他记性也太好了"
+      ],
+      "replyResult": [
+        "They smile a little shyly and look down at their coffee cup, telling you to eat it while it is still flaky before lecture starts. You take a bite and find it is the exact almond one you mentioned.",
+        "他有点不好意思地低头笑了笑，催你趁热赶紧在上课前吃掉。你咬开一口，发现连夹心都是你上次随口提过的杏仁味。"
+      ],
+      "keep": [
+        "Say thanks and promise to bring their favorite drink next time",
+        "道声谢，说下次早课前换我帮你带杯喝的"
+      ],
+      "keepResult": [
+        "They tell you their usual hot oat latte without hesitation, looking quietly pleased. When you sit down in lecture, they save the aisle seat right beside theirs.",
+        "他很自然地报了自己常点的热燕麦拿铁，眼角藏不住笑意。进了教室后，他还顺手把靠过道的邻座帮你空了出来。"
+      ]
+    },
+    {
+      "setup": [
+        "When the Library closing chime plays, you and {name} are the last two packing up on the floor. Walking down the quiet tree-lined path, you joke about how hard it is to reach them during busy weeks.",
+        "图书馆闭馆音乐响起时，你和{name}成了楼层里最后收拾书包的人。走在安静的林荫道上，你随口打趣他忙起来总像失联一样。"
+      ],
+      "line": [
+        "I am honestly pretty bad at checking my phone, except when a message is from you—I usually stop what I am doing and reply right away.",
+        "我平时其实不太爱看手机，但看到是你发过来的消息，基本都会停下来先回。"
+      ],
+      "reply": [
+        "Smile and admit seeing their message pop up always makes your day better",
+        "笑着说每次看到他回消息，心情也都会轻松一点"
+      ],
+      "replyResult": [
+        "They pause for half a second, then smile softly and tell you to text anytime, even just to complain about a tough reading. The quiet walk suddenly feels much shorter than usual.",
+        "他愣了半秒才轻声笑出来，说以后不管在不在赶作业，读文献读烦了随时发消息就行。平时觉得挺长的回寝路，今晚走着倒显得短了不少。"
+      ],
+      "keep": [
+        "Nod with a smile and say you will keep messaging whenever you are up late",
+        "笑着点点头，说那以后熬夜自习的时候继续找你说话"
+      ],
+      "keepResult": [
+        "They nod seriously and tell you not to stay up past midnight alone. Walking you right to the dorm entrance, they wait to wave goodnight before heading back.",
+        "他认真点了点头，还叮嘱你别一个人硬熬过零点。一路把你送到宿舍门口，等你在门禁前道了晚安他才转身往回走。"
+      ]
+    },
+    {
+      "setup": [
+        "After wrapping up a late finals study session with {name} at the Library, you sit on a bench outside the academic building to catch your breath. They hand you one earbud playing the calm instrumental track you once said helps you unwind.",
+        "期末前和{name}在图书馆自习完，你们坐在教学楼外的长椅上吹风歇脚。他把一只耳机递给你，里面正放着你之前提过最助眠的那首纯音乐。"
+      ],
+      "line": [
+        "Having you around this term has honestly made even the heaviest deadline weeks feel a lot steadier.",
+        "这学期有你陪在旁边，哪怕作业堆成山，我也没那么慌了。"
+      ],
+      "reply": [
+        "Lean a little closer and say you want to keep spending time together after exams too",
+        "往旁边靠了靠，说考完试以后也想继续这么一起待着"
+      ],
+      "replyResult": [
+        "They let out a quiet breath, answer with a soft “me too,” and sit right beside you until the track fades out. Neither of you says anything else, and it feels completely comfortable.",
+        "他轻轻呼了口气，低声应了句“我也是”，安安静静陪你坐着把这首歌听完。谁也没再多说话，晚风吹过来格外踏实。"
+      ],
+      "keep": [
+        "Smile and suggest celebrating with a proper dinner once finals are over",
+        "笑着说等期末一考完，一起去校外好好吃顿饭"
+      ],
+      "keepResult": [
+        "They nod right away and say they are already looking forward to an evening with zero deadlines on the table. Before standing up, they ask which restaurant you have been wanting to try.",
+        "他立刻点头，说已经开始期待考完试不用赶作业的那顿晚饭了。起身往回走前，他轻声问你有没有早就想去的馆子。"
+      ]
+    }
+  ]
+}

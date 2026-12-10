@@ -1,0 +1,21 @@
+{
+  "key": "tasks",
+  "shape": "map",
+  "ids": [
+    "countdown",
+    "pumpkinCarve",
+    "couplets",
+    "moonCake",
+    "thanksKitchen",
+    "midAutumn",
+    "nationalDay",
+    "halloween",
+    "friendsgiving",
+    "winterBreak",
+    "newYearTable",
+    "earthDay",
+    "mayDay",
+    "dragonBoat",
+    "springPicnic"
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "beats": [
+    [
+      [
+        "Day 1 · Move-In",
+        "Day 1 · 报到"
+      ],
+      [
+        "IB",
+        "IB"
+      ]
+    ],
+    [
+      [
+        "Day 2 · Courses",
+        "Day 2 · 课表"
+      ],
+      [
+        "IB",
+        "IB"
+      ]
+    ],
+    [
+      [
+        "Day 3 · Around Campus",
+        "Day 3 · 逛校园"
+      ],
+      [
+        "Pavilion",
+        "湖心亭"
+      ]
+    ],
+    [
+      [
+        "Day 4 · Group Board",
+        "Day 4 · 画展板"
+      ],
+      [
+        "Room",
+        "教室"
+      ]
+    ],
+    [
+      [
+        "Day 5 · Talent Show",
+        "Day 5 · 晚会"
+      ],
+      [
+        "Gym",
+        "体育馆"
+      ]
+    ],
+    [
+      [
+        "Day 6 · Wrap-Up",
+        "Day 6 · 收尾"
+      ],
+      [
+        "Term",
+        "开学"
+      ]
+    ]
+  ]
+}

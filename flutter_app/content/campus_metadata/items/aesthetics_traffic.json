@@ -1,0 +1,42 @@
+{
+  "retro_ccd_camera": {
+    "id": "retro_ccd_camera",
+    "nameZh": "复古 CCD 相机",
+    "nameEn": "Retro CCD Camera",
+    "category": "social",
+    "rarity": "epic",
+    "isConsumable": false,
+    "price": 320,
+    "flavorTextZh": "画质谈不上多高清，但傍晚随手拍出来的人和晚霞都带点暖暖的旧色调",
+    "flavorTextEn": "Not ultra-sharp, yet evening walks and candid smiles always come out warm.",
+    "statModifiers": {
+      "socialPercent": 45
+    },
+    "unlockedChoiceTag": "take_retro_photo",
+    "choiceLabelZh": "举起复古 CCD 相机抓拍一张现场照",
+    "choiceLabelEn": "Capture the moment with Retro CCD Camera",
+    "choiceResultZh": "带点颗粒感的成片刚传到手机里，大家围过来笑着要走了原图。",
+    "choiceResultEn": "The warm grainy shot lands on your phone and everyone crowds around asking for the original.",
+    "ifAffinityRouteId": "vainglory"
+  },
+  "handheld_gimbal": {
+    "id": "handheld_gimbal",
+    "nameZh": "手持稳定云台",
+    "nameEn": "Handheld Gimbal",
+    "category": "social",
+    "rarity": "rare",
+    "isConsumable": false,
+    "price": 240,
+    "flavorTextZh": "边走边拍画面也不抖，社团拍活动花絮的时候特别好用",
+    "flavorTextEn": "Keeps walking shots steady, great for filming club events and campus vlogs.",
+    "statModifiers": {
+      "socialPercent": 35
+    },
+    "unlockedChoiceTag": "shoot_campus_reel",
+    "choiceLabelZh": "架上手持稳定云台录一段花絮",
+    "choiceLabelEn": "Film a smooth behind-the-scenes clip with Handheld Gimbal",
+    "choiceResultZh": "画面一点不抖，拍完这一段，几个人当场约好下次活动继续一起拍。",
+    "choiceResultEn": "The footage comes out remarkably steady, naturally turning into plans to collaborate again.",
+    "ifAffinityRouteId": null
+  }
+}

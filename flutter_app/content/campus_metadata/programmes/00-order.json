@@ -1,0 +1,30 @@
+{
+  "key": "tasks",
+  "shape": "map",
+  "ids": [
+    "ecoHumanities",
+    "fieldNotebook",
+    "oralHistory",
+    "podcastLive",
+    "kunquWalk",
+    "kunquSinging",
+    "studentFilm",
+    "translationLab",
+    "mapStories",
+    "makerShow",
+    "dataWalk",
+    "alumniCoffee",
+    "photoCrit",
+    "bookTranslation",
+    "openRehearsal",
+    "boardgameTeach",
+    "posterWalk",
+    "publicArchive",
+    "audioEdit",
+    "galleryTalk",
+    "designFeedback",
+    "readingCircle",
+    "guestMethods",
+    "musicListening"
+  ]
+}

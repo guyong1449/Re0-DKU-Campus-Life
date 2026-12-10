@@ -1,0 +1,109 @@
+{
+  "social": {
+    "id": "social",
+    "title": [
+      "Board game night",
+      "桌游夜"
+    ],
+    "detail": [
+      "There are still open chairs in the club room, so I can head over for a couple of games.",
+      "社团活动室还有空位，可以过去打两局"
+    ],
+    "metric": "life",
+    "ap": 2,
+    "points": 8,
+    "from": 5,
+    "contiguous": true
+  },
+  "artExhibition": {
+    "id": "artExhibition",
+    "title": [
+      "Art exhibition",
+      "美术展"
+    ],
+    "detail": [
+      "My check-in is in slots 6–7",
+      "我的检票时间是第 6–7 格"
+    ],
+    "metric": "life",
+    "ap": 2,
+    "points": 8,
+    "from": 5,
+    "until": 7,
+    "contiguous": true
+  },
+  "sortRush": {
+    "id": "sortRush",
+    "title": [
+      "Staff the lost-property booth",
+      "去社团失物招领摊帮忙"
+    ],
+    "detail": [
+      "I check the description with my classmate and hand the found item back to its owner.",
+      "我对着同学的描述一条条核对，把捡到的东西交还给失主。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 4,
+    "from": 3
+  },
+  "cultureBooth": {
+    "id": "cultureBooth",
+    "title": [
+      "World Culture Expo",
+      "世界文化展"
+    ],
+    "detail": [
+      "My friend is running a stall at the culture fair and asked for a hand, so I grabbed a stool and headed over.",
+      "朋友在文化展上支了个摊，喊我过去搭把手，我拎着凳子就过去了。"
+    ],
+    "metric": "life",
+    "ap": 2,
+    "points": 7,
+    "from": 3,
+    "contiguous": true
+  },
+  "micEncore": {
+    "id": "micEncore",
+    "title": [
+      "Open Mic Night",
+      "Open Mic 音乐夜"
+    ],
+    "detail": [
+      "Before the show I plug in the band's mic up by the stage, say a few words into it, and set the level so it won't blow out.",
+      "演出前我在台边上帮乐队插好话筒，又试了两句，把音量拧到不炸的那个档。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 5,
+    "from": 3
+  },
+  "commonsMaze": {
+    "id": "commonsMaze",
+    "title": [
+      "Lost in the Commons",
+      "帮朋友找钥匙"
+    ],
+    "detail": [
+      "My friend can't find her key, so I put my stuff down and we search the bike shed and under the benches together.",
+      "朋友说钥匙不见了，我放下手上的事，跟她把车棚和长椅底下翻了一遍。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 5
+  },
+  "arcadeSnake": {
+    "id": "arcadeSnake",
+    "title": [
+      "Help at the tray return",
+      "在食堂帮忙收餐盘"
+    ],
+    "detail": [
+      "After lunch I scrape the leftovers into the food waste bin and put the empty tray on the blue return belt.",
+      "吃完午饭，我把剩菜倒进厨余桶，再把空餐盘放上蓝色回收履带。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 5
+  }
+}

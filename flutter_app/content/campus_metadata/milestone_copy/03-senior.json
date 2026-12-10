@@ -1,0 +1,108 @@
+{
+  "senior": [
+    {
+      "setup": [
+        "You pause at an unfamiliar academic building entrance",
+        "你在教学楼门口停下来看了眼门牌方向"
+      ],
+      "line": [
+        "The room numbers go backward on the other side. Where are you headed?",
+        "那边的教室编号是反着排的，你找哪一间？"
+      ],
+      "reply": [
+        "Ask them to show you the route",
+        "请他顺路带自己认一下门"
+      ],
+      "replyResult": [
+        "Following them across the courtyard to the side staircase cuts off half the walk. You slip into the classroom just before the bell with time to spare.",
+        "跟着他穿过中庭绕上西侧楼梯，果然少走了大半圈。赶在上课铃响前摸进教室，心里踏实了不少。"
+      ],
+      "keep": [
+        "Ask which staircase to take",
+        "问一下走哪边楼梯更近"
+      ],
+      "keepResult": [
+        "They point past the courtyard to the quieter staircase and warn you not to miss the third-floor turn. Following their directions, you spot the room sign right away.",
+        "他指了指中庭另一头人少的那道楼梯，还顺口提醒你三楼拐角别走过头。你照着路线找过去，一眼就看见了教室门牌。"
+      ]
+    },
+    {
+      "setup": [
+        "{name} brings a folded copy of next term’s course list",
+        "{name}带了一张折得皱巴巴的下学期选课单"
+      ],
+      "line": [
+        "These two looked manageable on paper. Both projects were due on Friday.",
+        "这两门看课表还挺轻松，结果大作业全撞在周五交"
+      ],
+      "reply": [
+        "Work through your timetable together",
+        "拿自己的选课单一起对一遍"
+      ],
+      "replyResult": [
+        "You lay out your draft timetable and rework it together. Splitting the two heavy project courses across terms saves your Fridays from becoming all-nighters.",
+        "你把自己的草拟课表摊开，跟他一块重新排了一遍。把那两门重项目课错开学期后，下学期的周五总算不用通宵赶工了。"
+      ],
+      "keep": [
+        "Mark the two project courses",
+        "把那两门项目课先标出来"
+      ],
+      "keepResult": [
+        "You circle both project courses on your sheet. They also send you where to pull up past syllabi so you can check the workload before registration.",
+        "你在纸上把那两门项目课画了圈。他还顺手把往届教学大纲的链接发给了你，让你选课前先看看作业量。"
+      ]
+    },
+    {
+      "setup": [
+        "You find {name} crossing the quad with a printed application.",
+        "在广场上碰见{name}，手里正拿着一沓打印出来的申请材料。"
+      ],
+      "line": [
+        "I kept my first draft. Want to see what I changed before sending it?",
+        "初稿我还留着呢，要不要看看我投出去前改了哪几处？"
+      ],
+      "reply": [
+        "Compare the draft with the final version",
+        "把初稿和定稿并排对一遍"
+      ],
+      "replyResult": [
+        "Comparing the two versions side by side, a vague paragraph turns into concrete numbers and outcomes. Seeing that edit gives you a clear way to tighten your own draft.",
+        "把两版并排对照着看，原本写得发虚的那段被改成了具体数据。看到这里，你一下明白自己手头那份文书该从哪儿动刀了。"
+      ],
+      "keep": [
+        "Ask about one sentence in your draft",
+        "挑自己文书里写不顺的那一句请教"
+      ],
+      "keepResult": [
+        "They read the line and ask what the hardest part you actually solved on that project was. As soon as you explain it out loud, they nod and tell you to put those exact words on the page.",
+        "他读完直接问你，当时那个项目里最棘手的一步是怎么解决的。你顺着讲了两句，他点头说把这几句原话写进去就够有力了。"
+      ]
+    },
+    {
+      "setup": [
+        "During graduation photos, {name} saves you a place on the steps.",
+        "拍毕业照那天，{name}在台阶上给你留了个空位。"
+      ],
+      "line": [
+        "When someone asks you for directions next year, show them our staircase.",
+        "明年有人跟你打听教室，记得也带人走咱们那道楼梯"
+      ],
+      "reply": [
+        "Take a picture on the old route afterwards",
+        "拍完再去那条楼梯口合个影"
+      ],
+      "replyResult": [
+        "After the group shots wrap, you walk back to that old staircase landing for one more photo. The shutter catches both of you laughing, and you send the picture straight to each other.",
+        "拍完大合照，你们专门绕回那道楼梯转角又合了一张。快门按下时两个人都笑开了，顺手把照片发给了彼此留念。"
+      ],
+      "keep": [
+        "Promise to pass on the shortcut",
+        "笑着说一定把近路传下去"
+      ],
+      "keepResult": [
+        "You laugh and promise to make that staircase your go-to shortcut for freshmen. Just as the photographer starts the countdown, they pull you into the spot beside them.",
+        "你笑着应下来，说以后带新生认路一定首推那道楼梯。摄影师刚好喊起倒数，他招手把你拉进了身旁的空位。"
+      ]
+    }
+  ]
+}

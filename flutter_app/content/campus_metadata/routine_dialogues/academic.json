@@ -1,0 +1,114 @@
+{
+  "gcc": [
+    {
+      "choiceId": "regular_focus:gcc",
+      "labelZh": "加做两道练习题",
+      "labelEn": "Do the extra practice problems",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "academic": 1
+      },
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "两道选做题都啃下来了，把最后一步也核对了一遍。合上练习册的时候，这块的思路比刚才顺了不少",
+      "resultTextEn": "You finish both extra problems and feel much clearer on the topic."
+    },
+    {
+      "choiceId": "regular_chat:gcc",
+      "labelZh": "和小吴对一下作业答案",
+      "labelEn": "Compare homework answers with Xiao Wu",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "social": 1
+      },
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你们凑在一起把作业从头对了一遍，及时揪出一个算错的符号。顺手改完交上去，心里踏实了不少",
+      "resultTextEn": "You compare answers and catch an arithmetic slip right away."
+    }
+  ],
+  "lessonOffline": [
+    {
+      "choiceId": "offline_slides:lessonOffline",
+      "labelZh": "按本地课件自己顺一遍",
+      "labelEn": "Work through the local slides yourself",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "academic": 1
+      },
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "照着课件自己从头推了一遍，中间没看懂的地方也翻书补上了。亲手顺下来，印象反倒比光听课深得多",
+      "resultTextEn": "Working through it yourself makes the material stick"
+    },
+    {
+      "choiceId": "offline_notes:lessonOffline",
+      "labelZh": "先把卡点记下来，回头问同学",
+      "labelEn": "Note the blocker and ask a classmate later",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "social": 1
+      },
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "把没弄懂的几处记清楚发过去，同学很快把标注好的笔记拍了过来。对照着看了一遍，原本绕不明白的地方一下通了",
+      "resultTextEn": "You send the specific question and get matching notes back."
+    }
+  ],
+  "officeMap": [
+    {
+      "choiceId": "ask_problem:officeMap",
+      "labelZh": "请教本周最卡壳的推导题",
+      "labelEn": "Walk through this week’s toughest problem",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "academic": 2,
+        "social": 1
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "教授在白板上画了两笔就点透了关键思路。你赶紧把要点记进本子里，回去重算肯定没问题了。",
+      "resultTextEn": "Two quick steps on the whiteboard unlock the whole problem, and you note every detail."
+    },
+    {
+      "choiceId": "ask_research:officeMap",
+      "labelZh": "聊聊延伸阅读与科研方向",
+      "labelEn": "Ask about research directions and readings",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "tech": 1,
+        "social": 2
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "教授给你推了两篇入门论文，还说下周有想法随时再来聊",
+      "resultTextEn": "The professor recommends two starter papers and invites you back next week."
+    }
+  ]
+}

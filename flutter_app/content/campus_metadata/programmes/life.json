@@ -1,0 +1,212 @@
+{
+  "podcastLive": {
+    "id": "podcastLive",
+    "title": [
+      "At a live podcast conversation",
+      "去听播客现场对谈"
+    ],
+    "detail": [
+      "The hosts play a discarded opening and ask where we would start the edit.",
+      "主持人放了一段剪掉的开场白，问台下要是自己剪会从哪句开始"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "speakerQuestion"
+  },
+  "kunquWalk": {
+    "id": "kunquWalk",
+    "title": [
+      "A tour of Kunqu playbills",
+      "跟着导览看昆曲藏品"
+    ],
+    "detail": [
+      "Our guide pauses at an old playbill and lets us find the matching headdress in a photograph.",
+      "翻到老戏单时，导览老师停下来，让我们在演出照片里找同一件头饰"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "friendPhoto"
+  },
+  "kunquSinging": {
+    "id": "kunquSinging",
+    "title": [
+      "Try a line of Kunqu",
+      "跟戏曲社学一句唱腔"
+    ],
+    "detail": [
+      "A student singer breaks down the last syllable and we try it together.",
+      "学姐先慢慢唱了一句，再把最后一个字拆开，带我们试了两遍"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "club"
+  },
+  "studentFilm": {
+    "id": "studentFilm",
+    "title": [
+      "A student film and a director Q&A",
+      "短片后的十分钟闲聊"
+    ],
+    "detail": [
+      "After the credits the director tells us where the final long take was filmed.",
+      "片尾字幕亮起来，导演才说出最后那个长镜头是在哪拍的"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "guestLecture"
+  },
+  "makerShow": {
+    "id": "makerShow",
+    "title": [
+      "Try a student-built installation",
+      "去看学生做的互动装置"
+    ],
+    "detail": [
+      "The lights follow our voices. The maker helps us find the syllable that gives the brightest flash.",
+      "台上的灯会跟着说话声音变亮。我和制作者一起找到了让它闪得最明显的音节"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "demoRehearsal"
+  },
+  "alumniCoffee": {
+    "id": "alumniCoffee",
+    "title": [
+      "Coffee with a visiting alum",
+      "听校友讲第一份工作"
+    ],
+    "detail": [
+      "An alum opens an old calendar to show us what their first month at work looked like.",
+      "有人问刚入职那个月到底在忙什么。校友把当年的日历翻出来给我们看"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "profCoffee"
+  },
+  "photoCrit": {
+    "id": "photoCrit",
+    "title": [
+      "Bring a photograph to the club critique",
+      "带一张照片去评片"
+    ],
+    "detail": [
+      "Two crops of one photograph draw our attention to different people.",
+      "同一张照片裁出两个版本。朋友说第一眼看到的根本不是同一个人"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "hangPrints"
+  },
+  "bookTranslation": {
+    "id": "bookTranslation",
+    "title": [
+      "Read a translation aloud",
+      "和读书会换着读一段译文"
+    ],
+    "detail": [
+      "We read both translations and stop at the one word nobody would say aloud.",
+      "我们把同一段译文读出声，停下来讨论那个听着不像人会说的词"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "swapNotes"
+  },
+  "openRehearsal": {
+    "id": "openRehearsal",
+    "title": [
+      "Sit in on an open rehearsal",
+      "去看音乐剧公开排练"
+    ],
+    "detail": [
+      "From the back row it is easy to hear where the chorus covers the first line.",
+      "坐到最后一排以后才发现，合唱一进来，第一句台词就听不清了"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "clubMusical"
+  },
+  "boardgameTeach": {
+    "id": "boardgameTeach",
+    "title": [
+      "Learn a new board game",
+      "让桌游社教我一局新游戏"
+    ],
+    "detail": [
+      "A classmate resets the previous turn and shows me how my card works.",
+      "刚开始没弄懂那张牌，旁边的同学直接把上一步摆回来，陪我重走一轮"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "diceThesis"
+  },
+  "audioEdit": {
+    "id": "audioEdit",
+    "title": [
+      "Edit a campus sound recording",
+      "剪辑校园声音"
+    ],
+    "detail": [
+      "I move the cut slightly and the two footsteps finally sound continuous.",
+      "推开录音间的门刚好赶上试听。我把剪辑点往后拖了一点，脚步声终于接上了"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "data"
+  },
+  "galleryTalk": {
+    "id": "galleryTalk",
+    "title": [
+      "Walk through a humanities exhibition",
+      "跟策展人看人文空间的新展"
+    ],
+    "detail": [
+      "The curator asks us to look back at the first photograph and a pairing becomes clear.",
+      "快走到出口时，策展人请我们回头看入口那张照片。原来两件作品摆成了一对"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "exhibit"
+  },
+  "readingCircle": {
+    "id": "readingCircle",
+    "title": [
+      "A short story on the reading steps",
+      "去阶梯阅读区读一篇短篇"
+    ],
+    "detail": [
+      "We take turns reading and return to the opening joke after the ending changes it.",
+      "大家轮流读一段。读到结尾才发现，开头那句玩笑还有另一层意思"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "swapNotes"
+  },
+  "musicListening": {
+    "id": "musicListening",
+    "title": [
+      "Compare two film scores",
+      "带耳机去听配乐分享"
+    ],
+    "detail": [
+      "A club member screens the same scene with two different scores.",
+      "社员放了同一段画面的两版配乐。第二遍响起时，刚才还觉得好笑的镜头突然安静下来"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "music"
+  }
+}

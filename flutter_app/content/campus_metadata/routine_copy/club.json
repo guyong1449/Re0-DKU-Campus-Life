@@ -1,0 +1,47 @@
+{
+  "hackTeam": {
+    "category": "club",
+    "speakerZh": "极客与算法社",
+    "speakerEn": "Robotics & Coding Club",
+    "setupZh": "极客与算法社的周例会刚把黑客松原型跑通，白板上画满了架构图，小宋正和队友们讨论下一步怎么分工打磨 Demo。",
+    "setupEn": "The Robotics & Coding Club weekly meetup just got its hackathon prototype running, and Xiao Song is discussing with teammates how to split the work to polish the demo.",
+    "promptZh": "",
+    "promptEn": ""
+  },
+  "clubMusical": {
+    "category": "club",
+    "speakerZh": "音乐与戏剧社",
+    "speakerEn": "Music & Drama Society",
+    "setupZh": "音乐与戏剧社正在 Theater 为校园 Open Mic 排练，舞台灯光刚调好，小宋招呼大家准备走一遍完整流程。",
+    "setupEn": "The Music & Drama Society is rehearsing at the Theater for campus Open Mic, and the stage lights are set. Xiao Song calls everyone over for a full run-through.",
+    "promptZh": "",
+    "promptEn": ""
+  },
+  "photoCrit": {
+    "category": "club",
+    "speakerZh": "摄影与视觉社",
+    "speakerEn": "Photography & Visual Arts",
+    "setupZh": "摄影与视觉社刚结束一圈校园扫街拍片，趁天还没暗，小宋和大家坐在湖边长椅上互相翻看今天拍到的构图和光线。",
+    "setupEn": "After a campus photo walk with the Photography & Visual Arts club, Xiao Song and everyone gather on the lakeside benches before sunset to review lighting and framing.",
+    "promptZh": "",
+    "promptEn": ""
+  },
+  "fridayRun": {
+    "category": "club",
+    "speakerZh": "夜跑与运动社",
+    "speakerEn": "Running & Sports Club",
+    "setupZh": "夜跑与运动社在操场做完热身拉伸，晚风正好，小宋问今晚要跟大部队沿大渔湾跑一圈，还是去体育馆打场轻羽毛球。",
+    "setupEn": "After warm-up stretches with the Running & Sports Club, Xiao Song asks who is up for a Dayu Bay jog versus a light badminton session.",
+    "promptZh": "",
+    "promptEn": ""
+  },
+  "bayBoardGame": {
+    "category": "club",
+    "speakerZh": "桌游与辩论社",
+    "speakerEn": "Board Game & Debate Club",
+    "setupZh": "桌游与辩论社今晚开了两桌，两边都刚好缺人：小宋那边刚摆好策略桌游的版图，另一边模拟辩论小组也正在热身破冰。",
+    "setupEn": "The Board Game & Debate Club has two tables short a player tonight: Xiao Song is setting up a strategy board game right next to a lively mock debate warm-up.",
+    "promptZh": "",
+    "promptEn": ""
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "niche_fragrance": {
+    "id": "niche_fragrance",
+    "nameZh": "小众香水 / 穿搭单品",
+    "nameEn": "Niche Fragrance and Outfit Piece",
+    "category": "social",
+    "rarity": "rare",
+    "isConsumable": false,
+    "price": 180,
+    "flavorTextZh": "出门前随手搭一下，自己照镜子心情都会好一点",
+    "flavorTextEn": "A small touch before heading out that makes you feel a bit more put-together.",
+    "statModifiers": {
+      "socialPercent": 35,
+      "socialCostReductionPercent": 5
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "duo_show_ticket": {
+    "id": "duo_show_ticket",
+    "nameZh": "拍立得相纸盒",
+    "nameEn": "Instant Film Pack",
+    "category": "social",
+    "rarity": "rare",
+    "isConsumable": false,
+    "price": 140,
+    "flavorTextZh": "聚餐或者逛湖边时随手拍一张，几秒钟吐出来就能直接送给朋友留念",
+    "flavorTextEn": "Snap a shot at dinner or by the lake and hand your friend a print on the spot.",
+    "statModifiers": {
+      "socialPercent": 40
+    },
+    "unlockedChoiceTag": "invite_to_show",
+    "choiceLabelZh": "抽一张拍立得相纸，把今晚的合影印出来",
+    "choiceLabelEn": "Snap an instant print from the Instant Film Pack",
+    "choiceResultZh": "相纸慢慢显出暖黄的灯光和笑脸，你顺手递给了旁边的朋友。对方接过去晃了晃，笑着说要夹在手机壳里",
+    "choiceResultEn": "Warm lights and smiles fade into view on the print, and you hand it to your friend.",
+    "ifAffinityRouteId": "envy"
+  },
+  "galgame_guide": {
+    "id": "galgame_guide",
+    "nameZh": "Galgame 攻略笔记",
+    "nameEn": "Galgame Strategy Notes",
+    "category": "social",
+    "rarity": "common",
+    "isConsumable": false,
+    "price": 95,
+    "flavorTextZh": "翻到最后一页其实没写什么套路，只用红笔圈了三个字：认真听",
+    "flavorTextEn": "No real tricks inside, just three words circled on the last page: actually listen.",
+    "statModifiers": {
+      "socialPercent": 18
+    },
+    "unlockedChoiceTag": "listen_before_answering",
+    "choiceLabelZh": "照着攻略笔记最后一页，先认真听完再接话",
+    "choiceLabelEn": "Follow the final page of the notes: listen closely first",
+    "choiceResultZh": "你没有急着抢答，等对方把为难的地方说完才开口。顺着那句话往下聊，正好说到了点子上。",
+    "choiceResultEn": "Holding back to listen lets you catch what really matters and reply right on the mark.",
+    "ifAffinityRouteId": "galaxy_railway"
+  },
+  "senior_usb_drive": {
+    "id": "senior_usb_drive",
+    "nameZh": "学长的旧 U 盘",
+    "nameEn": "Senior Student USB Drive",
+    "category": "social",
+    "rarity": "rare",
+    "isConsumable": false,
+    "price": 0,
+    "flavorTextZh": "里面留着以前做过的项目和踩坑记录，页边全是手写标注",
+    "flavorTextEn": "Packed with old projects, bug notes, and margin comments from someone who took the class before.",
+    "statModifiers": {
+      "techPercent": 18
+    },
+    "unlockedChoiceTag": "inspect_old_project",
+    "choiceLabelZh": "翻开旧 U 盘里的踩坑笔记对照排查",
+    "choiceLabelEn": "Check the debugging notes on the Senior Student USB Drive",
+    "choiceResultZh": "旧注释里正好记过一模一样的报错，连排查步骤都标得清清楚楚。照着试了一遍，三两下就把问题解开了。",
+    "choiceResultEn": "An old note in the drive documents the exact same pitfall, letting you sidestep it cleanly.",
+    "ifAffinityRouteId": "gluttony"
+  },
+  "campus_cat_charm": {
+    "id": "campus_cat_charm",
+    "nameZh": "Duke 毛绒熊熊",
+    "nameEn": "Duke Plush Bear",
+    "category": "social",
+    "rarity": "epic",
+    "isConsumable": false,
+    "price": 0,
+    "flavorTextZh": "软乎乎一只摆在书桌角落，熬夜写东西抬头看见心情会好点",
+    "flavorTextEn": "A soft Duke bear on your desk corner that makes late-night desk sessions a little warmer.",
+    "statModifiers": {
+      "inspirationPercent": 8,
+      "sparkMultiplierPoints": 40,
+      "socialPercent": 15
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "duke_hoodie": {
+    "id": "duke_hoodie",
+    "nameZh": "Duke 校园卫衣",
+    "nameEn": "Duke Campus Hoodie",
+    "category": "social",
+    "rarity": "common",
+    "isConsumable": false,
+    "price": 160,
+    "flavorTextZh": "面料厚实耐穿，昆山降温那几天随手套上就能出门",
+    "flavorTextEn": "Warm, roomy hoodie you can throw on whenever Kunshan turns chilly.",
+    "statModifiers": {
+      "socialPercent": 20,
+      "energyCostReductionPercent": 8
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  }
+}

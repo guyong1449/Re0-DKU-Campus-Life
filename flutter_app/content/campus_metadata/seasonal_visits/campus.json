@@ -1,0 +1,107 @@
+{
+  "algoRelay": {
+    "id": "algoRelay",
+    "title": [
+      "Team algorithm contest",
+      "和队友打算法赛"
+    ],
+    "detail": [
+      "A teammate asked me, \"What if the input's empty?\" So I add that test case, and they move on to the next problem.",
+      "队友丢过来一句“输入是空的呢？”，我赶紧把这条测试补上，让他先去看下一题。"
+    ],
+    "metric": "academic",
+    "ap": 2,
+    "points": 5,
+    "sceneSource": "hackTeam"
+  },
+  "mathModel": {
+    "id": "mathModel",
+    "title": [
+      "Join a modeling team",
+      "救一救我的数学建模"
+    ],
+    "detail": [
+      "We put the two results side by side and the difference is huge. My teammate insists we keep that comparison word for word in the report.",
+      "我们把两种处理方式的图并排一放，差得也太明显了。队友说这个对比得原样写进报告。"
+    ],
+    "metric": "academic",
+    "ap": 3,
+    "points": 6,
+    "sceneSource": "hackTeam"
+  },
+  "fridayRun": {
+    "id": "fridayRun",
+    "title": [
+      "Run with a club friend on Friday",
+      "周五跟跑团朋友慢跑"
+    ],
+    "detail": [
+      "A friend from the running club says they want a slow lap after class and don't care about pace. I tell them I'm in.",
+      "跑团的朋友下课后凑过来，说想慢慢跑一圈，不用管配速，问我去不去。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3,
+    "sceneSource": "track"
+  },
+  "parkRun": {
+    "id": "parkRun",
+    "title": [
+      "Help at a campus 5K",
+      "去校园五公里做志愿者"
+    ],
+    "detail": [
+      "We put out the markers at the corner, wait for the last runner, and clap all the way to the finish with him.",
+      "我们把路标摆在拐弯的地方，等最后一位跑者跑过来，跟着他一路拍手到终点。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3,
+    "sceneSource": "track"
+  },
+  "bayNightRun": {
+    "id": "bayNightRun",
+    "title": [
+      "A night loop around Dayu Bay",
+      "大渔湾环湖夜跑"
+    ],
+    "detail": [
+      "After dinner I head out along the lakeside path. The lamps are on over the water, and I keep an easy pace, looping back toward campus once the path opens up.",
+      "晚饭后沿湖边步道慢跑。水面上的灯都亮了，我保持慢慢的配速，跑到开阔处再折返回学校。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3,
+    "sceneSource": "bayRide"
+  },
+  "courseShowcase": {
+    "id": "courseShowcase",
+    "title": [
+      "Present the last course project",
+      "在结课展示上讲自己的项目"
+    ],
+    "detail": [
+      "Before going up I ran the demo one last time. Even after I finished, a few classmates stayed by the table, wanting to see how we pulled off that effect.",
+      "上台之前，我把演示又完整跑了一遍。讲完以后还有同学站在桌边没走，想看看那个效果到底是怎么弄出来的。"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 3,
+    "sceneSource": "guestLecture"
+  },
+  "gradPhoto": {
+    "id": "gradPhoto",
+    "title": [
+      "Take a graduation photo with a senior",
+      "陪学长学姐拍毕业照"
+    ],
+    "detail": [
+      "The senior shoves the flowers into my arms and uses her freed hands to straighten her cap. Before the shutter clicks, she pulls me into the frame too.",
+      "学姐把花往我怀里一塞，腾出手把帽子扶正。快门还没按，她又一把把我拉进了镜头。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3,
+    "sceneSource": "gradPhoto"
+  }
+}

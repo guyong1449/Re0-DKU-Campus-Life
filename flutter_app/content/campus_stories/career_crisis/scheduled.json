@@ -1,0 +1,247 @@
+[
+  {
+    "kind": "scheduled",
+    "order": 26,
+    "id": "outing:xjtluCup",
+    "title": [
+      "XJTLU Cup",
+      "西浦杯校际赛"
+    ],
+    "opening": [
+      "Both schools are cheering from the stands, and the score is still locked near the end of the second half. A teammate wipes their face by the sideline and tells you to get ready.",
+      "看台上两校的加油声此起彼伏，下半场快结束了，比分还咬得很死。队友跑过场边擦了把汗，冲你喊了声让你做好准备。"
+    ],
+    "cast": {
+      "kind": "role",
+      "styleKey": "role:outing:xjtluCup:teammate"
+    },
+    "role": [
+      "Teammate",
+      "校队队友"
+    ],
+    "scene": "outing:xjtluCup",
+    "choices": [
+      {
+        "label": [
+          "Hand out water, note tactics, and cheer from the sideline",
+          "在场边帮着递水记战术、大声加油"
+        ],
+        "result": [
+          "You hand out water, jot down notes, and cheer until your voice goes hoarse. At least the team keeps its spirits high and plays tighter together.",
+          "你在场边递水记战术，跟着看台喊到嗓子都哑了。好在全队士气一直很足，场上配合越打越顺。"
+        ],
+        "miss": null,
+        "deltas": {
+          "energy": 10,
+          "social": 3
+        },
+        "required": {},
+        "riskStat": null
+      },
+      {
+        "label": [
+          "Sub in and give it everything for the final stretch",
+          "替补上场，咬牙拼完最后一段"
+        ],
+        "result": [
+          "You intercept on the wing and set up the winning goal. The team crowds around you at the whistle.",
+          "你在边路断下球送出助攻，直接帮队伍锁定胜局。终场哨一响，全队立刻冲上来把你围在了中间。"
+        ],
+        "miss": [
+          "Your legs give out and a key pass goes wide. Thankfully the keeper reacts in time and stops the shot.",
+          "跑了几趟体力就见了底，关键一脚直接传偏了。好在守门员反应够快把球扑了出去，没让对面扳平。"
+        ],
+        "deltas": {
+          "social": 5,
+          "energy": -12
+        },
+        "required": {},
+        "riskStat": "energy"
+      },
+      {
+        "label": [
+          "Organize a group photo and dinner for both teams after the match",
+          "赛后牵头两校队员一起拍合照约饭"
+        ],
+        "result": [
+          "The game was fierce, but over dinner both sides hit it off right away. Everyone trades contacts and talks about setting up another friendly.",
+          "刚才在场上还拼得互不相让，聚到饭桌上没聊几句就熟络起来了。两校队员互加了联系方式，约着下回再踢友谊赛。"
+        ],
+        "miss": null,
+        "deltas": {
+          "social": 5,
+          "energy": 4,
+          "money": -25
+        },
+        "required": {
+          "social": 60
+        },
+        "riskStat": null
+      }
+    ]
+  },
+  {
+    "kind": "scheduled",
+    "order": 30,
+    "id": "acad:algoRelay",
+    "title": [
+      "Algorithm Contest",
+      "算法竞赛"
+    ],
+    "opening": [
+      "The last test case is red again, and the clock is almost out. Your teammate rubs their forehead and pushes the keyboard over: “Can you check the boundary conditions?”",
+      "最后一组样例又报红了，离封榜没剩多少时间。队友揉着眉心把键盘推过来：“换你来看一眼边界条件？”"
+    ],
+    "cast": {
+      "kind": "role",
+      "styleKey": "role:acad:algoRelay:contest-teammate"
+    },
+    "role": [
+      "Contest teammate",
+      "竞赛队友"
+    ],
+    "scene": "algoRelay",
+    "choices": [
+      {
+        "label": [
+          "Keep the passed problems safe and tidy up the comments and submissions",
+          "先把已通过的题核对一遍，把注释和提交整理妥当"
+        ],
+        "result": [
+          "You double-check the solved problems instead of risking last-minute edits. Your ranking holds, and you avoid breaking earlier answers while chasing the last one.",
+          "你把前面过了的题逐个复查了一遍，没再冒险乱动代码。最终排名没掉下去，也没因为贪最后一道把前面弄乱。"
+        ],
+        "miss": null,
+        "deltas": {
+          "tech": 3,
+          "energy": -12
+        },
+        "required": {},
+        "riskStat": null
+      },
+      {
+        "label": [
+          "Rewrite the transition logic in the final stretch and chase an Accepted verdict",
+          "趁最后这点时间重写状态转移，死磕到 AC"
+        ],
+        "result": [
+          "Right before the clock runs out, Accepted lights up in green. The whole team freezes for a second, then pounds the table cheering.",
+          "临近结束时，评测页面终于跳出了绿色的 Accepted。全队愣了一秒，直接拍着桌子欢呼起来。"
+        ],
+        "miss": [
+          "One extreme case still times out before the clock runs out. It’s a bit disappointing, but the rewrite finally makes the whole approach click.",
+          "最后还是差一个极端用例超时，没能赶在封榜前过掉。虽然有点遗憾，但顺着这次改写，你把整道题的思路彻底理顺了。"
+        ],
+        "deltas": {
+          "tech": 5,
+          "energy": -18
+        },
+        "required": {},
+        "riskStat": "tech"
+      },
+      {
+        "label": [
+          "Spot the array that wasn’t cleared, fix it on the spot, and submit",
+          "一眼揪出数组初始化漏清零的毛病，改完直接提交过题"
+        ],
+        "result": [
+          "A quick fix and resubmit brings up Accepted right away. You finish early, and a teammate buys you a drink on the spot.",
+          "你三两下改完重新提交，屏幕立刻跳出了通过提示。全队提前轻松完赛，队友笑着当场给你买了杯饮料。"
+        ],
+        "miss": null,
+        "deltas": {
+          "tech": 5,
+          "social": 3,
+          "energy": -14
+        },
+        "required": {
+          "tech": 70
+        },
+        "riskStat": null
+      }
+    ]
+  },
+  {
+    "kind": "scheduled",
+    "order": 31,
+    "id": "acad:mathModel",
+    "title": [
+      "Mathematical Modeling Contest Sprint",
+      "数模竞赛冲刺"
+    ],
+    "opening": [
+      "It’s well past midnight, and modeling, code, and the paper still cover the whiteboard. A yawning teammate asks whether to finish the sensitivity analysis or clean up the paper layout first.",
+      "后半夜了，建模、代码和论文三摊活还堆在白板上。队友打着哈欠问你：“今晚先把灵敏度分析跑完，还是先把论文排版理顺？”"
+    ],
+    "cast": {
+      "kind": "role",
+      "styleKey": "role:acad:mathModel:modelling-teammate"
+    },
+    "role": [
+      "Modeling teammate",
+      "数模队友"
+    ],
+    "scene": "mathModel",
+    "choices": [
+      {
+        "label": [
+          "Align figure numbers and formatting so the submission is safe",
+          "先对齐图表编号和排版，确保交稿不翻车"
+        ],
+        "result": [
+          "You align every figure number and section format from top to bottom. The layout looks clean, so you won’t lose easy points on formatting.",
+          "你把整篇论文的图表编号和段落格式从头对齐了一遍。交稿前预览下来版面干净利落，至少不会因为格式丢冤枉分。"
+        ],
+        "miss": null,
+        "deltas": {
+          "academic": 3,
+          "tech": 3,
+          "energy": -12
+        },
+        "required": {},
+        "riskStat": null
+      },
+      {
+        "label": [
+          "Stay up to run an extra sensitivity comparison and strengthen the conclusion",
+          "通宵补跑一组灵敏度对照，把结论坐实"
+        ],
+        "result": [
+          "The extra sensitivity run backs up your main claim, and you drop the new chart straight into the draft. It makes the paper noticeably more convincing.",
+          "新跑出来的对照数据刚好撑起了核心假设，你赶紧做成图表插进正文。整篇论文的说服力一下提了上来，队友看了也直点头。"
+        ],
+        "miss": [
+          "The parameters diverge halfway through, leaving the output unusable. You pull the plug and switch back to the safer plan to wrap up the paper.",
+          "程序跑到一半参数突然发散，结果根本没法用。你只好赶紧叫停，切回原本的稳妥方案把正文收尾。"
+        ],
+        "deltas": {
+          "academic": 5,
+          "tech": 3,
+          "energy": -18
+        },
+        "required": {},
+        "riskStat": "academic"
+      },
+      {
+        "label": [
+          "Divide the work and use a template to finalize the graphics and equations in one push",
+          "合理分工并行，套用模板把图文和公式一气呵成定稿"
+        ],
+        "result": [
+          "Splitting the sections goes smoothly and you wrap up well ahead of schedule. After submitting, the whole team actually gets a full night’s sleep.",
+          "三人各管一块配合得格外顺手，比原计划早早收了工。交完终稿各自回寝室，全队难得睡了个踏实整觉。"
+        ],
+        "miss": null,
+        "deltas": {
+          "academic": 4,
+          "tech": 4,
+          "energy": -14
+        },
+        "required": {
+          "academic": 65
+        },
+        "riskStat": null
+      }
+    ]
+  }
+]

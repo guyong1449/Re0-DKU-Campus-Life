@@ -1,0 +1,124 @@
+{
+  "meetings": [
+    {
+      "sceneKey": "dateMeet:guestLecture",
+      "title": [
+        "After class",
+        "下课以后"
+      ],
+      "message": [
+        "{name} stopped me in the hallway, flipped to the last page of their notes: 'How did the professor get this step? I'm stuck here'",
+        "走廊里{name}拦住我，把笔记翻到最后一页：‘老师这一步到底怎么推出来的？我卡这儿了’"
+      ],
+      "action": [
+        "Compare notes",
+        "一起看看笔记"
+      ]
+    },
+    {
+      "sceneKey": "dateMeet:teachBack",
+      "title": [
+        "At the whiteboard",
+        "教室后面的白板"
+      ],
+      "message": [
+        "The room had mostly emptied out, but {name} was still at the whiteboard drawing. When I walked over, they handed me the marker: 'That counterexample you mentioned, can you draw it?'",
+        "人都走得差不多了，{name}还杵在白板前画图。看我走过去，把笔往我手里一塞：‘你刚说那个反例，画出来给我看看？’"
+      ],
+      "action": [
+        "Finish the diagram",
+        "接过笔画给对方看"
+      ]
+    },
+    {
+      "sceneKey": "dateMeet:fair",
+      "title": [
+        "At the project fair",
+        "学生创新项目招募摊位"
+      ],
+      "message": [
+        "At the project table, {name} slid a sketch over to me: 'If you joined, which part would you want to build first?'",
+        "项目展示那边，{name}把草图推到我面前：‘要是你来做，最想先动手搭哪块？’"
+      ],
+      "action": [
+        "Sketch an idea",
+        "坐下聊聊想法"
+      ]
+    },
+    {
+      "sceneKey": "dateMeet:hackTeam",
+      "title": [
+        "The makerspace demo",
+        "学生创新项目演示前"
+      ],
+      "message": [
+        "Time for my demo, and a sensor dropped and the wire came loose. {name} held the board down: 'You reconnect it, I've got it'",
+        "轮到我演示，传感器往下一掉，线松了。{name}一把按住板子：‘你来接，我托着’"
+      ],
+      "action": [
+        "Fix the demo together",
+        "一起把线接好"
+      ]
+    },
+    {
+      "sceneKey": "dateMeet:social",
+      "title": [
+        "Club night",
+        "社团桌游夜"
+      ],
+      "message": [
+        "One chair was left open at the tabletop table. {name} scooted theirs over: 'Sit here. First time? I'll explain the dice as we go'",
+        "跑团桌边剩一个空座，{name}挪了挪椅子：‘坐这儿吧。第一次来？我边玩边跟你说怎么扔骰子’"
+      ],
+      "action": [
+        "Pull up a chair",
+        "坐下来玩一局"
+      ]
+    },
+    {
+      "sceneKey": "dateMeet:cultureBooth",
+      "title": [
+        "Packing up the club booth",
+        "社团收摊时"
+      ],
+      "message": [
+        "A gust flipped up the banner. {name} grabbed one end and shouted: 'My end's about to fly off, come hold it!'",
+        "一阵风把横幅掀了起来，{name}死死拽住一头，喊我：‘那头快掉了，过来帮我摁一下！’"
+      ],
+      "action": [
+        "Pack up together",
+        "过去搭把手"
+      ]
+    },
+    {
+      "sceneKey": "dateMeet:studyBuddy",
+      "title": [
+        "The group assignment",
+        "图书馆的小组讨论"
+      ],
+      "message": [
+        "In the library study room, {name} frowned at two slides: 'These numbers don't match. Let's pull up the original data'",
+        "在图书馆研讨室里，{name}盯着两页幻灯片皱眉：‘这俩数对不上啊。走，把原始表调出来看看’"
+      ],
+      "action": [
+        "Check the figures",
+        "一起核对数字"
+      ]
+    },
+    {
+      "sceneKey": "dateMeet:majorMixer",
+      "title": [
+        "One last rehearsal",
+        "小组汇报彩排"
+      ],
+      "message": [
+        "Every time we swapped speakers in rehearsal, we stumbled. After it ended, {name} caught me: 'Before you go, want to run that handoff a few more times together?'",
+        "我们排练时每次交接都会卡壳。散场后{name}拉住我：‘先别走，咱俩把那段衔接再练几遍？’"
+      ],
+      "action": [
+        "Practise the handoff",
+        "留下来再练一遍"
+      ]
+    }
+  ]
+}

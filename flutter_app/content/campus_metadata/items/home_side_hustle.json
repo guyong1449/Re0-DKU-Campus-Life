@@ -1,0 +1,40 @@
+{
+  "stream_fan_badge": {
+    "id": "stream_fan_badge",
+    "nameZh": "直播间粉丝牌",
+    "nameEn": "Livestream Fan Badge",
+    "category": "money",
+    "rarity": "common",
+    "isConsumable": false,
+    "price": 60,
+    "flavorTextZh": "亮在 ID 旁边的小牌子，碰上同好时不用多解释就能接上话",
+    "flavorTextEn": "A small badge next to your handle that instantly sparks conversation with fellow regulars.",
+    "statModifiers": {
+      "moneyGainPercent": 28,
+      "socialPercent": 15
+    },
+    "unlockedChoiceTag": "join_stream_chat",
+    "choiceLabelZh": "亮出直播间粉丝牌，顺着弹幕节奏破个冰",
+    "choiceLabelEn": "Flash the Livestream Fan Badge to break the ice",
+    "choiceResultZh": "一个共同的冷门梗刚抛出来，弹幕和聊天一下子就热络了。几句接梗下来，原本生分的几个人立马熟了起来",
+    "choiceResultEn": "A shared inside joke breaks the ice immediately and warms up the whole conversation.",
+    "ifAffinityRouteId": "galaxy_railway"
+  },
+  "esports_accelerator": {
+    "id": "esports_accelerator",
+    "nameZh": "电竞外设与加速盒",
+    "nameEn": "Esports Gear and Network Booster",
+    "category": "money",
+    "rarity": "rare",
+    "isConsumable": false,
+    "price": 220,
+    "flavorTextZh": "延迟稳下来之后，和室友晚上开黑，自己剪集锦都痛快很多",
+    "flavorTextEn": "With ping finally steady, late-night games with roommates and editing highlight clips both feel way smoother.",
+    "statModifiers": {
+      "moneyGainPercent": 40,
+      "techPercent": 22
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": "esports"
+  }
+}

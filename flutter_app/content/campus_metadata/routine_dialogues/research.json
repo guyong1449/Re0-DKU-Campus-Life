@@ -1,0 +1,85 @@
+{
+  "lab": [
+    {
+      "choiceId": "cluster_ablation:lab",
+      "labelZh": "提交脚本跑消融对照",
+      "labelEn": "Submit the ablation jobs",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "energy": -2,
+        "tech": 3
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你等到第一组对照跑完，把各组配置和曲线记进了实验笔记。",
+      "resultTextEn": "You wait for the first comparison to finish and record the settings and curves."
+    },
+    {
+      "choiceId": "cluster_archive:lab",
+      "labelZh": "用 scp 拉回日志并归档",
+      "labelEn": "Pull and archive the logs with scp",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "energy": -1,
+        "tech": 2
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你把上一轮日志整理到实验目录，给结果文件补上了对应的参数。",
+      "resultTextEn": "You organize the previous logs and file the matching settings with the results."
+    }
+  ],
+  "offlineDemo": [
+    {
+      "choiceId": "cluster_ablation:offlineDemo",
+      "labelZh": "提交脚本跑消融对照",
+      "labelEn": "Submit the ablation jobs",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "counterDeltas": {
+        "adventCount": 1
+      },
+      "statDeltas": {
+        "energy": -2,
+        "tech": 3
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你等到第一组对照跑完，把各组配置和曲线记进了实验笔记。",
+      "resultTextEn": "You wait for the first comparison to finish and record the settings and curves."
+    },
+    {
+      "choiceId": "cluster_archive:offlineDemo",
+      "labelZh": "用 scp 拉回日志并归档",
+      "labelEn": "Pull and archive the logs with scp",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "energy": -1,
+        "tech": 2
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你把上一轮日志整理到实验目录，给结果文件补上了对应的参数。",
+      "resultTextEn": "You organize the previous logs and file the matching settings with the results."
+    }
+  ]
+}

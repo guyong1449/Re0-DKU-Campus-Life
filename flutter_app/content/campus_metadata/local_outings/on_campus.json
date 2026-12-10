@@ -1,0 +1,167 @@
+{
+  "parcelKit": {
+    "id": "parcelKit",
+    "title": [
+      "Pick up supplies for the club",
+      "去快递站领社团物资"
+    ],
+    "detail": [
+      "One corner had split. We checked the contents and taped the carton shut before carrying it back.",
+      "纸箱角上破了一块。我们先数清里面的东西，再借了胶带把箱口封好，两个人一起抬回去"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "boothShift"
+  },
+  "dormCoop": {
+    "id": "dormCoop",
+    "title": [
+      "Finish a co-op level",
+      "和室友打通双人关卡"
+    ],
+    "detail": [
+      "One of us held the switch while the other crossed. Next time we swapped controllers.",
+      "我一直按着开关，让室友先过桥。下一关我们换了手柄"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "online"
+  },
+  "studyRoomCoop": {
+    "id": "studyRoomCoop",
+    "title": [
+      "A LAN game after the study session",
+      "自习结束，留下来联一局"
+    ],
+    "detail": [
+      "Once everyone in our booked room had finished, we put on headphones and opened a local game.",
+      "预约的讨论间里大家都写完了。我们戴上耳机，开了个局域网房间"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "online"
+  },
+  "dormReplay": {
+    "id": "dormReplay",
+    "title": [
+      "Go over a problem downstairs",
+      "到宿舍楼下和室友对答案"
+    ],
+    "detail": [
+      "We took our notebooks down to the lounge. We had the same number, but our reasoning was quite different.",
+      "我们把本子带到宿舍楼下的休息厅。两个人算出的数一样，翻回去一看，思路完全不同"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "peer"
+  },
+  "homeMatch": {
+    "id": "homeMatch",
+    "title": [
+      "Watch the match by the Sports Complex",
+      "去体育馆旁足球场看球赛"
+    ],
+    "detail": [
+      "From the stands we could see the winger get free before the pass came through.",
+      "坐在看台上才发现，球还没传出去，边路的同学已经跑出空位了"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "xjtluCup"
+  },
+  "noodlePickup": {
+    "id": "noodlePickup",
+    "title": [
+      "CCTW Canteen meal",
+      "CCTW 食堂简餐"
+    ],
+    "detail": [
+      "The CCTW canteen has just served a hot meal. On the way back to class, you can swing by the milk tea shop in CCTE to grab a drink.",
+      "CCTW 食堂窗口刚出锅的热餐还冒着热气。吃完顺路回教学楼上课，路过 CCTE 还可以顺手带杯奶茶。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "noodlePickup"
+  },
+  "tieredShorts": {
+    "id": "tieredShorts",
+    "title": [
+      "Short films in the AB lecture hall",
+      "晚饭后去 AB 阶梯教室看短片"
+    ],
+    "detail": [
+      "The aisle lights stayed on. We waited for the credits before whispering about the final shot.",
+      "过道的小灯还亮着。等片尾字幕出来，我们才凑过去聊最后那个镜头"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "music"
+  },
+  "libraryCheckNotes": {
+    "id": "libraryCheckNotes",
+    "title": [
+      "Check the argument in a Library carrel",
+      "去 Library 隔板座做题"
+    ],
+    "detail": [
+      "At the desk by the partition I spread out the two pages and spotted the step I had skipped.",
+      "我找了个有隔板的座位，把两张草稿摊开，这才看出哪一步漏了"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "paperDraft"
+  },
+  "filmScoreRoom": {
+    "id": "filmScoreRoom",
+    "title": [
+      "Listen to two versions of a soundtrack",
+      "在影音欣赏室听两版配乐"
+    ],
+    "detail": [
+      "The second mix left the footsteps in. This time we knew who was coming before the door opened.",
+      "第二版留了脚步声。这次门还没开，我们就猜到了来的人是谁"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "music"
+  },
+  "officeMap": {
+    "id": "officeMap",
+    "title": [
+      "Take a map to AB office hours",
+      "带着地图去 AB 教授办公室"
+    ],
+    "detail": [
+      "I put a transparent sheet over the map. The professor circled the street where I should check the old boundary.",
+      "我把描图纸铺在地图上。老师圈出了一条街，让我先去那里核对旧街界"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "help"
+  },
+  "demoProjection": {
+    "id": "demoProjection",
+    "title": [
+      "Show a prototype on the IB big screen",
+      "在 IB 教室和投影缠斗"
+    ],
+    "detail": [
+      "My teammate tried the controls from the lectern. From the back row I could finally see which buttons were too small.",
+      "队友在讲台上操作，我坐到最后一排才发现，原来有两个按钮根本看不清"
+    ],
+    "metric": "academic",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "demoRehearsal"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "venues": {
+    "computerClass": [
+      "IB computer classroom",
+      "IB 上机教室"
+    ],
+    "digitalHub": [
+      "IB digital lab",
+      "IB 数字学习区"
+    ],
+    "cubicles": [
+      "IB project desks",
+      "IB 项目工位"
+    ],
+    "screeningRoom": [
+      "AB screening room",
+      "AB 放映室"
+    ],
+    "mediaClass": [
+      "AB editing classroom",
+      "AB 剪辑教室"
+    ],
+    "hybridForum": [
+      "AB hybrid classroom",
+      "AB 双屏教室"
+    ],
+    "gallery": [
+      "Library gallery",
+      "Library 展厅"
+    ],
+    "atrium": [
+      "CCTE atrium",
+      "CCTE 中庭"
+    ],
+    "posterHall": [
+      "IB poster hall",
+      "IB 海报展廊"
+    ],
+    "readingSteps": [
+      "Library reading steps",
+      "Library 阶梯阅读区"
+    ],
+    "teaRoom": [
+      "Library tea room",
+      "Library 茶室"
+    ],
+    "teamStudy": [
+      "Library group study room",
+      "Library 讨论室"
+    ],
+    "mediaBooth": [
+      "AB recording booth",
+      "AB 录音间"
+    ],
+    "seminarRoom": [
+      "AB seminar room",
+      "AB 研讨教室"
+    ],
+    "clubroom": [
+      "CCTE club room",
+      "CCTE 社团活动室"
+    ]
+  }
+}

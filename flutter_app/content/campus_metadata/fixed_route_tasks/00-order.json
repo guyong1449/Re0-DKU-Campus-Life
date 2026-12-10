@@ -1,0 +1,30 @@
+{
+  "key": "tasks",
+  "shape": "map",
+  "ids": [
+    "trackLaps",
+    "campusCatPlay",
+    "clubMusical",
+    "guestLecture",
+    "friendPhoto",
+    "hackTeam",
+    "labUpdate",
+    "contact",
+    "referral",
+    "pitch",
+    "visit",
+    "pilot",
+    "compare",
+    "share",
+    "topicExperiment",
+    "paperDraft",
+    "paperSubmit",
+    "paperReply",
+    "paperDecision",
+    "conference",
+    "mentorJunior",
+    "studyBuddy",
+    "teachBack",
+    "labWrapup"
+  ]
+}

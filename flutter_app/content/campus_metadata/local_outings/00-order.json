@@ -1,0 +1,20 @@
+{
+  "key": "tasks",
+  "shape": "map",
+  "ids": [
+    "parcelKit",
+    "dormCoop",
+    "studyRoomCoop",
+    "dormReplay",
+    "homeMatch",
+    "noodlePickup",
+    "tieredShorts",
+    "libraryCheckNotes",
+    "filmScoreRoom",
+    "officeMap",
+    "baySunset",
+    "bayBoardGame",
+    "bayRide",
+    "demoProjection"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "profCoffee": {
+    "bond": "mentor",
+    "title": [
+      "Office hours over coffee",
+      "和教授喝杯咖啡"
+    ],
+    "message": [
+      "Over coffee I mentioned I dropped the lab's USB drive somewhere along the lab corridors. {name} sketched the hallway layout on a napkin and grinned: “Let's search it systematically—left wing first, or right?”",
+      "喝咖啡时我随口说实验室的 U 盘多半掉在实验楼走廊里了。{name}抽了张餐巾纸画下走廊岔路，笑着问：“咱按顺序找——你先从左边绕，还是从右边走？”"
+    ],
+    "action": [
+      "Try the napkin maze",
+      "拿着图去找 U 盘"
+    ],
+    "success": [
+      "The drive turned up right by the hallway bench on that branch. Back at the table, the professor tapped the crumpled napkin and smiled: “See, that's just like checking one node after another in class.” We stayed on to talk graph search.",
+      "U 盘果然就在那条走廊的长椅边躺着。回到咖啡桌，教授点点皱巴巴的餐巾纸笑了：“你看，这不就像课上讲的一格一格搜路嘛。”我们顺势又聊了会儿图搜索。"
+    ],
+    "romantic": false
+  },
+  "profLunch": {
+    "bond": "mentor",
+    "title": [
+      "Lunch with the professor",
+      "和教授拼桌吃饭"
+    ],
+    "message": [
+      "{name} sat down across from me with a tray: “Hey, if you had the whole afternoon free today, which idea would you try first?”",
+      "{name}端着餐盘在我对面坐下：“对了，要是今天下午整个都空着，你最想先试哪个想法？”"
+    ],
+    "action": [
+      "Draw an experiment on a napkin",
+      "在餐巾纸上画实验草图"
+    ],
+    "success": [
+      "We talked until both trays were empty, then flipped the napkin over, wrote down the first experiment we wanted to run, and set a time to meet again.",
+      "聊到餐盘都空了，我们翻过餐巾纸，在背面写下第一组想跑的实验，也约好下次什么时候碰头"
+    ],
+    "romantic": true
+  }
+}

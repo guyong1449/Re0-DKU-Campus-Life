@@ -1,0 +1,202 @@
+{
+  "hackTeam": [
+    {
+      "choiceId": "code_module:hackTeam",
+      "labelZh": "上手一起写核心功能模块",
+      "labelEn": "Code a core prototype module together",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "tech": 2,
+        "social": 1
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你和小宋把关键接口联调跑通，大家在白板前击了个掌",
+      "resultTextEn": "You and Xiao Song get the core module running end-to-end and trade high-fives."
+    },
+    {
+      "choiceId": "pitch_docs:hackTeam",
+      "labelZh": "帮忙整理 Demo 展示与分工",
+      "labelEn": "Organize the demo pitch and team tasks",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "social": 2,
+        "academic": 1
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "展示逻辑理顺了不少，大家还顺便互加了 GitHub 和好友。",
+      "resultTextEn": "The pitch flows much more cleanly, and you swap contacts with new teammates."
+    }
+  ],
+  "clubMusical": [
+    {
+      "choiceId": "rehearse_stage:clubMusical",
+      "labelZh": "上台跟着大家合练一段",
+      "labelEn": "Join the onstage rehearsal run",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "social": 2,
+        "energy": 2
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "音乐响起那一刻彻底放松下来，台下社员们跟着节拍鼓掌",
+      "resultTextEn": "Once the music starts, all the week’s stress melts away as clubmates clap along."
+    },
+    {
+      "choiceId": "backstage_crew:clubMusical",
+      "labelZh": "在后台帮忙调音控光",
+      "labelEn": "Help run sound and lighting backstage",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "social": 2,
+        "tech": 1
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你把灯光切换点记在台本上，和后台搭档配合得相当默契",
+      "resultTextEn": "You mark the lighting cues cleanly and click right away with the backstage crew."
+    }
+  ],
+  "photoCrit": [
+    {
+      "choiceId": "share_critique:photoCrit",
+      "labelZh": "分享样片交流构图与调色",
+      "labelEn": "Share shots and swap editing tips",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "social": 2,
+        "academic": 1
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "大家围着点评了你抓拍的湖面倒影，夸构图挺有感觉。顺着聊下来，你还学到两招挺实用的调色思路",
+      "resultTextEn": "Everyone likes your lakeside reflection shot, and you pick up two handy color-grading tricks."
+    },
+    {
+      "choiceId": "sunset_walk:photoCrit",
+      "labelZh": "趁日落前再沿湖补拍几张",
+      "labelEn": "Catch one last golden-hour walk by the lake",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "energy": 3,
+        "social": 1
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "趁着夕阳收了满满一卷好片，吹完湖风心情轻松了不少",
+      "resultTextEn": "You capture a great set of golden-hour photos and feel refreshed by the breeze."
+    }
+  ],
+  "fridayRun": [
+    {
+      "choiceId": "bay_jog:fridayRun",
+      "labelZh": "跟大部队沿大渔湾跑五公里",
+      "labelEn": "Join the 5K jog around Dayu Bay",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "energy": 4,
+        "social": 1
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "出了一身透汗，吹着晚风拉伸完感觉脑子清醒多了",
+      "resultTextEn": "A good sweat and cool evening stretches leave your head clear and energized."
+    },
+    {
+      "choiceId": "gym_badminton:fridayRun",
+      "labelZh": "去体育馆打两局轻松羽毛球",
+      "labelEn": "Play a relaxed badminton match indoors",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "social": 2,
+        "energy": 2
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "双打打得有来有回，笑声不断，顺便约了下次一起打球",
+      "resultTextEn": "The doubles rally is full of laughs, and you plan another match next week."
+    }
+  ],
+  "bayBoardGame": [
+    {
+      "choiceId": "tabletop_round:bayBoardGame",
+      "labelZh": "入座来一局策略桌游",
+      "labelEn": "Join the strategy tabletop game",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "social": 2,
+        "energy": 2
+      },
+      "moneyDelta": -18,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "一局反转不断，大家复盘到活动室快关门才意犹未尽地散场。",
+      "resultTextEn": "The game stays tense until the last turn, and everyone swaps stories afterward."
+    },
+    {
+      "choiceId": "mock_debate:bayBoardGame",
+      "labelZh": "加入旁边的模拟辩论热场",
+      "labelEn": "Jump into the mock debate table",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "academic": 1,
+        "social": 2
+      },
+      "moneyDelta": -18,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "几轮交锋下来越辩越顺，临场接话也快了不少",
+      "resultTextEn": "Several sharp rounds sharpen both your arguments and quick thinking."
+    }
+  ]
+}

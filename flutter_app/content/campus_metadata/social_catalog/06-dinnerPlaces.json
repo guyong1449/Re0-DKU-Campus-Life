@@ -1,0 +1,34 @@
+{
+  "dinnerPlaces": {
+    "mammamia": {
+      "place": [
+        "Mammamia!",
+        "Mammamia!"
+      ],
+      "memory": [
+        "We put a slice on each plate and carried them over to the table. By the time we looked down, we'd been talking for ages.",
+        "我们各装了一块披萨，端到桌边坐下。一聊起来，半天才想起低头吃。"
+      ]
+    },
+    "goobne": {
+      "place": [
+        "Goobne",
+        "Goobne"
+      ],
+      "memory": [
+        "We carried our plates of fried chicken to the table. Even after both plates were empty, we stayed and talked for a while.",
+        "我们各端着炸鸡坐到桌边。两盘都吃空了还没散，又坐着聊了一会儿。"
+      ]
+    },
+    "stalls": {
+      "place": [
+        "the waterfront stalls",
+        "湖边的小摊"
+      ],
+      "memory": [
+        "We each picked something from the stalls, carried our plates to a table by the lake, and traded bites.",
+        "我们在湖边的小摊各挑了一样，各自端到桌边，再换着互相尝。"
+      ]
+    }
+  }
+}

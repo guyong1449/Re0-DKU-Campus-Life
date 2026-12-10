@@ -1,0 +1,74 @@
+{
+  "peers": {
+    "che": {
+      "name": [
+        "Xiao Lin",
+        "小林"
+      ],
+      "interest": [
+        "compare two prototypes",
+        "一起测原型"
+      ],
+      "question": [
+        "I made two changes at the same time, so I don't know which one actually helped. Can we test them separately and work it out?",
+        "我试的时候一下改了两处，也不知道哪处起了作用。咱俩分开测一测，能陪我弄吗？"
+      ]
+    },
+    "maya": {
+      "name": [
+        "Xiao Wang",
+        "小王"
+      ],
+      "interest": [
+        "read through a script",
+        "一起琢磨台词"
+      ],
+      "question": [
+        "Once I translated this line, the punchline just vanished. Can you listen to both versions and tell me which one actually gets a laugh?",
+        "这句一翻成英文，笑点就没了。你听我念两版，哪个更能让人笑出来？"
+      ]
+    },
+    "he": {
+      "name": [
+        "Xiao Li",
+        "小李"
+      ],
+      "interest": [
+        "compare field notes",
+        "一起看观察记录"
+      ],
+      "question": [
+        "Only that one small patch of seedlings wilted, and I'm stumped too. When are you free? Let's compare our watering notes for this week.",
+        "就那一小块苗蔫了，我也有点懵。你哪天有空，咱俩把这周的浇水记录对一下？"
+      ]
+    },
+    "yan": {
+      "name": [
+        "Xiao Chen",
+        "小陈"
+      ],
+      "interest": [
+        "look through a contact sheet",
+        "一起挑照片"
+      ],
+      "question": [
+        "I took two shots of the same spot with different exposures. Which one can you actually still make out the shadows in?",
+        "同一个位置我拍了两张，曝光不一样。你帮我看看哪张暗部还能看清？"
+      ]
+    },
+    "zhou": {
+      "name": [
+        "Xiao Zhou",
+        "小周"
+      ],
+      "interest": [
+        "compare project ideas",
+        "一起聊选题"
+      ],
+      "question": [
+        "I've come up with two directions for the assignment, but only have time for one. Can I talk them through with you?",
+        "作业我琢磨出两个方向，但时间只够做一个。能听我讲讲吗？"
+      ]
+    }
+  }
+}

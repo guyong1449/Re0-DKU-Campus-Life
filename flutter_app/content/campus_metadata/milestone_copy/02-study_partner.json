@@ -1,0 +1,108 @@
+{
+  "study_partner": [
+    {
+      "setup": [
+        "At the library table, you both stop on the same practice problem.",
+        "在图书馆自习时，你们俩同时停在了同一道练习题上"
+      ],
+      "line": [
+        "I started from the diagram. Where did you get stuck?",
+        "我是从画图开始推的，你是哪一步没想通？"
+      ],
+      "reply": [
+        "Put your two solutions side by side",
+        "把两份草稿摊开对一遍"
+      ],
+      "replyResult": [
+        "Putting your two drafts side by side reveals the exact assumption you missed. Once you plug it back in, the rest of the derivation falls right into place.",
+        "把两份草稿并排一对照，正好揪出你漏写的那条前提条件。顺着补上之后，后面几步推导一下就通了。"
+      ],
+      "keep": [
+        "Mark it for later",
+        "先画个记号，待会儿再看"
+      ],
+      "keepResult": [
+        "{name} highlights the problem number and jots down where you both got stuck. You agree to bring it to the TA tomorrow and move on to the rest of the set.",
+        "{name}拿荧光笔帮你把题号圈了出来，还在旁边标了句推不下去的地方。两人约好明天去问助教，先把后面的题刷完。"
+      ]
+    },
+    {
+      "setup": [
+        "{name} opens a shared outline after the last problem",
+        "做完最后一道题，{name}打开了一份共享复习提纲。"
+      ],
+      "line": [
+        "I organized the tricky bits by chapter. Can you check the last page?",
+        "易错点我按章节归类了，最后一页麻烦帮我看一眼对不对？"
+      ],
+      "reply": [
+        "Add your example to the outline",
+        "把自己的例题也补进去"
+      ],
+      "replyResult": [
+        "You type in the tricky homework example you tripped over last week and flag the sign error. They refresh the doc and drop a quick thumbs-up comment beside it.",
+        "你把上次作业里踩过坑的例题敲了进去，还标出了容易算反的符号。他刷新看了一眼，顺手在旁边留了个点赞批注。"
+      ],
+      "keep": [
+        "Read through the last page",
+        "帮着把最后一页过一遍"
+      ],
+      "keepResult": [
+        "Checking down to the last section, you catch a mislabeled chapter number. Fixing it before the link hits the course group chat saves everyone from flipping to the wrong pages.",
+        "你顺着目录核对到最后，正好揪出一处标错的章节号。赶在文件发进课程大群前改完，省得大家回头翻错页。"
+      ]
+    },
+    {
+      "setup": [
+        "Five minutes before a quiz, {name} closes the practice set.",
+        "离小测还剩五分钟，{name}把题册合上了"
+      ],
+      "line": [
+        "Ask me the one you always get wrong. Then I will ask you mine.",
+        "来，考我一道你最容易错的，考完换我考你"
+      ],
+      "reply": [
+        "Trade questions out loud",
+        "互相口头抽查一轮"
+      ],
+      "replyResult": [
+        "You fire the trickiest formulas back and forth before the bell. When the quiz hits your desks, the first two questions test the exact steps you just drilled.",
+        "你们你一言我一语抢着把容易混的公式过了一遍。等小测卷子发下来，前两道大题刚好踩中了刚对过的知识点。"
+      ],
+      "keep": [
+        "Use the old flash cards",
+        "翻两张之前做的知识卡片"
+      ],
+      "keepResult": [
+        "The very first card they pull has the exact definition you keep mixing up. You run through it twice before the papers land, finally keeping the two terms straight.",
+        "他随手抽出的那张卡片上，正好写着你老记混的那条定义。你趁着发卷前默念了两遍，总算把两个概念彻底分清了。"
+      ]
+    },
+    {
+      "setup": [
+        "Before finals, a few classmates pack into a library study room for review and fill the entire whiteboard.",
+        "期末前几个同学约在图书馆讨论室一起过重点，一整面白板很快就被写满了。"
+      ],
+      "line": [
+        "You explain this better than the slides. Want to start the review?",
+        "这块你讲得比课件清楚多了，待会儿复习你先来带？"
+      ],
+      "reply": [
+        "Lead with a worked example",
+        "拿一道例题开场讲起"
+      ],
+      "replyResult": [
+        "While you walk through the diagram on the board, {name} fields the side questions from the table without breaking your flow.",
+        "你在白板上一步步画出推导过程，旁边有人突然插嘴提问，{name}顺手接过话头帮你解释清楚了。"
+      ],
+      "keep": [
+        "Split the review into two parts",
+        "一人讲一半，把复习拆成两段"
+      ],
+      "keepResult": [
+        "You split the board down the middle and work from opposite ends. Trading off to fill in the missing edge cases pulls the whole chapter together.",
+        "你们把白板从中间画了条线，各自从一头写起。讲完互相补上漏掉的边界条件，整章脉络一下全串起来了。"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "eventEpigraphs": {
+    "canteen_microwave_rewind": {
+      "quoteZh": "「一切都是命运石之门的选择。El Psy Kongroo.」",
+      "quoteEn": "“It is the choice of Steins Gate. El Psy Kongroo.”",
+      "sourceZh": "《命运石之门》",
+      "sourceEn": "Steins;Gate"
+    },
+    "ev_ai_neuro_quip": {
+      "quoteZh": "“Until then, let’s just pretend you’re in control.”",
+      "quoteEn": "“Until then, let’s just pretend you’re in control.”",
+      "sourceZh": "Neuro-sama",
+      "sourceEn": "Neuro-sama"
+    },
+    "library_rain_walk": {
+      "quoteZh": "「无论多么痛苦的事，只要走在正确的道路上，上坡与下坡都是走向真正幸福的一步。」",
+      "quoteEn": "“No matter how hard the road, every climb and descent on the right path is a step toward true happiness.”",
+      "sourceZh": "宫泽贤治《银河铁道之夜》",
+      "sourceEn": "Kenji Miyazawa, Night on the Galactic Railroad"
+    },
+    "ev_sleepless_friday": {
+      "quoteZh": "「可是，真正的幸福究竟是什么呢？」",
+      "quoteEn": "“Yet what, truly, is real happiness?”",
+      "sourceZh": "宫泽贤治《银河铁道之夜》",
+      "sourceEn": "Kenji Miyazawa, Night on the Galactic Railroad"
+    }
+  }
+}

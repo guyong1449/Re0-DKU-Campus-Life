@@ -1,0 +1,243 @@
+{
+  "noodlePickup": [
+    {
+      "choiceId": "finish_meal:noodlePickup",
+      "labelZh": "趁热把这顿饭安心吃完",
+      "labelEn": "Take your time and finish the meal while it’s hot",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {},
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你吃完热饭又喝了两口汤，起身时精神好多了",
+      "resultTextEn": "You finish the hot meal and sip your soup. You feel better when you get up."
+    },
+    {
+      "choiceId": "order_milk_tea:noodlePickup",
+      "labelZh": "饭后顺路去校内奶茶店点一杯奶茶",
+      "labelEn": "Stop at the campus milk tea shop after lunch",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "social": 1
+      },
+      "moneyDelta": -16,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你排队点好奶茶，等叫号时正好和同班同学聊了聊下午的安排。",
+      "resultTextEn": "You order a milk tea and catch up with a classmate while you wait for your number."
+    }
+  ],
+  "campusBreakfast": [
+    {
+      "choiceId": "eat:campusBreakfast",
+      "labelZh": "坐下来吃完热包子",
+      "labelEn": "Sit down and finish the hot buns",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {},
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "趁热啃完两个肉包再喝完豆浆，正好赶在上课铃前进了教室。",
+      "resultTextEn": "You finish the hot buns and warm soy milk, walking into class a few minutes before the bell."
+    },
+    {
+      "choiceId": "buy_coffee:campusBreakfast",
+      "labelZh": "早饭买一杯冰美式提神",
+      "labelEn": "Buy an iced Americano with breakfast",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {},
+      "moneyDelta": -18,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": "iced_americano",
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你在柜台取到冰美式，一路拎着小跑进教学楼。刚好踩着点进了教室，早八总算没迟到",
+      "resultTextEn": "You pick up your iced Americano and make it to your 8 a.m. class."
+    }
+  ],
+  "travel": [
+    {
+      "choiceId": "join:travel",
+      "labelZh": "买票出发",
+      "labelEn": "Buy a ticket and go",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "counterDeltas": {
+        "wandererCount": 1
+      },
+      "statDeltas": {
+        "social": 2
+      },
+      "moneyDelta": -25,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你坐到终点站下车，顺着陌生街区慢悠悠走了一圈，在路边小店买了杯热饮才返程。",
+      "resultTextEn": "You ride to the last stop, wander through an unfamiliar neighborhood, and grab a warm drink before heading back."
+    },
+    {
+      "choiceId": "stay:travel",
+      "labelZh": "留在校园里走走",
+      "labelEn": "Take a walk on campus",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "energy": 2
+      },
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "你沿着湖边步道慢慢绕回宿舍楼下，吹了会儿晚风，脑子清醒了不少。",
+      "resultTextEn": "You take the slow lakeside loop back to your dorm and let the evening breeze clear your head."
+    }
+  ],
+  "baySunset": [
+    {
+      "choiceId": "photo_cat:baySunset",
+      "labelZh": "举起相机给黑猫和湖面拍几张",
+      "labelEn": "Take a few photos of the black cat and the water",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "energy": 5
+      },
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "快门按下时黑猫刚好歪了下头，拍出来特别出片，心情也好多了。",
+      "resultTextEn": "The black cat tilts its head right as the shutter clicks. You walk back feeling much lighter."
+    },
+    {
+      "choiceId": "walk_bay:baySunset",
+      "labelZh": "沿着水边木栈道多走一圈吹吹风",
+      "labelEn": "Walk another loop along the boardwalk in the breeze",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "energy": 7
+      },
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "riskStat": "energy",
+      "riskBaseChance": 0.68,
+      "riskNearTextZh": "走到一半起了点小风，不过站着看会儿水色也挺舒坦",
+      "riskNearTextEn": "The wind picks up halfway, though pausing by the water still feels nice.",
+      "riskMissTextZh": "水边风有点凉，走了半圈就先往回撤了",
+      "riskMissTextEn": "The breeze turns chilly, so you head back after half a loop.",
+      "resultTextZh": "一路吹着湖风彻底放空了脑子，攒了几天的紧绷感散了一大半。",
+      "resultTextEn": "The lakeside breeze clears your head and shakes off days of tension."
+    },
+    {
+      "choiceId": "share_bay_photo:baySunset",
+      "labelZh": "把刚拍的晚霞和黑猫发到群里分享",
+      "labelEn": "Share the sunset and black cat photos in the group chat",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "requiredStats": {
+        "social": 55
+      },
+      "statDeltas": {
+        "social": 3,
+        "energy": 3
+      },
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "群里立马冒出一排“好可爱”，还有同学问周末要不要一起去大渔湾转转。",
+      "resultTextEn": "The group chat lights up right away, and a few classmates suggest going together this weekend."
+    }
+  ],
+  "rest": [
+    {
+      "choiceId": "rest_sleep:rest",
+      "labelZh": "洗个热水澡直接早睡",
+      "labelEn": "Take a hot shower and turn in early",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "energy": 8
+      },
+      "moneyDelta": 0,
+      "fixedEffects": true,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "洗完热水澡钻进被窝，关灯没几分钟就睡沉了，一觉睡到天亮。",
+      "resultTextEn": "After a hot shower, you fall fast asleep minutes after lights out and wake up well rested."
+    },
+    {
+      "choiceId": "rest_plan:rest",
+      "labelZh": "把下周待办和笔记理完再睡",
+      "labelEn": "Organize notes and next week’s checklist",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "academic": 2
+      },
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "把下周的 deadline 和课堂笔记逐条排进日程表，明天先做什么一眼清楚",
+      "resultTextEn": "With next week’s deadlines and lecture notes sorted into your schedule, you head to sleep with a clear mind."
+    },
+    {
+      "choiceId": "rest_chat:rest",
+      "labelZh": "和小赵聊会儿天再睡",
+      "labelEn": "Chat with Xiao Zhao before bed",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "social": 2
+      },
+      "moneyDelta": 0,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "熄灯前和小赵互相吐槽这周的离谱小事，笑着笑着一整周的紧绷都散开了。",
+      "resultTextEn": "Trading funny stories from the week with Xiao Zhao before lights out melts the tension away."
+    },
+    {
+      "choiceId": "rest_gig:rest",
+      "labelZh": "接个小单整理点外快再睡",
+      "labelEn": "Wrap up a quick side gig before bed",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {},
+      "moneyDelta": 15,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "花半小时把一份排版小活收尾发出去，对方爽快结了账，下周饭钱又宽裕了一点。",
+      "resultTextEn": "You finish a quick formatting gig in half an hour and pocket some extra cash for next week.",
+      "fixedEffects": true
+    }
+  ]
+}

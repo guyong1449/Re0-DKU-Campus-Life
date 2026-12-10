@@ -1,0 +1,56 @@
+{
+  "peerMeal": {
+    "category": "social",
+    "speakerZh": "小赵",
+    "speakerEn": "Xiao Zhao",
+    "setupZh": "傍晚和小赵在大渔湾小馆吃完晚饭，回校路上正好路过 FamilyMart，他从冷柜多拿了一罐功能饮料递给你：“刚才多买了一罐，明天满课你要不要带着？”",
+    "setupEn": "After dinner with Xiao Zhao at a Dayu Bay bistro, you stop by FamilyMart on the way back to campus. They hold out an extra energy drink: “Picked up an extra one, want it for tomorrow’s classes?”",
+    "promptZh": "",
+    "promptEn": ""
+  },
+  "dormCoop": {
+    "category": "social",
+    "speakerZh": "小赵",
+    "speakerEn": "Xiao Zhao",
+    "setupZh": "晚课结束回到宿舍，小赵刚开好联机房间，转头冲你喊正好还差最后一个人。",
+    "setupEn": "Back in the dorm after evening classes, Xiao Zhao has a co-op lobby ready and calls over that one spot is still open.",
+    "promptZh": "",
+    "promptEn": ""
+  },
+  "dateMeet": {
+    "category": "social",
+    "speakerZh": "{对象名}",
+    "speakerEn": "{对象名}",
+    "setupZh": "傍晚收到{对象名}发来的消息，问你要不要一起去湖心亭水边走走。晚风吹过水面，两个人并肩沿着步道慢慢散步，气氛比平时安静又自在。",
+    "setupEn": "Earlier this evening {对象名} texted to ask if you wanted to take a walk by the Water Pavilion. As a cool breeze skims the water, the two of you stroll side by side in an easy, unhurried quiet.",
+    "promptZh": "",
+    "promptEn": ""
+  },
+  "expo": {
+    "category": "social",
+    "speakerZh": "社团招新摊位",
+    "speakerEn": "Club booth",
+    "setupZh": "这周 CCTE 中庭摆满了各个社团的招新与体验摊位，吉他试音和桌游讲解声此起彼伏，气氛很热闹。小宋正好在摊位后头冲你招手。",
+    "setupEn": "Student club tables fill the CCTE atrium this week, buzzing with acoustic rehearsals and hands-on demos. Xiao Song spots you and waves from behind a booth.",
+    "promptZh": "",
+    "promptEn": ""
+  },
+  "fair": {
+    "category": "social",
+    "speakerZh": "小宋",
+    "speakerEn": "Xiao Song",
+    "setupZh": "这周 DNAS、图书馆、人文研究中心和 Career Services 的 Student Worker 岗都挺忙。快到下班点，还有最后一批材料整理和工时登记没收尾。",
+    "setupEn": "Student Worker shifts across DNAS, the Library, Humanities Research Center, and Career Services are busy today, with one last batch of filing left before closing.",
+    "promptZh": "",
+    "promptEn": ""
+  },
+  "peerInvite": {
+    "category": "social",
+    "speakerZh": "{name}",
+    "speakerEn": "{name}",
+    "setupZh": "下课后在 CCTE 咖啡吧和{name}拼到同一张桌子，聊了几句才发现你们选了同一门通识课，连周末想去的活动都撞上了。",
+    "setupEn": "After class you share a table at the CCTE coffee counter with {name}. Three sentences in, you realize you are in the same general-ed course and eyeing the same weekend event.",
+    "promptZh": "",
+    "promptEn": ""
+  }
+}

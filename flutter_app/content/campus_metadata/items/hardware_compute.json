@@ -1,0 +1,124 @@
+{
+  "noise_cancelling_headphones": {
+    "id": "noise_cancelling_headphones",
+    "nameZh": "降噪耳机",
+    "nameEn": "Noise-cancelling Headphones",
+    "category": "tech",
+    "rarity": "rare",
+    "isConsumable": false,
+    "price": 220,
+    "flavorTextZh": "在图书馆戴上之后，周围翻书和挪椅子的动静一下子就远了",
+    "flavorTextEn": "Put these on in the library and the shuffling chairs and chatter fade right out.",
+    "statModifiers": {
+      "energyCostReductionPercent": 18
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": "pride"
+  },
+  "custom_mechanical_keyboard": {
+    "id": "custom_mechanical_keyboard",
+    "nameZh": "客制化机械键盘",
+    "nameEn": "Custom Mechanical Keyboard",
+    "category": "tech",
+    "rarity": "rare",
+    "isConsumable": false,
+    "price": 240,
+    "flavorTextZh": "手感干脆，在宿舍写代码和赶实验报告的时候敲着特别顺",
+    "flavorTextEn": "Crisp switches that make coding and writing lab reports in the dorm feel effortless.",
+    "statModifiers": {
+      "techPercent": 32
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": "wrath"
+  },
+  "portable_high_refresh_monitor": {
+    "id": "portable_high_refresh_monitor",
+    "nameZh": "便携高刷副屏",
+    "nameEn": "Portable High-refresh Monitor",
+    "category": "tech",
+    "rarity": "epic",
+    "isConsumable": false,
+    "price": 360,
+    "flavorTextZh": "左边看论文右边写代码，不用再一遍遍切窗口了",
+    "flavorTextEn": "Paper on one screen, code on the other, no more flipping back and forth.",
+    "statModifiers": {
+      "techPercent": 45
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "cloud_gpu_pack": {
+    "id": "cloud_gpu_pack",
+    "nameZh": "云端 GPU 算力包",
+    "nameEn": "Cloud GPU Compute Pack",
+    "category": "tech",
+    "rarity": "epic",
+    "isConsumable": false,
+    "price": 320,
+    "flavorTextZh": "不用蹲实验室排队，提交完脚本泡杯茶的工夫就能出结果",
+    "flavorTextEn": "Skip the lab queue, submit your job and grab a cup of tea while it finishes.",
+    "statModifiers": {
+      "techPercent": 55
+    },
+    "unlockedChoiceTag": "run_large_model",
+    "choiceLabelZh": "切到云端 GPU 算力包直接跑一轮验证",
+    "choiceLabelEn": "Spin up a quick verification run on Cloud GPU Compute Pack",
+    "choiceResultZh": "云端显卡没几分钟就跑完了整组对照实验。结果一出来，大家看着数据心里都有了底。",
+    "choiceResultEn": "The cloud GPUs finish a full comparison in minutes, giving you hard numbers on the spot.",
+    "ifAffinityRouteId": "advent"
+  },
+  "local_open_model": {
+    "id": "local_open_model",
+    "nameZh": "闲置显卡配额",
+    "nameEn": "Idle Lab GPU Quota",
+    "category": "tech",
+    "rarity": "rare",
+    "isConsumable": false,
+    "price": 0,
+    "flavorTextZh": "实验室正好空出来一段机时，够把这轮实验完整跑完",
+    "flavorTextEn": "Spare GPU hours in the lab, just enough to finish this round of experiments.",
+    "statModifiers": {
+      "techPercent": 25
+    },
+    "unlockedChoiceTag": "offline_ai_demo",
+    "choiceLabelZh": "调出闲置显卡配额上的离线模型现场演示",
+    "choiceLabelEn": "Run an offline demo using Idle Lab GPU Quota",
+    "choiceResultZh": "离线脚本顺利跑通，不连外网就把核心效果完整演示了一遍。不用担心现场断网，大家看得也更专注",
+    "choiceResultEn": "The offline script runs cleanly without campus Wi-Fi, demonstrating the core result end to end.",
+    "ifAffinityRouteId": null
+  },
+  "external_ssd": {
+    "id": "external_ssd",
+    "nameZh": "外接固态硬盘",
+    "nameEn": "External SSD",
+    "category": "tech",
+    "rarity": "epic",
+    "isConsumable": false,
+    "price": 340,
+    "flavorTextZh": "数据集、代码仓库和剪辑素材都能塞进去，拷大文件快得多",
+    "flavorTextEn": "Fits datasets, repos, and video footage with fast transfers.",
+    "statModifiers": {
+      "techPercent": 42
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  },
+  "gan_fast_charger": {
+    "id": "gan_fast_charger",
+    "nameZh": "快充充电器",
+    "nameEn": "Fast Charger",
+    "category": "tech",
+    "rarity": "epic",
+    "isConsumable": false,
+    "price": 580,
+    "flavorTextZh": "一根线能同时给电脑和手机充电，去图书馆只带这一个头就够了",
+    "flavorTextEn": "Charges your laptop and phone at once, the only brick you need in your library bag.",
+    "statModifiers": {
+      "moneyGainPercent": 45,
+      "inspirationPercent": 8,
+      "sparkMoneyBonus": 20
+    },
+    "unlockedChoiceTag": null,
+    "ifAffinityRouteId": null
+  }
+}

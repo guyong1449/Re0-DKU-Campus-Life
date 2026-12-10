@@ -1,0 +1,108 @@
+{
+  "roommate": [
+    {
+      "setup": [
+        "Two parcels are stacked just inside the dorm door",
+        "宿舍门后摞着两个快递盒"
+      ],
+      "line": [
+        "I saw yours at the pickup counter and brought it up",
+        "刚才顺路取快递，看见你的也到了就一起捎上来了"
+      ],
+      "reply": [
+        "Offer to collect both parcels next time",
+        "说下次顺路换我帮他带"
+      ],
+      "replyResult": [
+        "You agree and tell them to drop future pickup codes straight into the dorm chat.",
+        "你顺口应了下来，以后有快递就直接把取件码甩进寝室群，谁下课顺路谁就捎回来。"
+      ],
+      "keep": [
+        "Say thanks and open the parcel",
+        "道声谢，拆开快递"
+      ],
+      "keepResult": [
+        "{name} slides a pair of scissors across the desk. You tear the box open and toss a couple of snack packs their way.",
+        "{name}从桌对面把剪刀递了过来。你拆开箱子顺手分了他几包刚买的小零食，屋里一下热闹了不少。"
+      ]
+    },
+    {
+      "setup": [
+        "After evening class, {name} sets a cold soda on your desk",
+        "晚课回来，{name}往你桌上放了一罐冰可乐"
+      ],
+      "line": [
+        "I found a co-op game. Want to try it on Friday?",
+        "刚发现一个双人联机游戏，周五晚上要不要开一把？"
+      ],
+      "reply": [
+        "Set a time for Friday",
+        "约好周五开一局"
+      ],
+      "replyResult": [
+        "You set a time after dinner on Friday and add it to the dorm calendar. They remind you to pre-download it so you are not stuck waiting.",
+        "你们约好周五晚饭后回寝开黑，顺手记进了待办。他临走前还提醒你提前把游戏下好，免得当晚干等。"
+      ],
+      "keep": [
+        "Ask them to send the game link",
+        "让他先发个游戏链接看看"
+      ],
+      "keepResult": [
+        "They send the link right away along with a clip of their very first wipeout. You watch two seconds, laugh out loud, and promise to carry them on Friday.",
+        "他很快把链接甩了过来，还顺带发了段自己第一把翻车的录屏。你点开看了两秒就笑出声，回了一句周五一定带他过关。"
+      ]
+    },
+    {
+      "setup": [
+        "{name} is folding laundry when your desk lamp flicks on",
+        "晚上回寝刚拧亮台灯，{name}正站在柜子边叠衣服。"
+      ],
+      "line": [
+        "You came back without dinner again. There are noodles in the drawer.",
+        "又没吃晚饭就回来了吧？我抽屉里还有两包面。"
+      ],
+      "reply": [
+        "Make two bowls",
+        "一起泡两碗面"
+      ],
+      "replyResult": [
+        "You pour boiling water over both bowls and toss in sausages and braised eggs. Sitting at the desks slurping hot noodles together takes the chill right off.",
+        "拿开水泡上，各加了一根火腿肠和一颗卤蛋。两个人端着碗坐在桌前吸溜面条，热汤下肚浑身都暖和起来。"
+      ],
+      "keep": [
+        "Take one and thank them",
+        "拿一包泡上，说声谢了"
+      ],
+      "keepResult": [
+        "They fill the kettle and flick it on for you. While the water boils, they rummage through their cabinet and slide a couple of pickled mustard packets across your desk.",
+        "他顺手把电水壶灌满水按下了烧水键。等水开的工夫，还从柜子里翻出两包榨菜推到了你手边。"
+      ]
+    },
+    {
+      "setup": [
+        "On packing day, a paper strip falls from behind the dorm calendar.",
+        "期末收拾行李，墙上的日历后面掉出一张便签纸"
+      ],
+      "line": [
+        "That is the list of things we meant to do. How did we only finish two?",
+        "这不咱俩开学列的心愿单吗？怎么才划掉两件？"
+      ],
+      "reply": [
+        "Pick one for next term",
+        "挑一件挪到下学期接着办"
+      ],
+      "replyResult": [
+        "You circle late-night breakfast and tuck the list into your suitcase.",
+        "你在“半夜出门吃早饭”那行画了个圈，把纸条夹进了行李箱。"
+      ],
+      "keep": [
+        "Take a picture of the list",
+        "把清单拍下来"
+      ],
+      "keepResult": [
+        "{name} holds the paper flat so the crossed-out lines fit in the frame.",
+        "{name}伸手把纸角按平，连着已经划掉的那两行一块拍了下来。"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,261 @@
+{
+  "extraClubs": {
+    "boothShift": {
+      "id": "boothShift",
+      "title": [
+        "Help run the club booth",
+        "去社团招新摊值班"
+      ],
+      "detail": [
+        "The line at the table keeps growing. My friend shoves a stack of cards at me. \"Could you take the first two in line through a round? I'll handle the rest.\"",
+        "摊位前排的队越来越长，朋友把一叠卡塞给我：“你带排头这两位先玩一轮成吗？我在后面接。”"
+      ],
+      "metric": "life",
+      "ap": 1,
+      "points": 3,
+      "sceneSource": "cultureBooth"
+    },
+    "soundCheck": {
+      "id": "soundCheck",
+      "title": [
+        "Help with the musical sound check",
+        "去剧场帮忙试麦"
+      ],
+      "detail": [
+        "The audio crew is looking for a volunteer. \"Could you sit in the back row for us? We want to know if the lead singer carries during the chorus.\"",
+        "音响台那边在找人：“能帮我们坐到最后一排吗？想听听合唱时主唱的声音够不够清。”"
+      ],
+      "metric": "life",
+      "ap": 1,
+      "points": 3,
+      "sceneSource": "theatre"
+    },
+    "speakerQuestion": {
+      "id": "speakerQuestion",
+      "title": [
+        "Stay for a question after the talk",
+        "讲座散场后去问个问题"
+      ],
+      "detail": [
+        "That question mark in the margin has bugged me all evening. The speaker is still packing up, so I'm going to ask.",
+        "笔记边上的问号我圈了一晚上，主讲人还在收电脑，我打算过去问一句。"
+      ],
+      "metric": "academic",
+      "ap": 1,
+      "points": 3,
+      "sceneSource": "guestLecture"
+    },
+    "hangPrints": {
+      "id": "hangPrints",
+      "title": [
+        "Help hang the photo prints",
+        "去帮朋友布摄影展"
+      ],
+      "detail": [
+        "One empty spot left on the wall. A friend held up two photos and called out, “Stand back and tell me which one looks better.”",
+        "墙上就剩一个空位了，朋友把两张备选照片举起来喊我：“你站远点，帮我看看哪张更顺眼。”"
+      ],
+      "metric": "life",
+      "ap": 1,
+      "points": 3,
+      "sceneSource": "friendPhoto"
+    },
+    "demoRehearsal": {
+      "id": "demoRehearsal",
+      "title": [
+        "Rehearse the hackathon demo",
+        "和黑客松队友彩排演示"
+      ],
+      "detail": [
+        "Our practice run took four minutes, and we only have three on stage. So we cut a slide and now open with the step that actually runs.",
+        "我们试讲了一遍，花了四分钟，可台上只给三分钟。于是删掉一页，开场直接从真能跑起来的那一步讲。"
+      ],
+      "metric": "academic",
+      "ap": 1,
+      "points": 3,
+      "sceneSource": "hackTeam"
+    },
+    "swapNotes": {
+      "id": "swapNotes",
+      "title": [
+        "Compare class notes",
+        "下课和同学对笔记"
+      ],
+      "detail": [
+        "I copied the whole diagram, but the teacher added one more condition just before wiping the board, and I didn’t manage to jot it down.",
+        "图我照着一笔一笔画全了，可老师擦黑板前补的那条条件我没来得及抄下来。"
+      ],
+      "metric": "academic",
+      "ap": 1,
+      "points": 3,
+      "sceneSource": "studyBuddy"
+    },
+    "projectInterview": {
+      "id": "projectInterview",
+      "title": [
+        "Interview someone for the innovation project",
+        "创新项目第一次访谈"
+      ],
+      "detail": [
+        "We came up with three questions, then asked a classmate to try the design we’d just sketched.",
+        "我们仨先凑出三个问题，又请一个同学照刚画的方案试了一遍。"
+      ],
+      "metric": "research",
+      "ap": 1,
+      "points": 3,
+      "sceneSource": "pitch"
+    },
+    "shareTable": {
+      "id": "shareTable",
+      "title": [
+        "Share a table at Dayu Bay",
+        "去大渔湾和同学拼桌"
+      ],
+      "detail": [
+        "Only one table by the lake had room left. I walked over with my snacks and asked, “Is anyone sitting here?”",
+        "湖边就剩一张桌上还有空位，我端着刚买的小吃走过去问：“同学，这儿有人吗？”"
+      ],
+      "metric": "life",
+      "ap": 1,
+      "points": 3,
+      "sceneSource": "stalls"
+    },
+    "gardenClub": {
+      "id": "gardenClub",
+      "title": [
+        "Join the campus garden workshop",
+        "去校园花园帮忙"
+      ],
+      "detail": [
+        "A fresh batch of seedlings just went in. We split up to figure out the varieties, write the name tags, and put together the watering schedule.",
+        "花圃里刚种下一批苗，大家分头忙：认品种、写名牌、排浇水的班。"
+      ],
+      "metric": "life",
+      "ap": 1,
+      "points": 3
+    },
+    "theatreNight": {
+      "id": "theatreNight",
+      "title": [
+        "Help backstage at Chinese Theater Night",
+        "去中文戏剧之夜帮后台"
+      ],
+      "detail": [
+        "My friend said there’s a short play tonight and asked me to hang out backstage and keep track of the props’ cue order.",
+        "朋友说今晚要演短剧，让我去后台帮忙盯道具，按顺序跟一跟什么时候该上场。"
+      ],
+      "metric": "life",
+      "ap": 2,
+      "points": 6
+    },
+    "majorMixer": {
+      "id": "majorMixer",
+      "title": [
+        "Go to a student major panel",
+        "去听学长学姐聊选课"
+      ],
+      "detail": [
+        "A few upperclassmen came with their course schedules, and someone’s taken the exact class I wanted to ask about.",
+        "几位学长学姐带着自己的课表来了，我想问的那门课刚好有人上过。"
+      ],
+      "metric": "academic",
+      "ap": 1,
+      "points": 3
+    },
+    "greenTrail": {
+      "id": "greenTrail",
+      "title": [
+        "Try the Sustainability Day trail",
+        "环保日校园寻宝"
+      ],
+      "detail": [
+        "Our team got a map and some clues. Next up, we’re hunting for a few corners of campus we’d never normally notice.",
+        "我们队拿到一张地图和几条线索，接下来要在校园里找出几个平时根本不会注意的角落。"
+      ],
+      "metric": "life",
+      "ap": 1,
+      "points": 3
+    },
+    "morningSeat": {
+      "id": "morningSeat",
+      "title": [
+        "Grab a seat in the 8 a.m. lecture",
+        "早八课堂找座位"
+      ],
+      "detail": [
+        "The lecture hall is already half full when I walk in. I pick a seat a few rows back, set my bag down, and open the notes before the instructor starts.",
+        "走进阶梯教室时已经坐了一半人。我挑了靠后几排的位置放下包，趁老师还没开始把讲义摊开。"
+      ],
+      "metric": "academic",
+      "ap": 1,
+      "points": 3,
+      "sceneSource": "guestLecture"
+    },
+    "canteenNight": {
+      "id": "canteenNight",
+      "title": [
+        "A bite at the canteen window",
+        "食堂窗口取份简餐"
+      ],
+      "detail": [
+        "The light-meal counter just opened its lunch window. I grab a tray, pick something warm, and find a table before the crowd arrives.",
+        "轻食窗口刚开午饭档。我端上餐盘挑了份热乎的，赶在人多之前找好位置。"
+      ],
+      "metric": "life",
+      "ap": 1,
+      "points": 3,
+      "from": 2,
+      "until": 4,
+      "sceneSource": "shareTable",
+      "sceneKey": "canteenNight:shareTable"
+    },
+    "libraryClose": {
+      "id": "libraryClose",
+      "title": [
+        "Leave when the library closes",
+        "闭馆铃响后离开图书馆"
+      ],
+      "detail": [
+        "The closing bell rings. I pack the notebook and laptop into my bag, slide the chair back, and walk out past the quiet carrels before the lights go off.",
+        "闭馆铃响了。我把本子和电脑收进包里，椅子推回桌下，趁灯还没熄，安安静静走出自习区。"
+      ],
+      "metric": "life",
+      "ap": 1,
+      "points": 3,
+      "from": 5,
+      "sceneSource": "libraryCheckNotes"
+    },
+    "laundryFold": {
+      "id": "laundryFold",
+      "title": [
+        "Fold the laundry in the laundry room",
+        "洗衣房收叠衣服"
+      ],
+      "detail": [
+        "The dryer buzzes. I carry the basket back to the lounge, fold each piece while it's still warm, and pair the socks before heading upstairs.",
+        "烘干机响了。我端着篮子回到休息厅，趁衣服还暖和一件件叠好，袜子成对归拢，再端上楼。"
+      ],
+      "metric": "life",
+      "ap": 1,
+      "points": 3,
+      "from": 5,
+      "sceneSource": "washer"
+    },
+    "clubRehearsal": {
+      "id": "clubRehearsal",
+      "title": [
+        "Rehearse in the club practice room",
+        "社团教室乐器排练"
+      ],
+      "detail": [
+        "The practice room is free this afternoon. We tune the instruments, run through the verse once, and stop to fix the transition before the next chorus.",
+        "下午排练室空着。我们调好乐器，把主歌过一遍，副歌进来之前停下来把衔接处再理顺。"
+      ],
+      "metric": "life",
+      "ap": 1,
+      "points": 3,
+      "from": 3,
+      "sceneSource": "club"
+    }
+  }
+}

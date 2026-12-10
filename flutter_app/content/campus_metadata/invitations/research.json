@@ -1,0 +1,218 @@
+{
+  "cloudHold": {
+    "id": "cloudHold",
+    "title": [
+      "The cloud lab wants another sign-in",
+      "云实验室要重新登录"
+    ],
+    "message": [
+      "My job finally got to the front of the queue, and then the screen popped up asking me to verify my login.",
+      "我的任务好不容易排到了第一个，结果屏幕上突然跳出要登录验证。"
+    ],
+    "metric": "research"
+  },
+  "hackSprint": {
+    "id": "hackSprint",
+    "title": [
+      "The prototype broke before the pitch",
+      "HackDKU 项目演示前的故障"
+    ],
+    "message": [
+      "One more team and it's our turn, but one page just won't open. My teammate asked, \"Want to demo the other two features first?\"",
+      "再过一组就到我们，可有个页面怎么也打不开。队友说：“先把另外两个功能演示了吧？”"
+    ],
+    "metric": "research"
+  },
+  "source": {
+    "id": "source",
+    "title": [
+      "GChina interview window",
+      "午饭后的校园访谈"
+    ],
+    "message": [
+      "My GChina interview is scheduled for after lunch, and they're asking if I'll be there so they can save the slot.",
+      "GChina 的访谈排在午饭后，对方来问我到底去不去，好把时间留出来。"
+    ],
+    "metric": "research"
+  },
+  "help": {
+    "id": "help",
+    "title": [
+      "TA office hours still open",
+      "助教还在办公室"
+    ],
+    "message": [
+      "I couldn't figure out the error after staring at it for ages. The TA said he's still in the lab and told me to bring my laptop and the shortest code that reproduces the bug.",
+      "那个报错我盯了半天没有头绪。助教说他还待在实验室，叫我带上电脑和那段能复现问题的最短代码去找他。"
+    ],
+    "metric": "research"
+  },
+  "data": {
+    "id": "data",
+    "title": [
+      "My dataset finally arrived",
+      "研究数据下载完毕"
+    ],
+    "message": [
+      "It finally finished downloading after a whole afternoon. Let me open it and check each column against the guide.",
+      "等了一下午总算下完了，我先打开对照说明看看每一列对不对得上。"
+    ],
+    "metric": "research"
+  },
+  "baseline": {
+    "id": "baseline",
+    "title": [
+      "A lab machine just freed up",
+      "实验室有空机位了"
+    ],
+    "message": [
+      "Someone in the group said a machine is free. If I start now, I should get baseline results before closing.",
+      "群里说机器空出来了，现在开跑，赶在关门前应该能拿到基线结果。"
+    ],
+    "metric": "research"
+  },
+  "gcc": {
+    "id": "gcc",
+    "title": [
+      "GCC group topic vote",
+      "小组讨论本次报告的选题"
+    ],
+    "message": [
+      "Half the group wants to work on campus energy, the other half on food waste, and everyone’s waiting on my vote to settle on a direction.",
+      "组里一半人想做校园能耗，一半人想做食物浪费，大家都在等我把票投出来定方向。"
+    ],
+    "metric": "research"
+  },
+  "lab": {
+    "id": "lab",
+    "title": [
+      "My lab script finished",
+      "实验跑完了"
+    ],
+    "message": [
+      "The script finished. Before my slot gets taken back, I need to save both the plot and the log.",
+      "脚本跑完了，趁机位还没收，我得把图和日志一起存下来。"
+    ],
+    "metric": "research"
+  },
+  "archive": {
+    "id": "archive",
+    "title": [
+      "Reproduce my own plot",
+      "核对上次实验的结果"
+    ],
+    "message": [
+      "Going through my notes, I realized I forgot how I generated this figure. Good thing the original config is still there.",
+      "整理笔记才发现图是怎么跑出来的我给忘了，好在原来的配置还留着。"
+    ],
+    "metric": "research"
+  },
+  "cc3": {
+    "id": "cc3",
+    "title": [
+      "CC3 debate side swap",
+      "CC3 课上的换位辩论"
+    ],
+    "message": [
+      "The instructor had the two groups swap sides. The piece we used to counter them now needs to be argued from the other angle.",
+      "老师让两组换边，刚才我们拿来反驳的那段内容，现在得换个角度讲。"
+    ],
+    "metric": "research"
+  },
+  "poster": {
+    "id": "poster",
+    "title": [
+      "One-page poster fix",
+      "海报上的图看不明白"
+    ],
+    "message": [
+      "A student from the next group stared at it for ages, pointed at the two lines and asked, “Which one’s yours?” I need to redo the legend so anyone can read it.",
+      "隔壁组的同学盯了半天，指着两条线问：“哪条是你的？”图例得改到外行也能看懂。"
+    ],
+    "metric": "research"
+  },
+  "seminar": {
+    "id": "seminar",
+    "title": [
+      "SRS research rehearsal",
+      "暑期科研项目汇报彩排"
+    ],
+    "message": [
+      "A teammate I met at Summer SRS asked me to rehearse together and throw each other some questions the audience might ask.",
+      "暑期科研项目里认识的队友喊我一起彩排，说还可以互相模拟几个台下可能问的问题"
+    ],
+    "metric": "research"
+  },
+  "mentor": {
+    "id": "mentor",
+    "title": [
+      "Mentor feedback arrived",
+      "导师回邮件了"
+    ],
+    "message": [
+      "My mentor left a note on my outline: “Why not run one small test in that direction first?”",
+      "邮箱里导师在提纲旁边写了：“这个方向可以先跑个小实验看看？”"
+    ],
+    "metric": "research"
+  },
+  "work": {
+    "id": "work",
+    "title": [
+      "My /work directory looks empty",
+      "完了，我怎么被删库了？"
+    ],
+    "message": [
+      "Logged into the mock cluster and yesterday's files are gone from /work. I need to check the backups right away.",
+      "登上模拟集群，/work 里昨天的文件全没了，得先赶紧查查备份还在不在。"
+    ],
+    "metric": "research"
+  },
+  "innovation": {
+    "id": "innovation",
+    "title": [
+      "Innovation proposal due tonight",
+      "创新项目今晚截稿"
+    ],
+    "message": [
+      "Topic's settled, abstract's still half a page short. My teammate texts: “Want to finish it tonight and submit?”",
+      "题目定了，摘要还差半页。队友发消息：“今晚一起把它写完交了？”"
+    ],
+    "metric": "research"
+  },
+  "desk": {
+    "id": "desk",
+    "title": [
+      "Run the next experiment",
+      "坐下来跑一组实验"
+    ],
+    "message": [
+      "The discussion next to me finally wrapped up. I have no class after this, so I'd like to finish today's batch of experiments",
+      "旁边那桌的讨论终于散了。正好下一节没课，我想把今天那组实验跑完"
+    ],
+    "metric": "research"
+  },
+  "posterBlank": {
+    "id": "posterBlank",
+    "title": [
+      "Only the QR code printed",
+      "海报只印出了二维码"
+    ],
+    "message": [
+      "The printer spat out a poster-sized sheet with one QR code in the middle. I scanned it and got today's cafeteria menu",
+      "打印机轰地吐出好大一张纸，上头就中间一个码。我拿手机一扫，跳出来的是今天的食堂菜单"
+    ],
+    "metric": "research"
+  },
+  "gpuAuction": {
+    "id": "gpuAuction",
+    "title": [
+      "The last working GPU has a waitlist",
+      "排队等实验室的显卡"
+    ],
+    "message": [
+      "The person ahead of me is saving their logs. I check my configuration so everything is ready for my turn.",
+      "前一个人还在收日志。我先把这次要用的配置核对一遍，等他退出就能跑"
+    ],
+    "metric": "research"
+  }
+}

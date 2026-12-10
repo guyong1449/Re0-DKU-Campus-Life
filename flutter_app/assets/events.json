@@ -4,8 +4,8 @@
     "name": "课程作业提前截止",
     "nameEn": "Early Deadline",
     "trigger": "turn_2_4",
-    "effect": "一门课的目标工作量增加 20%。",
-    "effectEn": "One course’s target workload grows by 20%.",
+    "effect": "一门课的目标工作量增加 20%",
+    "effectEn": "One course’s target workload grows by 20%",
     "osConcept": "优先级反转",
     "osConceptEn": "Priority inversion"
   },
@@ -15,7 +15,7 @@
     "nameEn": "Missing Teammate",
     "trigger": "has_group",
     "effect": "该小组课进度 -30%",
-    "effectEn": "A group course loses 30% of its current progress.",
+    "effectEn": "A group course loses 30% of its current progress",
     "osConcept": "死锁",
     "osConceptEn": "Deadlock"
   },
@@ -24,8 +24,8 @@
     "name": "宿舍断电",
     "nameEn": "Dorm Power Outage",
     "trigger": "any",
-    "effect": "本回合最后 2 格 AP 被中断。",
-    "effectEn": "The final two AP slots are interrupted this round.",
+    "effect": "本回合最后 2 格 AP 被中断",
+    "effectEn": "The final two AP slots are interrupted this round",
     "osConcept": "掉电 / 持久化",
     "osConceptEn": "Power loss and persistence"
   },
@@ -64,7 +64,7 @@
     "name": "考试提前",
     "nameEn": "Early Exam",
     "trigger": "turn_3",
-    "effect": "按提高 10 个百分点的门槛重新评估期中成绩。",
+    "effect": "按提高 10 个百分点的门槛重新评估期中成绩",
     "effectEn": "Recheck the midterm against a threshold 10 percentage points higher.",
     "osConcept": "缺页中断",
     "osConceptEn": "Page fault"
@@ -105,7 +105,7 @@
     "nameEn": "Roommate Game Night",
     "trigger": "any",
     "effect": "和室友组队打游戏会消耗本回合最后 1 格 AP 和 5 睡眠。",
-    "effectEn": "Join the game and spend the final 1 AP slot and 5 sleep.",
+    "effectEn": "Join the game and spend the final 1 AP slot and 5 sleep",
     "osConcept": "资源竞争",
     "osConceptEn": "Resource contention"
   },
@@ -124,8 +124,8 @@
     "name": "图书馆抢到座",
     "nameEn": "Library Seat Found",
     "trigger": "any",
-    "effect": "本回合所有课程的学习效率提高 20%。",
-    "effectEn": "Study efficiency goes up 20% for all courses this round.",
+    "effect": "本回合所有课程的学习效率提高 20%",
+    "effectEn": "Study efficiency goes up 20% for all courses this round",
     "osConcept": "缓存命中",
     "osConceptEn": "Cache hit"
   },
@@ -144,8 +144,8 @@
     "name": "学长分享",
     "nameEn": "A Senior’s Advice",
     "trigger": "any",
-    "effect": "在记忆库永久记录一条期中复习攻略。",
-    "effectEn": "Record a permanent midterm study tip in the Memory Bank.",
+    "effect": "在记忆库永久记录一条期中复习攻略",
+    "effectEn": "Record a permanent midterm study tip in the Memory Bank",
     "osConcept": "经验继承",
     "osConceptEn": "Persistent state"
   }

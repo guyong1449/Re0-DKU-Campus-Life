@@ -1,0 +1,27 @@
+{
+  "key": "routines",
+  "shape": "map",
+  "ids": [
+    "gcc",
+    "lab",
+    "offlineDemo",
+    "noodlePickup",
+    "campusBreakfast",
+    "peerMeal",
+    "dormCoop",
+    "travel",
+    "dateMeet",
+    "expo",
+    "fair",
+    "baySunset",
+    "lessonOffline",
+    "rest",
+    "hackTeam",
+    "clubMusical",
+    "photoCrit",
+    "fridayRun",
+    "bayBoardGame",
+    "officeMap",
+    "peerInvite"
+  ]
+}

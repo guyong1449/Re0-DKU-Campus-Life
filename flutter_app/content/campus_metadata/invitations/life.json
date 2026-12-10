@@ -1,0 +1,338 @@
+{
+  "cultureAfterparty": {
+    "id": "cultureAfterparty",
+    "title": [
+      "The culture stall saved me a seat",
+      "文化展收摊后的聚餐"
+    ],
+    "message": [
+      "A classmate from the stall messaged: \"We're at the language café table now and saved you some food, want to come?\"",
+      "一起摆摊的同学发消息问我：“我们收拾完来语言咖啡桌了，给你留了点吃的，过来不？”"
+    ],
+    "metric": "life"
+  },
+  "peer": {
+    "id": "peer",
+    "title": [
+      "EAP peer review moved up",
+      "EAP 写作课互评提前了"
+    ],
+    "message": [
+      "My classmate sent over their draft and asked, \"Do you have time tonight to look at my opening?\"",
+      "同学把草稿发了过来，还问我：“你今晚有空帮我看下开头吗？”"
+    ],
+    "metric": "life"
+  },
+  "expo": {
+    "id": "expo",
+    "title": [
+      "One last club table",
+      "桌游社招募摊位志愿者"
+    ],
+    "message": [
+      "A friend from the board game club asked if I could come lead a game, since a table full of beginners had just sat down.",
+      "桌游社的朋友来问我，第一桌坐了几个新手，能不能过去带一局。"
+    ],
+    "metric": "life"
+  },
+  "shuttle": {
+    "id": "shuttle",
+    "title": [
+      "Last shuttle to the art exhibition",
+      "去美术馆的末班车"
+    ],
+    "message": [
+      "A classmate is waiting at the shuttle stop. The last bus that gets us to the exhibition before closing leaves in five minutes.",
+      "朋友在校门口等我。要在展览闭馆前赶到，只能坐五分钟后这班车。"
+    ],
+    "metric": "life"
+  },
+  "club": {
+    "id": "club",
+    "title": [
+      "Rehearsal room opened up",
+      "排练室有人退订了"
+    ],
+    "message": [
+      "The booking notice says the rehearsal room just opened up for half an hour—just enough time to run through that song one more time.",
+      "预约系统刚提示排练室空出半小时，正好够把那首歌再合一遍。"
+    ],
+    "metric": "life"
+  },
+  "family": {
+    "id": "family",
+    "title": [
+      "Dinner check-in from home",
+      "家里问我吃饭了没"
+    ],
+    "message": [
+      "My family chat asked, “What’s for dinner tonight? Send us a picture.”",
+      "家里群里问：“今晚吃啥呀？拍张照片给我们瞧瞧。”"
+    ],
+    "metric": "life"
+  },
+  "fair": {
+    "id": "fair",
+    "title": [
+      "Career fair slot opened",
+      "去招聘会见见校友"
+    ],
+    "message": [
+      "I’ve got my own project ready, and an alum will be at the career fair after lunch. I want to bring it over and ask for his thoughts.",
+      "我自己的项目正好做完了，午饭后有个校友在招聘会，我想拿过去请他看看。"
+    ],
+    "metric": "life"
+  },
+  "rain": {
+    "id": "rain",
+    "title": [
+      "Rain changed my afternoon",
+      "下雨了，飞盘打不成了"
+    ],
+    "message": [
+      "Everything’s wet out there, so no frisbee today. Someone said, “We’re all here anyway, how about tea inside?”",
+      "地上全是水，飞盘是打不成了。有人喊：“都出来了，要不进去喝杯茶？”"
+    ],
+    "metric": "life"
+  },
+  "travel": {
+    "id": "travel",
+    "title": [
+      "Kunshan afternoon train",
+      "下午去昆山逛逛"
+    ],
+    "message": [
+      "The next bus isn’t here yet. If I head out now, I can walk around town and still be back before dinner.",
+      "下一班车还得等会儿，现在出门逛一圈，晚饭前能回来。"
+    ],
+    "metric": "life"
+  },
+  "mock": {
+    "id": "mock",
+    "title": [
+      "Pop-up mock interview",
+      "参加模拟面试"
+    ],
+    "message": [
+      "A senior said there’s still a spot open. I want to give it a try and pitch my project in one minute.",
+      "学长说还空着一个位置，让我用一分钟讲讲自己做的东西。"
+    ],
+    "metric": "life"
+  },
+  "band": {
+    "id": "band",
+    "title": [
+      "Friends on stage tonight",
+      "朋友的校园演出"
+    ],
+    "message": [
+      "A friend sent me the seat number: “I held the aisle seat for you, just come before it starts.”",
+      "朋友发来座位号：“过道边那个我替你留着，开场前来就行。”"
+    ],
+    "metric": "life"
+  },
+  "farewell": {
+    "id": "farewell",
+    "title": [
+      "Last board game night",
+      "放假前的最后一场桌游"
+    ],
+    "message": [
+      "Someone in the board game chat asked, “Can we squeeze in one more round before the break? We’re one short.”",
+      "桌游群里有人问：“放假前还能再开一局吗？就差一个人。”"
+    ],
+    "metric": "life"
+  },
+  "volunteer": {
+    "id": "volunteer",
+    "title": [
+      "Expo volunteer ping",
+      "招新摊上帮新生解答问题"
+    ],
+    "message": [
+      "The club fair booth needs someone to answer freshmen's questions this afternoon, and a friend asked if I can help out.",
+      "社团招新摊下午人手不够，朋友问我能不能过去帮新生解答问题、介绍社团。"
+    ],
+    "metric": "life"
+  },
+  "swim": {
+    "id": "swim",
+    "title": [
+      "Pool lane wide open",
+      "晚饭前去游泳"
+    ],
+    "message": [
+      "Pool's pretty empty right now. My swimsuit's in the dorm, so dinner first and a quick swim after still seems doable.",
+      "泳池这会儿人不多，我泳衣在宿舍，先吃个饭再去好像也来得及"
+    ],
+    "metric": "life"
+  },
+  "cat": {
+    "id": "cat",
+    "title": [
+      "Campus cat diplomacy",
+      "我的椅子上睡了只猫"
+    ],
+    "message": [
+      "Came back to find a cat asleep on my chair. The care team’s note taped nearby says not to feed it myself.",
+      "回宿舍发现猫已经趴在我椅子上睡了，旁边贴着照护组的提醒：别自己喂它"
+    ],
+    "metric": "life"
+  },
+  "music": {
+    "id": "music",
+    "title": [
+      "Music Night + starts in 10",
+      "Music Night 快开场了"
+    ],
+    "message": [
+      "A friend says she’s holding me a seat near the front, and the show starts in ten minutes.",
+      "朋友说前排帮我留了个座，离演出开场就剩十分钟了"
+    ],
+    "metric": "life"
+  },
+  "canteen": {
+    "id": "canteen",
+    "title": [
+      "Lunch, interrupted",
+      "这份午饭好像没熟"
+    ],
+    "message": [
+      "That bite tasted undercooked, so I'm taking the plate back to the counter to ask if I can swap it.",
+      "咬了一口感觉没熟，我端着盘子想回窗口问问能不能换一份"
+    ],
+    "metric": "life"
+  },
+  "ac": {
+    "id": "ac",
+    "title": [
+      "The thermostat disagrees with winter",
+      "宿舍空调怎么在制冷？"
+    ],
+    "message": [
+      "It's freezing outside and the AC is still blowing cold air. I checked the remote again, yep, it's on the snowflake.",
+      "外面冷得要命，出风口还在放冷风，我又看了眼遥控器，上面真是雪花标志"
+    ],
+    "metric": "life"
+  },
+  "exhibit": {
+    "id": "exhibit",
+    "title": [
+      "A friend’s photography show",
+      "去看朋友的摄影展"
+    ],
+    "message": [
+      "My friend has photos up in AB. She says she'll be there this afternoon and wants to show me her favorite one in person.",
+      "朋友的照片挂进了 AB 展厅，她说下午会在那儿，想当面给我看她最喜欢的那张"
+    ],
+    "metric": "life"
+  },
+  "boardLost": {
+    "id": "boardLost",
+    "title": [
+      "My skateboard went missing",
+      "门口的滑板不见了"
+    ],
+    "message": [
+      "I left my board on the rack by the door and it's gone after class, so I'd better swing by Lost & Found first.",
+      "我把滑板停在门口架子上，上完课回来就不见了，得先去失物招领处问问。"
+    ],
+    "metric": "life"
+  },
+  "takeout": {
+    "id": "takeout",
+    "title": [
+      "My locker was empty",
+      "外卖柜开了，面呢"
+    ],
+    "message": [
+      "I entered the pickup code. The locker door opened, but the compartment was empty.",
+      "我输完取餐码，柜门开了。里面空空的，我又低头对了一遍柜号"
+    ],
+    "metric": "life"
+  },
+  "washer": {
+    "id": "washer",
+    "title": [
+      "Laundry queue drama",
+      "洗衣机里还有衣服"
+    ],
+    "message": [
+      "Only after paying did I notice the machine still has someone else's wet clothes inside.",
+      "扫完码才发现筒里还有别人没拿走的湿衣服，钱已经扣了"
+    ],
+    "metric": "life"
+  },
+  "dryer": {
+    "id": "dryer",
+    "title": [
+      "My hoodie is still damp",
+      "卫衣还是湿的"
+    ],
+    "message": [
+      "Two dry cycles later the sleeve still squeezes out water, and my friend's already asking when we're heading out to eat.",
+      "烘了两轮，袖子一捏还是湿的。朋友已经在问几点去吃饭了"
+    ],
+    "metric": "life"
+  },
+  "dinner": {
+    "id": "dinner",
+    "title": [
+      "Dinner table for four",
+      "晚饭给我留了位"
+    ],
+    "message": [
+      "Someone posted a photo of a table in the group chat: 'Saved you a seat. Where are you?'",
+      "群里甩来一张桌子照片：‘我给你占了个座，人到哪儿了？’"
+    ],
+    "metric": "life"
+  },
+  "online": {
+    "id": "online",
+    "title": [
+      "One quick online round",
+      "室友约我一起玩一局游戏"
+    ],
+    "message": [
+      "A friend sent a party invite and says we disband after one game. I checked the time. Starting now, I can make it",
+      "朋友甩来组队邀请，说打完这把就解散。我瞄了眼手表，现在开还赶得上"
+    ],
+    "metric": "life"
+  },
+  "diceThesis": {
+    "id": "diceThesis",
+    "title": [
+      "The board game club needs one more player",
+      "桌游社临时三缺一"
+    ],
+    "message": [
+      "The guy who said he'd run the campaign went off to revise his thesis, and the group chat went quiet. I checked my homework: one page to go",
+      "约好来跑团的哥们说要去改论文了，群里喊半天没人应。我翻了翻自己的作业，还剩最后一页"
+    ],
+    "metric": "life"
+  },
+  "washerUnion": {
+    "id": "washerUnion",
+    "title": [
+      "The washer took my money again",
+      "钱扣了，洗衣机没动"
+    ],
+    "message": [
+      "I stood in front of the washer for ages. It took my money, the door won't open, the drum won't spin, and somebody's wet socks are still inside",
+      "我在洗衣机前杵了半天。钱扣了，门死活不开，滚筒一动不动，里头还塞着谁的一双湿袜子"
+    ],
+    "metric": "life"
+  },
+  "dumplingAlibi": {
+    "id": "dumplingAlibi",
+    "title": [
+      "My dumplings are still raw",
+      "这盘饺子好像没熟"
+    ],
+    "message": [
+      "I picked up a dumpling, broke it open, and the middle was still raw. I didn't say anything, just sent a photo to my roommate. The reply: 'Take it back to the window and ask'",
+      "我夹起一个饺子，掰开一看里面还是生的。我没说话，直接把照片发给了室友。室友说：‘先端回窗口问问吧’"
+    ],
+    "metric": "life"
+  }
+}

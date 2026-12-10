@@ -1,0 +1,58 @@
+{
+  "ARHU101": {
+    "first": [
+      "Underline three words that back up one reading",
+      "从句子里划出三个撑得起这种解读的词"
+    ],
+    "second": [
+      "Sketch a second plausible reading of the passage",
+      "给同一段文字再写一种说得通的读法"
+    ],
+    "classroom": [
+      "We only find out who wrote the letter at the very end; flipping back to the opening greeting, the polite phrasing hits completely differently.",
+      "读到信尾才知道写信人是谁，翻回去重看开头那句客套话，意思完全不一样了"
+    ]
+  },
+  "ARHU102": {
+    "first": [
+      "Spot three moments that easily invite misreading",
+      "标出三处最容易让人误读的细节"
+    ],
+    "second": [
+      "Compare two cuts of the same scene",
+      "对比同一个场景的两个不同版本"
+    ],
+    "classroom": [
+      "Same hallway clip played twice, footsteps the first time, a lunch bell the second, and the class immediately invents two totally different stories.",
+      "同一段走廊镜头放了两遍，第一遍配脚步声，第二遍换午休铃，大家当场脑补出两个完全不同的故事"
+    ]
+  },
+  "ECON101": {
+    "first": [
+      "Compare how two incentive schemes shift behavior",
+      "对比两种激励机制会怎么影响大家的选择"
+    ],
+    "second": [
+      "Sketch a supply-and-demand graph with a price ceiling",
+      "画一张带价格上限的供需曲线图"
+    ],
+    "classroom": [
+      "The professor polls who’d still buy milk tea if it went up by one yuan, then immediately follows up: “What if the shop next door raises prices too?”",
+      "教授先问奶茶涨一块还会不会买，大家刚举完手，她紧接着追问：“那隔壁店也涨呢？”"
+    ]
+  },
+  "SOSC101": {
+    "first": [
+      "Draft one falsifiable research hypothesis",
+      "写一条可证伪的研究假设"
+    ],
+    "second": [
+      "Frame one social topic from three distinct angles",
+      "从三种不同视角拆解同一个议题"
+    ],
+    "classroom": [
+      "Two groups phrase the same survey question slightly differently; once the responses come back side by side, the room immediately lights up.",
+      "同一个问卷问题让两组换了种问法，收回来的结果摆在一起，教室里立刻炸开了锅"
+    ]
+  }
+}

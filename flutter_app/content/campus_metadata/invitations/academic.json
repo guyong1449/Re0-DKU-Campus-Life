@@ -1,0 +1,50 @@
+{
+  "makeupReview": {
+    "id": "makeupReview",
+    "title": [
+      "A makeup slot opened",
+      "补交上周的课程作业"
+    ],
+    "message": [
+      "The instructor reopened the submission page, so I can still turn in the assignment I missed last time.",
+      "老师把提交入口重新打开了，上次没交上的作业现在还能补。"
+    ],
+    "metric": "academic"
+  },
+  "lessonOffline": {
+    "id": "lessonOffline",
+    "title": [
+      "The tutorial froze at 99%",
+      "课程教程下载中断"
+    ],
+    "message": [
+      "The first few chapters load fine, but the one my assignment needs keeps spinning.",
+      "前面几节都好好的，就卡在作业要用的那一节，一直在转圈。"
+    ],
+    "metric": "academic"
+  },
+  "teammate": {
+    "id": "teammate",
+    "title": [
+      "Someone actually read the doc",
+      "队友把图改好了"
+    ],
+    "message": [
+      "Opened the shared doc and someone left a note saying the chart that didn’t match yesterday is fixed, with the calculation written beside it.",
+      "打开共享文档，有编辑备注说昨天对不上的图表已经修好了，旁边还写了怎么算的"
+    ],
+    "metric": "academic"
+  },
+  "group": {
+    "id": "group",
+    "title": [
+      "The 2 a.m. group doc ping",
+      "半夜弹出的小组消息"
+    ],
+    "message": [
+      "Teammate says “almost done.” I opened the doc and yesterday's heading is bold now.",
+      "队友说“快写完了”，我点开共享文档，发现昨天那行标题今天加粗了"
+    ],
+    "metric": "academic"
+  }
+}

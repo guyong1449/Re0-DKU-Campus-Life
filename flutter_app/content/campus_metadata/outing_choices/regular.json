@@ -1,0 +1,151 @@
+{
+  "exhibit": {
+    "label": [
+      "Ask how the lake photo was made",
+      "问问湖边那张是怎么拍的"
+    ],
+    "result": [
+      "Your friend shows you the little mark on the print where the boat was about to enter the frame.",
+      "朋友指给你看照片边缘那点水花。再晚按一下快门，船就进画面了。"
+    ],
+    "stats": {
+      "energy": -1,
+      "social": 2
+    },
+    "cost": 0
+  },
+  "campusCatPlay": {
+    "label": [
+      "Sit quietly beside the cat",
+      "蹲在旁边等猫过来"
+    ],
+    "result": [
+      "The cat lets the leaf blow away and settles against your shoe instead.",
+      "猫看着叶子被吹走，转头挨着你的鞋坐下了"
+    ],
+    "stats": {
+      "energy": 3
+    },
+    "cost": 0
+  },
+  "tieredShorts": {
+    "label": [
+      "Stay for the last short",
+      "留下来看完最后一部"
+    ],
+    "result": [
+      "You and the person across the aisle read the final shot completely differently.",
+      "散场时你和过道对面的同学聊起最后那个镜头，才发现你们看出了完全不一样的意思。"
+    ],
+    "stats": {
+      "energy": -1,
+      "social": 2
+    },
+    "cost": 0
+  },
+  "filmScoreRoom": {
+    "label": [
+      "Compare the two mixes",
+      "再听一遍，对比两版配乐"
+    ],
+    "result": [
+      "You mark the spot where the footsteps take over from the score.",
+      "你记下了脚步声接过配乐的那一秒。同一个画面，气氛一下就变了。"
+    ],
+    "stats": {
+      "energy": -2,
+      "academic": 2
+    },
+    "cost": 0
+  },
+  "bayBoardGame": {
+    "label": [
+      "Split the table fee and join",
+      "平摊桌费，加入下一局"
+    ],
+    "result": [
+      "You lose by one card. Someone writes your name down for the rematch.",
+      "这局你就差一张牌就能翻盘，惜败得让人不服气。朋友笑着把你的名字记了下来，约好下次再战。"
+    ],
+    "stats": {
+      "energy": -2,
+      "social": 3
+    },
+    "cost": 18
+  },
+  "homeMatch": {
+    "label": [
+      "Cheer with the stands",
+      "跟着看台一起加油"
+    ],
+    "result": [
+      "The shot hits the post, and the whole row groans at exactly the same time.",
+      "一脚射门打在门柱上，整排人同时叹了口气，自己也跟着笑了。"
+    ],
+    "stats": {
+      "energy": -1,
+      "social": 2
+    },
+    "cost": 0
+  },
+  "band": {
+    "label": [
+      "Listen through the encore",
+      "留下来听完安可"
+    ],
+    "result": [
+      "During the encore, the drummer points your friend to the empty seat next to you.",
+      "安可时鼓手朝台下一指，朋友这才看到你旁边还留着座"
+    ],
+    "stats": {
+      "energy": -1,
+      "social": 2
+    },
+    "cost": 0
+  },
+  "clubMusical": {
+    "label": [
+      "Wait by the aisle after the show",
+      "散场后在过道等朋友"
+    ],
+    "result": [
+      "Your friend is still wearing stage makeup when they come out to ask whether the opening worked.",
+      "朋友带着舞台妆就跑出来了，第一句是问你开场那段听不听得清。"
+    ],
+    "stats": {
+      "energy": -2,
+      "social": 3
+    },
+    "cost": 0
+  },
+  "bayRide": {
+    "label": [
+      "Rent a bike for the waterfront loop",
+      "租辆车，沿水边骑一圈"
+    ],
+    "result": [
+      "You make it to the footbridge and coast back with the wind at your back.",
+      "你一口气骑到了步行桥，回程刚好顺风。最后那段路几乎不用怎么蹬，吹着风滑着就回来了。"
+    ],
+    "stats": {
+      "energy": -2,
+      "social": 2
+    },
+    "cost": 8
+  },
+  "alumniCoffee": {
+    "label": [
+      "Get a coffee and ask about the first week",
+      "买杯咖啡，问问校友入职的第一周"
+    ],
+    "result": [
+      "The alum circles a meeting on the old calendar and tells you which question finally got things moving.",
+      "校友在旧日历上圈出一场会，告诉你当时问了哪个问题，事情才终于有了进展。"
+    ],
+    "stats": {
+      "academic": 2,
+      "social": 1
+    },
+    "cost": 15
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "baySunset": {
+    "id": "baySunset",
+    "title": [
+      "Take a photo from the lakeside balcony",
+      "去大渔湾阳台拍晚霞"
+    ],
+    "detail": [
+      "We waited for the last boat to clear the frame. By then the reflection had turned pink.",
+      "我们等最后一条船驶出画面，一回头，水里的倒影已经变成粉色了"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "hangzhouDay"
+  },
+  "bayBoardGame": {
+    "id": "bayBoardGame",
+    "title": [
+      "Join a game at Dayu Bay",
+      "去大渔湾找朋友玩桌游"
+    ],
+    "detail": [
+      "Someone slid a chair over by the big windows and dealt me into the next round.",
+      "朋友把窗边的椅子拉过来。等这局打完，我也分到了一手牌"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "diceThesis"
+  },
+  "bayRide": {
+    "id": "bayRide",
+    "title": [
+      "Cycle along the waterfront",
+      "沿大渔湾滨水道骑一段"
+    ],
+    "detail": [
+      "We coasted along the path and stopped at the bend to let a family of walkers pass.",
+      "我们沿着水边慢慢骑，到了弯道就停一下，让散步的一家人先过"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 2,
+    "sceneSource": "outing:1:friendship:2"
+  }
+}

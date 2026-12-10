@@ -1,0 +1,24 @@
+{
+  "recurringContacts": {
+    "roommate": [
+      "Xiao Zhao",
+      "小赵"
+    ],
+    "study_partner": [
+      "Xiao Wu",
+      "小吴"
+    ],
+    "rival": [
+      "Xiao Sun",
+      "小孙"
+    ],
+    "senior": [
+      "Xiao Xu",
+      "小徐"
+    ],
+    "mentor_club": [
+      "Xiao Song",
+      "小宋"
+    ]
+  }
+}

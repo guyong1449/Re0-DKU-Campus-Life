@@ -1,0 +1,438 @@
+{
+  "majors": [
+    {
+      "id": "undecided",
+      "nameZh": "暂未定专业（探索中）",
+      "nameEn": "Undecided (Exploring)",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [],
+      "electiveCourseIds": [],
+      "signatureEventTags": [],
+      "starterHintZh": "DKU 通常在大二下正式确定专业；你可以先跨学部探索，但每期需要手动选课。",
+      "starterHintEn": "DKU students typically declare in sophomore spring. Feel free to explore across divisions, though you will pick courses manually each session."
+    },
+    {
+      "id": "amcs",
+      "nameZh": "应用数学与计算科学",
+      "nameEn": "Applied Mathematics and Computational Sciences",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "MATH105",
+        "CS101",
+        "MATH202",
+        "CS201",
+        "CS203",
+        "CS205",
+        "CS306",
+        "CS308"
+      ],
+      "electiveCourseIds": [
+        "CS204",
+        "CS208",
+        "CS309",
+        "CS310",
+        "CS311",
+        "CS401"
+      ],
+      "signatureEventTags": [
+        "hackathon",
+        "systems_lab",
+        "math_modeling"
+      ],
+      "starterHintZh": "以数学推导和计算机系统为主线，日常在理论证明、写代码和调试之间切换。",
+      "starterHintEn": "Centered on mathematical proof and computing systems, balancing theory, coding, and debugging."
+    },
+    {
+      "id": "ds",
+      "nameZh": "数据科学",
+      "nameEn": "Data Science",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "DS101",
+        "STAT102",
+        "MATH202",
+        "MATH206",
+        "DS201",
+        "DS202",
+        "CS309"
+      ],
+      "electiveCourseIds": [
+        "DS301",
+        "DS302",
+        "MATH405",
+        "CS310"
+      ],
+      "signatureEventTags": [
+        "data_challenge",
+        "model_demo",
+        "field_data"
+      ],
+      "starterHintZh": "从数据清洗、统计建模到机器学习，用数据回答跨学科里的实际问题。",
+      "starterHintEn": "From data cleaning and statistical modeling to machine learning, using data to answer real-world questions."
+    },
+    {
+      "id": "comp_design",
+      "nameZh": "计算与设计",
+      "nameEn": "Computation and Design",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "CS101",
+        "INFOSCI102",
+        "INFOSCI103",
+        "INFOSCI104",
+        "STAT202",
+        "CS201",
+        "COMPDSGN490"
+      ],
+      "electiveCourseIds": [
+        "CS208",
+        "INFOSCI302",
+        "CS310",
+        "MEDIART207"
+      ],
+      "signatureEventTags": [
+        "prototype",
+        "human_centered_ai",
+        "design_show"
+      ],
+      "starterHintZh": "结合软件开发与交互设计，既要让原型稳定运行，也要顾及真实使用体验。",
+      "starterHintEn": "Combining software engineering and interaction design to build prototypes that work well and feel intuitive."
+    },
+    {
+      "id": "mol_bio",
+      "nameZh": "分子生物科学",
+      "nameEn": "Molecular Bioscience",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "MATH105",
+        "BIOL110",
+        "CHEM110",
+        "BIOL201",
+        "BIOL202",
+        "BIOL214",
+        "BIOL310"
+      ],
+      "electiveCourseIds": [
+        "BIOL311",
+        "BIOL314",
+        "BIOL405"
+      ],
+      "signatureEventTags": [
+        "wet_lab",
+        "genomics",
+        "microscopy"
+      ],
+      "starterHintZh": "围绕分子与细胞实验展开，花大量时间在湿实验室里设计对照、记录结果。",
+      "starterHintEn": "Built around molecular and cellular lab work, spending long hours running controls and analyzing assays."
+    },
+    {
+      "id": "materials",
+      "nameZh": "材料科学",
+      "nameEn": "Materials Science",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "MATH105",
+        "CHEM110",
+        "PHYS121",
+        "MATSCI101",
+        "MATSCI201",
+        "MATSCI202"
+      ],
+      "electiveCourseIds": [
+        "CHEM301",
+        "PHYS303",
+        "MATSCI310"
+      ],
+      "signatureEventTags": [
+        "materials_lab",
+        "fabrication",
+        "characterization"
+      ],
+      "starterHintZh": "研究材料结构与性能之间的关系，日常交替进行样品制备、仪器表征与数据分析。",
+      "starterHintEn": "Exploring how structure shapes material properties through synthesis, characterization, and analysis."
+    },
+    {
+      "id": "env_sci",
+      "nameZh": "环境科学",
+      "nameEn": "Environmental Science",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "MATH105",
+        "BIOL110",
+        "CHEM110",
+        "ENVIR101",
+        "ENVIR102",
+        "ENVIR201",
+        "ENVIR202"
+      ],
+      "electiveCourseIds": [
+        "ENVIR301",
+        "ENVIR304",
+        "BIOL311"
+      ],
+      "signatureEventTags": [
+        "field_sampling",
+        "climate_case",
+        "water_lab"
+      ],
+      "starterHintZh": "把野外采样、实验监测与环境政策连在一起，关注气候、水体与生态议题。",
+      "starterHintEn": "Linking field sampling, lab monitoring, and environmental policy across climate, water, and ecosystems."
+    },
+    {
+      "id": "global_health",
+      "nameZh": "全球健康",
+      "nameEn": "Global Health",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "GLHLTH101",
+        "BIOL110",
+        "GLHLTH201",
+        "GLHLTH202",
+        "GLHLTH301",
+        "GLHLTH302"
+      ],
+      "electiveCourseIds": [
+        "STAT102",
+        "GLHLTH305",
+        "ENVIRON201",
+        "ETHICS201"
+      ],
+      "signatureEventTags": [
+        "community_fieldwork",
+        "health_lab",
+        "case_round"
+      ],
+      "starterHintZh": "结合流行病学、统计方法与社区调研，关注公共卫生体系与健康公平问题。",
+      "starterHintEn": "Combining epidemiology, statistics, and community fieldwork to address public health and health equity."
+    },
+    {
+      "id": "behavioral",
+      "nameZh": "行为科学",
+      "nameEn": "Behavioral Science",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "SOSC101",
+        "STATS101",
+        "BEHAV101",
+        "BEHAV201",
+        "PSY101",
+        "NEURO101"
+      ],
+      "electiveCourseIds": [
+        "ECON201",
+        "PSY201",
+        "NEURO201"
+      ],
+      "signatureEventTags": [
+        "behavior_lab",
+        "survey",
+        "neuro_demo"
+      ],
+      "starterHintZh": "通过心理学实验、神经科学与行为数据，研究人的判断、情绪与决策机制。",
+      "starterHintEn": "Using psychology experiments, neuroscience, and behavioral data to study human judgment and decision-making."
+    },
+    {
+      "id": "econ_pe",
+      "nameZh": "量化政治经济学",
+      "nameEn": "Quantitative Political Economy",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "ECON101",
+        "ECON201",
+        "ECON202",
+        "ECON205",
+        "PUBPOL101",
+        "PUBPOL201",
+        "ECON301"
+      ],
+      "electiveCourseIds": [
+        "ECON302",
+        "ECON317",
+        "PUBPOL301",
+        "MATH317"
+      ],
+      "signatureEventTags": [
+        "policy_brief",
+        "market_case",
+        "public_forum"
+      ],
+      "starterHintZh": "用计量模型和制度分析理解市场运行、公共政策与全球经济之间的互动。",
+      "starterHintEn": "Applying econometrics and institutional analysis to study markets, public policy, and the global economy."
+    },
+    {
+      "id": "ppe",
+      "nameZh": "哲学、政治与经济学",
+      "nameEn": "Philosophy, Politics, and Economics",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "SOSC101",
+        "SOSC102",
+        "STATS101",
+        "PPE101",
+        "ECON101",
+        "PPE202",
+        "PPE303"
+      ],
+      "electiveCourseIds": [
+        "PUBPOL303",
+        "POLECON201",
+        "HIST227"
+      ],
+      "signatureEventTags": [
+        "ethics_debate",
+        "policy_case",
+        "public_reason"
+      ],
+      "starterHintZh": "从哲学、政治与经济三个角度拆解公共议题，课程以大量阅读、研讨和论文为主。",
+      "starterHintEn": "Examining public issues through philosophy, politics, and economics with heavy reading, seminars, and essays."
+    },
+    {
+      "id": "inst_gov",
+      "nameZh": "制度与治理",
+      "nameEn": "Institutions and Governance",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "SOSC101",
+        "SOSC102",
+        "POLSCI101",
+        "PUBPOL101",
+        "INSTGOV201",
+        "INSTGOV301"
+      ],
+      "electiveCourseIds": [
+        "POLSCI201",
+        "PUBPOL205",
+        "POLECON201"
+      ],
+      "signatureEventTags": [
+        "governance_case",
+        "institution_map",
+        "civic_lab"
+      ],
+      "starterHintZh": "关注法律、公共机构与治理体系如何运转，比较制度设计与现实执行之间的差异。",
+      "starterHintEn": "Studying how laws, public institutions, and governance systems operate from design to real-world execution."
+    },
+    {
+      "id": "cultures_soc",
+      "nameZh": "文化与社会",
+      "nameEn": "Cultures and Societies",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "SOSC101",
+        "SOSC102",
+        "CULANTH101",
+        "SOCIOL101",
+        "CULSOC201",
+        "CULSOC301"
+      ],
+      "electiveCourseIds": [
+        "CULANTH206",
+        "SOCIOL201",
+        "GCHINA203"
+      ],
+      "signatureEventTags": [
+        "ethnography",
+        "community_story",
+        "social_map"
+      ],
+      "starterHintZh": "以人类学和社会学视角切入日常现场，通过访谈和田野笔记观察文化与社群变化。",
+      "starterHintEn": "Approaching everyday life through anthropology and sociology, using interviews and fieldwork to study communities."
+    },
+    {
+      "id": "media_arts",
+      "nameZh": "媒体与艺术",
+      "nameEn": "Media and Arts",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "MEDIART101",
+        "MEDIART102",
+        "MEDIART201",
+        "MEDIART202",
+        "MEDIART206",
+        "MEDIART301"
+      ],
+      "electiveCourseIds": [
+        "CS208",
+        "MEDIART302",
+        "MEDIART305",
+        "VMS201"
+      ],
+      "signatureEventTags": [
+        "gallery",
+        "campus_film",
+        "creative_jam"
+      ],
+      "starterHintZh": "覆盖影像、声音、策展与新媒体创作，以作品集、展演和跨媒介项目为核心。",
+      "starterHintEn": "Spanning film, sound, curation, and new media, centered on studio projects, exhibitions, and portfolios."
+    },
+    {
+      "id": "humanities",
+      "nameZh": "人文科学",
+      "nameEn": "Humanities",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "ARHU101",
+        "ARHU102",
+        "HUM101",
+        "LIT101",
+        "HIST101",
+        "PHIL101"
+      ],
+      "electiveCourseIds": [
+        "LIT208",
+        "HIST201",
+        "RELIG101"
+      ],
+      "signatureEventTags": [
+        "archive",
+        "translation",
+        "public_humanities"
+      ],
+      "starterHintZh": "围绕历史、文学、哲学与档案细读展开，通过文本分析和写作理解思想与时代。",
+      "starterHintEn": "Grounded in history, literature, philosophy, and archival close reading to interpret ideas across eras."
+    },
+    {
+      "id": "global_china",
+      "nameZh": "全球中国学",
+      "nameEn": "Global China Studies",
+      "techLabelZh": "技能",
+      "techLabelEn": "Skill",
+      "coreCourseIds": [
+        "SOSC101",
+        "ARHU101",
+        "GCHINA108",
+        "GCHINA205",
+        "GCHINA305",
+        "GCHINA390",
+        "GCHINA490"
+      ],
+      "electiveCourseIds": [
+        "GCHINA202",
+        "GCHINA304",
+        "GCHINA306"
+      ],
+      "signatureEventTags": [
+        "jiangnan_fieldwork",
+        "china_archive",
+        "global_lens"
+      ],
+      "starterHintZh": "立足江南与中国现场，结合史料与田野调查，在全球视野下理解当代与历史中国。",
+      "starterHintEn": "Rooted in Jiangnan and Chinese fieldwork, pairing archives with on-site research in a global context."
+    }
+  ]
+}

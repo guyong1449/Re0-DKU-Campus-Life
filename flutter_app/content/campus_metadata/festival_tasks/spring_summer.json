@@ -1,0 +1,59 @@
+{
+  "earthDay": {
+    "id": "earthDay",
+    "title": [
+      "Walk the lakeside on Earth Day",
+      "地球日沿湖做观察记录"
+    ],
+    "detail": [
+      "We agreed to bring a notebook to the lake and see what the spot we photographed in winter looks like now.",
+      "约好带上本子去湖边，看看冬天拍过的那个地方现在变成什么样了。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3
+  },
+  "mayDay": {
+    "id": "mayDay",
+    "title": [
+      "Take a May Day bike ride",
+      "五一去湖边骑车"
+    ],
+    "detail": [
+      "We meet up outside the school gate with our bikes and ride along the lake, stopping for a break whenever we get tired.",
+      "大家在校门口碰头，带上车沿湖边骑，骑累了就停下来歇会儿。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3
+  },
+  "dragonBoat": {
+    "id": "dragonBoat",
+    "title": [
+      "Share zongzi for Dragon Boat Festival",
+      "端午一起吃粽子"
+    ],
+    "detail": [
+      "I've got a few extra on me. Mind if I trade my sweet ones for one of your salted-yolk ones?",
+      "我又拿了几样过来，想拿甜的跟你换一个咸蛋黄的，行不行？"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3
+  },
+  "springPicnic": {
+    "id": "springPicnic",
+    "title": [
+      "Spring picnic on the lawn",
+      "春日草坪野餐"
+    ],
+    "detail": [
+      "The grass by the lake has dried out after the rain. We spread a blanket, pass around the snacks, and sit in the sun until the breeze picks up.",
+      "湖边草坪雨后已经干了。我们铺开餐布，分着带上的点心，坐在太阳底下，直到起风才收拾。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3,
+    "sceneSource": "gardenClub"
+  }
+}

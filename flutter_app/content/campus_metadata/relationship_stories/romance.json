@@ -1,0 +1,102 @@
+{
+  "arcadeDate": {
+    "bond": "romance",
+    "title": [
+      "An arcade date",
+      "一起打街机"
+    ],
+    "message": [
+      "{name} opened their hand to show one last arcade token: “We're so close to the record. Want to take a turn?”",
+      "{name}摊开手，掌心里躺着最后一枚游戏币：“就差一点破纪录，你要不要试试？”"
+    ],
+    "action": [
+      "Share the last token",
+      "一起再打一局"
+    ],
+    "success": [
+      "The last ten seconds were pure chaos, and somehow we actually broke onto the leaderboard! Both of our initials stayed lit side by side on the high-score screen.",
+      "最后十秒手忙脚乱差点翻车，结果居然真冲进了榜单！屏幕亮起高分界面，我们俩的名字缩写并排留在了上面。"
+    ],
+    "romantic": true
+  },
+  "dateInvite": {
+    "bond": "romance",
+    "title": [
+      "Coffee for two",
+      "单独去喝杯咖啡"
+    ],
+    "message": [
+      "{name} texts: “Coffee after class Friday? Just us two.”",
+      "{name}发来消息：“周五下课喝杯咖啡吗？就我们俩”"
+    ],
+    "action": [
+      "Accept the coffee invitation",
+      "约好下课见"
+    ],
+    "success": [
+      "Both cups were empty long before either of us suggested leaving, talking as the light faded outside the window. By the walk back, we were already picking where to go next.",
+      "两杯咖啡早就见了底，谁也没先提散场，就着窗外渐暗的天色聊了好一会儿。起身往回走时，我们已经在商量下次去哪家店尝尝了。"
+    ],
+    "romantic": false
+  },
+  "dateMeet": {
+    "bond": "romance",
+    "title": [
+      "How we met",
+      "第一次碰面"
+    ],
+    "message": [
+      "I crossed paths with them along the tree-lined walkway outside the academic building. Recognizing me, they slowed down and raised a hand with a smile.",
+      "在教学楼外的林荫道迎面碰上，对方认出我后顺势放慢了脚步，笑着朝这边抬了抬手。"
+    ],
+    "action": [
+      "Say hello",
+      "打个招呼"
+    ],
+    "success": [
+      "We started talking about the lecture that had just ended and realized we had hit the exact same snag on course selection and clubs. Before heading off, we scanned each other's WeChat to swap notes later.",
+      "顺口从刚上完的那门课聊起，没想到两人在选课和社团上踩过一模一样的坑。分开前互相扫了微信，约好回头把资料发给对方。"
+    ],
+    "romantic": false
+  },
+  "dateTogether": {
+    "bond": "romance",
+    "title": [
+      "Shall we make it official?",
+      "我们要不要在一起？"
+    ],
+    "message": [
+      "At the bottom of the stone steps by the lake, {name} stopped: “I really like you. How about you?”",
+      "走到湖边的石阶下，{name}停了下来：“我挺喜欢你的。你呢？”"
+    ],
+    "action": [
+      "I would like that too",
+      "说我也喜欢你"
+    ],
+    "success": [
+      "I nodded and told them I feel the same, and their shoulders dropped in relief right away. I'd barely walked a few steps from the lake when my phone buzzed: “So this weekend counts as our first official date?”",
+      "我点点头，说我也喜欢你，他紧绷着的肩膀一下松了下来。在湖边刚分开没走几步，手机就震了一下：“那这周末，算咱俩第一次正式约会？”"
+    ],
+    "romantic": true
+  },
+  "dateWalk": {
+    "bond": "romance",
+    "title": [
+      "A second outing",
+      "周末再见一面"
+    ],
+    "message": [
+      "{name} asked: “Want to go for a walk this weekend? I'd like to hear more about what you told me last time.”",
+      "{name}问我：“周末要出去走走吗？上次你说的那件事我还想听”"
+    ],
+    "action": [
+      "Make time for the walk",
+      "一起去散步"
+    ],
+    "success": [
+      "We did a lap around the lake, and I finished the story I hadn't gotten through last time. They actually remembered everyone's name in it.",
+      "我们沿湖走了一圈。我把上次没讲完的事讲完，他居然还记得里面每个人的名字。"
+    ],
+    "romantic": true
+  }
+}

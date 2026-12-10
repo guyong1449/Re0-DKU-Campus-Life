@@ -1,0 +1,15 @@
+{
+  "key": "tasks",
+  "shape": "map",
+  "ids": [
+    "rest",
+    "social",
+    "plannedLab",
+    "artExhibition",
+    "sortRush",
+    "cultureBooth",
+    "micEncore",
+    "commonsMaze",
+    "arcadeSnake"
+  ]
+}

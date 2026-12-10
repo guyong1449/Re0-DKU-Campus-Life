@@ -1,0 +1,103 @@
+{
+  "pumpkinCarve": {
+    "id": "pumpkinCarve",
+    "title": [
+      "Carve a Halloween pumpkin",
+      "万圣节一起刻南瓜灯"
+    ],
+    "detail": [
+      "I carved the pumpkin's mouth crooked, and my friend said leave it. Once the candle was lit, this lopsided grin turned out to be everyone's favorite.",
+      "南瓜的嘴被我刻歪了，朋友说先别动。灯一亮，这个歪着嘴笑的反倒成了最受欢迎的那个。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3,
+    "sceneSource": "halloween"
+  },
+  "moonCake": {
+    "id": "moonCake",
+    "title": [
+      "Share mooncakes after the lantern riddles",
+      "猜完灯谜分月饼"
+    ],
+    "detail": [
+      "My friend cuts every mooncake into four small pieces. “Don't tell me which one is five-kernel yet, I want to guess for myself.”",
+      "朋友把每个月饼都切成四小块：“先别说哪个是五仁，我想自己猜。”"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3,
+    "sceneSource": "friendsgiving"
+  },
+  "thanksKitchen": {
+    "id": "thanksKitchen",
+    "title": [
+      "Cook for Friendsgiving",
+      "感恩节和朋友备菜"
+    ],
+    "detail": [
+      "The cold dish is ready but we're short on bowls. I went next door and borrowed two, and by the time I got back everyone had already pushed the tables together.",
+      "凉菜拌好了，碗却不够用。我去隔壁借了两个，回来一看，大家已经把桌子拼好了。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3,
+    "sceneSource": "friendsgiving"
+  },
+  "midAutumn": {
+    "id": "midAutumn",
+    "title": [
+      "Mid-Autumn lantern riddles",
+      "去中秋游园会猜灯谜"
+    ],
+    "detail": [
+      "My friend pulls me over to a red lantern in the hall and reads the riddle slip hanging there: “Sometimes a sickle, sometimes a plate. What is it?”",
+      "朋友拉着我走到厅里的红灯笼底下，指着挂着的谜面念：“有时像镰刀，有时像圆盘。猜猜是什么？”"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3
+  },
+  "nationalDay": {
+    "id": "nationalDay",
+    "title": [
+      "Take a National Day walk at Dayu Bay",
+      "国庆去大渔湾走走"
+    ],
+    "detail": [
+      "After lunch we'll meet by the lake and find a spot to sit before it gets dark.",
+      "午饭后大家在湖边碰头，趁天还亮着找个地方坐坐"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3
+  },
+  "halloween": {
+    "id": "halloween",
+    "title": [
+      "Try the Halloween haunted house",
+      "万圣夜一起逛鬼屋"
+    ],
+    "detail": [
+      "We hear a scream from inside. After we make it out, my classmate hands me a lollipop.",
+      "鬼屋里传来一阵尖叫。好不容易走出来，同学递给我一根棒棒糖。"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3
+  },
+  "friendsgiving": {
+    "id": "friendsgiving",
+    "title": [
+      "Bring a dish to Friendsgiving",
+      "去朋友的感恩节聚餐"
+    ],
+    "detail": [
+      "We each said we'd bring a dish. I promised to come early and help set the table.",
+      "说好一人带一道菜，我答应早点过去帮忙摆桌子"
+    ],
+    "metric": "life",
+    "ap": 1,
+    "points": 3
+  }
+}

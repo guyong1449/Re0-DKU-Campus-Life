@@ -1,0 +1,114 @@
+{
+  "CCORE101": {
+    "first": [
+      "Trace one trade route and mark its starting port",
+      "画一条贸易路线并标出起点港口"
+    ],
+    "second": [
+      "Cross-check one historical claim against two data points",
+      "拿两条史料数据核对同一个说法"
+    ],
+    "classroom": [
+      "We trace tea shipments off an old port manifest, and before long our pencil lines run right off the edge of the textbook map.",
+      "沿着老港口的货单追踪茶叶去向，铅笔线画着画着就冲出了课本地图的边界"
+    ]
+  },
+  "CCORE201": {
+    "first": [
+      "Compare the denominators behind two health charts",
+      "对比两张健康调查图各自用的分母"
+    ],
+    "second": [
+      "Add one concrete piece of evidence to the water-use proposal",
+      "给小组的用水方案补上一条实打实的证据"
+    ],
+    "classroom": [
+      "The professor covers the titles of two health charts and asks us to guess; once revealed, one counts raw headcount and the other shows rates, and half the hands quietly drop.",
+      "教授盖住两张健康图的标题让大家猜，揭开一看一张算人数，另一张算比例，刚才举起的手悄悄缩回去一半"
+    ]
+  },
+  "CCORE202": {
+    "first": [
+      "Write the strongest case for an opposing view from discussion",
+      "替讨论里持反对意见的同学写一句最有说服力的理由"
+    ],
+    "second": [
+      "Add an affected stakeholder’s voice to the group proposal",
+      "给小组提案补上受影响一方的视角"
+    ],
+    "classroom": [
+      "Midway through debating dining-hall queues, we have to swap sides, one minute I’m arguing for people rushing to class, the next for someone who’s waited ten minutes.",
+      "讨论食堂排队规则聊到一半突然互换立场，刚替赶早八的人说完，立马得替排了十分钟队的同学想理由"
+    ]
+  },
+  "ELECTIVE": {
+    "first": [
+      "Write a 300-word reading response",
+      "写一段 300 字左右的读书随笔"
+    ],
+    "second": [
+      "Do a close reading on one passage that stood out",
+      "挑一段最有感触的文字做细读"
+    ],
+    "classroom": [
+      "Everyone brings one line from the reading they want to question, and a single page sends the seminar in four different directions.",
+      "讨论前每人从材料里挑一句最想问的话，同一页纸愣是聊出了好几个方向"
+    ]
+  },
+  "PE": {
+    "first": [
+      "Sketch the badminton court and mark singles sidelines",
+      "画出羽毛球场地线并标清单打边线"
+    ],
+    "second": [
+      "Rally twenty clears in a row and note any misses",
+      "连打二十拍高远球并记下失误原因"
+    ],
+    "classroom": [
+      "Pairing up for serves, one hits while the other tracks landing spots, switching roles finally shows which corner I keep drifting toward.",
+      "发球练习两人一组，一人发球，另一人专看落点，换手以后我才发现自己的球老往同一边偏"
+    ]
+  },
+  "PROJECT": {
+    "first": [
+      "List three concrete deliverables for this week",
+      "列出本周要完成的三项具体任务"
+    ],
+    "second": [
+      "Leave one actionable note on a teammate’s plan",
+      "给搭档的方案写一条能直接用上的修改建议"
+    ],
+    "classroom": [
+      "Every team projects the one part that still won’t run, when it’s our turn, someone in the back row has already hit the exact same bug.",
+      "每组把还没跑通的那一块投出来，轮到我们时，后排刚好有人前两天踩过一模一样的坑"
+    ]
+  },
+  "SW1": {
+    "first": [
+      "Draft a one-page problem statement for your project",
+      "给项目写一页问题陈述"
+    ],
+    "second": [
+      "Map out the first three project milestones",
+      "列出项目最先要完成的三个里程碑"
+    ],
+    "classroom": [
+      "My first project pitch only draws two questions, what do you want to learn, and who will you talk to first?, and I walk out with my first interview lined up.",
+      "第一次带着选题去聊，只被问了两件事：想弄清什么、打算先找谁聊，下课我就约到了第一次访谈"
+    ]
+  },
+  "SW2": {
+    "first": [
+      "Write brief reflections for each piece in your portfolio",
+      "给作品集里每件成品补几句简短评注"
+    ],
+    "second": [
+      "Update the work log and highlight what changed",
+      "更新进度清单并标出改动点"
+    ],
+    "classroom": [
+      "Bringing my first draft next to the latest one, the figure I rewrote the most turns out to be the clearest way to explain the whole project.",
+      "把第一稿和最新版并排带去，原来反复大改的那张图，反倒最能讲清整个项目"
+    ]
+  }
+}
