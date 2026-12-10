@@ -1,12 +1,12 @@
 import 'package:dku_amcs_os_simulator/domain/engine/amcs_courses.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_expression.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/game_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/major_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
@@ -55,8 +55,8 @@ void main() {
     expect(updated.appearance.toJson(),
         {'character': 'bubblegum', 'hoodie': 'blue', 'scarf': 'black'});
     expect(before['gender'], 'man');
-    expect(updated.campus!.gender, 'woman');
-    expect(updated.campus!.toJson(), {...before, 'gender': 'woman'});
+    expect(updated.campus!.gender, 'man');
+    expect(updated.campus!.toJson(), before);
     final legacy = GameSave.fromJson(updated.toJson()..remove('appearance'));
     expect(legacy.appearance.toJson(),
         {'character': 'brunet', 'hoodie': 'cocoa', 'scarf': 'none'});
@@ -118,15 +118,18 @@ void main() {
     expect(campusLoad(catalog, ['CS201', 'MATH105', 'EAP101B', 'PE']), 10);
   });
 
-  for (final character in CampusCharacter.values) {
-    test('${character.name}: original expressions keep their labeled uses', () {
-      final faces = campusExpressionsFor(character);
-      expect(faces, hasLength(36));
-      expect(faces.map((face) => face.asset).toSet(), hasLength(36));
-      for (final face in faces) {
-        expect(campusExpressionContexts(face, character: character), isNotEmpty,
-            reason: face.name);
-      }
-    });
-  }
+  test('course search matches code and both localized titles', () {
+    expect(courseMatchesQuery('CS101', 'COMPSCI 101'), isTrue);
+    expect(courseMatchesQuery('CS101', '计算机科学导论'), isTrue);
+    expect(courseMatchesQuery('CS101', 'Introduction to Computer Science'),
+        isTrue);
+    expect(courseMatchesQuery('CS101', 'visual china'), isFalse);
+    expect(courseIdsForDivision('arts_humanities'), contains('GCHINA108'));
+  });
+
+  test('physical education is zero credit and does not consume the cap', () {
+    expect(courseCredits('PE101'), 0);
+    expect(selectedCourseCredits(const ['MATH105', 'CS101', 'PE101']), 8);
+    expect(selectedCourseCredits(const ['PE101']), 0);
+  });
 }

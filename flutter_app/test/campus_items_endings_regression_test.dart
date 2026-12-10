@@ -58,9 +58,25 @@ void main() {
       expect(campusCanClaimDailyDrop(run, source.itemId), isFalse);
     }
     run.totalWeekPlayed++;
+    if (campusDailyItemSources.isNotEmpty) {
+      final firstEntry = campusDailyItemSources.entries.first;
+      final scene = campusRegularDialogueScene(firstEntry.key.split(':').last)!;
+      final choice = scene.choices
+          .singleWhere((choice) => choice.choiceId == firstEntry.key);
+      applyDialogueChoice(run, scene, choice);
+      expect(run.consumables[firstEntry.value.itemId], 2);
+    }
     final meal = campusRegularDialogueScene('peerMeal')!;
-    applyDialogueChoice(run, meal, meal.choices.first);
-    expect(run.consumables['energy_drink'], 2);
+    final acceptDrink = meal.choices.singleWhere(
+      (choice) => choice.choiceId == 'accept_drink:peerMeal',
+    );
+    expect(acceptDrink.grantItemId, isNull);
+    expect(acceptDrink.statDeltas['energy'], 6);
+    final energyBeforeMeal = run.energy = 60;
+    final drinksBeforeMeal = run.consumables['energy_drink'] ?? 0;
+    applyDialogueChoice(run, meal, acceptDrink);
+    expect(run.consumables['energy_drink'] ?? 0, drinksBeforeMeal);
+    expect(run.energy, energyBeforeMeal + 6);
   });
 
   testWidgets('the two new ending backdrops render with the player sprite',
@@ -149,7 +165,7 @@ void main() {
     expect(campusEndingSceneSources['sprint_unfinished'], isNotEmpty);
   });
 
-  test('successful normal date records the romance gate; a miss does not', () {
+  test('successful normal date records interest but does not confirm dating', () {
     final date = campusRegularDialogueScene('dateMeet')!;
     final ask = date.choices.singleWhere(
       (choice) => choice.choiceId == 'date_ask:dateMeet',
@@ -177,7 +193,7 @@ void main() {
         ));
     run.phase = CampusPhase.finale;
     expect(run.highestCrushLevel, greaterThanOrEqualTo(3));
-    expect(evaluateRoguelikeEnding(run).id, 'meeting_you');
+    expect(evaluateRoguelikeEnding(run).id, isNot('meeting_you'));
   });
 
   test('normal dates credit and qualify the selected crush only', () {
@@ -215,11 +231,13 @@ void main() {
     expect(run.memories, contains('mem:romantic_choice:crush_2'));
     expect(run.hasRomanticChoiceFor('crush_1'), isFalse);
     expect(run.hasRomanticChoiceFor('crush_2'), isTrue);
-    expect(run.romanceRouteContactId, 'crush_2');
-    expect(CampusRun.fromJson(run.toJson()).romanceRouteContactId, 'crush_2');
+    expect(run.romancePartnerIds, isEmpty);
+    expect(CampusRun.fromJson(run.toJson()).romancePartnerIds, isEmpty);
   });
 
-  test('every equipped item with unlockedChoiceTag contributes a linked choice', () {
+  test(
+      'equipped items apply passive modifiers without injecting item choices into daily dialogue',
+      () {
     final run = CampusRun.fresh(19)
       ..ownedItemIds = [
         'ai_membership',
@@ -229,16 +247,20 @@ void main() {
         'ai_membership',
         'literature_manager',
       ];
+    final pipeline = ItemModifierPipeline.forRun(run);
+    expect(pipeline.unlockedChoiceTags, isEmpty);
+    expect(pipeline.statMultiplier('academic'), greaterThan(1));
+    expect(pipeline.statMultiplier('tech'), greaterThan(1));
+
     final scene = resolvePostAnimationDialogue(run, 'gcc', rng: Random(7));
-    final links = scene.choices
-        .where((choice) => choice.choiceId.startsWith('item:'))
-        .map((choice) => choice.requiredItemId)
-        .toSet();
-    expect(links, run.equippedItemIds.toSet());
-    final picked = scene.choices.firstWhere(
-      (choice) => choice.requiredItemId == 'literature_manager',
+    expect(
+      scene.choices.where(
+        (choice) =>
+            choice.choiceId.startsWith('item:') ||
+            choice.requiredItemId != null,
+      ),
+      isEmpty,
     );
-    expect(picked.statDeltas['tech'], greaterThan(0));
   });
 
   test('a drink does not disappear at full energy', () {

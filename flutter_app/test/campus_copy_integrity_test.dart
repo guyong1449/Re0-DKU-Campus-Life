@@ -33,6 +33,7 @@ const _bannedSubstrings = <String>[
 
 const _unreplacedPlaceholders = <String>[
   '{对象名}',
+  '{peer:',
   '{周四赴约结果}',
   '{thursdayDinnerResult}',
 ];
@@ -78,6 +79,11 @@ void _expectCleanScene(DialogueScene scene,
   expect(scene.choices, isNotEmpty, reason: '$context has no choices');
   for (final choice in scene.choices) {
     final c = '$context.${choice.choiceId}';
+    for (final routeId in [choice.advanceIfRouteId, choice.riskIfRouteId]) {
+      if (routeId == null) continue;
+      expect(campusIfRoutesById, contains(routeId),
+          reason: '$c references an unknown IF route');
+    }
     _expectCleanText(choice.labelZh, context: '$c.labelZh');
     _expectCleanText(choice.labelEn, context: '$c.labelEn', english: true);
     _expectCleanText(choice.resultTextZh, context: '$c.resultTextZh');
@@ -128,7 +134,6 @@ void main() {
         appearance: const CampusAppearance(),
         npc: campusPersonStyle(run, contact!.styleKey),
         active: true,
-        reduced: true,
         solo: false,
         requirePairedCast: true,
       ),
@@ -140,7 +145,7 @@ void main() {
 
   test('all routine catalog entries resolve playable dialogue and visuals', () {
     for (final id in CampusRoutineCopyCatalog.byId.keys) {
-      final scene = campusRegularDialogueScene(id);
+      final DialogueScene? scene = campusRegularDialogueScene(id) == null ? null : resolvePostAnimationDialogue(CampusRun.fresh(42, campaignWeeks: 7)..energy = 60, id, sceneSource: id, suppressStoryMilestone: true, includeIfRoutes: false, includeMilestones: false, allowApproved: false);
       expect(scene, isNotNull, reason: 'Routine "$id" has no dialogue');
       _expectCleanScene(scene!, context: 'routine:$id', eventId: id);
       final entry =
@@ -425,7 +430,7 @@ void main() {
   test('weekly class session exposes all 4 choices including practice and ask',
       () {
     final run = CampusRun.fresh(77, campaignWeeks: 7)
-      ..enrolledCourseIds = ['COMPSCI 101']
+      ..enrolledCourseIds = ['CS101']
       ..majorId = 'amcs';
     final session = CampusWeeklyClassEngine.buildSession(run);
     _expectCleanScene(session.dialogue, context: 'weekly_class');

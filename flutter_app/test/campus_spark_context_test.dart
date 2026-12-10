@@ -2,17 +2,45 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_invariants.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_task_board.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_item_sources.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/game_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_rules.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_models.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_item.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_task_card.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_task_board.dart';
 import 'package:dku_amcs_os_simulator/workers/scheduler_isolate.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('campus invariants reject invalid combo and leaked settlement keys', () {
+    final run = CampusRun.fresh(306);
+    assertCampusRunInvariants(run);
+    run.flowCombo = 999;
+    expect(
+        () => assertCampusRunInvariants(run), throwsA(isA<AssertionError>()));
+    run.flowCombo = 0;
+    for (final key in [
+      'lastActionGain',
+      'lastActionEnergyCost',
+      'pendingSparkRoll',
+      'lastSparkChance',
+      'sparkBase:tech',
+      'sparkGain:money'
+    ]) {
+      run.roguelikeCounters[key] = 0;
+      expect(
+          () => assertCampusRunInvariants(run), throwsA(isA<AssertionError>()));
+      run.roguelikeCounters.remove(key);
+    }
+  });
   test('typed counters retain serialized keys and defaults do not write', () {
     final run = CampusRun.fresh(40);
     final before = Map<String, int>.of(run.roguelikeCounters);
@@ -109,7 +137,7 @@ void main() {
 
   test('Clutch triggers strictly below 30 and Hit has three recovery tiers', () {
     final run = CampusRun.fresh(40)..energy = 30;
-    for (final (hit, recovered) in [(0, 2), (2, 3), (3, 3), (4, 4), (5, 4), (6, 5), (8, 5)]) {
+    for (final (hit, recovered) in [(0, 1), (2, 2), (3, 2), (4, 3), (5, 3), (6, 4)]) {
       run.flowCombo = hit;
       expect(CampusSparkEngine.sparkEnergyRecoveryForRun(run), recovered);
       expect(CampusSparkEngine.inspirationBreakdown(run).combo, closeTo(.03 * hit, 1e-9));
@@ -125,68 +153,155 @@ void main() {
     expect(pipeline.lowEnergySparkMultiplierBonus(30), 0);
     expect(pipeline.lowEnergySparkMultiplierBonus(29), .20);
     expect(CampusSparkEngine.inspirationBreakdown(run).lowEnergy, 0);
-    expect(CampusSparkEngine.sparkEnergyRecoveryForRun(run), 11);
+    expect(CampusSparkEngine.sparkEnergyRecoveryForRun(run), 10);
     run.energy = 29;
     expect(CampusSparkEngine.inspirationBreakdown(run).lowEnergy, .08);
-    expect(CampusSparkEngine.sparkEnergyRecoveryForRun(run), 12);
+    expect(CampusSparkEngine.sparkEnergyRecoveryForRun(run), 11);
   });
 
-  test('Hit cash-out clears stacks, pays rewards, and grants a drop at six', () {
+  test('Hit auto-milestone pays rewards at 3 and drops rare + resets at 6', () {
     final run = CampusRun.fresh(40)..energy = 30;
-    final moneyBefore = run.money;
-    run.flowCombo = 2;
-    expect(CampusTaskBoardEngine.cashOutFlowCombo(run), isNull);
+    const card = CampusTaskCard(
+      id: 901,
+      templateId: 'weekly_class',
+      actionId: 'class',
+      rarity: CampusItemRarity.common,
+      offeredWeek: 1,
+    );
+    run.taskBoard = [card];
+    run.flowCombo = 1;
+    final two = CampusTaskBoardEngine.completeTask(
+      run,
+      card,
+      flipped: false,
+      rng: Random(0),
+    );
+    expect(two.comboAfter, 2);
+    expect(two.milestone, isNull);
     expect(run.flowCombo, 2);
-    run.flowCombo = 3;
-    final three = CampusTaskBoardEngine.cashOutFlowCombo(run)!;
-    expect(three.bankedStacks, 3);
-    expect(three.moneyGained, 45);
-    expect(three.energyGained, 3);
-    expect(three.droppedItemId, isNull);
-    expect(run.money, moneyBefore + 45);
-    expect(run.energy, 33);
-    expect(run.flowCombo, 0);
-    run.flowCombo = 6;
-    final cap = CampusRoguelikeEngine.energyMaxForRun(run);
+
+    final moneyBefore3 = run.money;
+    final energyBefore3 = run.energy;
+    run.taskBoard = [card];
+    final three = CampusTaskBoardEngine.completeTask(
+      run,
+      card,
+      flipped: false,
+      rng: Random(0),
+    );
+    expect(three.comboAfter, 3);
+    expect(three.milestone, isNotNull);
+    expect(three.milestone!.milestoneStacks, 3);
+    expect(three.milestone!.moneyGained, 30);
+    expect(three.milestone!.energyGained, 3);
+    expect(three.milestone!.droppedItemId, isNull);
+    expect(run.money, moneyBefore3 + 30);
+    expect(run.energy, energyBefore3 + 3);
+    expect(run.flowCombo, 3);
+
+    run.flowCombo = 5;
+    final cap = CampusActionRules.energyMaxForRun(run);
     run.energy = cap - 1;
-    final six = CampusTaskBoardEngine.cashOutFlowCombo(run, rng: Random(0))!;
-    expect(six.energyGained, 1);
-    expect(six.moneyGained, 90);
+    final moneyBefore6 = run.money;
+    run.taskBoard = [card];
+    final six = CampusTaskBoardEngine.completeTask(
+      run,
+      card,
+      flipped: false,
+      rng: Random(0),
+    );
+    expect(six.comboAfter, 0);
+    expect(six.milestone, isNotNull);
+    expect(six.milestone!.milestoneStacks, 6);
+    expect(six.milestone!.moneyGained, 30);
+    expect(six.milestone!.energyGained, 1);
+    expect(run.money, moneyBefore6 + 30);
+    expect(run.energy, cap);
     expect(run.flowCombo, 0);
-    expect(campusSurpriseDropPool, contains(six.droppedItemId));
-    expect(run.ownedItemIds.contains(six.droppedItemId) ||
-        (run.consumables[six.droppedItemId] ?? 0) == 1, isTrue);
+    expect(campusSurpriseDropPool, contains(six.milestone!.droppedItemId));
+    expect(
+      run.ownedItemIds.contains(six.milestone!.droppedItemId) ||
+          (run.consumables[six.milestone!.droppedItemId] ?? 0) == 1,
+      isTrue,
+    );
   });
 
-  test('Hit cash-out uses the campus scheduler save path', () async {
+  test('Hit auto-milestone flows through the campus scheduler save path', () async {
+    const card = CampusTaskCard(
+      id: 902,
+      templateId: 'weekly_class',
+      actionId: 'class',
+      rarity: CampusItemRarity.common,
+      offeredWeek: 1,
+    );
     final run = CampusRun.fresh(40)
       ..enrolledCourseIds = ['MATH105', 'CS101']
-      ..energy = 30
-      ..flowCombo = 3;
+      ..energy = 60
+      ..flowCombo = 2
+      ..taskBoardWeek = 1
+      ..taskBoard = [card];
+    run.roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed;
     final moneyBefore = run.money;
     final catalog = GameCatalog(
       File('assets/curriculum.json').readAsStringSync(),
       File('assets/events.json').readAsStringSync(),
     );
     final result = await SchedulerWorker.execute(
-      catalog, GameSave()..campus = run, GameAction.campus,
-      {'action': 'cashOutFlowCombo'}, 1001,
+      catalog,
+      GameSave()..campus = run,
+      GameAction.campus,
+      {
+        'action': 'roguelikeAction',
+        'taskId': 'class',
+        'settlement': const CampusActionSettlement(taskCardId: 902),
+      },
+      1001,
     );
     final loaded = CampusRun.fromJson(result.save.campus!.toJson());
-    expect(loaded.flowCombo, 0);
-    expect(loaded.money, moneyBefore + 45);
-    expect(loaded.energy, 33);
+    expect(loaded.flowCombo, 3);
+    expect(result.hitMilestones, hasLength(1));
+    expect(result.hitMilestones.single.milestoneStacks, 3);
+    expect(result.hitMilestones.single.moneyGained, 30);
+    expect(result.hitMilestones.single.energyGained, 3);
+    expect(loaded.money, greaterThanOrEqualTo(moneyBefore + 30));
   });
 
-  test('Heat Pack spends energy only when the cost can be paid', () {
-    final run = CampusRun.fresh(40)..energy = 4;
+  testWidgets('CampusFlowComboBadge renders 6-segment progress and omits cash-out', (tester) async {
+    final run = CampusRun.fresh(40)..flowCombo = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Column(
+          children: [
+            const CampusFlowComboBadge(combo: 0),
+            const CampusFlowComboBadge(combo: 1),
+            const CampusFlowComboBadge(combo: 4),
+            CampusTaskBoard(
+              run: run,
+              onTask: (_) {},
+              onRefresh: () async => false,
+              onUnlock: (_) async => false,
+            ),
+          ],
+        ),
+      ),
+    ));
+    expect(find.text('Hit 0/3'), findsAtLeastNWidgets(2));
+    expect(find.text('Hit 1/3 +3%'), findsOneWidget);
+    expect(find.text('Hit 4/6 +12%'), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-hit-progress-bar')), findsNWidgets(4));
+    expect(find.byKey(const ValueKey('campus-hit-seg-6')), findsNWidgets(4));
+    expect(find.byKey(const ValueKey('campus-hit-cashout-button')), findsNothing);
+  });
+
+  test('Heat Pack restores energy and grants Spark ignition', () {
+    final run = CampusRun.fresh(40)..energy = 20;
     CampusShopEngine.grantItem(run, 'hand_warmer_pack');
-    expect(CampusShopEngine.useConsumable(run, 'hand_warmer_pack'), isFalse);
-    expect(run.energy, 4);
-    expect(run.consumables['hand_warmer_pack'], 1);
-    run.energy = 32;
     expect(CampusShopEngine.useConsumable(run, 'hand_warmer_pack'), isTrue);
-    expect(run.energy, 27);
+
+
+
+    expect(run.energy, 26);
+    expect(run.consumables.containsKey('hand_warmer_pack'), isFalse);
     expect(run.counters.sparkIgnitionPercent, 18);
     expect(CampusSparkEngine.inspirationBreakdown(run).lowEnergy, .08);
   });

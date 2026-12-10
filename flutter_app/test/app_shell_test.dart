@@ -15,6 +15,26 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('a choice draft prepared before a slot switch cannot overwrite it', () async {
+    final prior = CampusRun.fresh(306)..academic = 12;
+    final current = CampusRun.fresh(306)..academic = 70;
+    final save = GameSave()
+      ..campus = current
+      ..activeCampusSlot = 'slot_2'
+      ..campusSlots = {'slot_1': prior, 'slot_2': current};
+    final controller = GameController()..save = save;
+    addTearDown(controller.dispose);
+
+    final draft = CampusRun.fromJson(prior.toJson())..academic = 15;
+    final settled = await controller.dispatchCampusSettlement('research', prior, draft, null);
+
+    expect(settled, isNull);
+    expect(controller.save, same(save));
+    expect(controller.save?.campus, same(current));
+    expect(controller.schedulerCalls, 0);
+    expect(controller.storageCalls, 0);
+  });
+
   testWidgets('old save repairs reached tiers and persists them once',
       (tester) async {
     const channel = MethodChannel('edu.dku.cs306/storage');

@@ -449,7 +449,6 @@ void main() {
                 npc: npc,
                 solo: false,
                 active: true,
-                reduced: false,
               ),
             ),
           ],

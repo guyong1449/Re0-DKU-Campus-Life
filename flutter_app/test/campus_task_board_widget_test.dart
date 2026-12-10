@@ -6,10 +6,12 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_item_icon.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_task_board.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('task board fits 360dp, refreshes active slots and unlocks common',
+  testWidgets(
+      'task board fits 360dp, refreshes active slots and unlocks common',
       (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
@@ -23,11 +25,12 @@ void main() {
     CampusTaskBoardEngine.ensureBoard(run, rng: const _FixedRandom());
     final lockedId = run.lockedTaskCard!.id;
     final originalIds = run.taskBoard.map((card) => card.id).toSet();
+    final startedCards = <int>[];
 
     await tester.pumpWidget(_app(
       CampusTaskBoard(
         run: run,
-        onTask: (_) {},
+        onTask: (card) => startedCards.add(card.id),
         onRefresh: () async => CampusTaskBoardEngine.refreshBoard(
           run,
           rng: const _FixedRandom(intValue: 1),
@@ -52,6 +55,21 @@ void main() {
 
     expect(tester.getTopRight(refresh).dx,
         closeTo(tester.getTopRight(board).dx, .01));
+    expect(tester.takeException(), isNull);
+
+    final firstId = run.taskBoard.first.id;
+    final task = find.byKey(ValueKey('campus-task-card-$firstId'));
+    await tester.tapAt(tester.getTopLeft(task) + const Offset(48, 18));
+    await tester.pump();
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 160)));
+    await tester.tapAt(tester.getTopLeft(task) + const Offset(48, 18));
+    await tester.pump();
+    expect(startedCards, isEmpty);
+    await tester
+        .tap(find.descendant(of: task, matching: find.byType(FilledButton)));
+    await tester.pump();
+    expect(startedCards, [firstId]);
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.byKey(const ValueKey('campus-task-refresh')));
@@ -79,7 +97,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('rare locked task shows one item icon and unlocks by holding gear',
+  testWidgets(
+      'rare locked task shows one item icon and unlocks by holding gear',
       (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
@@ -113,8 +132,8 @@ void main() {
     final itemIcon = find.descendant(
         of: lockedCard, matching: find.byType(CampusProductIcon));
     expect(itemIcon, findsOneWidget);
-    expect(tester.widget<CampusProductIcon>(itemIcon).item.id,
-        'local_open_model');
+    expect(
+        tester.widget<CampusProductIcon>(itemIcon).item.id, 'local_open_model');
     expect(
         find.descendant(
             of: lockedCard, matching: find.byType(CampusItemRarityBadge)),
@@ -137,6 +156,8 @@ void main() {
 
 Widget _app(Widget child) => MaterialApp(
       locale: const Locale('zh'),
+      supportedLocales: const [Locale('en'), Locale('zh')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: MediaQuery(
         data: const MediaQueryData(
           size: Size(360, 800),

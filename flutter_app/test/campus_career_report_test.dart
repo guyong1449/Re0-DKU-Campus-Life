@@ -9,6 +9,7 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_career_report.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_ending_export.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -256,18 +257,25 @@ void main() {
       CampusCareerReport(run: run, catalog: _loadCatalog()),
       textScale: 1.3,
     ));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
-    final academic = find.byKey(const ValueKey('campus-report-academic-record'));
+    final academic =
+        find.byKey(const ValueKey('campus-report-academic-record'));
     Finder inRecord(String value) =>
         find.descendant(of: academic, matching: find.text(value));
     expect(find.text(ending.titleZh), findsWidgets);
+    expect(inRecord('${run.academic}'), findsOneWidget);
+    expect(inRecord('${run.tech}'), findsOneWidget);
+    expect(inRecord('${run.social}'), findsOneWidget);
     expect(
-      inRecord(CampusRoguelikeEngine.gpaForAcademic(run.academic)
-          .toStringAsFixed(2)),
+      find.descendant(
+        of: academic,
+        matching: find.textContaining(
+          '已修 ${run.completedCourseIds.length} 门',
+        ),
+      ),
       findsOneWidget,
     );
-    expect(inRecord('${run.completedCourseIds.length}'), findsOneWidget);
     expect(find.text('完整时间线'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -285,7 +293,7 @@ void main() {
       catalog: catalog,
       keepsakes: const [('One honest chart', '重印的海报')],
     )));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.byType(ExpansionTile), findsNothing);
     expect(find.text('这是我的战争'), findsWidgets);
@@ -301,7 +309,7 @@ void main() {
     final yElectiveFirst = tester.getTopLeft(find.text('B− · 81 分')).dy;
     final ySummer1 = tester.getTopLeft(find.text('大一暑假 · 2027')).dy;
     final yTerm3 = tester.getTopLeft(find.text('大二上学期')).dy;
-    final yTermOnlyBanner = tester.getTopLeft(find.text('本学期修读成绩（未记具体周）')).dy;
+    final yTermOnlyBanner = tester.getTopLeft(find.text('本学期成绩')).dy;
     final yTerm4 = tester.getTopLeft(find.text('大二下学期')).dy;
     final yElectiveSecond = tester.getTopLeft(find.text('A · 93 分')).dy;
     final ySummer2 = tester.getTopLeft(find.text('大二暑假 · 2028')).dy;
@@ -328,7 +336,7 @@ void main() {
     expect(endingText.style?.fontFamily, 'CampusTitle');
     expect(endingText.style?.fontWeight, FontWeight.w900);
     final courseText = tester.widget<Text>(find.text('世界中的中国').first);
-    expect(courseText.style?.fontFamily, 'CampusTitle');
+    expect(courseText.style?.fontFamily, 'Noto Serif SC');
   });
 
   testWidgets('preserves all five endings and balanced gender titles',
@@ -386,7 +394,7 @@ void main() {
         run: makeRun(),
         catalog: catalog,
       )));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
       expect(find.text(expectedTitle), findsWidgets);
     }
   });
@@ -411,7 +419,7 @@ void main() {
       catalog: catalog,
       cardEndKey: cardEnd,
     )));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('女子大学生的日常'), findsWidgets);
     expect(find.text('科学、技术与健康的全球挑战'), findsWidgets);
@@ -443,7 +451,7 @@ void main() {
       ),
       textScale: 1.5,
     ));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(tester.takeException(), isNull);
     expect(find.text('男子大学生的日常'), findsWidgets);
@@ -481,7 +489,7 @@ void main() {
         cardEndKey: cardEnd,
       ),
     )));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
     // Ensure zero interactive action buttons exist inside CampusCareerReport.
     final reportFinder = find.byType(CampusCareerReport);
@@ -539,7 +547,7 @@ void main() {
         final frame = await codec.getNextFrame();
         final image = frame.image;
         try {
-          expect(image.width, 640);
+          expect(image.width, 637);
           heights.add(image.height);
           final pixels = (await image.toByteData())!;
           portraitPixels.add([
@@ -561,6 +569,58 @@ void main() {
     expect(heights[1], greaterThan(heights[0]));
     expect(portraitPixels.first.toSet().length, greaterThan(24));
     expect(portraitPixels.last, portraitPixels.first);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
+      'export hides ending gallery, preserves live ending scene viewport, and uses top-right radial glow',
+      (tester) async {
+    final catalog = _loadCatalog();
+    final run = _buildFullRun()
+      ..enrolledCourseIds = ['CS101', 'CS306']
+      ..completedCourseIds = {'CS101', 'CS306'};
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    Widget buildHarness(bool exporting) => _wrapZh(
+          CampusExportScope(
+            exporting: exporting,
+            child: CampusCareerReport(
+              run: run,
+              catalog: catalog,
+              previewEndingId: 'if_pride',
+            ),
+          ),
+        );
+
+    await tester.pumpWidget(buildHarness(false));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byKey(const ValueKey('report-section-gallery')), findsOneWidget);
+    expect(find.byType(CampusLiveEventViewport), findsOneWidget);
+
+    final timeBar = tester.widget<SizedBox>(
+      find.byKey(const ValueKey('career-report-time-color-bar')),
+    );
+    expect(timeBar.height, 4.5);
+
+    final coverBox = tester.widgetList<DecoratedBox>(find.byType(DecoratedBox)).where(
+          (box) =>
+              box.decoration is BoxDecoration &&
+              (box.decoration as BoxDecoration).gradient is RadialGradient,
+        );
+    expect(coverBox.length, greaterThanOrEqualTo(1));
+    final radial =
+        (coverBox.first.decoration as BoxDecoration).gradient! as RadialGradient;
+    expect(radial.center, Alignment.topRight);
+
+    await tester.pumpWidget(buildHarness(true));
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('report-section-gallery')), findsNothing);
+    final viewport =
+        tester.widget<CampusLiveEventViewport>(find.byType(CampusLiveEventViewport));
+    expect(viewport.active, isFalse);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

@@ -50,10 +50,13 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_portrait_reactions.dart';
+import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_character_fx_palette.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_contact.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait.dart';
 import 'package:flutter/material.dart';
@@ -351,9 +354,48 @@ void main() {
           .cast<Map<String, dynamic>>();
 
       final run = CampusRun.fresh(306);
+      const appDefault = CampusAppearance();
       const appGreen = CampusAppearance(portraitLook: CampusPortraitLook.f07);
       const appCoral = CampusAppearance(portraitLook: CampusPortraitLook.f01);
       const appBlue = CampusAppearance(portraitLook: CampusPortraitLook.m01);
+
+      CampusNpcStyle? resolveExportNpc(CampusTask task, CampusSceneSpec spec) {
+        if (spec.isSolo) return null;
+        final roommateIsWoman = appDefault.look.isWoman;
+        if (spec.visualContactId case final visualId?) {
+          return campusPersonStyle(run, visualId,
+              roommateIsWoman: roommateIsWoman);
+        }
+        final entry = campusEventRegistry.byId[task.id];
+        if (entry != null) {
+          final dialogue = entry.dialogueFor(run);
+          final contact = campusResolveStoryCast(run, dialogue, entry.cast,
+              isSolo: spec.isSolo);
+          if (contact != null) {
+            return campusPersonStyle(run, contact.styleKey,
+                roommateIsWoman: roommateIsWoman);
+          }
+        }
+        if (task.id.startsWith('if_') && spec.speaker != null) {
+          try {
+            final contact = campusIfVisualContact(run, task.id, spec.speaker);
+            if (contact != null) {
+              return campusPersonStyle(run, contact.styleKey,
+                  roommateIsWoman: roommateIsWoman);
+            }
+          } catch (_) {}
+        }
+        final dialogue = campusRegularDialogueScene(task.id);
+        if (dialogue != null) {
+          final contact = campusEventContact(run, dialogue) ??
+              campusAuthoredEventContact(run, dialogue, spec.speaker);
+          if (contact != null) {
+            return campusPersonStyle(run, contact.styleKey,
+                roommateIsWoman: roommateIsWoman);
+          }
+        }
+        return campusSceneNpc(run, task);
+      }
 
       for (final row in rows) {
         final n = row['n'] as String;
@@ -390,7 +432,7 @@ void main() {
           );
         }
         final isSolo = spec.isSolo;
-        final npc = isSolo ? null : campusSceneNpc(run, task);
+        final npc = resolveExportNpc(task, spec);
 
         await _captureWidget(
           tester,
@@ -398,12 +440,11 @@ void main() {
           'scene_$n',
           CampusLiveEventViewport(
             task: task,
-            appearance: appGreen,
+            appearance: appDefault,
             npc: npc,
             spec: spec,
             solo: isSolo,
             active: true,
-            reduced: false,
           ),
           const Size(300, 128),
           frames: 10,

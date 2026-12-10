@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_settlement.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_task_board.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
@@ -21,7 +21,7 @@ void main() {
       ..money = 100
       ..totalMoneyEarned = 50;
 
-    final result = CampusRoguelikeEngine.performAction(run, 'rest');
+    final result = performCampusAction(run, 'rest');
     expect(result.allowanceGranted, CampusBalanceConfig.sessionAllowance);
     expect(run.money, 100 + CampusBalanceConfig.sessionAllowance);
     expect(run.totalMoneyEarned, 50);
@@ -44,6 +44,8 @@ void main() {
     );
     run.taskBoard = [card];
 
+    final preview =
+        CampusTaskBoardEngine.previewMatchingTaskRewards(run, 'work');
     final completion = CampusTaskBoardEngine.completeTask(
       run,
       card,
@@ -51,8 +53,10 @@ void main() {
     );
     final gained = run.money - 100;
     expect(gained, greaterThan(0));
-    expect(completion.rewardAmount, greaterThan(0));
+    expect(preview['money'], completion.rewardAmount);
+    expect(gained, completion.rewardAmount);
     expect(run.totalMoneyEarned, gained);
+    expect(run.roguelikeCounters.containsKey('lastOverflowCash'), isFalse);
   });
 
   test('positiveStatGain and moneyGain apply the same moneyMultiplier', () {
@@ -96,8 +100,8 @@ void main() {
       choiceId: 'earn_stat',
       labelZh: '收钱',
       labelEn: 'Earn',
-      statDeltas: const {'money': 20},
-      moneyDelta: 0,
+      statDeltas: const {},
+      moneyDelta: 20,
       fixedEffects: true,
       resultTextZh: '收到钱了',
     );
@@ -114,8 +118,24 @@ void main() {
       fixedEffects: true,
       resultTextZh: '花钱了',
     );
-    applyDialogueChoice(run, scene, spendChoice);
-    expect(run.money, 0);
+    final affordableSpend = DialogueChoice(
+      choiceId: 'spend_ok',
+      labelZh: '正常花钱',
+      labelEn: 'Spend',
+      statDeltas: const {},
+      moneyDelta: -30,
+      fixedEffects: true,
+      resultTextZh: '花钱了',
+    );
+    applyDialogueChoice(run, scene, affordableSpend);
+    expect(run.money, 40);
+    expect(run.totalMoneyEarned, 20);
+
+    expect(
+      () => applyDialogueChoice(run, scene, spendChoice),
+      throwsStateError,
+    );
+    expect(run.money, 40);
     expect(run.totalMoneyEarned, 20);
   });
 }

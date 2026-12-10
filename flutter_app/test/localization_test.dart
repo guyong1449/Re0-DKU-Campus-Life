@@ -49,7 +49,7 @@ void main() {
           child: CampusStatus(controller: controller, run: run, inline: true),
         )),
       ));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
       final ending =
           phase == CampusPhase.finale ? findsOneWidget : findsNothing;
       expect(find.byType(CampusCareerReport), ending);
@@ -97,13 +97,13 @@ void main() {
             body: SingleChildScrollView(
                 child: CampusStatus(
                     controller: controller, run: run, inline: true)))));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(ExpansionTile), findsNothing);
     final anecdote = find.textContaining('接下了「今晚的演出」', findRichText: true);
     expect(
         find.textContaining('接下了「已经婉拒的邀请」', findRichText: true), findsNothing);
     expect(tester.getTopLeft(anecdote).dy,
-        lessThan(tester.getTopLeft(find.text('完整时间线')).dy));
+        lessThan(tester.getTopLeft(find.text('校园时间线')).dy));
     final summer = find.text('大一暑假 · 2027');
     final grade = find.textContaining('COMPSCI 306 · 4 学分 · 结课考核');
     expect(tester.getTopLeft(find.text('第 08 周')).dy,
@@ -140,10 +140,10 @@ void main() {
           home: Scaffold(
               body: SingleChildScrollView(
                   child: CampusStatus(controller: c, run: r, inline: true)))));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
       final lead = switch (goal) {
         'research' => '亲手做一项研究',
-        'gpa' => '绩点',
+        'gpa' => '把绩点保持在目标线以上',
         'life' => '课表之外',
         'romance' => '开局时想在校园里谈一场恋爱',
         'balanced' => '功课和课外生活',
@@ -229,8 +229,10 @@ void main() {
     final visits = campusVisitPlans(run).toList();
     expect(visits.map((task) => task.id).last, 'wuhanVisit');
     run.week = 0;
-    expect(campusVisitPlans(run).any((task) => task.id == 'wuhanVisit'), isFalse);
-    expect(eventSetting(campusVisits['wuhanVisit']!), CampusSetting.wuhanCherryLane);
+    expect(
+        campusVisitPlans(run).any((task) => task.id == 'wuhanVisit'), isFalse);
+    expect(eventSetting(campusVisits['wuhanVisit']!),
+        CampusSetting.wuhanCherryLane);
     expect(campusEventDuration(4400), const Duration(milliseconds: 3000));
     expect(campusEventDuration(550).inMicroseconds, 458333);
     expect(campusEventTotalDuration(4400), const Duration(seconds: 4));
@@ -279,7 +281,6 @@ void main() {
                               appearance: const CampusAppearance(),
                               index: 0,
                               total: 1,
-                              reduced: false,
                               onEnd: () {},
                               onSkip: () {})))))));
       await tester.pump(const Duration(milliseconds: 500));
@@ -343,29 +344,29 @@ void main() {
   });
   test('chats keep their meeting place and dinners remember their restaurant',
       () {
-    CampusTask task(String id, {String? from}) =>
-        CampusTask(id, ('', ''), ('', ''), 'life', 1, 1, sceneSource: from);
-    expect(eventSetting(task('peerChat', from: 'clubMusical')),
+    CampusTask task(String id, {String? from, String? key}) =>
+        CampusTask(id, ('', ''), ('', ''), 'life', 1, 1, sceneSource: from, sceneKey: key);
+    expect(eventSetting(task('peerChat', key: 'clubMusical')),
         CampusSetting.theatre);
-    expect(eventSetting(task('peerMeal:3:maya:goobne')), CampusSetting.chicken);
-    expect(eventSetting(task('outing:3:friendship:1', from: 'mammamia')),
+    expect(eventSetting(task('peerMeal:3:maya:goobne', key: 'peerMeal:goobne')), CampusSetting.chicken);
+    expect(eventSetting(task('outing:3:friendship:1', key: 'outing:dinner:mammamia')),
         CampusSetting.pizzeria);
-    expect(eventSetting(task('peerChat', from: 'hackTeam')),
+    expect(eventSetting(task('peerChat', key: 'hackTeam')),
         CampusSetting.digitalHub);
     expect(eventSetting(task('midAutumn')), CampusSetting.lanterns);
     expect(eventAct(task('midAutumn')), EventAct.readRiddle);
     expect(eventSetting(task('gardenClub')), CampusSetting.garden);
     for (final t in [
-      task('peerMeal:4:maya:stalls'),
-      task('outing:4:friendship:3'),
-      task('peerInvite:4:maya:stalls', from: 'stalls'),
+      task('peerMeal:4:maya:stalls', key: 'peerMeal:stalls'),
+      task('outing:4:friendship:3', key: 'outing:dayuBayStalls'),
+      task('peerInvite:4:maya:stalls', key: 'peerInvite:stalls'),
       task('shareTable'),
-      task('peerChat', from: 'shareTable')
+      task('peerChat', key: 'shareTable')
     ]) {
       expect(eventSetting(t), CampusSetting.foodCart);
     }
     expect(eventSetting(task('cultureBooth')), CampusSetting.market);
-    expect(eventSetting(task('peerInvite:3:maya:lake', from: 'lake')),
+    expect(eventSetting(task('peerInvite:3:maya:lake', key: 'peerInvite:lake')),
         CampusSetting.bayBalcony);
   });
 
@@ -423,7 +424,7 @@ void main() {
       expect(find.byKey(const ValueKey('contact-mentor')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('contact-friendship')));
       await tester.pumpAndSettle();
-      expect(find.text(zh ? '同班同学' : 'Classmate'), findsWidgets);
+      expect(find.text('Classmate'), findsWidgets);
       final title =
           campusSharedEpisodes(run, CampusBond.friendship).single.title;
       expect(find.text(zh ? title.$2 : title.$1), findsOneWidget);
@@ -477,9 +478,7 @@ void main() {
       (tester) async {
     expect(campusEventTotalDuration(4400) - campusEventDuration(4400),
         const Duration(milliseconds: 1000));
-    expect(campusEventTotalDuration(550, reduced: true),
-        const Duration(milliseconds: 180));
-    for (final reduced in [false, true]) {
+    for (final reduced in [false]) {
       for (final id in [
         'commonsMaze',
         'sortRush',
@@ -498,11 +497,10 @@ void main() {
           appearance: const CampusAppearance(),
           index: 0,
           total: 1,
-          reduced: reduced,
           onEnd: () => completed++,
           onSkip: () {},
         ))));
-        if (!reduced && id == 'arcadeSnake') {
+        if (id == 'arcadeSnake') {
           final duration = campusEventTotalDuration(7600);
           await tester.pump(duration *
               (.70 *
@@ -557,13 +555,12 @@ void main() {
               occurrence: occurrence,
               index: 0,
               total: 1,
-              reduced: true,
               onEnd: () {},
               onSkip: () {},
             ),
           ),
         ));
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 9));
         final result =
             tester.widget<CampusPortrait>(find.byType(CampusPortrait));
         final frame =

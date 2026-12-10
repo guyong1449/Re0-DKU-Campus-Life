@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_achievement.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_item.dart';
@@ -59,7 +60,7 @@ void main() {
       expect(restored.energy, 7);
       expect(restored.tech, 20);
       expect(restored.social, 30);
-      expect(restored.money, 300);
+      expect(restored.money, CampusBalanceConfig.defaultStartingMoney);
       expect(restored.totalMoneyEarned, 0);
       expect(restored.traitId, 'perfect_gpa');
       expect(restored.currentSeasonPlan, isNull);
@@ -89,8 +90,8 @@ void main() {
         ..social = 58
         ..money = 640
         ..totalMoneyEarned = 950
-        ..traitId = 'late_bloomer'
-        ..currentSeasonPlan = 'research_sprint'
+        ..traitId = 'tech_lover'
+        ..currentSeasonPlan = 'grind_hard'
         ..equippedItemIds = [
           'ai_membership',
           'coffee_monthly_pass',

@@ -1,5 +1,7 @@
+import 'package:dku_amcs_os_simulator/domain/models/campus_relationship.dart';
 import 'dart:math';
 
+import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
@@ -83,30 +85,37 @@ void main() {
           ..crushIds.add('crush_1')
           ..socialNetwork['crush_1'] =
               CampusNetworkNode(level: 3, familiarityPoints: 30)
-          ..memories.add('mem:romantic_choice:crush_1'),
+          ..studentHistory['crush_1'] = const [
+  CampusRelationshipEpisode(
+    id: 'relationship:crush_1:dating',
+    bond: CampusBond.romance,
+    contact: ('', ''), title: ('', ''), message: ('', ''),
+    action: ('', ''), success: ('', ''), affinity: 0,
+  ),
+],
       ).id);
-      reached.add(evaluateRoguelikeEnding(_finishedRun()..academic = 360).id);
+      reached.add(evaluateRoguelikeEnding(_finishedRun()..academic = CampusEndingBalance.academicPeakFull).id);
       reached.add(evaluateRoguelikeEnding(
         _finishedRun()
-          ..tech = 320
+          ..tech = CampusEndingBalance.techPeakFull
           ..roguelikeCounters['researchPosterCoreEvents'] = 1,
       ).id);
       reached.add(evaluateRoguelikeEnding(
         _finishedRun()
-          ..tech = 165
-          ..social = 150
+          ..tech = CampusEndingBalance.careerTechFull
+          ..social = CampusEndingBalance.careerSocialFull
           ..roguelikeCounters['careerShowcaseEvents'] = 1,
       ).id);
       reached.add(evaluateRoguelikeEnding(
         _finishedRun()
-          ..social = 320
-          ..roguelikeCounters['lifeTravelClubActions'] = 8,
+          ..social = CampusEndingBalance.socialPeakFull
+          ..roguelikeCounters['lifeTravelClubActions'] = CampusEndingBalance.danceHallMinLifeActionsFull,
       ).id);
       reached.add(evaluateRoguelikeEnding(_finishedRun()..academic = 50).id);
       reached.add(evaluateRoguelikeEnding(
         _finishedRun()
-          ..money = 4200
-          ..totalMoneyEarned = 5500,
+          ..money = CampusEndingBalance.tycoonMinMoneyFull
+          ..totalMoneyEarned = CampusEndingBalance.tycoonMinTotalEarnedFull,
       ).id);
       reached.add(evaluateRoguelikeEnding(_finishedRun()
             ..money = 50
@@ -132,9 +141,16 @@ void main() {
             CampusNetworkNode(level: 5, familiarityPoints: 70);
       expect(evaluateRoguelikeEnding(run).id, isNot('meeting_you'));
       run.memories.add('mem:romantic_choice:crush_1');
-      expect(evaluateRoguelikeEnding(run).id, 'meeting_you');
-      run.memories.add('mem:stayed_friends:crush_1');
       expect(evaluateRoguelikeEnding(run).id, isNot('meeting_you'));
+      run.studentHistory['crush_1'] = const [
+  CampusRelationshipEpisode(
+    id: 'relationship:crush_1:dating',
+    bond: CampusBond.romance,
+    contact: ('', ''), title: ('', ''), message: ('', ''),
+    action: ('', ''), success: ('', ''), affinity: 0,
+  ),
+];
+      expect(evaluateRoguelikeEnding(run).id, 'meeting_you');
     });
   });
 
@@ -254,6 +270,7 @@ void main() {
         rng: const _FixedRandom(0),
       );
       expect(stage2.sceneId, 'if_envy_stage2');
+      expect(run.ifProgress['envy']?.stage, 1);
       applyDialogueChoice(
         run,
         stage2,
@@ -369,6 +386,56 @@ void main() {
       expect(stage3.sceneId, 'if_gluttony_stage3');
     });
 
+    test('IF Stage 2 requires follow choice and hesitate keeps stage 1', () {
+      final run = CampusRun(703, campaignWeeks: 7)
+        ..totalWeekPlayed = 3
+        ..academic = 120
+        ..ifProgress = {'pride': IfRouteProgress(stage: 1)};
+      final initialAcademic = run.academic;
+
+      final stage2 = resolvePostAnimationDialogue(
+        run,
+        'class',
+        rng: const _FixedRandom(0),
+      );
+      expect(stage2.sceneId, 'if_pride_stage2');
+      expect(run.ifProgress['pride']?.stage, 1);
+      expect(run.academic, initialAcademic);
+
+      final hesitate = stage2.choices.singleWhere(
+        (choice) => choice.choiceId == 'if_stage2_hesitate:pride',
+      );
+      applyDialogueChoice(run, stage2, hesitate);
+      expect(run.ifProgress['pride']?.stage, 1);
+      expect(run.academic, initialAcademic);
+      expect(run.roguelikeCounters['prideCount'], isNull);
+      expect(run.memories, contains('ifSkippedStage2:pride:3'));
+
+      final sameWeek = resolvePostAnimationDialogue(
+        run,
+        'class',
+        forceIfOpportunity: true,
+      );
+      expect(sameWeek.sceneId, isNot('if_pride_stage2'));
+
+      run.totalWeekPlayed = 4;
+      final nextWeekStage2 = resolvePostAnimationDialogue(
+        run,
+        'class',
+        rng: const _FixedRandom(0),
+      );
+      expect(nextWeekStage2.sceneId, 'if_pride_stage2');
+      expect(run.ifProgress['pride']?.stage, 1);
+
+      final follow = nextWeekStage2.choices.singleWhere(
+        (choice) => choice.choiceId == 'if_stage2_follow:pride',
+      );
+      applyDialogueChoice(run, nextWeekStage2, follow);
+      expect(run.ifProgress['pride']?.stage, 2);
+      expect(run.academic, greaterThan(initialAcademic));
+      expect(run.roguelikeCounters['prideCount'], 1);
+    });
+
     test('all route anchors use canonical route ids', () {
       final valid = {
         ...roguelikeEndingCatalog.values
@@ -385,18 +452,25 @@ void main() {
     test('Thursday dinner copy switches only after entering romance', () {
       final event = campusExtraEventsById['ev_thursday_clash']!;
       final friends = event.dialogueFor(_finishedRun()).choices[1];
-      expect(friends.resultTextZh, '对方蹲在台阶上递来一瓶水说店还没关门。');
+      expect(friends.resultTextZh, '他蹲在台阶上递来一瓶水说店还没关门。');
       expect(friends.storyTags, ['mem:friend_dinner']);
 
       final romance = _finishedRun()
         ..crushIds.add('crush_1')
         ..socialNetwork['crush_1'] =
             CampusNetworkNode(level: 3, familiarityPoints: 30)
-        ..memories.add('mem:romantic_choice');
+        ..studentHistory['crush_1'] = const [
+  CampusRelationshipEpisode(
+    id: 'relationship:crush_1:dating',
+    bond: CampusBond.romance,
+    contact: ('', ''), title: ('', ''), message: ('', ''),
+    action: ('', ''), success: ('', ''), affinity: 0,
+  ),
+];
       final romanticChoice = event.dialogueFor(romance).choices[1];
       expect(
         romanticChoice.resultTextZh,
-        '冲出教学楼已经晚了半小时，对方拎着两杯热饮站在路灯下朝你挥手。',
+        '冲出教学楼已经晚了半小时，他拎着两杯热饮站在路灯下朝你挥手。',
       );
       expect(romanticChoice.storyTags, ['mem:rescheduled_date']);
     });
@@ -431,7 +505,8 @@ void main() {
     expect(CampusNetworkNode(familiarityPoints: 100).level, 6);
   });
 
-  test('level-three network support adds eight percent and rescues once', () {
+  test('level-three network support adds eight percent without legacy rescue',
+      () {
     final choice = campusExtraEventsById['gym_badminton_deuce']!
         .dialogueFor(_finishedRun())
         .choices[1];
@@ -445,14 +520,14 @@ void main() {
       closeTo(.08, .0001),
     );
 
-    final rescued = resolveDialogueRisk(
+    final miss = resolveDialogueRisk(
       run,
       choice,
       rng: const _FixedRandom(.99),
     )!;
-    expect(rescued.outcome, DialogueRiskOutcome.nearMiss);
-    expect(rescued.feedbackZh, isNotEmpty);
-    expect(run.roguelikeCounters['networkRescueUsed:roommate'], 1);
+    expect(miss.outcome, DialogueRiskOutcome.miss);
+    expect(miss.feedbackZh, isNotEmpty);
+    expect(run.roguelikeCounters['networkRescueUsed:roommate'], isNull);
 
     final secondMiss = resolveDialogueRisk(
       run,

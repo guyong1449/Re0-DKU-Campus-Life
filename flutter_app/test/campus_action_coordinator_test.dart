@@ -5,10 +5,15 @@ import 'dart:math';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_action_coordinator.dart';
 import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_rules.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_settlement.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_models.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/game_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_stat_preview.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_task_board.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_week_settlement.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/handlers/campus_meta_handler.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_task_card.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_item.dart';
@@ -109,7 +114,7 @@ CampusPreparedAction? _prepare(
     ));
 
 CampusRun _settle(CampusPreparedAction prepared, String actionId) {
-  CampusRoguelikeEngine.performAction(
+  performCampusAction(
     prepared.draft,
     actionId,
     settlement: prepared.settlement,
@@ -272,10 +277,10 @@ void main() {
     expect(settled.memories, contains('approvedCompleted:${event.id}'));
   });
 
-  test('risk result is aligned with penalty, romance history and recovery', () {
-    for (final (roll, outcome, affinity, romance) in const [
-      (0.0, DialogueRiskOutcome.success, 2, 'date'),
-      (.9999, DialogueRiskOutcome.miss, -1, 'rejection'),
+  test('risk outcome records romance without inventing contact affinity', () {
+    for (final (roll, outcome, romance) in const [
+      (0.0, DialogueRiskOutcome.success, 'date'),
+      (.9999, DialogueRiskOutcome.miss, 'rejection'),
     ]) {
       final run = _run()..energy = 50;
       final prepared = _prepare(
@@ -297,7 +302,7 @@ void main() {
       expect(prepared.settlement.actionFlipped,
           outcome == DialogueRiskOutcome.miss);
       expect(prepared.episode!.romanticOutcome, romance);
-      expect(receipt.affinityChange, affinity);
+      expect(receipt.affinityByContact, isEmpty);
       expect(
           receipt.choiceRecovery, outcome == DialogueRiskOutcome.miss ? 0 : 5);
     }
@@ -305,9 +310,9 @@ void main() {
 
   test('an exhausted action separates weekly recovery and allowance', () {
     final run = _run();
-    run.energy = CampusRoguelikeEngine.actionEnergyCost(run, 'research');
+    run.energy = CampusActionRules.actionEnergyCost(run, 'research');
     final prepared = _prepare(run, _choice(), rng: _FixedRoll(.9999))!;
-    final result = CampusRoguelikeEngine.performAction(
+    final result = performCampusAction(
         prepared.draft, 'research',
         settlement: prepared.settlement);
     final settled = prepared.draft;
@@ -322,6 +327,26 @@ void main() {
     expect(receipt.actionChanges['money'], isNull);
   });
 
+  test('the invited actor owns routine affinity instead of the default role', () {
+    final run = _run();
+    final choice = _choice(stats: const {'social': 3});
+    final scene = DialogueScene(
+      sceneId: 'regular:peerMeal', contactId: 'roommate',
+      speakerNameZh: '室友', expressionTag: 'warm', choices: [choice],
+    );
+    final prepared = _prepare(
+      run, choice, scene: scene, actionId: 'meal', contact: _contact,
+    )!;
+    final receipt = CampusActionCoordinator.summarizeSettlement(
+      prepared, prepared.draft,
+    );
+    expect(prepared.draft.socialNetwork['roommate']?.familiarityPoints ?? 0, 0);
+    expect(receipt.affinityByContact.keys, ['maya']);
+    expect(receipt.affinityByContact['maya'],
+        prepared.draft.socialNetwork['maya']!.familiarityPoints);
+    expect(prepared.episode?.affinity, receipt.affinityByContact['maya']);
+  });
+
   test('encounter history adds one record per week, slot and scene', () {
     final first = _prepare(_run(), _choice(), contact: _contact)!;
     expect(first.firstMeeting, isTrue);
@@ -334,5 +359,138 @@ void main() {
         CampusActionCoordinator.summarizeSettlement(second, second.draft)
             .affinityChange,
         0);
+  });
+
+  test('paid meals recover energy without costing energy and reset on rest',
+      () {
+    var run = CampusRun.fresh(15, campaignWeeks: 24)
+      ..energy = 30
+      ..money = 100;
+    performCampusAction(run, 'meal',
+        settlement:
+            const CampusActionSettlement(meal: CampusRecoveryMeal.canteen));
+    expect(run.energy, greaterThan(30));
+    expect(run.money, lessThan(100));
+    expect(
+        CampusActionRules.actionEnergyCost(run, 'meal',
+            meal: CampusRecoveryMeal.canteen),
+        0);
+    run = CampusRun.fromJson(run.toJson());
+    performCampusAction(run, 'rest');
+    expect(CampusActionRules.recoveryMealsUsed(run), 0);
+  });
+
+  test('a trip ticket and its meal must fit the same budget', () {
+    final run = _run();
+    const source = 'noodlePickup';
+    final mealPrice = CampusActionRules.recoveryMealPrice(
+      run,
+      CampusRecoveryMeal.forSource(source),
+    );
+    final choice = _choice(id: 'if_stage1_hook:wanderer');
+    expect(dialogueChoiceRequiredCash(run, choice), 45);
+
+    run.money = mealPrice + 44;
+    expect(_prepare(run, choice, actionId: 'meal', source: source), isNull);
+
+    run.money++;
+    final prepared = _prepare(run, choice, actionId: 'meal', source: source)!;
+    expect(prepared.draft.money, mealPrice);
+    expect(_settle(prepared, 'meal').money, 0);
+  });
+
+  test('a near miss leaves the confirmed meal charge available', () {
+    final run = _run();
+    const source = 'campusBreakfast';
+    final price = CampusActionRules.recoveryMealPrice(
+      run,
+      CampusRecoveryMeal.forSource(source),
+    );
+    expect(price, greaterThan(0));
+    run.money = price + 2;
+    final choice = _choice(risk: 'academic');
+    final chance = dialogueRiskSuccessChance(run, choice);
+    final prepared = _prepare(
+      run,
+      choice,
+      actionId: 'meal',
+      source: source,
+      rng: _FixedRoll(chance + .02),
+    )!;
+    expect(prepared.risk?.outcome, DialogueRiskOutcome.nearMiss);
+    expect(prepared.draft.money, price);
+    expect(run.money, price + 2);
+    expect(_settle(prepared, 'meal').money, 0);
+  });
+
+  test('meal cannot overfill the energy cap or spend unavailable funds', () {
+    final run = CampusRun.fresh(22)
+      ..energy = 96
+      ..money = 15;
+    performCampusAction(run, 'meal',
+        settlement:
+            const CampusActionSettlement(meal: CampusRecoveryMeal.canteen));
+    expect(
+        run.energy, lessThanOrEqualTo(CampusActionRules.energyMaxForRun(run)));
+    expect(run.money, 0);
+    expect(
+        () => performCampusAction(run, 'meal',
+            settlement:
+                const CampusActionSettlement(meal: CampusRecoveryMeal.friends)),
+        throwsFormatException);
+  });
+
+  test('approved work previews fatigue surcharge and blocks exhausted mutation',
+      () {
+    final run = _run()
+      ..flowCombo = 2;
+    run.counters.actionSlot = 12; // triggers high weeklyFatigueSurcharge > choice energy req
+    final fatigue = CampusActionRules.weeklyFatigueSurcharge(run);
+    expect(fatigue, greaterThan(0));
+    final workBase = CampusStatPreviewEngine.previewBaseActionDeltas(
+      run, 'work', isApproved: true,
+    );
+    expect(workBase['energy'], -fatigue);
+
+    run.energy = fatigue - 1;
+    final event = approvedCampusEventsById['acad:majorMixer']!;
+    final scene = event.dialogueFor(run);
+    final choice = _choice(stats: {'social': 3});
+    run.taskBoard = [
+      const CampusTaskCard(
+        id: 88,
+        templateId: 'weekly_social',
+        actionId: 'social',
+        rarity: CampusItemRarity.common,
+        offeredWeek: 1,
+      ),
+    ];
+    final preview = CampusStatPreviewEngine.previewChoice(
+      run, scene, choice,
+      actionId: 'social', includeBaseAction: true,
+    );
+    expect(preview.extraNotes, isEmpty);
+
+    final prepared = _prepare(
+      run, choice,
+      actionId: 'social',
+      scene: scene,
+      source: event.sceneKeyFor(run),
+      rng: _FixedRoll(.9999),
+    )!;
+    expect(prepared.exhaustedBeforeAction, isTrue);
+    expect(prepared.settlement.approvedChoiceApplied, isTrue);
+    expect(prepared.draft.social, run.social);
+    expect(prepared.draft.memories, run.memories);
+  });
+
+  test('week settlement records post-settlement combo until acknowledgement',
+      () {
+    final run = _run()..flowCombo = 5;
+    CampusWeekSettlement.settle(run, exhausted: false);
+    final postCombo = run.flowCombo;
+    expect(run.roguelikeCounters['lastWeekPostSettlementFlowCombo'], postCombo);
+    CampusMetaHandler.acknowledge(run, CampusAcknowledgement.weekendShop);
+    expect(run.roguelikeCounters.containsKey('weekendShopPromptPending'), isFalse);
   });
 }

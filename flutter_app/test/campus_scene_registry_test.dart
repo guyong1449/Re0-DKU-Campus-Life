@@ -1,19 +1,23 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/major_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_weekly_class.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_contact.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/scene/campus_actor_rig.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-CampusTask _task(String id, {String source = 'friendPhoto'}) =>
+CampusTask _task(String id, {String source = 'friendPhoto', String? sceneKey}) =>
     CampusTask(id, ('Event', '事件'), ('Details', '详情'), 'academic', 1, 0,
-        sceneSource: source);
+        sceneSource: source, sceneKey: sceneKey);
 
 Widget _shell(Widget child, {required bool reduced}) => MaterialApp(
       builder: (context, page) => MediaQuery(
@@ -27,6 +31,62 @@ Widget _shell(Widget child, {required bool reduced}) => MaterialApp(
     );
 
 void main() {
+  test('NPC palettes are independent of nicknames, player looks and ID aliases', () {
+    final run = CampusRun.fresh(42);
+    const peer = 'maya';
+    final style = campusPersonStyle(run, 'peer:$peer', roommateIsWoman: false);
+    final name = style.isInternational ? 'Xiao Wang' : 'Amara';
+    run.applyContactCustomization(peer, name: name);
+    expect(run.classmateName(peer).$1, name);
+    expect(campusPersonStyle(run, 'peer:$peer', roommateIsWoman: true), style);
+
+    final crushRun = Iterable<int>.generate(50, (i) => i + 1)
+        .map(CampusRun.fresh)
+        .firstWhere((run) => run.classmateHeritage('crush_1').isInternational);
+    final roster = campusPersonStyle(crushRun, 'contact-crush_1');
+    final chosen = [CampusPortraitLook.f01, CampusPortraitLook.m06]
+        .firstWhere((look) => campusSpriteSkin(look) != roster.skin);
+    crushRun.contactLooks['crush'] = CampusPortraitLook.f07.name;
+    expect(campusPersonStyle(crushRun, 'contact-crush_1').portrait,
+        CampusPortraitLook.f07);
+    crushRun.applyContactCustomization('crush_1', lookName: chosen.name);
+    for (final key in ['contact-crush_1', 'contact-crush', 'peer:crush_1']) {
+      final resolved = campusPersonStyle(crushRun, key);
+      expect(resolved.portrait, chosen, reason: key);
+      expect(resolved.heritage, roster.heritage, reason: key);
+      expect(campusSpriteSkin(resolved.portrait, style: resolved),
+          campusSpriteSkin(chosen), reason: key);
+    }
+  });
+
+  test('occurrence IDs never choose the venue and unbound copy fails fast', () {
+    const key = 'outing:dinner:goobne';
+    final initial = _task('outing:2:friendship:1', sceneKey: key);
+    final renewed = _task('outing:3:club:1', sceneKey: key);
+    expect(campusSceneSpec(initial), same(campusSceneSpec(renewed)));
+    expect(campusSceneSpec(initial).setting, CampusSetting.chicken);
+    expect(() => campusSceneSpec(_task('outing:2:friendship:1', source: 'goobne')),
+        throwsStateError);
+    expect(() => campusVisualTaskForDialogue(_task('rest'), 'missing_copy'),
+        throwsStateError);
+    expect(() => campusVisualTaskForDialogue(_task('rest'), 'regular:peerMeal'),
+        throwsStateError);
+  });
+
+  test('every published and playable course has an explicit room', () {
+    for (final id in {
+      ...campusCourseCatalog.keys,
+      ...campusCore.keys,
+      ...campusCoursework.keys,
+    }) {
+      final spec = campusSceneSpec(campusClassTask(id));
+      expect(spec.cueMode, CampusSceneCueMode.classroom, reason: id);
+    }
+    expect(() => campusSceneSpec(_task('classroom:BIOL9999')), throwsStateError);
+    expect(() => campusSceneSpec(_task('weekly_class:CS101:unbound')),
+        throwsStateError);
+  });
+
   test('through travel is monotone with faster edges and fixed endpoints', () {
     expect(campusOneWayTravelProgress(-1), 0);
     expect(campusOneWayTravelProgress(1), 1);
@@ -48,7 +108,7 @@ void main() {
     const actors = {
       'if_wrath_stage2': 'role:if_wrath:teammate',
       'if_wrath_stage3': 'role:if_wrath:teammate',
-      'if_envy_stage2': 'role:if_envy:classmate',
+      'if_envy_stage1': 'role:if_envy:classmate',
       'if_envy_stage3': 'role:if_envy:classmate',
       'if_esports_stage3': 'roommate',
     };
@@ -59,42 +119,55 @@ void main() {
       final contact = campusIfVisualContact(run, id, spec.speaker)!;
       expect(contact.id, actors[id]);
       await tester.pumpWidget(_shell(
-        Center(child: RepaintBoundary(key: boundary, child: SizedBox(
-          width: 300,
-          height: 128,
-          child: CampusLiveEventViewport(
-            task: task,
-            appearance: const CampusAppearance(),
-            npc: campusPersonStyle(run, contact.styleKey),
-            requirePairedCast: true,
-            reduced: true,
-            settledChoiceId: choiceId,
-          ),
-        ))), reduced: true));
-      final dynamic painter = tester.widgetList<CustomPaint>(find.descendant(
-          of: find.byKey(boundary), matching: find.byType(CustomPaint))).last.painter;
+          Center(
+              child: RepaintBoundary(
+                  key: boundary,
+                  child: SizedBox(
+                    width: 300,
+                    height: 128,
+                    child: CampusLiveEventViewport(
+                      task: task,
+                      appearance: const CampusAppearance(),
+                      npc: campusPersonStyle(run, contact.styleKey),
+                      requirePairedCast: true,
+                      settledChoiceId: choiceId,
+                      active: false,
+                    ),
+                  ))),
+          reduced: true));
+      final dynamic painter = tester
+          .widgetList<CustomPaint>(find.descendant(
+              of: find.byKey(boundary), matching: find.byType(CustomPaint)))
+          .last
+          .painter;
       expect(painter.paintedResolvedPartnerCount, 1, reason: id);
       expect(tester.takeException(), isNull, reason: id);
       if (id != 'if_esports_stage3') return false;
       return (await tester.runAsync(() async {
-        final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final render = boundary.currentContext!.findRenderObject()!
+            as RenderRepaintBoundary;
         final image = await render.toImage(pixelRatio: 2);
-        final pixels = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        final pixels =
+            await image.toByteData(format: ui.ImageByteFormat.rawRgba);
         final width = image.width;
         image.dispose();
-        // The edge of the student card protrudes below the keyboard.
-        for (var y = 195; y <= 200; y++) {
-          for (var x = 304; x <= 322; x++) {
-            if (pixels!.getUint32((y * width + x) * 4) == 0xead8b8ff) return true;
+        // The accepted student card rests on the dorm desk next to the monitor.
+        for (var y = 110; y <= 130; y++) {
+          for (var x = 456; x <= 482; x++) {
+            if (pixels!.getUint32((y * width + x) * 4) == 0xead8b8ff) {
+              return true;
+            }
           }
         }
         return false;
       }))!;
     }
+
     for (final id in actors.keys) {
       expect(await draw(id), isFalse, reason: id);
     }
-    expect(await draw('if_esports_stage3', choiceId: 'if_stage3_decline:esports'),
+    expect(
+        await draw('if_esports_stage3', choiceId: 'if_stage3_decline:esports'),
         isFalse);
     expect(await draw('if_esports_stage3', choiceId: 'if_stage3_enter:esports'),
         isTrue);
@@ -121,21 +194,23 @@ void main() {
       final task = _task(id);
       final spec = campusSceneSpec(task);
       expect(spec.isSolo, !paired, reason: id);
-      final npc = paired
-          ? campusPersonStyle(run, 'role:$id:partner')
-          : null;
-      await tester.pumpWidget(_shell(CampusLiveEventViewport(
-        key: ValueKey(id),
-        task: task,
-        appearance: const CampusAppearance(),
-        npc: npc,
-        requirePairedCast: paired,
-        reduced: true,
-      ), reduced: true));
-      final dynamic painter = tester.widgetList<CustomPaint>(find.descendant(
-        of: find.byKey(ValueKey(id)),
-        matching: find.byType(CustomPaint),
-      )).last.painter;
+      final npc = paired ? campusPersonStyle(run, 'role:$id:partner') : null;
+      await tester.pumpWidget(_shell(
+          CampusLiveEventViewport(
+            key: ValueKey(id),
+            task: task,
+            appearance: const CampusAppearance(),
+            npc: npc,
+            requirePairedCast: paired,
+          ),
+          reduced: true));
+      final dynamic painter = tester
+          .widgetList<CustomPaint>(find.descendant(
+            of: find.byKey(ValueKey(id)),
+            matching: find.byType(CustomPaint),
+          ))
+          .last
+          .painter;
       expect(painter.paintedResolvedPartnerCount, paired ? 1 : 0, reason: id);
       expect(painter.paintedActorCount, greaterThanOrEqualTo(paired ? 2 : 1),
           reason: id);
@@ -151,18 +226,42 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final run = CampusRun.fresh(306);
     const highlights = [
-      ('if_galaxy_railway_stage3', CampusSetting.overpassSunset,
-        CampusSceneActivity.watchSunset, false),
-      ('if_wanderer_stage1', CampusSetting.railStation,
-        CampusSceneActivity.boardTrain, false),
-      ('if_pride_stage3', CampusSetting.redLightCrossing,
-        CampusSceneActivity.leaveCrossing, true),
-      ('if_sloth_stage2', CampusSetting.rainyDorm,
-        CampusSceneActivity.listenToRain, false),
-      ('network_milestone:roommate:1', CampusSetting.dorm,
-        CampusSceneActivity.roommateParcels, true),
-      ('network_milestone:roommate:4', CampusSetting.dorm,
-        CampusSceneActivity.roommatePacking, true),
+      (
+        'if_galaxy_railway_stage3',
+        CampusSetting.overpassSunset,
+        CampusSceneActivity.watchSunset,
+        false
+      ),
+      (
+        'if_wanderer_stage1',
+        CampusSetting.railStation,
+        CampusSceneActivity.boardTrain,
+        false
+      ),
+      (
+        'if_pride_stage3',
+        CampusSetting.redLightCrossing,
+        CampusSceneActivity.leaveCrossing,
+        true
+      ),
+      (
+        'if_sloth_stage2',
+        CampusSetting.rainyDorm,
+        CampusSceneActivity.listenToRain,
+        false
+      ),
+      (
+        'network_milestone:roommate:1',
+        CampusSetting.dorm,
+        CampusSceneActivity.roommateParcels,
+        true
+      ),
+      (
+        'network_milestone:roommate:4',
+        CampusSetting.dorm,
+        CampusSceneActivity.roommatePacking,
+        true
+      ),
     ];
     final roommate = campusContactById(run, 'roommate');
     final style = campusPersonStyle(run, roommate.styleKey);
@@ -171,18 +270,22 @@ void main() {
       final spec = campusSceneSpec(task);
       expect(spec.setting, setting, reason: id);
       expect(spec.activity, action, reason: id);
-      await tester.pumpWidget(_shell(CampusLiveEventViewport(
-        key: ValueKey(id),
-        task: task,
-        appearance: const CampusAppearance(),
-        npc: paired ? style : null,
-        requirePairedCast: paired,
-        reduced: true,
-      ), reduced: true));
-      final dynamic painter = tester.widgetList<CustomPaint>(find.descendant(
-        of: find.byKey(ValueKey(id)),
-        matching: find.byType(CustomPaint),
-      )).last.painter;
+      await tester.pumpWidget(_shell(
+          CampusLiveEventViewport(
+            key: ValueKey(id),
+            task: task,
+            appearance: const CampusAppearance(),
+            npc: paired ? style : null,
+            requirePairedCast: paired,
+          ),
+          reduced: true));
+      final dynamic painter = tester
+          .widgetList<CustomPaint>(find.descendant(
+            of: find.byKey(ValueKey(id)),
+            matching: find.byType(CustomPaint),
+          ))
+          .last
+          .painter;
       expect(painter.paintedActorCount, greaterThanOrEqualTo(paired ? 2 : 1),
           reason: id);
       expect(painter.paintedResolvedPartnerCount, paired ? 1 : 0, reason: id);
@@ -198,12 +301,24 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final run = CampusRun.fresh(306);
     const settings = <String, List<CampusSetting>>{
-      'crush_1': [CampusSetting.lake, CampusSetting.bayBalcony,
-        CampusSetting.coveredWalk, CampusSetting.bayBalcony],
-      'crush_2': [CampusSetting.cafe, CampusSetting.treeAvenue,
-        CampusSetting.convenienceStore, CampusSetting.bayBalcony],
-      'crush_3': [CampusSetting.coveredWalk, CampusSetting.campusGate,
-        CampusSetting.treeAvenue, CampusSetting.readingSteps],
+      'crush_1': [
+        CampusSetting.lake,
+        CampusSetting.bayBalcony,
+        CampusSetting.sportsLawn,
+        CampusSetting.bayBalcony
+      ],
+      'crush_2': [
+        CampusSetting.cafe,
+        CampusSetting.convenienceStore,
+        CampusSetting.treeAvenue,
+        CampusSetting.cafe
+      ],
+      'crush_3': [
+        CampusSetting.coveredWalk,
+        CampusSetting.atrium,
+        CampusSetting.treeAvenue,
+        CampusSetting.academicWaterCourt
+      ],
     };
 
     for (final entry in settings.entries) {
@@ -216,14 +331,15 @@ void main() {
         expect(spec.isSolo, isFalse, reason: id);
         final contact = campusContactById(run, entry.key);
         expect(campusMilestoneContactId(id), contact.id);
-        await tester.pumpWidget(_shell(CampusLiveEventViewport(
-          key: ValueKey(id),
-          task: visual,
-          appearance: const CampusAppearance(),
-          npc: campusPersonStyle(run, contact.styleKey),
-          spec: spec,
-          reduced: true,
-        ), reduced: true));
+        await tester.pumpWidget(_shell(
+            CampusLiveEventViewport(
+              key: ValueKey(id),
+              task: visual,
+              appearance: const CampusAppearance(),
+              npc: campusPersonStyle(run, contact.styleKey),
+              spec: spec,
+            ),
+            reduced: true));
         final paints = tester.widgetList<CustomPaint>(find.descendant(
           of: find.byKey(ValueKey(id)),
           matching: find.byType(CustomPaint),
@@ -246,8 +362,8 @@ void main() {
         .where((entry) => entry.value.activity == CampusSceneActivity.pickup);
     expect(pickups, isNotEmpty);
     for (final entry in pickups) {
-      expect(entry.value.setting, anyOf(
-          CampusSetting.deliveryLocker, CampusSetting.trayReturn),
+      expect(entry.value.setting,
+          anyOf(CampusSetting.deliveryLocker, CampusSetting.trayReturn),
           reason: entry.key);
     }
     expect(campusSceneSpec(_task('arcadeSnake', source: 'takeout')).setting,
@@ -257,7 +373,7 @@ void main() {
     expect(campusSceneSpec(_task('dateWalk')).setting,
         CampusSetting.academicWaterCourt);
     expect(campusSceneSpec(_task('earthDay', source: 'dateWalk')).setting,
-        CampusSetting.garden);
+        CampusSetting.sportsLawn);
   });
 
   test('cast comes from explicit scene bindings, not event copy', () {
@@ -270,8 +386,12 @@ void main() {
       0,
     );
     expect(() => campusSceneSpec(task), throwsStateError);
-    expect(campusSceneSpec(_task('sampleWithSource')),
-        campusSceneRegistry['friendPhoto']);
+    expect(() => campusSceneSpec(_task('sampleWithSource')), throwsStateError);
+    expect(() => campusSceneSpec(_task('dining:unregistered')), throwsStateError);
+    expect(() => campusSceneSpec(_task('peerInvite:1:zhou:unregistered')),
+        throwsStateError);
+    expect(() => campusSceneSpec(_task('classroom:UNKNOWN')), throwsStateError);
+    expect(campusSceneSpec(_task('dining:pasta')).activity, CampusSceneActivity.eat);
     for (final id in [
       'galleryTalk',
       'exhibit',
@@ -293,14 +413,11 @@ void main() {
     }
     for (final task in [
       const CampusTask('dateMeet', ('', ''), ('', ''), 'social', 1, 0,
-          sceneSource: 'fair'),
-      const CampusTask('classroom:CS101', ('', ''), ('', ''), 'academic', 1, 0,
-          course: 'CS101'),
-      for (var i = 0; i <= 5; i++)
-        CampusTask(
-            'outing:test:$i', const ('', ''), const ('', ''), 'social', 1, 0),
-      const CampusTask(
-          'facultyCustom:test', ('', ''), ('', ''), 'academic', 1, 0),
+          sceneKey: 'dateMeet:fair'),
+      campusClassTask('CS101'),
+      for (final (_, task) in campusActivityIndex())
+        if (task.id.startsWith('outing:1:friendship:') ||
+            task.id == 'facultyCustom:1') task,
     ]) {
       final spec = campusSceneSpec(task);
       expect(spec.isSolo, isFalse, reason: task.id);
@@ -330,9 +447,23 @@ void main() {
     expect(campusSceneSpec(task).speaker, isNull);
   });
 
+  test('exit performances finish while true walk and laundry loops repeat', () {
+    for (final id in [
+      'if_galaxy_railway_stage3', 'if_pride_stage3',
+      'if_wanderer_stage1', 'if_wanderer_stage2',
+    ]) {
+      expect(campusSceneSpec(_task(id)).playback.loops, isFalse, reason: id);
+    }
+    for (final id in ['orientation:walk', 'dateWalk', 'laundry_rain_tumble']) {
+      expect(campusSceneSpec(_task(id)).playback.loops, isTrue, reason: id);
+    }
+    expect(() => campusSceneSpec(_task('outing:1:friendship:99')),
+        throwsStateError);
+  });
+
   test('orientation walk wraps offscreen; return walks turn before moving', () {
     final spec = campusSceneSpec(_task('orientation:walk'));
-    expect(spec.walkingRoute, CampusWalkingRoute.offscreenWrap);
+    expect(spec.travelLoop, CampusTravelLoop.pavilion);
     expect(spec.playback, CampusScenePlayback.offscreenWrap);
     expect(campusGroupWalkGapSeconds, .5);
     const period = campusPavilionWalkPeriodSeconds;
@@ -350,8 +481,8 @@ void main() {
       for (var i = 1; i < frames.length; i++) {
         if (frames[i].x >= frames[i - 1].x) continue;
         resets++;
-        expect(frames[i - 1].x, greaterThan(325));
-        expect(frames[i].x, lessThan(-25));
+        expect(frames[i - 1].x, greaterThan(318));
+        expect(frames[i].x, lessThan(-18));
       }
       expect(resets, greaterThanOrEqualTo(1));
     }
@@ -363,18 +494,44 @@ void main() {
             pose.x,
       ];
       for (var i = 1; i < visible.length; i++) {
-        expect((visible[i] - visible[i - 1]).abs(), greaterThanOrEqualTo(49.99));
+        expect(
+            (visible[i] - visible[i - 1]).abs(), greaterThanOrEqualTo(49.99));
       }
     }
     ({double x, bool right, double stride}) at(double p) =>
-        campusWalkingRoutePose(p, period: 1,
-            route: CampusWalkingRoute.turnBack, from: 60, to: 245);
+        campusWalkingRoutePose(p,
+            period: 1, route: CampusWalkingRoute.turnBack, from: 60, to: 245);
     expect(at(.25).right, isTrue);
     expect(at(.49), (x: 245.0, right: true, stride: 0.0));
     expect(at(.51), (x: 245.0, right: false, stride: 0.0));
     expect(at(.8).x, lessThan(at(.7).x));
     expect(at(.8).right, isFalse);
     expect(at(1), (x: 60.0, right: true, stride: 0.0));
+  });
+
+  test('pavilion crosses faster at the edges and pauses past the frame', () {
+    const route = CampusTravelLoop.pavilion;
+    final period = route.period(0);
+    final cycle = route.cycleSeconds(0, paired: true);
+    double speedAt(double fraction) {
+      final t = period * fraction - 1.25;
+      final before = campusPavilionWalkPose(t - .01, 0)!;
+      final after = campusPavilionWalkPose(t + .01, 0)!;
+      return (after.x - before.x) / .02;
+    }
+
+    final middleSpeed = speedAt(.5);
+    expect(speedAt(.12), greaterThan(middleSpeed * 2));
+    expect(speedAt(.88), closeTo(speedAt(.12), .01));
+    final reset = cycle - 1.25;
+    final exit = reset - campusOffscreenReentrySeconds;
+    expect(campusPavilionWalkPose(exit - .01, 2)!.x, greaterThan(324));
+    for (final slot in [0, 1, 2]) {
+      for (var i = 1; i < 150; i++) {
+        expect(campusPavilionWalkPose(exit + i / 100, slot), isNull);
+      }
+    }
+    expect(campusPavilionWalkPose(reset + .01, 0)!.x, lessThan(-24));
   });
 
   test('formations keep on-screen spacing through slowdown and wrap', () {
@@ -385,14 +542,22 @@ void main() {
       (396.0, 4.6, 74.0, .48, -48.0),
     ]) {
       for (var tick = 0; tick <= 1800; tick++) {
-        double x(int slot) => from + distance * campusOneWayTravelProgress(
-          campusOneWayFormationPhase(tick / 100, slot,
-              distance: distance, period: period, minPixelSpacing: gap,
-              paceVariation: variation),
-          paceVariation: variation,
-        );
+        double x(int slot) =>
+            from +
+            distance *
+                campusOneWayTravelProgress(
+                  campusOneWayFormationPhase(tick / 100, slot,
+                      distance: distance,
+                      period: period,
+                      minPixelSpacing: gap,
+                      paceVariation: variation),
+                  paceVariation: variation,
+                );
         final leader = x(0), follower = x(1);
-        if (leader >= -18 && leader <= 318 && follower >= -18 && follower <= 318) {
+        if (leader >= -18 &&
+            leader <= 318 &&
+            follower >= -18 &&
+            follower <= 318) {
           expect((leader - follower).abs(), greaterThanOrEqualTo(gap - .01));
         }
       }
@@ -417,20 +582,30 @@ void main() {
     expect(campusWakeSpriteScale, .72);
   });
 
-  test('scene cues hold and fade in real seconds and give obstacles priority', () {
+  test('scene cues hold and fade in real seconds and give obstacles priority',
+      () {
     const person = Rect.fromLTRB(110, 78, 145, 142);
     const prop = Rect.fromLTRB(150, 73, 174, 104);
     const free = Rect.fromLTRB(176, 70, 191, 82);
-    expect(campusFreeSceneCue(
-        [const Rect.fromLTRB(125, 72, 141, 92),
-         const Rect.fromLTRB(169, 72, 183, 88), free], [person, prop]), free);
+    expect(
+        campusFreeSceneCue([
+          const Rect.fromLTRB(125, 72, 141, 92),
+          const Rect.fromLTRB(169, 72, 183, 88),
+          free
+        ], [
+          person,
+          prop
+        ]),
+        free);
     expect(campusFreeSceneCue([free], [free]), isNull);
-    expect(campusFreeSceneCue([const Rect.fromLTWH(290, 38, 17, 14)], []), isNull);
+    expect(
+        campusFreeSceneCue([const Rect.fromLTWH(290, 38, 17, 14)], []), isNull);
     const holdStarts = CampusSceneCueTiming.fadeIn;
     const fadeStarts = holdStarts + CampusSceneCueTiming.hold;
     expect(CampusSceneCueTiming.opacity(0), 0);
     expect(CampusSceneCueTiming.opacity(holdStarts + .4), 1);
-    expect(CampusSceneCueTiming.opacity(fadeStarts + .25), inExclusiveRange(0, 1));
+    expect(
+        CampusSceneCueTiming.opacity(fadeStarts + .25), inExclusiveRange(0, 1));
     expect(CampusSceneCueTiming.opacity(CampusSceneCueTiming.duration), 0);
     expect(CampusSceneCueTiming.period - CampusSceneCueTiming.duration,
         greaterThan(2));
@@ -467,12 +642,16 @@ void main() {
       CampusSpriteExpression.smile,
     });
     expect(
-      classroomFaces.where((face) => face == CampusSpriteExpression.calm).length,
+      classroomFaces
+          .where((face) => face == CampusSpriteExpression.calm)
+          .length,
       greaterThan(48),
     );
     for (final start in [0, 32]) {
       expect(
-        classroomFaces.skip(start).take(32)
+        classroomFaces
+            .skip(start)
+            .take(32)
             .where((face) => face != CampusSpriteExpression.calm)
             .toSet(),
         hasLength(1),
@@ -560,7 +739,7 @@ void main() {
     expect(bistro.isSolo, isFalse);
     expect(
         campusSceneSpec(_task('dining:noodles')).setting, CampusSetting.dining);
-    expect(campusSceneSpec(_task('peerMeal:1:zhou:mammamia')).setting,
+    expect(campusSceneSpec(_task('peerMeal:1:zhou:mammamia', sceneKey: 'peerMeal:mammamia')).setting,
         CampusSetting.pizzeria);
   });
 
@@ -598,12 +777,14 @@ void main() {
       (tester) async {
     final run = CampusRun.fresh(27)..enrolledCourseIds = ['MATH105'];
     final session = CampusWeeklyClassEngine.buildSession(run);
-    final task = CampusTask(session.dialogue.sceneId, session.title,
-        ('', ''), 'academic', 1, 1, course: session.courseId);
+    final task = CampusTask(
+        session.dialogue.sceneId, session.title, ('', ''), 'academic', 1, 1,
+        course: session.courseId);
     expect(campusSceneSpec(task).setting, CampusSetting.tieredHall);
     expect(
-      campusSceneSpec(const CampusTask('weekly_class:MATH105:3', ('', ''),
-              ('', ''), 'academic', 1, 1, course: 'MATH105'))
+      campusSceneSpec(const CampusTask(
+              'weekly_class:MATH105:3', ('', ''), ('', ''), 'academic', 1, 1,
+              course: 'MATH105'))
           .setting,
       CampusSetting.tieredHall,
     );
@@ -612,53 +793,105 @@ void main() {
       appearance: const CampusAppearance(),
       spec: campusWeeklyClassSceneSpec(session),
       npc: campusPersonStyle(run, 'professor:${session.professor.$2}'),
-      reduced: true,
     );
     await tester.pumpWidget(_shell(viewport, reduced: true));
     expect(tester.takeException(), isNull);
   });
 
-  test('reviewed dining, waterside and night scenes follow the opening copy', () {
+  test('reviewed dining, waterside and night scenes follow the opening copy',
+      () {
     for (final (id, venue, lighting, solo) in [
-      ('ev_dayuwan_new_spot', CampusSetting.bayBistro, CampusSceneLighting.evening, true),
-      ('ev_canteen_gpa_anxiety', CampusSetting.dining, CampusSceneLighting.evening, true),
-      ('canteen_last_dumplings', CampusSetting.dining, CampusSceneLighting.evening, false),
-      ('canteen_microwave_rewind', CampusSetting.dining, CampusSceneLighting.midnight, true),
-      ('dayuwan_evening_ride', CampusSetting.bayBikePath, CampusSceneLighting.evening, false),
-      ('dayuwan_water_sample', CampusSetting.bayBalcony, CampusSceneLighting.evening, false),
-      ('late_night_campus_radio', CampusSetting.dorm, CampusSceneLighting.midnight, true),
-      ('cat_on_keyboard', CampusSetting.convenienceStore, CampusSceneLighting.daylight, true),
+      (
+        'ev_dayuwan_new_spot',
+        CampusSetting.bayBistro,
+        CampusSceneLighting.evening,
+        false
+      ),
+      (
+        'ev_canteen_gpa_anxiety',
+        CampusSetting.dining,
+        CampusSceneLighting.evening,
+        true
+      ),
+      (
+        'canteen_last_dumplings',
+        CampusSetting.dining,
+        CampusSceneLighting.evening,
+        false
+      ),
+      (
+        'canteen_microwave_rewind',
+        CampusSetting.dining,
+        CampusSceneLighting.midnight,
+        true
+      ),
+      (
+        'dayuwan_evening_ride',
+        CampusSetting.bayBikePath,
+        CampusSceneLighting.evening,
+        false
+      ),
+      (
+        'dayuwan_water_sample',
+        CampusSetting.bayBalcony,
+        CampusSceneLighting.evening,
+        false
+      ),
+      (
+        'late_night_campus_radio',
+        CampusSetting.dorm,
+        CampusSceneLighting.midnight,
+        true
+      ),
+      (
+        'cat_on_keyboard',
+        CampusSetting.convenienceStore,
+        CampusSceneLighting.daylight,
+        true
+      ),
     ]) {
       final event = campusExtraEventsById[id]!;
       final task = CampusTask(id, (event.titleEn, event.titleZh),
-          (event.lineEn, event.lineZh), 'life', 1, 0, sceneSource: event.sceneSource);
+          (event.lineEn, event.lineZh), 'life', 1, 0,
+          sceneSource: event.sceneSource);
       final spec = campusSceneSpec(task);
       expect(spec.setting, venue, reason: id);
       expect(spec.isSolo, solo, reason: id);
       expect(campusSceneLighting(task), lighting, reason: id);
     }
-    expect(campusSceneSpec(_task('nationalDay')).setting, CampusSetting.bayBalcony);
-    expect(campusSceneSpec(_task('nationalDay')).isSolo, isFalse);
-    expect(campusSceneSpec(_task('outing:1:friendship:1')).setting,
-        CampusSetting.bayBistro);
-    expect(campusSceneLighting(_task('outing:1:friendship:1')),
-        CampusSceneLighting.evening);
-    expect(campusSceneSpec(_task('peerInvite:1:zhou:lake', source: 'lake')).setting,
+    expect(campusSceneSpec(_task('nationalDay')).setting,
         CampusSetting.bayBalcony);
-    expect(campusSceneSpec(const CampusTask('dateMeet', ('', ''), ('', ''),
-        'social', 1, 0)).setting, CampusSetting.lake);
-    expect(campusSceneLighting(_task('paperSubmit')), CampusSceneLighting.midnight);
-    expect(campusSceneLighting(_task('paperDecision')), CampusSceneLighting.morning);
+    expect(campusSceneSpec(_task('nationalDay')).isSolo, isFalse);
+    expect(campusSceneSpec(_task('outing:1:friendship:1', sceneKey: 'outing:bistroDinner')).setting,
+        CampusSetting.bayBistro);
+    expect(campusSceneLighting(_task('outing:1:friendship:1', sceneKey: 'outing:bistroDinner')),
+        CampusSceneLighting.evening);
+    expect(
+        campusSceneSpec(_task('peerInvite:1:zhou:lake', sceneKey: 'peerInvite:lake'))
+            .setting,
+        CampusSetting.bayBalcony);
+    expect(
+        campusSceneSpec(const CampusTask(
+                'dateMeet', ('', ''), ('', ''), 'social', 1, 0))
+            .setting,
+        CampusSetting.lake);
+    expect(campusSceneLighting(_task('paperSubmit')),
+        CampusSceneLighting.midnight);
+    expect(campusSceneLighting(_task('paperDecision')),
+        CampusSceneLighting.morning);
     expect(campusSceneSpec(_task('paperSubmit')).lighting,
         CampusSceneLighting.midnight);
     expect(campusSceneSpec(_task('paperDecision')).lighting,
         CampusSceneLighting.morning);
   });
 
-  test('research posters do not replace art and humanities exhibition boards', () {
+  test('research posters do not replace art and humanities exhibition boards',
+      () {
     expect(campusUsesScientificPosters('srsPoster', null), isTrue);
     expect(campusUsesScientificPosters('conference', null), isTrue);
-    expect(campusUsesScientificPosters('workshop/photo/posterHall/0', 'srsPoster'), isFalse);
+    expect(
+        campusUsesScientificPosters('workshop/photo/posterHall/0', 'srsPoster'),
+        isFalse);
     expect(campusUsesScientificPosters('artExhibition', null), isFalse);
     expect(campusUsesScientificPosters('ballroomConference', null), isFalse);
   });
@@ -671,21 +904,22 @@ void main() {
       CampusSceneActivity.drink,
       CampusSceneActivity.gameTable,
     ]) {
-      final rest = campusSceneTaskGesture(action, 0)!;
-      final busy = campusSceneTaskGesture(action, .26)!;
+      final rest = campusSceneTaskGesture(action, 0, hasSurface: true)!;
+      final busy = campusSceneTaskGesture(action, .26, hasSurface: true)!;
       expect(busy.motion, isNot(rest.motion), reason: action.name);
       expect(busy.motion, inInclusiveRange(0.0, 1.0), reason: action.name);
-      expect(campusSceneTaskGesture(action, 1), rest, reason: action.name);
-      expect(campusSceneTaskGesture(action, .26, partner: true), isNot(busy),
+      expect(campusSceneTaskGesture(action, 1, hasSurface: true), rest, reason: action.name);
+      expect(campusSceneTaskGesture(action, .26, partner: true, hasSurface: true), isNot(busy),
           reason: action.name);
     }
-    expect(campusSceneTaskGesture(CampusSceneActivity.serveOden, .4), isNull);
+    expect(campusSceneTaskGesture(CampusSceneActivity.serveOden, .4, hasSurface: false), isNull);
   });
 
   testWidgets('the rendered phone action changes pixels below the face',
       (tester) async {
     const key = ValueKey('phone-body-capture');
-    final scene = CampusEventScene(
+    CampusEventScene scene(bool reduced) => CampusEventScene(
+      active: !reduced,
       task: _task('ev_album_full'),
       title: 'Photo storage',
       reward: '',
@@ -693,7 +927,6 @@ void main() {
       live: true,
       index: 0,
       total: 1,
-      reduced: false,
       onEnd: () {},
       onSkip: () {},
     );
@@ -701,7 +934,7 @@ void main() {
           Center(
               child: RepaintBoundary(
             key: key,
-            child: SizedBox(width: 300, height: 128, child: scene),
+            child: SizedBox(width: 300, height: 128, child: scene(reduced)),
           )),
           reduced: reduced,
         );
@@ -792,7 +1025,13 @@ void main() {
     }
   });
   test('generic status IDs are not valid scenes', () {
-    for (final id in ['skipped', 'accepted', 'declined', 'missed', 'completed']) {
+    for (final id in [
+      'skipped',
+      'accepted',
+      'declined',
+      'missed',
+      'completed'
+    ]) {
       final task = CampusTask(id, ('', ''), ('', ''), 'life', 1, 0);
       expect(() => campusSceneSpec(task), throwsStateError, reason: id);
     }
@@ -808,11 +1047,7 @@ void main() {
           campusSceneSpec(_task(event.id, source: 'diceThesis')), same(spec));
     }
     for (final (id, setting, activity) in [
-      (
-        'crisis_rainy_door',
-        CampusSetting.teamStudy,
-        CampusSceneActivity.meet
-      ),
+      ('crisis_rainy_door', CampusSetting.teamStudy, CampusSceneActivity.meet),
       (
         'canteen_microwave_rewind',
         CampusSetting.dining,
@@ -831,11 +1066,7 @@ void main() {
         CampusSceneActivity.catMeet
       ),
       ('wifi_ddl', CampusSetting.dorm, CampusSceneActivity.submit),
-      (
-        'lab_gpu_queue',
-        CampusSetting.digitalHub,
-        CampusSceneActivity.compute
-      ),
+      ('lab_gpu_queue', CampusSetting.digitalHub, CampusSceneActivity.compute),
       (
         'local_model_todo',
         CampusSetting.digitalHub,
@@ -876,20 +1107,90 @@ void main() {
     expect(threshold.chasing, isTrue);
     expect(threshold.playerX, greaterThan(start.playerX));
     expect(after.playerX, inInclusiveRange(125, 151));
+    final roomStart = campusRainDoorBlocking(0, discussionRoom: true);
+    final roomDoor = campusRainDoorBlocking(.47, discussionRoom: true);
+    final roomEnd = campusRainDoorBlocking(1, discussionRoom: true);
+    expect(roomDoor.x, inInclusiveRange(157, 208));
+    expect(roomDoor.doorOpen, 1);
+    expect(roomEnd.x, greaterThan(300));
+    expect(roomEnd.doorOpen, 0);
+    expect(roomEnd.playerX - roomStart.playerX, inInclusiveRange(25, 50));
     final run = CampusRun.fresh(91);
     final event = campusExtraEventsById['crisis_rainy_door']!;
     final contact = campusEventContact(run, event.dialogue);
     expect(contact?.id, 'study_partner');
   });
 
+  testWidgets('the authored discussion room door opens and holds closed',
+      (tester) async {
+    const boundaryKey = ValueKey('discussion-room');
+    final task = _task('crisis_rainy_door', source: 'rainyHallwayDoor');
+    final spec = campusSceneSpec(task);
+    expect(spec.playback, CampusScenePlayback.forward);
+    for (final id in ['kunshan_parent_tutoring', 'encrypted_usb']) {
+      expect(campusSceneSpec(_task(id)).playback, CampusScenePlayback.forward);
+    }
+    await tester.pumpWidget(_shell(
+      Center(
+        child: RepaintBoundary(
+          key: boundaryKey,
+          child: SizedBox(
+            width: 300,
+            child: CampusLiveEventViewport(
+              task: task,
+              spec: spec,
+              appearance: const CampusAppearance(),
+              npc: campusPersonStyle(CampusRun.fresh(91), 'contact-study_partner'),
+              requirePairedCast: true,
+            ),
+          ),
+        ),
+      ),
+      reduced: false,
+    ));
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(boundaryKey));
+    Future<int> doorPixel({int x = 168, int y = 56}) async =>
+        (await tester.runAsync(() async {
+          final image = await boundary.toImage();
+          final pixels =
+              await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+          final color = pixels!.getUint32((y * image.width + x) * 4);
+          image.dispose();
+          return color;
+        }))!;
+
+    final closed = await doorPixel();
+    // The jamb near the inside corner is shorter than the one closer to camera.
+    expect(await doorPixel(x: 164, y: 27), isNot(closed));
+    expect(await doorPixel(x: 200, y: 27), closed);
+    final litClassroom = await doorPixel(x: 145, y: 38);
+    expect(litClassroom >> 24, greaterThan(220));
+    await tester.pump(const Duration(milliseconds: 1850));
+    final dynamic painter = tester.widgetList<CustomPaint>(find.descendant(
+      of: find.byKey(boundaryKey), matching: find.byType(CustomPaint))).last.painter;
+    expect(painter.paintedResolvedPartnerCount, 1);
+    final open = await doorPixel();
+    expect(open, isNot(closed));
+    final red = open >> 24;
+    final blue = (open >> 8) & 0xff;
+    expect(red, lessThan(65));
+    expect(blue - red, greaterThan(25));
+    await tester.pump(const Duration(milliseconds: 2200));
+    expect(await doorPixel(), closed);
+    await tester.pump(const Duration(seconds: 5));
+    expect(await doorPixel(), closed);
+  });
+
   test('cross-major friend invitations always resolve a paired classmate', () {
     final run = CampusRun.fresh(91);
     const expected = {
-      'reaction_time_calibration': ('Xiao Lin', '小林', 'peer:che'),
-      'dayuwan_water_sample': ('Xiao Li', '小李', 'peer:he'),
-      'curation_labels': ('Xiao Chen', '小陈', 'peer:yan'),
-      'dorm_voiceover_noise': ('Xiao Wang', '小王', 'peer:maya'),
-      'interactive_installation': ('Xiao Lin', '小林', 'peer:che'),
+      'reaction_time_calibration': ('Lab partner', '实验搭档', 'peer:che'),
+      'dayuwan_water_sample': ('Field partner', '采样搭档', 'peer:he'),
+      'curation_labels': ('Exhibition partner', '策展同学', 'peer:yan'),
+      'dorm_voiceover_noise': ('Recording partner', '配音搭档', 'peer:maya'),
+      'interactive_installation': ('Exhibition partner', '展厅搭档', 'peer:che'),
+      'campus_livehouse_encore': ('Bandmate', '乐队同伴', 'peer:maya'),
     };
     for (final entry in expected.entries) {
       final spec = campusSceneRegistry[entry.key]!;
@@ -899,6 +1200,12 @@ void main() {
       final contact = campusEventContact(run, event.dialogue);
       expect(contact, isNotNull, reason: entry.key);
       expect(contact!.styleKey, entry.value.$3, reason: entry.key);
+      final peerId = entry.value.$3.substring('peer:'.length);
+      final resolved = event.dialogueFor(run);
+      expect(resolved.speakerNameEn, run.classmateName(peerId).$1, reason: entry.key);
+      expect(resolved.speakerNameZh, run.classmateName(peerId).$2, reason: entry.key);
+      expect(resolved.linesZh.single, contains(run.classmateName(peerId).$2), reason: entry.key);
+      expect(resolved.linesEn.single, contains(run.classmateName(peerId).$1), reason: entry.key);
     }
   });
 
@@ -920,7 +1227,6 @@ void main() {
           npc: actor ? style : null,
           index: 0,
           total: 0,
-          reduced: false,
           onEnd: () {},
           onSkip: () {},
         );
@@ -929,9 +1235,8 @@ void main() {
     expect(
         find.byKey(const ValueKey('campus-scene-cast-solo')), findsOneWidget);
     expect(find.bySemanticsLabel('Event'), findsOneWidget);
-    await tester.pumpWidget(_shell(
-        scene('showcase_topic_clash', actor: false),
-        reduced: true));
+    await tester.pumpWidget(
+        _shell(scene('showcase_topic_clash', actor: false), reduced: true));
     expect(
         find.byKey(const ValueKey('campus-scene-cast-solo')), findsOneWidget);
     await tester
@@ -976,12 +1281,12 @@ void main() {
           title: 'Event',
           reward: '',
           live: true,
+          active: false,
           solo: solo,
           appearance: const CampusAppearance(),
           npc: style,
           index: 0,
           total: 0,
-          reduced: true,
           onEnd: () {},
           onSkip: () {},
         );
@@ -1027,12 +1332,12 @@ void main() {
           title: 'Event',
           reward: '',
           live: live,
+          active: !live,
           appearance: const CampusAppearance(),
           npc: style,
           resultExpression: result,
           index: 0,
           total: 0,
-          reduced: live,
           onEnd: () {},
           onSkip: () {},
         );
@@ -1065,7 +1370,7 @@ void main() {
     expect(samples.any((value) => value > .05), isTrue);
   });
 
-  testWidgets('the shared ambient actor ticks and respects reduced motion',
+  testWidgets('the shared ambient actor ticks even if system motion is reduced',
       (tester) async {
     const child = CampusMiniWalk(appearance: CampusAppearance(), cue: 1);
     final canvas = find.descendant(
@@ -1082,38 +1387,180 @@ void main() {
     expect(tester.binding.transientCallbackCount, greaterThanOrEqualTo(1));
 
     await tester.pumpWidget(_shell(child, reduced: true));
-    await tester.pumpAndSettle();
-    final still = painter();
-    await tester.pump(const Duration(seconds: 15));
-    expect(painter(), same(still));
-    expect(tester.binding.transientCallbackCount, 0);
+    final before = painter();
+    await tester.pump(const Duration(milliseconds: 275));
+    expect(painter(), isNot(same(before)));
   });
   test('locked event-scene bindings stay aligned with event copy and cast', () {
     for (final (id, setting, activity, solo, lighting) in [
-      ('dormMooncake', CampusSetting.dorm, CampusSceneActivity.mooncake, false, CampusSceneLighting.evening),
-      ('thanksKitchen', CampusSetting.kitchen, CampusSceneActivity.prep, false, CampusSceneLighting.daylight),
-      ('winterReturnDorm', CampusSetting.dorm, CampusSceneActivity.write, true, CampusSceneLighting.daylight),
-      ('earthDay', CampusSetting.garden, CampusSceneActivity.find, false, CampusSceneLighting.daylight),
-      ('mayDayTripScene', CampusSetting.campusGate, CampusSceneActivity.tour, false, CampusSceneLighting.daylight),
-      ('nationalDayCampus', CampusSetting.readingWindows, CampusSceneActivity.write, true, CampusSceneLighting.daylight),
-      ('kunquSinging', CampusSetting.theatre, CampusSceneActivity.perform, false, CampusSceneLighting.daylight),
-      ('podcastLive', CampusSetting.mediaBooth, CampusSceneActivity.interview, false, CampusSceneLighting.daylight),
-      ('gardenBenchWalk', CampusSetting.catLane, CampusSceneActivity.catMeet, true, CampusSceneLighting.daylight),
-      ('cultureFestBooth', CampusSetting.courtyard, CampusSceneActivity.booth, false, CampusSceneLighting.daylight),
-      ('trackLaps', CampusSetting.track, CampusSceneActivity.jog, true, CampusSceneLighting.evening),
-      ('nyuQiantan', CampusSetting.nyuQiantan, CampusSceneActivity.present, false, CampusSceneLighting.daylight),
-      ('xjtluCup', CampusSetting.stadiumStand, CampusSceneActivity.sportsWatch, false, CampusSceneLighting.daylight),
-      ('used_monitor_meetup', CampusSetting.campusGate, CampusSceneActivity.meet, false, CampusSceneLighting.daylight),
-      ('copy_mentor_schedule', CampusSetting.lecture, CampusSceneActivity.mentor, false, CampusSceneLighting.daylight),
-      ('ev_presentation_2am', CampusSetting.dorm, CampusSceneActivity.write, true, CampusSceneLighting.midnight),
-      ('anonymous_treehole', CampusSetting.dining, CampusSceneActivity.phone, true, CampusSceneLighting.daylight),
-      ('encrypted_usb', CampusSetting.dorm, CampusSceneActivity.compute, true, CampusSceneLighting.daylight),
-      ('familymart_oden_midnight', CampusSetting.convenienceStore, CampusSceneActivity.serveOden, false, CampusSceneLighting.evening),
-      ('bio_culture_crash', CampusSetting.biologyLab, CampusSceneActivity.compute, false, CampusSceneLighting.daylight),
-      ('bio_faint_band', CampusSetting.biologyLab, CampusSceneActivity.compute, false, CampusSceneLighting.daylight),
-      ('econometrics_sign_flip', CampusSetting.readingWindows, CampusSceneActivity.compute, false, CampusSceneLighting.daylight),
-      ('fieldwork_consent_rewrite', CampusSetting.fieldwork, CampusSceneActivity.write, false, CampusSceneLighting.daylight),
-      ('finance_margin_call', CampusSetting.digitalHub, CampusSceneActivity.compute, false, CampusSceneLighting.daylight),
+      (
+        'dormMooncake',
+        CampusSetting.dorm,
+        CampusSceneActivity.mooncake,
+        false,
+        CampusSceneLighting.evening
+      ),
+      (
+        'thanksKitchen',
+        CampusSetting.kitchen,
+        CampusSceneActivity.prep,
+        false,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'winterReturnDorm',
+        CampusSetting.dorm,
+        CampusSceneActivity.roommatePacking,
+        true,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'earthDay',
+        CampusSetting.sportsLawn,
+        CampusSceneActivity.find,
+        false,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'mayDayTripScene',
+        CampusSetting.campusGate,
+        CampusSceneActivity.meet,
+        false,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'nationalDayCampus',
+        CampusSetting.readingWindows,
+        CampusSceneActivity.write,
+        true,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'kunquSinging',
+        CampusSetting.theatre,
+        CampusSceneActivity.perform,
+        false,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'podcastLive',
+        CampusSetting.mediaBooth,
+        CampusSceneActivity.interview,
+        false,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'gardenBenchWalk',
+        CampusSetting.catLane,
+        CampusSceneActivity.catMeet,
+        true,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'cultureFestBooth',
+        CampusSetting.courtyard,
+        CampusSceneActivity.booth,
+        false,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'trackLaps',
+        CampusSetting.track,
+        CampusSceneActivity.jog,
+        true,
+        CampusSceneLighting.evening
+      ),
+      (
+        'nyuQiantan',
+        CampusSetting.nyuQiantan,
+        CampusSceneActivity.present,
+        false,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'xjtluCup',
+        CampusSetting.xjtluCentral,
+        CampusSceneActivity.sportsWatch,
+        false,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'used_monitor_meetup',
+        CampusSetting.campusGate,
+        CampusSceneActivity.meet,
+        false,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'copy_mentor_schedule',
+        CampusSetting.lecture,
+        CampusSceneActivity.mentor,
+        false,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'ev_presentation_2am',
+        CampusSetting.dorm,
+        CampusSceneActivity.write,
+        true,
+        CampusSceneLighting.midnight
+      ),
+      (
+        'anonymous_treehole',
+        CampusSetting.dining,
+        CampusSceneActivity.phone,
+        true,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'encrypted_usb',
+        CampusSetting.dorm,
+        CampusSceneActivity.compute,
+        true,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'familymart_oden_midnight',
+        CampusSetting.convenienceStore,
+        CampusSceneActivity.serveOden,
+        false,
+        CampusSceneLighting.evening
+      ),
+      (
+        'bio_culture_crash',
+        CampusSetting.biologyLab,
+        CampusSceneActivity.compute,
+        false,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'bio_faint_band',
+        CampusSetting.biologyLab,
+        CampusSceneActivity.compute,
+        false,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'econometrics_sign_flip',
+        CampusSetting.readingWindows,
+        CampusSceneActivity.compute,
+        false,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'fieldwork_consent_rewrite',
+        CampusSetting.fieldwork,
+        CampusSceneActivity.write,
+        false,
+        CampusSceneLighting.daylight
+      ),
+      (
+        'finance_margin_call',
+        CampusSetting.digitalHub,
+        CampusSceneActivity.compute,
+        false,
+        CampusSceneLighting.daylight
+      ),
     ]) {
       final task = _task(id);
       final spec = campusSceneSpec(task);
@@ -1122,9 +1569,12 @@ void main() {
       expect(spec.isSolo, solo, reason: '$id isSolo');
       expect(campusSceneLighting(task), lighting, reason: '$id lighting');
     }
-    expect(campusSceneRegistry['workshop/code/computerClass/0']!.isSolo, isFalse);
-    expect(campusSceneRegistry['copy_mentor_schedule']!.speaker, ('Guest speaker', '主讲人'));
-    expect(campusSceneRegistry['roommate_late_night_takeout']!.act, EventAct.chat);
+    expect(
+        campusSceneRegistry['workshop/code/computerClass/0']!.isSolo, isFalse);
+    expect(campusSceneRegistry['copy_mentor_schedule']!.speaker,
+        ('Guest speaker', '主讲人'));
+    expect(
+        campusSceneRegistry['roommate_late_night_takeout']!.act, EventAct.chat);
   });
 
   testWidgets('portrait mini shows a conspicuous accent on its first idle beat',
@@ -1156,8 +1606,8 @@ void main() {
               final green = rgba.getUint8(pixel + 1);
               final blue = rgba.getUint8(pixel + 2);
               if (rgba.getUint8(pixel + 3) > 145 &&
-                  red > green * 1.25 &&
-                  green > blue * 1.7) {
+                  red > green &&
+                  green > blue + 25) {
                 strongPixels++;
               }
             }
@@ -1176,5 +1626,413 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1500));
     expect(await visibleAccent(), greaterThan(2));
     expect(tester.takeException(), isNull);
+  });
+
+  test('business scene widgets never pass legacy numeric gesture:', () {
+    const internalRigFiles = {
+      'campus_ambient_actor.dart',
+      'campus_ambient_actor_motion.dart',
+      'campus_choreography.dart',
+      'campus_mini_walk.dart',
+      'campus_person_sprite.dart',
+    };
+    final legacyGesture = RegExp(r'(?<!\.)\bgesture\s*:');
+    final violations = <String>[];
+    final root = Directory('lib/ui/widgets');
+    for (final entity in root.listSync(recursive: true).whereType<File>()) {
+      if (!entity.path.endsWith('.dart')) continue;
+      final normalized = entity.path.replaceAll('\\', '/');
+      final basename = normalized.split('/').last;
+      if (internalRigFiles.contains(basename)) continue;
+      final lines = entity.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (legacyGesture.hasMatch(lines[i])) {
+          violations.add('$normalized:${i + 1}: ${lines[i].trim()}');
+        }
+      }
+    }
+    expect(violations, isEmpty,
+        reason:
+            'Use CampusHandPose / heldProp / onWorldGrip instead of legacy numeric gesture:.');
+  });
+
+  test('empty-hand CampusHandPose.rest stays stationary across motion values',
+      () {
+    final atZero = campusHandPoseOffset(CampusHandPose.rest, 0);
+    final atHalf = campusHandPoseOffset(CampusHandPose.rest, .5);
+    final atOne = campusHandPoseOffset(CampusHandPose.rest, 1);
+    expect(atZero, const Offset(7.8, -15.5));
+    expect(atHalf, atZero);
+    expect(atOne, atZero);
+    final rearZero = campusHandPoseOffset(CampusHandPose.rest, 0, rear: true);
+    final rearOne = campusHandPoseOffset(CampusHandPose.rest, 1, rear: true);
+    expect(rearOne, rearZero);
+  });
+
+  test('authored copy beats the action that happened to open it', () {
+    for (final entryId in ['meal', 'class', 'work']) {
+      final entry = CampusTask(entryId, ('', ''), ('', ''), 'life', 0, 0);
+      final task = campusVisualTaskForDialogue(entry, 'gym_badminton_deuce');
+      expect(task.id, 'gym_badminton_deuce');
+      expect(campusSceneSpec(task).setting, CampusSetting.badmintonHall);
+    }
+    const variant = CampusTask('dateMeet', ('', ''), ('', ''), 'social', 0, 0,
+        sceneSource: 'fair', sceneKey: 'dateMeet:fair');
+    final selected = campusVisualTaskForDialogue(variant, 'regular:dateMeet');
+    expect(selected, same(variant));
+    expect(campusSceneSpec(selected).setting, CampusSetting.posterHall);
+  });
+
+  {
+    final run = CampusRun.fresh(306);
+    const settings = {
+      'roommate': CampusSetting.dorm,
+      'senior': CampusSetting.cafe,
+      'rival': CampusSetting.cubicles,
+      'mentor_club': CampusSetting.posterHall,
+      'study_partner': CampusSetting.library,
+      'crush_1': CampusSetting.bayBalcony,
+    };
+
+    for (final entry in settings.entries) {
+      testWidgets('story gives the scene and dialogue the same ${entry.key}',
+          (tester) async {
+        final id = 'network_milestone:${entry.key}:2';
+        final names = campusRecurringContacts[entry.key] ??
+            campusRecurringContacts['crush'] ??
+            ('Companion', '同伴');
+        final dialogue = DialogueScene(
+          sceneId: id,
+          speakerNameEn: names.$1,
+          speakerNameZh: names.$2,
+          expressionTag: 'bond_level_2',
+        );
+        final task =
+            CampusTask(id, ('Story', '关系剧情'), ('', ''), 'social', 1, 1);
+        final contact = campusEventContact(run, dialogue)!;
+        final spec = campusSceneSpec(task);
+        final look = campusPersonStyle(run, contact.styleKey);
+        expect(contact.id, entry.key);
+        expect(spec.setting, entry.value);
+        expect(spec.isSolo, isFalse);
+        await tester.pumpWidget(_shell(
+          CampusLiveEventViewport(
+            task: task,
+            spec: spec,
+            appearance: const CampusAppearance(),
+            npc: look,
+            active: true,
+            solo: false,
+            requirePairedCast: true,
+          ),
+          reduced: true,
+        ));
+        final dynamic painter = tester
+            .widgetList<CustomPaint>(find.descendant(
+              of: find.byType(CampusLiveEventViewport),
+              matching: find.byType(CustomPaint),
+            ))
+            .last
+            .painter;
+        expect(painter.npcStyle, same(look));
+        expect(painter.paintedNonPlayerCount, greaterThan(0));
+      });
+    }
+
+    test('the first Crush slot uses its authored lake scene and partner', () {
+      const previous = CampusTask('meal', ('', ''), ('', ''), 'life', 1, 1);
+      const sceneId = 'network_milestone:crush_1:1';
+      final task = campusVisualTaskForDialogue(previous, sceneId);
+      final spec = campusSceneSpec(task);
+      final contact = campusEventContact(
+        run,
+        DialogueScene(
+          sceneId: sceneId,
+          speakerNameZh: '',
+          expressionTag: 'bond_level_1',
+        ),
+      );
+      expect(task.id, sceneId);
+      expect(spec.setting, CampusSetting.lake);
+      expect(spec.isSolo, isFalse);
+      expect(contact?.styleKey, 'contact-crush_1');
+      expect(campusPersonStyle(run, contact!.styleKey).code,
+          campusPersonStyle(run, 'contact-crush').code);
+      final other = campusContactById(run, 'crush_2');
+      expect(other.name, isNot(contact.name));
+      expect(campusPersonStyle(run, other.styleKey).code,
+          isNot(campusPersonStyle(run, contact.styleKey).code));
+    });
+
+    test('a named story participant uses the authored name, not a preset peer',
+        () {
+      final scene = DialogueScene(
+          sceneId: 'curation_labels',
+          speakerNameEn: 'Xiao Rong',
+          speakerNameZh: '小绒',
+          expressionTag: 'talk');
+      final contact = campusEventContact(run, scene)!;
+      expect(contact.name, ('Xiao Rong', '小绒'));
+      expect(contact.styleKey, isNot(startsWith('peer:')));
+    });
+
+    test('an interview subject is not the mock interviewer', () {
+      const task =
+          CampusTask('source', ('Interview', '采访'), ('', ''), 'social', 1, 1);
+      final dialogue = DialogueScene(
+          sceneId: 'source',
+          speakerNameEn: 'Interviewee',
+          speakerNameZh: '受访者',
+          expressionTag: 'talk');
+      final contact = campusEventContact(run, dialogue)!;
+      expect(contact.styleKey, 'npc:interview-speaker');
+      expect(campusSceneSpec(task).speaker, ('Interviewee', '受访者'));
+    });
+
+    for (final id in [
+      'health_community_survey',
+      'interactive_installation',
+      'behavior_replication_check',
+      'ppe_argument_map',
+    ]) {
+      testWidgets('research scene $id renders the externally resolved partner',
+          (tester) async {
+        final task =
+            CampusTask(id, ('Research', '调研'), ('', ''), 'academic', 1, 1);
+        final spec = campusSceneSpec(task);
+        final look = campusPersonStyle(run, 'npc:interview-speaker');
+        await tester.pumpWidget(_shell(
+          CampusLiveEventViewport(
+            task: task,
+            spec: spec,
+            appearance: const CampusAppearance(),
+            npc: look,
+            active: true,
+            solo: false,
+            requirePairedCast: true,
+          ),
+          reduced: true,
+        ));
+        final dynamic painter = tester
+            .widgetList<CustomPaint>(find.descendant(
+              of: find.byType(CampusLiveEventViewport),
+              matching: find.byType(CustomPaint),
+            ))
+            .last
+            .painter;
+        expect(painter.npcStyle, same(look));
+        expect(painter.paintedResolvedPartnerCount, greaterThan(0));
+      });
+    }
+  }
+
+  test('scene painters never hardcode raw CampusNpcStyle numeric codes', () {
+    final dir = Directory('lib/ui/widgets');
+    final pattern = RegExp(r'\bCampusNpcStyle\(\s*\d+');
+    final offenders = <String>[];
+    for (final file in dir.listSync().whereType<File>()) {
+      if (!file.path.endsWith('.dart') ||
+          file.path.endsWith('campus_npc_style.dart')) {
+        continue;
+      }
+      final content = file.readAsStringSync();
+      if (pattern.hasMatch(content)) {
+        offenders.add(file.path);
+      }
+    }
+    expect(offenders, isEmpty);
+  });
+
+  List<CampusTask> eventUniverse() => [
+        for (final (_, task) in campusActivityIndex()) task,
+        for (final event in campusExtraEvents)
+          CampusTask(
+              event.id, (event.titleEn, event.titleZh), ('', ''), 'life', 1, 0,
+              sceneSource: event.sceneSource),
+      ];
+
+  bool courtyardWhitelisted(CampusTask task) {
+    if (task.id.startsWith('relationCustom:')) return true;
+    if (task.id == 'peerChat' && task.sceneSource == null) return true;
+    return false;
+  }
+
+  test('no real event silently falls back to the final courtyard default', () {
+    final offenders = <String>[];
+    for (final task in eventUniverse()) {
+      final setting = eventSetting(task);
+      if (setting == CampusSetting.courtyard && !courtyardWhitelisted(task)) {
+        offenders.add('${task.id} (source: ${task.sceneSource ?? '-'})');
+      }
+    }
+    expect(offenders, isEmpty, reason: '未显式映射却落到最终 courtyard 默认');
+  });
+
+  test('every resolved event carries a non-idle scene action', () {
+    final offenders = <String>[];
+    for (final task in eventUniverse()) {
+      if (campusSceneSpec(task).activity.name == 'idle') {
+        offenders.add('${task.id} (source: ${task.sceneSource ?? '-'})');
+      }
+    }
+    expect(offenders, isEmpty, reason: '真实事件解析成 idle 动作');
+  });
+
+  test('generated family variants resolve to their enumerated destinations',
+      () {
+    CampusTask outing(int i) => CampusTask(
+          'outing:1:friendship:$i',
+          ('', ''),
+          ('', ''),
+          'life',
+          1,
+          0,
+          sceneKey: const [
+            'outing:bubbleTea',
+            'outing:bistroDinner',
+            'outing:dayuBayRide',
+            'outing:dayuBayStalls',
+            'outing:studentMusical',
+            'outing:friendPhotoShow',
+          ][i],
+        );
+    final outingExpect = <(CampusSetting, String)>[
+      (CampusSetting.cafe, 'drink'),
+      (CampusSetting.bayBistro, 'eat'),
+      (CampusSetting.bayBikePath, 'ride'),
+      (CampusSetting.foodCart, 'eat'),
+      (CampusSetting.theatre, 'audience'),
+      (CampusSetting.gallery, 'viewPhoto'),
+    ];
+    for (final (i, pair) in outingExpect.indexed) {
+      final t = outing(i);
+      expect(eventSetting(t), pair.$1);
+      expect(campusSceneSpec(t).activity.name, pair.$2);
+    }
+
+    CampusTask peerMeal(String place) => CampusTask(
+        'peerMeal:1:zhou:$place', ('', ''), ('', ''), 'life', 1, 0,
+        sceneKey: 'peerMeal:$place');
+    for (final (place, setting, action) in const [
+      ('mammamia', CampusSetting.pizzeria, 'pizza'),
+      ('goobne', CampusSetting.chicken, 'chicken'),
+      ('stalls', CampusSetting.foodCart, 'eat'),
+    ]) {
+      final t = peerMeal(place);
+      expect(eventSetting(t), setting);
+      expect(campusSceneSpec(t).activity.name, action);
+    }
+
+    CampusTask peerInvite(String place) => CampusTask(
+        'peerInvite:1:zhou:$place', ('', ''), ('', ''), 'life', 1, 0,
+        sceneSource: place, sceneKey: 'peerInvite:$place');
+    for (final (place, setting, action) in const [
+      ('shanghai', CampusSetting.shanghai, 'travelPhoto'),
+      ('hangzhou', CampusSetting.hangzhou, 'travelPhoto'),
+      ('lake', CampusSetting.bayBalcony, 'tour'),
+      ('theatre', CampusSetting.theatre, 'audience'),
+      ('stalls', CampusSetting.foodCart, 'eat'),
+    ]) {
+      final t = peerInvite(place);
+      expect(eventSetting(t), setting);
+      expect(campusSceneSpec(t).activity.name, action);
+    }
+
+    CampusTask dateMeet(String source) => CampusTask(
+        'dateMeet', ('', ''), ('', ''), 'life', 1, 0,
+        sceneSource: source, sceneKey: 'dateMeet:$source');
+    for (final (source, setting, action) in const [
+      ('guestLecture', CampusSetting.tieredHall, 'listen'),
+      ('teachBack', CampusSetting.seminarRoom, 'present'),
+      ('fair', CampusSetting.posterHall, 'booth'),
+      ('hackTeam', CampusSetting.digitalHub, 'prototype'),
+      ('social', CampusSetting.clubroom, 'gameTable'),
+      ('cultureBooth', CampusSetting.market, 'packBooth'),
+      ('studyBuddy', CampusSetting.teamStudy, 'compare'),
+      ('majorMixer', CampusSetting.atrium, 'present'),
+    ]) {
+      final t = dateMeet(source);
+      expect(eventSetting(t), setting);
+      expect(campusSceneSpec(t).activity.name, action);
+    }
+
+    CampusTask peerStudy(String tail, String metric) => CampusTask(
+        'peerStudy:1:zhou:$tail', ('', ''), ('', ''), metric, 1, 0,
+        sceneKey: 'peerStudy:$tail');
+    final academic = peerStudy('academic', 'academic');
+    expect(eventSetting(academic), CampusSetting.library);
+    expect(campusSceneSpec(academic).activity.name, 'peerReview');
+    final research = peerStudy('research', 'research');
+    expect(eventSetting(research), CampusSetting.teamStudy);
+    expect(campusSceneSpec(research).activity.name, 'compare');
+  });
+
+  test('summer placeholders and relocated events resolve to explicit spaces',
+      () {
+    CampusTask summer(String id, String? source) =>
+        CampusTask(id, ('', ''), ('', ''), 'life', 1, 0, sceneSource: source);
+
+    final srs = summer('srs', null);
+    expect(eventSetting(srs), CampusSetting.posterHall);
+    expect(campusSceneSpec(srs).activity.name, 'listen');
+
+    final intern = summer('intern', null);
+    expect(eventSetting(intern), CampusSetting.corporateOffice);
+    expect(campusSceneSpec(intern).activity.name, 'write');
+
+    final seats = summer('registration:seats', null);
+    expect(eventSetting(seats), CampusSetting.atrium);
+    expect(campusSceneSpec(seats).activity.name, 'meet');
+
+    final personal = summer('personal', null);
+    expect(eventSetting(personal), CampusSetting.dorm);
+    expect(campusSceneSpec(personal).activity.name, 'sleep');
+
+    final srsNpc = campusSceneNpc(null, srs);
+    expect(srsNpc.faculty, isTrue, reason: 'srs 科研导师应在教授池');
+    expect(srsNpc.ta, isFalse);
+    for (final t in [intern, personal, seats]) {
+      final npc = campusSceneNpc(null, t);
+      expect(npc.faculty, isFalse, reason: '${t.id} 不应在教授池');
+      expect(npc.ta, isFalse, reason: '${t.id} 不应在 TA 池');
+    }
+
+    final relocated = <(String, String?, CampusSetting, String)>[
+      ('two_crushes_table', 'shareTable', CampusSetting.dining, 'eat'),
+      ('canteenNight', 'shareTable', CampusSetting.dining, 'eat'),
+    ];
+    for (final (id, source, setting, action) in relocated) {
+      final t = summer(id, source);
+      expect(eventSetting(t), setting, reason: '$id 落点');
+      expect(campusSceneSpec(t).activity.name, action, reason: '$id 动作');
+      expect(eventSetting(t), isNot(CampusSetting.courtyard));
+    }
+  });
+
+  test('five leftover extra events resolve to explicit peer-pool spaces', () {
+    CampusTask extra(String id, String? source) =>
+        CampusTask(id, ('', ''), ('', ''), 'life', 1, 0, sceneSource: source);
+
+    final cases = <(String, String?, CampusSetting, String)>[
+      ('hrc_reimbursement', 'data', CampusSetting.cubicles, 'write'),
+      (
+        'esports_boosting',
+        'diceThesis',
+        CampusSetting.dormGaming,
+        'arcadePlay'
+      ),
+      ('food_vlog_ad', 'speakerQuestion', CampusSetting.bayBistro, 'record'),
+      ('anonymous_treehole', 'speakerQuestion', CampusSetting.dining, 'phone'),
+      ('local_model_todo', 'data', CampusSetting.digitalHub, 'compute'),
+    ];
+    for (final (id, source, setting, action) in cases) {
+      final t = extra(id, source);
+      expect(eventSetting(t), setting, reason: '$id 落点');
+      expect(campusSceneSpec(t).activity.name, action, reason: '$id 动作');
+      expect(eventSetting(t), isNot(CampusSetting.courtyard));
+      final npc = campusSceneNpc(null, t);
+      expect(npc.faculty, isFalse, reason: '$id 不应在教授池');
+      expect(npc.ta, isFalse, reason: '$id 不应在 TA 池');
+    }
   });
 }

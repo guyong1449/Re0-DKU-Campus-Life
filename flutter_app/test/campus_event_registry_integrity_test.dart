@@ -1,4 +1,5 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_weekly_class.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_contact.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,43 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
 import 'package:flutter_test/flutter_test.dart';
 void main() {
+  test('a duplicate enrolled ID does not schedule the same course twice', () {
+    final run = CampusRun.fresh(306)
+      ..enrolledCourseIds = ['CS101', 'CS101', 'MATH105'];
+    expect(CampusWeeklyClassEngine.majorCourses(run), ['CS101', 'MATH105']);
+    final restored = CampusRun.fromJson(run.toJson());
+    expect(restored.enrolledCourseIds, ['CS101', 'MATH105']);
+  });
+
+  test('all six Workshop themes remain reachable from real action entries', () {
+    final selected = <String, Set<String>>{};
+    for (final (action, source) in
+        [('class', 'gcc'), ('life', 'baySunset'), ('research', 'lab')]) {
+      selected[action] = {
+        for (var seed = 0; seed < 100; seed++)
+          if (selectApprovedCampusEvent(CampusRun.fresh(seed), action,
+                  sceneSource: source)
+              case final event? when event.workshop)
+            event.id,
+      };
+    }
+    expect(selected['class'], {'workshop:code', 'workshop:reading', 'workshop:interview'});
+    expect(selected['life'], {'workshop:film', 'workshop:photo'});
+    expect(selected['research'], {'workshop:research'});
+  });
+
+  test('reopening the same workshop only records one scene visit per week', () {
+    final run = CampusRun.fresh(306);
+    final event = approvedCampusEventsById['workshop:code']!;
+    final scene = event.sceneKeyFor(run);
+    recordApprovedCampusVisit(run, event, 'life', scene);
+    expect(event.sceneKeyFor(run), scene);
+    recordApprovedCampusVisit(run, event, 'life', scene);
+    expect(run.sceneSeenCount(event.id), 1);
+    expect(run.sceneSeenCount(scene), 1);
+    expect(event.sceneKeys.where((key) => run.sceneSeenCount(key) > 0), [scene]);
+  });
+
   test('registry keeps scene keys, copy, and preserved event populations', () {
     final registry = campusEventRegistry;
     final run = CampusRun.fresh(306);

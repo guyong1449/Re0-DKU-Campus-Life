@@ -1,3 +1,4 @@
+import 'package:dku_amcs_os_simulator/domain/models/campus_relationship.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
@@ -41,10 +42,16 @@ void main() {
         ..crushIds.add('crush_1')
         ..socialNetwork['crush_1'] = CampusNetworkNode(level: 5)
         ..memories.add('mem:romantic_choice');
-      expect(evaluateRoguelikeEnding(run).titleZh, '和你的相遇');
-
-      run.memories.add('mem:stayed_friends');
       expect(evaluateRoguelikeEnding(run).titleZh, '这是我的战争');
+      run.studentHistory['crush_1'] = const [
+  CampusRelationshipEpisode(
+    id: 'relationship:crush_1:dating',
+    bond: CampusBond.romance,
+    contact: ('', ''), title: ('', ''), message: ('', ''),
+    action: ('', ''), success: ('', ''), affinity: 0,
+  ),
+];
+      expect(evaluateRoguelikeEnding(run).titleZh, '和你的相遇');
     });
 
     test('academic boundary follows the current full-campaign peak', () {
@@ -69,10 +76,10 @@ void main() {
       expect(evaluateRoguelikeEnding(run).titleZh, isNot('梦我梦中'));
     });
 
-    test('career ending accepts its exact 165/150 boundaries', () {
+    test('career ending accepts its exact configured boundaries', () {
       final run = _finishedRun()
-        ..tech = 165
-        ..social = 150
+        ..tech = CampusEndingBalance.careerTechFull
+        ..social = CampusEndingBalance.careerSocialFull
         ..roguelikeCounters['careerShowcaseEvents'] = 1;
       expect(
         evaluateRoguelikeEnding(run).titleZh,
@@ -80,12 +87,13 @@ void main() {
       );
     });
 
-    test('Dance Hall requires eight life actions and the current social peak',
+    test('Dance Hall requires configured life actions and the current social peak',
         () {
       final run = _finishedRun()
         ..academic = CampusEndingBalance.academicMinFull
         ..social = CampusEndingBalance.socialPeakFull
-        ..roguelikeCounters['lifeTravelClubActions'] = 8;
+        ..roguelikeCounters['lifeTravelClubActions'] =
+            CampusEndingBalance.danceHallMinLifeActionsFull;
       expect(evaluateRoguelikeEnding(run).titleZh, 'Dance Hall');
     });
 

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
@@ -41,8 +42,9 @@ void main() {
           rng: const _FixedRandom(0),
         );
         expect(stage2.sceneId, 'if_${route.id}_stage2');
-        expect(run.ifProgress[route.id]?.stage, 2);
+        expect(run.ifProgress[route.id]?.stage, 1);
         applyDialogueChoice(run, stage2, stage2.choices.first);
+        expect(run.ifProgress[route.id]?.stage, 2);
 
         _prepareStage3(run, route.id);
         expect(route.stage3Condition(run, route.taskIds.first), isTrue);
@@ -59,8 +61,19 @@ void main() {
         expect(stage1.speakerNameEn, isNot(contains('IF')));
         expect(stage2.speakerNameEn, isNot(contains('IF')));
         expect(stage3.speakerNameEn, isNot(contains('IF')));
-        expect(stage3.choices.map((choice) => choice.labelZh),
-            [route.story.enterZh, route.story.declineZh]);
+        final expectedStage3 = route.stage3SceneFor(run);
+        expect(stage3.choices.map((choice) => choice.choiceId), [
+          'if_stage3_enter:${route.id}',
+          'if_stage3_decline:${route.id}',
+        ]);
+        expect(
+          stage3.choices.map((choice) => choice.labelZh),
+          expectedStage3.choices.map((choice) => choice.labelZh),
+        );
+        if (stage3.visualVariant == null) {
+          expect(stage3.choices.map((choice) => choice.labelZh),
+              [route.story.enterZh, route.story.declineZh]);
+        }
         applyDialogueChoice(run, stage3, stage3.choices.first);
         expect(run.ifProgress[route.id]?.stage, 3);
         expect(run.enteredIfRouteId, route.id);
@@ -93,6 +106,8 @@ void main() {
         rng: const _FixedRandom(0),
       );
       expect(pride.sceneId, 'if_pride_stage2');
+      applyDialogueChoice(run, pride, pride.choices.first);
+      expect(run.ifProgress['pride']?.stage, 2);
 
       final greed = resolvePostAnimationDialogue(
         run,
@@ -100,6 +115,7 @@ void main() {
         rng: const _FixedRandom(0),
       );
       expect(greed.sceneId, 'if_greed_stage2');
+      applyDialogueChoice(run, greed, greed.choices.first);
       expect(run.ifProgress['greed']?.stage, 2);
       expect(run.lockedIfRouteId, isNull);
     });
@@ -124,6 +140,8 @@ void main() {
         );
         expect(scene.sceneId, 'if_${routeId}_stage2',
             reason: '$actionId -> $sceneSource should activate $routeId');
+        expect(run.ifProgress[routeId]?.stage, 1);
+        applyDialogueChoice(run, scene, scene.choices.first);
         expect(run.ifProgress[routeId]?.stage, 2);
       }
     });
@@ -131,8 +149,8 @@ void main() {
     test('declining Stage 3 unlocks the route and permits week 7 dialogue', () {
       final run = CampusRun(22, campaignWeeks: 7)
         ..totalWeekPlayed = 6
-        ..academic = 195
-        ..social = 30
+        ..academic = CampusIfRouteBalance.prideStage3AcademicSprint
+        ..social = CampusIfRouteBalance.prideStage3MaxSocialSprint
         ..ifProgress = {'pride': IfRouteProgress(stage: 2)}
         ..lockedIfRouteId = 'pride';
       final finale = resolvePostAnimationDialogue(
@@ -161,7 +179,7 @@ void main() {
       final run = CampusRun(30);
       const actions = {
         'roommate': 'dormCoop',
-        'study_partner': 'gcc',
+        'study_partner': 'swapNotes',
         'crush': 'dateMeet',
         'senior': 'majorMixer',
         'rival': 'courseShowcase',
@@ -220,7 +238,7 @@ void main() {
       expect(level2.choices.first.requiredContactId, 'roommate');
     });
 
-    test('an equipped item adds one marked exclusive choice', () {
+    test('equipped items do not inject item-gated choices and unknown actions fail fast', () {
       final run = CampusRun(32)
         ..totalWeekPlayed = 1
         ..ownedItemIds = ['ai_membership']
@@ -230,12 +248,9 @@ void main() {
         'gcc',
         rng: const _FixedRandom(0.99),
       );
-      final itemChoice = scene.choices.singleWhere(
-        (choice) => choice.requiredItemId == 'ai_membership',
-      );
-      expect(itemChoice.labelZh, contains('AI 会员'));
-      expect(
-          scene.choices.where((c) => c.requiredItemId != null), hasLength(1));
+      expect(scene.sceneId, 'regular:gcc');
+      expect(scene.choices, isNotEmpty);
+      expect(scene.choices.where((c) => c.requiredItemId != null), isEmpty);
       expect(
         () => resolvePostAnimationDialogue(run, 'ordinaryAction'),
         throwsStateError,
@@ -247,27 +262,33 @@ void main() {
 void _prepareStage1(CampusRun run, String routeId) {
   switch (routeId) {
     case 'pride':
-      run.academic = 120;
+      run.academic = CampusIfRouteBalance.prideStage1AcademicSprint;
     case 'greed':
-      run.roguelikeCounters['academicOnlyWeeks'] = 2;
+      run.roguelikeCounters['academicOnlyWeeks'] =
+          CampusIfRouteBalance.greedStage1AcademicOnlyWeeks;
     case 'sloth':
       run
-        ..energy = 45
-        ..roguelikeCounters['gameCount'] = 2;
+        ..energy = CampusIfRouteBalance.slothStage1MaxEnergy
+        ..roguelikeCounters['gameCount'] =
+            CampusIfRouteBalance.slothStage1SingleActivityCount;
     case 'vainglory':
-      run.roguelikeCounters['vaingloryACount'] = 2;
+      run.roguelikeCounters['vaingloryACount'] =
+          CampusIfRouteBalance.vaingloryStage1MinTotal;
     case 'gluttony':
       run
-        ..socialNetwork['senior'] = CampusNetworkNode(level: 2)
+        ..socialNetwork['senior'] = CampusNetworkNode(
+            level: CampusIfRouteBalance.gluttonyStage1SeniorMinLevel)
         ..ownedItemIds = ['senior_usb_drive'];
     case 'advent':
-      run.roguelikeCounters['adventCount'] = 3;
+      run.roguelikeCounters['adventCount'] =
+          CampusIfRouteBalance.adventStage1MinCount;
     case 'galaxy_railway':
       run
-        ..energy = 30
+        ..energy = CampusIfRouteBalance.galaxyStage1MaxEnergy
         ..memories.add('mem:listened_stream');
     case 'wrath':
-      run.roguelikeCounters['consecutiveNegativeEvents'] = 2;
+      run.roguelikeCounters['consecutiveNegativeEvents'] =
+          CampusIfRouteBalance.wrathStage1NegativeStreak;
     case 'envy':
       run
         ..memories.add('regret:broken_partner')
@@ -279,9 +300,11 @@ void _prepareStage1(CampusRun run, String routeId) {
         ..socialNetwork['senior'] =
             CampusNetworkNode(level: 2, familiarityPoints: 20);
     case 'esports':
-      run.roguelikeCounters['gameCount'] = 2;
+      run.roguelikeCounters['gameCount'] =
+          CampusIfRouteBalance.esportsStage1MinCount;
     case 'wanderer':
-      run.roguelikeCounters['wandererCount'] = 3;
+      run.roguelikeCounters['wandererCount'] =
+          CampusIfRouteBalance.wandererStage1MinCount;
   }
 }
 
@@ -289,29 +312,35 @@ void _prepareStage3(CampusRun run, String routeId) {
   switch (routeId) {
     case 'pride':
       run
-        ..academic = 195
-        ..social = 40;
+        ..academic = CampusIfRouteBalance.prideStage3AcademicSprint
+        ..social = CampusIfRouteBalance.prideStage3MaxSocialSprint;
     case 'greed':
       run
-        ..academic = 185
-        ..tech = 165
-        ..energy = 40;
+        ..academic = CampusIfRouteBalance.greedStage3AcademicSprint
+        ..tech = CampusIfRouteBalance.greedStage3TechSprint
+        ..energy = CampusIfRouteBalance.greedStage3MaxEnergy;
     case 'sloth':
       run
-        ..roguelikeCounters['gameCount'] = 5
-        ..academic = 60;
+        ..roguelikeCounters['gameCount'] =
+            CampusIfRouteBalance.slothStage3MinTotal
+        ..academic = CampusIfRouteBalance.slothStage3MaxAcademicSprint;
     case 'vainglory':
-      run.roguelikeCounters['vaingloryACount'] = 4;
+      run.roguelikeCounters['vaingloryACount'] =
+          CampusIfRouteBalance.vaingloryStage3SingleTrackCount;
     case 'gluttony':
-      run.roguelikeCounters['imitationCount'] = 3;
+      run.roguelikeCounters['imitationCount'] =
+          CampusIfRouteBalance.gluttonyStage3MinTotal;
     case 'advent':
-      run.roguelikeCounters['adventCount'] = 5;
+      run.roguelikeCounters['adventCount'] =
+          CampusIfRouteBalance.adventStage3MinCount;
     case 'galaxy_railway':
-      run.roguelikeCounters['galaxyCount'] = 2;
+      run.roguelikeCounters['galaxyCount'] =
+          CampusIfRouteBalance.galaxyStage3MinCount;
     case 'wrath':
       run
-        ..roguelikeCounters['wrathCount'] = 3
-        ..social = 35;
+        ..roguelikeCounters['wrathCount'] =
+            CampusIfRouteBalance.wrathStage3MinCount
+        ..social = CampusIfRouteBalance.wrathStage3MaxSocialSprint;
     case 'envy':
       run
         ..socialNetwork['roommate'] =
@@ -326,11 +355,13 @@ void _prepareStage3(CampusRun run, String routeId) {
         ..memories.add('mem:rewound_midnight_call');
     case 'esports':
       run
-        ..roguelikeCounters['gameCount'] = 3
+        ..roguelikeCounters['gameCount'] =
+            CampusIfRouteBalance.esportsStage3MinTotal
         ..memories.add('mem:network_referral:roommate');
     case 'wanderer':
       run
-        ..money = 600
-        ..roguelikeCounters['wandererCount'] = 4;
+        ..money = CampusEndingBalance.wandererLightMoneyThreshold
+        ..roguelikeCounters['wandererCount'] =
+            CampusIfRouteBalance.wandererStage3MinCount;
   }
 }

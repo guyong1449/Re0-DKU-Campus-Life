@@ -1,11 +1,15 @@
 import 'dart:math';
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_rules.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_settlement.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_models.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_item.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_task_card.dart';
@@ -44,14 +48,14 @@ void main() {
     expect(run.academic, 82);
     expect(run.ownedItemIds, contains('time_block_planner'));
     expect(run.ifProgress['pride']?.stage, 2);
-    expect(CampusRoguelikeEngine.isSprintTransitionWeek(run), isTrue);
-    expect(CampusRoguelikeEngine.sprintTransitionGainMultiplier(run), 0.75);
+    expect(CampusActionRules.isSprintTransitionWeek(run), isTrue);
+    expect(CampusActionRules.sprintTransitionGainMultiplier(run), 0.75);
 
     run.totalWeekPlayed = 11;
-    expect(CampusRoguelikeEngine.isSprintTransitionWeek(run), isTrue);
+    expect(CampusActionRules.isSprintTransitionWeek(run), isTrue);
     run.totalWeekPlayed = 12;
-    expect(CampusRoguelikeEngine.isSprintTransitionWeek(run), isFalse);
-    expect(CampusRoguelikeEngine.sprintTransitionGainMultiplier(run), 1.0);
+    expect(CampusActionRules.isSprintTransitionWeek(run), isFalse);
+    expect(CampusActionRules.sprintTransitionGainMultiplier(run), 1.0);
   });
 
   test('weekly extra event cap starts at 4 and upgrades to 5 via shop', () {
@@ -76,12 +80,13 @@ void main() {
 
   test('multiple IF routes complete Stage 3 and return to main story', () {
     final run = CampusRun(303)
-      ..totalWeekPlayed = 18
-      ..academic = 195
-      ..tech = 170
-      ..social = 100
+      ..totalWeekPlayed = CampusIfRouteBalance.stage3MinWeekFull
+      ..academic = CampusIfRouteBalance.prideStage3AcademicFull
+      ..tech = CampusIfRouteBalance.adventStage3TechFull
+      ..social = CampusIfRouteBalance.prideStage3MaxSocialFull
       ..energy = 40
-      ..roguelikeCounters['adventCount'] = 2
+      ..roguelikeCounters['adventCount'] =
+          CampusIfRouteBalance.adventStage3MinCount
       ..ifProgress = {
         'pride': IfRouteProgress(stage: 2),
         'advent': IfRouteProgress(stage: 2),
@@ -124,8 +129,8 @@ void main() {
       ..totalWeekPlayed = 24
       ..phase = CampusPhase.finale
       ..enrolledCourseIds = ['CS101']
-      ..academic = 360
-      ..tech = 320
+      ..academic = CampusEndingBalance.academicPeakFull
+      ..tech = CampusEndingBalance.techPeakFull
       ..social = 110
       ..memories.add('roguelike:lab')
       ..ifProgress = {
@@ -205,7 +210,7 @@ void main() {
         unlocked: true,
       );
 
-    CampusRoguelikeEngine.performAction(run, 'research',
+    performCampusAction(run, 'research',
         settlement: const CampusActionSettlement(taskCardId: 1));
     expect(run.roguelikeCounters['lastTasksCompletedCount'], 2);
     expect(run.lockedTaskCard, isNull);

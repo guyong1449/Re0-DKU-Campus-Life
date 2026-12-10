@@ -1,14 +1,17 @@
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_settlement.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_week_settlement.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_weekly_rewards.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/handlers/campus_meta_handler.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
 import 'package:dku_amcs_os_simulator/ui/theme.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_dialogue_choice_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _welcome = ValueKey('campus-next-week-strip');
 const _nav = ValueKey('campus-play-navigation');
 const _shop = ValueKey('shop-page');
 
@@ -40,94 +43,231 @@ Widget _app(
       ),
     );
 
-CampusRun _pending({bool academic = false, bool tech = false}) {
-  final run = CampusRun.fresh(71)
+CampusRun _settledWeekRun({
+  int campaignWeeks = 7,
+  int startingWeek = 1,
+  int academicDelta = 6,
+  int techDelta = 4,
+  int socialDelta = 0,
+  int moneyDelta = -35,
+  bool attendedClass = true,
+  bool triggerAchievement = false,
+  bool triggerBreakthrough = false,
+}) {
+  final run = CampusRun.fresh(71, campaignWeeks: campaignWeeks)
     ..majorId = 'amcs'
     ..enrolledCourseIds = ['MATH105', 'CS101']
-    ..academic = 74
-    ..tech = 74
+    ..academic = triggerBreakthrough ? 72 : 50
+    ..tech = triggerAchievement ? 74 : 25
+    ..social = 30
+    ..money = 300
     ..energy = 60
-    ..totalWeekPlayed = 2;
+    ..totalWeekPlayed = startingWeek
+    ..weekInSession = startingWeek;
   final save = GameSave()
     ..campusAchievementState = {
       'unlockedLevels': {'money_maker': 1, 'code_sleepless': 1},
     };
   initializeWeeklyRewardTracking(run);
-  if (academic) run.academic = 75;
-  if (tech) run.tech = 75;
+  run
+    ..academic += academicDelta
+    ..tech += techDelta
+    ..social += socialDelta
+    ..money += moneyDelta
+    ..counters.actionSlot = 3;
+  if (attendedClass) {
+    run.roguelikeCounters['classThisWeek'] = 1;
+  }
+  if (triggerAchievement) {
+    run.tech = 75;
+  }
+  if (triggerBreakthrough) {
+    run.academic = 76;
+  }
+  CampusWeekSettlement.settle(run, exhausted: false);
   settleWeeklyRewards(save, run);
-  run.roguelikeCounters['weekendShopPromptPending'] = 1;
   return run;
 }
 
 int _tab(WidgetTester tester) =>
     tester.widget<NavigationBar>(find.byKey(_nav)).selectedIndex;
 
-Finder _destination(CampusTab tab) => find
-    .descendant(
-      of: find.byKey(_nav),
-      matching: find.byType(NavigationDestination),
-    )
-    .at(tab.index);
+Future<void> _pumpDialog(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+}
 
 void main() {
-  testWidgets('weekly achievement recap closes into Shop', (tester) async {
+  test('CampusWeekSettlement records weekly deltas across consecutive weeks',
+      () {
+    for (final weeks in [7, 24]) {
+      final run = CampusRun.fresh(99, campaignWeeks: weeks)
+        ..majorId = 'amcs'
+        ..enrolledCourseIds = ['MATH105', 'CS101']
+        ..academic = 50
+        ..tech = 20
+        ..social = 30
+        ..money = 300
+        ..energy = 65;
+      final save = GameSave();
+
+      // Week 1
+      prepareWeeklyRewardTracking(run);
+      run
+        ..academic += 8
+        ..tech += 5
+        ..money -= 40
+        ..counters.actionSlot = 3
+        ..roguelikeCounters['classThisWeek'] = 1;
+      performCampusAction(run, 'rest');
+      settleWeeklyRewards(save, run);
+
+      expect(run.totalWeekPlayed, 2);
+      expect(run.roguelikeCounters['lastWeekSettledWeek'], 1);
+      expect(run.roguelikeCounters['lastWeekActionsTaken'], 2);
+      expect(run.roguelikeCounters['lastWeekClassesAttended'], 1);
+      expect(run.roguelikeCounters['lastWeekAcademicDelta'], 8);
+      expect(run.roguelikeCounters['lastWeekTechDelta'], 5);
+      expect(run.roguelikeCounters['lastWeekSocialDelta'], 0);
+      expect(run.roguelikeCounters['lastWeekMoneyDelta'], -40);
+      expect(run.roguelikeCounters['weekendShopPromptPending'], 1);
+
+      CampusMetaHandler.acknowledge(run, CampusAcknowledgement.weekendShop);
+      expect(run.roguelikeCounters['weekendShopPromptPending'], isNull);
+      expect(run.roguelikeCounters['weekRecapSeen'], 1);
+
+      // Week 2
+      prepareWeeklyRewardTracking(run);
+      run
+        ..social += 7
+        ..money += 90
+        ..counters.actionSlot = 4
+        ..roguelikeCounters['classThisWeek'] = 2;
+      performCampusAction(run, 'rest');
+      settleWeeklyRewards(save, run);
+
+      expect(run.totalWeekPlayed, 3);
+      expect(run.roguelikeCounters['lastWeekSettledWeek'], 2);
+      expect(run.roguelikeCounters['lastWeekActionsTaken'], 3);
+      expect(run.roguelikeCounters['lastWeekClassesAttended'], 2);
+      expect(run.roguelikeCounters['lastWeekAcademicDelta'], 0);
+      expect(run.roguelikeCounters['lastWeekSocialDelta'], 7);
+      expect(run.roguelikeCounters['lastWeekMoneyDelta'], 90);
+      expect(run.roguelikeCounters['weekendShopPromptPending'], 1);
+      expect(run.roguelikeCounters.containsKey('weekRecapSeen'), isFalse);
+    }
+  });
+
+  testWidgets(
+      'weekly summary shows on Week 1 and Week 2 even without achievements',
+      (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 780));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final run = _pending(academic: true);
+
+    final run = _settledWeekRun(campaignWeeks: 7, startingWeek: 1);
     await tester.pumpWidget(_app(run));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+    await _pumpDialog(tester);
 
     expect(find.byKey(const ValueKey('weekend-achievements-dialog')),
         findsOneWidget);
-    expect(
-        find.byKey(const ValueKey('weekly-achievement-recap')), findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly-settlement-recap')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly-recap-stat-deltas')),
+        findsOneWidget);
+    expect(find.text('第 1 周总结'), findsOneWidget);
     expect(_tab(tester), 0);
     expect(tester.takeException(), isNull);
+
+    // Tapping outside does not dismiss the weekly settlement dialog.
+    await tester.tapAt(const Offset(5, 5));
+    await _pumpDialog(tester);
+    expect(find.byKey(const ValueKey('weekend-achievements-dialog')),
+        findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('weekend-achievements-close')));
     await tester.pumpAndSettle();
     expect(_tab(tester), 2);
     expect(find.byKey(_shop), findsOneWidget);
     expect(run.roguelikeCounters['weekendShopPromptPending'], isNull);
-    expect(pendingWeeklyAchievementUnlocks(run), isEmpty);
-  });
 
-  testWidgets('no rewards auto-open Shop without the obsolete welcome strip',
-      (tester) async {
-    final run = _pending();
-    await tester.pumpWidget(_app(run, chinese: false));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pump();
+    // Simulate Week 2 ending on the same run: recap MUST still show.
+    prepareWeeklyRewardTracking(run);
+    run
+      ..academic += 5
+      ..money += 50
+      ..counters.actionSlot = 3
+      ..roguelikeCounters['classThisWeek'] = 1;
+    CampusWeekSettlement.settle(run, exhausted: false);
+    settleWeeklyRewards(GameSave(), run);
+    run.roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed;
+
+    await tester.pumpWidget(_app(run));
+    await _pumpDialog(tester);
+
+    expect(find.byKey(const ValueKey('weekend-achievements-dialog')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly-settlement-recap')),
+        findsOneWidget);
+    expect(find.text('第 2 周总结'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const ValueKey('weekend-achievements-close')));
+    await tester.pumpAndSettle();
+    expect(run.roguelikeCounters['weekendShopPromptPending'], isNull);
     expect(_tab(tester), 2);
-    expect(find.byKey(_welcome), findsNothing);
-
-    await tester.tap(_destination(CampusTab.campus));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(_tab(tester), 0);
-    expect(find.byKey(_welcome), findsNothing);
-    expect(find.byType(AlertDialog), findsNothing);
-
-    await tester.tap(_destination(CampusTab.shop));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 800));
-    await tester.tap(_destination(CampusTab.campus));
-    await tester.pump();
-    expect(find.byKey(_welcome), findsNothing);
   });
 
-  testWidgets('English recap stays localized with reduced motion',
+  testWidgets(
+      '24-week session boundary shows recap, breakthroughs, achievements and opens Courses',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 780));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester
-        .pumpWidget(_app(_pending(tech: true), chinese: false, reduce: true));
-    await tester.pumpAndSettle();
+
+    final run = _settledWeekRun(
+      campaignWeeks: 24,
+      startingWeek: 4,
+      triggerAchievement: true,
+      triggerBreakthrough: true,
+    );
+    await tester.pumpWidget(_app(run));
+    await _pumpDialog(tester);
+
+    expect(find.byKey(const ValueKey('weekend-achievements-dialog')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly-settlement-recap')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly-recap-breakthroughs')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly-achievement-recap')),
+        findsOneWidget);
+    expect(find.text('第 4 周总结'), findsOneWidget);
+    expect(_tab(tester), 0);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const ValueKey('weekend-achievements-close')));
+    await _pumpDialog(tester);
+    expect(_tab(tester), 1);
+    expect(pendingWeeklyBreakthroughs(run), isEmpty);
+    expect(pendingWeeklyAchievementUnlocks(run), isEmpty);
+  });
+
+  testWidgets('English weekly summary stays localized with reduced motion',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final run = _settledWeekRun(
+      campaignWeeks: 7,
+      startingWeek: 3,
+      triggerAchievement: true,
+      triggerBreakthrough: true,
+    );
+    await tester.pumpWidget(_app(run, chinese: false, reduce: true));
+    await _pumpDialog(tester);
+
     final recap = find.byKey(const ValueKey('weekend-achievements-dialog'));
     expect(recap, findsOneWidget);
+    expect(find.text('Week 3 Recap'), findsOneWidget);
     for (final node
         in find.descendant(of: recap, matching: find.byType(Text)).evaluate()) {
       final text = node.widget as Text;
@@ -135,6 +275,7 @@ void main() {
       expect(text.maxLines, isNull);
     }
     expect(tester.takeException(), isNull);
+
     await tester.tap(find.byKey(const ValueKey('weekend-achievements-close')));
     await tester.pumpAndSettle();
     expect(_tab(tester), 2);
@@ -142,16 +283,172 @@ void main() {
 
   testWidgets('failed save does not move the player or discard pending rewards',
       (tester) async {
-    final run = _pending();
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final run = _settledWeekRun(campaignWeeks: 7, startingWeek: 1);
     var attempted = 0;
     await tester.pumpWidget(_app(run, acknowledge: () async {
       attempted++;
       return false;
     }));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 4));
+    await _pumpDialog(tester);
+
+    expect(find.byKey(const ValueKey('weekend-achievements-dialog')),
+        findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('weekend-achievements-close')));
+    await _pumpDialog(tester);
+
     expect(attempted, 1);
     expect(_tab(tester), 0);
     expect(run.roguelikeCounters['weekendShopPromptPending'], 1);
+  });
+
+  testWidgets('HUD recap toggle opens last week recap without blocking future weeks',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final run = _settledWeekRun(campaignWeeks: 7, startingWeek: 1);
+    run.roguelikeCounters.remove('weekendShopPromptPending');
+    await tester.pumpWidget(_app(run));
+    await _pumpDialog(tester);
+
+    await tester.tap(find.byKey(const ValueKey('campus-week-recap-toggle')));
+    await _pumpDialog(tester);
+    expect(find.byKey(const ValueKey('weekly-recap-dialog')), findsOneWidget);
+    expect(find.text('第 1 周总结'), findsOneWidget);
+    expect(run.roguelikeCounters.containsKey('weekRecapSeen'), isFalse);
+
+    await tester.tap(find.byKey(const ValueKey('weekly-recap-close')));
+    await _pumpDialog(tester);
+    expect(find.byKey(const ValueKey('weekly-recap-dialog')), findsNothing);
+  });
+
+  testWidgets(
+      'weekly recap hides missed deadline, keeps exhaustion pill energy-styled, and shows Hit before->after',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final run = _settledWeekRun(campaignWeeks: 7, startingWeek: 4);
+    run.roguelikeCounters
+      ..['lastWeekMissedDeadline'] = 1
+      ..['lastWeekEndReason'] = 3
+      ..['lastWeekEndingEnergy'] = 0
+      ..['lastWeekRestoredEnergy'] = 32
+      ..['lastWeekFlowComboDelta'] = -1
+      ..['lastWeekPostSettlementFlowCombo'] = 2;
+
+    await tester.pumpWidget(_app(run));
+    await _pumpDialog(tester);
+
+    expect(find.byKey(const ValueKey('weekly-settlement-recap')),
+        findsOneWidget);
+    expect(find.text('错过截止事件'), findsNothing);
+    expect(find.text('Missed deadline'), findsNothing);
+    expect(find.text('力竭休整'), findsOneWidget);
+    expect(find.text('0→32'), findsOneWidget);
+    expect(find.text('Hit ×3→×2'), findsOneWidget);
+    expect(find.text('(-1)'), findsOneWidget);
+    expect(find.text('Hit -1'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test(
+      '24-week session boundary settlement excludes allowanceGranted from lastWeekMoneyDelta',
+      () {
+    final run = CampusRun.fresh(99, campaignWeeks: 24)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..sessionIndex = 7
+      ..weekInSession = 2
+      ..totalWeekPlayed = 18
+      ..money = 300
+      ..energy = 60;
+
+    prepareWeeklyRewardTracking(run);
+    run
+      ..money += 12
+      ..counters.actionSlot = 3
+      ..roguelikeCounters['classThisWeek'] = 1;
+
+    final pacing = CampusWeekSettlement.settle(run, exhausted: false);
+
+    expect(pacing.allowanceGranted, greaterThan(0));
+    expect(pacing.requiresCourseSelection, isTrue);
+    expect(run.money, 312 + pacing.allowanceGranted);
+    expect(run.roguelikeCounters['lastWeekMoneyDelta'], 12);
+    expect(run.roguelikeCounters['lastWeekAllowanceDelta'],
+        pacing.allowanceGranted);
+  });
+
+  testWidgets(
+      'session boundary settlement keeps Campus tab behind weekly recap until Continue opens Courses',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final run = CampusRun.fresh(71, campaignWeeks: 24)
+      ..majorId = 'amcs'
+      ..enrolledCourseIds = ['MATH105', 'CS101']
+      ..academic = 50
+      ..tech = 25
+      ..social = 30
+      ..money = 300
+      ..energy = 60
+      ..sessionIndex = 1
+      ..weekInSession = 4
+      ..totalWeekPlayed = 4
+      ..counters.actionSlot = 3;
+    run.roguelikeCounters
+      ..['weeklyClassDoneWeek'] = 4
+      ..['autoFestivalShownWeek'] = 4
+      ..['classThisWeek'] = 1;
+    initializeWeeklyRewardTracking(run);
+
+    await tester.pumpWidget(_app(run));
+    await _pumpDialog(tester);
+    expect(_tab(tester), 0);
+
+    final restTab = find.byKey(const ValueKey('activity-area-tab-rest'));
+    await tester.ensureVisible(restTab);
+    await tester.tap(restTab);
+    await tester.pump();
+
+    final restCard = find.byKey(const ValueKey('weekly-action-card-rest'));
+    await tester.ensureVisible(restCard);
+    await tester.tap(restCard);
+    await tester.pump();
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 160)));
+    await tester.tap(
+        find.descendant(of: restCard, matching: find.byType(FilledButton)));
+    await _pumpDialog(tester);
+
+    final choice = find.byType(CampusDialogueChoiceButton).first;
+    await tester.ensureVisible(choice);
+    await tester.tap(choice);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+
+    final continueButton = find.byKey(const ValueKey('dialogue-continue'));
+    await tester.ensureVisible(continueButton);
+    await tester.tap(continueButton);
+    await _pumpDialog(tester);
+    await _pumpDialog(tester);
+
+    expect(find.byKey(const ValueKey('weekend-achievements-dialog')),
+        findsOneWidget);
+    expect(_tab(tester), 0);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const ValueKey('weekend-achievements-close')));
+    await _pumpDialog(tester);
+
+    expect(find.byKey(const ValueKey('weekend-achievements-dialog')),
+        findsNothing);
+    expect(_tab(tester), 1);
+    expect(tester.takeException(), isNull);
   });
 }

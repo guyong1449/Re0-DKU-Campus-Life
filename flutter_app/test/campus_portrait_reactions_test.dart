@@ -154,36 +154,6 @@ void main() {
     }
   });
 
-  testWidgets('reduced motion keeps a head tap from starting effects',
-      (tester) async {
-    await tester.pumpWidget(const MaterialApp(
-      home: MediaQuery(
-        data: MediaQueryData(disableAnimations: true),
-        child: Center(
-          child: CampusHalfPortrait(
-            size: 160,
-            headshot: true,
-            appearance: CampusAppearance(portraitLook: CampusPortraitLook.m16),
-          ),
-        ),
-      ),
-    ));
-    await tester
-        .tap(find.byKey(const ValueKey('campus-half-portrait-head-hit')));
-    await tester.pump(const Duration(milliseconds: 350));
-    expect(find.byKey(const ValueKey('campus-portrait-idle-fx')), findsNothing);
-    expect(find.byKey(const ValueKey('campus-portrait-tap-fx')), findsNothing);
-    expect(
-        tester
-            .widget<Transform>(
-                find.byKey(const ValueKey('campus-portrait-idle-transform')))
-            .transform
-            .isIdentity(),
-        isTrue);
-    await tester.pump(const Duration(seconds: 3));
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets(
       'only the large onboarding portrait blinks; every selection tile is static',
       (tester) async {

@@ -214,7 +214,6 @@ void main() {
                     spec: overrideSpec,
                     solo: npc == null,
                     active: true,
-                    reduced: false,
                   ),
                 ),
               ),

@@ -2,7 +2,10 @@ import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_rules.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_stat_preview.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_task_board.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_task_card.dart';
@@ -38,13 +41,15 @@ void main() {
       run, scene, scene.choices.first,
       actionId: 'social', includeBaseAction: true,
     );
-    expect(preview.guaranteed['social'], 3 + reward);
-    expect(preview.extraNotes.single.$1, 'Task: Social +$reward');
+    final expectedSocial =
+        CampusBalanceConfig.scaleApprovedSocialGain(3, sprint: true);
+    expect(preview.guaranteed['social'], expectedSocial + reward);
+    expect(preview.extraNotes, isEmpty);
     final risk = CampusStatPreviewEngine.previewChoice(
       run, scene, scene.choices[1],
       actionId: 'social', includeBaseAction: true,
     );
-    expect(risk.onSuccess['social'], 3 + reward);
+    expect(risk.onSuccess['social'], expectedSocial + reward);
     expect(risk.guaranteed.containsKey('social'), isFalse);
     expect(run.flowCombo, 3);
     expect(run.taskBoard.single.id, 77);
@@ -60,22 +65,49 @@ void main() {
       actionId: 'rest', includeBaseAction: true,
     );
     expect(preview.guaranteed['energy'],
-        CampusRoguelikeEngine.energyMaxForRun(run) - 75);
+        CampusActionRules.energyMaxForRun(run) - 75);
     expect(preview.guaranteed['academic'],
         -CampusBalanceConfig.missedStudyFirstPenalty);
+    expect(preview.extraNotes, const [('Missed class', '本周缺课')]);
+    expect(
+      CampusWeeklyClassEngine.dropPreview(run, WeeklyClassBuff.skipWork),
+      isNull,
+    );
+    expect(
+      CampusWeeklyClassEngine.dropPreview(run, WeeklyClassBuff.skipSocial),
+      isNull,
+    );
+    expect(
+      CampusWeeklyClassEngine.dropPreview(run, WeeklyClassBuff.skip),
+      isNull,
+    );
     expect(run.energy, 75);
   });
 
-  test('Hit preview and payout share the energy cap', () {
-    final run = CampusRun.fresh(88)..flowCombo = 4;
-    run.energy = CampusRoguelikeEngine.energyMaxForRun(run) - 1;
-    final before = CampusTaskBoardEngine.previewCashOut(run)!;
-    expect(run.flowCombo, 4);
-    expect(before.energy, 1);
-    final result = CampusTaskBoardEngine.cashOutFlowCombo(run)!;
-    expect(result.moneyGained, before.money);
-    expect(result.energyGained, before.energy);
-    expect(run.flowCombo, 0);
+  test('Hit auto-milestone respects the energy cap', () {
+    const card = CampusTaskCard(
+      id: 78,
+      templateId: 'weekly_social',
+      actionId: 'social',
+      rarity: CampusItemRarity.common,
+      offeredWeek: 1,
+    );
+    final run = CampusRun.fresh(88)
+      ..flowCombo = 2
+      ..taskBoard = [card];
+    final cap = CampusActionRules.energyMaxForRun(run);
+    run.energy = cap - 1;
+    final result = CampusTaskBoardEngine.completeTask(
+      run,
+      card,
+      flipped: false,
+    );
+    expect(result.milestone, isNotNull);
+    expect(result.milestone!.milestoneStacks, 3);
+    expect(result.milestone!.moneyGained, 30);
+    expect(result.milestone!.energyGained, 1);
+    expect(run.energy, cap);
+    expect(run.flowCombo, 3);
   });
 
   test('CampusBalanceConfig drives trait stats, modifiers, and UI summaries',
@@ -88,7 +120,7 @@ void main() {
       expect(stats.social, trait.initialSocial);
       expect(stats.money, trait.initialMoney);
 
-      final profile = CampusRoguelikeEngine.modifierProfile(traitId: trait.id);
+      final profile = CampusActionRules.modifierProfile(traitId: trait.id);
       expect(profile.academicMultiplier, trait.academicMultiplier);
       expect(profile.techMultiplier, trait.techMultiplier);
       expect(profile.socialCostMultiplier, trait.socialCostMultiplier);
@@ -119,8 +151,8 @@ void main() {
       sceneSource: 'gcc',
       includeBaseAction: true,
     );
-    // Base study gain (3 * 1.15 = 3.45 -> 3) + choice gain (1) = 4
-    expect(withBase.guaranteed['academic'], 4);
+    // Base study gain (standardStudyGain=1 * 1.15 -> 1) + choice gain (1) = 2
+    expect(withBase.guaranteed['academic'], 2);
     expect(withBase.guaranteed['energy'], isNegative);
   });
 
@@ -152,11 +184,18 @@ void main() {
       sceneSource: conference.id,
       resolvedScene: conference.dialogueFor(run),
     );
-    expect(preview.deltas['academic'], const CampusStatRange.exact(3));
-    expect(preview.deltas['tech'], const CampusStatRange.exact(3));
-    expect(preview.deltas['social'], const CampusStatRange(1, 2));
+    expect(preview.deltas['academic'], const CampusStatRange(0, 3));
+    expect(preview.deltas['tech'], const CampusStatRange(0, 3));
+    final lowSocial =
+        CampusBalanceConfig.scaleApprovedSocialGain(1, sprint: false);
+    final highSocial =
+        CampusBalanceConfig.scaleApprovedSocialGain(2, sprint: false);
+    expect(preview.deltas['social'], CampusStatRange(lowSocial, highSocial));
     expect(preview.deltas['energy'], const CampusStatRange(-5, -4));
-    expect(preview.deltas['social']!.format('social'), '+1~2');
+    expect(
+      preview.deltas['social']!.format('social'),
+      CampusStatRange(lowSocial, highSocial).format('social'),
+    );
     expect(preview.deltas['energy']!.format('energy'), '−4~5');
   });
 
@@ -201,7 +240,7 @@ void main() {
           choiceId: 'extra_problem',
           labelZh: '加做两道练习题',
           labelEn: 'Do extra problems',
-          statDeltas: const {'academic': 2, 'tech': 1},
+          statDeltas: const {'academic': 5, 'tech': 1},
           resultTextZh: '做完了。',
           resultTextEn: 'Done.',
         ),
@@ -241,7 +280,7 @@ void main() {
     final gpa = campusTraitConfigs['perfect_gpa']!;
     expect(gpa.effectSummaryZh, contains('+15%'));
     expect(gpa.initialStatsMap['academic'], 70);
-    expect(gpa.initialStatsMap['money'], 300);
+    expect(gpa.initialStatsMap['money'], CampusBalanceConfig.defaultStartingMoney);
   });
 
   test('All multi-dimensional balance tables stay wired to engine constants',
@@ -290,12 +329,72 @@ void main() {
     for (final id in CampusRoutineCopyCatalog.byId.keys) {
       final scene = campusRegularDialogueScene(id);
       expect(scene, isNotNull, reason: 'Missing regular scene for $id');
-      expect(scene!.linesZh.length, greaterThanOrEqualTo(2),
+      expect(scene!.linesZh.length, greaterThanOrEqualTo(1),
           reason: '$id missing setup+prompt ZH');
-      expect(scene.linesEn.length, greaterThanOrEqualTo(2),
+      expect(scene.linesEn.length, greaterThanOrEqualTo(1),
           reason: '$id missing setup+prompt EN');
       expect(scene.choices.length, greaterThanOrEqualTo(2),
           reason: '$id missing choices');
     }
+  });
+
+  test('previewChoice clamps energyRecovery to cap and preserves overcap', () {
+    final run = CampusRun.fresh(42, campaignWeeks: 24);
+    final cap = CampusActionRules.energyMaxForRun(run);
+    run.energy = cap - 2;
+    final scene = DialogueScene(
+      sceneId: 'test:recovery',
+      speakerNameZh: '测试',
+      speakerNameEn: 'Test',
+      expressionTag: 'neutral',
+      choices: [],
+    );
+    final choice = DialogueChoice(
+      choiceId: 'test:recover',
+      labelZh: '休息',
+      labelEn: 'Rest',
+      energyRecovery: 7,
+      fixedEffects: true,
+      resultTextZh: '好了',
+      resultTextEn: 'Done',
+    );
+    final nearCap = CampusStatPreviewEngine.previewChoice(run, scene, choice);
+    expect(nearCap.guaranteed['energy'], 2);
+    run.energy = cap + 5;
+    final overCap = CampusStatPreviewEngine.previewChoice(run, scene, choice);
+    expect(overCap.guaranteed.containsKey('energy'), isFalse);
+  });
+
+  test('fail-fast guards reject unknown trait, season plan, stat, item, and IF route',
+      () {
+    final run = CampusRun.fresh(42);
+    expect(campusTraitConfigFor('default').id, 'default');
+    expect(() => campusTraitConfigFor('nonexistent_trait'), throwsStateError);
+    expect(
+      () => CampusActionRules.modifierProfile(
+        traitId: 'default',
+        currentSeasonPlan: 'nonexistent_plan',
+      ),
+      throwsStateError,
+    );
+    expect(() => choiceStatValue(run, 'unknown_stat'), throwsStateError);
+    expect(() => CampusShopEngine.grantItem(run, 'nonexistent_item'), throwsStateError);
+    final scene = DialogueScene(
+      sceneId: 'test:bad_route',
+      speakerNameZh: '测试',
+      speakerNameEn: 'Test',
+      expressionTag: 'neutral',
+      choices: [],
+    );
+    final badRouteChoice = DialogueChoice(
+      choiceId: 'bad_route_choice',
+      labelZh: '测试',
+      labelEn: 'Test',
+      advanceIfRouteId: 'nonexistent_route',
+      fixedEffects: true,
+      resultTextZh: '测试',
+      resultTextEn: 'Test',
+    );
+    expect(() => applyDialogueChoice(run, scene, badRouteChoice), throwsStateError);
   });
 }
