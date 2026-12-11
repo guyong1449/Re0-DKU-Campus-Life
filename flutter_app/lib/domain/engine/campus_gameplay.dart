@@ -86,6 +86,7 @@ class CampusRoguelikeEngine {
   static void initializeNewRun(CampusRun run) {
     final stats = initialStatsForTrait(run.traitId);
     run.counters.weekStartEnergy = stats.energy;
+    run.roommateBySession.putIfAbsent(1, () => 'roommate');
     run
       ..academic = stats.academic
       ..energy = stats.energy

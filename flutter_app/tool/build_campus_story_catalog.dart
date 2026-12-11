@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dku_amcs_os_simulator/domain/models/campus_content_tag.dart';
+
 /// Build-time embedding keeps story reads synchronous, including on the game
 /// worker isolate. Edit content/campus_stories/<topic>/*.json, never the .g.dart file.
 void main(List<String> args) {
@@ -26,6 +28,7 @@ void main(List<String> args) {
     });
   final ids = <String>{};
   final counts = {'queued': 0, 'scheduled': 0};
+  final validContentTags = CampusContentTag.values.map((tag) => tag.name).toSet();
   for (final row in rows) {
     final id = row['id'];
     final kind = row['kind'];
@@ -35,6 +38,84 @@ void main(List<String> args) {
         !counts.containsKey(kind) ||
         row['order'] != counts[kind]) {
       throw FormatException('Invalid, duplicate, or out-of-order story: $id');
+    }
+    _requireBilingualCopy(row['title'], 'story "$id" title');
+    _requireBilingualCopy(row['opening'], 'story "$id" opening');
+    _validateContentTags(row['tags'], validContentTags, 'story "$id"');
+    if (kind == 'queued') {
+      final dialogue = row['dialogue'];
+      if (dialogue is! Map<String, dynamic>) {
+        throw FormatException('Missing dialogue object in queued story "$id".');
+      }
+      if (dialogue['sceneId'] != id) {
+        throw FormatException(
+          'dialogue.sceneId "${dialogue['sceneId']}" does not match story id "$id".',
+        );
+      }
+      final rawChoices = dialogue['choices'];
+      if (rawChoices is! List || rawChoices.isEmpty) {
+        throw FormatException('Missing dialogue choices in queued story "$id".');
+      }
+      final seenChoiceIds = <String>{};
+      for (final rawChoice in rawChoices) {
+        if (rawChoice is! Map<String, dynamic>) {
+          throw FormatException('Invalid choice entry in story "$id".');
+        }
+        final choiceId = rawChoice['choiceId'];
+        if (choiceId is! String ||
+            choiceId.trim().isEmpty ||
+            !seenChoiceIds.add(choiceId)) {
+          throw FormatException(
+            'Missing or duplicate choiceId "$choiceId" in story "$id".',
+          );
+        }
+        _requireNonEmptyString(
+          rawChoice['labelEn'],
+          'story "$id" choice "$choiceId" labelEn',
+        );
+        _requireNonEmptyString(
+          rawChoice['labelZh'],
+          'story "$id" choice "$choiceId" labelZh',
+        );
+        _validateContentTags(
+          rawChoice['tags'],
+          validContentTags,
+          'story "$id" choice "$choiceId"',
+        );
+        _validateOutcomeSceneKey(
+          rawChoice,
+          'story "$id" choice "$choiceId"',
+        );
+      }
+    } else if (kind == 'scheduled') {
+      final rawChoices = row['choices'];
+      if (rawChoices is! List || rawChoices.isEmpty) {
+        throw FormatException('Missing choices in scheduled story "$id".');
+      }
+      for (var i = 0; i < rawChoices.length; i++) {
+        final rawChoice = rawChoices[i];
+        if (rawChoice is! Map<String, dynamic>) {
+          throw FormatException('Invalid choice #$i in story "$id".');
+        }
+        _requireBilingualCopy(
+          rawChoice['label'],
+          'story "$id" choice #$i label',
+        );
+        _requireBilingualCopy(
+          rawChoice['result'],
+          'story "$id" choice #$i result',
+        );
+        if (rawChoice['miss'] != null) {
+          _requireBilingualCopy(
+            rawChoice['miss'],
+            'story "$id" choice #$i miss',
+          );
+        }
+        _validateOutcomeSceneKey(
+          rawChoice,
+          'story "$id" choice #$i',
+        );
+      }
     }
     counts.update(kind as String, (i) => i + 1);
   }
@@ -95,7 +176,7 @@ void _embedMetadata(bool check) {
     'demo_invitation': 'campusDemoInvitationJson',
     'first_meetings': 'campusFirstMeetingsJson',
     'activity_index_copy': 'campusActivityIndexCopyJson',
-    'invitation_followups': 'campusInvitationFollowupsJson',
+    // removed legacy invitation_followups
     'relationship_stories': 'campusRelationshipStoriesJson',
     'date_steps': 'campusDateStepsJson',
     'fixed_route_tasks': 'campusFixedRouteTasksJson',
@@ -105,12 +186,12 @@ void _embedMetadata(bool check) {
     'festival_tasks': 'campusFestivalTasksJson',
     'festival_calendar_dates': 'campusFestivalCalendarDatesJson',
     'field_trip_outings': 'campusFieldTripOutingsJson',
-    'outing_choices': 'campusOutingChoicesJson',
+    // removed legacy outing_choices
     'faculty_chinese_names': 'campusFacultyChineseNamesJson',
     'faculty_international_names': 'campusFacultyInternationalNamesJson',
     'classmate_chinese_names': 'campusClassmateChineseNamesJson',
     'classmate_international_names': 'campusClassmateInternationalNamesJson',
-    'outing_exit_copy': 'campusOutingExitCopyJson',
+    // removed legacy outing_exit_copy
   };
   const root = 'lib/domain/engine';
   final directory = Directory('$root/generated_metadata');
@@ -185,4 +266,46 @@ Map<String, dynamic> _mergeMetadataShards(String name, Iterable<File> sources) {
     }
   }
   return result;
+}
+
+void _requireBilingualCopy(Object? value, String context) {
+  if (value is! List ||
+      value.length != 2 ||
+      value[0] is! String ||
+      (value[0] as String).trim().isEmpty ||
+      value[1] is! String ||
+      (value[1] as String).trim().isEmpty) {
+    throw FormatException('Expected non-empty [en, zh] copy for $context.');
+  }
+}
+
+void _requireNonEmptyString(Object? value, String context) {
+  if (value is! String || value.trim().isEmpty) {
+    throw FormatException('Expected non-empty string for $context.');
+  }
+}
+
+void _validateContentTags(
+  Object? rawTags,
+  Set<String> validContentTags,
+  String context,
+) {
+  if (rawTags == null) return;
+  if (rawTags is! List) {
+    throw FormatException('Invalid tags list in $context.');
+  }
+  for (final tag in rawTags) {
+    if (tag is! String || !validContentTags.contains(tag)) {
+      throw FormatException('Unknown CampusContentTag "$tag" in $context.');
+    }
+  }
+}
+
+void _validateOutcomeSceneKey(Map<String, dynamic> choice, String context) {
+  if (!choice.containsKey('outcomeSceneKey')) return;
+  final outcomeKey = choice['outcomeSceneKey'];
+  if (outcomeKey != null &&
+      (outcomeKey is! String || outcomeKey.trim().isEmpty)) {
+    throw FormatException('Invalid outcomeSceneKey "$outcomeKey" in $context.');
+  }
 }

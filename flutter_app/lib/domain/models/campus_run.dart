@@ -4,7 +4,9 @@ import 'campus_run_counters.dart';
 import '../engine/campus_balance_config.dart';
 import '../engine/campus_copy_config.dart';
 import '../engine/campus_item_catalog.dart';
-import '../engine/campus_social.dart' show campusRecurringContacts;
+import '../engine/campus_social.dart'
+    show campusMetClassmateIds, campusRecurringContacts;
+import 'campus_action_error.dart';
 import '../engine/campus_task_board.dart' show campusTaskTemplates;
 import 'campus_actor_profile.dart';
 import 'campus_appearance.dart';
@@ -213,6 +215,167 @@ class CampusRun {
   final Map<String, String> contactLooks = {};
   final Map<String, String> contactGenders = {};
   final Map<String, CampusContactSpriteOverride> contactSprites = {};
+  final Map<String, CampusCustomPortrait> contactPortraits = {};
+
+  /// Maps each sessionIndex (1..10) to the canonical classmate ID uniquely bound
+  /// as the roommate for that semester/session.
+  final Map<int, String> roommateBySession = {};
+
+  String get activeRoommateId {
+    final direct = roommateBySession[sessionIndex];
+    if (direct != null && direct.isNotEmpty) return direct;
+    for (var s = sessionIndex - 1; s >= 1; s--) {
+      final prev = roommateBySession[s];
+      if (prev != null && prev.isNotEmpty) return prev;
+    }
+    return 'roommate';
+  }
+
+  bool isCurrentRoommate(String id) {
+    final canonical = canonicalContactId(id);
+    return canonical.isNotEmpty && canonical == activeRoommateId;
+  }
+
+  bool isSameGenderAsPlayer(String id) {
+    final playerWoman = playerIsWoman;
+    if (playerWoman == null) return true;
+    final targetWoman = contactIsWoman(id);
+    return targetWoman != null && targetWoman == playerWoman;
+  }
+
+  bool canBeRoommate(String id) {
+    final canonical = canonicalContactId(id);
+    if (canonical.isEmpty || canonical.startsWith('professor:')) {
+      return false;
+    }
+    return isSameGenderAsPlayer(canonical);
+  }
+
+  /// All already-known same-gender classmates eligible to be selected as the
+  /// new semester's roommate (always includes current roommate if same-gender).
+  List<String> eligibleSameSexRoommateFriendIds() {
+    final seen = <String>{};
+    final result = <String>[];
+    void addIfEligible(String rawId) {
+      final canonical = canonicalContactId(rawId);
+      if (canonical.isEmpty ||
+          canonical.startsWith('professor:') ||
+          !seen.add(canonical)) {
+        return;
+      }
+      if (canBeRoommate(canonical)) {
+        result.add(canonical);
+      }
+    }
+
+    addIfEligible(activeRoommateId);
+    for (final id in campusMetClassmateIds(this)) {
+      addIfEligible(id);
+    }
+    for (final id in roommateBySession.values) {
+      addIfEligible(id);
+    }
+    return List<String>.unmodifiable(result);
+  }
+
+  /// Allocates a fresh dynamic roommate slot ID (`roommate_s<session>`) that
+  /// has not been used yet in this run and strictly matches player gender.
+  String allocateRandomNewRoommateId({int? forSession}) {
+    final targetSession = (forSession ?? sessionIndex).clamp(2, 10);
+    final used = <String>{
+      ...roommateBySession.values,
+      ...socialNetwork.keys,
+      ...studentHistory.keys,
+      activeRoommateId,
+    };
+    var candidate = 'roommate_s$targetSession';
+    var attempt = 1;
+    while (used.contains(candidate)) {
+      attempt++;
+      candidate = 'roommate_s${targetSession}_$attempt';
+    }
+    if (!canBeRoommate(candidate)) {
+      throw StateError(
+        'Allocated roommate "$candidate" does not match player gender "$gender".',
+      );
+    }
+    return candidate;
+  }
+
+  /// Binds a unique same-gender roommate for [session] (either a known
+  /// same-gender friend, a newly allocated same-gender roommate, or keeping
+  /// the current same-gender roommate). Rejects opposite-gender candidates.
+  String bindRoommateForSession({
+    required int session,
+    String? friendId,
+    bool randomNew = false,
+  }) {
+    final targetSession = session.clamp(1, 10);
+    if (randomNew) {
+      final newId = allocateRandomNewRoommateId(forSession: targetSession);
+      roommateBySession[targetSession] = newId;
+      socialNetwork.putIfAbsent(newId, CampusNetworkNode.new);
+      return newId;
+    }
+    if (friendId != null && friendId.trim().isNotEmpty) {
+      final canonical = canonicalContactId(friendId);
+      if (canonical.isEmpty || canonical.startsWith('professor:')) {
+        throw const CampusActionError(
+          'Choose a valid classmate as your roommate',
+          '请选择有效的同性同学作为舍友',
+        );
+      }
+      if (!canBeRoommate(canonical)) {
+        throw const CampusActionError(
+          'Roommates must be the same gender as you',
+          '舍友只能选择同性同学',
+        );
+      }
+      final isKnown = canonical == activeRoommateId ||
+          canonical == 'roommate' ||
+          hasMetClassmate(canonical) ||
+          roommateBySession.values.contains(canonical);
+      if (!isKnown) {
+        throw const CampusActionError(
+          'Choose a classmate you already know as your roommate',
+          '请选择已认识的同性朋友作为舍友',
+        );
+      }
+      roommateBySession[targetSession] = canonical;
+      socialNetwork.putIfAbsent(canonical, CampusNetworkNode.new);
+      return canonical;
+    }
+    final current = activeRoommateId;
+    if (!canBeRoommate(current)) {
+      return bindRoommateForSession(session: targetSession, randomNew: true);
+    }
+    roommateBySession[targetSession] = current;
+    return current;
+  }
+
+  /// Ensures the active roommate always matches [playerIsWoman] after a
+  /// player gender change.
+  void ensureActiveRoommateMatchesPlayerGender() {
+    final playerWoman = playerIsWoman;
+    if (playerWoman == null) return;
+    final current = activeRoommateId;
+    if (CampusClassmateRoster.isRoommateSlot(current)) {
+      final genderOverride = contactGenderOverrideIsWoman(current);
+      if (genderOverride != null && genderOverride != playerWoman) {
+        contactGenders.remove(current);
+      }
+      final look = customLookFor(current);
+      if (look != null && look.isWoman != playerWoman) {
+        contactLooks.remove(current);
+      }
+    }
+    if (!canBeRoommate(current)) {
+      final fallbackSession = sessionIndex <= 1 ? 2 : sessionIndex;
+      final newId = allocateRandomNewRoommateId(forSession: fallbackSession);
+      roommateBySession[sessionIndex] = newId;
+      socialNetwork.putIfAbsent(newId, CampusNetworkNode.new);
+    }
+  }
 
   CampusPersonRegistry get people => CampusPersonRegistry(this);
   CampusPerson person(String id) => people.require(id);
@@ -252,9 +415,14 @@ class CampusRun {
       };
 
   bool? contactIsWoman(String id) {
+    final canonical = canonicalContactId(id);
+    if (playerIsWoman != null &&
+        (isCurrentRoommate(canonical) ||
+            CampusClassmateRoster.isRoommateSlot(canonical))) {
+      return playerIsWoman;
+    }
     final override = contactGenderOverrideIsWoman(id);
     if (override != null) return override;
-    final canonical = canonicalContactId(id);
     if (canonical.startsWith('professor:')) {
       final profKey = canonical.substring(10);
       final rawName = knownProfessors()[profKey]?.name.$1 ?? profKey;
@@ -277,10 +445,9 @@ class CampusRun {
   }
 
   CampusPortraitLook? customLookFor(String id) {
-    final canonical = CampusClassmateRoster.normalizeCrushId(
-      CampusClassmateRoster.normalizeClassmateSlot(id),
-    );
+    final canonical = canonicalContactId(id);
     final raw = contactLooks[canonical] ??
+        contactLooks[id] ??
         (canonical == CampusClassmateRoster.primaryCrushSlot
             ? contactLooks['crush']
             : null);
@@ -292,13 +459,22 @@ class CampusRun {
   }
 
   CampusContactSpriteOverride? customSpriteFor(String id) {
-    final canonical = CampusClassmateRoster.normalizeCrushId(
-      CampusClassmateRoster.normalizeClassmateSlot(id),
-    );
+    final canonical = canonicalContactId(id);
     return contactSprites[canonical] ??
+        contactSprites[id] ??
         (canonical == CampusClassmateRoster.primaryCrushSlot
             ? contactSprites['crush']
             : null);
+  }
+
+  CampusCustomPortrait? customPortraitFor(String id) {
+    final canonical = canonicalContactId(id);
+    final portrait = contactPortraits[canonical] ??
+        contactPortraits[id] ??
+        (canonical == CampusClassmateRoster.primaryCrushSlot
+            ? contactPortraits['crush']
+            : null);
+    return portrait != null && portrait.isValid ? portrait : null;
   }
 
   /// Single source of truth for whether the player has already met/unlocked a classmate.
@@ -307,10 +483,13 @@ class CampusRun {
     return (studentHistory[canonical]?.isNotEmpty ?? false) ||
         ((socialNetwork[canonical]?.familiarityPoints ?? 0) > 0) ||
         crushIds.contains(canonical) ||
+        (CampusClassmateRoster.isDynamicRoommateSlot(canonical) &&
+            roommateBySession.values.contains(canonical)) ||
         contactNames.containsKey(canonical) ||
         contactRoles.containsKey(canonical) ||
         customLookFor(canonical) != null ||
-        customSpriteFor(canonical) != null;
+        customSpriteFor(canonical) != null ||
+        customPortraitFor(canonical) != null;
   }
 
   /// Single source of truth for all professors the player has met across terms.
@@ -359,6 +538,26 @@ class CampusRun {
       final name = contact(CampusBond.mentor);
       addProfessor(name.$2, name, mentorCourse);
     }
+    for (final rawKey in researchMentorKeys) {
+      final profKey = _normalizeProfessorKey(rawKey).trim();
+      if (profKey.isEmpty) continue;
+      final name = CampusFacultyRoster.bilingualName(profKey);
+      addProfessor(name.$2, name);
+    }
+    for (final id in {
+      ...contactNames.keys,
+      ...contactRoles.keys,
+      ...contactLooks.keys,
+      ...contactGenders.keys,
+      ...contactSprites.keys,
+      ...contactPortraits.keys,
+    }) {
+      if (!id.startsWith('professor:')) continue;
+      final profKey = id.substring('professor:'.length).trim();
+      if (profKey.isEmpty) continue;
+      final name = CampusFacultyRoster.bilingualName(profKey);
+      addProfessor(name.$2, name);
+    }
     return result;
   }
 
@@ -372,9 +571,15 @@ class CampusRun {
       memories.contains('lab:joined') ||
       hasResearchMentor;
 
-  /// Single authoritative research mentor key once research has started.
+  /// True only once the player has started professor-mentored research.
+  bool get hasProfessorResearch =>
+      researchMentorKeys.isNotEmpty ||
+      memories.contains('lab:joined') ||
+      hasResearchMentor;
+
+  /// Single authoritative research mentor key once professor research starts.
   String? get researchMentorKey {
-    if (!hasStartedResearch) return null;
+    if (!hasProfessorResearch) return null;
     if (mentorName case final String raw when raw.trim().isNotEmpty) {
       return CampusFacultyRoster.bilingualName(raw.trim()).$2;
     }
@@ -427,6 +632,8 @@ class CampusRun {
     if (!researchMentorKeys.contains(normalized)) {
       researchMentorKeys.add(normalized);
     }
+    addMemory('lab:joined');
+    addMemory('lab:mentorActive');
     if (setActive) {
       mentorName = normalized;
     }
@@ -457,11 +664,13 @@ class CampusRun {
   }
 
   /// Resolves bilingual display name for a `professor:<key>` contact ID.
+  /// Built-in and mapped professors default to their pinyin/English name even
+  /// in Chinese UI mode unless explicitly overridden in `contactNames`.
   RelationshipCopy professorDisplayName(String contactId) {
     final key = _normalizeProfessorKey(contactId);
     final raw = knownProfessors()[key]?.name ??
         CampusFacultyRoster.bilingualName(key);
-    return contactDisplayName('professor:$key', raw);
+    return contactDisplayName('professor:$key', (raw.$1, raw.$1));
   }
 
   /// Single source of truth for whether the player has already met a professor.
@@ -560,6 +769,7 @@ class CampusRun {
     final normalized = CampusClassmateRoster.normalizeClassmateSlot(id);
     final canonical = CampusClassmateRoster.normalizeCrushId(normalized);
     final key = CampusClassmateRoster.isCrushSlot(canonical) ||
+            CampusClassmateRoster.isDynamicRoommateSlot(canonical) ||
             campusRecurringContacts.containsKey(canonical)
         ? 'contact-$canonical'
         : 'peer:$canonical';
@@ -576,6 +786,43 @@ class CampusRun {
     final direct = values.indexOf(name);
     if (direct >= 0) return direct;
     return values.indexWhere((v) => CampusFacultyRoster.samePerson(v, name));
+  }
+
+  String? assignedFacultyKey(String courseId) => _facultyNames[courseId];
+
+  void assignCourseInstructor(
+    String courseId,
+    String? professorName, {
+    CampusCustomPortrait? packPortrait,
+  }) {
+    if (packPortrait != null) {
+      final resolvedName = preferredProfessorPackName(packPortrait.label) ??
+          preferredProfessorPackName(professorName) ??
+          professorName?.trim();
+      if (resolvedName == null || resolvedName.isEmpty) {
+        _facultyNames.remove(courseId);
+        return;
+      }
+      final canonicalKey = CampusFacultyRoster.bilingualName(resolvedName).$2;
+      _facultyNames[courseId] = canonicalKey;
+      final isWoman = packPortrait.generatedSprite?.isWoman;
+      final sprite = spriteOverrideFromCustomPortrait(packPortrait);
+      applyContactPatch(
+        'professor:$canonicalKey',
+        CampusContactPatch(
+          name: resolvedName,
+          gender: isWoman == null ? null : (isWoman ? 'woman' : 'man'),
+          sprite: sprite,
+        ),
+      );
+      return;
+    }
+    final trimmed = professorName?.trim();
+    if (trimmed == null || trimmed.isEmpty) {
+      _facultyNames.remove(courseId);
+      return;
+    }
+    _facultyNames[courseId] = CampusFacultyRoster.bilingualName(trimmed).$2;
   }
 
   RelationshipCopy instructor(String course) {
@@ -606,10 +853,11 @@ class CampusRun {
   }
 
   bool get hasResearchMentor =>
-      memories.contains('lab:joined') &&
-      (memories.contains('lab:mentorActive') ||
-          memories.contains('lab:compared') ||
-          memories.contains('lab:shared'));
+      researchMentorKeys.isNotEmpty ||
+      (memories.contains('lab:joined') &&
+          (memories.contains('lab:mentorActive') ||
+              memories.contains('lab:compared') ||
+              memories.contains('lab:shared')));
 
   RelationshipCopy contact(CampusBond bond) {
     if (bond != CampusBond.mentor) {
@@ -648,6 +896,7 @@ class CampusRun {
   }
 
   bool equipItem(String itemId) {
+    if (!ownedItemIds.contains(itemId)) return false;
     if (_equippedItemIds.contains(itemId)) return true;
     if (_equippedItemIds.length >= maxEquippedItems) return false;
     _equippedItemIds.add(itemId);
@@ -818,7 +1067,7 @@ class CampusRun {
     if (bestId != null) return classmateName(bestId);
     final manual = relationships.contacts[CampusBond.friendship];
     if (manual != null && manual.trim().isNotEmpty) return (manual, manual);
-    return classmateName('roommate');
+    return classmateName(activeRoommateId);
   }
 
   String get storyCompanionName => _storyCompanionPair.$2;

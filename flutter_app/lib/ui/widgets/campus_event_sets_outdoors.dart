@@ -206,19 +206,32 @@ extension _EventSetOutdoors on _EventPainter {
 
   void _drawLakeSet(Canvas c, double t) {
     // DKU 湖心亭（白色拱肋玻璃水榭）+ 木栈道 + 岸边芦苇；水面、岸线、栈道分层清晰。
+    final isTour = spec.activity == CampusSceneActivity.tour;
+    final scroll = isTour
+        ? (timelineMilliseconds / 1000.0) * spriteMotionSpeed * 22.0
+        : 0.0;
     _setRoom(c, const Color(0xffecd7c2), const Color(0xffc3ac90), horizon: 117);
     dot(c, 234, 58, 12, const Color(0xffffdf9f));
     // 远岸树带。
     for (var i = 0; i < 12; i++) {
+      final tx = isTour
+          ? ((i * 28.0 - scroll * 0.45) % 336.0 + 336.0) % 336.0 - 24.0
+          : i * 28.0;
       oval(
-          c, i * 28.0, 80, 54, 15 + (i % 3) * 4.0, const Color(0xff788f8c));
+          c, tx, 80, 54, 15 + (i % 3) * 4.0, const Color(0xff788f8c));
     }
     // 水面层与波光。
     box(c, 0, 86, 300, 32, 0, const Color(0xff83b2b6));
     for (var i = 0; i < 20; i++) {
-      final x = (i * 29.0 + t * 17) % 300;
+      final x = isTour
+          ? ((i * 29.0 + t * 17 - scroll * 0.55) % 320.0 + 320.0) % 320.0 - 10.0
+          : (i * 29.0 + t * 17) % 300;
       line(c, x, 91 + i % 5 * 5, x + 8, 91 + i % 5 * 5,
           _setPaper.withAlpha(130), 1.2);
+    }
+    if (isTour) {
+      c.save();
+      c.translate(140.0 - ((140.0 + scroll * 0.7) % 440.0), 0);
     }
     // 右侧 DKU 湖心亭：白色抛物线拱肋 + 锯齿波浪屋顶 + 通高玻璃幕墙，
     // 亭身架在贴水线的低石台上；背景带少量现代灰白校园建筑。
@@ -279,20 +292,41 @@ extension _EventSetOutdoors on _EventPainter {
           const Color(0x55f4f1e8),
           1.6);
     }
-    // 左侧临湖灰白水泥步道：平整石材/水泥道面 + 浅灰伸缩缝 + 简约栏杆。
-    box(c, 14, 100, 70, 34, 0, const Color(0xffd6d7d5));
-    for (var i = 0; i < 5; i++) {
-      line(c, 14, 106 + i * 6.0, 84, 106 + i * 6.0, const Color(0xffb4b7b5),
-          .8);
-    }
-    for (final rx in [18.0, 40.0, 62.0, 82.0]) {
-      line(c, rx, 100, rx, 108, const Color(0xff9da2a4), 1.3);
-    }
-    line(c, 14, 101, 84, 101, const Color(0xff9da2a4), 1.6);
-    // 芦苇成簇，根部落在水线。
-    for (final rx in [6.0, 16.0, 26.0, 278.0, 288.0]) {
-      line(c, rx, 106, rx + 2, 94, const Color(0xff547b59), 1.2);
-      oval(c, rx + 2, 93, 5, 3, const Color(0xff72915d));
+    if (isTour) {
+      c.restore();
+      // 散步模式：连续临湖步道 + 滚动栏杆立柱与地面接缝 + 滚动芦苇。
+      box(c, 0, 100, 300, 34, 0, const Color(0xffd6d7d5));
+      for (var i = 0; i < 5; i++) {
+        line(c, 0, 106 + i * 6.0, 300, 106 + i * 6.0,
+            const Color(0xffb4b7b5), .8);
+      }
+      for (var i = 0; i < 8; i++) {
+        final rx = ((i * 40.0 - scroll) % 320.0 + 320.0) % 320.0 - 10.0;
+        line(c, rx, 100, rx, 108, const Color(0xff9da2a4), 1.3);
+        line(c, rx, 108, rx, 134, const Color(0xffc3c5c3), .7);
+      }
+      line(c, 0, 101, 300, 101, const Color(0xff9da2a4), 1.6);
+      for (var i = 0; i < 6; i++) {
+        final rx = ((16.0 + i * 54.0 - scroll * 0.9) % 324.0 + 324.0) % 324.0 - 12.0;
+        line(c, rx, 106, rx + 2, 94, const Color(0xff547b59), 1.2);
+        oval(c, rx + 2, 93, 5, 3, const Color(0xff72915d));
+      }
+    } else {
+      // 左侧临湖灰白水泥步道：平整石材/水泥道面 + 浅灰伸缩缝 + 简约栏杆。
+      box(c, 14, 100, 70, 34, 0, const Color(0xffd6d7d5));
+      for (var i = 0; i < 5; i++) {
+        line(c, 14, 106 + i * 6.0, 84, 106 + i * 6.0, const Color(0xffb4b7b5),
+            .8);
+      }
+      for (final rx in [18.0, 40.0, 62.0, 82.0]) {
+        line(c, rx, 100, rx, 108, const Color(0xff9da2a4), 1.3);
+      }
+      line(c, 14, 101, 84, 101, const Color(0xff9da2a4), 1.6);
+      // 芦苇成簇，根部落在水线。
+      for (final rx in [6.0, 16.0, 26.0, 278.0, 288.0]) {
+        line(c, rx, 106, rx + 2, 94, const Color(0xff547b59), 1.2);
+        oval(c, rx + 2, 93, 5, 3, const Color(0xff72915d));
+      }
     }
   }
 

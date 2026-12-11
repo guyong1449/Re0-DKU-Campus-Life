@@ -90,7 +90,6 @@ void main() {
     test('Dance Hall requires configured life actions and the current social peak',
         () {
       final run = _finishedRun()
-        ..academic = CampusEndingBalance.academicMinFull
         ..social = CampusEndingBalance.socialPeakFull
         ..roguelikeCounters['lifeTravelClubActions'] =
             CampusEndingBalance.danceHallMinLifeActionsFull;
@@ -98,19 +97,26 @@ void main() {
     });
 
     test(
-        'unresolvable covers low-academic non-mainstream path without punishing emergency recoveries',
+        'unresolvable covers life-focused non-mainstream path without requiring low academic',
         () {
-      for (final academic in [40, 90]) {
-        final run = _finishedRun()..academic = academic;
-        expect(evaluateRoguelikeEnding(run).titleZh, '不可解');
-      }
-      final recovered = _finishedRun()
+      final run = _finishedRun()
         ..academic = 110
-        ..roguelikeCounters['emergencyRecoveryCount'] = 3;
-      expect(evaluateRoguelikeEnding(recovered).titleZh, isNot('不可解'));
+        ..roguelikeCounters['lifeTravelClubActions'] =
+            CampusEndingBalance.unresolvableMinLifeActionsFull;
+      expect(evaluateRoguelikeEnding(run).titleZh, '不可解');
 
-      final outside = _finishedRun()..academic = 91;
-      expect(evaluateRoguelikeEnding(outside).titleZh, isNot('不可解'));
+      final belowLife = _finishedRun()
+        ..academic = 110
+        ..roguelikeCounters['lifeTravelClubActions'] =
+            CampusEndingBalance.unresolvableMinLifeActionsFull - 1;
+      expect(evaluateRoguelikeEnding(belowLife).titleZh, isNot('不可解'));
+
+      final sprintRun = CampusRun.fresh(306, campaignWeeks: 7)
+        ..phase = CampusPhase.finale
+        ..roguelikeCounters['campaignComplete'] = 1
+        ..roguelikeCounters['lifeTravelClubActions'] =
+            CampusEndingBalance.unresolvableMinLifeActionsSprint;
+      expect(evaluateRoguelikeEnding(sprintRun).titleZh, '不可解');
     });
 
     test('balanced fallback title follows the saved gender', () {

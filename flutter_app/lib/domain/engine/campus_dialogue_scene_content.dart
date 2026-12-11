@@ -41,54 +41,6 @@ DialogueChoice _resolveChoiceNames(
 }
 
 DialogueScene _regularScene(CampusRun run, String actionId) {
-  final outingChoice = campusOutingChoice(actionId);
-  if (outingChoice != null && campusRotatingOuting(actionId) != null) {
-    final outing = campusRotatingOuting(actionId)!;
-    final exit = campusOutingExitCopy(actionId);
-    return DialogueScene(
-      sceneId: 'regular:$actionId',
-      speakerNameZh:
-          resolveCampusStoryNames(run, outing.title.$2, chinese: true).trim(),
-      speakerNameEn: resolveCampusStoryNames(run, outing.title.$1),
-      expressionTag: 'warm',
-      linesZh: [
-        resolveCampusStoryNames(run, outing.detail.$2, chinese: true),
-      ],
-      linesEn: [
-        resolveCampusStoryNames(run, outing.detail.$1),
-      ],
-      choices: [
-        DialogueChoice(
-          choiceId: 'outing_stay:$actionId',
-          labelZh: resolveCampusStoryNames(
-            run,
-            outingChoice.label.$2,
-            chinese: true,
-          ),
-          labelEn: resolveCampusStoryNames(run, outingChoice.label.$1),
-          statDeltas: outingChoice.stats,
-          moneyDelta: -outingChoice.cost,
-          fixedEffects: true,
-          resultTextZh: resolveCampusStoryNames(
-            run,
-            outingChoice.result.$2,
-            chinese: true,
-          ),
-          resultTextEn: resolveCampusStoryNames(run, outingChoice.result.$1),
-        ),
-        DialogueChoice(
-          choiceId: 'outing_leave:$actionId',
-          fixedEffects: true,
-          labelZh: resolveCampusStoryNames(run, exit.label.$2, chinese: true),
-          labelEn: resolveCampusStoryNames(run, exit.label.$1),
-          statDeltas: const {'energy': 2},
-          resultTextZh:
-              resolveCampusStoryNames(run, exit.result.$2, chinese: true),
-          resultTextEn: resolveCampusStoryNames(run, exit.result.$1),
-        ),
-      ],
-    );
-  }
   final template = campusRegularDialogueScene(actionId);
   if (template == null) {
     throw StateError(
@@ -98,6 +50,7 @@ DialogueScene _regularScene(CampusRun run, String actionId) {
   }
   final resolvedContactId = switch (template.contactId) {
     'professor:@active' => 'professor:${run.activeProfessor().$1}',
+    'roommate' => run.activeRoommateId,
     final cid => cid,
   };
   final (speakerZh, speakerEn) = switch (resolvedContactId) {
@@ -198,8 +151,10 @@ String _networkDisplayName(CampusRun run, String id, {required bool chinese}) {
   final role = CampusMilestoneCopyCatalog.roleForNode(id) ?? id;
   final name = run.classmateName(id);
   final person = chinese ? name.$2 : name.$1;
-  final label = switch (role) {
-    'roommate' => chinese ? '室友' : 'Roommate',
+  final label = run.isCurrentRoommate(id)
+      ? (chinese ? '室友' : 'Roommate')
+      : switch (role) {
+          'roommate' => chinese ? '前室友' : 'Former roommate',
     'study_partner' => '',
     'crush' => chinese ? '心动对象' : 'Someone special',
     'senior' => chinese

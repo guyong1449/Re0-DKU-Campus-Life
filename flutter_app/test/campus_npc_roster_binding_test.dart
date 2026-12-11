@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
@@ -8,7 +10,11 @@ import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_relationship.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/handlers/campus_lifecycle_handler.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/handlers/campus_social_handler.dart';
+
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
+import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_contact.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/scene/campus_sprite_palette.dart';
@@ -91,7 +97,7 @@ void main() {
       campusContactDisplayName(('阿米莉亚·帕特尔', '阿米莉亚·帕特尔'), true),
       'Amelia Patel',
     );
-    expect(campusContactDisplayName(('Zhou Yi’an', '周以安'), true), '周以安');
+    expect(campusContactDisplayName(('Zhou Yi’an', '周以安'), true), 'Zhou Yi’an');
   });
 
   test('NPC gender, portrait, and international heritage palette stay strictly synced', () {
@@ -416,6 +422,350 @@ void main() {
       expect(withoutRun.skin, withRun.skin, reason: slot);
       expect(withoutRun.hair, withRun.hair, reason: slot);
       expect(withoutRun.iris, withRun.iris, reason: slot);
+    }
+  });
+
+  test('built-in and mapped professors default to pinyin/English names in Chinese UI', () {
+    expect(preferredProfessorPackName('金昱成 · Yucheng Jin'), 'Yucheng Jin');
+    expect(preferredProfessorPackName('陈明远 • Mingyuan Chen'), 'Mingyuan Chen');
+    expect(
+      preferredProfessorPackName('Dr. VeryLongProfessorNameExceeding24Chars'),
+      'Dr. VeryLongProfessorNam',
+    );
+
+    // Built-in Chinese and international faculty both default to pinyin/English in Chinese UI.
+    expect(campusContactDisplayName(('陈明远', '陈明远'), true), 'Chen Mingyuan');
+    expect(campusContactDisplayName(('Chen Mingyuan', '陈明远'), true), 'Chen Mingyuan');
+    expect(campusContactDisplayName(('阿米莉亚·帕特尔', '阿米莉亚·帕特尔'), true), 'Amelia Patel');
+    final run = CampusRun.fresh(306)..enrolledCourseIds = ['CS306'];
+    // Classmates still use Chinese names in Chinese UI.
+    expect(campusContactDisplayName(run.classmateName('che'), true), run.classmateName('che').$2);
+    run.assignCourseInstructor('CS306', '陈明远');
+    expect(run.instructor('CS306'), ('Chen Mingyuan', '陈明远'));
+    expect(run.instructorDisplayName('CS306'), ('Chen Mingyuan', 'Chen Mingyuan'));
+    expect(run.professorDisplayName('professor:陈明远'), ('Chen Mingyuan', 'Chen Mingyuan'));
+    expect(run.person('professor:陈明远').displayName(chinese: true), 'Chen Mingyuan');
+  });
+
+  test('batchMapProfessors updates contactNames and contactSprites without overwriting customPortrait or contactRoles', () {
+    final tempDir = Directory.systemTemp.createTempSync('prof-map-test-');
+    try {
+      final avatarA = File('${tempDir.path}/a.png')..writeAsBytesSync([1, 2, 3]);
+      final bustA = File('${tempDir.path}/ba.png')..writeAsBytesSync([1, 2, 3]);
+      final avatarB = File('${tempDir.path}/b.png')..writeAsBytesSync([4, 5, 6]);
+      final bustB = File('${tempDir.path}/bb.png')..writeAsBytesSync([4, 5, 6]);
+
+      final existingCustomPortrait = CampusCustomPortrait(
+        avatarPath: avatarA.path,
+        bustPath: bustA.path,
+        sourcePath: '',
+        label: 'My Favorite Photo',
+        paletteColors: const [0xff3c7a62, 0xff5a8aa8, 0xffd9a76a],
+      );
+      final packPortrait = CampusCustomPortrait(
+        avatarPath: avatarB.path,
+        bustPath: bustB.path,
+        sourcePath: '',
+        label: '金昱成 · Yucheng Jin',
+        packName: 'CS Faculty',
+        paletteColors: const [0xff3c7a62, 0xff5a8aa8, 0xffd9a76a],
+        generatedSprite: const CampusSpriteCustomization(
+          hairStyle: 'crewCut',
+          glasses: true,
+          isWoman: false,
+        ),
+      );
+
+      final run = CampusRun.fresh(42)..enrolledCourseIds = ['CS306'];
+      final profKey = run.instructor('CS306').$2;
+      final canonical = 'professor:$profKey';
+
+      // No auto-mapping by default.
+      expect(run.contactNames, isEmpty);
+      expect(run.contactSprites, isEmpty);
+      expect(run.contactPortraits, isEmpty);
+
+      // User manually sets a favorite customPortrait on the professor first.
+      CampusSocialHandler.apply(
+        run,
+        CampusSocialCommand.decode(
+          'customizeCampusContact',
+          {
+            'contactId': canonical,
+            'portrait': existingCustomPortrait.toJson(),
+          },
+          demo: false,
+        ),
+      );
+      expect(run.customPortraitFor(canonical)?.avatarPath, avatarA.path);
+
+      // Now apply batchMapProfessors from .campuspack:
+      // should update contactNames (pinyin) + contactSprites,
+      // MUST NOT overwrite customPortrait, and MUST NOT write contactRoles.
+      final planned = planProfessorPackMapping(run, [packPortrait]);
+      expect(planned.keys, contains(canonical));
+
+      CampusSocialHandler.apply(
+        run,
+        CampusSocialCommand.decode(
+          'batchMapProfessors',
+          {
+            'mappings': [
+              {
+                'contactId': canonical,
+                'name': packPortrait.label,
+                'role': 'ShouldBeIgnoredLongTitle',
+                'gender': 'man',
+                'sprite': spriteOverrideFromCustomPortrait(packPortrait)!.toJson(),
+                'portrait': packPortrait.toJson(),
+              },
+            ],
+          },
+          demo: false,
+        ),
+      );
+
+      expect(run.contactNames[canonical], 'Yucheng Jin');
+      expect(run.professorDisplayName(canonical), ('Yucheng Jin', 'Yucheng Jin'));
+      expect(run.contactSprites[canonical]?.hairStyle, 'crewCut');
+      expect(run.contactSprites[canonical]?.glasses, isTrue);
+      expect(run.contactRoles.containsKey(canonical), isFalse);
+      // Existing customPortrait was NOT overwritten by the professor pack photo.
+      expect(run.customPortraitFor(canonical)?.avatarPath, avatarA.path);
+      expect(run.actorProfile(canonical).customPortrait?.avatarPath, avatarA.path);
+
+      // User can still manually clear or replace customPortrait on professor:*.
+      CampusSocialHandler.apply(
+        run,
+        CampusSocialCommand.decode(
+          'customizeCampusContact',
+          {
+            'contactId': canonical,
+            'clearPortrait': true,
+          },
+          demo: false,
+        ),
+      );
+      expect(run.customPortraitFor(canonical), isNull);
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  test('resetCampusContact and clearAllCampusContactCustomizations clear single and all overrides', () {
+    final tempDir = Directory.systemTemp.createTempSync('reset-contacts-test-');
+    try {
+      final av = File('${tempDir.path}/av.png')..writeAsBytesSync([1, 2, 3]);
+      final bu = File('${tempDir.path}/bu.png')..writeAsBytesSync([1, 2, 3]);
+      final portrait = CampusCustomPortrait(
+        avatarPath: av.path,
+        bustPath: bu.path,
+        sourcePath: '',
+        paletteColors: const [0xff3c7a62, 0xff5a8aa8, 0xffd9a76a],
+      );
+
+      final run = CampusRun.fresh(77)..enrolledCourseIds = ['CS306'];
+      final profId = 'professor:${run.instructor('CS306').$2}';
+      run.applyContactPatch(
+        profId,
+        CampusContactPatch(
+          name: 'Custom Prof',
+          sprite: const CampusContactSpriteOverride(glasses: true),
+          portrait: portrait,
+        ),
+      );
+      run.applyContactPatch(
+        'roommate',
+        CampusContactPatch(
+          name: 'Custom Roommate',
+          role: 'Bestie',
+          lookName: CampusPortraitLook.f20.name,
+          portrait: portrait,
+        ),
+      );
+
+      // Single reset clears only the target contact.
+      CampusSocialHandler.apply(
+        run,
+        CampusSocialCommand.decode('resetCampusContact', {'contactId': profId}, demo: false),
+      );
+      expect(run.contactNames.containsKey(profId), isFalse);
+      expect(run.contactSprites.containsKey(profId), isFalse);
+      expect(run.customPortraitFor(profId), isNull);
+      expect(run.contactNames['roommate'], 'Custom Roommate');
+
+      // Re-add prof customization, then clear all.
+      run.applyContactPatch(profId, const CampusContactPatch(name: 'Prof Again'));
+      CampusSocialHandler.apply(
+        run,
+        CampusSocialCommand.decode('clearAllCampusContactCustomizations', {}, demo: false),
+      );
+      expect(run.contactNames, isEmpty);
+      expect(run.contactRoles, isEmpty);
+      expect(run.contactLooks, isEmpty);
+      expect(run.contactGenders, isEmpty);
+      expect(run.contactSprites, isEmpty);
+      expect(run.contactPortraits, isEmpty);
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  test('assignCampusCourseInstructor supports built-in and .campuspack professors and persists across save/load', () {
+    final tempDir = Directory.systemTemp.createTempSync('course-prof-test-');
+    try {
+      final av = File('${tempDir.path}/av.png')..writeAsBytesSync([7, 8, 9]);
+      final bu = File('${tempDir.path}/bu.png')..writeAsBytesSync([7, 8, 9]);
+      final packPortrait = CampusCustomPortrait(
+        avatarPath: av.path,
+        bustPath: bu.path,
+        sourcePath: '',
+        label: '金昱成 · Yucheng Jin',
+        packName: 'CS Faculty',
+        paletteColors: const [0xff3c7a62, 0xff5a8aa8, 0xffd9a76a],
+        generatedSprite: const CampusSpriteCustomization(
+          hairStyle: 'sidePart',
+          glasses: true,
+          isWoman: false,
+        ),
+      );
+
+      final save = GameSave();
+      final run = CampusRun.fresh(306)..enrolledCourseIds = ['CS101', 'CS306'];
+
+      // 1. Assign built-in professor via lifecycle handler.
+      CampusLifecycleHandler.apply(
+        save,
+        run,
+        CampusLifecycleCommand.decode(
+          'assignCampusCourseInstructor',
+          {'courseId': 'CS101', 'professorName': 'Chen Mingyuan'},
+        ),
+        demo: false,
+      );
+      expect(run.assignedFacultyKey('CS101'), '陈明远');
+      expect(run.instructor('CS101'), ('Chen Mingyuan', '陈明远'));
+      expect(run.instructorDisplayName('CS101'), ('Chen Mingyuan', 'Chen Mingyuan'));
+      expect(run.knownProfessors().containsKey('陈明远'), isTrue);
+
+      // 2. Assign .campuspack professor via lifecycle handler:
+      // updates facultyNames, contactNames (pinyin), and contactSprites,
+      // does NOT overwrite customPortrait or contactRoles.
+      CampusLifecycleHandler.apply(
+        save,
+        run,
+        CampusLifecycleCommand.decode(
+          'assignCampusCourseInstructor',
+          {
+            'courseId': 'CS306',
+            'professorName': packPortrait.label,
+            'packPortrait': packPortrait.toJson(),
+          },
+        ),
+        demo: false,
+      );
+      expect(run.assignedFacultyKey('CS306'), 'Yucheng Jin');
+      expect(run.instructorDisplayName('CS306'), ('Yucheng Jin', 'Yucheng Jin'));
+      expect(run.contactNames['professor:Yucheng Jin'], 'Yucheng Jin');
+      expect(run.contactSprites['professor:Yucheng Jin']?.hairStyle, 'sidePart');
+      expect(run.customPortraitFor('professor:Yucheng Jin'), isNull);
+      expect(run.contactRoles.containsKey('professor:Yucheng Jin'), isFalse);
+      expect(run.knownProfessors().containsKey('Yucheng Jin'), isTrue);
+
+      // 3. Round-trip save/load preserves facultyNames & contact overrides.
+      final restored = CampusRun.fromJson(run.toJson());
+      expect(restored.assignedFacultyKey('CS101'), '陈明远');
+      expect(restored.instructorDisplayName('CS101'), ('Chen Mingyuan', 'Chen Mingyuan'));
+      expect(restored.assignedFacultyKey('CS306'), 'Yucheng Jin');
+      expect(restored.instructorDisplayName('CS306'), ('Yucheng Jin', 'Yucheng Jin'));
+      expect(restored.contactSprites['professor:Yucheng Jin']?.hairStyle, 'sidePart');
+      expect(restored.customPortraitFor('professor:Yucheng Jin'), isNull);
+
+      // 4. Clearing restores default random assignment.
+      CampusLifecycleHandler.apply(
+        save,
+        restored,
+        CampusLifecycleCommand.decode(
+          'assignCampusCourseInstructor',
+          {'courseId': 'CS101', 'professorName': null},
+        ),
+        demo: false,
+      );
+      expect(restored.assignedFacultyKey('CS101'), isNull);
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  test('social fallback & peerMeal strictly exclude unmet classmates and bind met real names', () {
+    final freshRun = CampusRun.fresh(306, campaignWeeks: 24)
+      ..totalWeekPlayed = 4
+      ..energy = 80
+      ..money = 200;
+
+    // 1. Fallback classmate pool only picks met classmates (falls back solely to roommate when none met).
+    for (var i = 0; i < 20; i++) {
+      final fallback = campusNamedFallbackClassmate(freshRun, 'social_seed_$i');
+      expect(fallback.id, 'roommate');
+      expect(fallback.name.$2, freshRun.classmateName('roommate').$2);
+    }
+
+    // 2. campusActivityPeer never falls back to unmet classmates for social/peerMeal sources.
+    expect(campusActivityPeer(freshRun, 'peerMeal'), isNull);
+    expect(campusActivityPeer(freshRun, 'dateMeet'), isNull);
+
+    // 3. Scheduled social events with specific contacts are blocked until that contact is met.
+    expect(isApprovedEventEligibleForFamily(freshRun, 'outing:bayBoardGame', 'social'), isFalse);
+    expect(isApprovedEventEligibleForFamily(freshRun, 'outing:parcelKit', 'social'), isFalse);
+
+    recordCampusContactInteraction(freshRun.socialNetwork, 'che', 'class:1', 5);
+    recordCampusContactInteraction(freshRun.socialNetwork, 'mentor_club', 'club:1', 5);
+    expect(isApprovedEventEligibleForFamily(freshRun, 'outing:bayBoardGame', 'social'), isTrue);
+    expect(isApprovedEventEligibleForFamily(freshRun, 'outing:parcelKit', 'social'), isTrue);
+    final boardGameScene = approvedCampusEventsById['outing:bayBoardGame']!.dialogueFor(freshRun);
+    expect(boardGameScene.contactId, 'che');
+    expect(boardGameScene.speakerNameZh, freshRun.classmateName('che').$2);
+
+    // 4. Queued social events referencing unmet contacts are blocked in isEligible.
+    final unmetSocialRun = CampusRun.fresh(306, campaignWeeks: 24)
+      ..sessionIndex = 3
+      ..totalWeekPlayed = 10
+      ..roguelikeCounters['socialActionCount'] = 2;
+    expect(campusExtraEventsById['two_crushes_table']!.isEligible(unmetSocialRun), isFalse);
+    expect(campusExtraEventsById['extra_iced_coffee']!.isEligible(unmetSocialRun), isFalse);
+    expect(campusExtraEventsById['crisis_rainy_door']!.isEligible(unmetSocialRun), isFalse);
+    expect(campusExtraEventsById['anonymous_treehole']!.isEligible(unmetSocialRun), isFalse);
+
+    recordCampusContactInteraction(unmetSocialRun.socialNetwork, 'study_partner', 'class:1', 5);
+    recordCampusContactInteraction(unmetSocialRun.socialNetwork, 'mentor_club', 'club:1', 5);
+    expect(campusExtraEventsById['crisis_rainy_door']!.isEligible(unmetSocialRun), isTrue);
+    expect(campusExtraEventsById['anonymous_treehole']!.isEligible(unmetSocialRun), isTrue);
+
+    // 5. resolvePostAnimationDialogue for social/peerMeal always binds a met contact with real name.
+    for (var week = 1; week <= 6; week++) {
+      final r = CampusRun.fresh(100 + week, campaignWeeks: 24)
+        ..totalWeekPlayed = week
+        ..energy = 80
+        ..money = 200;
+      final scene = resolvePostAnimationDialogue(
+        r,
+        'social',
+        sceneSource: 'peerMeal',
+        suppressStoryMilestone: true,
+        includeIfRoutes: false,
+        includeMilestones: false,
+        allowApproved: true,
+      );
+      expect(scene.contactId, isNotNull, reason: 'week $week scene=${scene.sceneId}');
+      expect(scene.contactId!.startsWith('role:'), isFalse, reason: 'week $week');
+      if (!scene.contactId!.startsWith('professor:')) {
+        expect(
+          scene.contactId == 'roommate' || r.hasMetClassmate(scene.contactId!),
+          isTrue,
+          reason: 'week $week contact=${scene.contactId}',
+        );
+        expect(scene.speakerNameZh, isNot(anyOf('同学', '朋友', '')), reason: 'week $week');
+      }
     }
   });
 }

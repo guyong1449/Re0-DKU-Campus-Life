@@ -8,8 +8,10 @@ Widget _buildCampusContactStudio({
   required CampusPortraitLook initialLook,
   CampusNpcStyle? initialNpcStyle,
   CampusContactSpriteOverride? initialSprite,
+  CampusCustomPortrait? initialPortrait,
   required bool initialIsCrush,
   required Future<bool> Function(CampusContactPatch patch) onSave,
+  Future<bool> Function()? onReset,
 
 
 
@@ -24,6 +26,8 @@ Widget _buildCampusContactStudio({
       initialLook: initialLook,
       initialNpcStyle: initialNpcStyle,
       initialSprite: initialSprite,
+      initialPortrait: initialPortrait,
       initialIsCrush: initialIsCrush,
       onSave: onSave,
+      onReset: onReset,
     );

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_copy_config.dart';
 import '../../domain/engine/campus_stat_preview.dart';
+import '../../domain/engine/campus_task_board.dart';
 import '../../domain/models/campus_run.dart';
 import '../language.dart';
 import '../theme.dart';
@@ -290,6 +292,102 @@ class CampusStatDeltaRow extends StatelessWidget {
           tagColor: softInk,
         ),
       ],
+    );
+  }
+}
+
+/// Compact, muted warm-paper tag announcing a Flow Combo milestone bonus
+/// separately from an action's own base stat chips.
+class CampusComboMilestonePreviewTag extends StatelessWidget {
+  const CampusComboMilestonePreviewTag({
+    super.key,
+    required this.milestone,
+    this.onSuccessOnly = false,
+    this.muted = false,
+    this.fontSize = 11,
+  });
+
+  final CampusFlowComboMilestonePreview milestone;
+  final bool onSuccessOnly;
+  final bool muted;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    const maxStacks = CampusSparkAndTaskBalance.flowComboMilestoneSecond;
+    final ink = muted ? lockedMetaInk : sand;
+    final fill = muted
+        ? lockedPillFill
+        : Color.lerp(surfaceCard, eventGold, .26)!;
+    final outline = muted ? lockedPillBorder : sand.withValues(alpha: .32);
+    final header = onSuccessOnly
+        ? context.choose(
+            '${CampusTerms.hit} ${milestone.milestoneStacks}/$maxStacks (on success):',
+            '${CampusTerms.hit} ${milestone.milestoneStacks}/$maxStacks（成功）:',
+          )
+        : '${CampusTerms.hit} ${milestone.milestoneStacks}/$maxStacks:';
+    final textStyle = TextStyle(
+      color: ink,
+      fontSize: fontSize,
+      fontWeight: FontWeight.w600,
+      height: 1.2,
+    );
+    return Container(
+      key: ValueKey('combo-milestone-preview-${milestone.milestoneStacks}'),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: outline, width: .8),
+      ),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 2,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.local_fire_department_rounded,
+                size: fontSize + 1.5,
+                color: ink,
+              ),
+              const SizedBox(width: 2.5),
+              Text(header, style: textStyle),
+            ],
+          ),
+          if (milestone.moneyGained > 0)
+            Text(
+              '+¥${milestone.moneyGained}',
+              style: textStyle.copyWith(
+                color: muted ? lockedMetaInk : moneyAccent,
+              ),
+            ),
+          if (milestone.energyGained > 0)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.bolt_rounded,
+                  size: fontSize + 1.5,
+                  color: muted ? lockedMetaInk : energyAccent,
+                ),
+                Text(
+                  '+${milestone.energyGained}',
+                  style: textStyle.copyWith(
+                    color: muted ? lockedMetaInk : energyAccent,
+                  ),
+                ),
+              ],
+            ),
+          if (milestone.dropsRareItem)
+            Text(
+              context.choose('+Rare item', '+稀有道具'),
+              style: textStyle,
+            ),
+        ],
+      ),
     );
   }
 }

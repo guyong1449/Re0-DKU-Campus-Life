@@ -15,7 +15,7 @@
       ],
       "replyResult": [
         "You carry the box onto the shelf together and learn which rack holds the club’s spare gear. Next time someone needs supplies, you will know exactly where to look.",
-        "两个人一前一后把箱子放上货架，顺便认清了社团备用物料平时都归在哪排。以后再帮忙拿东西，不用挨个箱子翻了。"
+        "两个人一前一后把箱子放上货架，顺便摸清了社团备用物料平时都放在哪排。以后再帮忙拿东西，不用挨个箱子翻了。"
       ],
       "keep": [
         "Hold the storage-room door",
@@ -23,7 +23,7 @@
       ],
       "keepResult": [
         "You hurry ahead to prop open the heavy spring door until they set the box inside. Heading back out, they laugh and say you saved them from having to wedge it with a foot again.",
-        "你快步走在前头把带弹簧的门抵开，等对方把箱子放进架子才松手。出来时他笑着说多亏你手快，不然每次都得拿脚卡门。"
+        "你快步走在前头把带弹簧的门抵开，等对方把箱子放上架子才松手。出来时他笑着说多亏你手快，不然每次都得拿脚卡门。"
       ]
     },
     {
@@ -41,7 +41,7 @@
       ],
       "replyResult": [
         "They send over the roster for the next event and ask if you want to run the check-in desk. Your schedule is clear, so you sign your name in on the spot.",
-        "他顺手把下次活动的排班表发了过来，问你要不要来管签到台。你扫了眼时间正好没课，当场就把名字填了上去。"
+        "他立刻把下次活动的排班表发了过来，问你要不要来管签到台。你扫了眼课表正好没课，当场就把名字填了上去。"
       ],
       "keep": [
         "Offer to help with cleanup again",
@@ -55,7 +55,7 @@
     {
       "setup": [
         "Two names are missing from the rehearsal roster",
-        "彩排名单上有两位同学临时还没赶到"
+        "彩排名单上有两位同学还没赶到"
       ],
       "line": [
         "You know the flow by now. Can we switch the first two acts?",
@@ -67,7 +67,7 @@
       ],
       "replyResult": [
         "You head backstage to cue the second act early and help them check their mics. Just as they walk off to applause, the original first group arrives breathless and ready to go.",
-        "你赶紧钻去后台通知第二组提前候场，顺手帮他们把麦试好。等第二组演完下来，原定第一组的人刚好气喘吁吁地赶到后台。"
+        "你赶紧钻去后台通知第二组提前候场，又帮他们把麦试好。等第二组演完下来，原定第一组的人刚好气喘吁吁地赶到后台。"
       ],
       "keep": [
         "Move the welcome speech forward",
@@ -81,7 +81,7 @@
     {
       "setup": [
         "After the last showcase, {name} opens a fresh planning folder.",
-        "最后一场专场结束，{name}新建了个下学期策划文件夹。"
+        "最后一次专场结束，{name}新建了个下学期策划文件夹。"
       ],
       "line": [
         "Pick something you want to run next term. We can start with one small event.",
@@ -92,8 +92,8 @@
         "提议搞个午间快闪小展示"
       ],
       "replyResult": [
-        "You pitch a short lunchtime pop-up showcase in the courtyard next term. Their eyes light up, and they immediately block off ten minutes on the calendar for a quick test run.",
-        "你提议下学期在教学楼中庭搞个午间快闪小展示。他眼睛一亮，当场在日历上先约了十分钟碰头试排，打算看看现场反响。"
+        "You pitch a short lunchtime pop-up showcase in the CCTE courtyard next term. Their eyes light up, and they immediately block off ten minutes on the calendar for a quick test run.",
+        "你提议下学期在 CCTE 中庭搞个午间快闪小展示。他眼睛一亮，当场在日历上先约了十分钟碰头试排，打算看看现场反响。"
       ],
       "keep": [
         "Write a handover for next term’s team",

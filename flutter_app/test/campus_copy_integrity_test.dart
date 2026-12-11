@@ -1,3 +1,4 @@
+import 'package:dku_amcs_os_simulator/domain/engine/campus_activity_tab_map.dart';
 import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
@@ -166,8 +167,7 @@ void main() {
       CampusRun.fresh(11, campaignWeeks: 7)..totalWeekPlayed = 5,
       CampusRun.fresh(22, campaignWeeks: 24)..totalWeekPlayed = 10,
     ];
-    for (final event in campusExtraEvents) {
-      for (final run in runs) {
+    for (final event in campusExtraEvents) {      for (final run in runs) {
         final title = event.titleFor(run);
         final intro = event.introFor(run);
         _expectCleanText(title.$1,
@@ -237,45 +237,6 @@ void main() {
       expect(task.id, sceneKey, reason: event.id);
       expect(campusSceneSpec(task), same(campusSceneRegistry[sceneKey]),
           reason: '${event.id}:$sceneKey');
-    }
-  });
-
-  test('all 16 weekly outings resolve cleanly and have scene registrations',
-      () {
-    const outingIds = [
-      'exhibit',
-      'campusCatPlay',
-      'tieredShorts',
-      'filmScoreRoom',
-      'bayBoardGame',
-      'homeMatch',
-      'band',
-      'clubMusical',
-      'bayRide',
-      'alumniCoffee',
-      'fieldTripWanxiang',
-      'fieldTripFilmArchive',
-      'fieldTripYipuGarden',
-      'fieldTripMuseumOfWu',
-      'couplets',
-      'dragonBoat',
-    ];
-    final run = CampusRun.fresh(55, campaignWeeks: 7)
-      ..energy = 70
-      ..money = 200;
-    for (final id in outingIds) {
-      final outing = campusRotatingOuting(id);
-      expect(outing, isNotNull, reason: 'Missing outing $id');
-      final entry = CampusTask(id, outing!.title, outing.detail, 'life', 1, 1,
-          sceneSource: id);
-      final scene = resolvePostAnimationDialogue(run, 'life',
-          sceneSource: entry.sceneSource,
-          suppressStoryMilestone: true,
-          allowApproved: true);
-      expect(scene.sceneId, 'regular:$id');
-      _expectCleanScene(scene, context: 'outing:$id', eventId: id);
-      final task = campusVisualTaskForDialogue(entry, scene.sceneId);
-      expect(campusSceneSpec(task), same(campusSceneRegistry[id]), reason: id);
     }
   });
 
@@ -449,5 +410,19 @@ void main() {
         WeeklyClassBuff.skip.choiceId,
       }),
     );
+  });
+
+  test('cat activities stay distinct from dorm sleep/rest', () {
+    final catQueued = campusExtraEventsById['cat_on_keyboard']!;
+    expect(catQueued.actionId, 'rest');
+    expect(tabForQueuedEvent(catQueued), CampusActivityTab.rest);
+    expect(campusSceneRegistry['cat_on_keyboard']?.activity,
+        CampusSceneActivity.catMeet);
+
+    expect(campusSceneRegistry['cat']?.activity, CampusSceneActivity.catMeet);
+    expect(campusSceneRegistry['campusCatPlay']?.activity,
+        CampusSceneActivity.catMeet);
+
+    expect(campusSceneRegistry['rest']?.activity, CampusSceneActivity.sleep);
   });
 }

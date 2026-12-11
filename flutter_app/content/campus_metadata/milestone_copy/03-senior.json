@@ -3,7 +3,7 @@
     {
       "setup": [
         "You pause at an unfamiliar academic building entrance",
-        "你在教学楼门口停下来看了眼门牌方向"
+        "你在教学楼门口停下来看了眼指示牌"
       ],
       "line": [
         "The room numbers go backward on the other side. Where are you headed?",
@@ -11,11 +11,11 @@
       ],
       "reply": [
         "Ask them to show you the route",
-        "请他顺路带自己认一下门"
+        "请他顺路带自己认一下路"
       ],
       "replyResult": [
         "Following them across the courtyard to the side staircase cuts off half the walk. You slip into the classroom just before the bell with time to spare.",
-        "跟着他穿过中庭绕上西侧楼梯，果然少走了大半圈。赶在上课铃响前摸进教室，心里踏实了不少。"
+        "跟着他穿过中庭绕上西侧楼梯，果然少走了大半圈。赶在上课铃响前摸进教室，总算松了口气。"
       ],
       "keep": [
         "Ask which staircase to take",
@@ -49,13 +49,13 @@
       ],
       "keepResult": [
         "You circle both project courses on your sheet. They also send you where to pull up past syllabi so you can check the workload before registration.",
-        "你在纸上把那两门项目课画了圈。他还顺手把往届教学大纲的链接发给了你，让你选课前先看看作业量。"
+        "你在纸上把那两门项目课圈了出来。他还把往届教学大纲的链接发给了你，让你选课前先看看作业量。"
       ]
     },
     {
       "setup": [
         "You find {name} crossing the quad with a printed application.",
-        "在广场上碰见{name}，手里正拿着一沓打印出来的申请材料。"
+        "在广场上碰见{name}，他手里正拿着一沓打印出来的申请材料。"
       ],
       "line": [
         "I kept my first draft. Want to see what I changed before sending it?",
@@ -89,11 +89,11 @@
       ],
       "reply": [
         "Take a picture on the old route afterwards",
-        "拍完再去那条楼梯口合个影"
+        "拍完再去那道楼梯口合个影"
       ],
       "replyResult": [
         "After the group shots wrap, you walk back to that old staircase landing for one more photo. The shutter catches both of you laughing, and you send the picture straight to each other.",
-        "拍完大合照，你们专门绕回那道楼梯转角又合了一张。快门按下时两个人都笑开了，顺手把照片发给了彼此留念。"
+        "拍完大合照，你们专门绕回那道楼梯转角又合了一张。快门按下时两个人都笑开了，各自把照片发给了对方留念。"
       ],
       "keep": [
         "Promise to pass on the shortcut",

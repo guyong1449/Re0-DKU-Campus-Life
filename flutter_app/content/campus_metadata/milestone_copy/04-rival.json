@@ -75,7 +75,7 @@
       ],
       "keepResult": [
         "You fix the legend, print a fresh chart, and thank them. They pull a roll of double-sided tape from their bag and help you mount the replacement cleanly.",
-        "你赶紧把图改好重新打印出来，顺口道了声谢。他从包里摸出一卷双面胶递过来，帮着你把新图贴得严丝合缝。"
+        "你赶紧把图改好重新打印出来，顺口道了声谢。他从包里摸出一卷双面胶递过来，帮着你把新图贴得平平整整。"
       ]
     },
     {
@@ -93,7 +93,7 @@
       ],
       "replyResult": [
         "You book shared lab time for next term and split the remaining experiments and analysis down the middle. Creating a shared repo before heading out makes the collaboration official.",
-        "你们一起约了下学期的机时，顺手把剩下的实验和数据分析一人分了一半。临走前建了个共享代码库，算是正式搭伙了。"
+        "你们一起约了下学期的机时，把剩下的实验和数据分析一人分了一半。临走前建了个共享代码库，算是正式搭伙了。"
       ],
       "keep": [
         "Share the results you already have",
@@ -101,7 +101,7 @@
       ],
       "keepResult": [
         "Overlaying the results you each ran this term, the two curves line up for the first time. Looking at the combined plot, you both know next term is going to be interesting.",
-        "你们把各自这学期跑出来的数据叠在同一张图上，两条曲线第一次严丝合缝地对上了号。看着屏幕上的结果，两边都觉得下学期有的做了。"
+        "你们把各自这学期跑出来的数据叠在同一张图上，两条曲线第一次完全对上了。看着屏幕上的结果，两边都觉得下学期有的做了。"
       ]
     }
   ]

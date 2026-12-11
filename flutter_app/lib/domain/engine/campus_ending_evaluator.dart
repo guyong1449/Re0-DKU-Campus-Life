@@ -159,9 +159,11 @@ class CompositeEndingReport {
 }
 
 String _ifEndingIdForRoute(String routeId) =>
-    const {'advent', 'galaxy_railway', 'esports', 'wanderer'}.contains(routeId)
-        ? routeId
-        : 'if_$routeId';
+    campusIfRoutesById[routeId]?.endingId ??
+    CampusFallbackPolicy.failMissingConfig(
+      'ending.ifRoute',
+      'Unknown IF routeId "$routeId"',
+    );
 
 int _boundedEndingMemory(CampusRun run, String id) {
   final score = _endingMemoryScore(run, id);
@@ -232,7 +234,7 @@ CompositeEndingReport evaluateCompositeRoguelikeEnding(CampusRun run) {
   const baseScore = CampusEndingBalance.compositeBaseScore;
   const shareWeight = CampusEndingBalance.compositeActionShareWeight;
   final candidates = <(String, int)>[
-    if (romancePartners.isNotEmpty && run.academic >= acadMin)
+    if (romancePartners.isNotEmpty)
       (
         'meeting_you',
         CampusEndingBalance.compositeRomanceBaseBonus +
@@ -271,8 +273,7 @@ CompositeEndingReport evaluateCompositeRoguelikeEnding(CampusRun run) {
               run,
               full: CampusEndingBalance.danceHallMinLifeActionsFull,
               sprint: CampusEndingBalance.danceHallMinLifeActionsSprint,
-            ) &&
-        run.academic >= acadMin)
+            ))
       (
         'dance_hall',
         baseScore +
@@ -295,9 +296,15 @@ CompositeEndingReport evaluateCompositeRoguelikeEnding(CampusRun run) {
     full: CampusEndingBalance.brokeMinTotalEarnedFull,
     sprint: CampusEndingBalance.brokeMinTotalEarnedSprint,
   );
+  final unresolvableMinLife = campusEndingThreshold(
+    run,
+    full: CampusEndingBalance.unresolvableMinLifeActionsFull,
+    sprint: CampusEndingBalance.unresolvableMinLifeActionsSprint,
+  );
   final eligibleMainEndings = [
     for (final item in candidates) _endingFromCatalog(item.$1, run),
-    if (completedIfEndings.isEmpty && candidates.isEmpty && run.campaignWeeks > CampusBalanceConfig.sprintCampaignWeeks && run.academic <= campusEndingThreshold(run, full: CampusEndingBalance.unresolvableMaxAcademicFull, sprint: CampusEndingBalance.unresolvableMaxAcademicSprint)) _endingFromCatalog('unresolvable', run),
+    if (completedIfEndings.isEmpty && candidates.isEmpty && lifeActions >= unresolvableMinLife)
+      _endingFromCatalog('unresolvable', run),
     if (run.money <= CampusEndingBalance.brokeMaxMoney && run.totalMoneyEarned >= brokeMinEarned)
       _endingFromCatalog('broke_survivor', run),
   ];
@@ -321,17 +328,15 @@ CompositeEndingReport evaluateCompositeRoguelikeEnding(CampusRun run) {
       primary = completedIfEndings.last;
     } else if (candidates.isNotEmpty) {
       primary = _endingFromCatalog(candidates.first.$1, run);
+    } else if (lifeActions >= unresolvableMinLife) {
+      primary = _endingFromCatalog('unresolvable', run);
     } else if (run.campaignWeeks <= CampusBalanceConfig.sprintCampaignWeeks) {
       primary = (run.money <= CampusEndingBalance.brokeMaxMoney &&
               run.totalMoneyEarned >= brokeMinEarned)
           ? _endingFromCatalog('broke_survivor', run)
           : sprintUnfinishedEnding;
     } else {
-      final outsideMainstreamTrack =
-          run.academic <= campusEndingThreshold(run, full: CampusEndingBalance.unresolvableMaxAcademicFull, sprint: CampusEndingBalance.unresolvableMaxAcademicSprint);
-      if (outsideMainstreamTrack) {
-        primary = _endingFromCatalog('unresolvable', run);
-      } else if (run.money <= CampusEndingBalance.brokeMaxMoney && run.totalMoneyEarned >= brokeMinEarned) {
+      if (run.money <= CampusEndingBalance.brokeMaxMoney && run.totalMoneyEarned >= brokeMinEarned) {
         primary = _endingFromCatalog('broke_survivor', run);
       } else {
         primary = _endingFromCatalog('college_daily_life', run);

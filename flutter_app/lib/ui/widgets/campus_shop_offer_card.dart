@@ -10,6 +10,7 @@ class _ShopOfferCard extends StatelessWidget {
     required this.owned,
     required this.canAfford,
     required this.expanded,
+    required this.awaitingConfirm,
     this.unlockedSynergies = const [],
     required this.onExpand,
     required this.onBuy,
@@ -23,6 +24,7 @@ class _ShopOfferCard extends StatelessWidget {
   final bool owned;
   final bool canAfford;
   final bool expanded;
+  final bool awaitingConfirm;
   final List<CampusItemSynergy> unlockedSynergies;
   final VoidCallback onExpand;
   final VoidCallback onBuy;
@@ -248,13 +250,17 @@ class _ShopOfferCard extends StatelessWidget {
                                 ? context.choose(
                                     'Need ¥${price - run.money} more',
                                     '还差 ¥${price - run.money}')
-                                : context.choose('Buy $name', '购买$name'),
+                                : awaitingConfirm
+                                    ? context.choose(
+                                        'Confirm purchase: $name', '确认购买：$name')
+                                    : context.choose('Buy $name', '购买$name'),
                         child: FilledButton.tonal(
                           key: ValueKey('buy-$itemId'),
                           onPressed: owned || !canAfford ? null : onBuy,
                           style: FilledButton.styleFrom(
-                            backgroundColor: moneySandMist,
-                            foregroundColor: sand,
+                            backgroundColor:
+                                awaitingConfirm ? eventGold : moneySandMist,
+                            foregroundColor: awaitingConfirm ? eventInk : sand,
                             disabledBackgroundColor: surfaceCardMuted,
                             disabledForegroundColor: softInk,
                             elevation: 0,
@@ -267,13 +273,19 @@ class _ShopOfferCard extends StatelessWidget {
                           ),
                           child: owned
                               ? const Icon(Icons.check_rounded, size: 17)
-                              : Text(
-                                  context.choose('Buy ¥$price', '买 ¥$price'),
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w800,
+                              : Row(mainAxisSize: MainAxisSize.min, children: [
+                                  if (awaitingConfirm) ...[
+                                    const Icon(Icons.check_rounded, size: 14),
+                                    const SizedBox(width: 3),
+                                  ],
+                                  Text(
+                                    '¥$price',
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
-                                ),
+                                ]),
                         ),
                       ),
                     ],

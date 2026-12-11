@@ -63,6 +63,7 @@ class CampusEngine {
       case 'editCampusProfile':
       case 'roguelikeCourses':
       case 'roguelikeEditCourses':
+      case 'assignCampusCourseInstructor':
       case 'roguelikeExtendSprint':
       case 'roguelikeSelectPrimaryEnding':
         CampusLifecycleHandler.apply(
@@ -73,6 +74,9 @@ class CampusEngine {
         );
       case 'renameCampusContact':
       case 'customizeCampusContact':
+      case 'resetCampusContact':
+      case 'clearAllCampusContactCustomizations':
+      case 'batchMapProfessors':
       case 'peerRelationship':
       case 'setRomancePartnerLimit':
       case 'relationships':

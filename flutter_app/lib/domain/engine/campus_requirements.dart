@@ -1,10 +1,13 @@
 import 'dart:convert';
 
 import 'campus_metadata.g.dart';
+import 'campus_research_state.dart';
 import '../models/campus_run.dart';
 import '../models/game.dart';
 import 'campus_catalog.dart';
+import 'campus_fallback_policy.dart';
 import 'campus_balance_config.dart';
+import 'campus_copy_config.dart' show CampusClassmateRoster;
 import 'campus_if_catalog.dart';
 
 part 'campus_r101_endings.dart';
@@ -535,9 +538,10 @@ bool campusHasResearchStory(CampusRun run) {
 }
 
 bool campusHasResearchActionExperience(CampusRun run) =>
-    (run.roguelikeCounters['researchActionCount'] ?? 0) > 0 ||
-    run.memories.contains('roguelike:research') ||
-    run.tech >= 35;
+    CampusResearchState.of(run).hasAnyResearchWork;
+
+
+
 
 bool campusHasIdleGpuQuota(CampusRun run) =>
     run.ownedItemIds.contains('local_open_model') ||
@@ -557,4 +561,320 @@ bool campusHasLifeFollowUp(CampusRun run) =>
 const campusLifeStoryMinimum = 2;
 const campusStudyEndingMinimum = 75;
 const campusRoutePointsMinimum = 24;
+
+/// Encoded values stored in `roguelikeCounters['lastWeekEndReason']`.
+enum CampusWeekEndReason {
+  earlyRest(1),
+  normal(2),
+  exhausted(3);
+
+  const CampusWeekEndReason(this.code);
+
+  final int code;
+
+  static CampusWeekEndReason fromCode(int? code) => switch (code) {
+        1 => CampusWeekEndReason.earlyRest,
+        3 => CampusWeekEndReason.exhausted,
+        _ => CampusWeekEndReason.normal,
+      };
+}
+
+bool isCampusResearchUnlocked(CampusRun run) =>
+    run.totalWeekPlayed >= CampusSparkAndTaskBalance.researchTaskUnlockWeek;
+
+/// Canonical IDs of classmates the player has already met across the recurring
+/// roster, campus peers (excluding legacy aliases), and crushes.
+List<String> campusUnlockedClassmateIds(CampusRun run) {
+  final candidates = <String>{
+    ...campusRecurringContacts.keys,
+    for (final id in campusPeers.keys)
+      if (!CampusClassmateRoster.legacyPeerToCore.containsKey(id)) id,
+    ...run.crushIds,
+  };
+  return List<String>.unmodifiable([
+    for (final id in candidates)
+      if (run.hasMetClassmate(id)) id,
+  ]);
+}
+
+String campusIfRouteIdForEnding(String endingId) =>
+    endingId.startsWith('if_') ? endingId.substring(3) : endingId;
+
+bool campusIsIfRouteCompleted(CampusRun run, String routeId) {
+  final progress = run.ifProgress[routeId];
+  return progress != null &&
+      progress.stage == CampusIfRouteBalance.maxStage &&
+      !progress.declinedStage3;
+}
+
+Set<String> campusCompletedIfRouteIds(CampusRun run) => {
+      for (final entry in run.ifProgress.entries)
+        if (campusIsIfRouteCompleted(run, entry.key)) entry.key,
+    };
+
+enum CampusEndingMetricKind {
+  crush,
+  academic,
+  tech,
+  social,
+  money,
+  earned,
+  researchEvent,
+  careerEvent,
+  campusLife,
+  week,
+  ifStage,
+}
+
+class CampusEndingProgressMetric {
+  const CampusEndingProgressMetric({
+    required this.kind,
+    required this.current,
+    required this.target,
+    this.atMost = false,
+    this.declined = false,
+  });
+
+  final CampusEndingMetricKind kind;
+  final int current;
+  final int target;
+  final bool atMost;
+  final bool declined;
+}
+
+class CampusEndingProgress {
+  const CampusEndingProgress({
+    required this.metrics,
+    required this.active,
+  });
+
+  final List<CampusEndingProgressMetric> metrics;
+  final bool active;
+}
+
+CampusEndingProgress campusRegularEndingProgress(
+  CampusRun run,
+  String endingId,
+) {
+  final acadMin = campusEndingThreshold(
+    run,
+    full: CampusEndingBalance.academicMinFull,
+    sprint: CampusEndingBalance.academicMinSprint,
+  );
+  final acadPeak = campusEndingThreshold(
+    run,
+    full: CampusEndingBalance.academicPeakFull,
+    sprint: CampusEndingBalance.academicPeakSprint,
+  );
+  final techPeak = campusEndingThreshold(
+    run,
+    full: CampusEndingBalance.techPeakFull,
+    sprint: CampusEndingBalance.techPeakSprint,
+  );
+  final careerTech = campusEndingThreshold(
+    run,
+    full: CampusEndingBalance.careerTechFull,
+    sprint: CampusEndingBalance.careerTechSprint,
+  );
+  final careerSoc = campusEndingThreshold(
+    run,
+    full: CampusEndingBalance.careerSocialFull,
+    sprint: CampusEndingBalance.careerSocialSprint,
+  );
+  final socialPeak = campusEndingThreshold(
+    run,
+    full: CampusEndingBalance.socialPeakFull,
+    sprint: CampusEndingBalance.socialPeakSprint,
+  );
+  final danceHallMinLife = campusEndingThreshold(
+    run,
+    full: CampusEndingBalance.danceHallMinLifeActionsFull,
+    sprint: CampusEndingBalance.danceHallMinLifeActionsSprint,
+  );
+  final tycoonMoney = campusEndingThreshold(
+    run,
+    full: CampusEndingBalance.tycoonMinMoneyFull,
+    sprint: CampusEndingBalance.tycoonMinMoneySprint,
+  );
+  final tycoonEarned = campusEndingThreshold(
+    run,
+    full: CampusEndingBalance.tycoonMinTotalEarnedFull,
+    sprint: CampusEndingBalance.tycoonMinTotalEarnedSprint,
+  );
+  const brokeMaxMoney = CampusEndingBalance.brokeMaxMoney;
+  final brokeMinEarned = campusEndingThreshold(
+    run,
+    full: CampusEndingBalance.brokeMinTotalEarnedFull,
+    sprint: CampusEndingBalance.brokeMinTotalEarnedSprint,
+  );
+  final unresolvableMinLife = campusEndingThreshold(
+    run,
+    full: CampusEndingBalance.unresolvableMinLifeActionsFull,
+    sprint: CampusEndingBalance.unresolvableMinLifeActionsSprint,
+  );
+  final hasResearchEvent = campusHasResearchCoreEvent(run);
+  final hasCareerEvent = campusHasCareerOrShowcaseEvent(run);
+  const crushMax = CampusEndingBalance.crushMaxLevel;
+  final lifeCount = run.roguelikeCounters['lifeTravelClubActions'] ?? 0;
+
+  return switch (endingId) {
+    'meeting_you' => CampusEndingProgress(
+        metrics: [
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.crush,
+            current: run.highestCrushLevel,
+            target: crushMax,
+          ),
+        ],
+        active: run.romancePartnerIds.isNotEmpty || run.highestCrushLevel > 0,
+      ),
+    'this_war_of_mine' => CampusEndingProgress(
+        metrics: [
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.academic,
+            current: run.academic,
+            target: acadPeak,
+          ),
+        ],
+        active: run.academic >= acadPeak ~/ 2,
+      ),
+    'dream_within_dream' => CampusEndingProgress(
+        metrics: [
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.tech,
+            current: run.tech,
+            target: techPeak,
+          ),
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.researchEvent,
+            current: hasResearchEvent ? 1 : 0,
+            target: 1,
+          ),
+        ],
+        active: run.tech >= techPeak ~/ 2 && hasResearchEvent,
+      ),
+    'trade_time_for_world' => CampusEndingProgress(
+        metrics: [
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.tech,
+            current: run.tech,
+            target: careerTech,
+          ),
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.social,
+            current: run.social,
+            target: careerSoc,
+          ),
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.careerEvent,
+            current: hasCareerEvent ? 1 : 0,
+            target: 1,
+          ),
+        ],
+        active: run.tech >= careerTech ~/ 2 &&
+            run.social >= careerSoc ~/ 2 &&
+            hasCareerEvent,
+      ),
+    'dance_hall' => CampusEndingProgress(
+        metrics: [
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.social,
+            current: run.social,
+            target: socialPeak,
+          ),
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.campusLife,
+            current: lifeCount,
+            target: danceHallMinLife,
+          ),
+        ],
+        active: run.social >= socialPeak ~/ 2,
+      ),
+    'broke_survivor' => CampusEndingProgress(
+        metrics: [
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.money,
+            current: run.money,
+            target: brokeMaxMoney,
+            atMost: true,
+          ),
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.earned,
+            current: run.totalMoneyEarned,
+            target: brokeMinEarned,
+          ),
+        ],
+        active: run.money <= brokeMaxMoney &&
+            run.totalMoneyEarned >= brokeMinEarned ~/ 2,
+      ),
+    'campus_tycoon' => CampusEndingProgress(
+        metrics: [
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.money,
+            current: run.money,
+            target: tycoonMoney,
+          ),
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.earned,
+            current: run.totalMoneyEarned,
+            target: tycoonEarned,
+          ),
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.academic,
+            current: run.academic,
+            target: acadMin,
+          ),
+        ],
+        active: (run.money >= tycoonMoney * 2 ~/ 5 ||
+                run.totalMoneyEarned >= tycoonEarned * 2 ~/ 5) &&
+            run.academic >= acadMin,
+      ),
+    'unresolvable' => CampusEndingProgress(
+        metrics: [
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.campusLife,
+            current: lifeCount,
+            target: unresolvableMinLife,
+          ),
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.week,
+            current: run.totalWeekPlayed,
+            target: run.campaignWeeks,
+          ),
+        ],
+        active: lifeCount > 0 &&
+            run.academic < acadPeak &&
+            run.tech < techPeak &&
+            run.social < socialPeak,
+      ),
+    _ => CampusEndingProgress(
+        metrics: [
+          CampusEndingProgressMetric(
+            kind: CampusEndingMetricKind.week,
+            current: run.totalWeekPlayed,
+            target: run.campaignWeeks,
+          ),
+        ],
+        active: false,
+      ),
+  };
+}
+
+CampusEndingProgress campusIfEndingProgress(CampusRun run, String routeId) {
+  const maxStage = CampusIfRouteBalance.maxStage;
+  final progress = run.ifProgress[routeId];
+  final stage = (progress?.stage ?? 0).clamp(0, maxStage);
+  final declined = progress?.declinedStage3 == true;
+  return CampusEndingProgress(
+    metrics: [
+      CampusEndingProgressMetric(
+        kind: CampusEndingMetricKind.ifStage,
+        current: stage,
+        target: maxStage,
+        declined: declined,
+      ),
+    ],
+    active: stage > 0 && !declined,
+  );
+}
 

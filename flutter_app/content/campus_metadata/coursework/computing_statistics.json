@@ -52,7 +52,7 @@
     ],
     "classroom": [
       "Two groups get the same maze, we’re still celebrating finding the exit while the table next door is already counting who took fewer steps.",
-      "两组拿到同一张迷宫图，我们刚高兴找到出口，隔壁组已经在比谁走的步数更少"
+      "两组拿到同一张迷宫图，我们还在为找到出口高兴，隔壁组已经在比谁走的步数更少"
     ]
   },
   "CS205": {
@@ -76,7 +76,7 @@
     ],
     "second": [
       "Write a transform matrix that rotates the camera east",
-      "写一条把相机视线转向东边的变换矩阵"
+      "写一个把相机视线转向东边的变换矩阵"
     ],
     "classroom": [
       "The professor kills one light while rotating the teapot model, and watching the spout finally makes it obvious which way the highlight moves.",
@@ -108,7 +108,7 @@
     ],
     "classroom": [
       "Three of us line up at the front, say one sentence, walk to the back, and by my second turn round-robin scheduling clicks completely.",
-      "叫了三个人在讲台前排队，每人说一句就绕到队尾，轮到我第二次开口时时间片轮转彻底秒懂"
+      "教授叫了三个人在讲台前排队，每人说一句就绕到队尾，轮到我第二次开口时，一下就懂了时间片轮转"
     ]
   },
   "CS307": {
@@ -122,7 +122,7 @@
     ],
     "classroom": [
       "We pick a function name nobody could decipher, rename it, and swap code again, this time nobody has to lean over and explain what it does.",
-      "挑了个连搭档都看不懂的函数名重命名后再互换代码，这回总算不用隔着桌子喊解释了"
+      "挑了个连搭档都看不懂的函数名重命名后再互换代码，这回总算不用隔着桌子喊着解释了"
     ]
   },
   "CS308": {
@@ -220,7 +220,7 @@
     ],
     "classroom": [
       "Two groups parse the same parenthesized expression into two different trees and get two answers, the cleanest intro to operator precedence.",
-      "同一句带括号的表达式画出了两棵树，算出两个数，直接引出了运算符优先级"
+      "两组把同一句带括号的表达式画成了两棵树，算出两个数，直接引出了运算符优先级"
     ]
   },
   "CS404": {

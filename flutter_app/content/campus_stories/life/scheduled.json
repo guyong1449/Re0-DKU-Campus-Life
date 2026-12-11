@@ -45,7 +45,7 @@
         ],
         "result": [
           "They’re already having a late snack, so you join the table.",
-          "推开门刚好碰上隔壁也在吃夜宵，大家一拍即合把吃的凑到了一起。几个人围着拼成的一大桌，边吃边聊热闹得很"
+          "推开门刚好碰上隔壁也在吃夜宵，大家顺势把吃的凑到了一起。几个人围着拼成的一大桌，边吃边聊热闹得很"
         ],
         "miss": [
           "They’re all working on deadlines, so you leave the mooncakes on the corner of their desk and head back without bothering them.",
@@ -248,7 +248,7 @@
     ],
     "opening": [
       "There’s an hour until midnight. Wrappers and filling cover the counter, and everyone’s comparing their folds to see which dumplings will hold.",
-      "窗外倒计时还有一小时，公共区案板上摆着面皮和馅，大家正比谁包的饺子最不会露馅。"
+      "离零点倒计时还有一小时，公共区案板上摆着面皮和馅，大家正比谁包的饺子最不会露馅。"
     ],
     "cast": {
       "kind": "role",
@@ -343,7 +343,7 @@
         ],
         "result": [
           "With a clear desk, it’s easier to get back into the swing of term.",
-          "把衣服和杂物归置妥当，顺手列好第一周的待办清单。看着清爽下来的书桌，人也跟着利索起来，进新学期状态快了不少"
+          "把衣服和杂物归置妥当，又列好第一周的待办清单。看着清爽下来的书桌，人也跟着利索起来，进新学期状态快了不少"
         ],
         "miss": null,
         "deltas": {
@@ -360,7 +360,7 @@
         ],
         "result": [
           "When the instructor asks a question in the first class, you’re the only one with a ready answer.",
-          "空荡荡的图书馆效率格外高，你踏踏实实把预习材料翻了一遍。等开学第一节课老师随口提问，全班只有你顺顺当当答了上来"
+          "空荡荡的图书馆让人静得下心，你认认真真把预习材料翻了一遍。等开学第一节课老师随口提问，全班只有你顺顺当当答了上来"
         ],
         "miss": [
           "You get sleepy after just a few pages and head back to the dorm early.",
@@ -434,7 +434,7 @@
         ],
         "result": [
           "Without interruptions, you work twice as fast and have a demo by evening.",
-          "少了平时琐事打断，写起代码来顺手多了。忙活到傍晚，拖了很久的小项目终于把初版演示跑了出来"
+          "少了平时琐事打断，写起代码来顺畅多了。忙活到傍晚，你终于把拖了很久的小项目跑出了初版演示"
         ],
         "miss": [
           "A dependency trips you up and you spend the evening in the documentation.",
@@ -593,7 +593,7 @@
         ],
         "miss": [
           "Your arms ache going up the stairs, so you set the boxes down to catch your breath.",
-          "扛着两箱爬楼梯实在沉，走到半道胳膊就酸得发软。你只好把箱子放台阶上喘了口气，缓了一会儿才继续往上搬"
+          "扛着两箱爬楼梯实在沉，走到半道胳膊就酸得发软。你只好把箱子放台阶上喘了口气，歇了一会儿才继续往上搬"
         ],
         "deltas": {
           "social": 4,
@@ -670,7 +670,7 @@
         ],
         "miss": [
           "You get a stitch halfway and walk back to the dorm instead.",
-          "跟得太急，跑到后半程肚子隐隐岔了气。你赶紧放慢脚步，改成了快走慢慢溜达回宿舍"
+          "跟得太急，跑到后半程肚子隐隐岔了气。你赶紧放慢脚步，一路走回了宿舍"
         ],
         "deltas": {
           "energy": 6,
@@ -746,7 +746,7 @@
         ],
         "miss": [
           "Your arms ache near the end, so you climb out and rest by the pool for a while before showering.",
-          "游到后半程胳膊越来越酸，实在划不动了。你只好提前爬上岸，在池边坐着缓了好一会儿才去冲澡"
+          "游到后半程胳膊越来越酸，实在划不动了。你只好提前爬上岸，在池边坐着歇了好一会儿才去冲澡"
         ],
         "deltas": {
           "energy": 6,
@@ -758,7 +758,7 @@
       {
         "label": [
           "Team up with the swimmer in the next lane for a relay set",
-          "和隔壁泳道的同学约着游了组接力"
+          "和隔壁泳道的同学约着游组接力"
         ],
         "result": [
           "You pace each other and swim faster than usual, then head back to the dorm together.",
@@ -834,7 +834,7 @@
       {
         "label": [
           "Play an improvised duet with the student from the next room",
-          "碰上隔壁琴房的同学来串门，两人即兴合了一段四手联弹"
+          "碰上隔壁琴房的同学来串门，两人即兴合一段四手联弹"
         ],
         "result": [
           "You play surprisingly well together and agree to perform at the next club show.",

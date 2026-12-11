@@ -408,7 +408,7 @@ class CampusCourseEmptyState extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: softInk,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w400,
             ),
           ),
           if (hasActiveFilter && onResetFilters != null) ...[

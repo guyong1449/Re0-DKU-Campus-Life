@@ -54,12 +54,6 @@ DialogueScene resolvePostAnimationDialogue(
         'life' => 'baySunset',
         _ => actionId,
       };
-  // A named weekly outing has its own scene and player choice; an unrelated
-  // network milestone or IF route must not replace the activity just selected.
-  if (actionId == 'life' && campusOutingChoice(source) != null) {
-    recordCampusPlannerExtraApUse(run, actionId);
-    return _regularScene(run, source);
-  }
   final matchIds = campusIfActionMatchIds(actionId, sceneSource: source);
   final random =
       rng ?? Random(_stableChoiceSeed(run, 'dialogue:$actionId:$source'));
@@ -253,7 +247,43 @@ DialogueScene resolvePostAnimationDialogue(
     }
   }
 
-  return approvedScene() ?? _regularScene(run, source);
+  return _ensureMetSocialPeerScene(
+    run,
+    actionId,
+    source,
+    approvedScene() ?? _regularScene(run, source),
+  );
+}
+
+DialogueScene _ensureMetSocialPeerScene(
+  CampusRun run,
+  String actionId,
+  String source,
+  DialogueScene scene,
+) {
+  if (actionId != 'social' || source != 'peerMeal') return scene;
+  if (scene.isIfScene || scene.isMilestoneScene) return scene;
+  final existingId = scene.contactId;
+  if (existingId != null &&
+      existingId.isNotEmpty &&
+      !existingId.startsWith('role:')) {
+    if (existingId.startsWith('professor:')) return scene;
+    final normalized = campusRelationshipContactId(run, existingId);
+    if (normalized == run.activeRoommateId || normalized == 'roommate' || (normalized != null && run.hasMetClassmate(normalized))) {
+      return scene;
+    }
+  }
+  final pickedId =
+      scene.sceneId == 'outing:parcelKit' && run.hasMetClassmate('mentor_club')
+          ? 'mentor_club'
+          : campusPickMetClassmateId(run, scene.sceneId);
+  final name = run.classmateName(pickedId);
+  return scene.withContact(
+    pickedId,
+    name.$1,
+    name.$2,
+    isWoman: run.contactIsWoman(pickedId),
+  );
 }
 
 int _stableChoiceSeed(CampusRun run, String choiceId) {

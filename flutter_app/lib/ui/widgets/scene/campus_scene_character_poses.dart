@@ -86,8 +86,8 @@ CampusSpriteExpression campusLiveSceneFace(
         : timelineMilliseconds / 1000 + bias;
     final cycle = (beat / phrase).floor();
     final elapsed = beat % phrase;
-    if (elapsed < 1.55 || elapsed >= 2.79) {
-      return CampusSpriteExpression.calm;
+    if (elapsed < .95 || elapsed >= 6.85) {
+      return CampusSpriteExpression.smile;
     }
     return (cycle + (companion ? 1 : 0)).isEven
         ? CampusSpriteExpression.talk
@@ -102,8 +102,8 @@ CampusSpriteExpression campusLiveSceneFace(
       : timelineMilliseconds / 1000 + bias;
   final cycle = (beat / phrase).floor();
   final elapsed = beat % phrase;
-  if (elapsed < 1.15 || elapsed >= 5.35) {
-    return CampusSpriteExpression.calm;
+  if (elapsed < .65 || elapsed >= 5.55) {
+    return CampusSpriteExpression.smile;
   }
   final slot = elapsed < 2.55 ? 0 : elapsed < 3.95 ? 1 : 2;
   final speakerTurn = (cycle + (companion ? 1 : 0)).isEven;
@@ -149,10 +149,10 @@ CampusSpriteExpression campusLiveSceneFace(
     CampusSceneActivity.prototype ||
     CampusSceneActivity.record =>
       switch (slot) {
-        0 => CampusSpriteExpression.stern,
+        0 => CampusSpriteExpression.smile,
         1 => (cycle + (companion ? 1 : 0)).isEven
             ? CampusSpriteExpression.tired
-            : CampusSpriteExpression.stern,
+            : CampusSpriteExpression.smile,
         _ => variant == 2 && cycle.isOdd
             ? CampusSpriteExpression.smirk
             : cycle.isEven
@@ -229,12 +229,12 @@ CampusSpriteExpression campusLiveSceneFace(
     CampusSceneActivity.wakeRush => switch (slot) {
         0 => CampusSpriteExpression.surprise,
         1 => CampusSpriteExpression.squeeze,
-        _ => CampusSpriteExpression.stern,
+        _ => CampusSpriteExpression.smile,
       },
     CampusSceneActivity.watchScare => switch (slot) {
         0 => CampusSpriteExpression.surprise,
         1 => CampusSpriteExpression.squeeze,
-        _ => CampusSpriteExpression.tired,
+        _ => CampusSpriteExpression.smile,
       },
     CampusSceneActivity.watchSunset ||
     CampusSceneActivity.boardTrain ||
@@ -243,7 +243,7 @@ CampusSpriteExpression campusLiveSceneFace(
     CampusSceneActivity.doorRain ||
     CampusSceneActivity.part =>
       switch (slot) {
-        0 => CampusSpriteExpression.calm,
+        0 => action == CampusSceneActivity.part ? CampusSpriteExpression.calm : CampusSpriteExpression.smile,
         1 => action == CampusSceneActivity.part
             ? CampusSpriteExpression.sad
             : CampusSpriteExpression.smile,

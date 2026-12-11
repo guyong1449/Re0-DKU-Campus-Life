@@ -13,6 +13,7 @@ class CampusDialogueSettlement {
     this.expression = CampusExpression.neutral,
     this.statChanges = const {},
     this.exhaustedBeforeAction = false,
+    this.endedWeekFromExhaustion = false,
     this.weekChanges = const {},
     this.drops = const [],
     this.risk,
@@ -38,6 +39,7 @@ class CampusDialogueSettlement {
   final CampusExpression expression;
   final Map<String, int> statChanges, weekChanges;
   final bool exhaustedBeforeAction;
+  final bool endedWeekFromExhaustion;
   final List<(String, int)> drops;
   final DialogueRiskResolution? risk;
   final String? spark;

@@ -3,7 +3,7 @@
     "category": "life",
     "speakerZh": "CCTW 食堂",
     "speakerEn": "CCTW Canteen",
-    "setupZh": "食堂刚出锅的热菜还冒着香气，你一个人端着餐盘找了个靠窗晒得到太阳的位置坐下，喝了两口热汤胃里暖和了不少。离下节课还有些空闲，不用急着赶路。",
+    "setupZh": "食堂刚出锅的热菜还冒着热气，你一个人端着餐盘找了个靠窗晒得到太阳的位置坐下，喝了两口热汤胃里暖和了不少。离下节课还有些空闲，不用急着赶路。",
     "setupEn": "Fresh dishes just came out at CCTW. You grab a sunny window seat on your own, take a sip of hot soup, and finally unwind. There is still plenty of time before your next class.",
     "promptZh": "",
     "promptEn": ""
@@ -12,8 +12,8 @@
     "category": "life",
     "speakerZh": "食堂早餐档",
     "speakerEn": "Breakfast counter",
-    "setupZh": "早八上课前还有点空，你快步走到食堂早餐窗口，刚出笼的包子和现磨咖啡香味正往外飘。",
-    "setupEn": "With a little time before your 8 a.m. lecture, you walk solo to the breakfast counter where hot steamed buns and fresh coffee are ready.",
+    "setupZh": "难得早八前没踩着点狂奔，你慢悠悠晃到食堂早餐窗口。热腾腾的蒸汽刚掀开笼屉，肉包和现磨咖啡混在一起的香味直往鼻子里钻，瞬间把起床气哄好了一半。",
+    "setupEn": "For once you're not sprinting to an 8 a.m. lecture, so you stroll over to the breakfast counter. Steam curls off fresh baskets of steamed buns while the smell of fresh coffee drifts over, melting away half your morning grogginess.",
     "promptZh": "",
     "promptEn": ""
   },
@@ -21,8 +21,8 @@
     "category": "life",
     "speakerZh": "校门公交站",
     "speakerEn": "Campus bus stop",
-    "setupZh": "难得这周空出半天，你背上小包走到校门公交站，下一班去校外的班车快发车了。",
-    "setupEn": "With a rare half-day open in your schedule, you walk to the campus gate bus stop, the next bus into town leaves in ten minutes.",
+    "setupZh": "难得这周作业没把日程塞满，空出整整半天清闲。你背上轻便小包溜达到校门公交站，电子站牌跳动着提示下一班进城的公交马上进站，微风里都有股放假的自由味道。",
+    "setupEn": "For once your schedule has a wide-open half-day with no deadlines breathing down your neck. You sling on a light bag and head to the campus gate bus stop just as the next bus into town rolls into view.",
     "promptZh": "",
     "promptEn": ""
   },
@@ -39,8 +39,8 @@
     "category": "life",
     "speakerZh": "宿舍",
     "speakerEn": "Dorm room",
-    "setupZh": "回到宿舍放下书包，桌上的台灯暖暖地亮着。忙了一周的课和作业，总算能喘口气了。",
-    "setupEn": "Back in your dorm, you set your backpack down under the warm desk lamp, another busy week is finally wrapping up.",
+    "setupZh": "推开宿舍门踢掉鞋，书包顺手甩在椅背上，空调风吹得人瞬间想瘫平。这周的课和作业先靠边站，今晚怎么舒服怎么来。",
+    "setupEn": "You kick off your shoes, toss your backpack onto the chair, and let the dorm AC hit your face. Classes and deadlines can wait—tonight is officially yours.",
     "promptZh": "",
     "promptEn": ""
   }

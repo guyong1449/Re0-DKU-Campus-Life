@@ -621,6 +621,35 @@ final _dormExitDrawer = (
   (_EventPainter a, Canvas c, double _, double phase) => a._leaveDormOnce(c),
 );
 
+/// Resolves the drawer for [spec] without letting a base event's authored
+/// drawer hijack a choice-outcome or variant spec whose setting/activity/act
+/// has switched away from the registered base scene.
+(_AuthoredBackdrop, _AuthoredSceneDrawer)? _resolveSceneDrawer(
+  String sceneId,
+  CampusSceneSpec spec,
+) =>
+    switch (spec.drawer) {
+      CampusSceneDrawer.scene =>
+        campusSpecMatchesAuthoredScene(sceneId, spec)
+            ? _sceneDrawers[sceneId]
+            : null,
+      CampusSceneDrawer.shared => null,
+      CampusSceneDrawer.railGate => _railGateDrawer,
+      CampusSceneDrawer.streamingDesk => _streamingDeskDrawer,
+      CampusSceneDrawer.dormExit => _dormExitDrawer,
+      CampusSceneDrawer.footballSubstitution => _footballSubstitutionDrawer,
+    };
+
+/// Returns true when painting [sceneId] with [spec] dispatches to the authored
+/// scene drawer registered under [sceneId].
+bool campusUsesAuthoredSceneDrawerForSpec(
+  String sceneId,
+  CampusSceneSpec spec,
+) =>
+    spec.drawer == CampusSceneDrawer.scene &&
+    campusSpecMatchesAuthoredScene(sceneId, spec) &&
+    _sceneDrawers.containsKey(sceneId);
+
 final _footballSubstitutionDrawer = (
   _AuthoredBackdrop.staged,
   (_EventPainter a, Canvas c, double _, double phase) => a._xjtluSubstitution(c),

@@ -54,7 +54,9 @@ String? campusNetworkContactForAction(CampusRun run, String actionId,
   final node = campusNetworkNodeForAction(actionId);
   if (node == null && actionId != 'peerInvite') return null;
   final trimmed = contactId?.trim();
-  final resolved = (trimmed != null && trimmed.isNotEmpty) ? trimmed : node;
+  final resolved = (trimmed != null && trimmed.isNotEmpty)
+      ? trimmed
+      : (node == 'roommate' ? run.activeRoommateId : node);
   if (resolved == null) return null;
   return campusRelationshipContactId(run, resolved);
 }
@@ -82,6 +84,7 @@ String? campusRelationshipContactId(CampusRun run, String? id) {
 bool campusTracksContactAffinity(CampusRun run, String id) =>
     id != 'crush' &&
     (CampusClassmateRoster.crushSlots.contains(id) ||
+    CampusClassmateRoster.isDynamicRoommateSlot(id) ||
     run.socialNetwork.containsKey(id) ||
     campusNetworkTaskIds.containsKey(id) ||
     campusPeers.containsKey(id) ||
@@ -142,6 +145,7 @@ Set<String> campusCanonicalClassmateIds(CampusRun run) => <String>{
         if (!CampusClassmateRoster.legacyPeerToCore.containsKey(id)) id,
       ...CampusClassmateRoster.crushSlots,
       ...run.crushIds,
+      ...run.roommateBySession.values,
     };
 
 bool _isCanonicalClassmateSlot(CampusRun run, String id) =>
@@ -186,7 +190,7 @@ String? campusFriendSlotForEncounterContact(
   if (normalizedToken.isEmpty || _nonStudentRoleTokens.contains(normalizedToken)) {
     return null;
   }
-  if (normalizedToken.contains('roommate')) return 'roommate';
+  if (normalizedToken.contains('roommate')) return run.activeRoommateId;
   if (normalizedToken.contains('senior')) return 'senior';
   if (normalizedToken.contains('rival')) return 'rival';
   if (normalizedToken.contains('club') ||
@@ -427,10 +431,11 @@ String resolveCampusStoryNames(
           final name = match.group(1)!;
           final id = byDefault[name];
           if (id == null) return name;
-          matchedIds.add(CampusRun.canonicalContactId(id));
+          final resolvedId = id == 'roommate' ? run.activeRoommateId : id;
+          matchedIds.add(CampusRun.canonicalContactId(resolvedId));
           return chinese
-              ? run.classmateName(id).$2
-              : run.classmateName(id).$1;
+              ? run.classmateName(resolvedId).$2
+              : run.classmateName(resolvedId).$1;
         });
   if (resolved.contains('{peer:')) {
     resolved = resolved.replaceAllMapped(
@@ -497,6 +502,70 @@ typedef StudentEncounter = ({
   CampusCopy greeting
 });
 
+const _metClassmateCandidatePool = <String>[
+  'roommate',
+  'study_partner',
+  'mentor_club',
+  'senior',
+  'rival',
+  'che',
+  'maya',
+  'he',
+  'yan',
+];
+
+/// Returns all canonical classmates the player has already met, in stable order.
+List<String> campusMetClassmateIds(CampusRun run) {
+  final seen = <String>{};
+  final met = <String>[];
+  void addIfMet(String rawId) {
+    final canonical = CampusClassmateRoster.normalizeClassmateSlot(rawId);
+    if (canonical == 'crush' || !seen.add(canonical)) return;
+    if (run.hasMetClassmate(canonical)) {
+      met.add(canonical);
+    }
+  }
+
+  for (final id in _metClassmateCandidatePool) {
+    addIfMet(id);
+  }
+  for (final crushId in run.crushIds) {
+    addIfMet(crushId);
+  }
+  for (final roommateId in run.roommateBySession.values) {
+    addIfMet(roommateId);
+  }
+  return List<String>.unmodifiable(met);
+}
+
+/// Deterministically picks a classmate from the already-met pool, falling back
+/// only to the active roommate when no classmate records exist yet.
+String campusPickMetClassmateId(CampusRun run, String seedKey) {
+  final met = campusMetClassmateIds(run);
+  if (met.isEmpty) return run.activeRoommateId;
+  final idx = (run.seed ^ seedKey.hashCode).abs() % met.length;
+  return met[idx];
+}
+
+const _socialMeetingSources = <String>{
+  'peerMeal',
+  'dateMeet',
+  'bayBoardGame',
+  'dinner',
+  'shareTable',
+  'canteenNight',
+  'mammamiaPizza',
+  'goobneChicken',
+  'dormCoop',
+  'studyRoomCoop',
+};
+
+bool _isSocialMeetingSource(String source) =>
+    _socialMeetingSources.contains(source) ||
+    source.startsWith('peerMeal:') ||
+    source.startsWith('peerInvite:') ||
+    source.startsWith('invitation:');
+
 String? campusActivityPeer(CampusRun run, String source) {
   final meeting = _meetings[source] ?? campusWorkshopEncounter(source);
   if (meeting == null) return null;
@@ -507,6 +576,9 @@ String? campusActivityPeer(CampusRun run, String source) {
   final familiar = normalizedPeople
       .where(run.hasMetClassmate)
       .toList(growable: false);
+  if (familiar.isEmpty && _isSocialMeetingSource(source)) {
+    return null;
+  }
   final pool = familiar.isEmpty ? normalizedPeople : familiar;
   if (campusWorkshopEditions.containsKey(source)) {
     final editionSeed = source.codeUnits
@@ -536,6 +608,7 @@ bool campusCanChooseRelationship(CampusRun run, String who) {
       run.relationships.enabled.contains(CampusBond.romance) &&
       (campusRecurringContacts.containsKey(normalized) ||
           campusPeers.containsKey(normalized) ||
+          CampusClassmateRoster.isDynamicRoommateSlot(normalized) ||
           run.crushIds.contains(normalized)) &&
       campusPeerRelationship(run, normalized) == PeerRelationship.undecided &&
       ((run.studentHistory[normalized]
@@ -563,6 +636,7 @@ void choosePeerRelationship(CampusRun run, String who, String choice) {
   final normalized = CampusClassmateRoster.normalizeClassmateSlot(who);
   if (!(campusRecurringContacts.containsKey(normalized) ||
           campusPeers.containsKey(normalized) ||
+          CampusClassmateRoster.isDynamicRoommateSlot(normalized) ||
           run.crushIds.contains(normalized)) ||
       !const {'dating', 'friends'}.contains(choice)) {
     throw const CampusActionError("Choose your relationship with this classmate", "请选择你和这位同学的关系");
@@ -770,7 +844,7 @@ void recordPeerPlan(CampusRun run, CampusTask task) {
               "沿湖走完一整圈，我们就坐在长椅上聊，聊到岸边的灯全亮起来还没走。"
             ),
           'theatre' => (
-              "my friend grabbed me and clapped hard through the curtain call, and once we got outside we found out we both had the exact same favorite song.",
+              "My friend grabbed me and clapped hard through the curtain call, and once we got outside we found out we both had the exact same favorite song.",
               "谢幕那会儿朋友拉着我使劲鼓掌，出来一聊才发现，我俩最喜欢的居然是同一首歌。"
             ),
           _ => (
@@ -913,6 +987,9 @@ CampusFriendPassiveBuff? campusFriendPassiveBuffFor(String contactId) {
   final normalized = CampusClassmateRoster.normalizeClassmateSlot(contactId);
   if (CampusClassmateRoster.isCrushSlot(normalized)) {
     return campusFriendPassiveBuffs['crush'];
+  }
+  if (CampusClassmateRoster.isDynamicRoommateSlot(normalized)) {
+    return campusFriendPassiveBuffs['roommate'];
   }
   return campusFriendPassiveBuffs[normalized];
 }
@@ -1071,7 +1148,10 @@ bool isCampusFriendExtraEventEligible(CampusRun run, String eventId) {
   final rule = campusFriendExtraEventRules[eventId];
   if (rule == null) return false;
   if (rule.usesActiveCrush) return run.highestCrushLevel >= rule.minLevel;
-  if ((run.socialNetwork[rule.primaryContactId]?.level ?? 0) >= rule.minLevel) {
+  final primaryId = rule.primaryContactId == 'roommate'
+      ? run.activeRoommateId
+      : rule.primaryContactId;
+  if ((run.socialNetwork[primaryId]?.level ?? 0) >= rule.minLevel) {
     return true;
   }
   final fallback = rule.fallbackContactId;
@@ -1085,14 +1165,16 @@ String? campusFriendExtraEventContactId(CampusRun run, String eventId) {
   final rule = campusFriendExtraEventRules[eventId];
   if (rule != null) {
     if (rule.usesActiveCrush) return run.activeCrushId;
+    final primaryId = rule.primaryContactId == 'roommate'
+        ? run.activeRoommateId
+        : rule.primaryContactId;
     final fallback = rule.fallbackContactId;
     if (fallback != null) {
-      return (run.socialNetwork[rule.primaryContactId]?.level ?? 0) >=
-              rule.minLevel
-          ? rule.primaryContactId
+      return (run.socialNetwork[primaryId]?.level ?? 0) >= rule.minLevel
+          ? primaryId
           : fallback;
     }
-    return rule.primaryContactId;
+    return primaryId;
   }
   return switch (eventId) {
     'library_tea_room' =>

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_run.dart';
+import '../../domain/models/campus_appearance.dart' show CampusCustomPortrait;
 import '../campus_onboarding_flow.dart';
 import '../language.dart';
 import '../theme.dart';
@@ -15,6 +16,8 @@ class CampusDashboardCoursesTab extends StatefulWidget {
     required this.selectionRequired,
     required this.onToggleEdit,
     required this.onSave,
+    this.onSaveWithRoommate,
+    this.onAssignInstructor,
     this.prereqTreeOpened = false,
     this.onPrereqTreeOpened,
   });
@@ -22,7 +25,17 @@ class CampusDashboardCoursesTab extends StatefulWidget {
   final CampusRun run;
   final bool canClose, busy, editing, selectionRequired;
   final VoidCallback onToggleEdit;
-  final Future<void> Function(List<String>) onSave;
+  final Future<void> Function(List<String> courseIds) onSave;
+  final Future<void> Function(
+    List<String> courseIds, {
+    String? roommateId,
+    bool randomNewRoommate,
+  })? onSaveWithRoommate;
+  final Future<bool> Function(
+    String courseId,
+    String? professorName, {
+    CampusCustomPortrait? packPortrait,
+  })? onAssignInstructor;
   final bool prereqTreeOpened;
   final VoidCallback? onPrereqTreeOpened;
 
@@ -36,10 +49,23 @@ class _CampusDashboardCoursesTabState extends State<CampusDashboardCoursesTab> {
 
   bool get _allowEdits => widget.editing && widget.run.canEditCurrentCourses;
 
-  Future<void> _saveCourses(List<String> courseIds) async {
+  Future<void> _saveCourses(
+    List<String> courseIds, {
+    String? roommateId,
+    bool randomNewRoommate = false,
+  }) async {
     setState(() => _saving = true);
     try {
-      await widget.onSave(courseIds);
+      final saveWithRoommate = widget.onSaveWithRoommate;
+      if (saveWithRoommate != null) {
+        await saveWithRoommate(
+          courseIds,
+          roommateId: roommateId,
+          randomNewRoommate: randomNewRoommate,
+        );
+      } else {
+        await widget.onSave(courseIds);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -95,7 +121,9 @@ class _CampusDashboardCoursesTabState extends State<CampusDashboardCoursesTab> {
       initialCourseIds: run.enrolledCourseIds,
       prereqTreeOpened: widget.prereqTreeOpened,
       onPrereqTreeOpened: widget.onPrereqTreeOpened,
+      onAssignInstructor: widget.onAssignInstructor,
       onComplete: _saveCourses,
+      onCompleteWithRoommate: _saveCourses,
     );
   }
 }

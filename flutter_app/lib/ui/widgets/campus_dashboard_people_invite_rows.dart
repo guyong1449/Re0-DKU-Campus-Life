@@ -78,7 +78,7 @@ Widget buildCampusClassmateInviteRow(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: Row(
             children: [
-              CampusContactAvatar(
+              CampusContactPortraitView(
                 person.isCrush ? CampusBond.romance : CampusBond.friendship,
                 size: 38,
                 npc: style,
@@ -177,7 +177,7 @@ Widget buildCampusProfessorInviteRow(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: Row(
               children: [
-                CampusContactAvatar(
+                CampusContactPortraitView(
                   CampusBond.mentor,
                   size: 38,
                   npc: style,

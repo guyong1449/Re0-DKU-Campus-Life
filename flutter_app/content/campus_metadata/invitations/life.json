@@ -54,7 +54,7 @@
       "排练室有人退订了"
     ],
     "message": [
-      "The booking notice says the rehearsal room just opened up for half an hour—just enough time to run through that song one more time.",
+      "The booking notice says the rehearsal room just opened up for half an hour, just enough time to run through that song one more time.",
       "预约系统刚提示排练室空出半小时，正好够把那首歌再合一遍。"
     ],
     "metric": "life"
@@ -211,7 +211,7 @@
     ],
     "message": [
       "It's freezing outside and the AC is still blowing cold air. I checked the remote again, yep, it's on the snowflake.",
-      "外面冷得要命，出风口还在放冷风，我又看了眼遥控器，上面真是雪花标志"
+      "外面冷得要命，出风口还在吹冷风，我又看了眼遥控器，上面真是雪花标志"
     ],
     "metric": "life"
   },
@@ -235,7 +235,7 @@
     ],
     "message": [
       "I left my board on the rack by the door and it's gone after class, so I'd better swing by Lost & Found first.",
-      "我把滑板停在门口架子上，上完课回来就不见了，得先去失物招领处问问。"
+      "我把滑板放在门口架子上，上完课回来就不见了，得先去失物招领处问问。"
     ],
     "metric": "life"
   },

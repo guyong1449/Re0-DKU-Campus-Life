@@ -237,7 +237,8 @@ class CampusDialogueChoiceButton extends StatelessWidget {
                 : null;
 
     final hasMeta = guaranteedItems.isNotEmpty ||
-        probabilisticItems.isNotEmpty;
+        probabilisticItems.isNotEmpty ||
+        preview.comboMilestones.isNotEmpty;
 
     final title = Text(
       label,
@@ -270,6 +271,24 @@ class CampusDialogueChoiceButton extends StatelessWidget {
                     muted: isLocked,
                     fontSize: 12,
                   ),
+                if (preview.comboMilestones.isNotEmpty) ...[
+                  if (guaranteedItems.isNotEmpty ||
+                      probabilisticItems.isNotEmpty)
+                    const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 5,
+                    runSpacing: 4,
+                    children: [
+                      for (final milestone in preview.comboMilestones)
+                        CampusComboMilestonePreviewTag(
+                          milestone: milestone,
+                          onSuccessOnly: choice.isRisky,
+                          muted: isLocked,
+                          fontSize: 11,
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
       trailing: trailingBadge,

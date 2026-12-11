@@ -16,8 +16,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你和小宋把关键接口联调跑通，大家在白板前击了个掌",
-      "resultTextEn": "You and Xiao Song get the core module running end-to-end and trade high-fives."
+      "resultTextZh": "折腾了大半个小时，屏幕里刷了满屏的红字报错终于变成了一行清爽的绿色通过。小宋当场把椅子一转跟你击了个掌，顺手把刚才那个离谱的命名 bug 截了图留作纪念。",
+      "resultTextEn": "After half an hour of chasing a wall of red tracebacks, the terminal finally flashes a clean green pass. Xiao Song spins their chair around for a high-five and screenshots the absurd typo bug for posterity."
     },
     {
       "choiceId": "pitch_docs:hackTeam",
@@ -35,8 +35,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "展示逻辑理顺了不少，大家还顺便互加了 GitHub 和好友。",
-      "resultTextEn": "The pitch flows much more cleanly, and you swap contacts with new teammates."
+      "resultTextZh": "你替大家把乱成一团的演示顺序重新顺了一遍，顺手把最容易现场翻车的按钮藏进了演示脚本里。散场时几个人互加了 GitHub，还开玩笑说明天上台谁要是忘词，台下就负责疯狂鼓掌救场。",
+      "resultTextEn": "You untangle the chaotic demo flow and quietly tuck the most crash-prone button safely behind a scripted path. Before heading out, everyone swaps GitHub handles and jokes that if anyone freezes onstage tomorrow, the rest will clap loudly to buy time."
     }
   ],
   "clubMusical": [
@@ -56,8 +56,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "音乐响起那一刻彻底放松下来，台下社员们跟着节拍鼓掌",
-      "resultTextEn": "Once the music starts, all the week’s stress melts away as clubmates clap along."
+      "resultTextZh": "前奏刚响那两秒你还有点放不开，可唱到副歌时台下社员突然齐刷刷举起手机闪光灯跟着打拍子。一曲唱完大家起哄喊着“再来一首”，赶了一周作业攒下的闷气全被笑声冲散了。",
+      "resultTextEn": "You feel a little stiff during the intro, until the clubmates below suddenly raise their phone flashlights and clap along on the chorus. By the final note they're chanting for an encore, and a whole week of deadline gloom vanishes in the laughter."
     },
     {
       "choiceId": "backstage_crew:clubMusical",
@@ -75,8 +75,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你把灯光切换点记在台本上，和后台搭档配合得相当默契",
-      "resultTextEn": "You mark the lighting cues cleanly and click right away with the backstage crew."
+      "resultTextZh": "你钻进控台后头，拿荧光笔把每次切追光和推麦的拍子在台本上圈得明明白白。真正走完一遍串联，哪句台词落音该暗灯、哪段副歌该起暖光，你和旁边的控台搭档一个眼神就默契对上了。",
+      "resultTextEn": "You slip into the tech booth and highlight every spotlight snap and mic fader cue across the script. By the end of the run-through, you and your booth partner are trading knowing glances on every blackout and warm fade."
     }
   ],
   "photoCrit": [
@@ -96,8 +96,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "大家围着点评了你抓拍的湖面倒影，夸构图挺有感觉。顺着聊下来，你还学到两招挺实用的调色思路",
-      "resultTextEn": "Everyone likes your lakeside reflection shot, and you pick up two handy color-grading tricks."
+      "resultTextZh": "你翻出刚才蹲在草坪边抓拍的湖面倒影，大伙凑过来围成一圈，齐声夸这张留白干净得像明信片。一轮原图传下来，你不仅收获了一堆彩虹屁，还偷师到两招拉暗部和压高光的调色小心机。",
+      "resultTextEn": "You pull up the lakeside reflection you crouched in the grass to catch, and everyone leans in calling it postcard-clean. By the time the RAW files finish making the rounds, you've collected both compliments and two clever tricks for balancing shadows and highlights."
     },
     {
       "choiceId": "sunset_walk:photoCrit",
@@ -115,8 +115,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "趁着夕阳收了满满一卷好片，吹完湖风心情轻松了不少",
-      "resultTextEn": "You capture a great set of golden-hour photos and feel refreshed by the breeze."
+      "resultTextZh": "趁天边最后那抹橘红还没彻底暗下去，你拎着相机沿湖边又多绕了半圈，刚好抓拍到水鸟贴着湖面掠过的剪影。吹着晚风慢悠悠走回宿舍，翻着满屏好片只觉得这趟太值了。",
+      "resultTextEn": "Before the last ribbon of orange fades, you loop halfway around the lake and catch a waterbird skimming across the glowing surface. Strolling back to the dorm in the evening breeze with a card full of keepers feels like a small victory."
     }
   ],
   "fridayRun": [
@@ -136,12 +136,12 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "出了一身透汗，吹着晚风拉伸完感觉脑子清醒多了",
-      "resultTextEn": "A good sweat and cool evening stretches leave your head clear and energized."
+      "resultTextZh": "沿着大渔湾的步道跟着大部队匀速跑完五公里，后半程大家一边喘气一边互相打气，居然谁也没掉队。跑完在操场边灌下半瓶凉水，整个人出了一身透汗，白天闷在教室里的倦意一下全散了。",
+      "resultTextEn": "You keep pace with the pack for a full 5K around Dayu Bay, trading breathless encouragement on the last stretch so nobody drops behind. Downing half a bottle of cold water afterward, you feel the whole day's classroom fog lift."
     },
     {
       "choiceId": "gym_badminton:fridayRun",
-      "labelZh": "去体育馆打两局轻松羽毛球",
+      "labelZh": "去体育馆轻松打两局羽毛球",
       "labelEn": "Play a relaxed badminton match indoors",
       "requiredItemId": null,
       "requiredContactId": null,
@@ -155,8 +155,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "双打打得有来有回，笑声不断，顺便约了下次一起打球",
-      "resultTextEn": "The doubles rally is full of laughs, and you plan another match next week."
+      "resultTextZh": "在 Gymnasium 凑了两局双打，你一个扑救救起贴网小球，对面直接看愣了半秒，场边瞬间爆出一片笑声。打到球毛都快飞秃了才意犹未尽收拍，散场前大伙已经开始商量下周谁来抢场地了。",
+      "resultTextEn": "Two doubles games at the Gymnasium heat up fast when your diving net save catches the other side completely off guard, setting off cheers along the sideline. You play until the shuttlecock is practically bald and immediately plot who's booking next week's court."
     }
   ],
   "bayBoardGame": [
@@ -176,8 +176,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "一局反转不断，大家复盘到活动室快关门才意犹未尽地散场。",
-      "resultTextEn": "The game stays tense until the last turn, and everyone swaps stories afterward."
+      "resultTextZh": "一局下来全是明面结盟、背地捅刀，最后两回合翻盘的时候整张桌子差点掀起来。大家一边收棋子一边笑骂复盘，聊到活动室快关门才恋恋不舍散场。",
+      "resultTextEn": "The match turns into two hours of fragile alliances and shameless betrayals, ending in a last-turn upset that nearly flips the table. Everyone keeps laughing and replaying the twist while packing up pieces until the room finally closes."
     },
     {
       "choiceId": "mock_debate:bayBoardGame",
@@ -195,8 +195,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "几轮交锋下来越辩越顺，临场接话也快了不少",
-      "resultTextEn": "Several sharp rounds sharpen both your arguments and quick thinking."
+      "resultTextZh": "自由辩论几轮交锋下来你越说越顺，顺手抓到对面一个逻辑漏洞反将一军，惹得全场忍不住拍桌叫好。散场时刚才在台上针锋相对的反方一辩还笑嘻嘻过来加了你微信，说下次想跟你一队。",
+      "resultTextEn": "Once the rebuttal rounds pick up speed, you spot a gap in the other side's logic and turn it right back on them, drawing a round of table-slaps. Afterward, the opposing first speaker grins, adds you on WeChat, and asks to be on your team next time."
     }
   ]
 }

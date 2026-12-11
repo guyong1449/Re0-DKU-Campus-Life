@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_dialogue_engine.dart';
 import '../domain/engine/campus_item_catalog.dart';
+import '../domain/engine/campus_requirements.dart' show isCampusResearchUnlocked;
 import '../domain/engine/campus_shop_engine.dart';
 import '../domain/models/campus_appearance.dart';
 import '../domain/models/campus_dialogue.dart';
@@ -15,6 +16,8 @@ import 'campus_dashboard_session.dart';
 import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_character_fx_palette.dart' show campusAppearanceFxTriad;
+import 'widgets/campus_dashboard_activity_areas.dart'
+    show normalizeCampusActivityAreaId;
 import 'widgets/campus_item_bonuses.dart';
 import 'widgets/campus_item_icon.dart';
 
@@ -71,13 +74,8 @@ class CampusDashboardBackpack {
       return _itemUnlocksDialogueChoice(item, active.dialogue);
     }
     if (!CampusShopEngine.canUseConsumable(run, item.id)) return false;
-    final normalizedSelectedArea = switch (_chromeSession.selectedActivityArea) {
-      'meal' => 'food',
-      'research-academic' => 'study',
-      'social-friends' => 'friends',
-      'around-campus' => 'outings',
-      final other => other,
-    };
+    final normalizedSelectedArea =
+        normalizeCampusActivityAreaId(_chromeSession.selectedActivityArea);
     return _backpackItemAreas(item).contains(normalizedSelectedArea);
   }
 
@@ -153,11 +151,10 @@ class CampusDashboardBackpack {
     if ((item.statModifiers['sparkIgnitionPercent'] ?? 0) > 0 ||
         (item.statModifiers['sparkIgnitionMultiplierPoints'] ?? 0) > 0) {
       areas.add('study');
-      if (run.totalWeekPlayed >= 3) areas.add('research');
+      if (isCampusResearchUnlocked(run)) areas.add('research');
     }
     if ((item.statModifiers['social'] ?? 0) > 0) {
       areas.add('social');
-      areas.add('friends');
       areas.add('clubs');
     }
     if ((item.statModifiers['money'] ?? 0) > 0) {
@@ -376,7 +373,7 @@ class CampusDashboardBackpack {
                                             armed
                                                 ? context.choose(
                                                     'Use ×${run.consumables[item.id] ?? 0}',
-                                                    '再点用 ×${run.consumables[item.id] ?? 0}',
+                                                    'Use ×${run.consumables[item.id] ?? 0}',
                                                   )
                                                 : '×${run.consumables[item.id] ?? 0}',
                                             style: TextStyle(

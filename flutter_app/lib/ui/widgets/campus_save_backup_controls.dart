@@ -44,7 +44,7 @@ class _CampusSaveBackupControlsState extends State<CampusSaveBackupControls> {
           'bytes': bytes,
           'name': 'AMCS-save-$date.json',
         });
-        if (saved == true) _feedback('Backup exported.', '已导出全部存档。');
+        if (saved == true) _feedback('Exported.', '已导出。');
         return;
       }
       final bytes = await _storage.invokeMethod<Uint8List>('importBackup');
@@ -56,14 +56,14 @@ class _CampusSaveBackupControlsState extends State<CampusSaveBackupControls> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: Text(dialog.choose('Overwrite local saves?', '覆盖本机存档？')),
+          title: Text(dialog.choose('Restore backup?', '覆盖本机存档？')),
           content: Text(dialog.choose(
-            'This backup contains $count saves${name.isEmpty ? '' : ' · $name'}. '
-                'It will replace all local slots, achievements and settings. '
-                '${current == null ? '' : 'To keep your current progress, cancel and export it first.'}',
-            '备份中有 $count 个存档${name.isEmpty ? '' : ' · $name'}。'
-                '导入会替换本机所有存档、成就和设置。'
-                '${current == null ? '' : '想保留现有进度可以先取消并导出。'}',
+            'Replace local saves with $count saves${name.isEmpty ? '' : ' · $name'}?',
+            '导入含 $count 个存档${name.isEmpty ? '' : ' · $name'}，会覆盖当前本机存档。',
+            // 1
+            //
+            //
+            //
           )),
           actions: [
             TextButton(
@@ -73,14 +73,14 @@ class _CampusSaveBackupControlsState extends State<CampusSaveBackupControls> {
             FilledButton(
               key: const ValueKey('campus-save-confirm-restore'),
               onPressed: () => Navigator.pop(dialog, true),
-              child: Text(dialog.choose('Overwrite', '覆盖存档')),
+              child: Text(dialog.choose('Overwrite', '覆盖')),
             ),
           ],
         ),
       );
       if (confirmed != true || !mounted) return;
       if (await controller.restoreBackup(incoming, expected: current)) {
-        _feedback('Backup restored.', '已恢复备份。');
+        _feedback('Restored.', '已导入。');
       } else {
         _feedback('Could not restore the backup. Try again.', '恢复失败。请重试。');
       }
@@ -104,24 +104,25 @@ class _CampusSaveBackupControlsState extends State<CampusSaveBackupControls> {
   @override
   Widget build(BuildContext context) {
     final enabled = !_working && !widget.controller.busy;
+    final style = OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, minimumSize: const Size(0, 32), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)));
     return Wrap(
       spacing: 8,
       runSpacing: 4,
       children: [
         if (widget.controller.save != null)
           OutlinedButton.icon(
-            key: const ValueKey('campus-save-export'),
+            key: const ValueKey('campus-save-export'), style: style,
             onPressed: enabled ? () => _transfer(importing: false) : null,
-            icon: const Icon(Icons.upload_file_outlined, size: 17),
-            label: Text(context.choose('Export saves', '导出存档')),
+            icon: const Icon(Icons.upload_file_outlined, size: 15),
+            label: Text(context.choose('Export', '导出')),
           ),
         OutlinedButton.icon(
-          key: const ValueKey('campus-save-import'),
+          key: const ValueKey('campus-save-import'), style: style,
           onPressed: enabled && widget.controller.canRestoreBackup
               ? () => _transfer(importing: true)
               : null,
-          icon: const Icon(Icons.download_outlined, size: 17),
-          label: Text(context.choose('Import saves', '导入存档')),
+          icon: const Icon(Icons.download_outlined, size: 15),
+          label: Text(context.choose('Import', '导入')),
         ),
       ],
     );

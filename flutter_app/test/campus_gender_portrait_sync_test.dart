@@ -8,6 +8,7 @@ import 'package:dku_amcs_os_simulator/ui/campus_page_contract.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_start_page.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_character_studio.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_custom_portrait_cropper.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_player_sprite_editor.dart';
 
 void main() {
   testWidgets('studio preview moves the figure right and edits colours without losing accessories',
@@ -101,16 +102,16 @@ void main() {
     ));
 
     Finder keyed(String key) => find.byKey(ValueKey(key));
-    final grid = tester.widget<GridView>(keyed('onboarding-character-grid'));
-    expect(grid.childrenDelegate.estimatedChildCount, 21);
-    expect(find.byType(CampusCustomPortraitActionBar), findsNothing);
+    expect(find.byType(CampusProfileStudioEditor), findsOneWidget);
+    expect(find.byType(CampusCustomPortraitActionBar), findsOneWidget);
+    expect(find.byType(CampusPlayerSpriteModeBar), findsOneWidget);
 
-    final maleLook = keyed('onboarding-look:${CampusPortraitLook.m14.name}');
+    final maleLook = keyed('studio-look:${CampusPortraitLook.m14.name}');
     await tester.scrollUntilVisible(
       maleLook,
       200,
       scrollable: find.descendant(
-        of: keyed('onboarding-character-grid'),
+        of: find.byType(CampusStudioLookPicker),
         matching: find.byType(Scrollable),
       ),
     );
@@ -153,15 +154,15 @@ void main() {
     ));
 
     Finder keyed(String key) => find.byKey(ValueKey(key));
-    await tester.tap(keyed('onboarding-pronoun-she'));
+    await tester.tap(keyed('campus-profile-pronoun-she'));
     await tester.pump();
 
-    final maleLook = keyed('onboarding-look:${CampusPortraitLook.m03.name}');
+    final maleLook = keyed('studio-look:${CampusPortraitLook.m03.name}');
     await tester.scrollUntilVisible(
       maleLook,
       200,
       scrollable: find.descendant(
-        of: keyed('onboarding-character-grid'),
+        of: find.byType(CampusStudioLookPicker),
         matching: find.byType(Scrollable),
       ),
     );
@@ -225,7 +226,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.byType(CampusCustomPortraitActionBar), findsNothing);
+    expect(find.byType(CampusCustomPortraitActionBar), findsOneWidget);
     final maleLook =
         find.byKey(ValueKey('studio-look:${CampusPortraitLook.m15.name}'));
     await tester.scrollUntilVisible(

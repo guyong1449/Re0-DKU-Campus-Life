@@ -24,11 +24,13 @@ class CampusDialogueOutcomeSettlement extends StatelessWidget {
     required this.settlement,
     required this.contact,
     required this.run,
+    this.beforeStats,
   });
 
   final CampusDialogueSettlement settlement;
   final CampusEventContact? contact;
   final CampusRun run;
+  final Map<String, int>? beforeStats;
 
   static const _statOrder = ['academic', 'tech', 'social', 'money', 'energy'];
 
@@ -50,6 +52,12 @@ class CampusDialogueOutcomeSettlement extends StatelessWidget {
   }
 
   int? _statBefore(String stat, int delta) {
+    final explicit = beforeStats?[stat];
+    if (explicit != null) return explicit;
+    return _fallbackStatBefore(stat, delta);
+  }
+
+  int? _fallbackStatBefore(String stat, int delta) {
     final after = switch (stat) {
       'academic' => run.academic,
       'tech' => run.tech,
@@ -60,7 +68,16 @@ class CampusDialogueOutcomeSettlement extends StatelessWidget {
     };
     if (after == null) return null;
     final weekDelta = settlement.weekChanges[stat] ?? 0;
-    return after - weekDelta - delta;
+    final milestoneDelta = switch (stat) {
+      'money' => settlement.hitMilestones
+          .fold<int>(0, (sum, m) => sum + m.moneyGained),
+      'energy' => (after - weekDelta) > 0
+          ? settlement.hitMilestones
+              .fold<int>(0, (sum, m) => sum + m.energyGained)
+          : 0,
+      _ => 0,
+    };
+    return after - weekDelta - milestoneDelta - delta;
   }
 
   @override
@@ -176,7 +193,8 @@ class CampusDialogueOutcomeSettlement extends StatelessWidget {
                       ),
             ),
           ),
-        if (settlement.weekChanges.isNotEmpty)
+        if (settlement.weekChanges.isNotEmpty ||
+            settlement.endedWeekFromExhaustion)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Column(
@@ -190,12 +208,24 @@ class CampusDialogueOutcomeSettlement extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 5),
-                CampusDialogueOutcomeDeltaPills(
-                  changes: settlement.weekChanges,
-                  includeWrapperKey: false,
-                  keyPrefix: 'week-delta',
-                ),
+                if (settlement.endedWeekFromExhaustion) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    context.choose(CampusTerms.lowEnergyWeekEnded.$1,
+                        CampusTerms.lowEnergyWeekEnded.$2),
+                    key: const ValueKey('week-ended-low-energy'),
+                    style: const TextStyle(
+                        color: softInk, fontSize: 12, fontWeight: FontWeight.w400),
+                  ),
+                ],
+                if (settlement.weekChanges.isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  CampusDialogueOutcomeDeltaPills(
+                    changes: settlement.weekChanges,
+                    includeWrapperKey: false,
+                    keyPrefix: 'week-delta',
+                  ),
+                ],
               ],
             ),
           ),
@@ -284,7 +314,10 @@ class CampusDialogueOutcomeSettlement extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            '${CampusTerms.hit} ${milestone.milestoneStacks}/${CampusSparkAndTaskBalance.flowComboMilestoneSecond}',
+                            context.choose(
+                              '${CampusTerms.hit} ${milestone.milestoneStacks}/${CampusSparkAndTaskBalance.flowComboMilestoneSecond} bonus',
+                              '${CampusTerms.hit} ${milestone.milestoneStacks}/${CampusSparkAndTaskBalance.flowComboMilestoneSecond} 奖励',
+                            ),
                             style: baseStyle,
                           ),
                         ],

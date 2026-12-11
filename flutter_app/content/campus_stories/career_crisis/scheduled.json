@@ -28,7 +28,7 @@
         ],
         "result": [
           "You hand out water, jot down notes, and cheer until your voice goes hoarse. At least the team keeps its spirits high and plays tighter together.",
-          "你在场边递水记战术，跟着看台喊到嗓子都哑了。好在全队士气一直很足，场上配合越打越顺。"
+          "你在场边递水记战术，跟着看台上的同学喊到嗓子都哑了。好在全队士气一直很足，场上配合越打越顺。"
         ],
         "miss": null,
         "deltas": {
@@ -56,12 +56,13 @@
           "energy": -12
         },
         "required": {},
-        "riskStat": "energy"
+        "riskStat": "energy",
+        "outcomeSceneKey": "outcome:xjtluCup:sub"
       },
       {
         "label": [
           "Organize a group photo and dinner for both teams after the match",
-          "赛后牵头两校队员一起拍合照约饭"
+          "赛后牵头组织两校队员一起拍合照约饭"
         ],
         "result": [
           "The game was fierce, but over dinner both sides hit it off right away. Everyone trades contacts and talks about setting up another friendly.",
@@ -105,7 +106,7 @@
       {
         "label": [
           "Keep the passed problems safe and tidy up the comments and submissions",
-          "先把已通过的题核对一遍，把注释和提交整理妥当"
+          "先把已通过的题核对一遍，补好注释并确认提交记录"
         ],
         "result": [
           "You double-check the solved problems instead of risking last-minute edits. Your ranking holds, and you avoid breaking earlier answers while chasing the last one.",
@@ -130,7 +131,7 @@
         ],
         "miss": [
           "One extreme case still times out before the clock runs out. It’s a bit disappointing, but the rewrite finally makes the whole approach click.",
-          "最后还是差一个极端用例超时，没能赶在封榜前过掉。虽然有点遗憾，但顺着这次改写，你把整道题的思路彻底理顺了。"
+          "最后还是有一个极端用例超时，没能赶在封榜前过掉。虽然有点遗憾，但顺着这次改写，你把整道题的思路彻底理顺了。"
         ],
         "deltas": {
           "tech": 5,
@@ -186,11 +187,11 @@
       {
         "label": [
           "Align figure numbers and formatting so the submission is safe",
-          "先对齐图表编号和排版，确保交稿不翻车"
+          "先核对图表编号、理顺排版，确保交稿不翻车"
         ],
         "result": [
           "You align every figure number and section format from top to bottom. The layout looks clean, so you won’t lose easy points on formatting.",
-          "你把整篇论文的图表编号和段落格式从头对齐了一遍。交稿前预览下来版面干净利落，至少不会因为格式丢冤枉分。"
+          "你把整篇论文的图表编号从头核对了一遍，段落格式也统一起来。交稿前预览下来版面干净利落，至少不会因为格式丢冤枉分。"
         ],
         "miss": null,
         "deltas": {
@@ -208,7 +209,7 @@
         ],
         "result": [
           "The extra sensitivity run backs up your main claim, and you drop the new chart straight into the draft. It makes the paper noticeably more convincing.",
-          "新跑出来的对照数据刚好撑起了核心假设，你赶紧做成图表插进正文。整篇论文的说服力一下提了上来，队友看了也直点头。"
+          "新跑出来的对照数据刚好印证了核心假设，你赶紧做成图表插进正文。整篇论文的说服力一下提了上来，队友看了也直点头。"
         ],
         "miss": [
           "The parameters diverge halfway through, leaving the output unusable. You pull the plug and switch back to the safer plan to wrap up the paper.",
@@ -229,7 +230,7 @@
         ],
         "result": [
           "Splitting the sections goes smoothly and you wrap up well ahead of schedule. After submitting, the whole team actually gets a full night’s sleep.",
-          "三人各管一块配合得格外顺手，比原计划早早收了工。交完终稿各自回寝室，全队难得睡了个踏实整觉。"
+          "三人各管一块配合得格外默契，比原计划早早收了工。交完终稿各自回寝室，全队难得睡了个安稳整觉。"
         ],
         "miss": null,
         "deltas": {

@@ -1014,7 +1014,7 @@ class _CampusCustomPortraitCropperPageState
                             style: const TextStyle(
                               color: gameInk,
                               fontSize: 14,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w400,
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -1943,12 +1943,21 @@ class CampusBatchPortraitLibraryPage extends StatefulWidget {
 
 class _CampusBatchPortraitLibraryPageState
     extends State<CampusBatchPortraitLibraryPage> {
+  final TextEditingController _searchController = TextEditingController();
   List<CampusCustomPortrait> _items = const [];
   bool _loading = true;
   bool _importing = false;
   int _doneCount = 0;
   int _totalCount = 0;
   bool? _photoMode; // null = auto, false = art, true = real photo
+  String _searchQuery = '';
+  String? _selectedPack; // null = all, '' = ungrouped, non-empty = packName
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -1992,14 +2001,20 @@ class _CampusBatchPortraitLibraryPageState
 
   Future<void> _exportPack() async {
     final current = widget.currentPortrait;
+    final validCurrent = current != null &&
+            File(current.avatarPath).existsSync() &&
+            File(current.bustPath).existsSync()
+        ? current
+        : null;
     final choices = [
-      if (current != null) current,
+      if (validCurrent != null) validCurrent,
       for (final item in _items)
-        if (item.avatarPath != current?.avatarPath) item,
+        if (item.avatarPath != validCurrent?.avatarPath) item,
     ];
     final pack = await showDialog<(String, List<CampusCustomPortrait>)>(
       context: context,
-      builder: (_) => _PortraitPackDialog(choices: choices, current: current),
+      builder: (_) =>
+          _PortraitPackDialog(choices: choices, current: validCurrent),
     );
     if (pack == null || !mounted) return;
     setState(() {
@@ -2103,7 +2118,120 @@ class _CampusBatchPortraitLibraryPageState
       item.avatarPath,
     );
     if (!mounted) return;
-    setState(() => _items = updated);
+    setState(() {
+      _items = updated;
+      if (_selectedPack != null &&
+          _selectedPack!.isNotEmpty &&
+          !updated.any((e) => e.packName == _selectedPack)) {
+        _selectedPack = null;
+      }
+    });
+  }
+
+  Future<void> _removeSelectedPack() async {
+    final pack = _selectedPack;
+    if (_importing || pack == null || pack.isEmpty) return;
+    final count = _items.where((e) => e.packName == pack).length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.choose('Delete Portrait Pack', '删除角色包')),
+        content: Text(
+          context.choose(
+            'Remove "$pack" ($count portrait(s)) from the library?',
+            '确定从图库中删除「$pack」（共 $count 套立绘与小人）吗？',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(context.choose('Cancel', '取消')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xffb44b4b)),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(context.choose('Delete Pack', '删除该包')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    CampusAudio.playSoftTap();
+    final updated =
+        await CampusCustomPortraitService.removePortraitPackFromLibrary(pack);
+    if (!mounted) return;
+    setState(() {
+      _items = updated;
+      _selectedPack = null;
+    });
+  }
+
+  Future<void> _clearLibrary() async {
+    if (_importing || _items.isEmpty) return;
+    final total = _items.length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.choose('Clear Portrait Library', '清空立绘图库')),
+        content: Text(
+          context.choose(
+            'Remove all $total portrait(s) from the library? Existing character saves are not removed.',
+            '确定清空图库中的全部 $total 套立绘与小人吗？已应用到角色上的立绘需在人物簿中单独还原或清空。',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(context.choose('Cancel', '取消')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xffb44b4b)),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(context.choose('Clear All', '确认清空')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    CampusAudio.playSoftTap();
+    await CampusCustomPortraitService.clearPortraitLibrary();
+    if (!mounted) return;
+    setState(() {
+      _items = const [];
+      _selectedPack = null;
+    });
+  }
+
+  List<String> get _packNames {
+    final seen = <String>{};
+    final result = <String>[];
+    for (final item in _items) {
+      final pack = item.packName?.trim();
+      if (pack != null && pack.isNotEmpty && seen.add(pack)) {
+        result.add(pack);
+      }
+    }
+    return result;
+  }
+
+  List<CampusCustomPortrait> get _filteredItems {
+    final q = _searchQuery.trim().toLowerCase();
+    return [
+      for (final item in _items)
+        if ((_selectedPack == null ||
+                (_selectedPack!.isEmpty
+                    ? (item.packName == null || item.packName!.trim().isEmpty)
+                    : item.packName == _selectedPack)) &&
+            (q.isEmpty ||
+                (item.label?.toLowerCase().contains(q) ?? false) ||
+                (item.packName?.toLowerCase().contains(q) ?? false) ||
+                item.sourcePath
+                    .split(RegExp(r'[/\\]'))
+                    .last
+                    .toLowerCase()
+                    .contains(q)))
+          item,
+    ];
   }
 
   Widget _modeSegment(String label, bool? value) {
@@ -2246,6 +2374,7 @@ class _CampusBatchPortraitLibraryPageState
                     ),
                     Wrap(
                       spacing: 6,
+                      runSpacing: 4,
                       children: [
                         TextButton(
                           key: const ValueKey('portrait-pack-import'),
@@ -2263,8 +2392,142 @@ class _CampusBatchPortraitLibraryPageState
                               : _exportPack,
                           child: Text(context.choose('Create Pack', '制作角色包')),
                         ),
+                        if (_selectedPack != null && _selectedPack!.isNotEmpty)
+                          TextButton.icon(
+                            key: const ValueKey('portrait-library-delete-pack'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xffb44b4b),
+                            ),
+                            onPressed: _loading || _importing
+                                ? null
+                                : _removeSelectedPack,
+                            icon: const Icon(Icons.folder_delete_outlined,
+                                size: 16),
+                            label: Text(
+                              context.choose('Delete Pack', '删除该包'),
+                            ),
+                          ),
+                        if (_items.isNotEmpty)
+                          TextButton.icon(
+                            key: const ValueKey('portrait-library-clear-all'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xffb44b4b),
+                            ),
+                            onPressed:
+                                _loading || _importing ? null : _clearLibrary,
+                            icon: const Icon(Icons.delete_sweep_outlined,
+                                size: 16),
+                            label: Text(
+                              context.choose('Clear Library', '清空图库'),
+                            ),
+                          ),
                       ],
                     ),
+                    if (_items.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      TextField(
+                        key: const ValueKey('portrait-library-search'),
+                        controller: _searchController,
+                        onChanged: (value) =>
+                            setState(() => _searchQuery = value),
+                        style: const TextStyle(fontSize: 13, color: gameInk),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          filled: true,
+                          fillColor: surfaceCard,
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            size: 18,
+                            color: softInk,
+                          ),
+                          suffixIcon: _searchQuery.isEmpty
+                              ? null
+                              : IconButton(
+                                  icon: const Icon(Icons.close_rounded,
+                                      size: 16),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _searchQuery = '');
+                                  },
+                                ),
+                          hintText: context.choose(
+                            'Search by name, tag, or pack (${_items.length})',
+                            '按姓名、标签或角色包搜索（共 ${_items.length} 位）',
+                          ),
+                          hintStyle: const TextStyle(
+                            color: softInk,
+                            fontSize: 12.5,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(color: borderSubtle),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(color: borderSubtle),
+                          ),
+                        ),
+                      ),
+                      if (_packNames.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: ChoiceChip(
+                                  key: const ValueKey(
+                                      'portrait-pack-filter-all'),
+                                  label: Text(
+                                    context.choose(
+                                      'All (${_items.length})',
+                                      '全部 (${_items.length})',
+                                    ),
+                                  ),
+                                  selected: _selectedPack == null,
+                                  onSelected: (_) =>
+                                      setState(() => _selectedPack = null),
+                                ),
+                              ),
+                              for (final pack in _packNames)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: ChoiceChip(
+                                    key: ValueKey('portrait-pack-filter-$pack'),
+                                    label: Text(
+                                      '$pack (${_items.where((e) => e.packName == pack).length})',
+                                    ),
+                                    selected: _selectedPack == pack,
+                                    onSelected: (_) =>
+                                        setState(() => _selectedPack = pack),
+                                  ),
+                                ),
+                              if (_items.any((e) =>
+                                  e.packName == null ||
+                                  e.packName!.trim().isEmpty))
+                                ChoiceChip(
+                                  key: const ValueKey(
+                                      'portrait-pack-filter-ungrouped'),
+                                  label: Text(
+                                    context.choose(
+                                      'Ungrouped (${_items.where((e) => e.packName == null || e.packName!.trim().isEmpty).length})',
+                                      '未分组 (${_items.where((e) => e.packName == null || e.packName!.trim().isEmpty).length})',
+                                    ),
+                                  ),
+                                  selected: _selectedPack == '',
+                                  onSelected: (_) =>
+                                      setState(() => _selectedPack = ''),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
                     if (_importing) ...[
                       const SizedBox(height: 10),
                       ClipRRect(
@@ -2336,7 +2599,24 @@ class _CampusBatchPortraitLibraryPageState
                             ),
                           ),
                         )
-                      : GridView.builder(
+                      : _filteredItems.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(28),
+                                child: Text(
+                                  context.choose(
+                                    'No portraits match this filter.',
+                                    '没有符合搜索或分组条件的立绘。',
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: softInk,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : GridView.builder(
                           padding: const EdgeInsets.fromLTRB(16, 2, 16, 20),
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
@@ -2345,9 +2625,9 @@ class _CampusBatchPortraitLibraryPageState
                             crossAxisSpacing: 10,
                             childAspectRatio: 0.80,
                           ),
-                          itemCount: _items.length,
+                          itemCount: _filteredItems.length,
                           itemBuilder: (context, index) {
-                            final item = _items[index];
+                            final item = _filteredItems[index];
                             final accent = item.paletteColors.isNotEmpty
                                 ? Color(item.paletteColors.first)
                                 : seafoam;
@@ -2403,6 +2683,15 @@ class _CampusBatchPortraitLibraryPageState
                                                   File(item.avatarPath),
                                                   fit: BoxFit.cover,
                                                   height: double.infinity,
+                                                  errorBuilder: (_, __, ___) =>
+                                                      const Center(
+                                                    child: Icon(
+                                                      Icons
+                                                          .broken_image_outlined,
+                                                      size: 20,
+                                                      color: softInk,
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -2596,8 +2885,20 @@ class _PortraitPackDialogState extends State<_PortraitPackDialog> {
                                     }
                                   }),
                         ),
-                        Image.file(File(item.avatarPath),
-                            width: 36, height: 36),
+                        Image.file(
+                          File(item.avatarPath),
+                          width: 36,
+                          height: 36,
+                          errorBuilder: (_, __, ___) => const SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: Icon(
+                              Icons.broken_image_outlined,
+                              size: 20,
+                              color: softInk,
+                            ),
+                          ),
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: selected

@@ -3,13 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_achievement_engine.dart';
+import '../../domain/engine/campus_item_catalog.dart';
 import '../../domain/engine/campus_weekly_rewards.dart';
+import '../../domain/models/campus_item.dart';
 import '../../domain/models/campus_run.dart';
 import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_achievement_icon.dart';
 import 'campus_achievement_notice_style.dart';
+import 'campus_event_contact.dart';
+import 'campus_item_icon.dart' show campusItemRarityAccent;
 import 'campus_stat_value.dart';
 import 'campus_weekly_notice_content.dart' show CampusWeekNoticeLine;
 import 'campus_weekly_notice_strip.dart' show buildCampusWeekNoticeStrip;
@@ -52,6 +56,8 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
     List<AchievementUnlockToast> unlocks, {
     String? met,
     CampusRun? run,
+    List<(String, int)> drops = const [],
+    CampusEventContact? contact,
     bool playSound = true,
   }) async {
     if (!_disposed && playSound && unlocks.isNotEmpty) {
@@ -60,8 +66,17 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
     final lines = [
       if (met != null) _meeting(context, met),
       for (final unlock in unlocks) _achievement(context, unlock, run: run),
+      for (final (id, amount) in drops)
+        if (campusItemsById[id] case final item?)
+          _droppedItem(context, item, amount, contact: contact),
     ];
-    await _showBatches(context, 'achievement-unlock-strip', lines);
+    if (lines.isEmpty) return;
+    final label = unlocks.isNotEmpty
+        ? 'achievement-unlock-strip'
+        : drops.isNotEmpty
+            ? 'item-drop-strip'
+            : 'campus-met-classmate';
+    await _showBatches(context, label, lines);
   }
 
   Future<void> _showBatches(
@@ -131,6 +146,36 @@ class CampusWeekNotices extends ValueNotifier<Widget?> {
               'Achievement unlocked · ${campusAchievementTitleEn(unlock.trackId)} Lv.${unlock.level}',
               '解锁成就 · ${unlock.titleZh} Lv.${unlock.level}',
             ),
+    );
+  }
+
+  CampusWeekNoticeLine _droppedItem(
+    BuildContext context,
+    CampusItem item,
+    int amount, {
+    CampusEventContact? contact,
+  }) {
+    final accent = campusItemRarityAccent(item.rarity);
+    final detail = contact != null
+        ? context.choose(
+            'From ${campusContactDisplayName(contact.name, false)}',
+            '来自 ${campusContactDisplayName(contact.name, true)}',
+          )
+        : context.choose(
+            item.isConsumable
+                ? 'Consumable · Use in bag'
+                : 'Gear · Equip in bag',
+            item.isConsumable ? '消耗品 · 背包可用' : '装备道具 · 背包可装备',
+          );
+    return (
+      icon: Icons.card_giftcard_rounded,
+      color: accent,
+      text: context.choose(
+        'Item obtained · ${item.nameEn} +$amount',
+        '获得物品 · ${item.nameZh} +$amount',
+      ),
+      detail: detail,
+      detailWidget: null,
     );
   }
 

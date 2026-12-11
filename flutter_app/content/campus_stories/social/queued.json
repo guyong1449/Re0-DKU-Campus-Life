@@ -9,7 +9,7 @@
     ],
     "opening": [
       "Just before the vote, an unexpected amendment lands in the Model UN chat. Placards shoot up around the room.",
-      "模拟联合国辩论眼看就要进入投票，群里突然空降一份谁都没预料到的临时修正案。满场代表瞬间齐刷刷举牌要求发言。"
+      "模拟联合国辩论眼看就要进入投票，群里突然空降一份谁都没预料到的临时修正案。满场代表一下齐刷刷举起名牌要求发言。"
     ],
     "cast": {
       "kind": "dialogue"
@@ -28,7 +28,7 @@
       "speakerNameEn": "Delegate",
       "expressionTag": "competitive",
       "linesZh": [
-        "模拟联合国辩论眼看就要进入投票，群里突然空降一份谁都没预料到的临时修正案。满场代表瞬间齐刷刷举牌要求发言。"
+        "模拟联合国辩论眼看就要进入投票，群里突然空降一份谁都没预料到的临时修正案。满场代表一下齐刷刷举起名牌要求发言。"
       ],
       "linesEn": [
         "Just before the vote, an unexpected amendment lands in the Model UN chat. Placards shoot up around the room."
@@ -189,7 +189,7 @@
       "kind": "role",
       "styleKey": "role:track_night_run:running_partner"
     },
-    "actionId": "rest",
+    "actionId": "life",
     "sceneSource": "trackLaps",
     "pool": "turnaround",
     "dialogue": {
@@ -235,7 +235,7 @@
           "riskStat": "energy",
           "riskBaseChance": 0.54,
           "riskIfRouteId": "envy",
-          "riskNearTextZh": "最后提速那段你咬牙才没被甩开，脚底下差点跟不上步子。冲完线整个人直喘粗气，只好绕着操场多走了一圈才缓过来。",
+          "riskNearTextZh": "最后提速那段你咬牙才没被甩开，脚底下差点跟不上步子。冲完线整个人直喘粗气，只好绕着操场多走了一圈才把气喘匀。",
           "riskNearTextEn": "You barely hold the pace and need an extra walking lap afterward.",
           "riskMissTextZh": "你冲刺起早了，跑到后半程直接岔了气。最后一段只好放慢步子走下来，扶着栏杆歇了好一会儿才喘匀。",
           "riskMissTextEn": "Sprinting too early triggers a side stitch, leaving you walking the final stretch to catch your breath by the railing.",
@@ -273,7 +273,7 @@
       "kind": "role",
       "styleKey": "role:pool_lane_checkin:friend"
     },
-    "actionId": "rest",
+    "actionId": "life",
     "sceneSource": "swim",
     "pool": "pressure",
     "dialogue": {
@@ -361,7 +361,7 @@
         "骑行搭档"
       ]
     },
-    "actionId": "rest",
+    "actionId": "life",
     "sceneSource": "bayRide",
     "pool": "turnaround",
     "tags": [
@@ -397,7 +397,7 @@
           "fixedEffects": true,
           "contactDelta": 4,
           "grantItemId": "dayuwan_takoyaki",
-          "resultTextZh": "绿道边路灯全亮起来了，迎着凉风蹬完这一圈特别畅快。骑回起点时天刚好擦黑，这一天收尾得舒舒服服的。",
+          "resultTextZh": "绿道边路灯全亮起来了，迎着凉风蹬完这一圈特别畅快。骑回起点时天刚好擦黑，这一天过得舒舒服服的。",
           "resultTextEn": "Cool air and a safe route make the loop a clean end to the day."
         },
         {
@@ -430,7 +430,7 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "rest",
+    "actionId": "friends",
     "sceneSource": "guestLecture",
     "pool": "turnaround",
     "dialogue": {
@@ -549,7 +549,7 @@
             "energy": -2
           },
           "fixedEffects": true,
-          "resultTextZh": "折腾到后半夜，平板里的红批总算全部划掉。合上屏幕时桌面清得干干净净，心里踏实了不少。",
+          "resultTextZh": "折腾到后半夜，平板里的红批总算全部划掉。合上屏幕时桌面清得干干净净，明早交稿不用悬着心了。",
           "resultTextEn": "You grind late into the night, crossing off red markups one by one until everything is clean."
         },
         {
@@ -612,8 +612,8 @@
       "大渔湾上新"
     ],
     "opening": [
-      "Your friends book a big table at a new Dayu Bay restaurant and agree to split dinner. The mains have just arrived when someone suggests trying the new dessert shop by the lake. Back in your dorm, tonight’s assignment is still open on your laptop.",
-      "周末大家在大渔湾新开的餐厅订了大桌，出发前群里说好晚饭 AA。主菜刚上齐，气氛正热，有人提议吃完去湖边新开的糖水铺再坐会儿；可你宿舍电脑上还开着今晚要收尾的作业。"
+      "Your friends book a big table at a new Dayu Bay restaurant, and conversation is in full swing as the mains arrive. Someone suggests heading to the new dessert shop by the lake afterward, though tonight’s assignment is still open on your laptop back in the dorm.",
+      "周末大家在大渔湾新开的餐厅订了大桌，主菜刚上齐，桌上聊得正起劲。有人提议吃完去湖边新开的糖水铺再坐会儿，可你宿舍电脑上还开着今晚要收尾的作业。"
     ],
     "cast": {
       "kind": "role",
@@ -623,7 +623,7 @@
         "同学"
       ]
     },
-    "actionId": "social",
+    "actionId": "life",
     "sceneSource": "dinner",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -640,10 +640,10 @@
       "speakerNameEn": "Friends",
       "expressionTag": "warm",
       "linesZh": [
-        "周末大家在大渔湾新开的餐厅订了大桌，出发前群里说好晚饭 AA。主菜刚上齐，气氛正热，有人提议吃完去湖边新开的糖水铺再坐会儿；可你宿舍电脑上还开着今晚要收尾的作业。"
+        "周末大家在大渔湾新开的餐厅订了大桌，主菜刚上齐，桌上聊得正起劲。有人提议吃完去湖边新开的糖水铺再坐会儿，可你宿舍电脑上还开着今晚要收尾的作业。"
       ],
       "linesEn": [
-        "Your friends book a big table at a new Dayu Bay restaurant and agree to split dinner. The mains have just arrived when someone suggests trying the new dessert shop by the lake. Back in your dorm, tonight’s assignment is still open on your laptop."
+        "Your friends book a big table at a new Dayu Bay restaurant, and conversation is in full swing as the mains arrive. Someone suggests heading to the new dessert shop by the lake afterward, though tonight’s assignment is still open on your laptop back in the dorm."
       ],
       "choices": [
         {
@@ -706,12 +706,12 @@
     ],
     "opening": [
       "The event’s wrapping up. The student in charge asks the club chat for a quick hand moving equipment afterward. Minutes go by without a single reply.",
-      "活动快结束了，负责撤场的同学在社团群里问了一句：“待会儿有空来搭把手搬器材的吗？很快就能收完。”消息发出去好一会儿，群里一直静悄悄的，谁也没回。"
+      "活动快结束了，负责撤场的同学在社团群里问了一句：“待会儿有空来搭把手搬器材的吗？很快就能收完。”消息发出去好一会儿，群里一点动静也没有，谁也没回。"
     ],
     "cast": {
       "kind": "solo"
     },
-    "actionId": "social",
+    "actionId": "club",
     "sceneSource": "music",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -727,7 +727,7 @@
       "speakerNameEn": "",
       "expressionTag": "awkward",
       "linesZh": [
-        "活动快结束了，负责撤场的同学在社团群里问了一句：“待会儿有空来搭把手搬器材的吗？很快就能收完。”消息发出去好一会儿，群里一直静悄悄的，谁也没回。"
+        "活动快结束了，负责撤场的同学在社团群里问了一句：“待会儿有空来搭把手搬器材的吗？很快就能收完。”消息发出去好一会儿，群里一点动静也没有，谁也没回。"
       ],
       "linesEn": [
         "The event’s wrapping up. The student in charge asks the club chat for a quick hand moving equipment afterward. Minutes go by without a single reply."
@@ -809,7 +809,7 @@
         "熟悉的同伴"
       ]
     },
-    "actionId": "social",
+    "actionId": "friends",
     "sceneSource": "dinner",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -907,7 +907,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "research",
+    "actionId": "class",
     "sceneSource": "dormCoop",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -975,7 +975,7 @@
           "riskNearTextEn": "The routine stops fitting by day three. Even while deleting entries, you still wonder what they would have chosen.",
           "riskMissTextZh": "试了两天发现别人的作息根本套不进你的课表。刚到周中就顾此失彼，原本的安排全乱了套。",
           "riskMissTextEn": "Their routine does not fit your schedule, and your week falls apart by Wednesday.",
-          "resultTextZh": "照着小徐的节奏试了几天居然意外地顺手。一下午就把之前攒着的活儿清掉大半，效率高了不少。",
+          "resultTextZh": "照着小徐的节奏试了几天居然意外地合拍。一下午就把之前攒着的活儿清掉大半，效率高了不少。",
           "resultTextEn": "The borrowed rhythm works almost too well, and your efficiency jumps within days."
         },
         {
@@ -987,7 +987,7 @@
             "tech": 1
           },
           "fixedEffects": true,
-          "resultTextZh": "你回了个表情包道谢，把 U 盘收进了抽屉角落。别人的经验再好也终究是别人的，还是按自己的步调走最踏实。",
+          "resultTextZh": "你回了个表情包道谢，把 U 盘收进了抽屉角落。别人的经验再好也终究是别人的，还是按自己的步调走最顺心。",
           "resultTextEn": "Plenty of paths work, sticking to your own pace feels much better."
         }
       ]
@@ -1008,7 +1008,7 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "life",
+    "actionId": "friends",
     "sceneSource": "rain",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -1185,7 +1185,7 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "social",
+    "actionId": "life",
     "sceneSource": "baySunset",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1280,7 +1280,7 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "social",
+    "actionId": "club",
     "sceneSource": "gym",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1330,7 +1330,7 @@
           "riskNearTextEn": "You win, but your calves are so sore that you need the handrail.",
           "riskMissTextZh": "你挥拍太猛力道过头，球直接啪地一声挂在了网上。大伙哄堂大笑，一路调侃你到球馆熄灯。",
           "riskMissTextEn": "You swing too hard and send it into the net. The others are still laughing when the lights go out.",
-          "resultTextZh": "那一拍网前扑杀干净利落，直接把赛点拿了下来。散场时对面老手拍着你肩膀夸手感好，顺手把你拉进了他们的核心抢场群。",
+          "resultTextZh": "那一拍网前扑杀干净利落，直接把赛点拿了下来。散场时对面老手拍着你肩膀夸手感好，当场把你拉进了他们的核心抢场群。",
           "resultTextEn": "The badminton regulars invite you into their court-booking group."
         },
         {
@@ -1392,7 +1392,7 @@
             "energy": -2
           },
           "fixedEffects": true,
-          "resultTextZh": "你在开场前总算把备用麦架架好，还顺手把地胶贴得平平整整。第一声鼓点砸下来时，{peer:maya}从控台后朝你比了个大拇指。",
+          "resultTextZh": "你在开场前总算把备用麦架架好，又把台上的线用地胶贴得平平整整。第一声鼓点砸下来时，{peer:maya}从控台后朝你比了个大拇指。",
           "resultTextEn": "You get the spare mic stand locked in and the cables taped down right before curtain. As the first drumbeat hits, {peer:maya} flashes a thumbs-up from the booth."
         },
         {
@@ -1446,7 +1446,7 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "life",
+    "actionId": "friends",
     "sceneSource": "dormCoop",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -1501,7 +1501,7 @@
           "riskNearTextEn": "A small winning hand saves some face",
           "riskMissTextZh": "手里捏着几张生张舍不得拆，结果一连给对家点了两炮。大家笑得前仰后合，你乖乖起身去贩卖机承包了全桌饮料。",
           "riskMissTextEn": "You deal into two winning hands and end up buying drinks for the table.",
-          "resultTextZh": "没想到最后一张真的让你自摸到了清一色，手气好得离谱。一桌人瞬间炸开了锅，连路过的同学都凑过来围观拍照。",
+          "resultTextZh": "没想到最后一张真的让你自摸到了清一色，手气好得离谱。一桌人立刻炸开了锅，连路过的同学都凑过来围观拍照。",
           "resultTextEn": "You draw the winning tile yourself, and everyone crowds around for a photo.",
           "moneyDelta": -15
         },
@@ -1660,7 +1660,7 @@
             "energy": 4
           },
           "fixedEffects": true,
-          "resultTextZh": "你认认真真写了一段回复发过去，没过多久对方又回了两个想听的新话题。你顺手把它们记进备忘录，下期节目一下子有了着落。",
+          "resultTextZh": "你认认真真写了一段回复发过去，没过多久对方又回了两个想听的新话题。你立刻把它们记进备忘录，下期节目一下子有了着落。",
           "resultTextEn": "They send two ideas, and you add both to your notes"
         },
         {
@@ -1866,9 +1866,9 @@
           "riskBaseChance": 0.55,
           "riskNearTextZh": "{对象名}接完水回来看到便签，低头想了想写了几行字推过来。那天正好有课时间对不上，但还是主动在下面补了另一个空闲时段。",
           "riskNearTextEn": "They cannot make it that day, so they write down another time.",
-          "riskMissTextZh": "还没等{对象名}回来，下课铃先响了，回来后便匆匆收拾好书包赶去了下一节课。你只好把没送出去的小便签重新夹回草稿本里。",
+          "riskMissTextZh": "还没等{对象名}回来，下课铃就先响了。对方回来后匆匆收拾好书包赶去了下一节课，你只好把没送出去的小便签重新夹回草稿本里。",
           "riskMissTextEn": "They rush to class, and you tuck the note into your notebook.",
-          "resultTextZh": "{对象名}回来一眼就看到了桌上的便签，嘴角微微弯了一下，提笔写了个“好”字，轻轻往你的方向推了过来。",
+          "resultTextZh": "{对象名}回来一眼就看到了桌上的便签，笑着提笔写了个“好”字，轻轻往你的方向推了过来。",
           "resultTextEn": "They read the note, write yes, and slide it back"
         },
         {
@@ -1906,7 +1906,7 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "social",
+    "actionId": "friends",
     "sceneSource": "extra_iced_coffee",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -1968,7 +1968,7 @@
           "contactDelta": 1,
           "riskStat": "social",
           "riskBaseChance": 0.55,
-          "riskNearTextZh": "{对象名}笑着接过了奶茶，顺手也让你帮忙拎了半摞书。可惜离上课没剩几步路，俩人只来得及仓促聊了两句。",
+          "riskNearTextZh": "{对象名}笑着接过了奶茶，也把半摞书分给你帮着拎。可惜离上课没剩几步路，俩人只来得及仓促聊了两句。",
           "riskNearTextEn": "They take the tea but only have a moment before class",
           "riskMissTextZh": "{对象名}说赶着去图书馆还书怕来不及，笑着摆手婉拒了。你只好自己拎着两杯奶茶往回走，留着第二杯晚点喝。",
           "riskMissTextEn": "They are rushing to return the books and politely decline",
@@ -2042,7 +2042,7 @@
           },
           "moneyDelta": -240,
           "fixedEffects": true,
-          "resultTextZh": "你打开文档把签证材料和大致预算一条条列了出来，顺手查好了办签流程。虽然钱包紧了点，但这趟远行总算迈出了第一步。",
+          "resultTextZh": "你打开文档把签证材料和大致预算一条条列了出来，又把办签流程查了个明白。虽然钱包紧了点，但这趟远行总算迈出了第一步。",
           "resultTextEn": "Separating the paperwork and budget gives the trip a first step."
         },
         {
@@ -2069,7 +2069,7 @@
             "social": 1
           },
           "fixedEffects": true,
-          "resultTextZh": "你干脆划掉了攻略页面，把手机扣在床头。今晚不用再跟机票价格较劲，踏踏实实睡了个好觉。",
+          "resultTextZh": "你干脆划掉了攻略页面，把手机扣在床头。今晚不用再跟机票价格较劲，安安心心睡了个好觉。",
           "resultTextEn": "You close the page and stop fighting with flight prices for tonight."
         }
       ]

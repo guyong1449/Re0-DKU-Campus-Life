@@ -1,3 +1,5 @@
+import 'dart:io' show File;
+
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_copy_config.dart';
@@ -514,155 +516,156 @@ class _CampusStudioLookPickerState extends State<CampusStudioLookPicker> {
   }
 }
 
-/// Tabbed wardrobe customizer exposing Hair, Hoodie, Outerwear, Scarf, and Base Style.
-class CampusStudioWardrobePicker extends StatefulWidget {
-  const CampusStudioWardrobePicker({
+/// Reusable character studio editor body shared by [CampusProfileStudioPage]
+/// and the onboarding character step.
+class CampusProfileStudioEditor extends StatelessWidget {
+  const CampusProfileStudioEditor({
     super.key,
+    required this.formKey,
+    required this.nameController,
+    required this.customPronounController,
     required this.appearance,
-    required this.onChanged,
+    required this.pronounChoice,
+    required this.onAppearanceChanged,
+    required this.onPronounChoiceChanged,
+    required this.onLookSelected,
+    this.onNameSubmitted,
+    this.padding = const EdgeInsets.fromLTRB(12, 12, 12, 24),
   });
 
+  final GlobalKey<FormState> formKey;
+  final TextEditingController nameController;
+  final TextEditingController customPronounController;
   final CampusAppearance appearance;
-  final ValueChanged<CampusAppearance> onChanged;
+  final String pronounChoice;
+  final ValueChanged<CampusAppearance> onAppearanceChanged;
+  final ValueChanged<String> onPronounChoiceChanged;
+  final ValueChanged<CampusPortraitLook> onLookSelected;
+  final ValueChanged<String>? onNameSubmitted;
+  final EdgeInsetsGeometry padding;
 
-  @override
-  State<CampusStudioWardrobePicker> createState() =>
-      _CampusStudioWardrobePickerState();
-}
-
-class _CampusStudioWardrobePickerState
-    extends State<CampusStudioWardrobePicker> {
-  String _category = 'hair';
-
-  CampusAppearance _copyWith({
-    CampusCharacter? character,
-    CampusHair? hair,
-    CampusHoodie? hoodie,
-    CampusOuterwear? outerwear,
-    CampusScarf? scarf,
-  }) =>
-      CampusAppearance(
-        character: character ?? widget.appearance.character,
-        hair: hair ?? widget.appearance.hair,
-        hoodie: hoodie ?? widget.appearance.hoodie,
-        outerwear: outerwear ?? widget.appearance.outerwear,
-        scarf: scarf ?? widget.appearance.scarf,
-        restingFace: widget.appearance.restingFace,
-        portraitLook: widget.appearance.portraitLook,
-        portraitFrame: widget.appearance.portraitFrame,
-        idleFaceFrame: widget.appearance.idleFaceFrame,
-        customPortrait: widget.appearance.customPortrait,
-        spriteMode: widget.appearance.spriteMode,
-        customSprite: widget.appearance.customSprite,
-      );
+  Widget _identityEditor(BuildContext context) {
+    final choices = [
+      ('he', 'he/him', Icons.male_rounded),
+      ('she', 'she/her', Icons.female_rounded),
+      (
+        'custom',
+        context.choose('Custom address', '自定义称呼'),
+        Icons.edit_note_rounded,
+      ),
+    ];
+    const underline = UnderlineInputBorder(
+      borderSide: BorderSide(color: careerReportRule, width: 1),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          label: context.choose('Name', '名字'),
+          child: TextFormField(
+            key: const ValueKey('campus-profile-name'),
+            controller: nameController,
+            maxLength: 24,
+            textInputAction: TextInputAction.done,
+            style: careerReportTitleStyle.copyWith(color: gameInk, fontSize: 21),
+            decoration: InputDecoration(
+              isDense: true,
+              filled: false,
+              counterText: '',
+              contentPadding: const EdgeInsets.symmetric(vertical: 6),
+              border: underline,
+              enabledBorder: underline,
+              hintText: context.choose('Name', '名字'),
+            ),
+            validator: (value) => CampusRun.validStudentName(value) == null
+                ? context.choose('Enter a name', '请输入名字')
+                : null,
+            onFieldSubmitted: onNameSubmitted,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            for (final (choice, label, icon) in choices)
+              IconButton(
+                key: ValueKey('campus-profile-pronoun-$choice'),
+                tooltip: label,
+                isSelected: pronounChoice == choice,
+                style: campusPaperToolStyle(selected: pronounChoice == choice),
+                icon: Icon(icon, size: 19),
+                onPressed: () => onPronounChoiceChanged(choice),
+              ),
+          ],
+        ),
+        if (pronounChoice == 'custom')
+          TextField(
+            key: const ValueKey('campus-profile-pronoun-custom-input'),
+            controller: customPronounController,
+            maxLength: 20,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              isDense: true,
+              filled: false,
+              counterText: '',
+              contentPadding: const EdgeInsets.symmetric(vertical: 6),
+              border: underline,
+              enabledBorder: underline,
+              hintText: context.choose('Custom address', '自定义称呼'),
+            ),
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final isZh = context.isChinese;
-    final categories = <(String, IconData, String, String)>[
-      ('hair', Icons.content_cut_rounded, 'Hair', '发型'),
-      ('hoodie', Icons.checkroom_rounded, 'Hoodie', '卫衣'),
-      ('outerwear', Icons.dry_cleaning_rounded, 'Outerwear', '外套'),
-      ('scarf', Icons.waves_rounded, 'Scarf', '围巾'),
-      ('base', Icons.palette_outlined, 'Hair/Skin', '发色肤色'),
-    ];
-
-    final chips = <Widget>[
-      if (_category == 'hair')
-        for (final item in CampusHair.values)
-          _studioChoice(
-            label: isZh ? item.chinese : item.english,
-            selected: widget.appearance.hair == item,
-            onSelected: (_) {
-              CampusAudio.playSoftTap();
-              widget.onChanged(_copyWith(hair: item));
-            },
-          ),
-      if (_category == 'hoodie')
-        for (final item in CampusHoodie.values)
-          _studioChoice(
-            label: isZh ? item.chinese : item.english,
-            selected: widget.appearance.hoodie == item,
-            onSelected: (_) {
-              CampusAudio.playSoftTap();
-              widget.onChanged(_copyWith(hoodie: item));
-            },
-          ),
-      if (_category == 'outerwear')
-        for (final item in CampusOuterwear.values)
-          _studioChoice(
-            label: isZh ? item.chinese : item.english,
-            selected: widget.appearance.outerwear == item,
-            onSelected: (_) {
-              CampusAudio.playSoftTap();
-              widget.onChanged(_copyWith(outerwear: item));
-            },
-          ),
-      if (_category == 'scarf')
-        for (final item in CampusScarf.values)
-          _studioChoice(
-            label: isZh ? item.chinese : item.english,
-            selected: widget.appearance.scarf == item,
-            onSelected: (_) {
-              CampusAudio.playSoftTap();
-              widget.onChanged(_copyWith(scarf: item));
-            },
-          ),
-      if (_category == 'base')
-        for (final item in CampusCharacter.values)
-          _studioChoice(
-            label: isZh
-                ? '${item.skinTone.chinese} · ${item.chinese}'
-                : '${item.skinTone.english} · ${item.english}',
-            selected: widget.appearance.character == item,
-            onSelected: (_) {
-              CampusAudio.playSoftTap();
-              widget.onChanged(_copyWith(character: item));
-            },
-          ),
-    ];
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: panelInk,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: cardLine),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Form(
+      key: formKey,
+      child: ListView(
+        padding: padding,
         children: [
-          Text(
-            context.choose('Hair & Clothes', '发型与服装'),
-            style: const TextStyle(
-              color: gameInk,
-              fontSize: 13.5,
-              fontWeight: FontWeight.w500,
+          CampusStudioPreviewCard(
+            appearance: appearance,
+            displayName: nameController.text,
+            identityEditor: _identityEditor(context),
+            showWardrobeTags: false,
+            previewKey: const ValueKey('campus-profile-face-preview'),
+            onAppearanceChanged: onAppearanceChanged,
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: panelInk,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: cardLine),
             ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final (id, icon, en, zh) in categories)
-                IconButton(
-                  tooltip: context.choose(en, zh),
-                  isSelected: _category == id,
-                  style: campusPaperToolStyle(selected: _category == id),
-                  icon: Icon(icon, size: 19),
-                  onPressed: () {
-                    CampusAudio.playSoftTap();
-                    setState(() => _category = id);
-                  },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CampusCustomPortraitActionBar(
+                  appearance: appearance,
+                  iconsOnly: true,
+                  onChanged: onAppearanceChanged,
                 ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: chips,
+                const SizedBox(height: 12),
+                CampusStudioLookPicker(
+                  selectedLook: appearance.look,
+                  onSelected: onLookSelected,
+                ),
+                if (!appearance.hasCustomPortrait) ...[
+                  const SizedBox(height: 12),
+                  CampusIdleFacePicker(
+                    appearance: appearance,
+                    keyPrefix: 'campus-profile-idle-face',
+                    onSelected: (frame) =>
+                        onAppearanceChanged(appearance.withIdleFace(frame)),
+                  ),
+                ],
+              ],
+            ),
           ),
         ],
       ),
@@ -755,80 +758,6 @@ class _CampusProfileStudioPageState extends State<CampusProfileStudioPage> {
     ));
   }
 
-  Widget _identityEditor(BuildContext context) {
-    final choices = [
-      ('he', 'he/him', Icons.male_rounded),
-      ('she', 'she/her', Icons.female_rounded),
-      ('custom', context.choose('Custom address', '自定义称呼'), Icons.edit_note_rounded),
-    ];
-    const underline = UnderlineInputBorder(
-      borderSide: BorderSide(color: careerReportRule, width: 1),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          label: context.choose('Name', '名字'),
-          child: TextFormField(
-            key: const ValueKey('campus-profile-name'),
-            controller: _name,
-            maxLength: 24,
-            textInputAction: TextInputAction.done,
-            style: careerReportTitleStyle.copyWith(color: gameInk, fontSize: 21),
-            decoration: InputDecoration(
-              isDense: true,
-              filled: false,
-              counterText: '',
-              contentPadding: const EdgeInsets.symmetric(vertical: 6),
-              border: underline,
-              enabledBorder: underline,
-              hintText: context.choose('Name', '名字'),
-            ),
-            validator: (value) => CampusRun.validStudentName(value) == null
-                ? context.choose('Enter a name', '请输入名字')
-                : null,
-            onFieldSubmitted: (_) => _finish(),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: [
-            for (final (choice, label, icon) in choices)
-              IconButton(
-                key: ValueKey('campus-profile-pronoun-$choice'),
-                tooltip: label,
-                isSelected: _pronounChoice == choice,
-                style: campusPaperToolStyle(selected: _pronounChoice == choice),
-                icon: Icon(icon, size: 19),
-                onPressed: () => setState(() {
-                  _pronounChoice = choice;
-                  _pronounTouched = true;
-                }),
-              ),
-          ],
-        ),
-        if (_pronounChoice == 'custom')
-          TextField(
-            key: const ValueKey('campus-profile-pronoun-custom-input'),
-            controller: _customPronounController,
-            maxLength: 20,
-            textInputAction: TextInputAction.done,
-            decoration: InputDecoration(
-              isDense: true,
-              filled: false,
-              counterText: '',
-              contentPadding: const EdgeInsets.symmetric(vertical: 6),
-              border: underline,
-              enabledBorder: underline,
-              hintText: context.choose('Custom address', '自定义称呼'),
-            ),
-          ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return CampusStudioScaffold(
@@ -837,76 +766,32 @@ class _CampusProfileStudioPageState extends State<CampusProfileStudioPage> {
       saveKey: const ValueKey('campus-profile-save'),
       saveLabel: context.choose('Save', '保存'),
       onSave: _finish,
-      body: Form(
-        key: _form,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-          children: [
-            CampusStudioPreviewCard(
-              appearance: _appearance,
-              displayName: _name.text,
-              identityEditor: _identityEditor(context),
-              showWardrobeTags: false,
-              previewKey: const ValueKey('campus-profile-face-preview'),
-              onAppearanceChanged: (appearance) =>
-                  setState(() => _appearance = appearance),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: panelInk,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: cardLine),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CampusCustomPortraitActionBar(
-                    appearance: _appearance,
-                    iconsOnly: true,
-                    onChanged: (updated) =>
-                        setState(() => _appearance = updated),
-                  ),
-                  const SizedBox(height: 12),
-                  CampusStudioLookPicker(
-                    selectedLook: _appearance.look,
-                    onSelected: (look) {
-                      if (_appearance.look == look &&
-                          !_appearance.hasCustomPortrait) {
-                        return;
-                      }
-                      setState(() {
-                        _appearance = _appearance
-                            .withPortrait(look, null, true)
-                            .withIdleFace(look.welcomeSmileFrame);
-                        if (!_pronounTouched) {
-                          _pronounChoice = look.isWoman ? 'she' : 'he';
-                        }
-                      });
-                    },
-                  ),
-                  if (!_appearance.hasCustomPortrait) ...[
-                    const SizedBox(height: 12),
-                    CampusIdleFacePicker(
-                      appearance: _appearance,
-                      keyPrefix: 'campus-profile-idle-face',
-                      onSelected: (frame) {
-                        setState(() =>
-                            _appearance = _appearance.withIdleFace(frame));
-                      },
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            CampusStudioWardrobePicker(
-              appearance: _appearance,
-              onChanged: (updated) => setState(() => _appearance = updated),
-            ),
-          ],
-        ),
+      body: CampusProfileStudioEditor(
+        formKey: _form,
+        nameController: _name,
+        customPronounController: _customPronounController,
+        appearance: _appearance,
+        pronounChoice: _pronounChoice,
+        onNameSubmitted: (_) => _finish(),
+        onAppearanceChanged: (updated) =>
+            setState(() => _appearance = updated),
+        onPronounChoiceChanged: (choice) => setState(() {
+          _pronounChoice = choice;
+          _pronounTouched = true;
+        }),
+        onLookSelected: (look) {
+          if (_appearance.look == look && !_appearance.hasCustomPortrait) {
+            return;
+          }
+          setState(() {
+            _appearance = _appearance
+                .withPortrait(look, null, true)
+                .withIdleFace(look.welcomeSmileFrame);
+            if (!_pronounTouched) {
+              _pronounChoice = look.isWoman ? 'she' : 'he';
+            }
+          });
+        },
       ),
     );
   }
@@ -985,6 +870,7 @@ class _CampusContactSpritePreviewCard extends StatelessWidget {
     required this.displayName,
     required this.subtitle,
     required this.isCrush,
+    this.customPortrait,
   });
 
   final CampusNpcStyle npcStyle;
@@ -992,6 +878,7 @@ class _CampusContactSpritePreviewCard extends StatelessWidget {
   final String displayName;
   final String subtitle;
   final bool isCrush;
+  final CampusCustomPortrait? customPortrait;
 
   @override
   Widget build(BuildContext context) {
@@ -1023,6 +910,21 @@ class _CampusContactSpritePreviewCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          if (customPortrait != null &&
+              customPortrait!.isValid &&
+              File(customPortrait!.avatarPath).existsSync()) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Image.file(
+                File(customPortrait!.avatarPath),
+                width: 84,
+                height: 84,
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
           Container(
             width: 112,
             height: 112,
@@ -1308,6 +1210,22 @@ class _CampusContactSpritePickerState
           if (_category == 'hair')
             CampusSpriteHairPicker(
               style: ov.hairStyle,
+              previewBuilder: (id) => ClipRect(
+                child: OverflowBox(
+                  alignment: Alignment.topCenter,
+                  minWidth: 74,
+                  maxWidth: 74,
+                  minHeight: 74,
+                  maxHeight: 74,
+                  child: CampusContactAvatar(
+                    CampusBond.friendship,
+                    size: 74,
+                    npc: widget.npcStyle.withSpriteOverride(
+                      ov.copyWith(hairStyle: id),
+                    ),
+                  ),
+                ),
+              ),
               isWoman: widget.npcStyle.isWoman,
               onChanged: widget.enabled
                   ? (id) => widget.onChanged(ov.copyWith(hairStyle: id))
@@ -1338,15 +1256,24 @@ class _CampusContactSpritePickerState
               runSpacing: 6,
               children: [
                 for (final (id, en, zh) in _contactSpriteClothesOptions)
-                  CampusChoiceChip(
+                  CampusSpriteOptionTile(
                     label: isZh ? zh : en,
                     selected: ov.clothes == id,
-                    onSelected: widget.enabled
-                        ? (_) {
+                    width: 70,
+                    previewHeight: 54,
+                    onTap: widget.enabled
+                        ? () {
                             CampusAudio.playSoftTap();
                             widget.onChanged(ov.copyWith(clothes: id));
                           }
                         : null,
+                    child: CampusContactAvatar(
+                      CampusBond.friendship,
+                      size: 54,
+                      npc: widget.npcStyle.withSpriteOverride(
+                        ov.copyWith(clothes: id),
+                      ),
+                    ),
                   ),
               ],
             )
@@ -1382,7 +1309,7 @@ class _CampusContactSpritePickerState
               style: const TextStyle(
                 color: softInk,
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: 6),
@@ -1391,15 +1318,24 @@ class _CampusContactSpritePickerState
               runSpacing: 6,
               children: [
                 for (final (id, en, zh) in _contactSpriteBagOptions)
-                  CampusChoiceChip(
+                  CampusSpriteOptionTile(
                     label: isZh ? zh : en,
                     selected: ov.bag == id,
-                    onSelected: widget.enabled
-                        ? (_) {
+                    width: 70,
+                    previewHeight: 54,
+                    onTap: widget.enabled
+                        ? () {
                             CampusAudio.playSoftTap();
                             widget.onChanged(ov.copyWith(bag: id));
                           }
                         : null,
+                    child: CampusContactAvatar(
+                      CampusBond.friendship,
+                      size: 54,
+                      npc: widget.npcStyle.withSpriteOverride(
+                        ov.copyWith(bag: id),
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -1408,6 +1344,25 @@ class _CampusContactSpritePickerState
               shape: widget.npcStyle.glasses
                   ? ov.glassesShape ?? CampusGlassesShape.defaultShape
                   : null,
+              previewBuilder: (option) => ClipRect(
+                child: OverflowBox(
+                  alignment: Alignment.topCenter,
+                  minWidth: 74,
+                  maxWidth: 74,
+                  minHeight: 74,
+                  maxHeight: 74,
+                  child: CampusContactAvatar(
+                    CampusBond.friendship,
+                    size: 74,
+                    npc: widget.npcStyle.withSpriteOverride(
+                      ov.copyWith(
+                        glasses: option != null,
+                        glassesShape: option,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
               onChanged: widget.enabled
                   ? (shape) => widget.onChanged(ov.copyWith(
                         glasses: shape != null,
@@ -1438,6 +1393,8 @@ class CampusContactStudioPage extends StatefulWidget {
     required this.initialLook,
     this.initialNpcStyle,
     this.initialSprite,
+    this.initialPortrait,
+    this.onReset,
     required this.initialIsCrush,
     required this.onSave,
   });
@@ -1448,6 +1405,8 @@ class CampusContactStudioPage extends StatefulWidget {
   final CampusPortraitLook initialLook;
   final CampusNpcStyle? initialNpcStyle;
   final CampusContactSpriteOverride? initialSprite;
+  final CampusCustomPortrait? initialPortrait;
+  final Future<bool> Function()? onReset;
   final bool initialIsCrush;
   final Future<bool> Function(CampusContactPatch patch) onSave;
 
@@ -1471,6 +1430,9 @@ class _CampusContactStudioPageState extends State<CampusContactStudioPage> {
   late bool _isWoman = _baseNpcStyle.isWoman;
   bool _genderChanged = false;
   bool _spriteChanged = false;
+  late CampusCustomPortrait? _customPortrait = widget.initialPortrait;
+  bool _portraitChanged = false;
+  bool _clearPortrait = false;
   bool _saving = false;
   String? _error;
 
@@ -1492,6 +1454,85 @@ class _CampusContactStudioPageState extends State<CampusContactStudioPage> {
     super.dispose();
   }
 
+  Future<void> _pickPortraitFromLibrary() async {
+    if (_saving) return;
+    CampusAudio.playSoftTap();
+    final picked = await showCampusBatchPortraitLibrary(
+      context,
+      currentPortrait: _customPortrait,
+    );
+    if (picked == null || !mounted) return;
+    final generated = spriteOverrideFromCustomPortrait(picked);
+    setState(() {
+      _customPortrait = picked;
+      _portraitChanged = true;
+      _clearPortrait = false;
+      if (generated != null) {
+        _spriteOverride = generated;
+        _spriteChanged = true;
+      }
+      final pickedWoman = picked.generatedSprite?.isWoman;
+      if (pickedWoman != null) {
+        _isWoman = pickedWoman;
+        _genderChanged = true;
+      }
+      final label = widget.isClassmate
+          ? picked.label?.trim()
+          : preferredProfessorPackName(picked.label);
+      if (label != null && label.isNotEmpty) {
+        _name.text = label.length > 24 ? label.substring(0, 24) : label;
+      }
+    });
+  }
+
+  Future<void> _confirmReset() async {
+    final reset = widget.onReset;
+    if (_saving || reset == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.choose('Restore Default', '还原默认设置')),
+        content: Text(
+          context.choose(
+            'Clear all custom name, title, portrait, and sprite overrides for this character?',
+            '确定清除该人物的自定义姓名、头衔、立绘和小人外观，恢复为默认角色吗？',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(context.choose('Cancel', '取消')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: alert),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(context.choose('Restore Default', '确认还原')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    var ok = false;
+    try {
+      ok = await reset();
+    } catch (_) {
+      ok = false;
+    }
+    if (!mounted) return;
+    if (ok) {
+      Navigator.pop(context);
+    } else {
+      setState(() {
+        _saving = false;
+        _error = context.choose('Could not restore default.', '还原失败，请重试');
+      });
+    }
+  }
+
   Future<void> _save() async {
     if (_saving) return;
     final name = relationshipText(_name.text, 24);
@@ -1508,11 +1549,14 @@ class _CampusContactStudioPageState extends State<CampusContactStudioPage> {
     try {
       saved = await widget.onSave(
         CampusContactPatch(
-        name: name,
-        role: widget.isClassmate ? _role.text.trim() : null,
-        gender: _genderChanged ? (_isWoman ? 'woman' : 'man') : null,
-        isCrush: widget.isClassmate ? _isCrush : null,
-        sprite: widget.isClassmate && _spriteChanged ? _spriteOverride : null,
+          name: name,
+          role: widget.isClassmate ? _role.text.trim() : null,
+          gender: _genderChanged ? (_isWoman ? 'woman' : 'man') : null,
+          isCrush: widget.isClassmate ? _isCrush : null,
+          sprite: _spriteChanged ? _spriteOverride : null,
+          portrait:
+              _portraitChanged && !_clearPortrait ? _customPortrait : null,
+          clearPortrait: _clearPortrait,
         ),
       );
     } catch (_) {
@@ -1536,7 +1580,7 @@ class _CampusContactStudioPageState extends State<CampusContactStudioPage> {
     return CampusStudioScaffold(
       title: widget.isClassmate
           ? context.choose('Customize Classmate', '自定义同学')
-          : context.choose('Edit Faculty Name', '编辑教授名字'),
+          : context.choose('Customize Faculty', '自定义教授'),
       saveKey: const ValueKey('campus-contact-name-save'),
       saveLabel: context.choose('Save changes', '保存修改'),
       saving: _saving,
@@ -1544,18 +1588,56 @@ class _CampusContactStudioPageState extends State<CampusContactStudioPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          if (widget.isClassmate) ...[
-            _CampusContactSpritePreviewCard(
-              npcStyle: previewStyle,
-              spriteOverride: _spriteOverride,
-              displayName: _name.text,
-              subtitle: _role.text.trim().isNotEmpty
-                  ? _role.text.trim()
-                  : (_isCrush ? 'Crush' : 'Classmate'),
-              isCrush: _isCrush,
-            ),
-            const SizedBox(height: 14),
-          ],
+          _CampusContactSpritePreviewCard(
+            npcStyle: previewStyle,
+            spriteOverride: _spriteOverride,
+            displayName: _name.text,
+            subtitle: widget.isClassmate && _role.text.trim().isNotEmpty
+                ? _role.text.trim()
+                : widget.isClassmate
+                    ? (_isCrush
+                        ? context.choose('Crush', '心动对象')
+                        : context.choose('Classmate', '同学'))
+                    : context.choose('Faculty', '教授'),
+            isCrush: widget.isClassmate && _isCrush,
+            customPortrait: _clearPortrait ? null : _customPortrait,
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const ValueKey('campus-contact-pick-portrait'),
+                  onPressed: _saving ? null : _pickPortraitFromLibrary,
+                  icon: const Icon(Icons.photo_library_outlined, size: 17),
+                  label: Text(
+                    context.choose('Pick from Portrait Library', '从立绘图库替换'),
+                  ),
+                ),
+              ),
+              if (!_clearPortrait &&
+                  _customPortrait != null &&
+                  _customPortrait!.isValid) ...[
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  key: const ValueKey('campus-contact-clear-portrait'),
+                  onPressed: _saving
+                      ? null
+                      : () {
+                          CampusAudio.playSoftTap();
+                          setState(() {
+                            _customPortrait = null;
+                            _clearPortrait = true;
+                            _portraitChanged = true;
+                          });
+                        },
+                  icon: const Icon(Icons.hide_image_outlined, size: 17),
+                  label: Text(context.choose('Remove', '移除立绘')),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -1698,25 +1780,33 @@ class _CampusContactStudioPageState extends State<CampusContactStudioPage> {
               ],
             ),
           ),
-          if (widget.isClassmate) ...[
+          const SizedBox(height: 14),
+          _CampusContactSpritePicker(
+            npcStyle: previewStyle,
+            spriteOverride: _spriteOverride,
+            enabled: !_saving,
+            onChanged: (updated) {
+              setState(() {
+                _spriteOverride = updated;
+                _spriteChanged = true;
+              });
+            },
+            onReset: () {
+              CampusAudio.playSoftTap();
+              setState(() {
+                _spriteOverride = const CampusContactSpriteOverride();
+                _spriteChanged = true;
+              });
+            },
+          ),
+          if (widget.onReset != null) ...[
             const SizedBox(height: 14),
-            _CampusContactSpritePicker(
-              npcStyle: previewStyle,
-              spriteOverride: _spriteOverride,
-              enabled: !_saving,
-              onChanged: (updated) {
-                setState(() {
-                  _spriteOverride = updated;
-                  _spriteChanged = true;
-                });
-              },
-              onReset: () {
-                CampusAudio.playSoftTap();
-                setState(() {
-                  _spriteOverride = const CampusContactSpriteOverride();
-                  _spriteChanged = true;
-                });
-              },
+            OutlinedButton.icon(
+              key: const ValueKey('campus-contact-reset'),
+              onPressed: _saving ? null : _confirmReset,
+              style: OutlinedButton.styleFrom(foregroundColor: alert),
+              icon: const Icon(Icons.restore_rounded, size: 18),
+              label: Text(context.choose('Restore Default', '还原默认设置')),
             ),
           ],
         ],

@@ -1,3 +1,4 @@
+import '../engine/campus_fallback_policy.dart';
 import 'campus_content_tag.dart';
 import 'campus_person.dart' show resolveCampusContactPronouns;
 
@@ -129,26 +130,20 @@ class DialogueScene {
       );
     }
 
-    DialogueChoice subChoice(DialogueChoice c) {
-      final json = c.toJson();
-      for (final k in const [
-        'labelZh',
-        'resultTextZh',
-        'riskNearTextZh',
-        'riskMissTextZh',
-      ]) {
-        if (json[k] is String) json[k] = subZh(json[k] as String);
-      }
-      for (final k in const [
-        'labelEn',
-        'resultTextEn',
-        'riskNearTextEn',
-        'riskMissTextEn',
-      ]) {
-        if (json[k] is String) json[k] = subEn(json[k] as String);
-      }
-      return DialogueChoice.fromJson(json);
-    }
+    DialogueChoice subChoice(DialogueChoice c) => c.copyWith(
+          labelZh: subZh(c.labelZh),
+          labelEn: subEn(c.labelEn),
+          resultTextZh: subZh(c.resultTextZh),
+          resultTextEn: subEn(c.resultTextEn),
+          riskNearTextZh:
+              c.riskNearTextZh == null ? null : subZh(c.riskNearTextZh!),
+          riskNearTextEn:
+              c.riskNearTextEn == null ? null : subEn(c.riskNearTextEn!),
+          riskMissTextZh:
+              c.riskMissTextZh == null ? null : subZh(c.riskMissTextZh!),
+          riskMissTextEn:
+              c.riskMissTextEn == null ? null : subEn(c.riskMissTextEn!),
+        );
 
     final nextLinesZh = [for (final line in linesZh) subZh(line)];
     final nextLinesEn = [for (final line in linesEn) subEn(line)];
@@ -198,6 +193,7 @@ class DialogueScene {
 class DialogueChoice {
   factory DialogueChoice({
     required String choiceId,
+    String? outcomeSceneKey,
     Set<CampusContentTag> tags = const {},
     required String labelZh,
     String? labelEn,
@@ -236,6 +232,7 @@ class DialogueChoice {
   }) =>
       DialogueChoice._(
         choiceId: choiceId,
+        outcomeSceneKey: outcomeSceneKey,
         tags: Set.unmodifiable(tags),
         labelZh: labelZh,
         labelEn: labelEn ?? labelZh,
@@ -275,6 +272,7 @@ class DialogueChoice {
 
   const DialogueChoice._({
     required this.choiceId,
+    required this.outcomeSceneKey,
     required this.tags,
     required this.labelZh,
     required this.labelEn,
@@ -312,12 +310,28 @@ class DialogueChoice {
     required this.resultTextEn,
   });
 
-  factory DialogueChoice.fromJson(Map<String, dynamic> json) => DialogueChoice(
-        choiceId: json['choiceId'] as String,
+  factory DialogueChoice.fromJson(Map<String, dynamic> json) {
+    final choiceId = json['choiceId'] as String;
+    final riskStat = json['riskStat'] as String?;
+    final rawRiskBaseChance = json['riskBaseChance'];
+    final riskBaseChance = rawRiskBaseChance is num
+        ? rawRiskBaseChance.toDouble()
+        : (riskStat != null
+            ? CampusFallbackPolicy.failMissingConfig(
+                'dialogue.riskBaseChance',
+                'Missing riskBaseChance on risky choice "$choiceId"',
+              )
+            : .55);
+    return DialogueChoice(
+        choiceId: choiceId,
+        outcomeSceneKey: json['outcomeSceneKey'] as String?,
         tags: {
           for (final tag in _stringList(json['tags']))
-            if (CampusContentTag.values.asNameMap()[tag] case final parsed?)
-              parsed,
+            CampusContentTag.values.asNameMap()[tag] ??
+                CampusFallbackPolicy.failMissingConfig(
+                  'dialogue.tag',
+                  'Unknown CampusContentTag "$tag" on choice "$choiceId"',
+                ),
         },
         labelZh: json['labelZh'] as String,
         labelEn: json['labelEn'] as String?,
@@ -345,8 +359,8 @@ class DialogueChoice {
         grantItemId: json['grantItemId'] as String?,
         advanceIfRouteId: json['advanceIfRouteId'] as String?,
         isIfHook: json['isIfHook'] == true,
-        riskStat: json['riskStat'] as String?,
-        riskBaseChance: (json['riskBaseChance'] as num?)?.toDouble() ?? .55,
+        riskStat: riskStat,
+        riskBaseChance: riskBaseChance,
         riskIfRouteId: json['riskIfRouteId'] as String?,
         riskNearTextZh: json['riskNearTextZh'] as String?,
         riskNearTextEn: json['riskNearTextEn'] as String?,
@@ -355,8 +369,10 @@ class DialogueChoice {
         resultTextZh: json['resultTextZh'] as String,
         resultTextEn: json['resultTextEn'] as String?,
       );
+  }
 
   final String choiceId;
+  final String? outcomeSceneKey;
   final Set<CampusContentTag> tags;
   final String labelZh;
   final String labelEn;
@@ -394,8 +410,111 @@ class DialogueChoice {
   bool get isRisky => riskStat != null;
   bool get hasStatRequirements => requiredStats.isNotEmpty;
 
+  DialogueChoice copyWith({
+    String? choiceId,
+    String? outcomeSceneKey,
+    Set<CampusContentTag>? tags,
+    String? labelZh,
+    String? labelEn,
+    String? requiredItemId,
+    String? requiredContactId,
+    String? requiredMemoryTag,
+    Map<String, int>? requiredStats,
+    String? riskSupportNodeId,
+    Iterable<String>? storyTags,
+    Iterable<String>? riskSuccessStoryTags,
+    Iterable<String>? riskNearStoryTags,
+    Iterable<String>? riskMissStoryTags,
+    Map<String, int>? counterDeltas,
+    Map<String, int>? riskSuccessCounterDeltas,
+    Map<String, int>? riskNearCounterDeltas,
+    Map<String, int>? riskMissCounterDeltas,
+    Map<String, int>? statDeltas,
+    Map<String, int>? riskMissDeltas,
+    int? moneyDelta,
+    int? energyRecovery,
+    bool? fixedEffects,
+    bool? choiceOnlyRewards,
+    int? contactDelta,
+    String? grantItemId,
+    String? advanceIfRouteId,
+    bool? isIfHook,
+    String? riskStat,
+    double? riskBaseChance,
+    String? riskIfRouteId,
+    String? riskNearTextZh,
+    String? riskNearTextEn,
+    String? riskMissTextZh,
+    String? riskMissTextEn,
+    String? resultTextZh,
+    String? resultTextEn,
+  }) =>
+      DialogueChoice._(
+        choiceId: choiceId ?? this.choiceId,
+        outcomeSceneKey: outcomeSceneKey ?? this.outcomeSceneKey,
+        tags: tags == null ? this.tags : Set.unmodifiable(tags),
+        labelZh: labelZh ?? this.labelZh,
+        labelEn: labelEn ?? this.labelEn,
+        requiredItemId: requiredItemId ?? this.requiredItemId,
+        requiredContactId: requiredContactId ?? this.requiredContactId,
+        requiredMemoryTag: requiredMemoryTag ?? this.requiredMemoryTag,
+        requiredStats: requiredStats == null
+            ? this.requiredStats
+            : Map.unmodifiable(requiredStats),
+        riskSupportNodeId: riskSupportNodeId ?? this.riskSupportNodeId,
+        storyTags:
+            storyTags == null ? this.storyTags : List.unmodifiable(storyTags),
+        riskSuccessStoryTags: riskSuccessStoryTags == null
+            ? this.riskSuccessStoryTags
+            : List.unmodifiable(riskSuccessStoryTags),
+        riskNearStoryTags: riskNearStoryTags == null
+            ? this.riskNearStoryTags
+            : List.unmodifiable(riskNearStoryTags),
+        riskMissStoryTags: riskMissStoryTags == null
+            ? this.riskMissStoryTags
+            : List.unmodifiable(riskMissStoryTags),
+        counterDeltas: counterDeltas == null
+            ? this.counterDeltas
+            : Map.unmodifiable(counterDeltas),
+        riskSuccessCounterDeltas: riskSuccessCounterDeltas == null
+            ? this.riskSuccessCounterDeltas
+            : Map.unmodifiable(riskSuccessCounterDeltas),
+        riskNearCounterDeltas: riskNearCounterDeltas == null
+            ? this.riskNearCounterDeltas
+            : Map.unmodifiable(riskNearCounterDeltas),
+        riskMissCounterDeltas: riskMissCounterDeltas == null
+            ? this.riskMissCounterDeltas
+            : Map.unmodifiable(riskMissCounterDeltas),
+        statDeltas: statDeltas == null
+            ? this.statDeltas
+            : Map.unmodifiable(statDeltas),
+        riskMissDeltas: riskMissDeltas == null
+            ? this.riskMissDeltas
+            : Map.unmodifiable(riskMissDeltas),
+        moneyDelta: moneyDelta ?? this.moneyDelta,
+        energyRecovery: energyRecovery ?? this.energyRecovery,
+        fixedEffects: fixedEffects ?? this.fixedEffects,
+        choiceOnlyRewards: choiceOnlyRewards ?? this.choiceOnlyRewards,
+        contactDelta: contactDelta ?? this.contactDelta,
+        grantItemId: grantItemId ?? this.grantItemId,
+        advanceIfRouteId: advanceIfRouteId ?? this.advanceIfRouteId,
+        isIfHook: isIfHook ?? this.isIfHook,
+        riskStat: riskStat ?? this.riskStat,
+        riskBaseChance: riskBaseChance == null
+            ? this.riskBaseChance
+            : riskBaseChance.clamp(0.0, 1.0),
+        riskIfRouteId: riskIfRouteId ?? this.riskIfRouteId,
+        riskNearTextZh: riskNearTextZh ?? this.riskNearTextZh,
+        riskNearTextEn: riskNearTextEn ?? this.riskNearTextEn,
+        riskMissTextZh: riskMissTextZh ?? this.riskMissTextZh,
+        riskMissTextEn: riskMissTextEn ?? this.riskMissTextEn,
+        resultTextZh: resultTextZh ?? this.resultTextZh,
+        resultTextEn: resultTextEn ?? this.resultTextEn,
+      );
+
   Map<String, dynamic> toJson() => {
         'choiceId': choiceId,
+        if (outcomeSceneKey != null) 'outcomeSceneKey': outcomeSceneKey,
         if (tags.isNotEmpty) 'tags': tags.map((tag) => tag.name).toList(),
         'labelZh': labelZh,
         'labelEn': labelEn,

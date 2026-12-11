@@ -404,6 +404,10 @@ extension _DkuReferencePhotoEvents on _EventPainter {
   }
 
   void _dkuPhotoCrossing(Canvas c, double t, {required bool southGate}) {
+    final isTour = spec.activity == CampusSceneActivity.tour;
+    final scroll = isTour
+        ? (timelineMilliseconds / 1000.0) * spriteMotionSpeed * 22.0
+        : 0.0;
     const sky = Rect.fromLTWH(0, 34, 300, 104);
     final late = sceneLighting == CampusSceneLighting.evening;
     c.drawRect(
@@ -435,37 +439,67 @@ extension _DkuReferencePhotoEvents on _EventPainter {
       }
     }
 
-    facade(0, southGate ? 64 : 56, lx, southGate ? 40 : 55, true);
-    facade(rx, southGate ? 58 : 49, 300 - rx, southGate ? 47 : 61, false);
-    if (southGate) {
+    void drawBuildings() {
+      facade(0, southGate ? 64 : 56, lx, southGate ? 40 : 55, true);
+      facade(rx, southGate ? 58 : 49, 300 - rx, southGate ? 47 : 61, false);
+      if (southGate) {
+        fill(
+            c,
+            Path()
+              ..moveTo(126, 108)
+              ..quadraticBezierTo(137, 102, 147, 50)
+              ..quadraticBezierTo(152, 43, 155, 55)
+              ..quadraticBezierTo(163, 102, 177, 108)
+              ..close(),
+            const Color(0xffe7e4d9));
+        line(c, 150, 53, 149, 105, const Color(0xff9ca9a1), 1.1);
+        line(c, 151, 60, 159, 105, const Color(0xffb9bdb3), 1.05);
+      }
+    }
+    if (isTour) {
+      final bShift = -((scroll * 0.65) % 360.0);
+      c.save();
+      c.translate(bShift, 0);
+      drawBuildings();
+      c.restore();
+      if (bShift < -60) {
+        c.save();
+        c.translate(bShift + 360.0, 0);
+        drawBuildings();
+        c.restore();
+      }
+      box(c, 0, 110, 300, 52, 0, const Color(0xffcecac1));
+      for (var i = 0; i < 4; i++) {
+        final y = 118 + i * 11.0;
+        line(c, 0, y, 300, y, const Color(0xffaeaea5), .6);
+      }
+      for (var i = 0; i < 7; i++) {
+        final px = ((i * 52.0 - scroll) % 364.0 + 364.0) % 364.0 - 32.0;
+        line(c, px, 110, px - 18, 162, const Color(0xffaeaea5), .65);
+      }
+    } else {
+      drawBuildings();
       fill(
           c,
           Path()
-            ..moveTo(126, 108)
-            ..quadraticBezierTo(137, 102, 147, 50)
-            ..quadraticBezierTo(152, 43, 155, 55)
-            ..quadraticBezierTo(163, 102, 177, 108)
+            ..moveTo(119, 110)
+            ..lineTo(184, 110)
+            ..lineTo(300, 162)
+            ..lineTo(0, 162)
             ..close(),
-          const Color(0xffe7e4d9));
-      line(c, 150, 53, 149, 105, const Color(0xff9ca9a1), 1.1);
-      line(c, 151, 60, 159, 105, const Color(0xffb9bdb3), 1.05);
-    }
-    fill(
-        c,
-        Path()
-          ..moveTo(119, 110)
-          ..lineTo(184, 110)
-          ..lineTo(300, 162)
-          ..lineTo(0, 162)
-          ..close(),
-        const Color(0xffcecac1));
-    for (var i = 0; i < 4; i++) {
-      final y = 118 + i * 11.0;
-      line(c, 95 - i * 31.0, y, 204 + i * 32.0, y, const Color(0xffaeaea5), .6);
+          const Color(0xffcecac1));
+      for (var i = 0; i < 4; i++) {
+        final y = 118 + i * 11.0;
+        line(c, 95 - i * 31.0, y, 204 + i * 32.0, y,
+            const Color(0xffaeaea5), .6);
+      }
     }
     for (final x in [30.0, 81.0, 237.0, 271.0]) {
-      line(c, x, 111, x, 98, const Color(0xff756f63), 1.1);
-      oval(c, x, 95, 24, 15, const Color(0xff66856d));
+      final tx = isTour
+          ? ((x - scroll * 0.85) % 330.0 + 330.0) % 330.0 - 15.0
+          : x;
+      line(c, tx, 111, tx, 98, const Color(0xff756f63), 1.1);
+      oval(c, tx, 95, 24, 15, const Color(0xff66856d));
     }
   }
 

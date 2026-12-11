@@ -233,7 +233,9 @@ enum CampusFacialHair {
   none('None', '无胡须'),
   mustache('Mustache', '上唇胡'),
   shortBeard('Chin stubble', '下巴短胡'),
-  fullBeard('Chin stubble and mustache', '下巴短胡和上唇胡');
+  fullBeard('Chin stubble and mustache', '下巴短胡和上唇胡'),
+  goatee('Goatee', '山羊胡'),
+  jawStubble('Jaw stubble', '下颌胡茬');
 
   const CampusFacialHair(this.english, this.chinese);
   final String english;
@@ -551,6 +553,7 @@ class CampusAppearance {
     this.customPortrait,
     this.spriteMode = CampusPlayerSpriteMode.defaultLook,
     this.customSprite,
+    this.customSpritesByLook = const {},
   });
 
   final CampusCharacter character;
@@ -565,8 +568,13 @@ class CampusAppearance {
   final CampusCustomPortrait? customPortrait;
   final CampusPlayerSpriteMode spriteMode;
   final CampusSpriteCustomization? customSprite;
+  final Map<String, CampusSpriteCustomization> customSpritesByLook;
 
   bool get hasCustomPortrait => customPortrait?.isValid == true;
+
+  /// Active portrait key for per-look sprite memory:
+  /// `'custom'` when using a custom portrait, otherwise `look.name`.
+  String get activeLookKey => hasCustomPortrait ? 'custom' : look.name;
 
   /// Effective chibi sprite override resolved from [spriteMode]:
   /// - `defaultLook`: `null` (use the built-in look's default sprite)
@@ -611,6 +619,7 @@ class CampusAppearance {
       customPortrait: customPortrait,
       spriteMode: spriteMode,
       customSprite: customSprite,
+      customSpritesByLook: customSpritesByLook,
     );
   }
 
@@ -623,42 +632,104 @@ class CampusAppearance {
     CampusPortraitLook look, [
     CampusPortraitFrame? frame,
     bool clearCustom = false,
-  ]) =>
-      CampusAppearance(
-        character: character,
-        hoodie: hoodie,
-        scarf: scarf,
-        hair: hair,
-        outerwear: outerwear,
-        restingFace: restingFace,
-        portraitLook: look,
-        idleFaceFrame: look == this.look
-            ? (idleFaceFrame ?? look.welcomeSmileFrame)
-            : look.welcomeSmileFrame,
-        portraitFrame: frame ?? look.welcomeSmileFrame,
-        customPortrait: clearCustom ? null : customPortrait,
-        spriteMode:
-            clearCustom && spriteMode == CampusPlayerSpriteMode.fromPortrait
-                ? CampusPlayerSpriteMode.defaultLook
-                : spriteMode,
-        customSprite: customSprite,
-      );
+  ]) {
+    final prevKey = activeLookKey;
+    final nextCustomPortrait = clearCustom ? null : customPortrait;
+    final nextHasCustom = nextCustomPortrait?.isValid == true;
+    final nextKey = nextHasCustom ? 'custom' : look.name;
+    final nextByLook =
+        Map<String, CampusSpriteCustomization>.from(customSpritesByLook);
+    if (customSprite != null && !customSprite!.isEmpty) {
+      nextByLook[prevKey] = customSprite!;
+    }
+    final CampusPlayerSpriteMode nextMode;
+    final CampusSpriteCustomization? nextSprite;
+    if (nextKey != prevKey) {
+      final restored = nextByLook[nextKey];
+      if (restored != null && !restored.isEmpty) {
+        nextMode = CampusPlayerSpriteMode.custom;
+        nextSprite = restored;
+      } else {
+        nextMode = nextHasCustom &&
+                nextCustomPortrait!.generatedSprite != null &&
+                !nextCustomPortrait.preferDefaultSprite
+            ? CampusPlayerSpriteMode.fromPortrait
+            : CampusPlayerSpriteMode.defaultLook;
+        nextSprite = null;
+      }
+    } else {
+      nextMode =
+          clearCustom && spriteMode == CampusPlayerSpriteMode.fromPortrait
+              ? CampusPlayerSpriteMode.defaultLook
+              : spriteMode;
+      nextSprite = customSprite;
+    }
+    return CampusAppearance(
+      character: character,
+      hoodie: hoodie,
+      scarf: scarf,
+      hair: hair,
+      outerwear: outerwear,
+      restingFace: restingFace,
+      portraitLook: look,
+      idleFaceFrame: look == this.look
+          ? (idleFaceFrame ?? look.welcomeSmileFrame)
+          : look.welcomeSmileFrame,
+      portraitFrame: frame ?? look.welcomeSmileFrame,
+      customPortrait: nextCustomPortrait,
+      spriteMode: nextMode,
+      customSprite: nextSprite,
+      customSpritesByLook:
+          nextByLook.isEmpty ? const {} : Map.unmodifiable(nextByLook),
+    );
+  }
 
   CampusAppearance withCustomPortrait(
     CampusCustomPortrait? custom, {
     bool autoApplyGeneratedSprite = true,
   }) {
+    final prevKey = activeLookKey;
     final valid = custom?.isValid == true ? custom : null;
     final generated = valid?.generatedSprite;
-    final nextMode = valid == null
-        ? (spriteMode == CampusPlayerSpriteMode.fromPortrait
+    final nextKey = valid != null ? 'custom' : look.name;
+    final nextByLook =
+        Map<String, CampusSpriteCustomization>.from(customSpritesByLook);
+    if (customSprite != null && !customSprite!.isEmpty) {
+      nextByLook[prevKey] = customSprite!;
+    }
+    final CampusPlayerSpriteMode nextMode;
+    final CampusSpriteCustomization? nextSprite;
+    if (valid == null) {
+      final restored = nextKey != prevKey ? nextByLook[nextKey] : customSprite;
+      if (restored != null && !restored.isEmpty) {
+        nextMode = CampusPlayerSpriteMode.custom;
+        nextSprite = restored;
+      } else {
+        nextMode = spriteMode == CampusPlayerSpriteMode.fromPortrait ||
+                nextKey != prevKey
             ? CampusPlayerSpriteMode.defaultLook
-            : spriteMode)
-        : valid.preferDefaultSprite
-            ? CampusPlayerSpriteMode.defaultLook
-            : (autoApplyGeneratedSprite && generated != null
-                ? CampusPlayerSpriteMode.fromPortrait
-                : spriteMode);
+            : spriteMode;
+        nextSprite = null;
+      }
+    } else {
+      final restoredCustom = nextKey != prevKey ? nextByLook['custom'] : customSprite;
+      if (valid.preferDefaultSprite) {
+        nextMode = CampusPlayerSpriteMode.defaultLook;
+        nextSprite = restoredCustom;
+      } else if (autoApplyGeneratedSprite && generated != null) {
+        nextMode = CampusPlayerSpriteMode.fromPortrait;
+        nextSprite = generated;
+        if (!generated.isEmpty) {
+          nextByLook['custom'] = generated;
+        }
+      } else if (restoredCustom != null && !restoredCustom.isEmpty) {
+        nextMode = CampusPlayerSpriteMode.custom;
+        nextSprite = restoredCustom;
+      } else {
+        nextMode = spriteMode;
+        nextSprite = generated ?? restoredCustom;
+      }
+    }
     return CampusAppearance(
       character: character,
       hoodie: hoodie,
@@ -671,9 +742,9 @@ class CampusAppearance {
       idleFaceFrame: idleFaceFrame,
       customPortrait: valid,
       spriteMode: nextMode,
-      customSprite: valid != null && generated != null && customSprite == null
-          ? generated
-          : customSprite,
+      customSprite: nextSprite,
+      customSpritesByLook:
+          nextByLook.isEmpty ? const {} : Map.unmodifiable(nextByLook),
     );
   }
 
@@ -681,22 +752,33 @@ class CampusAppearance {
     CampusPlayerSpriteMode? spriteMode,
     CampusSpriteCustomization? customSprite,
     bool clearCustomSprite = false,
-  }) =>
-      CampusAppearance(
-        character: character,
-        hoodie: hoodie,
-        scarf: scarf,
-        hair: hair,
-        outerwear: outerwear,
-        restingFace: restingFace,
-        portraitLook: portraitLook,
-        portraitFrame: portraitFrame,
-        idleFaceFrame: idleFaceFrame,
-        customPortrait: customPortrait,
-        spriteMode: spriteMode ?? this.spriteMode,
-        customSprite:
-            clearCustomSprite ? null : (customSprite ?? this.customSprite),
-      );
+  }) {
+    final nextCustomSprite =
+        clearCustomSprite ? null : (customSprite ?? this.customSprite);
+    final nextByLook =
+        Map<String, CampusSpriteCustomization>.from(customSpritesByLook);
+    if (clearCustomSprite || (customSprite != null && customSprite.isEmpty)) {
+      nextByLook.remove(activeLookKey);
+    } else if (nextCustomSprite != null && !nextCustomSprite.isEmpty) {
+      nextByLook[activeLookKey] = nextCustomSprite;
+    }
+    return CampusAppearance(
+      character: character,
+      hoodie: hoodie,
+      scarf: scarf,
+      hair: hair,
+      outerwear: outerwear,
+      restingFace: restingFace,
+      portraitLook: portraitLook,
+      portraitFrame: portraitFrame,
+      idleFaceFrame: idleFaceFrame,
+      customPortrait: customPortrait,
+      spriteMode: spriteMode ?? this.spriteMode,
+      customSprite: nextCustomSprite,
+      customSpritesByLook:
+          nextByLook.isEmpty ? const {} : Map.unmodifiable(nextByLook),
+    );
+  }
 
   CampusAppearance clearCustomPortrait() => withCustomPortrait(null);
 
@@ -710,6 +792,17 @@ class CampusAppearance {
                     !parsedCustom!.preferDefaultSprite
                 ? CampusPlayerSpriteMode.fromPortrait
                 : CampusPlayerSpriteMode.defaultLook);
+    final rawByLook = value['customSpritesByLook'];
+    final parsedByLook = <String, CampusSpriteCustomization>{};
+    if (rawByLook is Map) {
+      for (final entry in rawByLook.entries) {
+        if (entry.key is! String) continue;
+        final parsed = CampusSpriteCustomization.tryFromJson(entry.value);
+        if (parsed != null && !parsed.isEmpty) {
+          parsedByLook[entry.key as String] = parsed;
+        }
+      }
+    }
     return CampusAppearance(
       character: CampusCharacter.values.asNameMap()[value['character']] ??
           CampusCharacter.brunet,
@@ -734,6 +827,8 @@ class CampusAppearance {
       spriteMode: parsedMode,
       customSprite:
           CampusSpriteCustomization.tryFromJson(value['customSprite']),
+      customSpritesByLook:
+          parsedByLook.isEmpty ? const {} : Map.unmodifiable(parsedByLook),
     );
   }
 
@@ -757,5 +852,10 @@ class CampusAppearance {
           'spriteMode': spriteMode.name,
         if (customSprite != null && !customSprite!.isEmpty)
           'customSprite': customSprite!.toJson(),
+        if (customSpritesByLook.isNotEmpty)
+          'customSpritesByLook': {
+            for (final entry in customSpritesByLook.entries)
+              if (!entry.value.isEmpty) entry.key: entry.value.toJson(),
+          },
       };
 }

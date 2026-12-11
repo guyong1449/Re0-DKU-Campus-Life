@@ -248,7 +248,7 @@ class CampusDialogueOutcome extends StatelessWidget {
                                   style: const TextStyle(
                                     color: softInk,
                                     fontSize: 11,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w400,
                                   ),
                                 ),
                               ),

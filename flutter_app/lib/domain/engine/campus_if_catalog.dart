@@ -5,6 +5,7 @@ import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
 import 'campus_balance_config.dart';
 import 'campus_fallback_policy.dart';
+import 'campus_shop_engine.dart' show CampusShopEngine;
 import 'campus_social.dart';
 
 part 'campus_if_scene_copy.dart';
@@ -26,9 +27,13 @@ class CampusIfRoute {
     required this.stage3Condition,
     required this.counterKey,
     required this.stageRewards,
-  });
+    String? endingId,
+    this.lowEnergyBoostEligible = false,
+  }) : endingId = endingId ?? 'if_$id';
 
   final String id;
+  final String endingId;
+  final bool lowEnergyBoostEligible;
   final String displayNameZh;
   final Set<String> taskIds;
   final String stage1ConditionText;

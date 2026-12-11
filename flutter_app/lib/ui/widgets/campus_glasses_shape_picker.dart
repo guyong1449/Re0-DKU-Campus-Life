@@ -4,6 +4,7 @@ import '../../domain/models/campus_appearance.dart';
 import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
+import 'campus_sprite_hair_picker.dart';
 import 'scene/campus_glasses_outline.dart';
 
 class CampusGlassesShapePicker extends StatelessWidget {
@@ -11,22 +12,24 @@ class CampusGlassesShapePicker extends StatelessWidget {
     super.key,
     required this.shape,
     required this.onChanged,
+    this.previewBuilder,
   });
 
   final CampusGlassesShape? shape;
   final ValueChanged<CampusGlassesShape?>? onChanged;
+  final Widget Function(CampusGlassesShape? shape)? previewBuilder;
 
   @override
   Widget build(BuildContext context) {
     const labels = [
-      (null, 'No glasses', '不戴眼镜'),
-      (CampusGlassesShape.round, 'Round', '圆框'),
-      (CampusGlassesShape.square, 'Upper half-frame', '上半框'),
-      (CampusGlassesShape.oval, 'Oval', '椭圆框'),
-      (CampusGlassesShape.dShape, 'Flat-top rounded', '平顶圆底'),
-      (CampusGlassesShape.softSquare, 'Rounded square', '圆角方框'),
-      (CampusGlassesShape.rectangular, 'Rectangle', '长方框'),
-      (CampusGlassesShape.tintedRectangle, 'Tinted rectangle', '浅透矩形'),
+      (null, 'None', '无眼镜', 'No glasses', '不戴眼镜'),
+      (CampusGlassesShape.round, 'Round', '圆框', 'Round', '圆框'),
+      (CampusGlassesShape.square, 'Half-rim', '上半框', 'Upper half-frame', '上半框'),
+      (CampusGlassesShape.oval, 'Oval', '椭圆框', 'Oval', '椭圆框'),
+      (CampusGlassesShape.dShape, 'Flat-top', '平顶圆', 'Flat-top rounded', '平顶圆底'),
+      (CampusGlassesShape.softSquare, 'Soft sq.', '圆角方', 'Rounded square', '圆角方框'),
+      (CampusGlassesShape.rectangular, 'Rect', '长方框', 'Rectangle', '长方框'),
+      (CampusGlassesShape.tintedRectangle, 'Tinted', '浅透框', 'Tinted rectangle', '浅透矩形'),
     ];
     final selectedShape =
         shape == CampusGlassesShape.lowerRim ? CampusGlassesShape.square : shape;
@@ -34,23 +37,40 @@ class CampusGlassesShapePicker extends StatelessWidget {
       spacing: 6,
       runSpacing: 6,
       children: [
-        for (final (option, en, zh) in labels)
-          IconButton(
-            key: ValueKey('campus-glasses-shape-${option?.name ?? "none"}'),
-            tooltip: context.choose(en, zh),
-            isSelected: option == selectedShape,
-            style: campusPaperToolStyle(selected: option == selectedShape),
-            icon: option == null
-                ? const Icon(Icons.block_outlined, size: 20)
-                : CustomPaint(
-                    size: const Size(29, 17), painter: _FrameGlyph(option)),
-            onPressed: onChanged == null
-                ? null
-                : () {
-                    CampusAudio.playSoftTap();
-                    onChanged!(option);
-                  },
-          ),
+        for (final (option, shortEn, shortZh, fullEn, fullZh) in labels)
+          if (previewBuilder != null)
+            CampusSpriteOptionTile(
+              key: ValueKey('campus-glasses-shape-${option?.name ?? "none"}'),
+              label: context.choose(shortEn, shortZh),
+              tooltip: context.choose(fullEn, fullZh),
+              selected: option == selectedShape,
+              width: 64,
+              previewHeight: 46,
+              onTap: onChanged == null
+                  ? null
+                  : () {
+                      CampusAudio.playSoftTap();
+                      onChanged!(option);
+                    },
+              child: previewBuilder!(option),
+            )
+          else
+            IconButton(
+              key: ValueKey('campus-glasses-shape-${option?.name ?? "none"}'),
+              tooltip: context.choose(fullEn, fullZh),
+              isSelected: option == selectedShape,
+              style: campusPaperToolStyle(selected: option == selectedShape),
+              icon: option == null
+                  ? const Icon(Icons.block_outlined, size: 20)
+                  : CustomPaint(
+                      size: const Size(29, 17), painter: _FrameGlyph(option)),
+              onPressed: onChanged == null
+                  ? null
+                  : () {
+                      CampusAudio.playSoftTap();
+                      onChanged!(option);
+                    },
+            ),
       ],
     );
   }

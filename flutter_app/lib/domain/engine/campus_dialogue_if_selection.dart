@@ -27,22 +27,73 @@ CampusIfRoute? _topEligibleIfRoute(
   return candidates.firstOrNull?.route;
 }
 
+bool _isStage3Eligible(
+  CampusRun run,
+  CampusIfRoute route,
+  String actionId, {
+  Set<String>? matchIds,
+}) {
+  if (run.totalWeekPlayed <
+      _campaignWeek(run, CampusIfRouteBalance.stage3MinWeekFull)) {
+    return false;
+  }
+  final progress = run.ifProgress[route.id];
+  return progress != null &&
+      progress.stage == 2 &&
+      !progress.declinedStage3 &&
+      !run.enteredIfRouteIds.contains(route.id) &&
+      !campusHasConflictingIfRoute(run, route.id) &&
+      (matchIds == null || route.taskIds.any(matchIds.contains)) &&
+      route.stage3Condition(run, actionId);
+}
+
+bool _isStage2Eligible(
+  CampusRun run,
+  CampusIfRoute route,
+  String actionId, {
+  Set<String>? matchIds,
+}) {
+  if (run.totalWeekPlayed <
+      _campaignWeek(run, CampusIfRouteBalance.stage2MinWeekFull)) {
+    return false;
+  }
+  return run.ifProgress[route.id]?.stage == 1 &&
+      !campusHasConflictingIfRoute(run, route.id) &&
+      !run.memories
+          .contains('ifSkippedStage2:${route.id}:${run.totalWeekPlayed}') &&
+      (matchIds == null || route.taskIds.any(matchIds.contains)) &&
+      route.stage2Condition(run, actionId);
+}
+
+bool _isStage1Eligible(
+  CampusRun run,
+  CampusIfRoute route,
+  String actionId, {
+  Set<String>? matchIds,
+}) {
+  final week = run.totalWeekPlayed;
+  if (week < _campaignWeek(run, CampusIfRouteBalance.stage1MinWeekFull) ||
+      week > _campaignWeek(run, CampusIfRouteBalance.stage1MaxWeekFull)) {
+    return false;
+  }
+  final progress = run.ifProgress[route.id];
+  return (progress?.stage ?? 0) == 0 &&
+      !campusHasConflictingIfRoute(run, route.id) &&
+      !run.memories.contains('ifSkipped:${route.id}:$week') &&
+      (matchIds == null || route.taskIds.any(matchIds.contains)) &&
+      route.stage1Condition(run, actionId);
+}
+
 CampusIfRoute? _eligibleStage3Route(
   CampusRun run,
   String actionId,
   Set<String> matchIds,
 ) {
   if (run.totalWeekPlayed < _campaignWeek(run, CampusIfRouteBalance.stage3MinWeekFull)) return null;
-  return _topEligibleIfRoute(run, (route) {
-    final progress = run.ifProgress[route.id];
-    return progress != null &&
-        progress.stage == 2 &&
-        !progress.declinedStage3 &&
-        !run.enteredIfRouteIds.contains(route.id) &&
-        !campusHasConflictingIfRoute(run, route.id) &&
-        route.taskIds.any(matchIds.contains) &&
-        route.stage3Condition(run, actionId);
-  });
+  return _topEligibleIfRoute(
+    run,
+    (route) => _isStage3Eligible(run, route, actionId, matchIds: matchIds),
+  );
 }
 
 CampusIfRoute? _eligibleStage2Route(
@@ -53,13 +104,7 @@ CampusIfRoute? _eligibleStage2Route(
   if (run.totalWeekPlayed < _campaignWeek(run, CampusIfRouteBalance.stage2MinWeekFull)) return null;
   return _topEligibleIfRoute(
     run,
-    (route) =>
-        run.ifProgress[route.id]?.stage == 1 &&
-        !campusHasConflictingIfRoute(run, route.id) &&
-        !run.memories
-            .contains('ifSkippedStage2:${route.id}:${run.totalWeekPlayed}') &&
-        route.taskIds.any(matchIds.contains) &&
-        route.stage2Condition(run, actionId),
+    (route) => _isStage2Eligible(run, route, actionId, matchIds: matchIds),
   );
 }
 
@@ -73,19 +118,10 @@ CampusIfRoute? _eligibleStage1Route(
       run.totalWeekPlayed > _campaignWeek(run, CampusIfRouteBalance.stage1MaxWeekFull)) {
     return null;
   }
-  final candidates = <CampusIfRoute>[];
-  for (final route in _plannerWeightedRoutes(run)) {
-    final progress = run.ifProgress[route.id];
-    if ((progress?.stage ?? 0) != 0 ||
-        campusHasConflictingIfRoute(run, route.id) ||
-        !route.taskIds.any(matchIds.contains)) {
-      continue;
-    }
-    if (run.memories.contains('ifSkipped:${route.id}:${run.totalWeekPlayed}')) {
-      continue;
-    }
-    if (route.stage1Condition(run, actionId)) candidates.add(route);
-  }
+  final candidates = [
+    for (final route in _plannerWeightedRoutes(run))
+      if (_isStage1Eligible(run, route, actionId, matchIds: matchIds)) route,
+  ];
   if (candidates.isEmpty) return null;
   final boosted =
       candidates.where((route) => campusPlannerIfBoost(run, route.id)).toList();
@@ -145,11 +181,6 @@ String _primaryActionIdForIfRoute(CampusIfRoute route) {
 List<({CampusIfRoute route, int stage, String actionId})>
     eligibleIfOpportunitiesForRun(CampusRun run) {
   final modifiers = ItemModifierPipeline.forRun(run);
-  final week = run.totalWeekPlayed;
-  final s1Min = _campaignWeek(run, CampusIfRouteBalance.stage1MinWeekFull);
-  final s1Max = _campaignWeek(run, CampusIfRouteBalance.stage1MaxWeekFull);
-  final s2Min = _campaignWeek(run, CampusIfRouteBalance.stage2MinWeekFull);
-  final s3Min = _campaignWeek(run, CampusIfRouteBalance.stage3MinWeekFull);
 
   final candidates = <({
     CampusIfRoute route,
@@ -162,27 +193,13 @@ List<({CampusIfRoute route, int stage, String actionId})>
   })>[];
 
   for (final (index, route) in campusIfRoutes.indexed) {
-    if (campusHasConflictingIfRoute(run, route.id)) continue;
     final actionId = _primaryActionIdForIfRoute(route);
-    final progress = run.ifProgress[route.id];
     int? stage;
-    if (week >= s3Min &&
-        progress != null &&
-        progress.stage == 2 &&
-        !progress.declinedStage3 &&
-        !run.enteredIfRouteIds.contains(route.id) &&
-        route.stage3Condition(run, actionId)) {
+    if (_isStage3Eligible(run, route, actionId)) {
       stage = 3;
-    } else if (week >= s2Min &&
-        progress?.stage == 1 &&
-        !run.memories.contains('ifSkippedStage2:${route.id}:$week') &&
-        route.stage2Condition(run, actionId)) {
+    } else if (_isStage2Eligible(run, route, actionId)) {
       stage = 2;
-    } else if (week >= s1Min &&
-        week <= s1Max &&
-        (progress?.stage ?? 0) == 0 &&
-        !run.memories.contains('ifSkipped:${route.id}:$week') &&
-        route.stage1Condition(run, actionId)) {
+    } else if (_isStage1Eligible(run, route, actionId)) {
       stage = 1;
     }
     if (stage == null) continue;

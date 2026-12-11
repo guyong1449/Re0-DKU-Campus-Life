@@ -1,5 +1,6 @@
 import 'dart:math';
 import '../engine/campus_catalog.dart';
+import '../engine/campus_research_state.dart';
 import '../models/campus_content_tag.dart';
 import '../models/campus_dialogue.dart';
 import '../models/campus_run.dart';
@@ -118,6 +119,7 @@ bool _hasCollaborationExperience(CampusRun run) =>
     });
 
 bool _hasResearchExperience(CampusRun run) =>
+    CampusResearchState.of(run).hasAnyResearchWork ||
     (run.roguelikeCounters['researchActionCount'] ?? 0) > 0 ||
     (run.roguelikeCounters['researchPosterCoreEvents'] ?? 0) > 0 ||
     run.memories.contains('roguelike:research') ||
@@ -128,7 +130,7 @@ bool _hasResearchExperience(CampusRun run) =>
       'keepsake:seminar',
       'keepsake:hackSprint',
     }.contains) ||
-    run.tech >= 35;
+    run.memories.contains('lab:joined') || run.memories.contains('lab:baseline');
 
 const _seniorCollaborativeProjects = {
   'showcase_topic_clash',
@@ -424,6 +426,37 @@ class QueuedCampusStory extends CampusStoryEvent {
   bool get hasEligibilityRequirements =>
       _hasEventPrerequisite(id) || _specificEligibility != null;
 
+  bool _meetsSocialContactRequirement(CampusRun run) {
+    if (actionId != 'social' && actionId != 'friends') return true;
+    final canonicalIds = campusCanonicalClassmateIds(run);
+    bool metContact(String? rawId) {
+      if (rawId == null ||
+          rawId.isEmpty ||
+          rawId.startsWith('role:') ||
+          rawId.startsWith('professor:')) {
+        return true;
+      }
+      if (rawId == 'crush') {
+        return run.crushIds.isNotEmpty &&
+            run.hasMetClassmate(run.activeCrushId);
+      }
+      final normalized = campusRelationshipContactId(run, rawId);
+      if (normalized == null || normalized == 'roommate') return true;
+      if (!canonicalIds.contains(normalized)) return true;
+      return run.hasMetClassmate(normalized);
+    }
+
+    if (!metContact(dialogue.contactId)) return false;
+    final storyCast = cast;
+    if (storyCast is CampusRoleStoryCast && !metContact(storyCast.styleKey)) {
+      return false;
+    }
+    for (final choice in dialogue.choices) {
+      if (!metContact(choice.requiredContactId)) return false;
+    }
+    return true;
+  }
+
   bool isEligible(CampusRun run, {int? week, bool allowCrossMajor = false}) =>
       (id != courseRegistrationEventId ||
           isCourseRegistrationWeek(run, week ?? run.totalWeekPlayed)) &&
@@ -434,6 +467,7 @@ class QueuedCampusStory extends CampusStoryEvent {
               majorIds.length > 1)) &&
       matchesAcademicYear(run) &&
       eligibility(run) &&
+      _meetsSocialContactRequirement(run) &&
       (!oneShot ||
           !run.memories.contains('expiredExtraEvent:$id') ||
           isRewindRevisit(run)) &&

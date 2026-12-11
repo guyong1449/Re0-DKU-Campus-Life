@@ -78,34 +78,6 @@ class CampusMessage {
   final CampusRelationshipEpisode? relationship;
 }
 
-class CampusPunchline {
-  const CampusPunchline(
-      this.take, this.pass, this.success, this.decline, this.keepsake,
-      {this.slots = 2, this.points = 8});
-
-  final CampusCopy take;
-  final CampusCopy pass;
-  final CampusCopy success;
-  final CampusCopy decline;
-  final CampusCopy keepsake;
-  final int slots;
-  final int points;
-}
-
-final campusPunchlines = Map<String, CampusPunchline>.unmodifiable({
-  for (final entry
-      in (_coreCoursesData['punchlines'] as Map<String, dynamic>).entries)
-    entry.key: CampusPunchline(
-      decodeCampusCopy((entry.value as Map)['take']),
-      decodeCampusCopy((entry.value as Map)['pass']),
-      decodeCampusCopy((entry.value as Map)['success']),
-      decodeCampusCopy((entry.value as Map)['decline']),
-      decodeCampusCopy((entry.value as Map)['keepsake']),
-      slots: (entry.value as Map)['slots'] as int? ?? 2,
-      points: (entry.value as Map)['points'] as int? ?? 8,
-    ),
-});
-
 final _demoMessage = () {
   final data = decodeCampusContentObject(campusDemoInvitationJson);
   return CampusMessage(data['id'] as String, decodeCampusCopy(data['title']),

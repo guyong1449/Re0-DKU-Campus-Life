@@ -105,6 +105,8 @@ class _SceneDrawing extends StatefulWidget {
       this.ambientActor,
       this.actorReaction,
       this.orientationTravel,
+      this.previewInteraction,
+      this.friendlyOpening = false,
       required this.progress});
   final CampusTask task;
   final CampusAmbientCatCoat? catCoat;
@@ -119,6 +121,8 @@ class _SceneDrawing extends StatefulWidget {
   final CampusActorPose? ambientActor;
   final _ActorReaction? actorReaction;
   final double? orientationTravel;
+  final CampusScenePreviewInteraction? previewInteraction;
+  final bool friendlyOpening;
   final CampusNpcStyle? npc;
   final CampusCharacter? companion;
   final int? scoreChange;
@@ -145,7 +149,8 @@ class _SceneDrawingState extends State<_SceneDrawing> {
     final look = widget.appearance.look;
     final customSprite = widget.appearance.effectiveSprite;
     final motionKey = (widget.task.visualKey, widget.task.sceneSource, widget.spec);
-    final partner = widget.npc?.avoidingPlayerLook(look);
+    final partner = widget.previewInteraction == null
+        ? widget.npc?.avoidingPlayerLook(look) : widget.npc;
     final hasPartner =
         !widget.spec.isSolo && (partner != null || widget.companion != null);
     final wardrobeKey = (widget.task.visualKey, look, customSprite, partner, widget.companion,
@@ -166,7 +171,10 @@ class _SceneDrawingState extends State<_SceneDrawing> {
             ? _sceneActorShirt(
                 partner?.portrait ??
                     CampusAppearance(
-                      character: widget.companion ?? widget.appearance.character,
+                      character: widget.companion ??
+                          CampusCharacter.values[
+                              partner!.code.abs() %
+                                  CampusCharacter.values.length],
                     ).look,
                 partner,
               )
@@ -211,6 +219,8 @@ class _SceneDrawingState extends State<_SceneDrawing> {
         widget.storyChoice,
         context.isChinese,
         customSprite,
+        widget.previewInteraction,
+        widget.friendlyOpening,
       ),
     );
   }

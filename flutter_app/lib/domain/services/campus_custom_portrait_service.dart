@@ -65,6 +65,7 @@ class CampusCustomPortraitService {
   static const _importChannel = MethodChannel('edu.dku.cs306/portrait-import');
   static const _storageChannel = MethodChannel('edu.dku.cs306/storage');
   static Future<void> _libraryPending = Future<void>.value();
+  static Directory? testStorageDirectoryOverride;
   static int _exportSequence = 0;
 
   static Future<T> _updateLibrary<T>(Future<T> Function() update) {
@@ -86,6 +87,13 @@ class CampusCustomPortraitService {
 
   /// Resolves a persistent directory for storing imported and cropped portraits.
   static Future<Directory> resolveStorageDirectory() async {
+    final testOverride = testStorageDirectoryOverride;
+    if (testOverride != null) {
+      if (!testOverride.existsSync()) {
+        await testOverride.create(recursive: true);
+      }
+      return testOverride;
+    }
     String? basePath;
     if (!kIsWeb && Platform.isAndroid) {
       try {
@@ -1139,13 +1147,20 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                     .withLightness(
                       raw.lightness.clamp(0.66, 0.90),
                     );
-        final skin = adjusted.toColor();
-        skinHex = photoMode && adaptMixedSkin && correctedSkin != null
-            ? balance.reduceGraySkin(skin, [
-                if (faceFeatures?.foreheadSkin case final int tone) Color(tone),
-                if (cheeks case (final a, final b)) ...[Color(a), Color(b)],
-              ]).toARGB32()
-            : skin.toARGB32();
+        var skin = adjusted.toColor();
+        if (photoMode && adaptMixedSkin && correctedSkin != null) {
+          final forehead = faceFeatures?.foreheadSkin;
+          skin = balance.finishPhotoSkin(
+            skin,
+            forehead: forehead == null ? null : Color(forehead),
+            sideLit: faceFeatures?.faceLighting == CampusFaceLighting.side,
+            backlit: faceFeatures?.faceLighting == CampusFaceLighting.back,
+            cheeks: cheeks == null
+                ? null
+                : (Color(cheeks.$1), Color(cheeks.$2)),
+          );
+        }
+        skinHex = skin.toARGB32();
       }
     }
 
@@ -1380,11 +1395,7 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
       collarColorHex: collarHex,
       bag: 'none',
       glasses: photoMode ? faceFeatures?.glasses : null,
-      facialHair: photoMode &&
-              (faceFeatures?.facialHair == CampusFacialHair.shortBeard ||
-                  faceFeatures?.facialHair == CampusFacialHair.fullBeard)
-          ? CampusFacialHair.shortBeard
-          : null,
+      facialHair: photoMode ? faceFeatures?.facialHair : null,
       isWoman: photoMode ? null : targetIsWoman,
     );
   }
@@ -1542,23 +1553,29 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     return File('${dir.path}${Platform.pathSeparator}portrait_library.json');
   }
 
+  static Future<List<CampusCustomPortrait>> _readPortraitLibraryStrict() async {
+    final file = await _libraryFile();
+    if (!file.existsSync()) return const [];
+    final raw = jsonDecode(await file.readAsString());
+    if (raw is! List) {
+      throw const FormatException('Portrait library JSON root must be a list.');
+    }
+    final items = <CampusCustomPortrait>[];
+    for (final entry in raw) {
+      final parsed = CampusCustomPortrait.tryFromJson(entry);
+      if (parsed != null &&
+          File(parsed.avatarPath).existsSync() &&
+          File(parsed.bustPath).existsSync()) {
+        items.add(parsed);
+      }
+    }
+    return items;
+  }
+
   /// Loads previously imported custom portraits & auto-generated chibis.
   static Future<List<CampusCustomPortrait>> loadPortraitLibrary() async {
     try {
-      final file = await _libraryFile();
-      if (!file.existsSync()) return const [];
-      final raw = jsonDecode(await file.readAsString());
-      if (raw is! List) return const [];
-      final items = <CampusCustomPortrait>[];
-      for (final entry in raw) {
-        final parsed = CampusCustomPortrait.tryFromJson(entry);
-        if (parsed != null &&
-            File(parsed.avatarPath).existsSync() &&
-            File(parsed.bustPath).existsSync()) {
-          items.add(parsed);
-        }
-      }
-      return items;
+      return await _readPortraitLibraryStrict();
     } catch (_) {
       return const [];
     }
@@ -1601,7 +1618,7 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
   }
 
   static Future<int> importPortraitPack(File file) => _updateLibrary(() async {
-        final existing = await loadPortraitLibrary();
+        final existing = await _readPortraitLibraryStrict();
         final storage = await resolveStorageDirectory();
         final (output, added) = await CampusPortraitPack.extract(
           file,
@@ -1631,7 +1648,7 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     CampusCustomPortrait item,
   ) =>
       _updateLibrary(() async {
-        final existing = await loadPortraitLibrary();
+        final existing = await _readPortraitLibraryStrict();
         final updated = <CampusCustomPortrait>[
           item,
           for (final e in existing)
@@ -1641,12 +1658,30 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
         return updated;
       });
 
+  /// Removes all portraits belonging to [packName] from the library.
+  static Future<List<CampusCustomPortrait>> removePortraitPackFromLibrary(
+    String packName,
+  ) =>
+      _updateLibrary(() async {
+        final existing = await _readPortraitLibraryStrict();
+        final updated = existing
+            .where((e) => e.packName != packName)
+            .toList(growable: false);
+        await _writePortraitLibrary(updated);
+        return updated;
+      });
+
+  /// Clears all entries from the persistent portrait library.
+  static Future<void> clearPortraitLibrary() => _updateLibrary(() async {
+        await _writePortraitLibrary(const []);
+      });
+
   /// Removes a portrait entry from the library by [avatarPath].
   static Future<List<CampusCustomPortrait>> removeFromPortraitLibrary(
     String avatarPath,
   ) =>
       _updateLibrary(() async {
-        final existing = await loadPortraitLibrary();
+        final existing = await _readPortraitLibraryStrict();
         final updated = existing
             .where((e) => e.avatarPath != avatarPath)
             .toList(growable: false);
@@ -1725,7 +1760,7 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     }
     if (imported.isNotEmpty) {
       await _updateLibrary(() async {
-        final existing = await loadPortraitLibrary();
+        final existing = await _readPortraitLibraryStrict();
         final merged = <CampusCustomPortrait>[
           ...imported.values.toList().reversed,
           for (final e in existing)

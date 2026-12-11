@@ -4,8 +4,6 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import '../domain/models/game.dart';
-import '../domain/models/campus_run.dart';
-import '../domain/events/event_registry.dart';
 
 class SaveFromNewerVersionError extends UnsupportedError {
   SaveFromNewerVersionError() : super('Save schema is newer than supported.');
@@ -27,33 +25,13 @@ class StorageWorker {
 
   static Future<GameSave> readBackup(Uint8List bytes) => Isolate.run(() {
         try {
-          return _decodeAndPrepare(utf8.decode(bytes), importing: true);
+          return _decode(utf8.decode(bytes), importing: true);
         } on TypeError {
           throw const FormatException('Invalid save contents.');
         } on ArgumentError {
           throw const FormatException('Invalid save values.');
         }
       }, debugName: 'Import save');
-
-  static GameSave _decodeAndPrepare(String raw, {bool importing = false}) {
-    final save = _decode(raw, importing: importing);
-    _scheduleMissingEvents(save);
-    return save;
-  }
-
-  static void _scheduleMissingEvents(GameSave save) {
-    for (final run in {
-      ...save.campusSlots.values,
-      if (save.campus case final active?) active,
-    }) {
-      if (!run.demo &&
-          run.enrolledCourseIds.isNotEmpty &&
-          run.phase != CampusPhase.finale &&
-          run.roguelikeCounters['campaignComplete'] != 1) {
-        ensureWeeklyExtraEventsScheduled(run);
-      }
-    }
-  }
 
   static Future<GameSave> load(String path) => Isolate.run(() {
         final file = File(path);
@@ -63,7 +41,7 @@ class StorageWorker {
         for (final candidate in [file, backup]) {
           if (!candidate.existsSync()) continue;
           try {
-            return _decodeAndPrepare(candidate.readAsStringSync());
+            return _decode(candidate.readAsStringSync());
           } on UnsupportedError {
             rethrow;
           } catch (e) {
@@ -96,6 +74,8 @@ class StorageWorker {
             // An incomplete snapshot is not a usable backup.
           } on ArgumentError {
             // Invalid data identifiers can make the primary snapshot unreadable.
+          } on UnsupportedError {
+            // Do not block writing a fresh save when the existing file is from a newer schema.
           }
         }
         await temporary.rename(file.path);

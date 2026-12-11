@@ -16,7 +16,7 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
     super.key,
     required this.week,
     required this.courseCodes,
-    this.preEventTitle,
+    this.preEventTitles = const [],
     this.weeklyHighlights = const [],
     this.friendHighlights = const [],
     required this.onEnter,
@@ -24,7 +24,7 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
 
   final int week;
   final String courseCodes;
-  final String? preEventTitle;
+  final List<String> preEventTitles;
   final List<String> weeklyHighlights;
   final List<({String friendName, String eventTitle})> friendHighlights;
   final VoidCallback onEnter;
@@ -108,7 +108,7 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                if (preEventTitle != null)
+                for (final title in preEventTitles)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Row(
@@ -122,8 +122,8 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             context.choose(
-                              'Weekly event · $preEventTitle',
-                              '本周触发 · $preEventTitle',
+                              'Weekly event · $title',
+                              '本周触发 · $title',
                             ),
                             style: const TextStyle(
                               color: gameInk,
@@ -200,7 +200,8 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
                       color: socialClayMist.withValues(alpha: .55),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: CampusStatMark.social.color.withValues(alpha: .32),
+                        color:
+                            CampusStatMark.social.color.withValues(alpha: .32),
                       ),
                     ),
                     child: Column(
@@ -283,8 +284,8 @@ class _SparkIntroQuickCard extends StatelessWidget {
                   style: const TextStyle(
                     color: gameInk,
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    height: 1.3,
+                    fontWeight: FontWeight.w400,
+                    height: 1.35,
                   ),
                 ),
               ),
@@ -311,27 +312,18 @@ class _SparkIntroQuickCard extends StatelessWidget {
                 color: CampusStatMark.spark.color,
               ),
               const SizedBox(width: 5),
-              Text(
-                context.choose(
-                  '${CampusTerms.spark} & ${CampusTerms.hit}',
-                  '火花（${CampusTerms.spark}）与 ${CampusTerms.hit}',
-                ),
-                style: const TextStyle(
-                  color: sparkAccent,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  context.choose('Quick Guide', '玩法速览'),
+                  context.choose(
+                    '${CampusTerms.spark} & ${CampusTerms.hit}',
+                    '火花（${CampusTerms.spark}）与 ${CampusTerms.hit}',
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: softInk,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    color: sparkAccent,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ),

@@ -191,14 +191,14 @@ class CampusItemBonusEntry {
             ? '${CampusTerms.spark} 概率'
             : '${CampusTerms.spark} chance',
         CampusItemBonusKind.sparkIgnitionChancePercent => isChinese
-            ? '下次 ${CampusTerms.spark} 概率'
-            : 'Next ${CampusTerms.spark} chance',
+            ? '下次 ${CampusTerms.spark} 判定概率'
+            : 'Next ${CampusTerms.spark} roll chance',
         CampusItemBonusKind.sparkMultiplierPoints => isChinese
             ? '装备后 ${CampusTerms.spark}'
             : '${CampusTerms.spark} when equipped',
         CampusItemBonusKind.sparkIgnitionMultiplierPoints => isChinese
-            ? '下次 ${CampusTerms.spark}'
-            : 'Next ${CampusTerms.spark}',
+            ? '下次 ${CampusTerms.spark} 判定倍率'
+            : 'Next ${CampusTerms.spark} roll multiplier',
         CampusItemBonusKind.lowEnergySparkMultiplierPoints => isChinese
             ? '${CampusTerms.bounceBack}（<${CampusModifierCaps.lowEnergySparkThreshold}）${CampusTerms.spark}'
             : '${CampusTerms.bounceBack} (<${CampusModifierCaps.lowEnergySparkThreshold}) ${CampusTerms.spark}',

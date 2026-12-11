@@ -85,6 +85,7 @@ class CampusNpcStyle {
   final CampusPortraitLook? portraitOverride;
 
   bool get hasCustomLook => profile?.hasCustomLook ?? false;
+  CampusCustomPortrait? get customPortrait => profile?.customPortrait;
   CampusContactSpriteOverride? get spriteOverride => profile?.spriteOverride;
 
   CampusNpcStyle withGender(bool targetIsWoman) {
@@ -115,6 +116,7 @@ class CampusNpcStyle {
             staffRole: base.staffRole,
             rosterEnName: base.rosterEnName,
             spriteOverride: base.spriteOverride,
+            customPortrait: base.customPortrait,
             npcAppearance: base.npcAppearance,
           );
     return CampusNpcStyle(
@@ -230,6 +232,7 @@ class CampusNpcStyle {
         staffRole: base.staffRole,
         rosterEnName: base.rosterEnName,
         spriteOverride: hasOverride ? override : null,
+        customPortrait: base.customPortrait,
       );
     }
     return CampusNpcStyle(

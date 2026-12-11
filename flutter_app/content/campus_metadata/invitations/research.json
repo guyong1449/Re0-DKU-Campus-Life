@@ -7,7 +7,7 @@
     ],
     "message": [
       "My job finally got to the front of the queue, and then the screen popped up asking me to verify my login.",
-      "我的任务好不容易排到了第一个，结果屏幕上突然跳出要登录验证。"
+      "我的任务好不容易排到了第一个，结果屏幕上突然跳出登录验证提示。"
     ],
     "metric": "research"
   },
@@ -79,7 +79,7 @@
     ],
     "message": [
       "Half the group wants to work on campus energy, the other half on food waste, and everyone’s waiting on my vote to settle on a direction.",
-      "组里一半人想做校园能耗，一半人想做食物浪费，大家都在等我把票投出来定方向。"
+      "组里一半人想做校园能耗，一半人想做食物浪费，大家都在等我投票定方向。"
     ],
     "metric": "research"
   },
@@ -139,7 +139,7 @@
     ],
     "message": [
       "A teammate I met at Summer SRS asked me to rehearse together and throw each other some questions the audience might ask.",
-      "暑期科研项目里认识的队友喊我一起彩排，说还可以互相模拟几个台下可能问的问题"
+      "暑期科研项目里认识的队友喊我一起彩排，说还可以互相问几个台下可能提的问题"
     ],
     "metric": "research"
   },
@@ -151,7 +151,7 @@
     ],
     "message": [
       "My mentor left a note on my outline: “Why not run one small test in that direction first?”",
-      "邮箱里导师在提纲旁边写了：“这个方向可以先跑个小实验看看？”"
+      "导师回邮件，在提纲旁边写了：“这个方向可以先跑个小实验看看？”"
     ],
     "metric": "research"
   },
@@ -163,7 +163,7 @@
     ],
     "message": [
       "Logged into the mock cluster and yesterday's files are gone from /work. I need to check the backups right away.",
-      "登上模拟集群，/work 里昨天的文件全没了，得先赶紧查查备份还在不在。"
+      "登上模拟集群，/work 里昨天的文件全没了，得赶紧查查备份还在不在。"
     ],
     "metric": "research"
   },
@@ -183,7 +183,7 @@
     "id": "desk",
     "title": [
       "Run the next experiment",
-      "坐下来跑一组实验"
+      "跑一组实验"
     ],
     "message": [
       "The discussion next to me finally wrapped up. I have no class after this, so I'd like to finish today's batch of experiments",

@@ -2,7 +2,11 @@ import '../engine/campus_balance_config.dart';
 import '../engine/campus_fallback_policy.dart';
 import '../engine/campus_if_catalog.dart';
 import '../engine/campus_catalog.dart'
-    show campusWorkshopSceneEditions, resolveCampusStoryNames;
+    show
+        campusCanonicalClassmateIds,
+        campusRelationshipContactId,
+        campusWorkshopSceneEditions,
+        resolveCampusStoryNames;
 import '../engine/campus_weekly_class.dart';
 import '../engine/major_catalog.dart';
 import '../models/campus_content_tag.dart';
@@ -12,11 +16,13 @@ import 'campus_story_event.dart';
 
 class ApprovedCampusChoice {
   const ApprovedCampusChoice(this.label, this.result, this.miss, this.deltas,
-      this.required, this.riskStat);
+      this.required, this.riskStat,
+      {this.outcomeSceneKey});
   final (String, String) label, result;
   final (String, String)? miss;
   final Map<String, int> deltas, required;
   final String? riskStat;
+  final String? outcomeSceneKey;
 }
 
 class ScheduledCampusStory extends CampusStoryEvent {
@@ -134,19 +140,34 @@ class ScheduledCampusStory extends CampusStoryEvent {
         ? run.activeProfessor()
         : null;
     final rawCourseProf = course != null ? run.instructor(course) : null;
-    final speaker = course != null
-        ? run.instructorDisplayName(course)
-        : (activeProf?.$2 ?? role);
     final professorContactId = rawCourseProf != null
         ? 'professor:${rawCourseProf.$2}'
         : (activeProf == null ? null : 'professor:${activeProf.$1}');
+    final canonicalClassmateId = professorContactId == null &&
+            roleCast is CampusRoleStoryCast &&
+            !roleCast.styleKey.startsWith('role:')
+        ? () {
+            final normalized =
+                campusRelationshipContactId(run, roleCast.styleKey);
+            return campusCanonicalClassmateIds(run).contains(normalized)
+                ? normalized
+                : null;
+          }()
+        : null;
+    final contactId = professorContactId ?? canonicalClassmateId;
+    final speaker = course != null
+        ? run.instructorDisplayName(course)
+        : (activeProf?.$2 ??
+            (canonicalClassmateId != null
+                ? run.classmateName(canonicalClassmateId)
+                : role));
     final (copyEn, copyZh) = bodyFor(run);
     String resolveZh(String value) =>
         resolveCampusStoryNames(run, value, chinese: true);
     String resolveEn(String value) => resolveCampusStoryNames(run, value);
     return DialogueScene(
       sceneId: id,
-      contactId: professorContactId,
+      contactId: contactId,
       speakerNameEn: resolveEn(speaker?.$1 ?? ''),
       speakerNameZh: resolveZh(speaker?.$2 ?? '').trim(),
       expressionTag: tags.contains(CampusContentTag.romanticDate)
@@ -160,6 +181,7 @@ class ScheduledCampusStory extends CampusStoryEvent {
         for (final (index, spec) in choices.indexed)
           DialogueChoice(
             choiceId: '$id:$index',
+            outcomeSceneKey: spec.outcomeSceneKey,
             tags: tags,
             labelEn: resolveEn(spec.label.$1),
             labelZh: resolveZh(spec.label.$2),
@@ -241,12 +263,14 @@ const _majorConferenceTopics = <String, (String, String)>{
 
 const approvedResearchFlow = [
   'workshop:research',
-  'acad:algoRelay',
   'acad:mathModel',
   'acad:makerShow',
   'acad:ballroomConference',
   'acad:srsPoster',
   'acad:cctTheaterTalk',
+];
+const approvedClubFlow = [
+  'acad:algoRelay',
 ];
 const approvedPaperFlow = [
   'acad:paperDraft',

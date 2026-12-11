@@ -1,9 +1,9 @@
-import '../domain/engine/campus_catalog.dart';
+import '../domain/engine/campus_catalog_content.dart' show CampusCopy;
 
 CampusCopy? campusKeepsakeLabel(String id) =>
     _keepsakes[id] ??
     (id.startsWith('keepsake:')
-        ? campusPunchlines[id.substring(9)]?.keepsake
+        ? null
         : null);
 
 const _keepsakes = {

@@ -41,7 +41,7 @@
       {
         "label": [
           "Refactor the loop on the spot and time it",
-          "现场重构循环并测时间片"
+          "现场重构循环并测运行时间"
         ],
         "result": [
           "It runs faster and reliably. Your teammate asks for your test cases.",
@@ -49,7 +49,7 @@
         ],
         "miss": [
           "The fix introduces a new error, so you roll back",
-          "改完旧坑又引出新报错，最后还是退回了上一版"
+          "修完旧坑又引出新报错，最后还是退回了上一版"
         ],
         "deltas": {
           "tech": 4,
@@ -128,7 +128,7 @@
         ],
         "result": [
           "On playback the edit is nearly invisible. People around the screening room nod.",
-          "重新回放时几乎看不出切口，放映室里一片点头"
+          "重新回放时几乎看不出切口，放映室里大家纷纷点头"
         ],
         "miss": [
           "The sound is a frame out. You have to realign the tracks.",
@@ -415,7 +415,7 @@
     ],
     "opening": [
       "“We’re using the same data, but our controls are completely different. Want to put them on one slide?”",
-      "“我们俩用的是同一套数据，但对照组设法完全相反，要不要拼一页图比比看？”"
+      "“我们俩用的是同一套数据，但对照组设得完全相反，要不要拼一页图比比看？”"
     ],
     "cast": {
       "kind": "role",
@@ -557,7 +557,7 @@
       {
         "label": [
           "Help someone in another major untangle their data problem",
-          "帮对面专业同学拆解了他们卡壳的数据环节"
+          "帮对面专业同学拆解他们卡壳的数据环节"
         ],
         "result": [
           "They’re relieved and introduce you to someone who could advise you in their department.",
@@ -807,7 +807,7 @@
       {
         "label": [
           "Let visitors try the prototype and collect feedback",
-          "邀请围观同学亲手上手试玩，收集改进反馈"
+          "邀请围观同学上手试玩，收集改进反馈"
         ],
         "result": [
           "You fill a page with useful ideas and recruit two new members.",
@@ -855,7 +855,7 @@
         ],
         "result": [
           "You have a structure to build on next week",
-          "提纲和核心论点都搭好了，下周直接往里填内容就行"
+          "提纲搭好了，核心论点也定下来，下周直接往里填内容就行"
         ],
         "miss": null,
         "deltas": {
@@ -873,7 +873,7 @@
         ],
         "result": [
           "The argument holds together, and your advisor replies, “Much faster than expected.”",
-          "逻辑一口气贯通，导师看完回复“比预期快得多”"
+          "整段逻辑一口气写通了，导师看完回复“比预期快得多”"
         ],
         "miss": [
           "You run out of energy near the end, and the second half repeats itself and needs serious revision.",
@@ -890,7 +890,7 @@
       {
         "label": [
           "Align the key citations as you write",
-          "边写边把核心引用一次性对齐"
+          "边写边把核心引用一次性核对好"
         ],
         "result": [
           "The first draft is ready for someone to review, saving a great deal of rework.",
@@ -933,7 +933,7 @@
       {
         "label": [
           "Tighten the wording line by line until it meets the page limit",
-          "逐条精简措辞把版面压回页数限制"
+          "逐句精简措辞，把版面压回页数限制内"
         ],
         "result": [
           "You get a submission number comfortably before the deadline and finally exhale.",
@@ -1082,7 +1082,7 @@
     ],
     "opening": [
       "You check your inbox in the morning and see “Decision Notification.” You hover for two seconds before clicking, and “Accept” jumps right off the screen.",
-      "清晨刷开邮箱，标题里赫然写着「Decision Notification」。你盯着那行字愣了两秒才点开，满屏的「Accept」瞬间跳了出来。"
+      "清晨刷开邮箱，标题里赫然写着「Decision Notification」。你盯着那行字愣了两秒才点开，满屏的「Accept」直接跳了出来。"
     ],
     "cast": {
       "kind": "solo"
@@ -1097,7 +1097,7 @@
         ],
         "result": [
           "You copy the camera-ready items into your to-do list and drop a screenshot into the project chat; messages pour in right away.",
-          "你把终稿修改清单逐条记进待办，顺手把录用截屏发进项目群，群里瞬间刷了屏。"
+          "你把终稿修改清单逐条记进待办，把录用截屏发进项目群，群里立刻刷了屏。"
         ],
         "miss": null,
         "deltas": {
@@ -1115,7 +1115,7 @@
         ],
         "result": [
           "Over coffee, you settle on a direction to work on together for the next paper.",
-          "几个人端着咖啡越聊越起劲，顺手就把下一篇的合作方向也定了下来"
+          "几个人端着咖啡越聊越起劲，干脆把下一篇的合作方向也定了下来"
         ],
         "miss": [
           "Everyone has class. You move the celebration to the weekend, still thrilled.",
@@ -1301,7 +1301,7 @@
         ],
         "result": [
           "Your note ends with one concrete thing to try tomorrow",
-          "你在笔记末尾记下这个思路，还顺手标了要改的参数。合上本子时已经打算明天一早就试试。"
+          "你在笔记末尾记下这个思路，还标了要改的参数。合上本子时已经打算明天一早就试试。"
         ],
         "miss": null,
         "deltas": {

@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import '../engine/campus_character_rosters.dart' show CampusNpcHeritage;
+import '../models/campus_actor_profile.dart' show campusNpcSkinSwatches;
+
 /// A bounded correction for rendered sRGB portraits. The gains preserve the
 /// reference luminance and never determine the lightness of the subject's skin.
 class CampusPhotoWhiteBalance {
@@ -94,6 +97,84 @@ class CampusPhotoWhiteBalance {
       green: (base.g + green * strength).clamp(0, 1),
       blue: (base.b + blue * strength).clamp(0, 1),
     );
+  }
+
+  /// Reconstructs a flat fill from the white-balanced face and diffuse patches.
+  ui.Color finishPhotoSkin(
+    ui.Color corrected, {
+    ui.Color? forehead,
+    (ui.Color, ui.Color)? cheeks,
+    bool sideLit = false,
+    bool backlit = false,
+  }) {
+    double luma(ui.Color c) => .2126 * c.r + .7152 * c.g + .0722 * c.b;
+    final patches = [
+      if (forehead != null) forehead,
+      if (cheeks case (final left, final right)) ...[left, right],
+    ];
+    final faceLuma = luma(corrected);
+    final cheekGap = cheeks == null
+        ? 0.0
+        : (luma(apply(cheeks.$1)) - luma(apply(cheeks.$2))).abs();
+    final uneven = ((cheekGap - .035) / .16).clamp(0.0, 1.0);
+    final shadow = math.max(backlit ? .85 : (sideLit ? .34 : 0.0), uneven);
+    ui.Color? diffuse;
+    var diffuseLuma = faceLuma + .027;
+    for (final patch in patches.map(apply)) {
+      final y = luma(patch);
+      final warmth = patch.r - patch.b;
+      if (y > diffuseLuma &&
+          y < .92 &&
+          y - faceLuma < .24 &&
+          warmth >= .045 &&
+          warmth <= .44) {
+        diffuse = patch;
+        diffuseLuma = y;
+      }
+    }
+    var skin = corrected;
+    if (diffuse != null) {
+      // Recover a bounded amount of brightness from an actual facial patch.
+      final maxLift = faceLuma < .46 ? .035 + .015 * shadow : .048 + .030 * shadow;
+      final mix = math.min(.55, maxLift / (diffuseLuma - faceLuma));
+      skin = ui.Color.lerp(skin, diffuse, mix)!;
+    }
+    skin = reduceGraySkin(skin, patches);
+    final measuredLuma = luma(skin);
+    var distance = double.infinity;
+    var reference = skin;
+    for (final hex in [
+      for (final (value, _, _) in campusNpcSkinSwatches) value,
+      CampusNpcHeritage.afroDeep.skinHex,
+    ]) {
+      final candidate = ui.Color(hex);
+      final delta = (luma(candidate) - measuredLuma).abs() +
+          .65 * ((candidate.r - candidate.g) - (skin.r - skin.g)).abs() +
+          .65 * ((candidate.g - candidate.b) - (skin.g - skin.b)).abs();
+      if (delta < distance) {
+        reference = candidate;
+        distance = delta;
+      }
+    }
+
+    // Use the already-corrected cheek or forehead as evidence of remaining cast.
+    final chroma = math.max(skin.r, math.max(skin.g, skin.b)) -
+        math.min(skin.r, math.min(skin.g, skin.b));
+    final lowChroma = ((.21 - chroma) / .155).clamp(0.0, 1.0);
+    final coolCast = ((skin.b - skin.g) / .095).clamp(0.0, 1.0);
+    final cast = math.max(lowChroma, coolCast);
+    final amount = .025 + cast * (.10 + .41 * shadow);
+    final referenceLuma = luma(reference);
+    final shadowLift = (referenceLuma - measuredLuma).clamp(0.0, .045) *
+        cast * shadow;
+    final offset = measuredLuma + shadowLift - referenceLuma;
+    final aligned = ui.Color.from(
+      alpha: skin.a,
+      red: (reference.r + offset).clamp(0.0, 1.0),
+      green: (reference.g + offset).clamp(0.0, 1.0),
+      blue: (reference.b + offset).clamp(0.0, 1.0),
+    );
+    return ui.Color.lerp(skin, aligned, amount)!;
   }
 
   ui.ColorFilter? get filter => this == identity

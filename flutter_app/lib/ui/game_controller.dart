@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../domain/engine/game_engine.dart';
 import '../domain/engine/campus_weekly_rewards.dart';
 import '../domain/engine/campus_gameplay_models.dart';
+import '../domain/events/event_registry.dart';
 import '../domain/models/campus_action_error.dart';
 import '../domain/models/campus_run.dart';
 import '../domain/models/game.dart';
@@ -59,11 +60,14 @@ class GameController extends ChangeNotifier {
       final timer = Stopwatch()..start();
       final loaded = await _repository.load();
       if (_disposed) return;
+      _scheduleMissingEvents(loaded);
       final previousAchievements = jsonEncode(loaded.campusAchievementState);
       reconcileSavedAchievements(loaded, catalog);
       if (jsonEncode(loaded.campusAchievementState) != previousAchievements) {
-        await _repository.save(loaded);
-        storageCalls++;
+        try {
+          await _repository.save(loaded);
+          storageCalls++;
+        } catch (_) {}
       }
       if (_disposed) return;
       save = loaded;
@@ -77,6 +81,20 @@ class GameController extends ChangeNotifier {
     } finally {
       busy = false;
       if (!_disposed) notifyListeners();
+    }
+  }
+
+  static void _scheduleMissingEvents(GameSave save) {
+    for (final run in {
+      ...save.campusSlots.values,
+      if (save.campus case final active?) active,
+    }) {
+      if (!run.demo &&
+          run.enrolledCourseIds.isNotEmpty &&
+          run.phase != CampusPhase.finale &&
+          run.roguelikeCounters['campaignComplete'] != 1) {
+        ensureWeeklyExtraEventsScheduled(run);
+      }
     }
   }
 
@@ -94,6 +112,38 @@ class GameController extends ChangeNotifier {
   bool get canRestoreBackup => save != null ||
       (_catalogReady && loadError == GameLoadFailure.unreadableData);
 
+  bool get canStartFreshSave => _catalogReady && save == null;
+
+  Future<bool> startFreshSave() async {
+    if (_disposed || busy || !canStartFreshSave) return false;
+    busy = true;
+    _writingSave = true;
+    actionError = null;
+    notifyListeners();
+    try {
+      final timer = Stopwatch()..start();
+      final fresh = GameSave();
+      reconcileSavedAchievements(fresh, catalog);
+      try {
+        await _repository.save(fresh);
+        storageCalls++;
+        storageMs = timer.elapsedMicroseconds / 1000;
+      } catch (_) {
+        // Allow entering with a fresh save even if replacing the old file fails.
+      }
+      if (_disposed) return false;
+      save = fresh;
+      loadError = null;
+      _pendingCampusPlaySeconds = 0;
+      await _startClock();
+      return true;
+    } finally {
+      _writingSave = false;
+      busy = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
   Future<bool> dispatch(GameAction action, [Json args = const {}]) async =>
       await _dispatch(action, args) != null;
 
@@ -108,6 +158,7 @@ class GameController extends ChangeNotifier {
     notifyListeners();
     try {
       final timer = Stopwatch()..start();
+      _scheduleMissingEvents(incoming);
       reconcileSavedAchievements(incoming, catalog);
       await _repository.save(incoming);
       storageCalls++;

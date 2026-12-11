@@ -75,14 +75,19 @@ Widget buildCampusWeekNoticeContent(
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
-                            Icons.emoji_events_rounded,
+                          Icon(
+                            label == 'item-drop-strip'
+                                ? Icons.card_giftcard_rounded
+                                : Icons.emoji_events_rounded,
                             size: 14,
                             color: gameInk,
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            context.choose('ACHIEVEMENT UNLOCKED', '成就达成'),
+                            label == 'item-drop-strip'
+                                ? context.choose('ITEM OBTAINED', '获得新物品')
+                                : context.choose(
+                                    'ACHIEVEMENT UNLOCKED', '成就达成'),
                             style: campusHeading.copyWith(
                               color: gameInk,
                               fontSize: 13.5,
@@ -118,7 +123,10 @@ Widget buildCampusWeekNoticeContent(
                                   style: TextStyle(
                                     color: gameInk,
                                     fontSize: isCelebration ? 14.5 : 14,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight:
+                                        label == 'campus-low-energy-chatter'
+                                            ? FontWeight.w400
+                                            : FontWeight.w900,
                                     height: 1.3,
                                   ),
                                 ),

@@ -107,6 +107,7 @@ ApprovedCampusChoice _choice(Map<String, dynamic> row) => ApprovedCampusChoice(
       _stats(row['deltas']),
       _stats(row['required']),
       row['riskStat'] as String?,
+      outcomeSceneKey: row['outcomeSceneKey'] as String?,
     );
 
 (String, String) _copy(Object? value) => switch (value) {

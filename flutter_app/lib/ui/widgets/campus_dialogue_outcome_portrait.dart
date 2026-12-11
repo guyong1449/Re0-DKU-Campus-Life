@@ -59,6 +59,19 @@ class CampusDialogueOutcomePortrait extends StatelessWidget {
   }
 }
 
+const _distressedNonNegativeExpressions = <CampusExpression>{
+  CampusExpression.flustered,
+  CampusExpression.flusteredLaugh,
+  CampusExpression.flusteredSmile,
+  CampusExpression.flusteredTalk,
+  CampusExpression.scared,
+  CampusExpression.scaredLaugh,
+  CampusExpression.scaredSmile,
+  CampusExpression.scaredTalk,
+  CampusExpression.embarrassedLaughClosed,
+  CampusExpression.embarrassedSmileClosed,
+};
+
 bool campusDialogueOutcomeHasFailureMood(
   DialogueRiskOutcome? outcome,
   CampusExpression face,
@@ -67,34 +80,17 @@ bool campusDialogueOutcomeHasFailureMood(
       outcome == DialogueRiskOutcome.nearMiss) {
     return true;
   }
-  return switch (face) {
-    CampusExpression.sad ||
-    CampusExpression.sadTalk ||
-    CampusExpression.angry ||
-    CampusExpression.angryTalk ||
-    CampusExpression.flustered ||
-    CampusExpression.flusteredLaugh ||
-    CampusExpression.flusteredSmile ||
-    CampusExpression.flusteredTalk ||
-    CampusExpression.scared ||
-    CampusExpression.scaredLaugh ||
-    CampusExpression.scaredSmile ||
-    CampusExpression.scaredTalk ||
-    CampusExpression.sweat ||
-    CampusExpression.sweatLaugh ||
-    CampusExpression.sweatSmile ||
-    CampusExpression.sweatTalk ||
-    CampusExpression.furious ||
-    CampusExpression.furiousTalk ||
-    CampusExpression.furiousLaugh ||
-    CampusExpression.furiousLaughClosed ||
-    CampusExpression.furiousSmile ||
-    CampusExpression.furiousSmileClosed ||
-    CampusExpression.furiousPoliteLaugh ||
-    CampusExpression.furiousPoliteSmile ||
-    CampusExpression.embarrassedLaughClosed ||
-    CampusExpression.embarrassedSmileClosed =>
+  return switch (CampusPortraitMood.fromExpression(face)) {
+    CampusPortraitMood.sad ||
+    CampusPortraitMood.tired ||
+    CampusPortraitMood.angry =>
       true,
-    _ => false,
+    CampusPortraitMood.surprised ||
+    CampusPortraitMood.smile =>
+      _distressedNonNegativeExpressions.contains(face),
+    CampusPortraitMood.neutral ||
+    CampusPortraitMood.openSmile ||
+    CampusPortraitMood.joy =>
+      false,
   };
 }

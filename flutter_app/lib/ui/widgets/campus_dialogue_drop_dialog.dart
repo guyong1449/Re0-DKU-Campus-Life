@@ -117,7 +117,7 @@ Future<void> showCampusDroppedItemsDialog(
                               style: const TextStyle(
                                 color: seafoam,
                                 fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w400,
                               ),
                             ),
                           ),

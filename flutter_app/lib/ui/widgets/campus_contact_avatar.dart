@@ -1,5 +1,81 @@
 part of 'campus_event_scene.dart';
 
+/// Renders a contact's custom cropped portrait (avatar or bust) when available
+/// and present on disk; otherwise falls back to [CampusContactAvatar].
+class CampusContactPortraitView extends StatelessWidget {
+  const CampusContactPortraitView(
+    this.bond, {
+    super.key,
+    this.size = 66,
+    this.character,
+    this.npc,
+    this.preferBust = false,
+    this.borderRadius = 10,
+    this.facingLeft = false,
+    this.expressionTag = 'quiet',
+    this.expression,
+    this.showBag = true,
+    this.paintGroundShadow = true,
+  });
+
+  final CampusBond bond;
+  final double size;
+  final CampusCharacter? character;
+  final CampusNpcStyle? npc;
+  final bool preferBust;
+  final double borderRadius;
+  final bool facingLeft;
+  final String expressionTag;
+  final CampusSpriteExpression? expression;
+  final bool showBag;
+  final bool paintGroundShadow;
+
+  @override
+  Widget build(BuildContext context) {
+    final custom = npc?.customPortrait;
+    if (custom != null && custom.isValid) {
+      final path = preferBust ? custom.bustPath : custom.avatarPath;
+      final file = File(path);
+      if (file.existsSync()) {
+        return SizedBox(
+          width: size,
+          height: size,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(borderRadius),
+            child: Image.file(
+              file,
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              errorBuilder: (_, __, ___) => CampusContactAvatar(
+                bond,
+                size: size,
+                character: character,
+                npc: npc,
+                facingLeft: facingLeft,
+                expressionTag: expressionTag,
+                expression: expression,
+                showBag: showBag,
+                paintGroundShadow: paintGroundShadow,
+              ),
+            ),
+          ),
+        );
+      }
+    }
+    return CampusContactAvatar(
+      bond,
+      size: size,
+      character: character,
+      npc: npc,
+      facingLeft: facingLeft,
+      expressionTag: expressionTag,
+      expression: expression,
+      showBag: showBag,
+      paintGroundShadow: paintGroundShadow,
+    );
+  }
+}
+
 class CampusContactAvatar extends StatelessWidget {
   const CampusContactAvatar(this.bond,
       {super.key,
@@ -7,13 +83,31 @@ class CampusContactAvatar extends StatelessWidget {
       this.character,
       this.npc,
       this.facingLeft = false,
-      this.expressionTag = 'quiet'});
+      this.expressionTag = 'quiet',
+      this.expression,
+      this.stride = 0,
+      this.jump = 0,
+      this.headTilt = 0,
+      this.isBlinking = false,
+      this.frontHand,
+      this.handMotion = 0,
+      this.showBag = true,
+      this.paintGroundShadow = true});
   final CampusNpcStyle? npc;
   final bool facingLeft;
   final String expressionTag;
   final CampusBond bond;
   final double size;
   final CampusCharacter? character;
+  final CampusSpriteExpression? expression;
+  final double stride;
+  final double jump;
+  final double headTilt;
+  final bool isBlinking;
+  final CampusHandPose? frontHand;
+  final double handMotion;
+  final bool showBag;
+  final bool paintGroundShadow;
 
   /// Static full-body sprite preview for a relationship-card contact.
   ///
@@ -29,7 +123,15 @@ class CampusContactAvatar extends StatelessWidget {
               bond: bond,
               style: npc,
               facingLeft: facingLeft,
-              expression: _conversationFace(expressionTag),
+              expression: expression ?? _conversationFace(expressionTag),
+              stride: stride,
+              jump: jump,
+              headTilt: headTilt,
+              isBlinking: isBlinking,
+              frontHand: frontHand,
+              handMotion: handMotion,
+              showBag: showBag,
+              paintGroundShadow: paintGroundShadow,
               character: character ?? CampusCharacter.blond)));
 }
 
@@ -40,13 +142,29 @@ class _ContactSpritePainter extends CustomPainter
       required this.style,
       required this.facingLeft,
       required this.character,
-      CampusSpriteExpression? expression})
+      CampusSpriteExpression? expression,
+      this.stride = 0,
+      this.jump = 0,
+      this.headTilt = 0,
+      this.isBlinking = false,
+      this.frontHand,
+      this.handMotion = 0,
+      this.showBag = true,
+      this.paintGroundShadow = true})
       : expression = expression ?? CampusSpriteExpression.smile;
 
   final CampusBond bond;
   final CampusNpcStyle? style;
   final bool facingLeft;
   final CampusCharacter character;
+  final double stride;
+  final double jump;
+  final double headTilt;
+  final bool isBlinking;
+  final CampusHandPose? frontHand;
+  final double handMotion;
+  final bool showBag;
+  final bool paintGroundShadow;
   final CampusSpriteExpression expression;
 
   // Static preview: fixed overrides for the scene painter's state getters.
@@ -55,9 +173,9 @@ class _ContactSpritePainter extends CustomPainter
   @override
   CampusPortraitLook? get playerLook => null;
   @override
-  bool get showSpriteBags => true;
+  bool get showSpriteBags => showBag;
   @override
-  bool spriteBlink(bool companion) => false;
+  bool spriteBlink(bool companion) => isBlinking;
   @override
   CampusSpriteExpression spriteExpression(bool companion) => expression;
 
@@ -75,8 +193,15 @@ class _ContactSpritePainter extends CustomPainter
     c.scale(fit);
     // Center the sprite bounding box in the card instead of anchoring feet.
     c.translate(0, -(_localTop + _localBottom) / 2);
-    runner(c, Offset.zero, true, !facingLeft, 0, false, character,
-        bond: bond, expression: expression);
+    runner(c, Offset(0, -jump), true, !facingLeft, stride, false, character,
+        bond: bond,
+        expression: expression,
+        authoredExpression: true,
+        isBlinking: isBlinking,
+        headTilt: headTilt,
+        frontHand: frontHand,
+        handMotion: handMotion,
+        paintGroundShadow: paintGroundShadow);
   }
 
   @override
@@ -85,7 +210,15 @@ class _ContactSpritePainter extends CustomPainter
       old.style != style ||
       old.facingLeft != facingLeft ||
       old.character != character ||
-      old.expression != expression;
+      old.expression != expression ||
+      old.stride != stride ||
+      old.jump != jump ||
+      old.headTilt != headTilt ||
+      old.isBlinking != isBlinking ||
+      old.frontHand != frontHand ||
+      old.handMotion != handMotion ||
+      old.showBag != showBag ||
+      old.paintGroundShadow != paintGroundShadow;
 }
 
 /// Static full-body sprite preview for the player using the exact scene rig,
@@ -98,6 +231,15 @@ class CampusPlayerSpritePreview extends StatelessWidget {
     this.size = 76,
     this.facingLeft = false,
     this.expression = CampusSpriteExpression.smile,
+    this.walkPhase = 0.0,
+    this.stride = 0,
+    this.jump = 0,
+    this.headTilt = 0,
+    this.isBlinking = false,
+    this.frontHand,
+    this.handMotion = 0,
+    this.showBag = true,
+    this.paintGroundShadow = true,
   });
 
   final CampusAppearance appearance;
@@ -105,6 +247,15 @@ class CampusPlayerSpritePreview extends StatelessWidget {
   final double size;
   final bool facingLeft;
   final CampusSpriteExpression expression;
+  final double walkPhase;
+  final double stride;
+  final double jump;
+  final double headTilt;
+  final bool isBlinking;
+  final CampusHandPose? frontHand;
+  final double handMotion;
+  final bool showBag;
+  final bool paintGroundShadow;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -116,6 +267,15 @@ class CampusPlayerSpritePreview extends StatelessWidget {
             sprite: spriteOverride ?? appearance.effectiveSprite,
             facingLeft: facingLeft,
             expression: expression,
+            walkPhase: walkPhase,
+            stride: stride,
+            jump: jump,
+            headTilt: headTilt,
+            isBlinking: isBlinking,
+            frontHand: frontHand,
+            handMotion: handMotion,
+            showBag: showBag,
+            paintGroundShadow: paintGroundShadow,
           ),
         ),
       );
@@ -128,21 +288,40 @@ class _PlayerSpritePreviewPainter extends CustomPainter
     required this.sprite,
     required this.facingLeft,
     required this.expression,
+    this.walkPhase = 0.0,
+    this.stride = 0,
+    this.jump = 0,
+    this.headTilt = 0,
+    this.isBlinking = false,
+    this.frontHand,
+    this.handMotion = 0,
+    this.showBag = true,
+    this.paintGroundShadow = true,
   });
 
   final CampusAppearance appearance;
   final CampusSpriteCustomization? sprite;
   final bool facingLeft;
   final CampusSpriteExpression expression;
+  final double walkPhase;
+  final double stride;
+  final double jump;
+  final double headTilt;
+  final bool isBlinking;
+  final CampusHandPose? frontHand;
+  final double handMotion;
+  final bool showBag;
+  final bool paintGroundShadow;
 
   @override
   CampusPortraitLook get playerLook => appearance.look;
   @override
   CampusSpriteCustomization? get playerSprite => sprite;
   @override
-  bool get showSpriteBags => true;
+  bool get showSpriteBags => showBag;
   @override
-  bool spriteBlink(bool companion) => false;
+  bool spriteBlink(bool companion) =>
+      isBlinking || expression == CampusSpriteExpression.blink;
   @override
   CampusSpriteExpression spriteExpression(bool companion) => expression;
 
@@ -160,13 +339,19 @@ class _PlayerSpritePreviewPainter extends CustomPainter
     c.translate(0, -(_localTop + _localBottom) / 2);
     runner(
       c,
-      Offset.zero,
+      Offset(0, -jump),
       false,
       !facingLeft,
-      0,
+      stride != 0 ? stride : walkPhase,
       false,
       appearance.character,
       expression: expression,
+      authoredExpression: true,
+      isBlinking: isBlinking || expression == CampusSpriteExpression.blink,
+      headTilt: headTilt,
+      frontHand: frontHand,
+      handMotion: handMotion,
+      paintGroundShadow: paintGroundShadow,
     );
   }
 
@@ -175,6 +360,15 @@ class _PlayerSpritePreviewPainter extends CustomPainter
       old.appearance != appearance ||
       old.sprite != sprite ||
       old.facingLeft != facingLeft ||
-      old.expression != expression;
+      old.expression != expression ||
+      old.walkPhase != walkPhase ||
+      old.stride != stride ||
+      old.jump != jump ||
+      old.headTilt != headTilt ||
+      old.isBlinking != isBlinking ||
+      old.frontHand != frontHand ||
+      old.handMotion != handMotion ||
+      old.showBag != showBag ||
+      old.paintGroundShadow != paintGroundShadow;
 }
 

@@ -16,7 +16,7 @@ final campusExtraEventsById = Map<String, QueuedCampusStory>.unmodifiable({
 /// story anchors stay in the narrative rather than appearing in this menu.
 List<QueuedCampusStory> campusMajorProjectsForDirection(
     CampusRun run, String actionId) {
-  String direction(String id) => id == 'meal' ? 'social' : id;
+  String direction(String id) => id == 'meal' || id == 'friends' ? 'social' : id;
   final currentWeek = run.totalWeekPlayed;
   return [
     for (final event in campusExtraEvents)
@@ -553,7 +553,7 @@ QueuedCampusStory _drawEvent(
 String _primaryStat(String actionId) => switch (actionId) {
       'class' => 'academic',
       'research' => 'tech',
-      'club' || 'meal' => 'social',
+      'club' || 'meal' || 'friends' => 'social',
       'work' => 'money',
       _ => 'energy',
     };

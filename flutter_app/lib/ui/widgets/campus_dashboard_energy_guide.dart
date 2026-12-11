@@ -209,7 +209,7 @@ Widget _energyGuideBullets(
                 style: const TextStyle(
                   color: gameInk,
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w400,
                   height: 1.4,
                 ),
               ),

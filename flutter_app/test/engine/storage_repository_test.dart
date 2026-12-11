@@ -420,4 +420,44 @@ void main() {
       expect(await backup.readAsString(), good);
     });
   }
+
+  for (final (label, error, expectedFailure) in [
+    (
+      'SaveFromNewerVersionError',
+      SaveFromNewerVersionError(),
+      GameLoadFailure.newerSave,
+    ),
+    (
+      'FormatException',
+      const FormatException('corrupt save payload'),
+      GameLoadFailure.unreadableData,
+    ),
+  ]) {
+    test(
+        'GameController.boot surfaces $label without wiping or overwriting the save',
+        () async {
+      final repository = _ThrowingSaveRepository(error);
+      final controller = GameController(repository: repository);
+      addTearDown(controller.dispose);
+      await controller.boot();
+      expect(controller.loadError, expectedFailure);
+      expect(controller.save, isNull);
+      expect(repository.saveCalls, 0);
+    });
+  }
+}
+
+class _ThrowingSaveRepository implements SaveRepository {
+  _ThrowingSaveRepository(this.error);
+
+  final Object error;
+  int saveCalls = 0;
+
+  @override
+  Future<GameSave> load() async => throw error;
+
+  @override
+  Future<void> save(GameSave state) async {
+    saveCalls++;
+  }
 }

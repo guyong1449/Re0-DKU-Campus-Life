@@ -6,16 +6,16 @@
       "和教授喝杯咖啡"
     ],
     "message": [
-      "Over coffee I mentioned I dropped the lab's USB drive somewhere along the lab corridors. {name} sketched the hallway layout on a napkin and grinned: “Let's search it systematically—left wing first, or right?”",
-      "喝咖啡时我随口说实验室的 U 盘多半掉在实验楼走廊里了。{name}抽了张餐巾纸画下走廊岔路，笑着问：“咱按顺序找——你先从左边绕，还是从右边走？”"
+      "Over coffee I mentioned the lab script kept timing out on the new dataset. {name} sketched the pipeline on a napkin and grinned: “Let's narrow it down. Do you want to check the data loader first, or the training loop?”",
+      "喝咖啡时我随口说实验室的脚本一跑新数据集就超时。{name}抽了张餐巾纸画下流程，笑着问：“咱一段段排，先查数据读取，还是先看训练循环？”"
     ],
     "action": [
-      "Try the napkin maze",
-      "拿着图去找 U 盘"
+      "Walk through the napkin sketch",
+      "顺着草图排查一遍"
     ],
     "success": [
-      "The drive turned up right by the hallway bench on that branch. Back at the table, the professor tapped the crumpled napkin and smiled: “See, that's just like checking one node after another in class.” We stayed on to talk graph search.",
-      "U 盘果然就在那条走廊的长椅边躺着。回到咖啡桌，教授点点皱巴巴的餐巾纸笑了：“你看，这不就像课上讲的一格一格搜路嘛。”我们顺势又聊了会儿图搜索。"
+      "Tracing the napkin sketch turned up a redundant file read right away. Back at our mugs, {name} tapped the diagram and smiled: “Much faster than guessing in the dark.” We stayed on to plan the next test run.",
+      "顺着餐巾纸上的草图一查，果然在读取环节重复加载了一遍。端起咖啡杯，教授点点草图笑了：“比闷头瞎猜快多了吧。”我们接着把下一轮测试也定了下来。"
     ],
     "romantic": false
   },

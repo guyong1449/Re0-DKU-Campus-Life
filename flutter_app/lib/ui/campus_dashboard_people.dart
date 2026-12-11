@@ -1,11 +1,10 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_activity_tab_map.dart';
-import '../domain/engine/campus_catalog.dart';
-import '../domain/engine/campus_copy_config.dart' show CampusClassmateRoster;
+import '../domain/engine/campus_requirements.dart'
+    show campusUnlockedClassmateIds;
 import '../domain/engine/major_catalog.dart';
 import '../domain/models/campus_run.dart';
 import 'campus_audio.dart';
@@ -133,18 +132,16 @@ class CampusDashboardPeople {
     await _startAction(chosen, targetContactId: resolvedTarget);
   }
 
-  bool get hasUnlockedClassmates => {
-        ...campusRecurringContacts.keys,
-        for (final id in campusPeers.keys)
-          if (!CampusClassmateRoster.legacyPeerToCore.containsKey(id)) id,
-        ...run.crushIds,
-      }.any(run.hasMetClassmate);
+  bool get hasUnlockedClassmates => campusUnlockedClassmateIds(run).isNotEmpty;
 
   Future<void> pickFriendForActivity(CampusDashboardActionOption option) async {
     if (_busy || _weekSession.weekendPromptScheduled) return;
     final classmates = _unlockedClassmates(context);
     if (classmates.isEmpty) {
-      if (option.sceneSource == 'dormCoop') return;
+      if (option.sceneSource == 'dormCoop' ||
+          (option.actionId == 'social' && option.sceneSource == 'peerMeal')) {
+        return;
+      }
       await _startAction(option);
       return;
     }
@@ -172,83 +169,37 @@ class CampusDashboardPeople {
 
   void openFriendMeal(CampusDashboardActionOption option, {int? taskCardId}) {
     if (_busy || _weekSession.weekendPromptScheduled) return;
-    final friends = _mealFriends();
-    final contactId = friends.isEmpty
-        ? null
-        : friends[Random().nextInt(friends.length)].id;
     _updateDashboard(() {
       _chromeSession.friendMeal = (
         option: option, taskCardId: taskCardId,
-        week: run.totalWeekPlayed, contactId: contactId,
+        week: run.totalWeekPlayed,
       );
       _chromeSession.peopleOpenRequest++;
     });
     _selectTab(CampusTab.collection.index);
   }
 
-  Widget? friendMealPicker() {
+  Set<String>? friendMealContacts() {
     final request = _chromeSession.friendMeal;
     if (request == null || request.week != run.totalWeekPlayed) return null;
-    final friends = _mealFriends();
-    final selected = friends.where((p) => p.id == request.contactId).firstOrNull ?? friends.firstOrNull;
-    final canInvite = !_busy && !_weekSession.weekendPromptScheduled;
-    void close() => _updateDashboard(() => _chromeSession.friendMeal = null);
-    return Panel(
-      key: const ValueKey('campus-friend-meal-picker'),
-      color: panelInk,
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(request.option.title, style: campusAction),
-          if (friends.isNotEmpty)
-            DropdownButton<String>(
-              key: const ValueKey('campus-friend-meal-contact'),
-              isExpanded: true,
-              value: selected?.id,
-              items: [
-                for (final friend in friends)
-                  DropdownMenuItem(value: friend.id, child: Text(friend.name)),
-              ],
-              onChanged: (id) => _updateDashboard(() {
-                _chromeSession.friendMeal = (
-                  option: request.option, taskCardId: request.taskCardId,
-                  week: request.week, contactId: id,
-                );
-              }),
-            ),
-          Wrap(
-            spacing: 8,
-            children: [
-              TextButton(
-                onPressed: close,
-                child: Text(context.choose('Cancel', '取消')),
-              ),
-              FilledButton(
-                  key: const ValueKey('campus-friend-meal-confirm'),
-                  onPressed: !canInvite ? null : () {
-                    if (_busy || _weekSession.weekendPromptScheduled) return;
-                    if (friends.isEmpty) {
-                      close();
-                      _selectTab(CampusTab.campus.index);
-                      return;
-                    }
-                    if (_busy || _weekSession.weekendPromptScheduled) return;
-                    close();
-                    _selectTab(CampusTab.campus.index);
-                    unawaited(_startAction(
-                      request.option,
-                      taskCardId: request.taskCardId,
-                      targetContactId: selected?.id,
-                    ));
-                  },
-                  child: Text(friends.isEmpty ? context.choose('Join activities', '去参加活动') : context.choose('Invite', '发出邀请')),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
+    return {for (final friend in _mealFriends()) friend.id};
+  }
+
+  void selectFriendForMeal(String contactId) {
+    final request = _chromeSession.friendMeal;
+    if (_busy ||
+        _weekSession.weekendPromptScheduled ||
+        request == null ||
+        friendMealContacts()?.contains(contactId) != true) {
+      return;
+    }
+    _updateDashboard(() => _chromeSession.friendMeal = null);
+    _selectTab(CampusTab.campus.index);
+    unawaited(_startAction(
+      request.option,
+      taskCardId: request.taskCardId,
+      targetContactId: contactId,
+    ));
   }
 
   Future<void> _openPeopleInviteSheet(
@@ -281,7 +232,7 @@ class CampusDashboardPeople {
   Widget campusPeopleInvitePanel(BuildContext context, {String? areaId}) {
     final professorOnly =
         areaId == CampusActivityTab.study || areaId == CampusActivityTab.research;
-    final classmateOnly = areaId == CampusActivityTab.friends;
+    final classmateOnly = areaId == CampusActivityTab.social;
     final classmates = professorOnly
         ? const <CampusInviteClassmate>[]
         : _unlockedClassmates(context);
@@ -307,8 +258,8 @@ class CampusDashboardPeople {
       leadingColor = alert;
       heading = inviter != null
           ? context.choose(
-              '${inviter.name} · Message a friend ($totalCount)',
-              '${inviter.name} · 给朋友发消息（$totalCount）',
+              'Message a friend ($totalCount)',
+              '给朋友发消息（$totalCount）',
             )
           : context.choose(
               'Message a friend ($totalCount)',
@@ -320,8 +271,8 @@ class CampusDashboardPeople {
       leadingColor = alert;
       heading = inviter != null
           ? context.choose(
-              '${inviter.name} · People you know ($totalCount)',
-              '${inviter.name} · 认识的人（$totalCount）',
+              'People you know ($totalCount)',
+              '认识的人（$totalCount）',
             )
           : context.choose(
               'People you know ($totalCount)',
@@ -459,12 +410,6 @@ class CampusDashboardPeople {
 
   List<({String id, String name, String role, bool isCrush, bool hasInvite})>
       _unlockedClassmates(BuildContext context) {
-    final peerIds = <String>{
-      ...campusRecurringContacts.keys,
-      for (final id in campusPeers.keys)
-        if (!CampusClassmateRoster.legacyPeerToCore.containsKey(id)) id,
-      ...run.crushIds,
-    };
     final result = <({
       String id,
       String name,
@@ -472,8 +417,7 @@ class CampusDashboardPeople {
       bool isCrush,
       bool hasInvite
     })>[];
-    for (final id in peerIds) {
-      if (!run.hasMetClassmate(id)) continue;
+    for (final id in campusUnlockedClassmateIds(run)) {
       final person = run.person(id);
       final node = run.socialNetwork[person.id];
       final hasInvite = (node?.pendingMilestoneLevels.isNotEmpty ?? false);

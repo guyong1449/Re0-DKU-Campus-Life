@@ -18,7 +18,7 @@ String? campusRoutineContactId(String actionId) => switch (actionId) {
       'fridayRun' ||
       'bayBoardGame' =>
         'mentor_club',
-      'officeMap' => 'professor:@active',
+      'officeMap' || 'alumniCoffee' => 'professor:@active',
       _ => null,
     };
 

@@ -1,4 +1,42 @@
 {
+  "alumniCoffee": [
+    {
+      "choiceId": "ask_plan:alumniCoffee",
+      "labelZh": "聊聊后续选课和方向规划",
+      "labelEn": "Ask about courses and direction",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "academic": 2,
+        "social": 1
+      },
+      "moneyDelta": -15,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "教授边喝咖啡边帮你理了理下学期的选课顺序，还顺手推荐了两门值得旁听的课。",
+      "resultTextEn": "Over coffee, the professor maps out a cleaner course sequence for next term and names two seminars worth sitting in on."
+    },
+    {
+      "choiceId": "casual_chat:alumniCoffee",
+      "labelZh": "轻松聊聊校园生活和近况",
+      "labelEn": "Keep it casual and catch up",
+      "requiredItemId": null,
+      "requiredContactId": null,
+      "statDeltas": {
+        "social": 2,
+        "energy": 2
+      },
+      "moneyDelta": -15,
+      "contactDelta": 0,
+      "grantItemId": null,
+      "advanceIfRouteId": null,
+      "isIfHook": false,
+      "resultTextZh": "聊到各自在昆山常去的小馆子和最近看的书，气氛比办公室里轻松多了。",
+      "resultTextEn": "Trading favorite Kunshan lunch spots and recent reads feels much more relaxed than office hours."
+    }
+  ],
   "peerMeal": [
     {
       "choiceId": "accept_drink:peerMeal",
@@ -14,8 +52,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你笑着接过饮料塞进书包，顺口跟小赵约好下回换你请客",
-      "resultTextEn": "You smile, tuck the drink into your bag, and promise the next round is on you."
+      "resultTextZh": "你笑着接过冰冰凉的罐子塞进书包侧袋，顺口拍胸脯说明天早八的命都是小赵救的。俩人一边晃回宿舍一边约好，下回逛大渔湾一定换你请客。",
+      "resultTextEn": "You laugh, tuck the cold can into your backpack pocket, and declare that Xiao Zhao just saved your morning classes. Walking back to the dorm, you promise the next round at Dayu Bay is on you."
     },
     {
       "choiceId": "catch_up:peerMeal",
@@ -31,7 +69,7 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你们沿着回宿舍的路吐槽完这周的作业量，一路晃回寝室楼下才各自上楼。",
+      "resultTextZh": "你们一路走回宿舍，边走边吐槽这周的作业量，晃到寝室楼下才各自上楼。",
       "resultTextEn": "You trade stories about this week’s workload on the walk back until you reach the dorm building."
     }
   ],
@@ -116,7 +154,7 @@
       "riskBaseChance": 0.52,
       "riskNearTextZh": "他笑着说下周还有场 presentation 要排，等定下空档就第一时间发你消息。",
       "riskNearTextEn": "They smile and mention a presentation next week, promising to text as soon as their slot opens up.",
-      "riskMissTextZh": "他顿了一下，笑着说最近作业太赶想先顾着上课，不过平时一起吃个饭还是随时叫我。",
+      "riskMissTextZh": "他顿了一下，笑着说最近作业太赶想先顾着上课，不过平时一起吃个饭还是随时叫他。",
       "riskMissTextEn": "They pause with a polite smile, saying they want to focus on classes for now though casual meals are always welcome.",
       "resultTextZh": "他眼睛亮了一下，当场翻出手机和你敲定了下周六傍晚在湖边碰面。",
       "resultTextEn": "Their eyes light up as they pull out their phone and lock in Saturday evening by the lake."
@@ -139,8 +177,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你在摊位前发了一轮日程表，顺便给大家介绍了社团平时的活动。忙活完这一阵，还认识了几个想来参加排练的新同学",
-      "resultTextEn": "You hand out schedules and meet a few students who want to come to rehearsal."
+      "resultTextZh": "你干脆钻进摊位后头客串起招新宣讲，见人就安利社团平时有多好玩，连路过顺手拿贴纸的新生都被你聊得停下脚步。一班值下来嗓子有点冒烟，不过拉进群的新面孔已经排了一长串。",
+      "resultTextEn": "You hop behind the table and pitch the club with such enthusiasm that even freshmen stopping only for free stickers stay to listen. Your voice is a little hoarse by the end of the shift, but the group chat has a long list of new faces."
     },
     {
       "choiceId": "browse:expo",
@@ -159,8 +197,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你边逛边听了一会儿排练，临走前跟隔壁摊位的同学交换了联系方式。",
-      "resultTextEn": "You listen to a bit of rehearsal as you browse and swap contact details with a student at the next table."
+      "resultTextZh": "你揣着活动日程在中庭慢悠悠逛了一圈，顺手白嫖了两张好看的社团贴纸，还站在旁边听完半首吉他弹唱。临走前跟隔壁摊位聊得投机的同学互换了微信，感觉校园一下子又热闹了不少。",
+      "resultTextEn": "Schedule in hand, you meander through the atrium, pocket two great club stickers, and linger for half an acoustic set. Before heading out, you swap WeChat with a friendly student at the next table."
     }
   ],
   "fair": [
@@ -176,8 +214,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "材料全部归档完毕，负责人把这段额外工时一起记进了工资单。",
-      "resultTextEn": "Everything is filed away, and the coordinator adds the extra time to your timesheet."
+      "resultTextZh": "你干脆多留了一会儿，把桌上散落的资料分门别类装进文件夹贴好标签。负责人路过看到干干净净的桌面直夸靠谱，顺手把这段加班工时爽快地补进了工资单。",
+      "resultTextEn": "You stay a few extra minutes to sort, folder, and label every last sheet on the counter. The supervisor spots the spotless desk, grins, and gladly adds the extra time to your timesheet."
     },
     {
       "choiceId": "pack_up:fair",
@@ -193,8 +231,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你登记好工时，把待办交接给小宋，顺便聊了两句",
-      "resultTextEn": "You log your hours, hand over the checklist, and chat briefly with Xiao Song."
+      "resultTextZh": "你利落地填完本周工时，把剩下的小尾巴一条条指给接班的小宋看。交接完俩人靠着柜台小声吐槽了几句今天遇到的离谱咨询，笑着挥手下班。",
+      "resultTextEn": "You log your hours cleanly and walk Xiao Song through the last couple of loose ends. After handing over the desk, you lean on the counter to trade a quick laugh about today's strangest walk-in question before heading out."
     }
   ],
   "peerInvite": [
@@ -233,8 +271,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "一杯咖啡喝完，从选课聊到社团，俩人聊得挺投机",
-      "resultTextEn": "Over coffee, the talk moves from courses to clubs and you click right away."
+      "resultTextZh": "本来只打算坐十分钟，结果从通识课的避雷指南一路聊到各自踩过的社团趣事，冰块都化完了俩人还没说完。起身收拾杯子时顺理成章约好下回再拼桌。",
+      "resultTextEn": "What starts as a ten-minute break turns into a lively detour from course tips to club stories until all the ice has melted. Packing up your cups, you naturally plan to share a table again soon."
     }
   ]
 }

@@ -1,12 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../domain/engine/campus_balance_config.dart';
-import '../../domain/engine/campus_copy_config.dart' show CampusTerms;
-import '../../domain/engine/campus_dialogue_engine.dart'
-    show choiceMeetsStatRequirements, dialogueChoiceRequiredCash;
 import '../../domain/engine/campus_stat_preview.dart';
-import '../../domain/engine/campus_week_settlement.dart'
-    show CampusWeekSettlement;
+import '../../domain/engine/campus_gameplay_models.dart';
+import '../../domain/engine/campus_task_board.dart';
 import '../../domain/models/campus_run.dart';
 import '../campus_dashboard_action_card.dart';
 import '../campus_dashboard_action_option.dart';
@@ -14,9 +10,10 @@ import '../campus_dashboard_session.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_dashboard_options.dart';
+import 'campus_option_card.dart';
 import 'campus_stat_value.dart';
 import 'campus_dashboard_energy_guide.dart'
-    show campusEarlyRestSparkPercent, showCampusEnergyRulesDialog;
+    show showCampusEnergyRulesDialog;
 import '../../domain/engine/campus_gameplay_action_rules.dart';
 
 class CampusDashboardRecoveryPanel {
@@ -97,56 +94,10 @@ class CampusDashboardRecoveryPanel {
     );
   }
 
-  String _restForecast(CampusDashboardActionOption option) {
-    final scene = _options.resolveOptionScene(option);
-    final energyByChoice = {
-      for (final choice in scene.choices)
-        if (choiceMeetsStatRequirements(run, choice) &&
-            run.money >= dialogueChoiceRequiredCash(run, choice))
-          choice.choiceId: run.energy +
-              (CampusStatPreviewEngine.previewChoice(
-                    run,
-                    scene,
-                    choice,
-                    actionId: option.actionId,
-                    sceneSource: option.sceneSource,
-                    includeBaseAction: true,
-                  ).guaranteed['energy'] ??
-                  0),
-    };
-    final expected = energyByChoice.values.toSet().toList()..sort();
-    if (expected.isEmpty) {
-      expected.add(CampusWeekSettlement.restEnergyPreview(run));
-    }
-    final cap = CampusActionRules.energyMaxForRun(run);
-    final sleep = energyByChoice['rest_sleep:rest'];
-    final otherChoices = {
-      for (final entry in energyByChoice.entries)
-        if (entry.key != 'rest_sleep:rest') entry.value,
-    };
-    final others = otherChoices.length == 1 ? otherChoices.single : null;
-    if (sleep != null && others != null && sleep != others) {
-      return context.choose(
-        'Next week’s energy · Early sleep $sleep · Other $others (max $cap)',
-        '下周精力 · 早睡 $sleep · 其他 $others（上限 $cap）',
-      );
-    }
-    final value = expected.length == 1
-        ? '${expected.single}'
-        : '${expected.first}–${expected.last}';
-    return context.choose(
-      'Next week’s energy $value / $cap',
-      '下周精力 $value / $cap',
-    );
-  }
-
   Widget _recoveryChoice(CampusDashboardActionOption option,
       {required VoidCallback onChoose}) {
     final isRest = option.actionId == 'rest';
     final endsRun = isRest && run.totalWeekPlayed == run.campaignWeeks;
-    final restForecast = isRest && !endsRun ? _restForecast(option) : null;
-    final earlyRestEligible =
-        restForecast != null && CampusWeekSettlement.isDeepRestEligible(run);
     final deltas = CampusStatPreviewEngine.previewBaseActionDeltas(
       run,
       option.actionId,
@@ -171,32 +122,41 @@ class CampusDashboardRecoveryPanel {
     final insufficientFunds = run.money < price;
     final canEnter =
         !_busy && !_weekSession.weekendPromptScheduled && !insufficientFunds;
+    final mealCost = isRest
+        ? 0
+        : CampusActionRules.actionEnergyCost(
+            run,
+            option.actionId,
+            meal: CampusRecoveryMeal.forSource(option.sceneSource),
+          );
+    final comboMilestones = !isRest && run.energy >= mealCost
+        ? CampusTaskBoardEngine.previewMatchingTasks(
+            run,
+            option.actionId,
+            energyBeforeTasks: run.energy,
+          ).milestones
+        : const <CampusFlowComboMilestonePreview>[];
     final armed = canEnter && _isArmed(option);
-    final subtitleWidget =
-        energyLabel == null && price == 0 && extraDeltas.isEmpty && !isRest
-            ? null
+    final subtitleWidget = energyLabel == null &&
+            price == 0 &&
+            extraDeltas.isEmpty &&
+            comboMilestones.isEmpty &&
+            !isRest
+        ? null
             : Wrap(
                 spacing: 10,
                 runSpacing: 3,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (restForecast != null)
+                  if (isRest)
                     Text(
-                      restForecast,
-                      key: const ValueKey('campus-rest-next-week-energy'),
-                      style: const TextStyle(
-                        color: energyAccent,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  if (endsRun)
-                    Text(
-                      context.choose('Ends the run', '结束本局'),
+                      endsRun
+                          ? context.choose('Ends the run', '结束本局')
+                          : context.choose('Ends this week', '结束本周'),
                       style: const TextStyle(
                           color: softInk,
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w600),
+                          fontWeight: FontWeight.w400),
                     ),
                   if (energyLabel != null)
                     Semantics(
@@ -277,34 +237,10 @@ class CampusDashboardRecoveryPanel {
                         ),
                       );
                     }),
-                  if (earlyRestEligible)
-                    Semantics(
-                      label: context.choose(
-                        '${CampusTerms.wellRested}, next ${CampusBalanceConfig.wellRestedActionCount} actions ${CampusTerms.spark} plus $campusEarlyRestSparkPercent percentage points',
-                        '${CampusTerms.wellRested}，下周前 ${CampusBalanceConfig.wellRestedActionCount} 次行动 ${CampusTerms.spark} 增加 $campusEarlyRestSparkPercent 个百分点',
-                      ),
-                      excludeSemantics: true,
-                      child: Row(
-                        key: const ValueKey('campus-early-rest-spark-bonus'),
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(CampusStatMark.spark.icon,
-                              size: 13.5, color: sparkAccent),
-                          const SizedBox(width: 3),
-                          Flexible(
-                            child: Text(
-                              '+$campusEarlyRestSparkPercent% ×${CampusBalanceConfig.wellRestedActionCount}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: sparkAccent,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                  for (final milestone in comboMilestones)
+                    CampusComboMilestonePreviewTag(
+                      milestone: milestone,
+                      fontSize: 10.5,
                     ),
                 ],
               );

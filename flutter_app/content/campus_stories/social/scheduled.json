@@ -46,7 +46,7 @@
         ],
         "result": [
           "The stallholder applauds when you get it and gives you a snack.",
-          "你盯着谜面琢磨了一会儿，报出谜底那一刻摊主直接拍手叫好。他笑着把压轴灯谜摘下来，顺手送了你一份小零食。"
+          "你盯着谜面琢磨了一会儿，报出谜底那一刻摊主直接拍手叫好。他笑着把压轴灯谜摘下来，塞给你一份小零食。"
         ],
         "miss": [
           "You guess the wrong radical and laugh with the students beside you.",
@@ -467,11 +467,11 @@
       {
         "label": [
           "Note the references in the lyrics and look up some local Kunshan history",
-          "记下唱词典故，回去查了段昆山本地史料"
+          "记下唱词典故，回去查段昆山本地史料"
         ],
         "result": [
           "Something you learned in a humanities class connects with the tradition right in front of you.",
-          "你把唱词里几个典故记在备忘录里，回寝室顺手查了段昆山本地史料。原本只在人文课上读过的背景，一下子跟身边的非遗对上了号。"
+          "你把唱词里几个典故记在备忘录里，回寝室又查了段昆山本地史料。原本只在人文课上读过的背景，一下子跟身边的非遗对上了号。"
         ],
         "miss": null,
         "deltas": {
@@ -629,11 +629,11 @@
       {
         "label": [
           "Clean up the noise and adjust the tracks afterward",
-          "录完帮他们降噪调了下音轨"
+          "录完帮他们降噪调一下音轨"
         ],
         "result": [
           "The voices come through clearly. The host invites you back for the next episode.",
-          "录完你顺手帮忙去除了底噪，把两条音轨的音量调平了。试听时人声一下清亮起来，主播当场约你下期再来当嘉宾。"
+          "录完你留下来帮忙去除了底噪，把两条音轨的音量调平了。试听时人声一下清亮起来，主播当场约你下期再来当嘉宾。"
         ],
         "miss": null,
         "deltas": {
@@ -677,7 +677,7 @@
         ],
         "result": [
           "You’re full, you’ve seen the stalls, and you trade the stamps for a souvenir badge.",
-          "你一路走一路尝了好几家特色小吃，顺手把集章卡盖得满满当当。吃撑了也逛美了，临走还在服务台换了个纪念徽章。"
+          "你一路走一路尝了好几家特色小吃，集章卡也盖得满满当当。吃撑了也逛美了，临走还在服务台换了个纪念徽章。"
         ],
         "miss": null,
         "deltas": {
@@ -715,7 +715,7 @@
         ],
         "result": [
           "After one bite, Xiao Zhao asks where the stall is",
-          "你挑了两份看着最诱人的异国甜点打包带回寝室。小赵尝了一口眼睛瞬间亮了，追着问你是哪个摊位买的。"
+          "你挑了两份看着最诱人的异国甜点打包带回寝室。小赵尝了一口眼睛一下亮了，追着问你是哪个摊位买的。"
         ],
         "miss": null,
         "deltas": {
@@ -742,11 +742,11 @@
     ],
     "cast": {
       "kind": "role",
-      "styleKey": "role:outing:bayBoardGame:tabletop-friend"
+      "styleKey": "peer:che"
     },
     "role": [
-      "Friend",
-      "朋友"
+      "Xiao Lin",
+      "小林"
     ],
     "scene": "bayBoardGame",
     "tags": [
@@ -823,7 +823,7 @@
     ],
     "opening": [
       "You take a bus to Qiantan for a half-day exchange. Over tea, students in the same major start comparing their schedules.",
-      "坐大巴到前滩新校区交流半天，茶歇时正好碰上那边同专业的同学。两拨人一拍即合，立刻聊起了各自的课表。"
+      "坐大巴到前滩新校区交流半天，茶歇时正好碰上那边同专业的同学。两边一聊起来就停不住，很快掏出手机对起了各自的课表。"
     ],
     "cast": {
       "kind": "role",
@@ -842,7 +842,7 @@
         ],
         "result": [
           "You get several practical ideas for choosing projects",
-          "你坐前排把两校的项目展示从头听到尾，顺手记了满满两页笔记。看到不少和本校不太一样的选题思路，收获挺实在。"
+          "你坐前排把两校的项目展示从头听到尾，本子上记了满满两页笔记。看到不少和本校不太一样的选题思路，收获挺实在。"
         ],
         "miss": null,
         "deltas": {
@@ -876,7 +876,7 @@
       {
         "label": [
           "Give a short talk about your current project",
-          "上台简短分享了自己正在做的课题"
+          "上台简短分享自己正在做的课题"
         ],
         "result": [
           "Several Qiantan students ask for links to your materials afterward.",
@@ -1043,7 +1043,7 @@
       {
         "label": [
           "Stay a moment afterward to discuss possible summer research topics",
-          "饭后留下来和老师简单聊了一下暑期科研课题"
+          "饭后留下来和老师简单聊聊暑期科研课题"
         ],
         "result": [
           "The professor notes your name and asks you to send your résumé next week.",
@@ -1112,7 +1112,7 @@
         ],
         "result": [
           "The stories keep getting better. By the last slice, you’ve already picked the next place to go.",
-          "你和朋友互相吐槽起这周的离谱见闻，越聊越起劲。一盘披萨分得干干净净，临走还顺手约好了下次去哪吃。"
+          "你和朋友互相吐槽起这周的离谱见闻，越聊越起劲。一盘披萨分得干干净净，临走还约好了下次去哪吃。"
         ],
         "miss": [
           "You talk so long the last slice goes cold, but everyone still has a good time.",
@@ -1133,7 +1133,7 @@
         ],
         "result": [
           "Everyone perks up. Your friend insists on paying next time.",
-          "你顺手加了份小食拼盘，一桌人边啃边聊气氛特别热乎。结账时朋友拍着胸脯说，下回一定换他买单。"
+          "你多加了份小食拼盘，一桌人边啃边聊气氛特别热乎。结账时朋友拍着胸脯说，下回一定换他买单。"
         ],
         "miss": null,
         "deltas": {
@@ -1303,7 +1303,7 @@
         ],
         "result": [
           "You cover each other all the way to the final boss and take a photo with the high-score board.",
-          "你和小赵一左一右互相掩护，硬是一币没续推到了关底。通关后俩人凑在屏幕前，拿了张高分榜单合影。"
+          "你和小赵一左一右互相掩护，硬是一币没续推到了关底。通关后俩人凑在屏幕前，对着高分榜单拍了张合影。"
         ],
         "miss": null,
         "deltas": {

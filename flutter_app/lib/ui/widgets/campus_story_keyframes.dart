@@ -128,6 +128,11 @@ extension _StoryKeyframes on _EventPainter {
     final facesRight = catAt.dx > 150;
     final actor = Offset(catAt.dx + (facesRight ? -78 : 78), 151);
     _drawAmbientCat(c, headTilt: .30 * tilt);
+    if (hasScenePartner) {
+      runner(c, actor + Offset(facesRight ? -33 : 33, -2), true, facesRight,
+          0, false, _partner,
+          scale: .87, blocking: CampusActorBlocking.fixedMark);
+    }
     runner(c, actor, false, facesRight, 0, false, character,
         scale: .9,
         blocking: CampusActorBlocking.fixedMark,

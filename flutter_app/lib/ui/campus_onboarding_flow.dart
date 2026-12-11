@@ -3,18 +3,21 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_balance_config.dart';
+
 import '../domain/engine/campus_copy_config.dart';
 import '../domain/engine/campus_requirements.dart';
 import '../domain/engine/major_catalog.dart';
 import '../domain/models/campus_appearance.dart';
+
 import '../domain/models/campus_run.dart';
+import '../domain/services/campus_custom_portrait_service.dart';
 import '../domain/models/major_pack.dart';
 import 'campus_tree.dart';
 import 'campus_audio.dart';
 import 'campus_orientation_week.dart';
-import 'widgets/campus_idle_face_picker.dart';
 import 'language.dart';
 import 'theme.dart';
+import 'widgets/campus_character_studio.dart';
 import 'widgets/campus_course_picker_list.dart';
 import 'widgets/campus_course_toolbar.dart';
 import 'widgets/campus_portrait.dart';
@@ -45,6 +48,7 @@ class CampusOnboardingSelection {
     required this.endingHintsEnabled,
     this.gender = 'unspecified',
     this.pronouns = 'name',
+    this.courseInstructors = const {},
   });
 
   final String studentName;
@@ -55,6 +59,8 @@ class CampusOnboardingSelection {
   final bool endingHintsEnabled;
   final String gender;
   final String pronouns;
+  final Map<String, ({String? professorName, CampusCustomPortrait? packPortrait})>
+      courseInstructors;
 }
 
 class CampusOnboardingFlow extends StatefulWidget {
@@ -96,9 +102,12 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   var _courseFilter = 'all';
   var _showCourseFilters = false;
   var _prereqTreeOpened = false;
+  final _characterFormKey = GlobalKey<FormState>();
+  final Map<String, ({String? professorName, CampusCustomPortrait? packPortrait})>
+      _courseInstructors = {};
   late CampusAppearance _appearance = () {
-    final base = widget.initialAppearance.clearCustomPortrait();
-    return base.idleFaceFrame == null
+    final base = widget.initialAppearance;
+    return !base.hasCustomPortrait && base.idleFaceFrame == null
         ? base.withIdleFace(base.look.welcomeSmileFrame)
         : base;
   }();
@@ -235,6 +244,9 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
     if (_submitted || _showingCharacterGreeting) return;
     if (_step < 3) {
       if (_step == 0) {
+        if (!(_characterFormKey.currentState?.validate() ?? true)) {
+          return;
+        }
         setState(() => _showingCharacterGreeting = true);
         _greetingTimer = Timer(const Duration(milliseconds: 1100), () {
           if (!mounted) return;
@@ -264,6 +276,10 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
           endingHintsEnabled: _endingHintsEnabled,
           gender: _resolvedGender,
           pronouns: _resolvedPronouns,
+          courseInstructors: Map.unmodifiable({
+            for (final entry in _courseInstructors.entries)
+              if (_courses.contains(entry.key)) entry.key: entry.value,
+          }),
         ));
       } finally {
         if (mounted) setState(() => _submitted = false);

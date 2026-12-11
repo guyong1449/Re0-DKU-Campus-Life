@@ -53,6 +53,9 @@ class _SpaceRoomPainter {
   CampusSceneSpec get spec => painter.spec;
   String get id => painter.id;
   String? get source => painter.source;
+  ({String id, double phase})? get storyChoice => painter.storyChoice;
+  double get timelineMilliseconds => painter.timelineMilliseconds;
+  double get spriteMotionSpeed => painter.spriteMotionSpeed;
   void _teachingRoom(Canvas c, CampusSetting room, double p) =>
       painter._teachingRoom(c, room, p);
   void _dkuPhotoStadium(Canvas c) => painter._dkuPhotoStadium(c);
@@ -503,6 +506,13 @@ static const plaster = Color(0xfff3efe7),
         }
       case CampusSetting.bayBalcony:
       case CampusSetting.bayBikePath:
+        final isWalkingOrRiding =
+            (spec.activity == CampusSceneActivity.tour ||
+                spec.activity == CampusSceneActivity.ride) &&
+            storyChoice?.id != 'photo_cat:baySunset';
+        final scroll = isWalkingOrRiding
+            ? (timelineMilliseconds / 1000.0) * spriteMotionSpeed * 22.0
+            : 0.0;
         final isNight = sceneLighting == CampusSceneLighting.midnight;
         final isEvening = sceneLighting == CampusSceneLighting.evening;
         final waterTone = isNight
@@ -528,18 +538,18 @@ static const plaster = Color(0xfff3efe7),
         outdoors();
         rect(0, 68, 300, 30, waterTone);
         for (var i = 0; i < 15; i++) {
-          rect(i * 21.0, 77 + (i % 4) * 4.0, 11, 1, rippleTone);
+          rect(((i * 21.0 - scroll * 0.45) % 315.0 + 315.0) % 315.0 - 11.0, 77 + (i % 4) * 4.0, 11, 1, rippleTone);
         }
         for (var i = 0; i < 13; i++) {
-          oval(c, i * 26.0, 68 - (i % 3) * 2, 31, 10, hedgeTone);
+          oval(c, ((i * 26.0 - scroll * 0.7) % 338.0 + 338.0) % 338.0 - 20.0, 68 - (i % 3) * 2, 31, 10, hedgeTone);
         }
         if (room == CampusSetting.bayBalcony) {
-          rect(0, 35, 13, 77, timber);
-          rect(286, 35, 14, 77, timber);
+          rect(isWalkingOrRiding ? ((13.0 - scroll) % 320.0 + 320.0) % 320.0 - 14.0 : 0, 35, 13, 77, timber);
+          rect(isWalkingOrRiding ? ((173.0 - scroll) % 320.0 + 320.0) % 320.0 - 14.0 : 286, 35, 14, 77, timber);
           rect(0, 34, 300, 7, edge);
           rect(0, 101, 300, 61, const Color(0xffc3ab8f));
           for (var i = 0; i < 8; i++) {
-            rect(12 + i * 39.0, 83, 2, 23, metal);
+            rect(((12 + i * 39.0 - scroll) % 312.0 + 312.0) % 312.0 - 6.0, 83, 2, 23, metal);
           }
           rect(0, 82, 300, 2.4, metal);
           for (var i = 0; i < 5; i++) {
@@ -549,10 +559,10 @@ static const plaster = Color(0xfff3efe7),
           rect(0, 94, 300, 15, hedgeTone);
           rect(0, 109, 300, 53, pathTone);
           for (var i = 0; i < 6; i++) {
-            rect(5 + i * 53.0, 148, 26, 1.5, linen);
+            rect(((5 + i * 53.0 - scroll) % 318.0 + 318.0) % 318.0 - 18.0, 148, 26, 1.5, linen);
           }
-          tree(14, 105, .8);
-          tree(282, 105, .9);
+          tree(isWalkingOrRiding ? ((14.0 - scroll * 0.85) % 320.0 + 320.0) % 320.0 - 10.0 : 14, 105, .8);
+          tree(isWalkingOrRiding ? ((174.0 - scroll * 0.85) % 320.0 + 320.0) % 320.0 - 10.0 : 282, 105, .9);
           for (final x in [38.0, 78.0, 218.0, 258.0]) {
             rect(x, 91, 2, 15, edge);
           }

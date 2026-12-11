@@ -109,17 +109,17 @@ CampusSpriteExpression campusSceneExpressionBeat(
   return switch (face) {
     CampusSpriteExpression.stern ||
     CampusSpriteExpression.sad ||
-    CampusSpriteExpression.squeeze => CampusSpriteExpression.tired,
-    CampusSpriteExpression.tired => CampusSpriteExpression.sad,
+    CampusSpriteExpression.squeeze => CampusSpriteExpression.smile,
+    CampusSpriteExpression.tired => CampusSpriteExpression.smile,
     CampusSpriteExpression.smirk ||
     CampusSpriteExpression.grin => CampusSpriteExpression.bright,
     CampusSpriteExpression.bright ||
     CampusSpriteExpression.smile ||
     CampusSpriteExpression.talk ||
-    CampusSpriteExpression.surprise => CampusSpriteExpression.smirk,
+    CampusSpriteExpression.surprise => CampusSpriteExpression.bright,
     CampusSpriteExpression.calm || CampusSpriteExpression.blink =>
       (variant + cycle).isEven
-          ? CampusSpriteExpression.smirk
+          ? CampusSpriteExpression.smile
           : CampusSpriteExpression.bright,
   };
 }

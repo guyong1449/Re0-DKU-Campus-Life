@@ -48,11 +48,13 @@ class CampusSpriteHairPicker extends StatelessWidget {
     required this.style,
     required this.isWoman,
     required this.onChanged,
+    this.previewBuilder,
   });
 
   final String? style;
   final bool isWoman;
   final ValueChanged<String>? onChanged;
+  final Widget Function(String hairId)? previewBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +83,20 @@ class CampusSpriteHairPicker extends StatelessWidget {
             children: [
               for (final (id, en, zh) in campusSpriteHairOptions)
                 if (CampusSpriteHairGroup.of(id) == group)
-                  CampusChoiceChip(
+                  if (previewBuilder != null)
+                    CampusHairPreviewTile(
+                      tooltip: context.choose(en, zh),
+                      selected: style == id,
+                      onTap: onChanged == null
+                          ? null
+                          : () {
+                              CampusAudio.playSoftTap();
+                              onChanged!(id);
+                            },
+                      child: previewBuilder!(id),
+                    )
+                  else
+                    CampusChoiceChip(
                     label: context.choose(en, zh),
                     selected: style == id,
                     onSelected: onChanged == null ? null : (_) {
@@ -94,6 +109,132 @@ class CampusSpriteHairPicker extends StatelessWidget {
         ],
       ],
     );
+  }
+}
+
+class CampusHairPreviewTile extends StatelessWidget {
+  const CampusHairPreviewTile({
+    super.key,
+    required this.tooltip,
+    required this.selected,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String tooltip;
+  final bool selected;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: selected
+            ? Color.lerp(surfaceCard, seafoam, 0.14)
+            : surfaceCard,
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            width: 58,
+            height: 54,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: selected
+                    ? seafoam.withValues(alpha: 0.72)
+                    : borderSubtle,
+                width: selected ? 1.4 : 0.9,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lightweight warm-paper visual option card: sprite thumbnail on top + 1-line
+/// short label underneath (used for outfits, bags, and glasses frames).
+class CampusSpriteOptionTile extends StatelessWidget {
+  const CampusSpriteOptionTile({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.child,
+    this.tooltip,
+    this.width = 68,
+    this.previewHeight = 52,
+  });
+
+  final String label;
+  final String? tooltip;
+  final bool selected;
+  final VoidCallback? onTap;
+  final Widget child;
+  final double width;
+  final double previewHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final card = Material(
+      color: selected
+          ? Color.lerp(surfaceCard, seafoam, 0.14)
+          : surfaceCard,
+      borderRadius: BorderRadius.circular(10),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          width: width,
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 5),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected
+                  ? seafoam.withValues(alpha: 0.72)
+                  : borderSubtle,
+              width: selected ? 1.3 : 0.9,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: width - 8,
+                height: previewHeight,
+                child: Center(child: child),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: selected
+                      ? Color.lerp(seafoam, gameInk, 0.25)
+                      : gameInk,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w400,
+                  height: 1.15,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (tooltip != null && tooltip!.isNotEmpty) {
+      return Tooltip(message: tooltip!, child: card);
+    }
+    return card;
   }
 }
 

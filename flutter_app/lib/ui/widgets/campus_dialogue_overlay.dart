@@ -15,11 +15,35 @@ import 'campus_dialogue_choice_widgets.dart';
 import 'campus_dialogue_outcome.dart';
 import 'campus_dialogue_settlement_view_data.dart';
 import 'campus_event_contact.dart';
-import 'campus_event_scene.dart' show CampusContactAvatar, CampusNpcStyle, campusPersonStyle;
+import 'campus_event_scene.dart'
+    show CampusContactPortraitView, CampusNpcStyle, campusPersonStyle;
 import 'campus_role_badge.dart';
 
 export 'campus_dialogue_drop_dialog.dart' show showCampusDroppedItemsDialog;
 export 'campus_dialogue_settlement_view_data.dart' show CampusDialogueSettlement;
+
+/// Derives the display [CampusRoleKind] for a resolved [CampusEventContact]
+/// in the context of [run].
+CampusRoleKind campusContactRoleKind(
+  CampusRun run,
+  CampusEventContact contact,
+) {
+  final person = run.person(contact.id);
+  final isRoommate = run.isCurrentRoommate(contact.id);
+  final isCrush = person.isCrush || contact.bond == CampusBond.romance;
+  return switch (contact.bond) {
+    CampusBond.romance => CampusRoleKind.crush,
+    CampusBond.mentor => CampusRoleKind.mentor,
+    CampusBond.club => CampusRoleKind.club,
+    CampusBond.friendship => isRoommate
+        ? CampusRoleKind.roommate
+        : isCrush
+            ? CampusRoleKind.crush
+            : run.hasMetClassmate(contact.id)
+                ? CampusRoleKind.friend
+                : CampusRoleKind.classmate,
+  };
+}
 
 class CampusDialogueOverlay extends StatefulWidget {
   const CampusDialogueOverlay({
@@ -82,13 +106,25 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
         choice.requiredStats.keys.every(attributes.contains);
   }
 
+  CampusEventContact? get _resolvedContact => widget.castResolved
+      ? widget.contact
+      : widget.contact ??
+          (widget.scene.isIfScene
+              ? null
+              : campusEventContact(widget.run, widget.scene));
+
   void _scheduleInitialUnlockReveal() {
     _entryUnlockTimer?.cancel();
     if (_effectiveSettlement != null) return;
+    final actorContactId = _resolvedContact?.id;
     final unlocked = {
       for (final choice in widget.scene.choices)
         if (_isAttributeUnlockGate(choice) &&
-            choiceMeetsStatRequirements(widget.run, choice))
+            choiceMeetsStatRequirements(
+              widget.run,
+              choice,
+              sceneActorContactId: actorContactId,
+            ))
           choice.choiceId,
     };
     if (unlocked.isEmpty) return;
@@ -172,13 +208,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    final contact = widget.castResolved
-        ? widget.contact
-        : widget.contact ??
-            (widget.scene.isIfScene
-                ? null
-                : campusEventContact(widget.run, widget.scene));
-    final isRoommate = contact?.id == 'roommate';
+    final contact = _resolvedContact;
     final speaker = contact == null
         ? context.choose(
             widget.scene.speakerNameEn,
@@ -253,20 +283,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                       final person = widget.run.person(contact.id);
                       final customRole = person.customRole;
                       final hasCustomRole = customRole != null;
-                      final isCrush =
-                          person.isCrush || contact.bond == CampusBond.romance;
-                      final roleKind = switch (contact.bond) {
-                        CampusBond.romance => CampusRoleKind.crush,
-                        CampusBond.mentor => CampusRoleKind.mentor,
-                        CampusBond.club => CampusRoleKind.club,
-                        CampusBond.friendship => isRoommate
-                            ? CampusRoleKind.roommate
-                            : isCrush
-                                ? CampusRoleKind.crush
-                                : widget.run.hasMetClassmate(contact.id)
-                                    ? CampusRoleKind.friend
-                                    : CampusRoleKind.classmate,
-                      };
+                      final roleKind = campusContactRoleKind(widget.run, contact);
                       final roleLabel = hasCustomRole
                           ? customRole.trim()
                           : roleKind.defaultLabel;
@@ -340,9 +357,10 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
               borderRadius: BorderRadius.circular(15),
             ),
             clipBehavior: Clip.antiAlias,
-            child: CampusContactAvatar(
+            child: CampusContactPortraitView(
               contact.bond,
-              size: 68,
+              size: 72,
+              borderRadius: 15,
               npc: contactStyle,
               facingLeft: true,
               expressionTag: widget.scene.expressionTag,
@@ -363,7 +381,11 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
       for (final choice in widget.scene.choices)
         Builder(builder: (context) {
           final choiceAllowed = (widget.canChoose?.call(choice) ?? true) &&
-              choiceMeetsStatRequirements(widget.run, choice);
+              choiceMeetsStatRequirements(
+                widget.run,
+                choice,
+                sceneActorContactId: contact?.id,
+              );
           return Padding(
             padding: const EdgeInsets.only(top: 7),
             child: CampusDialogueChoiceButton(
@@ -379,7 +401,11 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                   ),
               actorContactId: contact?.id,
               chance: choice.isRisky
-                  ? dialogueRiskSuccessChance(widget.run, choice)
+                  ? dialogueRiskSuccessChance(
+                      widget.run,
+                      choice,
+                      sceneActorContactId: contact?.id,
+                    )
                   : null,
               locked: !choiceAllowed,
               onPressed: choiceAllowed && !_submitting

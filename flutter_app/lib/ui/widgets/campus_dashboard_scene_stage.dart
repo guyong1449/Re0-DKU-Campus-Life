@@ -198,8 +198,10 @@ class CampusDashboardSceneStage {
                         ),
                       ),
                     ),
-                  CampusLiveEventViewport(
-                    key: ValueKey('roguelike-scene-${task.id}'),
+                  _CampusSceneSlideSwitcher(
+                    sceneKey: ValueKey(('roguelike-scene', task.id, scene.sceneId, active.occurrence)),
+                    child: CampusLiveEventViewport(
+                      key: ValueKey(('roguelike-scene', task.id, scene.sceneId, active.occurrence)),
                     task: sceneTask,
                     spec: sceneSpec,
                     active: _campusTabActive,
@@ -210,6 +212,9 @@ class CampusDashboardSceneStage {
                     appearance: _appearance,
                     npc: sceneSpec.isSolo ? null : resolvedNpc,
                     requirePairedCast: !sceneSpec.isSolo,
+                    friendlyOpening: active.targetContactId != null &&
+                        !scene.isSpecialStoryScene &&
+                        !sceneSpec.isSolo,
                     occurrence: active.occurrence,
                     onResultMotionEnd: () {
                       if (context.mounted && resultMotionPending) {
@@ -217,6 +222,7 @@ class CampusDashboardSceneStage {
                             () => active.resultMotionFinished = true);
                       }
                     },
+                    ),
                   ),
                 ],
               ),
@@ -245,6 +251,45 @@ class CampusDashboardSceneStage {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CampusSceneSlideSwitcher extends StatelessWidget {
+  const _CampusSceneSlideSwitcher({
+    required this.sceneKey,
+    required this.child,
+  });
+
+  final Key sceneKey;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 340),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      layoutBuilder: (currentChild, previousChildren) => Stack(
+        alignment: Alignment.center,
+        children: [
+          ...previousChildren,
+          if (currentChild != null) currentChild,
+        ],
+      ),
+      transitionBuilder: (child, animation) {
+        final isIncoming = child.key == sceneKey;
+        final offsetTween = isIncoming
+            ? Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
+            : Tween<Offset>(begin: const Offset(-1, 0), end: Offset.zero);
+        return ClipRect(
+          child: SlideTransition(
+            position: offsetTween.animate(animation),
+            child: child,
+          ),
+        );
+      },
+      child: child,
     );
   }
 }

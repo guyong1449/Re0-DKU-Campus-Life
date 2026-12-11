@@ -18,6 +18,8 @@ class CampusContactPatch {
     this.gender,
     this.isCrush,
     this.sprite,
+    this.portrait,
+    this.clearPortrait = false,
   });
 
   final String? name;
@@ -26,6 +28,8 @@ class CampusContactPatch {
   final String? gender;
   final bool? isCrush;
   final CampusContactSpriteOverride? sprite;
+  final CampusCustomPortrait? portrait;
+  final bool clearPortrait;
 
   bool get isEmpty =>
       name == null &&
@@ -33,7 +37,9 @@ class CampusContactPatch {
       lookName == null &&
       gender == null &&
       isCrush == null &&
-      sprite == null;
+      sprite == null &&
+      portrait == null &&
+      !clearPortrait;
 
   Map<String, dynamic> toJson() => {
         if (name != null) 'name': name,
@@ -42,6 +48,10 @@ class CampusContactPatch {
         if (gender != null) 'gender': gender,
         if (isCrush != null) 'isCrush': isCrush,
         if (sprite != null) 'sprite': sprite!.toJson(),
+        if (clearPortrait)
+          'clearPortrait': true
+        else if (portrait != null)
+          'portrait': portrait!.toJson(),
       };
 
   factory CampusContactPatch.fromJson(Map<String, dynamic> json) {
@@ -61,6 +71,11 @@ class CampusContactPatch {
         ? rawGender
         : null;
     final rawCrush = json['isCrush'];
+    final clearPortrait = json['clearPortrait'] == true ||
+        (json.containsKey('portrait') && json['portrait'] == null);
+    final parsedPortrait = clearPortrait
+        ? null
+        : CampusCustomPortrait.tryFromJson(json['portrait']);
     return CampusContactPatch(
       name: parsedName,
       role: parsedRole,
@@ -68,6 +83,8 @@ class CampusContactPatch {
       gender: parsedGender,
       isCrush: rawCrush is bool ? rawCrush : null,
       sprite: CampusContactSpriteOverride.fromJson(json['sprite']),
+      portrait: parsedPortrait,
+      clearPortrait: clearPortrait,
     );
   }
 }
@@ -91,6 +108,7 @@ class CampusPerson {
     required this.genderOverride,
     required this.customLook,
     required this.customSprite,
+    this.customPortrait,
     required this.familiarityPoints,
     required this.familiarityLevel,
     required this.isCrush,
@@ -112,6 +130,7 @@ class CampusPerson {
   final String? genderOverride;
   final CampusPortraitLook? customLook;
   final CampusContactSpriteOverride? customSprite;
+  final CampusCustomPortrait? customPortrait;
   final int familiarityPoints;
   final int familiarityLevel;
   final bool isCrush;
@@ -120,6 +139,14 @@ class CampusPerson {
   final bool isResearchMentor;
   final Set<String> courses;
   final List<CampusRelationshipEpisode> episodes;
+
+  bool get hasCustomizations =>
+      isCustomName ||
+      customRole != null ||
+      genderOverride != null ||
+      customLook != null ||
+      (customSprite != null && !customSprite!.isEmpty) ||
+      (customPortrait != null && customPortrait!.isValid);
 
   String displayName({required bool chinese}) => chinese ? nameZh : nameEn;
 
@@ -164,6 +191,8 @@ class CampusPersonRegistry {
       for (final id in campusPeers.keys)
         if (!CampusClassmateRoster.legacyPeerToCore.containsKey(id)) id,
       for (final id in run.crushIds) CampusRun.canonicalContactId(id),
+      for (final id in run.roommateBySession.values)
+        CampusRun.canonicalContactId(id),
       for (final id in run.socialNetwork.keys)
         if (!id.startsWith('professor:')) CampusRun.canonicalContactId(id),
       for (final id in run.studentHistory.keys)
@@ -256,6 +285,18 @@ class CampusPersonRegistry {
       }
     }
 
+    if (patch.clearPortrait) {
+      cleanAliases(run.contactPortraits);
+      run.contactPortraits.remove(targetKey);
+    } else if (patch.portrait != null) {
+      cleanAliases(run.contactPortraits);
+      if (!patch.portrait!.isValid) {
+        run.contactPortraits.remove(targetKey);
+      } else {
+        run.contactPortraits[targetKey] = patch.portrait!;
+      }
+    }
+
     if (patch.isCrush == true) {
       for (final alias in aliases) {
         run.crushIds.remove(alias);
@@ -267,6 +308,41 @@ class CampusPersonRegistry {
       }
       run.crushIds.remove(targetKey);
     }
+  }
+
+  /// Clears all user customizations (name, role, look, gender, sprite, portrait)
+  /// for a single contact or professor, restoring their default appearance & identity.
+  void clearContactCustomizations(String id) {
+    final trimmed = id.trim();
+    final canonical = CampusRun.canonicalContactId(trimmed);
+    final targetKey = canonical.isEmpty ? trimmed : canonical;
+    if (targetKey.isEmpty) return;
+
+    final keys = <String>{
+      targetKey,
+      if (trimmed != targetKey) trimmed,
+      if (id != targetKey) id,
+      if (targetKey == CampusClassmateRoster.primaryCrushSlot) 'crush',
+    };
+
+    for (final key in keys) {
+      run.contactNames.remove(key);
+      run.contactRoles.remove(key);
+      run.contactLooks.remove(key);
+      run.contactGenders.remove(key);
+      run.contactSprites.remove(key);
+      run.contactPortraits.remove(key);
+    }
+  }
+
+  /// Clears all user customizations for every classmate and professor in [run].
+  void clearAllContactCustomizations() {
+    run.contactNames.clear();
+    run.contactRoles.clear();
+    run.contactLooks.clear();
+    run.contactGenders.clear();
+    run.contactSprites.clear();
+    run.contactPortraits.clear();
   }
 
   String? _customRoleFor(String canonical) {
@@ -286,9 +362,10 @@ class CampusPersonRegistry {
     final customName = run.contactNames[canonical]?.trim();
     final isCustomName = customName != null && customName.isNotEmpty;
     final entry = knownEntry ?? run.knownProfessors()[profKey];
+    final rawPair = entry?.name ?? CampusFacultyRoster.bilingualName(profKey);
     final pair = isCustomName
         ? (customName, customName)
-        : (entry?.name ?? CampusFacultyRoster.bilingualName(profKey));
+        : (rawPair.$1, rawPair.$1);
     final episodes = List<CampusRelationshipEpisode>.unmodifiable(
       run.studentHistory[canonical] ?? const [],
     );
@@ -306,6 +383,7 @@ class CampusPersonRegistry {
       genderOverride: run.contactGenderOverride(canonical),
       customLook: run.customLookFor(canonical),
       customSprite: run.customSpriteFor(canonical),
+      customPortrait: run.customPortraitFor(canonical),
       familiarityPoints: familiarityPoints,
       familiarityLevel: 0,
       isCrush: false,
@@ -334,6 +412,7 @@ class CampusPersonRegistry {
             run.crushIds.contains('crush'));
     final isDating = run.isDating(canonical);
     final styleKey = isCrushSlot ||
+            CampusClassmateRoster.isDynamicRoommateSlot(canonical) ||
             campusRecurringContacts.containsKey(canonical)
         ? 'contact-$canonical'
         : 'peer:$canonical';
@@ -355,6 +434,7 @@ class CampusPersonRegistry {
       genderOverride: run.contactGenderOverride(canonical),
       customLook: run.customLookFor(canonical),
       customSprite: run.customSpriteFor(canonical),
+      customPortrait: run.customPortraitFor(canonical),
       familiarityPoints: math.max(node?.familiarityPoints ?? 0, histAffinity),
       familiarityLevel: node?.level ?? 0,
       isCrush: isCrush,
@@ -600,6 +680,151 @@ String _resolveEnglishPronouns(
   });
 
   return out;
+}
+
+/// Converts a portrait's generated chibi customization into a contact sprite
+/// override, or returns `null` if the portrait has no generated sprite or
+/// prefers the default sprite.
+CampusContactSpriteOverride? spriteOverrideFromCustomPortrait(
+  CampusCustomPortrait portrait,
+) {
+  if (portrait.preferDefaultSprite) return null;
+  final sprite = portrait.generatedSprite;
+  if (sprite == null) return null;
+  final override = CampusContactSpriteOverride(
+    hairStyle: sprite.hairStyle,
+    hairColorHex: sprite.hairColorHex,
+    clothes: sprite.clothes,
+    bag: sprite.bag,
+    glasses: sprite.glasses,
+    glassesShape: sprite.glassesShape,
+    facialHair: sprite.facialHair,
+    skinColorHex: sprite.skinColorHex,
+    shirtColorHex: sprite.shirtColorHex,
+    collarColorHex: sprite.collarColorHex,
+    irisColorHex: sprite.irisColorHex,
+  );
+  return override.isEmpty ? null : override;
+}
+
+/// Extracts the preferred pinyin/English display name for a professor from a
+/// portrait pack label (for example `"金昱成 · Yucheng Jin"` -> `"Yucheng Jin"`),
+/// clipped to 24 characters for `contactNames`.
+String? preferredProfessorPackName(String? rawLabel) {
+  final trimmed = rawLabel?.trim();
+  if (trimmed == null || trimmed.isEmpty) return null;
+  String chosen = trimmed;
+  final parts = trimmed
+      .split(RegExp(r'\s*[·•・]\s*'))
+      .map((p) => p.trim())
+      .where((p) => p.isNotEmpty)
+      .toList(growable: false);
+  if (parts.length >= 2) {
+    final hasCjk = RegExp(r'[\u4e00-\u9fff]');
+    final hasLatin = RegExp(r'[A-Za-z]');
+    final latinOnly = parts.lastWhere(
+      (p) => hasLatin.hasMatch(p) && !hasCjk.hasMatch(p),
+      orElse: () => '',
+    );
+    if (latinOnly.isNotEmpty) {
+      chosen = latinOnly;
+    } else {
+      final anyLatin = parts.lastWhere(
+        (p) => hasLatin.hasMatch(p),
+        orElse: () => '',
+      );
+      if (anyLatin.isNotEmpty) {
+        chosen = anyLatin;
+      }
+    }
+  }
+  return chosen.length > 24 ? chosen.substring(0, 24).trimRight() : chosen;
+}
+
+/// Plans an explicit 1-to-1 mapping from [packPortraits] onto known professor
+/// slots in [run]. Never invoked automatically; only called when the user
+/// explicitly chooses to map a portrait pack onto professors.
+Map<String, CampusCustomPortrait> planProfessorPackMapping(
+  CampusRun run,
+  List<CampusCustomPortrait> packPortraits,
+) {
+  final validPortraits = [
+    for (final p in packPortraits)
+      if (p.isValid) p,
+  ];
+  if (validPortraits.isEmpty) return const {};
+
+  final known = run.knownProfessors();
+  final profKeys = known.keys.toList(growable: false);
+  if (profKeys.isEmpty) return const {};
+
+  String norm(String text) =>
+      text.trim().toLowerCase().replaceAll(RegExp(r'[\s._\-·]+'), '');
+
+  final result = <String, CampusCustomPortrait>{};
+  final usedIndices = <int>{};
+
+  // Pass 1: exact normalized match on label vs profKey / EN name / ZH name.
+  for (final profKey in profKeys) {
+    final entry = known[profKey]!;
+    final targets = {
+      norm(profKey),
+      norm(entry.name.$1),
+      norm(entry.name.$2),
+    }..removeWhere((s) => s.isEmpty);
+    for (var i = 0; i < validPortraits.length; i++) {
+      if (usedIndices.contains(i)) continue;
+      final label = validPortraits[i].label;
+      if (label == null || label.trim().isEmpty) continue;
+      final normLabel = norm(label);
+      if (targets.contains(normLabel)) {
+        result['professor:$profKey'] = validPortraits[i];
+        usedIndices.add(i);
+        break;
+      }
+    }
+  }
+
+  // Pass 2: substring match on label vs profKey / EN name / ZH name.
+  for (final profKey in profKeys) {
+    final canonical = 'professor:$profKey';
+    if (result.containsKey(canonical)) continue;
+    final entry = known[profKey]!;
+    final targets = [
+      norm(profKey),
+      norm(entry.name.$1),
+      norm(entry.name.$2),
+    ].where((s) => s.length >= 2).toList(growable: false);
+    for (var i = 0; i < validPortraits.length; i++) {
+      if (usedIndices.contains(i)) continue;
+      final label = validPortraits[i].label;
+      if (label == null || label.trim().isEmpty) continue;
+      final normLabel = norm(label);
+      if (normLabel.length < 2) continue;
+      if (targets.any((t) => normLabel.contains(t) || t.contains(normLabel))) {
+        result[canonical] = validPortraits[i];
+        usedIndices.add(i);
+        break;
+      }
+    }
+  }
+
+  // Pass 3: deterministic 1-to-1 assignment for remaining professor slots.
+  var nextPortraitIndex = 0;
+  for (final profKey in profKeys) {
+    final canonical = 'professor:$profKey';
+    if (result.containsKey(canonical)) continue;
+    while (nextPortraitIndex < validPortraits.length &&
+        usedIndices.contains(nextPortraitIndex)) {
+      nextPortraitIndex++;
+    }
+    if (nextPortraitIndex >= validPortraits.length) break;
+    result[canonical] = validPortraits[nextPortraitIndex];
+    usedIndices.add(nextPortraitIndex);
+    nextPortraitIndex++;
+  }
+
+  return result;
 }
 
 /// Adapts singular third-person pronouns in Chinese (`他`/`她`) and English

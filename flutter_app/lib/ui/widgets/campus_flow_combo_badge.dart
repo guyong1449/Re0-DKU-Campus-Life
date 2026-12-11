@@ -502,7 +502,7 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
                       style: const TextStyle(
                         color: Color(0xff8c5a18),
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w400,
                         height: 1.45,
                       ),
                     ),

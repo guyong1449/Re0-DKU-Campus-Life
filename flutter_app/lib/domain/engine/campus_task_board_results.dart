@@ -39,6 +39,50 @@ class CampusFlowComboMilestoneResult {
       milestoneStacks >= CampusSparkAndTaskBalance.flowComboMilestoneSecond;
 }
 
+class CampusFlowComboMilestonePreview {
+  const CampusFlowComboMilestonePreview({
+    required this.milestoneStacks,
+    required this.moneyGained,
+    required this.energyGained,
+    this.dropsRareItem = false,
+  });
+
+  final int milestoneStacks;
+  final int moneyGained;
+  final int energyGained;
+  final bool dropsRareItem;
+
+  bool get resetsCycle =>
+      milestoneStacks >= CampusSparkAndTaskBalance.flowComboMilestoneSecond;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CampusFlowComboMilestonePreview &&
+      other.milestoneStacks == milestoneStacks &&
+      other.moneyGained == moneyGained &&
+      other.energyGained == energyGained &&
+      other.dropsRareItem == dropsRareItem;
+
+  @override
+  int get hashCode =>
+      Object.hash(milestoneStacks, moneyGained, energyGained, dropsRareItem);
+}
+
+class CampusTaskBoardPreview {
+  const CampusTaskBoardPreview({
+    this.taskRewards = const {},
+    this.milestones = const [],
+    this.matchedCount = 0,
+  });
+
+  final Map<String, int> taskRewards;
+  final List<CampusFlowComboMilestonePreview> milestones;
+  final int matchedCount;
+
+  bool get isEmpty => taskRewards.isEmpty && milestones.isEmpty;
+  bool get hasMilestones => milestones.isNotEmpty;
+}
+
 class CampusTaskCompletionResult {
   const CampusTaskCompletionResult({
     required this.card,

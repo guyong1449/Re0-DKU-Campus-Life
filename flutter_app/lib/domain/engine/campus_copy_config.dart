@@ -16,6 +16,9 @@ part 'campus_milestone_copy.dart';
 
 /// Single source of truth for core UI terms reused across engine copy and widgets.
 class CampusTerms {
+  static const lowEnergyWeekEnded =
+      ('Low energy · Week ended', 'Low energy · 本周已结束');
+
   const CampusTerms._();
 
   static const String spark = 'Spark';

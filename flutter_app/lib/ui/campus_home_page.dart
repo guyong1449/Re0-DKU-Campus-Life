@@ -11,6 +11,7 @@ import 'game_controller.dart';
 import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_home_profile.dart';
+import 'widgets/campus_lounge_stage.dart';
 import 'widgets/campus_title_mark.dart';
 import 'widgets/campus_save_slots_card.dart';
 import 'widgets/campus_save_backup_controls.dart';
@@ -42,6 +43,156 @@ class CampusHome extends StatefulWidget {
 
 class _CampusHomeState extends State<CampusHome> {
   _CampusMode? _pickedMode;
+  bool _hasPendingLoungeTheme = false;
+  bool _hasPendingLoungeResidents = false;
+  bool _hasPendingLoungeScene = false;
+  bool _hasPendingLoungeSetting = false;
+  bool _hasPendingLoungeActivity = false;
+  bool _hasPendingLoungeExpression = false;
+  bool _hasPendingLoungeFx = false;
+  bool _flushingLounge = false;
+  bool _loungeThemeDirty = false;
+  bool _loungeResidentsDirty = false;
+  bool _loungeSceneDirty = false;
+  bool _loungeSettingDirty = false;
+  bool _loungeActivityDirty = false;
+  bool _loungeExpressionDirty = false;
+  bool _loungeFxDirty = false;
+  String? _pendingLoungeThemeOverride;
+  List<String>? _pendingLoungeResidentIds;
+  String? _pendingLoungeSceneId;
+  String? _pendingLoungeSettingOverride;
+  String? _pendingLoungeActivityOverride;
+  String? _pendingLoungeExpressionOverride;
+  String? _pendingLoungeFxOverride;
+
+  void _saveLoungePreferences({
+    required String? themeOverride,
+    required List<String>? residentIds,
+    String? sceneId,
+    String? settingOverride,
+    String? activityOverride,
+    String? expressionOverride,
+    String? fxOverride,
+  }) {
+    _hasPendingLoungeTheme = true;
+    _pendingLoungeThemeOverride = themeOverride;
+    _loungeThemeDirty = true;
+    if (residentIds != null) {
+      _hasPendingLoungeResidents = true;
+      _pendingLoungeResidentIds = residentIds;
+      _loungeResidentsDirty = true;
+    }
+    _hasPendingLoungeScene = true;
+    _pendingLoungeSceneId = sceneId;
+    _loungeSceneDirty = true;
+    _hasPendingLoungeSetting = true;
+    _pendingLoungeSettingOverride = settingOverride;
+    _loungeSettingDirty = true;
+    _hasPendingLoungeActivity = true;
+    _pendingLoungeActivityOverride = activityOverride;
+    _loungeActivityDirty = true;
+    _hasPendingLoungeExpression = true;
+    _pendingLoungeExpressionOverride = expressionOverride;
+    _loungeExpressionDirty = true;
+    _hasPendingLoungeFx = true;
+    _pendingLoungeFxOverride = fxOverride;
+    _loungeFxDirty = true;
+    unawaited(_flushPendingLounge());
+  }
+
+  Future<void> _flushPendingLounge() async {
+    if (_flushingLounge) return;
+    _flushingLounge = true;
+    var waitCycles = 0;
+    try {
+      while ((_loungeThemeDirty ||
+              _loungeResidentsDirty ||
+              _loungeSceneDirty ||
+              _loungeSettingDirty ||
+              _loungeActivityDirty ||
+              _loungeExpressionDirty ||
+              _loungeFxDirty) &&
+          waitCycles < 80) {
+        if (!mounted) {
+          _loungeThemeDirty = false;
+          _loungeResidentsDirty = false;
+          _loungeSceneDirty = false;
+          _loungeSettingDirty = false;
+          _loungeActivityDirty = false;
+          _loungeExpressionDirty = false;
+          _loungeFxDirty = false;
+          break;
+        }
+        if (controller.busy) {
+          waitCycles++;
+          await Future<void>.delayed(const Duration(milliseconds: 24));
+          continue;
+        }
+        waitCycles = 0;
+        final includeTheme = _loungeThemeDirty;
+        final includeResidents = _loungeResidentsDirty;
+        final includeScene = _loungeSceneDirty;
+        final includeSetting = _loungeSettingDirty;
+        final includeActivity = _loungeActivityDirty;
+        final includeExpression = _loungeExpressionDirty;
+        final includeFx = _loungeFxDirty;
+        _loungeThemeDirty = false;
+        _loungeResidentsDirty = false;
+        _loungeSceneDirty = false;
+        _loungeSettingDirty = false;
+        _loungeActivityDirty = false;
+        _loungeExpressionDirty = false;
+        _loungeFxDirty = false;
+        final themeOverride = _pendingLoungeThemeOverride;
+        final residentIds = _pendingLoungeResidentIds;
+        final sceneId = _pendingLoungeSceneId;
+        final settingOverride = _pendingLoungeSettingOverride;
+        final activityOverride = _pendingLoungeActivityOverride;
+        final expressionOverride = _pendingLoungeExpressionOverride;
+        final fxOverride = _pendingLoungeFxOverride;
+        final ok = await controller.dispatch(GameAction.lounge, {
+          if (includeTheme) 'loungeThemeOverride': themeOverride,
+          if (includeResidents && residentIds != null)
+            'loungeResidentIds': residentIds,
+          if (includeScene) 'loungeSceneId': sceneId,
+          if (includeSetting) 'loungeSettingOverride': settingOverride,
+          if (includeActivity) 'loungeActivityOverride': activityOverride,
+          if (includeExpression) 'loungeExpressionOverride': expressionOverride,
+          if (includeFx) 'loungeFxOverride': fxOverride,
+        });
+        if (!mounted || !ok) {
+          _loungeThemeDirty = false;
+          _loungeResidentsDirty = false;
+          _loungeSceneDirty = false;
+          _loungeSettingDirty = false;
+          _loungeActivityDirty = false;
+          _loungeExpressionDirty = false;
+          _loungeFxDirty = false;
+          break;
+        }
+      }
+    } finally {
+      _flushingLounge = false;
+      _loungeThemeDirty = false;
+      _loungeResidentsDirty = false;
+      _loungeSceneDirty = false;
+      _loungeSettingDirty = false;
+      _loungeActivityDirty = false;
+      _loungeExpressionDirty = false;
+      _loungeFxDirty = false;
+      _hasPendingLoungeTheme = false;
+      _hasPendingLoungeResidents = false;
+      _hasPendingLoungeScene = false;
+      _hasPendingLoungeSetting = false;
+      _hasPendingLoungeActivity = false;
+      _hasPendingLoungeExpression = false;
+      _hasPendingLoungeFx = false;
+      if (mounted) {
+        setState(() {});
+      }
+    }
+  }
 
   _CampusMode get _mode =>
       _pickedMode ??
@@ -50,61 +201,6 @@ class _CampusHomeState extends State<CampusHome> {
           : _CampusMode.career);
 
   GameController get controller => widget.controller;
-
-  Future<void> _renameCharacter() async {
-    final save = controller.save;
-    if (save == null || controller.busy) return;
-    final form = GlobalKey<FormState>();
-    var name = save.studentName;
-    final changed = await showDialog<String>(
-      context: context,
-      builder: (dialog) {
-        void submit() {
-          if (form.currentState!.validate()) {
-            Navigator.pop(dialog, CampusRun.validStudentName(name));
-          }
-        }
-
-        return AlertDialog(
-          title: Text(dialog.choose('Rename character', '修改角色名')),
-          content: Form(
-            key: form,
-            child: TextFormField(
-              key: const ValueKey('campus-rename-character-field'),
-              autofocus: true,
-              initialValue: name,
-              maxLength: 24,
-              textInputAction: TextInputAction.done,
-              decoration: InputDecoration(
-                labelText: dialog.choose('Character name', '角色名'),
-              ),
-              validator: (value) => CampusRun.validStudentName(value) == null
-                  ? dialog.choose('Enter a name', '请输入角色名')
-                  : null,
-              onChanged: (value) => name = value,
-              onFieldSubmitted: (_) => submit(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog),
-              child: Text(dialog.choose('Cancel', '取消')),
-            ),
-            FilledButton(
-              key: const ValueKey('campus-rename-character-save'),
-              onPressed: submit,
-              child: Text(dialog.choose('Save', '保存')),
-            ),
-          ],
-        );
-      },
-    );
-    if (!mounted || changed == null || changed == save.studentName ||
-        !identical(controller.save, save)) {
-      return;
-    }
-    await controller.dispatch(GameAction.studentName, {'studentName': changed});
-  }
 
   Future<void> _startRoguelike(
     BuildContext context, {
@@ -127,6 +223,15 @@ class _CampusHomeState extends State<CampusHome> {
             'majorId': selection.majorId,
             'traitId': selection.traitId,
             'courseIds': selection.courseIds,
+            if (selection.courseInstructors.isNotEmpty)
+              'courseInstructors': {
+                for (final entry in selection.courseInstructors.entries)
+                  entry.key: {
+                    'professorName': entry.value.professorName,
+                    if (entry.value.packPortrait != null)
+                      'packPortrait': entry.value.packPortrait!.toJson(),
+                  },
+              },
             'studentName': selection.studentName,
             'gender': selection.gender,
             'pronouns': selection.pronouns,
@@ -217,10 +322,36 @@ class _CampusHomeState extends State<CampusHome> {
           name: save.studentName,
           appearance: save.appearance,
           onEdit: controller.busy ? null : widget.onEditProfile,
-          onRename: controller.busy ? null : _renameCharacter,
           onEditCourses: controller.busy || !run.canEditCurrentCourses
               ? null
               : widget.onEditCourses,
+        ),
+        const SizedBox(height: 12),
+        CampusLoungeCard(
+          run: run,
+          appearance: save.appearance,
+          savedThemeOverride: _hasPendingLoungeTheme
+              ? _pendingLoungeThemeOverride
+              : save.loungeThemeOverride,
+          savedResidentIds: _hasPendingLoungeResidents
+              ? _pendingLoungeResidentIds
+              : save.loungeResidentIds,
+          savedSceneId: _hasPendingLoungeScene
+              ? _pendingLoungeSceneId
+              : save.loungeSceneId,
+          savedSettingOverride: _hasPendingLoungeSetting
+              ? _pendingLoungeSettingOverride
+              : save.loungeSettingOverride,
+          savedActivityOverride: _hasPendingLoungeActivity
+              ? _pendingLoungeActivityOverride
+              : save.loungeActivityOverride,
+          savedExpressionOverride: _hasPendingLoungeExpression
+              ? _pendingLoungeExpressionOverride
+              : save.loungeExpressionOverride,
+          savedFxOverride: _hasPendingLoungeFx
+              ? _pendingLoungeFxOverride
+              : save.loungeFxOverride,
+          onLoungeChanged: _saveLoungePreferences,
         ),
       ],
       const SizedBox(height: 16),
@@ -263,7 +394,7 @@ class _CampusHomeState extends State<CampusHome> {
                   : () => _startRoguelike(
                         context,
                         campaignWeeks: selectedCampaignWeeks,
-                        slotId: save.nextAvailableCampusSlotId(),
+                        slotId: !save.campusSlots.containsKey(save.activeCampusSlot) ? save.activeCampusSlot : save.nextAvailableCampusSlotId(),
                       ),
           icon: Icon(viewingFinale
               ? Icons.auto_stories_outlined

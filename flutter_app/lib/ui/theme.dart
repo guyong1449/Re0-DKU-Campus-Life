@@ -31,6 +31,8 @@ const newDotAccent = Color(0xff23b5d3);
 const alert = Color(0xffc9464d);
 const energyAccent = Color(0xffb86b00);
 const energyMint = energyAccent;
+const recoveryOrangeAccent = Color(0xffd96b18);
+const recoveryOrangeInk = Color(0xffb54d0c);
 const gameInk = Color(0xff23332a);
 const cardLine = borderDefault;
 const eventPaper = Color(0xfffff4e6);
@@ -81,7 +83,7 @@ const actionSocialInk = Color(0xff943d42);
 const actionClubAccent = Color(0xff168a78);
 const actionClubInk = Color(0xff0f6b5c);
 const actionMealAccent = Color(0xffc38627);
-const actionMealInk = Color(0xff805410);
+const actionMealInk = Color(0xff805410); const actionRestAccent = Color(0xff2d8a82); const actionRestInk = Color(0xff1e635d);
 const actionLifeAccent = Color(0xffd4832a);
 const actionLifeInk = Color(0xff9c5a18);
 const actionWorkAccent = Color(0xff825aab);
@@ -92,10 +94,10 @@ Color campusActionAccent(String action, {bool highlight = false}) => highlight
     ? actionHighlightAccent
     : switch (action) {
         'research' => actionResearchAccent,
-        'study' || 'research-academic' => actionStudyAccent,
-        'social' || 'social-friends' || 'friends' => actionSocialAccent,
+        'study' || 'class' || 'research-academic' => actionStudyAccent,
+        'social' || 'friends' || 'social-friends' => actionSocialAccent,
         'club' || 'clubs' => actionClubAccent,
-        'meal' || 'food' || 'rest' => actionMealAccent,
+        'meal' || 'food' => actionMealAccent, 'rest' => actionRestAccent,
         'life' || 'weekly-campus-outings' || 'around-campus' || 'outings' =>
           actionLifeAccent,
         'work' => actionWorkAccent,
@@ -107,10 +109,10 @@ Color campusActionInk(String action, {bool highlight = false}) => highlight
     ? actionMealInk
     : switch (action) {
         'research' => actionResearchInk,
-        'study' || 'research-academic' => actionStudyInk,
-        'social' || 'social-friends' || 'friends' => actionSocialInk,
+        'study' || 'class' || 'research-academic' => actionStudyInk,
+        'social' || 'friends' || 'social-friends' => actionSocialInk,
         'club' || 'clubs' => actionClubInk,
-        'meal' || 'food' || 'rest' => actionMealInk,
+        'meal' || 'food' => actionMealInk, 'rest' => actionRestInk,
         'life' || 'weekly-campus-outings' || 'around-campus' || 'outings' =>
           actionLifeInk,
         'work' => actionWorkInk,

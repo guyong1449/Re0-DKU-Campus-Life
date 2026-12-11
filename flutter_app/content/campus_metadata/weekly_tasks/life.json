@@ -81,12 +81,12 @@
   "commonsMaze": {
     "id": "commonsMaze",
     "title": [
-      "Lost in the Commons",
+      "Help a friend find their key",
       "帮朋友找钥匙"
     ],
     "detail": [
       "My friend can't find her key, so I put my stuff down and we search the bike shed and under the benches together.",
-      "朋友说钥匙不见了，我放下手上的事，跟她把车棚和长椅底下翻了一遍。"
+      "朋友说钥匙不见了，我放下手上的事，跟她把车棚和长椅底下找了一遍。"
     ],
     "metric": "life",
     "ap": 1,

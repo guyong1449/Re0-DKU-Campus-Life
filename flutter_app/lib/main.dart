@@ -226,6 +226,15 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
             'majorId': selection.majorId,
             'traitId': selection.traitId,
             'courseIds': selection.courseIds,
+            if (selection.courseInstructors.isNotEmpty)
+              'courseInstructors': {
+                for (final entry in selection.courseInstructors.entries)
+                  entry.key: {
+                    'professorName': entry.value.professorName,
+                    if (entry.value.packPortrait != null)
+                      'packPortrait': entry.value.packPortrait!.toJson(),
+                  },
+              },
             'studentName': selection.studentName,
             'gender': selection.gender,
             'pronouns': selection.pronouns,
@@ -281,7 +290,19 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
                         ),
                       }),
                       const SizedBox(height: 12),
-                      FilledButton(
+                      if (_controller.canStartFreshSave) ...[
+                        FilledButton(
+                          key: const ValueKey('campus-start-fresh-save'),
+                          onPressed: _controller.busy
+                              ? null
+                              : _controller.startFreshSave,
+                          child: Text(
+                            context.choose('Start fresh', '直接开始新游戏'),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      OutlinedButton(
                         onPressed: _controller.busy ? null : _controller.boot,
                         child: Text(context.choose('Retry', '重试读取')),
                       ),
@@ -336,6 +357,13 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
               readAchievementState: () => _controller.save?.campusAchievementState,
               onCourses: (courseIds) => _campusAction(
                   'roguelikeEditCourses', {'courseIds': courseIds}),
+              onSaveCoursesAndRoommate: (courseIds,
+                      {roommateId, randomNewRoommate = false}) =>
+                  _campusAction('roguelikeEditCourses', {
+                'courseIds': courseIds,
+                if (roommateId != null) 'roommateId': roommateId,
+                if (randomNewRoommate) 'randomNewRoommate': true,
+              }),
               onWeekendShopPromptSeen: (recap) =>
                   _campusAction('ackWeekendShopPrompt', {'recap': recap}),
               onShopAction: (action, id) =>

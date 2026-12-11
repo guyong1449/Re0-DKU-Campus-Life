@@ -51,7 +51,7 @@ class _NoticeStripState extends State<_NoticeStrip>
       duration: Duration(
         milliseconds: switch (widget.label) {
           'campus-next-week-strip' => 3400,
-          'achievement-unlock-strip' => 2040 + extraLines * 510,
+          'achievement-unlock-strip' || 'item-drop-strip' => 2040 + extraLines * 510,
           _ => 3400 + extraLines * 850,
         },
       ),
@@ -111,7 +111,7 @@ class _NoticeStripState extends State<_NoticeStrip>
   @override
   Widget build(BuildContext context) {
     final isCelebration = widget.label == 'weekly-rewards-strip' ||
-        widget.label == 'achievement-unlock-strip';
+        widget.label == 'achievement-unlock-strip' || widget.label == 'item-drop-strip';
     final isAchievementBar = isCelebration ||
         widget.label == 'campus-daily-events-banner';
     final barAccent =

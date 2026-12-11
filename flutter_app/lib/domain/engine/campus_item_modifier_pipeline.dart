@@ -8,8 +8,9 @@ class ItemModifierPipeline {
   factory ItemModifierPipeline.forRun(CampusRun run) => ItemModifierPipeline._(
       List.unmodifiable([
         for (final itemId in run.equippedItemIds)
-          if (campusItemsById[itemId] case final item?)
-            if (!item.isConsumable) item,
+          if (CampusShopEngine._requireItem('item.equipped', itemId)
+              case final item when !item.isConsumable)
+            item,
       ].take(CampusModifierCaps.maxEquippedItems)),
       achievementBonuses: AchievementBonusSnapshot.fromRun(run),
       friendBonuses: CampusFriendPassiveSnapshot.fromRun(run));
@@ -26,10 +27,6 @@ class ItemModifierPipeline {
       achievementBonuses?.fraction(AchievementBonusKind.shopDiscount) ?? 0;
 
   final List<CampusItem> items;
-
-  Set<String> get unlockedChoiceTags => const {};
-
-  bool unlocksChoice(String tag) => false;
 
   List<CampusItemSynergy> get activeSynergies {
     final counts = <String, int>{};

@@ -161,9 +161,11 @@ mixin _CampusPersonSprite on _CampusBrushes {
       bool authoredBackground = false,
       CampusHandPose? handPose,
       double handMotion = 0,
-      void Function(Canvas, Offset)? heldProp}) {
+      void Function(Canvas, Offset)? heldProp,
+      CampusNpcStyle? previewStyle,
+      CampusSpriteExpression? previewExpression}) {
     if (!hasScenePartner && !authoredBackground) return;
-    final style = campusPersonStyle(null, 'crowd:$_crowdSeed:$slot');
+    final style = previewStyle ?? campusPersonStyle(null, 'crowd:$_crowdSeed:$slot');
     runner(c, at, false, right, stride, false, CampusCharacter.brunet,
         scale: scale,
         gesture: gesture,
@@ -172,10 +174,13 @@ mixin _CampusPersonSprite on _CampusBrushes {
         frontHand: handPose,
         handMotion: handMotion,
         heldProp: heldProp,
-        expression: cheerful
+        expression: previewExpression ?? (cheerful
             ? CampusSpriteExpression.smile
-            : CampusSpriteExpression.calm,
-        crowdStyle: style);
+            : CampusSpriteExpression.calm),
+        authoredExpression: previewStyle != null,
+        showSceneCue: previewStyle == null,
+        actorStyle: previewStyle,
+        crowdStyle: previewStyle == null ? style : null);
   }
 
   void runner(Canvas c, Offset at, bool friend, bool right, double stride,
@@ -352,10 +357,15 @@ mixin _CampusPersonSprite on _CampusBrushes {
         ? castIdle.rise * (motionSlot.isEven ? .95 : -.95)
         : 0.0;
     if (standingMotion) gesture += castIdle.rise * 1.45;
-    final face = painter is _EventPainter && settledFace == null && !authoredExpression && !wideSurprise && !lyingDown
+    final sceneFace = painter is _EventPainter && settledFace == null && !authoredExpression && !wideSurprise && !lyingDown
         ? painter._expressionBeat(authoredFace, motionSlot,
             painter.hasScenePartner ? castIdle?.expressionBeat : null)
         : authoredFace;
+    final previewFace = painter is _EventPainter && actorStyle == null &&
+            crowdStyle == null
+        ? painter.previewInteraction?._expressionFor(friend)
+        : null;
+    final face = previewFace ?? sceneFace;
     final baseHair = (pSprite?.hairColorHex != null
             ? Color(pSprite!.hairColorHex!)
             : null) ??
@@ -568,6 +578,10 @@ mixin _CampusPersonSprite on _CampusBrushes {
     if (actorBounds != null) {
       final scene = painter as _EventPainter;
       scene._sceneActors.add(actorBounds);
+      if ((actorStyle == null && crowdStyle == null) ||
+          scene.previewInteraction?._drawingExtra != null) {
+        scene.previewInteraction?._register(friend, actorBounds);
+      }
       scene._sceneOccupied.add(actorBounds);
     }
     oval(c, 1.2, -33, 25, 23, _ink);

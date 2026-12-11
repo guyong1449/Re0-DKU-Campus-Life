@@ -15,7 +15,7 @@
       ],
       "replyResult": [
         "They nod with a quiet smile and say they will hold you to it once midterms wrap. Watching them step back into the rain, you notice they waited until your dorm door clicked shut.",
-        "他轻轻点了点头，说好，等这周忙完就来兑现。等你刷卡进了宿舍门回头一看，他才撑起伞转身走进雨里。"
+        "他轻轻点了点头，说好，等这周忙完就来兑现。等你刷卡进了宿舍门回头一看，他才转身重新走进雨里。"
       ],
       "keep": [
         "Say thanks and text them once you get back to your room",
@@ -29,7 +29,7 @@
     {
       "setup": [
         "A few days ago you casually mentioned craving a fresh croissant from the bakery near the gate. Before morning class, {name} catches you in the hallway and hands over a paper bag that is still warm.",
-        "前几天聊天时你随口提过一句想吃校门口面包店刚出炉的牛角包。隔天早课前在教学楼走廊碰见{name}，他从纸袋里拿出还带着热气的牛角包递给你。"
+        "前几天聊天时你随口提过一句想吃校门口面包店刚出炉的牛角包。今天早课前在教学楼走廊碰见{name}，他从纸袋里拿出还带着热气的牛角包递给你。"
       ],
       "line": [
         "I passed by right as a fresh batch came out, so I grabbed an extra one for you.",
@@ -41,7 +41,7 @@
       ],
       "replyResult": [
         "They smile a little shyly and look down at their coffee cup, telling you to eat it while it is still flaky before lecture starts. You take a bite and find it is the exact almond one you mentioned.",
-        "他有点不好意思地低头笑了笑，催你趁热赶紧在上课前吃掉。你咬开一口，发现连夹心都是你上次随口提过的杏仁味。"
+        "他有点不好意思地低头笑了笑，催你在上课前趁热吃掉。你咬开一口，发现连夹心都是你上次随口提过的杏仁味。"
       ],
       "keep": [
         "Say thanks and promise to bring their favorite drink next time",
@@ -49,7 +49,7 @@
       ],
       "keepResult": [
         "They tell you their usual hot oat latte without hesitation, looking quietly pleased. When you sit down in lecture, they save the aisle seat right beside theirs.",
-        "他很自然地报了自己常点的热燕麦拿铁，眼角藏不住笑意。进了教室后，他还顺手把靠过道的邻座帮你空了出来。"
+        "他很自然地报了自己常点的热燕麦拿铁，笑得挺开心。进了教室后，他还把靠过道的邻座帮你留了出来。"
       ]
     },
     {
@@ -58,7 +58,7 @@
         "图书馆闭馆音乐响起时，你和{name}成了楼层里最后收拾书包的人。走在安静的林荫道上，你随口打趣他忙起来总像失联一样。"
       ],
       "line": [
-        "I am honestly pretty bad at checking my phone, except when a message is from you—I usually stop what I am doing and reply right away.",
+        "I am honestly pretty bad at checking my phone, except when a message is from you; I usually stop what I am doing and reply right away.",
         "我平时其实不太爱看手机，但看到是你发过来的消息，基本都会停下来先回。"
       ],
       "reply": [
@@ -71,7 +71,7 @@
       ],
       "keep": [
         "Nod with a smile and say you will keep messaging whenever you are up late",
-        "笑着点点头，说那以后熬夜自习的时候继续找你说话"
+        "笑着点点头，说那以后熬夜自习的时候继续找他说话"
       ],
       "keepResult": [
         "They nod seriously and tell you not to stay up past midnight alone. Walking you right to the dorm entrance, they wait to wave goodnight before heading back.",
@@ -93,7 +93,7 @@
       ],
       "replyResult": [
         "They let out a quiet breath, answer with a soft “me too,” and sit right beside you until the track fades out. Neither of you says anything else, and it feels completely comfortable.",
-        "他轻轻呼了口气，低声应了句“我也是”，安安静静陪你坐着把这首歌听完。谁也没再多说话，晚风吹过来格外踏实。"
+        "他轻轻呼了口气，低声应了句“我也是”，安安静静陪你坐着把这首歌听完。谁也没再多说话，吹着晚风觉得格外安心。"
       ],
       "keep": [
         "Smile and suggest celebrating with a proper dinner once finals are over",

@@ -110,27 +110,27 @@ RoguelikeEnding r101EndingFor(String id, CampusRun? run) {
       final localized = collegeDailyLifeTitleFor(run);
       titleEn = localized.$1;
       title = localized.$2;
-    } else if (id == 'if_sloth') {
-      final variant = campusResolveIfVariant(run, 'sloth');
-      if (variant == 'sloth_stream') {
-        monologue = _slothStreamMonologue;
-        monologueEn = _slothStreamMonologueEn;
-      } else if (variant == 'sloth_sleep') {
-        monologue = _slothSleepMonologue;
-        monologueEn = _slothSleepMonologueEn;
+    } else if (campusIfRouteForEndingId(id) case final route?) {
+      final variant = campusResolveIfVariant(run, route.id);
+      switch ((route.id, variant)) {
+        case ('sloth', 'sloth_stream'):
+          monologue = _slothStreamMonologue;
+          monologueEn = _slothStreamMonologueEn;
+        case ('sloth', 'sloth_sleep'):
+          monologue = _slothSleepMonologue;
+          monologueEn = _slothSleepMonologueEn;
+        case ('vainglory', 'vainglory_data'):
+          monologue = _vaingloryBMonologue;
+          monologueEn = _vaingloryBMonologueEn;
+        case ('galaxy_railway', 'galaxy_stream'):
+          monologue = _galaxyStreamerMonologue;
+          monologueEn = _galaxyStreamerMonologueEn;
+        case ('wanderer', 'wanderer_light'):
+          monologue = _wandererLightMonologue;
+          monologueEn = _wandererLightMonologueEn;
+        default:
+          break;
       }
-    } else if (id == 'if_vainglory' &&
-        campusResolveIfVariant(run, 'vainglory') == 'vainglory_data') {
-      monologue = _vaingloryBMonologue;
-      monologueEn = _vaingloryBMonologueEn;
-    } else if (id == 'galaxy_railway' &&
-        campusResolveIfVariant(run, 'galaxy_railway') == 'galaxy_stream') {
-      monologue = _galaxyStreamerMonologue;
-      monologueEn = _galaxyStreamerMonologueEn;
-    } else if (id == 'wanderer' &&
-        campusResolveIfVariant(run, 'wanderer') == 'wanderer_light') {
-      monologue = _wandererLightMonologue;
-      monologueEn = _wandererLightMonologueEn;
     }
   }
   monologue = _adaptCampaignSpanZh(monologue, run);

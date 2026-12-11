@@ -258,6 +258,23 @@ class CampusClassmateRoster {
   static bool isCrushSlot(String id) =>
       id == 'crush' || crushSlots.contains(id);
 
+  static final RegExp _dynamicRoommatePattern =
+      RegExp(r'^roommate_s(\d+)(?:_(\d+))?$');
+
+  static bool isDynamicRoommateSlot(String id) =>
+      _dynamicRoommatePattern.hasMatch(id);
+
+  static bool isRoommateSlot(String id) =>
+      id == 'roommate' || isDynamicRoommateSlot(id);
+
+  static int? dynamicRoommateOrdinal(String id) {
+    final match = _dynamicRoommatePattern.firstMatch(id);
+    if (match == null) return null;
+    final session = int.parse(match.group(1)!);
+    final attempt = match.group(2) == null ? 0 : int.parse(match.group(2)!);
+    return (session - 2).clamp(0, 100) + attempt * 10;
+  }
+
   /// Chinese classmate surnames rendered in natural "Xiao <Pinyin>" / "小<姓>".
   static final chineseSurnames = List<(String, String)>.unmodifiable([
     for (final row in _rosterRows(campusClassmateChineseNamesJson, 'surnames'))
@@ -318,7 +335,8 @@ class CampusClassmateRoster {
     final normalizedSlot = mappedSlot == primaryCrushSlot ? 'crush' : mappedSlot;
     final slotIndex = canonicalSlots.indexOf(normalizedSlot);
     final crushIndex = crushSlots.indexOf(mappedSlot);
-    if (slotIndex < 0 && crushIndex < 1) {
+    final dynamicRoommateIndex = dynamicRoommateOrdinal(mappedSlot);
+    if (slotIndex < 0 && crushIndex < 1 && dynamicRoommateIndex == null) {
       // Fallback for ad-hoc classmate slots: still deterministic & bilingual.
       final h = _mixHash(seed, normalizedSlot);
       if (h % 5 < 2) {
@@ -428,6 +446,38 @@ class CampusClassmateRoster {
         );
       }
       if (i == slotIndex) return identity;
+    }
+    if (dynamicRoommateIndex != null) {
+      final unusedZh = zhPool.sublist(zhCursor);
+      final unusedIntl = [
+        for (final s in intlPool.sublist(intlCursor))
+          if (roommateIsWoman == null || s.isWoman == roommateIsWoman) s,
+      ];
+      // Interleave unused Chinese (14) and unused same-gender international (8)
+      // students into a single 22-entry pool so sessions 2..10 never collide.
+      final combined = <CampusClassmateIdentity>[];
+      var z = 0;
+      var k = 0;
+      final startWithIntl = (seed.abs() % 2) == 1;
+      while (z < unusedZh.length || k < unusedIntl.length) {
+        final takeIntl = k < unusedIntl.length &&
+            (z >= unusedZh.length ||
+                (startWithIntl
+                    ? (combined.length % 5 == 0 || combined.length % 5 == 2)
+                    : (combined.length % 5 == 1 || combined.length % 5 == 3)));
+        if (takeIntl) {
+          combined.add(unusedIntl[k++]);
+        } else {
+          final (en, zh) = unusedZh[z++];
+          combined.add((
+            en: 'Xiao $en',
+            zh: '小$zh',
+            isWoman: roommateIsWoman ?? ((seed.abs() + z * 11) % 2 == 1),
+            heritage: CampusNpcHeritage.eastAsian,
+          ));
+        }
+      }
+      return combined[dynamicRoommateIndex % combined.length];
     }
     // Additional crush slots draw from the unused ends of the roster pools
     // with deterministic per-slot offsets so extra crushes never collide.

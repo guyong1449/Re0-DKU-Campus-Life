@@ -14,6 +14,7 @@ class _PersonRow extends StatelessWidget {
     this.isWoman,
     this.onEdit,
     this.onInvite,
+    this.onSelect,
     this.inviteLocked = false,
     this.inviteLockTooltip,
     this.invited = false,
@@ -36,6 +37,7 @@ class _PersonRow extends StatelessWidget {
   final bool? isWoman;
   final VoidCallback? onEdit;
   final VoidCallback? onInvite;
+  final VoidCallback? onSelect;
   final bool inviteLocked;
   final String? inviteLockTooltip;
   final bool invited;
@@ -286,7 +288,8 @@ class _PersonRow extends StatelessWidget {
         .reversed
         .take(3)
         .toList(growable: false);
-    final content = classmate || expandable || history.isNotEmpty
+    final content = onSelect == null &&
+            (classmate || expandable || history.isNotEmpty)
         ? Theme(
             data:
                 Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -413,12 +416,16 @@ class _PersonRow extends StatelessWidget {
           ),
         )
         : ListTile(
+            onTap: onSelect,
             contentPadding: _cardPadding,
             horizontalTitleGap: 10,
             minLeadingWidth: 0,
             leading: displayedAvatar,
             title: title,
             subtitle: subtitle,
+            trailing: onSelect == null
+                ? null
+                : const Icon(Icons.chevron_right_rounded, color: seafoam),
           );
     return Card(
       color: inviteLocked ? surfaceCardMuted : panelInk,

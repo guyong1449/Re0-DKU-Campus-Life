@@ -31,7 +31,7 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你们凑在一起把作业从头对了一遍，及时揪出一个算错的符号。顺手改完交上去，心里踏实了不少",
+      "resultTextZh": "你们凑在一起把作业从头对了一遍，及时揪出一个算错的符号。改完交上去，心里有底多了",
       "resultTextEn": "You compare answers and catch an arithmetic slip right away."
     }
   ],
@@ -50,7 +50,7 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "照着课件自己从头推了一遍，中间没看懂的地方也翻书补上了。亲手顺下来，印象反倒比光听课深得多",
+      "resultTextZh": "照着课件自己从头推了一遍，中间没看懂的地方也翻书补上了。自己顺下来，印象反倒比光听课深得多",
       "resultTextEn": "Working through it yourself makes the material stick"
     },
     {
@@ -107,8 +107,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "教授给你推了两篇入门论文，还说下周有想法随时再来聊",
-      "resultTextEn": "The professor recommends two starter papers and invites you back next week."
+      "resultTextZh": "教授顺手在白板上画了个研究脉络图，挑出两篇最适合入门的经典论文发到你邮箱。临出门时还笑着说，看完要是冒出什么好玩的点子，下周随时再来敲门聊。",
+      "resultTextEn": "The professor sketches a quick roadmap on the whiteboard and emails you two classic starter papers. As you head out, they smile and tell you to knock again next week if any fun ideas spark."
     }
   ]
 }

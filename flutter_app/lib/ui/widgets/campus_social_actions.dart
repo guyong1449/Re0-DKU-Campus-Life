@@ -429,18 +429,24 @@ extension _SocialActions on _EventPainter {
         oval(c, mid, 92, 10, 13, const Color(0xff6e657c));
         for (var i = 0; i < 5; i++) {
           final h = 3 + (i % 3) * 2.0 + pulse.abs() * 2;
-          box(c, mid - 27 + i * 4.0, 119 - h, 2.5, h, 1,
+          box(c, mid - 16 + i * 2.6, 119 - h, 2.0, h, 1,
               const Color(0xff71a58a));
-          box(c, mid + 10 + i * 4.0, 119 - (h + (i % 2) * 2), 2.5,
+          box(c, mid + 4 + i * 2.6, 119 - (h + (i % 2) * 2), 2.0,
               h + (i % 2) * 2, 1, accent);
         }
       case CampusSceneActivity.perform:
         line(c, mid + 12, 90, mid + 12, 120, _ink, 2);
         line(c, mid + 4, 120, mid + 20, 120, _ink, 2);
         oval(c, mid + 12, 90, 9, 12, const Color(0xff665b76));
-        oval(c, mid - 12, 112, 27, 6, const Color(0xffb17b49));
-        line(c, mid - 24, 108, mid - 2, 107, _ink, 1.2);
-        line(c, mid - 17, 106, mid - 25, 100 - pulse, _ink, 2);
+        // Hold the acoustic guitar at chest/hand height so it never crosses the face.
+        final strum = pulse * .8;
+        oval(c, left + 10, 131, 14, 10, const Color(0xffb17b49));
+        dot(c, left + 10, 131, 2.1, const Color(0xff5b3e28));
+        line(c, left + 16, 129, left + 27, 124 - strum,
+            const Color(0xff6b4b32), 2.4);
+        line(c, left + 7, 131, left + 26, 124.2 - strum,
+            const Color(0xfff4e6c8), .7);
+        dot(c, left + 27.5, 123.8 - strum, 1.4, _ink);
         for (var i = 0; i < 3; i++) {
           glyph(c, Icons.music_note_rounded, mid - 21 + i * 12.0, 87 - i * 3,
               12, CampusScenePalette.accent(const Color(0xff85688b)));
@@ -452,10 +458,11 @@ extension _SocialActions on _EventPainter {
         line(c, mid - 1, 94, mid + 8, 103, const Color(0xff79a08b), 2);
         dot(c, mid + 5, 92, 2, accent);
       case CampusSceneActivity.portrait:
-        box(c, left + 10, 104, 17, 11, 2, const Color(0xff4c5963));
-        dot(c, left + 19, 109, 4, const Color(0xffa9d2d0));
+        // Hold the camera at upper-chest height clear of the photographer's eyes.
+        box(c, left + 12, 123, 15, 10, 2, const Color(0xff4c5963));
+        dot(c, left + 20, 128, 3.6, const Color(0xffa9d2d0));
         if (t > .46 && t < .55) {
-          dot(c, left + 19, 109, 7, const Color(0xffffefb1));
+          dot(c, left + 20, 128, 6.2, const Color(0xffffefb1));
         }
       case CampusSceneActivity.booth:
         if (id == 'dateMeet:fair') {

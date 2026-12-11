@@ -148,6 +148,53 @@ bool campusChoiceUsesChoiceOnlyRewards({
       choice: choice,
     );
 
+/// Returns cash reserved for pending meal and IF stage charges when clamping
+/// negative risk penalties.
+int campusDialogueReservedPenaltyMoney({
+  required int reservedMealMoney,
+  required int stageCost,
+  required bool riskMissed,
+}) =>
+    reservedMealMoney + (riskMissed ? 0 : stageCost);
+
+/// Clamps a negative cash penalty so it never eats into cash already reserved
+/// for a pending meal or IF stage cost.
+int campusDialoguePenaltyMoneyDelta({
+  required int currentMoney,
+  required int reservedMoney,
+  required int penaltyDelta,
+}) =>
+    penaltyDelta >= 0
+        ? penaltyDelta
+        : max(penaltyDelta, min(0, reservedMoney - currentMoney));
+
+/// Shared risk-outcome penalty deltas for non-approved dialogue choices.
+/// Used by both [applyDialogueChoice] and [CampusStatPreviewEngine.previewChoice]
+/// so settlement and preview stay in lockstep.
+({int energyDelta, int moneyDelta}) campusDialogueRiskOutcomePenalties({
+  required DialogueRiskOutcome outcome,
+  required bool authoredAnchor,
+  required int currentMoney,
+  required int reservedMoney,
+}) {
+  if (authoredAnchor) return (energyDelta: 0, moneyDelta: 0);
+  return switch (outcome) {
+    DialogueRiskOutcome.nearMiss => (
+        energyDelta: CampusBalanceConfig.riskNearMissEnergyPenalty,
+        moneyDelta: campusDialoguePenaltyMoneyDelta(
+          currentMoney: currentMoney,
+          reservedMoney: reservedMoney,
+          penaltyDelta: CampusBalanceConfig.riskNearMissMoneyPenalty,
+        ),
+      ),
+    DialogueRiskOutcome.miss => (
+        energyDelta: CampusBalanceConfig.riskMissEnergyPenalty,
+        moneyDelta: 0,
+      ),
+    DialogueRiskOutcome.success => (energyDelta: 0, moneyDelta: 0),
+  };
+}
+
 int applyDialogueChoice(
   CampusRun run,
   DialogueScene scene,
@@ -323,14 +370,20 @@ int applyDialogueChoice(
   }
 
   // The confirmed meal charge is applied after the story outcome.
-  final reservedMoney = reservedMealMoney + (riskMissed ? 0 : stageCost);
-  int availableForPenalty(int delta) =>
-      max(delta, min(0, reservedMoney - run.money));
+  final reservedMoney = campusDialogueReservedPenaltyMoney(
+    reservedMealMoney: reservedMealMoney,
+    stageCost: stageCost,
+    riskMissed: riskMissed,
+  );
 
   if (riskMissed) {
     for (final entry in choice.riskMissDeltas.entries) {
       final value = entry.key == 'money' && entry.value < 0
-          ? availableForPenalty(entry.value)
+          ? campusDialoguePenaltyMoneyDelta(
+              currentMoney: run.money,
+              reservedMoney: reservedMoney,
+              penaltyDelta: entry.value,
+            )
           : entry.value;
       _addStat(run, entry.key, value);
     }
@@ -365,18 +418,26 @@ int applyDialogueChoice(
     }
   }
 
-  if (!authoredAnchor && risk?.outcome == DialogueRiskOutcome.nearMiss) {
-    _addStat(run, 'energy', CampusBalanceConfig.riskNearMissEnergyPenalty);
-    CampusActionRules.applyMoneyDelta(
-      run,
-      availableForPenalty(CampusBalanceConfig.riskNearMissMoneyPenalty),
-      countAsEarned: false,
+  if (risk != null) {
+    final riskPenalties = campusDialogueRiskOutcomePenalties(
+      outcome: risk.outcome,
+      authoredAnchor: authoredAnchor,
+      currentMoney: run.money,
+      reservedMoney: reservedMoney,
     );
-  } else if (riskMissed) {
-    if (!authoredAnchor) {
-      _addStat(run, 'energy', CampusBalanceConfig.riskMissEnergyPenalty);
+    if (riskPenalties.energyDelta != 0) {
+      _addStat(run, 'energy', riskPenalties.energyDelta);
     }
-    run.roguelikeCounters['lastRiskMissWeek'] = run.totalWeekPlayed;
+    if (riskPenalties.moneyDelta != 0) {
+      CampusActionRules.applyMoneyDelta(
+        run,
+        riskPenalties.moneyDelta,
+        countAsEarned: false,
+      );
+    }
+    if (riskMissed) {
+      run.roguelikeCounters['lastRiskMissWeek'] = run.totalWeekPlayed;
+    }
   }
 
   for (final offered in scene.choices) {

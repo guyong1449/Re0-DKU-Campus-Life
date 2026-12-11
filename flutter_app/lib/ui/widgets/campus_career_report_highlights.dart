@@ -244,17 +244,11 @@ extension CampusCareerReportHighlights on CampusCareerReportData {
     if (funWeek != null) {
       final eventName = tr(funWeek.eventEn ?? funWeek.eventId!,
           funWeek.eventZh ?? funWeek.eventId!);
-      final punchline = campusPunchlines[funWeek.eventId];
       addMoment(CareerReportHighlightMoment(
         order: funWeek.round * 10 + 3,
         timeLabel: shortTermWeekTag(context, funWeek.round),
         tag: tr('Episode', '趣事'),
-        text: punchline != null
-            ? tr(
-                '“$eventName”, came away with “${label(punchline.keepsake)}”.',
-                '遇到「$eventName」并留下了「${label(punchline.keepsake)}」',
-              )
-            : tr('Took on “$eventName”.', '接下了「$eventName」'),
+        text: tr('Experienced $eventName.', '经历了「$eventName」'),
         dedupKey: 'event:${funWeek.eventId}',
       ));
     }

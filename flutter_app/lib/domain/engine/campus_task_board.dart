@@ -161,8 +161,10 @@ class CampusTaskBoardEngine {
     );
   }
 
-  /// Base payout without a Spark. A failed risky choice pays no task reward.
-  static Map<String, int> previewMatchingTaskRewards(
+  /// Structured preview of matching Task Board rewards and any Flow Combo
+  /// milestones that will trigger on this action (kept separate from action
+  /// base deltas). A failed risky choice pays no task reward.
+  static CampusTaskBoardPreview previewMatchingTasks(
     CampusRun run,
     String actionId, {
     int? primaryCardId,
@@ -170,34 +172,70 @@ class CampusTaskBoardEngine {
   }) {
     final cards = matchingActiveCards(run, actionId,
         primaryCardId: primaryCardId, ensureInitialized: false);
+    if (cards.isEmpty) return const CampusTaskBoardPreview();
     const cap = CampusSparkAndTaskBalance.maxFlowCombo;
     var combo = run.flowCombo.clamp(0, cap);
     var energy = energyBeforeTasks ?? run.energy;
-    final totals = <String, int>{};
+    final taskRewards = <String, int>{};
+    final milestones = <CampusFlowComboMilestonePreview>[];
     final previewCarry = <String, int>{};
+    for (final card in cards) {
+      final stat = templateFor(card).rewardStat;
+      if (stat != null) {
+        final amount = _taskReward(run, card, combo, previewCarry: previewCarry);
+        if (amount != 0) {
+          taskRewards.update(stat, (value) => value + amount,
+              ifAbsent: () => amount);
+        }
+      }
+      final nextCombo = min(cap, combo + 1);
+      final milestoneStacks = _milestoneAt(nextCombo);
+      if (milestoneStacks != null) {
+        const money = CampusSparkAndTaskBalance.flowComboMilestoneMoneyReward;
+        final energyGained = _milestoneEnergyGain(run, energy);
+        final resetCombo =
+            milestoneStacks == CampusSparkAndTaskBalance.flowComboMilestoneSecond;
+        milestones.add(CampusFlowComboMilestonePreview(
+          milestoneStacks: milestoneStacks,
+          moneyGained: money,
+          energyGained: energyGained,
+          dropsRareItem: resetCombo,
+        ));
+        energy += energyGained;
+      }
+      combo = milestoneStacks == CampusSparkAndTaskBalance.flowComboMilestoneSecond
+          ? 0
+          : nextCombo;
+    }
+    return CampusTaskBoardPreview(
+      taskRewards: Map.unmodifiable(taskRewards),
+      milestones: List.unmodifiable(milestones),
+      matchedCount: cards.length,
+    );
+  }
+
+  /// Base payout without a Spark. A failed risky choice pays no task reward.
+  static Map<String, int> previewMatchingTaskRewards(
+    CampusRun run,
+    String actionId, {
+    int? primaryCardId,
+    int? energyBeforeTasks,
+  }) {
+    final preview = previewMatchingTasks(
+      run,
+      actionId,
+      primaryCardId: primaryCardId,
+      energyBeforeTasks: energyBeforeTasks,
+    );
+    final totals = Map<String, int>.of(preview.taskRewards);
     void add(String stat, int amount) {
       if (amount != 0) {
         totals.update(stat, (value) => value + amount, ifAbsent: () => amount);
       }
     }
-    for (final card in cards) {
-      final stat = templateFor(card).rewardStat;
-      if (stat != null) {
-        final amount = _taskReward(run, card, combo, previewCarry: previewCarry);
-        add(stat, amount);
-      }
-      final nextCombo = min(cap, combo + 1);
-      final milestone = _milestoneAt(nextCombo);
-      if (milestone != null) {
-        const money = CampusSparkAndTaskBalance.flowComboMilestoneMoneyReward;
-        final energyGained = _milestoneEnergyGain(run, energy);
-        add('money', money);
-        add('energy', energyGained);
-        energy += energyGained;
-      }
-      combo = milestone == CampusSparkAndTaskBalance.flowComboMilestoneSecond
-          ? 0
-          : nextCombo;
+    for (final milestone in preview.milestones) {
+      add('money', milestone.moneyGained);
+      add('energy', milestone.energyGained);
     }
     return Map.unmodifiable(totals);
   }

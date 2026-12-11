@@ -6,6 +6,7 @@ import '../models/campus_relationship.dart';
 import 'campus_balance_config.dart';
 import 'campus_copy_config.dart';
 import 'campus_dialogue_engine.dart' show applyCampusDialogueChoiceAffinity;
+import 'campus_item_catalog.dart' show campusItemsById;
 import 'campus_shop_engine.dart';
 import 'campus_gameplay_action_rules.dart';
 import 'campus_gameplay_models.dart';
@@ -13,6 +14,8 @@ import 'campus_gameplay_week_progression.dart';
 import 'major_catalog.dart';
 
 enum WeeklyClassVenue { computer, seminar, lab, media, poster }
+
+const _notesRareItemId = 'cross_major_timetable';
 
 enum WeeklyClassActivity {
   listen,
@@ -151,20 +154,27 @@ class CampusWeeklyClassEngine {
     final dropPct = guaranteed
         ? 100
         : (CampusBalanceConfig.weeklyClassSupplyDropChance * 100).round();
-    final timetablePct =
-        (CampusBalanceConfig.weeklyClassRareTimetableDropChance * 100).round();
+    final hasRareDrop = buff == WeeklyClassBuff.notes &&
+        !run.ownedItemIds.contains(_notesRareItemId);
+    final rareItem = campusItemsById[_notesRareItemId]!;
+    final rarePct = hasRareDrop
+        ? (CampusBalanceConfig.weeklyClassRareTimetableDropChance * 100).round()
+        : 0;
+    final notesSupplyPct = dropPct - rarePct;
     return switch (buff) {
       WeeklyClassBuff.notes => (
-          '$dropPct% Drop · Mint Tin / Croissant / Umbrella (+$timetablePct% Timetable)',
-          '$dropPct% Drop · 薄荷糖 / 可颂 / 透明伞（$timetablePct% 跨专业课表）'
+          '$notesSupplyPct% Supplies · Mint Tin / Croissant / Umbrella'
+              '${hasRareDrop ? ' · $rarePct% ${rareItem.nameEn}' : ''}',
+          '$notesSupplyPct% 补给 · 薄荷糖 / 可颂 / 透明伞'
+              '${hasRareDrop ? ' · $rarePct% ${rareItem.nameZh}' : ''}',
         ),
       WeeklyClassBuff.practice => (
-          '$dropPct% Drop · Lemon Tea / USB-C Adapter / Eye Mask',
-          '$dropPct% Drop · 冰柠檬茶 / 转接头 / 蒸汽眼罩'
+          '$dropPct% Supplies · Lemon Tea / USB-C Adapter / Eye Mask',
+          '$dropPct% 补给 · 冰柠檬茶 / 转接头 / 蒸汽眼罩'
         ),
       WeeklyClassBuff.ask => (
-          '$dropPct% Drop · Coffee Stamp / Mint Tin / Oden',
-          '$dropPct% Drop · 咖啡印章 / 薄荷糖 / 关东煮'
+          '$dropPct% Supplies · Coffee Stamp / Mint Tin / Oden',
+          '$dropPct% 补给 · 咖啡印章 / 薄荷糖 / 关东煮'
         ),
       WeeklyClassBuff.skipWork ||
       WeeklyClassBuff.skipSocial ||
@@ -565,11 +575,10 @@ class CampusWeeklyClassEngine {
     final random =
         rng ?? Random(run.seed ^ (run.totalWeekPlayed * 131071) ^ (slot * 4099));
     final roll = random.nextDouble();
-    const timetable = 'cross_major_timetable';
     if (buff == WeeklyClassBuff.notes &&
-        !run.ownedItemIds.contains(timetable) &&
+        !run.ownedItemIds.contains(_notesRareItemId) &&
         roll < CampusBalanceConfig.weeklyClassRareTimetableDropChance) {
-      CampusShopEngine.grantItem(run, timetable);
+      CampusShopEngine.grantItem(run, _notesRareItemId);
     } else if (_exam(run) ||
         roll < CampusBalanceConfig.weeklyClassSupplyDropChance) {
       final pool = switch (buff) {

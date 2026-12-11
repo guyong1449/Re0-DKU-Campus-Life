@@ -1,9 +1,11 @@
 import '../../domain/models/campus_run.dart';
+import 'dart:io' show File;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_catalog.dart';
+import '../../domain/engine/campus_fallback_policy.dart';
 import '../../domain/engine/campus_weekly_class.dart';
 import '../../domain/engine/campus_portrait_reactions.dart';
 import '../../domain/models/campus_appearance.dart';
@@ -11,6 +13,7 @@ import '../language.dart';
 import '../../domain/models/campus_relationship.dart';
 
 import 'campus_actor_action_gestures.dart';
+import 'campus_character_fx_palette.dart' show drawCampusFxStar;
 import 'campus_npc_style.dart';
 import 'campus_scene_result.dart';
 import 'campus_scene_timeline.dart';
@@ -129,6 +132,7 @@ part 'campus_story_interaction_keyframes.dart';
 
 part 'campus_story_detail_props.dart';
 part 'campus_scene_widgets.dart';
+part 'campus_scene_preview_interaction.dart';
 part 'campus_contact_avatar.dart';
 part 'campus_learning_spaces_extended.dart';
 part 'campus_scene_live_actions.dart';
@@ -174,11 +178,13 @@ class CampusLiveEventViewport extends StatelessWidget {
     this.active = true,
     this.solo = false,
     this.requirePairedCast = false,
+    this.friendlyOpening = false,
     this.occurrence = 1,
     this.orientationTravel,
     this.onResultMotionEnd,
     this.playOnce = false,
     this.stopAtHighlight = 0.57,
+    this.previewInteraction,
   });
 
   final CampusTask task;
@@ -190,6 +196,7 @@ class CampusLiveEventViewport extends StatelessWidget {
   final CampusNpcStyle? npc;
   final bool active, solo;
   final bool requirePairedCast;
+  final bool friendlyOpening;
   final CampusExpression? resultExpression;
   final CampusFaceBeat? resultBeat;
   final String? settledChoiceId;
@@ -200,6 +207,7 @@ class CampusLiveEventViewport extends StatelessWidget {
   final VoidCallback? onResultMotionEnd;
   final bool playOnce;
   final double stopAtHighlight;
+  final CampusScenePreviewInteraction? previewInteraction;
 
   bool get settled =>
       resultExpression != null || resultBeat != null || settledChoiceId != null;
@@ -211,7 +219,7 @@ class CampusLiveEventViewport extends StatelessWidget {
             run: run, choiceId: settledChoiceId, variant: variant);
     final paired = !solo && !spec.isSolo;
     if (paired && requirePairedCast && npc == null && companion == null) {
-      throw StateError('Missing resolved cast for campus scene ${task.id}');
+      CampusFallbackPolicy.failMissingConfig('scene.cast', 'Missing resolved cast for campus scene ${task.id}');
     }
     final hasPartner = paired && (npc != null || companion != null);
     final flavor = (_castHash(task.id) + occurrence) % 3;
@@ -264,6 +272,8 @@ class CampusLiveEventViewport extends StatelessWidget {
                         resultExpression: resultExpression,
                         resultBeat: resultBeat,
                         orientationTravel: orientationTravel,
+                        previewInteraction: previewInteraction,
+                        friendlyOpening: friendlyOpening && !settled,
                       );
                     },
                   )
@@ -285,6 +295,8 @@ class CampusLiveEventViewport extends StatelessWidget {
                     resultExpression: resultExpression,
                     resultBeat: resultBeat,
                     orientationTravel: orientationTravel,
+                    previewInteraction: previewInteraction,
+                    friendlyOpening: friendlyOpening && !settled,
                   ),
           ),
         ),
@@ -346,6 +358,8 @@ class CampusLiveEventViewport extends StatelessWidget {
                   ambientActor: actor,
                   actorReaction: reaction,
                   orientationTravel: orientationTravel,
+                  previewInteraction: previewInteraction,
+                  friendlyOpening: friendlyOpening && !settled,
                 );
             if (settled) {
               final beat = resultBeat;
@@ -445,7 +459,7 @@ class CampusEventScene extends StatelessWidget {
             run: run, choiceId: settledChoiceId, variant: variant);
     final paired = !solo && !spec.isSolo;
     if (paired && requirePairedCast && npc == null && companion == null) {
-      throw StateError('Missing resolved cast for campus scene ${task.id}');
+      CampusFallbackPolicy.failMissingConfig('scene.cast', 'Missing resolved cast for campus scene ${task.id}');
     }
     final hasPartner = paired && (npc != null || companion != null);
     Widget sceneDrawing(

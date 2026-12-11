@@ -2,7 +2,9 @@ import '../../models/campus_action_error.dart';
 import '../../models/campus_appearance.dart';
 import '../../models/campus_run.dart';
 import '../../models/game.dart';
+
 import '../campus_achievement_engine.dart';
+
 import '../campus_gameplay.dart';
 import '../campus_weekly_rewards.dart';
 import '../major_catalog.dart';
@@ -11,6 +13,27 @@ import '../campus_gameplay_action_rules.dart';
 String? _text(Object? value) => value is String ? value : null;
 List<String>? _courses(Object? value) =>
     value is List ? value.whereType<String>().toList() : null;
+Map<String, ({String? professorName, CampusCustomPortrait? packPortrait})>
+    _courseInstructors(Object? value) {
+  if (value is! Map) return const {};
+  final result =
+      <String, ({String? professorName, CampusCustomPortrait? packPortrait})>{};
+  for (final entry in value.entries) {
+    final courseId = entry.key;
+    final payload = entry.value;
+    if (courseId is! String || payload is! Map) continue;
+    final professorName = _text(payload['professorName']);
+    final packRaw = payload['packPortrait'];
+    final packPortrait = packRaw is Map
+        ? CampusCustomPortrait.fromJson(Map<String, dynamic>.from(packRaw))
+        : null;
+    result[courseId] = (
+      professorName: professorName,
+      packPortrait: packPortrait,
+    );
+  }
+  return result;
+}
 
 sealed class CampusLifecycleCommand {
   const CampusLifecycleCommand();
@@ -23,8 +46,21 @@ sealed class CampusLifecycleCommand {
             args.containsKey('pronouns') ? CampusRun.validPronouns(args['pronouns']) : null,
             args.containsKey('gender') ? CampusRun.validGender(args['gender']) : null,
           ),
-        'roguelikeCourses' || 'roguelikeEditCourses' =>
-          ChangeCampusCourses(_courses(args['courseIds']), action == 'roguelikeEditCourses'),
+        'roguelikeCourses' || 'roguelikeEditCourses' => ChangeCampusCourses(
+            _courses(args['courseIds']),
+            action == 'roguelikeEditCourses',
+            roommateId: _text(args['roommateId']),
+            randomNewRoommate: args['randomNewRoommate'] == true,
+          ),
+        'assignCampusCourseInstructor' => AssignCourseInstructor(
+            _text(args['courseId']),
+            _text(args['professorName']),
+            args['packPortrait'] is Map
+                ? CampusCustomPortrait.fromJson(
+                    Map<String, dynamic>.from(args['packPortrait'] as Map),
+                  )
+                : null,
+          ),
         'roguelikeExtendSprint' => const ExtendCampusSprint(),
         'roguelikeSelectPrimaryEnding' => SelectCampusEnding(_text(args['itemId'])),
         _ => throw const CampusActionError('Unknown campus action', '未知的校园操作'),
@@ -46,7 +82,8 @@ final class StartCampusRun {
             : null,
         major = _text(args['majorId']),
         trait = _text(args['traitId']),
-        courses = _courses(args['courseIds']);
+        courses = _courses(args['courseIds']),
+        courseInstructors = _courseInstructors(args['courseInstructors']);
 
   final bool demo, endingHints;
   final int? seed;
@@ -55,6 +92,8 @@ final class StartCampusRun {
   final String? slot, goal, major, trait;
   final ({bool hasValue, Object? value}) name;
   final List<String>? courses;
+  final Map<String, ({String? professorName, CampusCustomPortrait? packPortrait})>
+      courseInstructors;
   final CampusAppearance? appearance;
 }
 
@@ -66,9 +105,27 @@ final class EditCampusProfile extends CampusLifecycleCommand {
 }
 
 final class ChangeCampusCourses extends CampusLifecycleCommand {
-  const ChangeCampusCourses(this.courses, this.optionalEdit);
+  const ChangeCampusCourses(
+    this.courses,
+    this.optionalEdit, {
+    this.roommateId,
+    this.randomNewRoommate = false,
+  });
   final List<String>? courses;
   final bool optionalEdit;
+  final String? roommateId;
+  final bool randomNewRoommate;
+}
+
+final class AssignCourseInstructor extends CampusLifecycleCommand {
+  const AssignCourseInstructor(
+    this.courseId,
+    this.professorName,
+    this.packPortrait,
+  );
+  final String? courseId;
+  final String? professorName;
+  final CampusCustomPortrait? packPortrait;
 }
 
 final class ExtendCampusSprint extends CampusLifecycleCommand {
@@ -128,6 +185,7 @@ class CampusLifecycleHandler {
         if (created.gender == 'unspecified') {
           created.gender = save.appearance.look.isWoman ? 'woman' : 'man';
         }
+        created.roommateBySession.putIfAbsent(1, () => 'roommate');
         final majorId = command.major;
         final traitId = command.trait;
         final selectedCourses = command.courses;
@@ -157,6 +215,17 @@ class CampusLifecycleHandler {
             ..traitId = traitId
             ..enrolledCourseIds = selectedCourses.toList();
           CampusRoguelikeEngine.initializeNewRun(created);
+          for (final entry in command.courseInstructors.entries) {
+            if (!created.enrolledCourseIds.contains(entry.key) ||
+                !campusCourseCatalog.containsKey(entry.key)) {
+              continue;
+            }
+            created.assignCourseInstructor(
+              entry.key,
+              entry.value.professorName,
+              packPortrait: entry.value.packPortrait,
+            );
+          }
         }
         final snapshots = save.campusAchievementState['runSnapshots'] as Map?;
         final prefix = 'campus:${save.activeCampusSlot}:$seed:$now';
@@ -196,6 +265,7 @@ class CampusLifecycleHandler {
             run.gender == 'unspecified') {
           run.gender = save.appearance.look.isWoman ? 'woman' : 'man';
         }
+        run.ensureActiveRoommateMatchesPlayerGender();
       case ChangeCampusCourses():
         final optionalEdit = command.optionalEdit;
         if (demo ||
@@ -214,9 +284,48 @@ class CampusLifecycleHandler {
             )) {
           throw const CampusActionError("Stay within this session’s credit limit", "请在当前学分上限内选课");
         }
+        final isNewTermSelection = run.courseSelectionOpen;
+        if (command.randomNewRoommate || command.roommateId != null) {
+          if (!isNewTermSelection) {
+            throw const CampusActionError(
+              'Roommate can only be changed at the start of a new session',
+              '只能在每学期换课时更换舍友',
+            );
+          }
+          run.bindRoommateForSession(
+            session: run.sessionIndex,
+            friendId: command.roommateId,
+            randomNew: command.randomNewRoommate,
+          );
+        } else if (isNewTermSelection) {
+          run.bindRoommateForSession(session: run.sessionIndex);
+        }
         run
           ..enrolledCourseIds = selectedCourses.toList()
           ..counters.courseSelectionRequired = false;
+      case AssignCourseInstructor(
+          :final courseId,
+          :final professorName,
+          :final packPortrait,
+        ):
+        if (demo) {
+          throw const CampusActionError(
+            'Assign instructors in a regular run',
+            '请在正式生涯指定授课教授',
+          );
+        }
+        final cid = courseId?.trim();
+        if (cid == null || !campusCourseCatalog.containsKey(cid)) {
+          throw const CampusActionError(
+            'Choose a valid course',
+            '请选择有效的课程',
+          );
+        }
+        run.assignCourseInstructor(
+          cid,
+          professorName,
+          packPortrait: packPortrait,
+        );
       case ExtendCampusSprint():
         CampusRoguelikeEngine.extendSprintToFullCampaign(run);
       case SelectCampusEnding(:final id):

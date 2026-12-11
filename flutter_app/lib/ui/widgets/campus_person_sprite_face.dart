@@ -66,21 +66,54 @@ extension _CampusPersonSpriteFace on _CampusPersonSprite {
 
   void _drawSpriteFacialHair(
       Canvas c, CampusFacialHair style, Color skin, Color hair) {
+    final beardInk = Color.lerp(hair, skin, .20)!;
+    if (style == CampusFacialHair.goatee) {
+      final tuft = Path()
+        ..moveTo(2.75, -26.30)
+        ..quadraticBezierTo(4.10, -25.68, 5.95, -26.12)
+        ..quadraticBezierTo(5.70, -24.55, 4.44, -23.91)
+        ..quadraticBezierTo(3.00, -24.30, 2.75, -26.30)
+        ..close();
+      fill(c, tuft, beardInk);
+    }
+    if (style == CampusFacialHair.jawStubble) {
+      final jawPatch = Path()
+        ..moveTo(-5.35, -26.05)
+        ..quadraticBezierTo(-3.82, -25.15, -2.30, -25.06)
+        ..quadraticBezierTo(-.60, -24.55, 1.05, -25.04)
+        ..quadraticBezierTo(2.82, -24.42, 4.56, -25.27)
+        ..quadraticBezierTo(6.42, -25.37, 8.38, -26.98)
+        ..quadraticBezierTo(7.12, -24.37, 4.34, -23.63)
+        ..quadraticBezierTo(.70, -22.66, -2.73, -24.00)
+        ..quadraticBezierTo(-4.36, -24.65, -5.35, -26.05)
+        ..close();
+      fill(c, jawPatch, Color.lerp(beardInk, skin, .33)!);
+    }
     if (style == CampusFacialHair.shortBeard ||
         style == CampusFacialHair.fullBeard) {
-      final stubble = Color.lerp(skin, hair, .48)!;
-      dot(c, 3.05, -24.95, .34, stubble);
-      dot(c, 4.05, -24.7, .42, stubble);
-      dot(c, 5.02, -25.0, .35, stubble);
+      final tuft = Path()
+        ..moveTo(1.65, -25.30)
+        ..quadraticBezierTo(2.80, -24.74, 3.48, -25.48)
+        ..quadraticBezierTo(4.28, -24.99, 5.93, -25.42)
+        ..quadraticBezierTo(5.70, -24.48, 4.82, -23.96)
+        ..lineTo(4.59, -24.28)
+        ..quadraticBezierTo(4.05, -23.76, 3.38, -23.60)
+        ..quadraticBezierTo(2.28, -24.10, 1.65, -25.30)
+        ..close();
+      fill(c, tuft, beardInk);
     }
     if (style == CampusFacialHair.mustache ||
         style == CampusFacialHair.fullBeard) {
       final mustache = Path()
-        ..moveTo(2.65, -30.35)
-        ..quadraticBezierTo(3.30, -30.72, 4.10, -30.60)
-        ..moveTo(5.45, -30.60)
-        ..quadraticBezierTo(6.20, -30.72, 6.85, -30.35);
-      outline(c, mustache, Color.lerp(skin, hair, .58)!, .55);
+        ..moveTo(1.98, -30.19)
+        ..quadraticBezierTo(2.94, -31.07, 4.19, -30.80)
+        ..quadraticBezierTo(3.76, -30.05, 1.98, -30.19)
+        ..close()
+        ..moveTo(5.55, -30.80)
+        ..quadraticBezierTo(6.80, -31.07, 7.68, -30.19)
+        ..quadraticBezierTo(5.92, -30.05, 5.55, -30.80)
+        ..close();
+      fill(c, mustache, beardInk);
     }
   }
 

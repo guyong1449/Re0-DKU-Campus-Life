@@ -10,6 +10,7 @@ import 'campus_event_contact.dart';
 import 'campus_npc_style.dart';
 import 'campus_scene_registry.dart'
     show
+        campusOutcomeSceneKeyForChoice,
         campusSceneForDialogue,
         campusSceneSpecWithPartner,
         campusVisualTaskForDialogue,
@@ -57,7 +58,8 @@ class CampusDashboardScenePresentation {
   (CampusTask, String?) _eventSceneTask(CampusDashboardActiveScene active) {
     final task = active.task;
     final scene = active.dialogue;
-    final course = !scene.isSpecialStoryScene &&
+    final course = active.targetContactId == null &&
+            !scene.isSpecialStoryScene &&
             !campusEventRegistry.byId.containsKey(scene.sceneId) &&
             active.actionId == 'class' &&
             task.id == 'gcc'
@@ -70,11 +72,23 @@ class CampusDashboardScenePresentation {
             'classroom:$course', task.title, task.detail, 'academic', 1, 1,
             course: course);
     final sceneTask = active.weeklyClass == null && course == null
-        ? campusVisualTaskForDialogue(selectedVisualTask, scene.sceneId)
+        ? campusVisualTaskForDialogue(
+            selectedVisualTask,
+            scene.sceneId,
+            hasInvitedContact: active.targetContactId != null,
+          )
         : selectedVisualTask;
     return (sceneTask, course);
   }
 
+  /// Resolves the scene contact in canonical precedence order:
+  /// 1. Explicit [CampusSceneSpec.visualContactId] override.
+  /// 2. Registered story cast (`campusEventRegistry.byId[sceneId].cast`).
+  /// 3. IF-route visual cast.
+  /// 4. Weekly class or enrolled course instructor.
+  /// 5. Tracked invited/target contact for non-special, non-solo scenes.
+  /// 6. Milestone node contact.
+  /// 7. Solo gate, then [campusAuthoredEventContact] with `spec.speaker`.
   CampusEventContact? _activeEventContact(CampusRun activeRun,
       CampusDashboardActiveScene active, CampusSceneSpec spec, String? course) {
     final scene = active.dialogue;
@@ -104,15 +118,8 @@ class CampusDashboardScenePresentation {
     if (scene.isMilestoneScene) {
       return campusEventContact(activeRun, scene);
     }
-    // This visit has a local guide, not a random DKU classmate.
-    if (scene.sceneId == 'regular:wuhanVisit' ||
-        scene.sceneId == 'wuhanVisit') {
-      return campusContactById(activeRun, 'role:wuhanVisit:guide',
-          fallbackName: ('Wuhan University student', '武大同学'));
-    }
     if (spec.isSolo) return null;
-    return campusEventContact(activeRun, scene) ??
-        campusAuthoredEventContact(activeRun, scene, null);
+    return campusAuthoredEventContact(activeRun, scene, spec.speaker);
   }
 
   CampusDashboardEventPresentation eventPresentation(
@@ -121,6 +128,23 @@ class CampusDashboardScenePresentation {
     final selected = choiceId ?? active.settlement?.choiceId;
     if (selected == null) return opening;
     return (_branches[active] ??= {}).putIfAbsent(selected, () {
+      final outcomeKey = active.weeklyClass == null
+          ? campusOutcomeSceneKeyForChoice(active.dialogue, selected)
+          : null;
+      final branchTask = outcomeKey == null
+          ? opening.visualTask
+          : CampusTask(
+              outcomeKey,
+              opening.visualTask.title,
+              opening.visualTask.detail,
+              opening.visualTask.metric,
+              opening.visualTask.ap,
+              opening.visualTask.points,
+              sceneSource: opening.visualTask.sceneSource,
+              sceneKey: outcomeKey,
+              course: opening.visualTask.course,
+              contactBond: opening.visualTask.contactBond,
+            );
       var spec = active.weeklyClass != null
           ? campusWeeklyClassSceneSpec(active.weeklyClass!, choiceId: selected)
           : campusSceneForDialogue(opening.visualTask, active.dialogue,
@@ -135,7 +159,7 @@ class CampusDashboardScenePresentation {
           !campusEventRegistry.byId.containsKey(active.dialogue.sceneId)) {
         spec = campusSceneSpecWithPartner(spec, opening.contact!.name);
       }
-      if (spec == opening.spec) return opening;
+      if (spec == opening.spec && outcomeKey == null) return opening;
       final changedId = spec.visualContactId;
       final changesActor = changedId != null &&
           changedId != opening.spec.visualContactId;
@@ -143,12 +167,19 @@ class CampusDashboardScenePresentation {
           ? null
           : changesActor
               ? campusContactById(run, changedId, fallbackName: spec.speaker)
-              : opening.contact;
+              : opening.contact ??
+                  campusAuthoredEventContact(
+                      run, active.dialogue, spec.speaker);
+      final resolvedStyle = spec.isSolo
+          ? null
+          : (changesActor || opening.contact == null)
+              ? _styleFor(contact)
+              : opening.style;
       return (
-        visualTask: opening.visualTask,
+        visualTask: branchTask,
         spec: spec,
         contact: contact,
-        style: changesActor ? _styleFor(contact) : spec.isSolo ? null : opening.style,
+        style: resolvedStyle,
       );
     });
   }

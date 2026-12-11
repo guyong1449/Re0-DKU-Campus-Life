@@ -43,7 +43,7 @@ extension CampusCareerReportSummaryCard on CampusCareerReportData {
                     headlineQuote,
                     style: careerReportBodyStyle.copyWith(
                       fontSize: context.isChinese ? 15.2 : 14.5,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w400,
                       fontStyle: FontStyle.italic,
                       color: quoteInk,
                       height: 1.6,

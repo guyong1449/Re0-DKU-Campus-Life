@@ -4,12 +4,14 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) {
   final run = CampusRun(
       json['seed'] as int,
       demo: json['demo'] == true,
+      // FALLBACK_POLICY[legacy-save]: Pre-sprint saves omit campaignWeeks and default to fullCampaignWeeks.
       campaignWeeks:
           json['campaignWeeks'] as int? ?? CampusBalanceConfig.fullCampaignWeeks)
     ..majorId = _restoredMajorId(json['majorId'])
     ..enrolledCourseIds = _restoredStringList(json['enrolledCourseIds']).toSet().toList()
     ..completedCourseIds =
         _restoredStringList(json['completedCourseIds']).toSet()
+    // FALLBACK_POLICY[legacy-save]: Pre-roguelike saves omit session/week and core stat fields; restore starting defaults.
     ..sessionIndex = (json['sessionIndex'] as int? ?? 1).clamp(1, 10)
     ..weekInSession = json['weekInSession'] as int? ?? 1
     ..totalWeekPlayed = json['totalWeekPlayed'] as int? ?? 1
@@ -34,6 +36,7 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) {
           if (_restoredTaskCard(value) case final card?) card,
     ]
     ..lockedTaskCard = _restoredTaskCard(json['lockedTaskCard'])
+    // FALLBACK_POLICY[legacy-save]: Older saves omit task-board, drop-pity, flow-combo, and event-scheduling fields.
     ..taskBoardWeek = json['taskBoardWeek'] as int? ?? 0
     ..nextTaskCardId = json['nextTaskCardId'] as int? ?? 1
     ..taskBoardRefreshWeek = json['taskBoardRefreshWeek'] as int? ?? 0
@@ -62,6 +65,8 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) {
     ..lockedIfRouteId = json['lockedIfRouteId'] as String?
     ..socialNetwork = _restoredStringMap(json['socialNetwork'], CampusNetworkNode.fromJson)
     ..crushIds = _restoredStringList(json['crushIds']).toSet()
+    ..roommateBySession.addAll(_restoredRoommateBySession(json['roommateBySession']))
+    // FALLBACK_POLICY[legacy-save]: Older saves omit romancePartnerLimit and default to defaultRomancePartnerLimit.
     ..romancePartnerLimit = (json['romancePartnerLimit'] is int
             ? json['romancePartnerLimit'] as int
             : CampusNetworkBalance.defaultRomancePartnerLimit)
@@ -78,6 +83,7 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) {
     ..enteredIfRouteIds = _restoredEnteredIfRouteIds(
         json['enteredIfRouteIds'], json['enteredIfRouteId'] as String?)
     ..primaryEndingOverrideId = json['primaryEndingOverrideId'] as String?
+    // FALLBACK_POLICY[legacy-save]: Older saves omit endingHintsEnabled and default to true.
     ..endingHintsEnabled = json['endingHintsEnabled'] as bool? ?? true
     ..studentName = CampusRun.validStudentName(json['studentName']) ?? ''
     ..gender = CampusRun.validGender(json['gender'])
@@ -106,6 +112,7 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) {
     ..contactLooks.addAll(_restoredStringMap(
       json['contactLooks'],
       (value) => value is String ? value : null,
+      mapKey: CampusRun.canonicalContactId,
     ))
     ..contactGenders.addAll(_restoredStringMap(
       json['contactGenders'],
@@ -115,6 +122,12 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) {
     ..contactSprites.addAll(_restoredStringMap(
       json['contactSprites'],
       CampusContactSpriteOverride.fromJson,
+      mapKey: CampusRun.canonicalContactId,
+    ))
+    ..contactPortraits.addAll(_restoredStringMap(
+      json['contactPortraits'],
+      CampusCustomPortrait.tryFromJson,
+      mapKey: CampusRun.canonicalContactId,
     ))
     ..studentHistory = {
       for (final entry in (json['studentHistory'] as Map? ?? {}).entries)
@@ -136,6 +149,7 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) {
     ..phase = CampusPhase.values.byName(json['phase'] as String)
     ..track = json['track'] as String?
     ..targetCourse = json['targetCourse'] as String?
+    // FALLBACK_POLICY[legacy-save]: Older career saves may omit goal, grading, energy, sanity, or study; restore original defaults.
     ..goal = json['goal'] as String? ?? 'balanced'
     ..grading = json['grading'] as String? ?? 'balanced'
     ..energy = json['energy'] as int? ?? 80
@@ -167,35 +181,40 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) {
     ..memories = _restoredStringList(json['memories'])
     .._restoreProfessors(json)
     .._seedResearchMentorKeys();
-  // Retained equipment implies ownership.
+  // FALLBACK_POLICY[legacy-save]: Retained equipment from older saves without ownedItemIds implies ownership.
   run.ownedItemIds.addAll(
     run.equippedItemIds.where((id) => !run.ownedItemIds.contains(id)),
   );
   return run;
 }
 
+// FALLBACK_POLICY[legacy-save]: Missing or retired majorId in legacy saves defaults to 'amcs'.
 String _restoredMajorId(Object? value) =>
     value is String && CampusRun.supportedMajorIds.contains(value)
         ? value
         : 'amcs';
 
+// FALLBACK_POLICY[legacy-save]: Missing or retired traitId in legacy saves defaults to 'perfect_gpa'.
 String _restoredTraitId(Object? value) => value is String &&
         (campusTraitConfigs.containsKey(value) ||
             value == campusDefaultTraitConfig.id)
     ? value
     : 'perfect_gpa';
 
+// FALLBACK_POLICY[legacy-save]: Missing or retired season plan IDs in legacy saves clear to null.
 String? _restoredSeasonPlan(Object? value) =>
     value is String && campusSeasonPlanConfigs.containsKey(value)
         ? value
         : null;
 
+// FALLBACK_POLICY[legacy-save]: Drop task cards referencing retired templates when loading older saves.
 CampusTaskCard? _restoredTaskCard(Object? value) {
   if (value is! Map) return null;
   final card = CampusTaskCard.fromJson(value);
   return campusTaskTemplates.containsKey(card.templateId) ? card : null;
 }
 
+// FALLBACK_POLICY[legacy-save]: Backfill enteredIfRouteIds from legacy single-value enteredIfRouteId.
 List<String> _restoredEnteredIfRouteIds(
   Object? listValue,
   String? enteredSingle,
@@ -231,7 +250,27 @@ Map<String, V> _restoredStringMap<V>(
 Map<String, int> _restoredStringIntMap(Object? value) =>
     _restoredStringMap(value, (raw) => raw is int ? raw : null);
 
+Map<int, String> _restoredRoommateBySession(Object? value) {
+  if (value is! Map) return const {};
+  final result = <int, String>{};
+  for (final entry in value.entries) {
+    final session = entry.key is int
+        ? entry.key as int
+        : int.tryParse(entry.key.toString());
+    final rawId = entry.value;
+    if (session == null || session < 1 || session > 10 || rawId is! String) {
+      continue;
+    }
+    final canonical = CampusRun.canonicalContactId(rawId);
+    if (canonical.isNotEmpty && !canonical.startsWith('professor:')) {
+      result[session] = canonical;
+    }
+  }
+  return result;
+}
+
 extension _CampusRunCodec on CampusRun {
+  // FALLBACK_POLICY[legacy-save]: Backfill researchMentorKeys from legacy single mentor fields.
   void _seedResearchMentorKeys() {
     if (researchMentorKeys.isNotEmpty) return;
     final key = researchMentorKey;
@@ -292,6 +331,11 @@ extension _CampusRunCodec on CampusRun {
           (key, value) => MapEntry(key, value.toJson()),
         ),
         'crushIds': crushIds.toList(),
+        if (roommateBySession.isNotEmpty)
+          'roommateBySession': {
+            for (final entry in roommateBySession.entries)
+              '${entry.key}': entry.value,
+          },
         'romancePartnerLimit': romancePartnerLimit,
         'roguelikeCounters': roguelikeCounters,
         if (sceneReplays.isNotEmpty)
@@ -318,6 +362,11 @@ extension _CampusRunCodec on CampusRun {
         if (contactSprites.isNotEmpty)
           'contactSprites': {
             for (final entry in contactSprites.entries)
+              entry.key: entry.value.toJson(),
+          },
+        if (contactPortraits.isNotEmpty)
+          'contactPortraits': {
+            for (final entry in contactPortraits.entries)
               entry.key: entry.value.toJson(),
           },
         if (studentHistory.isNotEmpty)

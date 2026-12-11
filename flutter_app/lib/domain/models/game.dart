@@ -151,6 +151,31 @@ class GameSave {
   Map<String, CampusRun> campusSlots = {};
   Map<String, String> campusSlotNames = {};
   List<String> campusSlotOrder = [];
+  static const loungeThemeKeys = {'sunlit', 'bayDusk', 'lateLamp'};
+  static String? validLoungeThemeOverride(Object? value) =>
+      value is String && loungeThemeKeys.contains(value) ? value : null;
+  static String? validLoungeKey(Object? value) {
+    if (value is! String) return null;
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+  static List<String>? validLoungeResidentIds(Object? value) {
+    if (value is! List) return null;
+    final seen = <String>{};
+    return [
+      for (final raw in value)
+        if (raw is String && raw.trim().isNotEmpty && seen.add(raw.trim()))
+          raw.trim(),
+    ];
+  }
+
+  String? loungeThemeOverride;
+  List<String>? loungeResidentIds;
+  String? loungeSceneId;
+  String? loungeSettingOverride;
+  String? loungeActivityOverride;
+  String? loungeExpressionOverride;
+  String? loungeFxOverride;
   CampusRun? campusDemo;
 
   String get studentName =>
@@ -179,6 +204,15 @@ class GameSave {
         appearance = CampusAppearance.fromJson(json['appearance']),
         _studentName = CampusRun.validStudentName(json['studentName']) ?? '',
         seenAiNotice = json['seenAiNotice'] as bool? ?? false,
+        loungeThemeOverride =
+            validLoungeThemeOverride(json['loungeThemeOverride']),
+        loungeResidentIds = validLoungeResidentIds(json['loungeResidentIds']),
+        loungeSceneId = validLoungeKey(json['loungeSceneId']),
+        loungeSettingOverride = validLoungeKey(json['loungeSettingOverride']),
+        loungeActivityOverride = validLoungeKey(json['loungeActivityOverride']),
+        loungeExpressionOverride =
+            validLoungeKey(json['loungeExpressionOverride']),
+        loungeFxOverride = validLoungeKey(json['loungeFxOverride']),
         campusAchievementState = Map<String, dynamic>.from(
           json['campusAchievementState'] as Map? ?? const {},
         ),
@@ -222,6 +256,18 @@ class GameSave {
       'appearance': appearance.toJson(),
       if (_studentName.isNotEmpty) 'studentName': _studentName,
       'seenAiNotice': seenAiNotice,
+      if (loungeThemeOverride != null)
+        'loungeThemeOverride': loungeThemeOverride,
+      if (loungeResidentIds != null)
+        'loungeResidentIds': loungeResidentIds,
+      if (loungeSceneId != null) 'loungeSceneId': loungeSceneId,
+      if (loungeSettingOverride != null)
+        'loungeSettingOverride': loungeSettingOverride,
+      if (loungeActivityOverride != null)
+        'loungeActivityOverride': loungeActivityOverride,
+      if (loungeExpressionOverride != null)
+        'loungeExpressionOverride': loungeExpressionOverride,
+      if (loungeFxOverride != null) 'loungeFxOverride': loungeFxOverride,
       if (campusAchievementState.isNotEmpty)
         'campusAchievementState': campusAchievementState,
       'campus': campus?.toJson(),

@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/campus_research_state.dart';
 import '../../domain/engine/campus_dialogue_engine.dart';
-import '../../domain/engine/campus_local_outings.dart' show campusOutingChoice;
 import '../../domain/engine/campus_gameplay_action_rules.dart';
 import '../../domain/events/event_registry.dart';
 import '../../domain/models/campus_activity.dart';
@@ -31,6 +31,12 @@ class CampusDashboardOptionCard {
     required bool Function(CampusDashboardActionOption) isArmed,
     required this.context,
     required int Function(String, String?) mealPrice,
+    void Function({
+      required String targetId,
+      required String displayName,
+      required bool isProfessor,
+      required bool isCrush,
+    })? invitePersonDirectly,
     required Future<void> Function(CampusDashboardActionOption)
         pickCrushInviteTarget,
     Future<void> Function(CampusDashboardActionOption)? pickFriendForActivity,
@@ -51,6 +57,7 @@ class CampusDashboardOptionCard {
         _getBusy = busy,
         _isArmed = isArmed,
         _mealPrice = mealPrice,
+        _invitePersonDirectly = invitePersonDirectly,
         _pickCrushInviteTarget = pickCrushInviteTarget,
         _pickFriendForActivity = pickFriendForActivity,
         _pickProfessorForResearch = pickProfessorForResearch,
@@ -71,6 +78,12 @@ class CampusDashboardOptionCard {
   final bool Function(CampusDashboardActionOption) _isArmed;
   final BuildContext context;
   final int Function(String, String?) _mealPrice;
+  final void Function({
+    required String targetId,
+    required String displayName,
+    required bool isProfessor,
+    required bool isCrush,
+  })? _invitePersonDirectly;
   final Future<void> Function(CampusDashboardActionOption)
       _pickCrushInviteTarget;
   final Future<void> Function(CampusDashboardActionOption)?
@@ -97,14 +110,19 @@ class CampusDashboardOptionCard {
     VoidCallback? onPickProfessor,
   }) {
     final event = campusExtraEventsById[option.eventId];
-    final outing = campusOutingChoice(option.sceneSource);
+    final metPeerInviteSlotId = option.sceneSource.startsWith('peerInvite:')
+        ? option.sceneSource.substring('peerInvite:'.length)
+        : null;
+    final isMetPeerInvite =
+        metPeerInviteSlotId != null && run.hasMetClassmate(metPeerInviteSlotId);
     final mealPrice = _mealPrice(option.actionId, option.sceneSource);
     final recoveryHint = mealPrice > 0 &&
         run.money >= mealPrice &&
         run.energy <= CampusActionRules.mealRecoveryHintThreshold;
-    final resolvedScene = mealPrice == 0 && option.actionId != 'rest'
-        ? _resolveOptionScene(option)
-        : null;
+    final resolvedScene =
+        mealPrice == 0 && option.actionId != 'rest' && !isMetPeerInvite
+            ? _resolveOptionScene(option)
+            : null;
     final approved = resolvedScene == null
         ? null
         : approvedCampusEventsById[resolvedScene.sceneId];
@@ -115,7 +133,6 @@ class CampusDashboardOptionCard {
     final interceptedBySpecialScene = resolvedScene != null &&
         approved == null &&
         event == null &&
-        outing == null &&
         !resolvedScene.sceneId.startsWith('regular:');
     final fallbackSceneLine = resolvedScene == null
         ? null
@@ -130,8 +147,9 @@ class CampusDashboardOptionCard {
       hideMealRecoveryEnergy: recoveryHint,
     );
     final insufficientFunds = run.money < mealPrice;
-    final requiresFriend = option.sceneSource == 'dormCoop' &&
-        option.entryKind == CampusDashboardEntryKind.ordinary;
+    final requiresFriend = option.entryKind == CampusDashboardEntryKind.ordinary &&
+        (option.sceneSource == 'dormCoop' ||
+            (option.actionId == 'social' && option.sceneSource == 'peerMeal'));
     final missingRequiredFriend =
         requiresFriend && !(_hasUnlockedClassmates?.call() ?? true);
     final enabled = !locked &&
@@ -139,9 +157,14 @@ class CampusDashboardOptionCard {
         !_weekSession.weekendPromptScheduled &&
         run.money >= mealPrice &&
         !missingRequiredFriend;
-    final pickProfessorCallback = enabled &&
-            option.actionId == 'research' &&
-            option.entryKind == CampusDashboardEntryKind.ordinary
+    final isProfessorMentoredResearch =
+        CampusResearchState.of(run).isProfessorMentoredResearchCard(
+      actionId: option.actionId,
+      isOrdinary: option.entryKind == CampusDashboardEntryKind.ordinary,
+      eventId: option.eventId,
+      sceneSource: option.sceneSource,
+    );
+    final pickProfessorCallback = enabled && isProfessorMentoredResearch
         ? (onPickProfessor ??
             (_pickProfessorForResearch != null &&
                     run.knownProfessors().length > 1
@@ -170,8 +193,10 @@ class CampusDashboardOptionCard {
                   ? fallbackSceneLine
                   : null,
       mealRecoveryHint: recoveryHint,
-      lowEnergy: summary.lowEnergy,
-      stats: locked ? const [] : summary.stats,
+      lowEnergy: isMetPeerInvite ? false : summary.lowEnergy,
+      stats: locked || isMetPeerInvite ? const [] : summary.stats,
+      comboMilestones:
+          locked || isMetPeerInvite ? const [] : summary.comboMilestones,
       deadlineLabel: locked || event == null
           ? null
           : context.choose(
@@ -192,12 +217,28 @@ class CampusDashboardOptionCard {
           : null,
       onTap: () => _armOrEnter(
         option,
-        () => requiresFriend && _pickFriendForActivity != null
-            ? _pickFriendForActivity(option)
-            : option.sceneSource == 'dateMeet' &&
-                    option.entryKind != CampusDashboardEntryKind.queued
-                ? _pickCrushInviteTarget(option)
-                : _startAction(option),
+        () {
+          if (isMetPeerInvite && _invitePersonDirectly != null) {
+            final person = run.person(metPeerInviteSlotId);
+            _invitePersonDirectly(
+              targetId: person.id,
+              displayName: person.displayName(chinese: context.isChinese),
+              isProfessor: false,
+              isCrush: person.isCrush,
+            );
+            return;
+          }
+          if (requiresFriend && _pickFriendForActivity != null) {
+            unawaited(_pickFriendForActivity(option));
+            return;
+          }
+          if (option.sceneSource == 'dateMeet' &&
+              option.entryKind != CampusDashboardEntryKind.queued) {
+            unawaited(_pickCrushInviteTarget(option));
+            return;
+          }
+          unawaited(_startAction(option));
+        },
       ),
     );
     return Padding(

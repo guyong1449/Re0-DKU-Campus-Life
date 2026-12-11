@@ -637,27 +637,27 @@ class CampusEndingBalance {
   static const int academicMinFull = 100;
   static const int academicMinSprint = 60;
 
-  static const int academicPeakFull = 420;
-  static const int academicPeakSprint = 210;
+  static const int academicPeakFull = 320;
+  static const int academicPeakSprint = 165;
 
-  static const int techPeakFull = 360;
-  static const int techPeakSprint = 140;
+  static const int techPeakFull = 260;
+  static const int techPeakSprint = 115;
 
-  static const int careerTechFull = 260;
-  static const int careerTechSprint = 110;
-  static const int careerSocialFull = 260;
-  static const int careerSocialSprint = 110;
+  static const int careerTechFull = 190;
+  static const int careerTechSprint = 85;
+  static const int careerSocialFull = 190;
+  static const int careerSocialSprint = 85;
 
-  static const int socialPeakFull = 440;
-  static const int socialPeakSprint = 200;
-  static const int danceHallMinLifeActionsFull = 16;
-  static const int danceHallMinLifeActionsSprint = 7;
+  static const int socialPeakFull = 300;
+  static const int socialPeakSprint = 140;
+  static const int danceHallMinLifeActionsFull = 14;
+  static const int danceHallMinLifeActionsSprint = 6;
   static const int danceHallMinLifeActions = danceHallMinLifeActionsFull;
 
-  static const int tycoonMinMoneyFull = 8000;
-  static const int tycoonMinMoneySprint = 4000;
-  static const int tycoonMinTotalEarnedFull = 10000;
-  static const int tycoonMinTotalEarnedSprint = 5000;
+  static const int tycoonMinMoneyFull = 2400;
+  static const int tycoonMinMoneySprint = 900;
+  static const int tycoonMinTotalEarnedFull = 3200;
+  static const int tycoonMinTotalEarnedSprint = 1300;
   static const int tycoonMinMoney = tycoonMinMoneyFull;
   static const int tycoonMinTotalEarned = tycoonMinTotalEarnedFull;
 
@@ -666,8 +666,8 @@ class CampusEndingBalance {
   static const int brokeMinTotalEarnedSprint = 400;
   static const int brokeMinTotalEarned = brokeMinTotalEarnedFull;
 
-  static const int unresolvableMaxAcademicFull = 90;
-  static const int unresolvableMaxAcademicSprint = 50;
+  static const int unresolvableMinLifeActionsFull = 10;
+  static const int unresolvableMinLifeActionsSprint = 4;
 
   static const int wandererLightMoneyThreshold = 600;
   static const int endingMemoryBonusCap = 20;
@@ -696,11 +696,11 @@ class CampusIfRouteBalance {
   static const int stage3MinWeekFull = 14;
 
   // Stage trigger probabilities
-  static const double stage1BaseTriggerChance = 0.42;
+  static const double stage1BaseTriggerChance = 0.55;
   static const double stage1PityTriggerBonus = 0.15;
   static const double stage1LowEnergyTriggerBonus = 0.20;
   static const double stage1PlannerTriggerBonus = 0.35;
-  static const double stage2BaseTriggerChance = 0.85;
+  static const double stage2BaseTriggerChance = 0.90;
   static const double stage2PlannerTriggerChance = 0.97;
 
   // Planner upgrade pacing thresholds
@@ -717,8 +717,8 @@ class CampusIfRouteBalance {
   static const int prideStage1AcademicFull = 120;
   static const int prideStage1AcademicSprint = 80;
   static const int prideStage1MinCount = 1;
-  static const int prideStage3AcademicFull = 320;
-  static const int prideStage3AcademicSprint = 150;
+  static const int prideStage3AcademicFull = 240;
+  static const int prideStage3AcademicSprint = 125;
   static const int prideStage3MaxSocialFull = 260;
   static const int prideStage3MaxSocialSprint = 120;
   static const int prideStage3AcademicLeadFull = 80;
@@ -727,20 +727,20 @@ class CampusIfRouteBalance {
   // Greed IF
   static const int greedStage1AcademicOnlyWeeks = 2;
   static const int greedStage1MinCount = 1;
-  static const int greedStage3AcademicFull = 300;
-  static const int greedStage3AcademicSprint = 140;
-  static const int greedStage3TechFull = 260;
-  static const int greedStage3TechSprint = 115;
-  static const int greedStage3MaxEnergy = 50;
+  static const int greedStage3AcademicFull = 220;
+  static const int greedStage3AcademicSprint = 115;
+  static const int greedStage3TechFull = 180;
+  static const int greedStage3TechSprint = 90;
+  static const int greedStage3MaxEnergy = 65;
 
   // Sloth IF
   static const int slothStage1SingleActivityCount = 2;
-  static const int slothStage1TotalCount = 3;
-  static const int slothStage1MaxEnergy = 50;
-  static const int slothStage3MinTotal = 4;
+  static const int slothStage1TotalCount = 2;
+  static const int slothStage1MaxEnergy = 80;
+  static const int slothStage3MinTotal = 3;
   static const int slothStage3MaxAcademicFull = 260;
   static const int slothStage3MaxAcademicSprint = 120;
-  static const int slothStage3OverrideTotal = 6;
+  static const int slothStage3OverrideTotal = 4;
 
   // Vainglory IF
   static const int vaingloryStage1MinTotal = 1;
@@ -777,7 +777,7 @@ class CampusIfRouteBalance {
   static const int adventStage3TechSprint = 125;
 
   // Galaxy Railway
-  static const int galaxyStage1MaxEnergy = 48;
+  static const int galaxyStage1MaxEnergy = 65;
   static const int galaxyStage1MinCount = 1;
   static const int galaxyStage3MinCount = 2;
 
@@ -787,10 +787,10 @@ class CampusIfRouteBalance {
   static const int esportsStage3RoommateMinLevel = 1;
 
   // Wanderer
-  static const int wandererStage1MinCount = 2;
+  static const int wandererStage1MinCount = 1;
   static const int wandererStage1SocialAltMinCount = 1;
-  static const int wandererStage1SocialFull = 110;
-  static const int wandererStage1SocialSprint = 65;
+  static const int wandererStage1SocialFull = 80;
+  static const int wandererStage1SocialSprint = 50;
   static const int wandererStage3MinCount = 2;
 }
 

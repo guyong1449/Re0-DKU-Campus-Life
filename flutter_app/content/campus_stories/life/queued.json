@@ -5,7 +5,7 @@
     "id": "piano_room_open_slot",
     "title": [
       "An Empty Practice Room",
-      "琴房趁虚而入"
+      "捡漏一间空琴房"
     ],
     "opening": [
       "The piano room door is ajar. The last student seems to have left early, leaving four handwritten bars on the music stand and a quiet moment for you.",
@@ -14,7 +14,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "life",
+    "actionId": "rest",
     "sceneSource": "piano_room_open_slot",
     "pool": "opportunity",
     "dialogue": {
@@ -54,7 +54,7 @@
           "fixedEffects": true,
           "riskStat": "energy",
           "riskBaseChance": 0.54,
-          "riskNearTextZh": "中间虽然弹错了一拍，你顺手把节奏圆了过去。最后还是顺顺当当落在了和弦上，听起来倒也像回事",
+          "riskNearTextZh": "中间虽然弹错了一拍，你很快把节奏圆了过去。最后还是顺顺当当落在了和弦上，听起来倒也像回事",
           "riskNearTextEn": "You miss a beat but land on the chord",
           "riskMissTextZh": "指法在最后两小节卡了壳，你笑着合上琴盖，把这段灵感留给下次。",
           "riskMissTextEn": "Your fingers stumble on the final two bars; you close the lid with a smile and save the motif for next time.",
@@ -70,7 +70,7 @@
             "social": 1
           },
           "fixedEffects": true,
-          "resultTextZh": "你在琴凳上安安静静坐了会儿，听着外面偶尔路过的脚步声。缓过这口气再起身出门，整个人松快了不少",
+          "resultTextZh": "你在琴凳上安安静静坐了会儿，听着外面偶尔路过的脚步声。歇完这阵再起身出门，整个人轻松了不少",
           "resultTextEn": "You sit quietly on the bench for a while, listening to footsteps pass in the hall. By the time you head out, you feel much lighter."
         }
       ]
@@ -211,7 +211,7 @@
         },
         {
           "choiceId": "extra_risk:bike_bell_repair_shift",
-          "labelZh": "顺手把刹车线也重新调紧，看看能不能一起修利落",
+          "labelZh": "趁着有工具，把刹车线也重新调紧，看看能不能一起修利落",
           "labelEn": "Tune the brake cable while you’re at it",
           "statDeltas": {
             "tech": 6,
@@ -237,7 +237,7 @@
           },
           "moneyDelta": -15,
           "fixedEffects": true,
-          "resultTextZh": "你把车锁在树荫边，顺手拍了张照片记下位置。沿着路慢慢走回学校，吹着风刚好当散步了",
+          "resultTextZh": "你把车锁在树荫边，拍了张照片记下位置。沿着路慢慢走回学校，吹着风刚好当散步了",
           "resultTextEn": "You snap a quick photo of where you locked it and enjoy the walk back."
         }
       ]
@@ -258,7 +258,7 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "social",
+    "actionId": "friends",
     "sceneSource": "dormCoop",
     "pool": "opportunity",
     "dialogue": {
@@ -303,7 +303,7 @@
             "energy": 5
           },
           "fixedEffects": true,
-          "resultTextZh": "你搬把椅子凑在后面看小赵打排位，时不时帮忙报个点、出两句主意。热闹凑了个满怀，自己也没费什么神",
+          "resultTextZh": "你搬把椅子凑在后面看小赵打排位，时不时帮忙报个点、出两句主意。热闹看够了，自己也没费什么神",
           "resultTextEn": "You pulled up a chair to backseat-coach the match, plenty of laughs with zero ranked stress"
         }
       ]
@@ -324,7 +324,7 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "club",
+    "actionId": "rest",
     "sceneSource": "roommate_late_night_takeout",
     "pool": "pressure",
     "dialogue": {
@@ -501,7 +501,7 @@
           },
           "fixedEffects": true,
           "contactDelta": 4,
-          "resultTextZh": "你们在收银台边随便聊了几句这周的作业进度，没耽误彼此太久。临走时教授还顺手把你提到的想法记在了心上",
+          "resultTextZh": "你们在收银台边随便聊了几句这周的作业进度，没耽误彼此太久。临走时教授说记下了你提到的那个想法",
           "resultTextEn": "A brief exchange respects the late hour and keeps your progress visible.",
           "moneyDelta": -15
         },
@@ -553,7 +553,7 @@
     ],
     "opening": [
       "You’re coding in the afternoon sun on the bench outside FamilyMart. An orange cat strolls onto your lap and marches across your keys, leaving a string of mysterious gibberish.",
-      "午后你坐在全家门口的长椅上晒太阳改代码。一只橘猫大摇大摆跳到你腿上，顺着键盘一路踩过去，屏幕里瞬间多出一串乱码。"
+      "午后你坐在全家门口的长椅上晒太阳改代码。一只橘猫大摇大摆跳到你腿上，顺着键盘一路踩过去，屏幕里立马多出一串乱码。"
     ],
     "cast": {
       "kind": "solo"
@@ -567,7 +567,7 @@
       "speakerNameEn": "",
       "expressionTag": "awkward",
       "linesZh": [
-        "午后你坐在全家门口的长椅上晒太阳改代码。一只橘猫大摇大摆跳到你腿上，顺着键盘一路踩过去，屏幕里瞬间多出一串乱码。"
+        "午后你坐在全家门口的长椅上晒太阳改代码。一只橘猫大摇大摆跳到你腿上，顺着键盘一路踩过去，屏幕里立马多出一串乱码。"
       ],
       "linesEn": [
         "You’re coding in the afternoon sun on the bench outside FamilyMart. An orange cat strolls onto your lap and marches across your keys, leaving a string of mysterious gibberish."
@@ -575,7 +575,7 @@
       "choices": [
         {
           "choiceId": "extra_safe:cat_on_keyboard",
-          "labelZh": "火速温柔抱开主子，狂按 Ctrl+Z 救回代码",
+          "labelZh": "赶紧轻轻抱开主子，狂按 Ctrl+Z 救回代码",
           "labelEn": "Gently lift the cat and hit Ctrl+Z until your code comes back",
           "storyTags": [
             "mem:shared_social"
@@ -604,11 +604,11 @@
           "riskStat": "energy",
           "riskBaseChance": 0.54,
           "riskIfRouteId": "gluttony",
-          "riskNearTextZh": "它误打误撞按出来的新视图确实挺顺手。不过被踩乱的窗口布局折腾了你好一会儿，才重新摆回原来的样子",
+          "riskNearTextZh": "它误打误撞按出来的新视图确实挺好用。不过窗口布局被踩乱了，你折腾了好一会儿才重新摆回原样",
           "riskNearTextEn": "The view helps, though restoring the changed layout costs time.",
           "riskMissTextZh": "顺着快捷键一路试下来，编辑器的窗口布局被彻底打乱。等你手忙脚乱调回原样，橘猫早就伸着懒腰溜达远了。",
           "riskMissTextEn": "Tracing the shortcut scrambles your workspace layout; by the time you finally restore it, the cat has strolled off.",
-          "resultTextZh": "它瞎踩出来的组合键居然打开了一个你平时没用过的调试视图。你顺手扫了一眼，还真揪出一个藏了很久的旧 bug",
+          "resultTextZh": "它瞎踩出来的组合键居然打开了一个你平时没用过的调试视图。你扫了一眼，还真揪出一个藏了很久的旧 bug",
           "resultTextEn": "The accidental command opens a useful view and exposes an old bug."
         },
         {
@@ -620,7 +620,7 @@
             "energy": 7
           },
           "fixedEffects": true,
-          "resultTextZh": "你干脆把电脑合上放一边，伸手挠着橘猫的下巴晒太阳。发了会儿呆，紧绷了一下午的肩膀总算松快下来",
+          "resultTextZh": "你干脆把电脑合上放一边，伸手挠着橘猫的下巴晒太阳。发了会儿呆，紧绷了一下午的肩膀总算放松下来",
           "resultTextEn": "You close the laptop and scratch the cat’s chin in the sun. Taking a real break finally eases the tension in your shoulders."
         }
       ]
@@ -706,7 +706,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "research",
+    "actionId": "class",
     "sceneSource": "adventGlowingScreen",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -741,7 +741,7 @@
             "tech": 3
           },
           "fixedEffects": true,
-          "resultTextZh": "你起身倒了杯水，缓了一会儿再坐回电脑前。把最后两句挪了个顺序，整段话终于和前面的论点接上了。",
+          "resultTextZh": "你起身倒了杯水，歇了一会儿再坐回电脑前。把最后两句挪了个顺序，整段话终于和前面的论点接上了。",
           "resultTextEn": "You get up for a glass of water and come back with fresh eyes. Moving the last two sentences finally makes the paragraph follow your argument."
         },
         {
@@ -867,7 +867,7 @@
             "energy": 7
           },
           "fixedEffects": true,
-          "resultTextZh": "你退掉车票，顺手点进一个陌生人的深夜直播当白噪音。耳机里聊天的声音轻轻的，没过多久你就不知不觉睡着了",
+          "resultTextZh": "你退掉车票，点进一个陌生人的深夜直播当白噪音。耳机里聊天的声音轻轻的，没过多久你就不知不觉睡着了",
           "resultTextEn": "Soft voices murmur through your earbuds, and you drift off without noticing when."
         }
       ]
@@ -957,7 +957,7 @@
             "energy": 5
           },
           "fixedEffects": true,
-          "resultTextZh": "点开足迹地图一看，昆山以外的红点已经亮了一大片。你关掉相册顺手打开购票软件，又开始盘算下周五往哪儿溜达。",
+          "resultTextZh": "点开足迹地图一看，昆山以外的红点已经亮了一大片。你关掉相册点开购票软件，又开始盘算下周五往哪儿溜达。",
           "resultTextEn": "Pins outside Kunshan light up across your map, and you are already planning which train to catch next Friday."
         }
       ]
@@ -1029,13 +1029,13 @@
             "energy": 6
           },
           "fixedEffects": true,
-          "resultTextZh": "看完几个轻松的视频，精神好了一些，顺手把明天要做的事记在了便签上。",
-          "resultTextEn": "A few light videos help you unwind. Once you feel calmer, you jot down what you need to do tomorrow."
+          "resultTextZh": "回到寝室你直接戴上降噪耳机，点开收藏夹里的下饭切片连着刷了好几条。耳边全是弹幕和笑声，隔壁桌那些绩点焦虑早被抛到了脑后。",
+          "resultTextEn": "Back in the dorm, you put on noise-canceling headphones and binge a string of saved comedy clips. With chat jokes filling your ears, the next table’s GPA panic fades right out."
         },
         {
           "choiceId": "ev_canteen_gpa_anxiety:c",
           "labelZh": "笑着跟同桌说一句“别听他们卷了，先干饭，菜都要凉了”",
-          "labelEn": "Say to your tablemate with a smile: “Ignore the GPA talk—let’s eat before it gets cold.”",
+          "labelEn": "Say to your tablemate with a smile: “Ignore the GPA talk, let’s eat before it gets cold.”",
           "statDeltas": {
             "social": 2,
             "energy": 3
@@ -1094,7 +1094,7 @@
           "moneyDelta": -22,
           "fixedEffects": true,
           "grantItemId": "energy_drink",
-          "resultTextZh": "店员麻利地装好两杯热汤，你们捧着纸杯在窗边坐下。一边吹着热气吃丸子，一边顺手把这周最难写的那份作业聊完了。",
+          "resultTextZh": "店员麻利地装好两杯热汤，你们捧着纸杯在窗边坐下。一边吹着热气吃丸子，一边把这周最难写的那份作业聊完了。",
           "resultTextEn": "You sit by the window with your paper cups and talk through the week’s toughest assignment."
         },
         {
@@ -1151,7 +1151,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "life",
+    "actionId": "rest",
     "sceneSource": "noodlePickup",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -1210,7 +1210,7 @@
           },
           "moneyDelta": -15,
           "fixedEffects": true,
-          "resultTextZh": "你把冒菜原样放回格口，顺手在群里留了句言提醒失主去取。转身去食堂端了碗热乎的清汤面，总算踏踏实实吃上了晚饭。",
+          "resultTextZh": "你把冒菜原样放回格口，在群里留了句言提醒失主去取。转身去食堂端了碗热乎的清汤面，总算好好吃上了晚饭。",
           "resultTextEn": "You put the bag back in the cubby and leave a quick note in the group chat. Over a hot bowl of clear noodle soup at the canteen, you finally have a proper dinner."
         }
       ]
@@ -1232,7 +1232,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "life",
+    "actionId": "rest",
     "sceneSource": "ac",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -1316,7 +1316,7 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "life",
+    "actionId": "friends",
     "sceneSource": "dormCoop",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -1369,7 +1369,7 @@
           "contactDelta": 4,
           "riskStat": "tech",
           "riskBaseChance": 0.58,
-          "riskNearTextZh": "那个 bug 一时半会儿还是没查出来，两人干脆捧着热可可聊起了最近的课业烦恼。吐槽完一通，心里倒松快了不少",
+          "riskNearTextZh": "那个 bug 一时半会儿还是没查出来，两人干脆捧着热可可聊起了最近的课业烦恼。吐槽完一通，心里倒轻松了不少",
           "riskNearTextEn": "The bug remains, but talking it through makes the pressure easier to bear.",
           "riskMissTextZh": "两人凑在屏幕前越改报错越多，干脆咬牙回滚到了最初的版本。虽然白忙活一场，至少折腾完都能死心去睡觉了",
           "riskMissTextEn": "The errors only pile up, so you both roll back to the first version and finally call it a night.",

@@ -46,53 +46,52 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
   final Set<String> _lockingIds = <String>{};
   bool _refreshing = false;
   String? _expandedItemId;
+  (String, int)? _pendingPurchase;
+  Timer? _confirmTimer;
 
   bool get _shopBusy =>
       _refreshing || _buyingIds.isNotEmpty || _lockingIds.isNotEmpty;
 
-  Future<void> _confirmPurchase(CampusItem item, int price) async {
+  @override
+  void didUpdateWidget(covariant CampusMiniShopSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.run, widget.run)) {
+      _confirmTimer?.cancel();
+      _pendingPurchase = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _confirmTimer?.cancel();
+    super.dispose();
+  }
+
+  void _confirmPurchase(CampusItem item, int price) {
     if (_shopBusy) return;
-    final id = item.id;
-    final name = context.choose(item.nameEn, item.nameZh);
+    _confirmTimer?.cancel();
+    final offer = (item.id, price);
+    if (_pendingPurchase == offer) {
+      setState(() => _pendingPurchase = null);
+      unawaited(_buy(item.id));
+      return;
+    }
+    setState(() => _pendingPurchase = offer);
+    _confirmTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _pendingPurchase = null);
+    });
+  }
+
+  Future<void> _buy(String id) async {
+    if (_shopBusy) return;
     setState(() => _buyingIds.add(id));
     try {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: Text(dialog.choose('Buy $name?', '购买$name？')),
-          content: Text(dialog.choose(
-            'Price ¥$price · Balance ¥${widget.run.money}',
-            '售价 ¥$price　余额 ¥${widget.run.money}',
-          )),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: Text(dialog.choose('Cancel', '取消')),
-            ),
-            FilledButton(
-              key: const ValueKey('campus-shop-confirm-purchase'),
-              onPressed: () => Navigator.pop(dialog, true),
-              child: Text(dialog.choose('Buy', '确认购买')),
-            ),
-          ],
-        ),
-      );
-      if (!mounted || confirmed != true) return;
-      if (ItemModifierPipeline.forRun(widget.run).purchasePrice(item) != price) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(context.choose('The price changed. Try again.', '价格有变化，请重新购买。')),
-        ));
-        return;
-      }
       final changed = widget.onBuy == null
           ? CampusShopEngine.purchase(widget.run, id)
           : await widget.onBuy!(id);
       if (changed && mounted) {
         CampusAudio.feedbackForShopPurchase();
         widget.onChanged?.call();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(context.choose('Bought $name · −¥$price', '已购买$name　−¥$price')),
-        ));
       }
     } finally {
       if (mounted) setState(() => _buyingIds.remove(id));
@@ -117,7 +116,11 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
 
   Future<void> _refreshShop() async {
     if (_shopBusy) return;
-    setState(() => _refreshing = true);
+    _confirmTimer?.cancel();
+    setState(() {
+      _pendingPurchase = null;
+      _refreshing = true;
+    });
     try {
       final changed = widget.onRefresh == null
           ? CampusShopEngine.restockOffers(widget.run)
@@ -319,6 +322,7 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
                     owned: owned,
                     canAfford: !_shopBusy && widget.run.money >= price,
                     expanded: _expandedItemId == item.id,
+                    awaitingConfirm: _pendingPurchase == (item.id, price),
                     unlockedSynergies: unlockedSynergies,
                     onExpand: () => setState(() {
                       _expandedItemId =

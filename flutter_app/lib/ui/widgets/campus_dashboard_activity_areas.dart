@@ -3,12 +3,21 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/campus_activity_tab_map.dart';
 import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_copy_config.dart' show CampusTerms;
+import '../../domain/engine/campus_gameplay_action_rules.dart';
 import '../../domain/models/campus_run.dart';
 import '../campus_audio.dart';
 import '../campus_dashboard_action_option.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_stat_value.dart';
+
+String normalizeCampusActivityAreaId(String areaId) => switch (areaId) {
+      'meal' => CampusActivityTab.food,
+      'research-academic' => CampusActivityTab.study,
+      'social-friends' || 'friends' => CampusActivityTab.social,
+      'around-campus' => CampusActivityTab.outings,
+      final other => other,
+    };
 
 class CampusDashboardActivityAreas {
   CampusDashboardActivityAreas({
@@ -58,8 +67,13 @@ class CampusDashboardActivityAreas {
   CampusRun get run => _getRun();
   String get _selectedActivityArea => _getSelectedActivityArea();
 
+  bool get _mealsExhausted =>
+      CampusActionRules.recoveryMealsUsed(run) >=
+      CampusActionRules.weeklyRecoveryMeals;
+
   Widget? recoveryShortcut() {
     if (run.energy > CampusBalanceConfig.mealRecoveryHintThreshold) return null;
+    final mealsExhausted = _mealsExhausted;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -67,16 +81,23 @@ class CampusDashboardActivityAreas {
         key: const ValueKey('activity-low-energy-jump'),
         onPressed: _openRecoveryArea,
         style: OutlinedButton.styleFrom(
-          foregroundColor: energyAccent,
+          foregroundColor: recoveryOrangeInk,
           side: BorderSide(
-              color: energyAccent.withValues(alpha: .65), width: 1.3),
-          backgroundColor: Color.lerp(panelInk, energyAccent, .14),
+            color: recoveryOrangeAccent.withValues(alpha: .78),
+            width: 1.35,
+          ),
+          backgroundColor: Color.lerp(panelInk, recoveryOrangeAccent, .18),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
-        icon: const Icon(Icons.bolt_rounded, size: 16),
+        icon: Icon(
+          mealsExhausted ? Icons.bedtime_outlined : Icons.bolt_rounded,
+          size: 16,
+        ),
         label: Text(
-          context.choose('Food & Recovery', '去吃饭补精力'),
+          mealsExhausted
+              ? context.choose('Rest & Recovery', '去睡觉休整补精力')
+              : context.choose('Food & Recovery', '去吃饭补精力'),
           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
         ),
       ),
@@ -85,7 +106,9 @@ class CampusDashboardActivityAreas {
 
   void _openRecoveryArea() {
     CampusAudio.feedbackForTabSwitch();
-    _selectActivityArea(CampusActivityTab.food);
+    _selectActivityArea(
+      _mealsExhausted ? CampusActivityTab.rest : CampusActivityTab.food,
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_recoveryPanelKey.currentContext case final panel?) {
         Scrollable.ensureVisible(
@@ -142,17 +165,10 @@ class CampusDashboardActivityAreas {
         ),
       (
         id: CampusActivityTab.social,
-        label: context.choose(CampusTerms.social, '社交'),
-        icon: Icons.forum_outlined,
+        label: context.choose('Social & Friends', '社交与朋友'),
+        icon: CampusStatMark.social.icon,
         color: campusActionAccent(CampusActivityTab.social),
         options: itemsFor(CampusActivityTab.social),
-      ),
-      (
-        id: CampusActivityTab.friends,
-        label: context.choose('Friends', '朋友'),
-        icon: CampusStatMark.social.icon,
-        color: campusActionAccent(CampusActivityTab.friends),
-        options: itemsFor(CampusActivityTab.friends),
       ),
       (
         id: CampusActivityTab.clubs,
@@ -185,13 +201,8 @@ class CampusDashboardActivityAreas {
         ),
     ];
 
-    final normalizedSelected = switch (_selectedActivityArea) {
-      'meal' => CampusActivityTab.food,
-      'research-academic' => CampusActivityTab.study,
-      'social-friends' => CampusActivityTab.friends,
-      'around-campus' => CampusActivityTab.outings,
-      final other => other,
-    };
+    final normalizedSelected =
+        normalizeCampusActivityAreaId(_selectedActivityArea);
     final activeArea = areas.firstWhere(
       (a) => a.id == normalizedSelected,
       orElse: () => areas.first,
@@ -298,7 +309,7 @@ class CampusDashboardActivityAreas {
           ],
         ),
       ),
-      if (activeArea.id == CampusActivityTab.friends ||
+      if (activeArea.id == CampusActivityTab.social ||
           activeArea.id == CampusActivityTab.study) ...[
         _campusPeopleInvitePanel(context, areaId: activeArea.id),
         const SizedBox(height: 8),
@@ -356,7 +367,7 @@ class CampusDashboardActivityAreas {
       if (activeArea.id == CampusActivityTab.research) ...[
         const SizedBox(height: 10),
         _campusPeopleInvitePanel(context, areaId: activeArea.id),
-      ] else if (activeArea.id != CampusActivityTab.friends &&
+      ] else if (activeArea.id != CampusActivityTab.social &&
           activeArea.id != CampusActivityTab.study) ...[
         const SizedBox(height: 10),
         _campusPeopleInvitePanel(context),
@@ -371,19 +382,16 @@ class CampusDashboardActivityAreas {
     if (areaId != CampusActivityTab.social) {
       return (locked: false, label: null);
     }
-    if (option.sceneSource.startsWith('peerInvite:')) {
-      final slotId = option.sceneSource.substring('peerInvite:'.length);
-      final done = run.hasMetClassmate(slotId) ||
-          run.sceneSeenCount(option.sceneSource) > 0 ||
-          run.memories.contains('socialTabDone:${option.sceneSource}');
-      return (
-        locked: done,
-        label: done ? context.choose('Met', '已认识') : null,
-      );
+    if (option.entryKind == CampusDashboardEntryKind.milestone ||
+        option.sceneSource.startsWith('peerInvite:') ||
+        option.sceneSource == 'peerMeal' ||
+        option.sceneSource == 'dateMeet' ||
+        option.sceneSource == 'dormCoop') {
+      return (locked: false, label: null);
     }
     final key = option.eventId ?? option.sceneSource;
     final done = run.memories.contains('socialTabDone:$key') ||
-        (option.sceneSource != 'peerMeal' && run.sceneSeenCount(key) > 0);
+        run.sceneSeenCount(key) > 0;
     return (
       locked: done,
       label: done ? context.choose('Done', '已发生') : null,

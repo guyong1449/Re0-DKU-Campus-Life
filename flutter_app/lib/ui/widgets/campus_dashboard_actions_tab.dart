@@ -3,18 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_activity_tab_map.dart';
-import '../../domain/engine/campus_catalog_content.dart' show CampusTask;
 import '../../domain/engine/campus_copy_config.dart'
-    show
-        CampusClassmateRoster,
-        CampusMilestoneCopyCatalog,
-        CampusSparkCopy,
-        CampusTerms;
-import '../../domain/engine/campus_local_outings.dart'
-    show campusWeeklyInvitations, campusWeeklyOutings;
+    show CampusMilestoneCopyCatalog, CampusSparkCopy, CampusTerms;
 import '../../domain/engine/campus_requirements.dart';
-import '../../domain/engine/campus_social.dart'
-    show campusPeers, campusRecurringContacts, resolveCampusStoryNames;
 import '../../domain/events/event_registry.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_run.dart';
@@ -134,7 +125,7 @@ class CampusDashboardActionsTab {
 
   Widget campusActivities() {
     final base = _baseActions(context);
-    final researchUnlocked = run.totalWeekPlayed >= 3;
+    final researchUnlocked = isCampusResearchUnlocked(run);
     final formalResearchOpen =
         researchUnlocked && campusHasResearchActionExperience(run);
     final offlineDemoOpen = campusCanRunOfflineDemo(run);
@@ -157,7 +148,7 @@ class CampusDashboardActionsTab {
         for (final event in projects) event.id,
     };
 
-    // Bucket maps for all 10 tabs: special/weekly events go on top of each tab.
+    // Bucket maps for all 9 tabs: special/weekly events go on top of each tab.
     final specialsByTab = <String, List<CampusDashboardActionOption>>{
       for (final tab in CampusActivityTab.all) tab: [],
     };
@@ -222,14 +213,7 @@ class CampusDashboardActionsTab {
     }
 
     // 3. Friend milestone invitations -> Friends tab.
-    final socialInviteIds = <String>{
-      ...campusRecurringContacts.keys,
-      for (final id in campusPeers.keys)
-        if (!CampusClassmateRoster.legacyPeerToCore.containsKey(id)) id,
-      ...run.crushIds,
-    };
-    for (final id in socialInviteIds) {
-      if (!run.hasMetClassmate(id)) continue;
+    for (final id in campusUnlockedClassmateIds(run)) {
       final role = CampusMilestoneCopyCatalog.roleForNode(id);
       if (role == null) continue;
       final node = run.socialNetwork[id];
@@ -244,16 +228,21 @@ class CampusDashboardActionsTab {
           .replaceAll('{name}', displayName);
       addToTab(
         specialsByTab,
-        CampusActivityTab.friends,
+        CampusActivityTab.social,
         (
           actionId: 'social',
-          title: context.choose('Invite · $displayName', '邀约 · $displayName'),
+          title: context.choose(
+            'Incoming invite · $displayName',
+            '对方邀约 · $displayName',
+          ),
           detail: detail,
           icon: isCrush
               ? Icons.favorite_rounded
               : Icons.mark_email_unread_outlined,
           sceneSource: CampusMilestoneCopyCatalog.sceneId(id, level),
-          color: isCrush ? actionSocialInk : campusActionAccent('friends'),
+          color: isCrush
+              ? actionSocialInk
+              : campusActionAccent(CampusActivityTab.social),
           eventId: null,
           entryKind: CampusDashboardEntryKind.milestone,
         ),
@@ -357,15 +346,15 @@ class CampusDashboardActionsTab {
         (
           actionId: 'social',
           title: met
-              ? context.choose('Met · $displayName', '已认识 · $displayName')
+              ? context.choose('Invite · $displayName', '约 · $displayName')
               : context.choose(
                   'Meet someone new · ${enc.spotEn}',
                   '认识新朋友 · ${enc.spotZh}',
                 ),
           detail: met
               ? context.choose(
-                  'Added to your contacts — invite $displayName anytime under Friends',
-                  '已认识 $displayName，可在「朋友」里多次约出来',
+                  'Invite $displayName directly',
+                  '直接约出来一起活动',
                 )
               : context.choose(enc.detailEn, enc.detailZh),
           icon: met
@@ -387,14 +376,14 @@ class CampusDashboardActionsTab {
     // Friends (known friends, crush walks, gaming together)
     for (final dateOpt
         in _socialActions(context).where((o) => o.sceneSource == 'dateMeet')) {
-      addToTab(regularsByTab, CampusActivityTab.friends, dateOpt);
+      addToTab(regularsByTab, CampusActivityTab.social, dateOpt);
     }
     addToTab(
       regularsByTab,
-      CampusActivityTab.friends,
+      CampusActivityTab.social,
       (
         actionId: 'life',
-        title: context.choose('Hang out with friends', '和熟人一起玩'),
+        title: context.choose('Hang out with friends', '和朋友一起玩'),
         detail: context.choose(
           'Play games or relax with friends',
           '约朋友开黑或放松',
@@ -503,37 +492,6 @@ class CampusDashboardActionsTab {
       base.firstWhere((option) => option.actionId == 'work'),
     );
 
-    // 5. Weekly rotating outings & invitations routed to the top of each tab.
-    final weeklyOutings = <CampusTask>{
-      ...campusWeeklyOutings(run),
-      ...campusWeeklyInvitations(run),
-    };
-    for (final outing in weeklyOutings) {
-      final route = routeForOutingOrInvitation(
-        outing.id,
-        fallbackMetric: outing.metric,
-      );
-      final option = (
-        actionId: route.actionId,
-        title: resolveCampusStoryNames(
-          run,
-          campusActionCopy(context, outing.title),
-          chinese: context.isChinese,
-        ),
-        detail: resolveCampusStoryNames(
-          run,
-          campusActionCopy(context, outing.detail),
-          chinese: context.isChinese,
-        ),
-        icon: Icons.event_available_outlined,
-        sceneSource: outing.id,
-        color: campusActionAccent(route.tab),
-        eventId: null,
-        entryKind: CampusDashboardEntryKind.ordinary,
-      );
-      addToTab(specialsByTab, route.tab, option);
-    }
-
     List<CampusDashboardActionOption> dedupeOptions(
         Iterable<CampusDashboardActionOption> items) {
       final out = <CampusDashboardActionOption>[];
@@ -572,7 +530,10 @@ class CampusDashboardActionsTab {
               catalog: _catalog,
               name: run.studentName,
               appearance: _appearance,
-              activityRoute: 'Route · ${_routeLabel()}',
+              activityRoute: context.choose(
+                'Route · ${_routeLabel()}',
+                '路线 · ${_routeLabel()}',
+              ),
               onEdit: _busy ? null : _editProfile,
               onEditCourses: _busy || !run.canEditCurrentCourses
                   ? null
@@ -700,7 +661,7 @@ class CampusDashboardActionsTab {
               style: const TextStyle(
                 color: gameInk,
                 fontSize: 12,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w400,
                 height: 1.32,
               ),
             ),

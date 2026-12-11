@@ -3,7 +3,7 @@
     "category": "academic",
     "speakerZh": "小吴",
     "speakerEn": "Xiao Wu",
-    "setupZh": "刚听完这周的核心课，你和小吴留在 AB 教室整理笔记，顺手翻到作业最后还留着两道选做题。",
+    "setupZh": "刚听完这周的核心课，你和小吴留在 AB 教室整理笔记，翻到作业最后，发现还留着两道选做题。",
     "setupEn": "Right after this week’s core class, you and Xiao Wu stay in the AB classroom to review your notes and spot two optional problems at the end of the sheet.",
     "promptZh": "",
     "promptEn": ""
@@ -12,7 +12,7 @@
     "category": "academic",
     "speakerZh": "AB 自习区",
     "speakerEn": "AB study area",
-    "setupZh": "一个人在 AB 自习区看复习录屏，刚放到最关键的推导步骤，校园网突然断线，进度条在原地转了半天圈。好在电脑里还存着本地课件。",
+    "setupZh": "一个人在 AB 自习区看复习录屏，刚放到最关键的推导步骤，校园网突然断线，画面在原地转了半天圈。好在电脑里还存着本地课件。",
     "setupEn": "While reviewing a lecture recording solo in the AB study area, campus Wi-Fi drops right at the key derivation step. Luckily, you still have the local slides saved.",
     "promptZh": "",
     "promptEn": ""

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_achievement_engine.dart';
+import '../domain/engine/campus_balance_config.dart' show campusTraitConfigs;
 import '../domain/engine/campus_weekly_rewards.dart';
 import '../domain/models/campus_appearance.dart';
 import '../domain/models/campus_run.dart';
@@ -39,7 +40,8 @@ class CampusDashboardTabs {
             required bool isProfessor,
             required bool isCrush})
         invitePersonDirectly,
-    required Widget? Function() friendMealPicker,
+    required Set<String>? Function() friendMealContacts,
+    required ValueChanged<String> selectFriendForMeal,
     required ValueGetter<Future<bool> Function(String, String)?> renameDispatch,
     required ValueGetter<CampusRun> run,
     required ValueChanged<int> selectTab,
@@ -57,7 +59,8 @@ class CampusDashboardTabs {
         _getCourseSelectionRequired = courseSelectionRequired,
         _customizeContact = customizeContact,
         _invitePersonDirectly = invitePersonDirectly,
-        _friendMealPicker = friendMealPicker,
+        _friendMealContacts = friendMealContacts,
+        _selectFriendForMeal = selectFriendForMeal,
         _getRenameDispatch = renameDispatch,
         _getRun = run,
         _selectTab = selectTab,
@@ -84,7 +87,8 @@ class CampusDashboardTabs {
       required String displayName,
       required bool isProfessor,
       required bool isCrush}) _invitePersonDirectly;
-  final Widget? Function() _friendMealPicker;
+  final Set<String>? Function() _friendMealContacts;
+  final ValueChanged<String> _selectFriendForMeal;
   final ValueGetter<Future<bool> Function(String, String)?> _getRenameDispatch;
   final ValueGetter<CampusRun> _getRun;
   final ValueChanged<int> _selectTab;
@@ -110,7 +114,8 @@ class CampusDashboardTabs {
         run: run,
         achievementState: _achievementState,
         peopleOpenRequest: _chromeSession.peopleOpenRequest,
-        peopleContent: _friendMealPicker(),
+        selectableContactIds: _friendMealContacts(),
+        onSelectContact: _selectFriendForMeal,
         onInviteContact: (targetId, displayName, isProfessor) {
           if (_busy ||
               _weekSession.weekendPromptScheduled ||
@@ -278,13 +283,13 @@ class CampusDashboardTabs {
       'life' => 'have_fun',
       _ => run.traitId,
     };
+    final trait = campusTraitConfigs[route];
+    if (trait != null) {
+      return context.choose(trait.nameEn, trait.nameZh);
+    }
     return switch (route) {
-      'perfect_gpa' => 'Academic focus',
-      'tech_lover' => 'Tech exploration',
-      'have_fun' => 'Campus life',
-      'popular_maybe' => 'Social life',
-      'romance' => 'Romance',
-      _ => 'Open exploration',
+      'romance' => context.choose('Romance', '恋爱线'),
+      _ => context.choose('Open exploration', '自由探索'),
     };
   }
 }

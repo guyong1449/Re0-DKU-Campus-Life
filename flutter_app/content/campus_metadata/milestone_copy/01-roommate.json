@@ -15,7 +15,7 @@
       ],
       "replyResult": [
         "You agree and tell them to drop future pickup codes straight into the dorm chat.",
-        "你顺口应了下来，以后有快递就直接把取件码甩进寝室群，谁下课顺路谁就捎回来。"
+        "你顺口应了下来，让他以后有快递就直接把取件码甩进寝室群，谁下课顺路谁就捎回来。"
       ],
       "keep": [
         "Say thanks and open the parcel",
@@ -23,7 +23,7 @@
       ],
       "keepResult": [
         "{name} slides a pair of scissors across the desk. You tear the box open and toss a couple of snack packs their way.",
-        "{name}从桌对面把剪刀递了过来。你拆开箱子顺手分了他几包刚买的小零食，屋里一下热闹了不少。"
+        "{name}从桌对面把剪刀递了过来。你拆开箱子分了他几包刚买的小零食，屋里一下热闹了不少。"
       ]
     },
     {
@@ -41,7 +41,7 @@
       ],
       "replyResult": [
         "You set a time after dinner on Friday and add it to the dorm calendar. They remind you to pre-download it so you are not stuck waiting.",
-        "你们约好周五晚饭后回寝开黑，顺手记进了待办。他临走前还提醒你提前把游戏下好，免得当晚干等。"
+        "你们约好周五晚饭后回寝开黑，把这事记进了待办。他临走前还提醒你提前把游戏下好，免得当晚干等。"
       ],
       "keep": [
         "Ask them to send the game link",
@@ -67,7 +67,7 @@
       ],
       "replyResult": [
         "You pour boiling water over both bowls and toss in sausages and braised eggs. Sitting at the desks slurping hot noodles together takes the chill right off.",
-        "拿开水泡上，各加了一根火腿肠和一颗卤蛋。两个人端着碗坐在桌前吸溜面条，热汤下肚浑身都暖和起来。"
+        "你拿开水把两碗面泡上，各加了一根火腿肠和一颗卤蛋。两个人端着碗坐在桌前吸溜面条，热汤下肚浑身都暖和起来。"
       ],
       "keep": [
         "Take one and thank them",
@@ -75,7 +75,7 @@
       ],
       "keepResult": [
         "They fill the kettle and flick it on for you. While the water boils, they rummage through their cabinet and slide a couple of pickled mustard packets across your desk.",
-        "他顺手把电水壶灌满水按下了烧水键。等水开的工夫，还从柜子里翻出两包榨菜推到了你手边。"
+        "他把电水壶灌满水按下了烧水键。等水开的工夫，还从柜子里翻出两包榨菜推到了你手边。"
       ]
     },
     {
@@ -101,7 +101,7 @@
       ],
       "keepResult": [
         "{name} holds the paper flat so the crossed-out lines fit in the frame.",
-        "{name}伸手把纸角按平，连着已经划掉的那两行一块拍了下来。"
+        "{name}伸手把纸角按平，你连着已经划掉的那两行一块拍了下来。"
       ]
     }
   ]

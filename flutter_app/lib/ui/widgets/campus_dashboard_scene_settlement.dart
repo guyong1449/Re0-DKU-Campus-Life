@@ -8,6 +8,7 @@ import '../../domain/engine/campus_dialogue_engine.dart';
 import '../../domain/engine/campus_gameplay_models.dart';
 import '../../domain/engine/campus_item_catalog.dart';
 import '../../domain/engine/campus_portrait_reactions.dart';
+import '../../domain/engine/campus_requirements.dart' show CampusWeekEndReason;
 import '../../domain/engine/campus_stat_preview.dart';
 import '../../domain/engine/campus_weekly_class.dart';
 import '../../domain/models/campus_career.dart';
@@ -18,7 +19,6 @@ import '../campus_dashboard_nav_fx.dart';
 import '../campus_dashboard_session.dart';
 import '../language.dart';
 import 'campus_dashboard_scene_presentation.dart';
-import 'campus_dialogue_drop_dialog.dart';
 import 'campus_dialogue_settlement_view_data.dart';
 import 'campus_event_contact.dart';
 import 'campus_weekly_rewards_toast.dart';
@@ -37,8 +37,8 @@ class CampusDashboardSceneSettlement {
         commitActionDraft,
     required this.context,
     required ValueGetter<bool> courseSelectionRequired,
-    required CampusDashboardEventPresentation Function(
-            CampusDashboardActiveScene, {String? choiceId})
+    required CampusDashboardEventPresentation
+            Function(CampusDashboardActiveScene, {String? choiceId})
         eventPresentation,
     required ValueChanged<CampusRun> maybeShowLowEnergyNotice,
     VoidCallback? maybeShowFriendExtraEvents,
@@ -141,8 +141,8 @@ class CampusDashboardSceneSettlement {
     }
     if (!active.canClose) return;
     final after = active.afterEvent;
-    final wasWeeklyClass = active.weeklyClass != null;
-    if (wasWeeklyClass &&
+    final wasWeeklyOpening = active.isWeeklyOpeningScene;
+    if (wasWeeklyOpening &&
         !_courseSelectionRequired &&
         _chainNextWeeklyRoutine()) {
       after?.call();
@@ -150,13 +150,12 @@ class CampusDashboardSceneSettlement {
     }
     _updateDashboard(() {
       _sceneSession.close();
-      if (_courseSelectionRequired && run.roguelikeCounters['weekendShopPromptPending'] != 1) {
+      if (_courseSelectionRequired) {
         _chromeSession.selectedTab = CampusTab.courses;
       }
     });
     after?.call();
-    if ((wasWeeklyClass || active.isWeeklyFestival) &&
-        !CampusWeeklyClassEngine.needsClass(run)) {
+    if (wasWeeklyOpening) {
       unawaited(_weekNotices.dailyEventsPhase(context, run.totalWeekPlayed));
       _maybeShowFriendExtraEvents?.call();
     }
@@ -192,9 +191,11 @@ class CampusDashboardSceneSettlement {
           AchievementState.fromJson(_achievementState.toJson());
       final presentation = _eventPresentation(active);
       final contact = scene.isIfScene ? null : presentation.contact;
-      final choicePresentation = _eventPresentation(active, choiceId: choice.choiceId);
+      final choicePresentation =
+          _eventPresentation(active, choiceId: choice.choiceId);
       final choiceSpec = choicePresentation.spec;
-      final prepared = CampusActionCoordinator.prepareChoice(CampusActionRequest(
+      final prepared =
+          CampusActionCoordinator.prepareChoice(CampusActionRequest(
         previousRun: previousRun,
         actionId: actionId,
         scene: scene,
@@ -214,14 +215,15 @@ class CampusDashboardSceneSettlement {
       ));
       if (prepared == null) return null;
       final outcome = prepared.risk?.outcome;
-      final beat = CampusDialogueSettlement.faceBeatFor(
-          outcome, exhausted: prepared.exhaustedBeforeAction);
+      final beat = CampusDialogueSettlement.faceBeatFor(outcome,
+          exhausted: prepared.exhaustedBeforeAction);
       final expression = campusReactionFace(
-        scene.sceneId, scene.expressionTag, beat,
+        scene.sceneId,
+        scene.expressionTag,
+        beat,
         previousRun.seed + prepared.previousWeek * 17 + active.occurrence,
       );
-      if (
-          (scene.isIfScene || choiceSpec != presentation.spec)) {
+      if ((scene.isIfScene || choiceSpec != presentation.spec)) {
         final replay = CampusSceneReplay(
           sceneKey: presentation.visualTask.visualKey,
           variant: scene.visualVariant,
@@ -263,6 +265,10 @@ class CampusDashboardSceneSettlement {
       final settlement = CampusDialogueSettlement(
         choiceId: choice.choiceId,
         exhaustedBeforeAction: prepared.exhaustedBeforeAction,
+        endedWeekFromExhaustion: settled.counters.lastWeekSettledWeek ==
+                prepared.previousWeek &&
+            CampusWeekEndReason.fromCode(settled.counters.lastWeekEndReason) ==
+                CampusWeekEndReason.exhausted,
         expression: expression,
         statChanges: receipt.statChanges,
         weekChanges: receipt.weekChanges,
@@ -279,8 +285,13 @@ class CampusDashboardSceneSettlement {
         affinityChange: receipt.affinityChange,
         contactAffinity: [
           for (final entry in receipt.affinityByContact.entries)
-            ((contact != null && entry.key == contact.id
-                ? contact : campusContactById(settled, entry.key)).name, entry.value),
+            (
+              (contact != null && entry.key == contact.id
+                      ? contact
+                      : campusContactById(settled, entry.key))
+                  .name,
+              entry.value
+            ),
         ],
         giftItemId: receipt.giftItemId,
         giftContactName: receipt.giftContactId == null
@@ -316,27 +327,25 @@ class CampusDashboardSceneSettlement {
         active.finishSettlement(settlement, settled, afterEvent: () {
           final weekendPending =
               settled.roguelikeCounters['weekendShopPromptPending'] == 1;
-          final met =
-              prepared.addedEpisode && prepared.firstMeeting ? contactName : null;
+          final met = prepared.addedEpisode && prepared.firstMeeting
+              ? contactName
+              : null;
           if (weekendPending) {
             _setJustMet(met);
-          } else if (unlocks.isNotEmpty) {
-            unawaited(_weekNotices.achievements(context, unlocks,
-                met: met, run: settled));
+          } else if (unlocks.isNotEmpty || drops.isNotEmpty) {
+            unawaited(_weekNotices.achievements(
+              context,
+              unlocks,
+              met: met,
+              run: settled,
+              drops: drops,
+              contact: contact,
+            ));
           } else if (met != null) {
             unawaited(_weekNotices.meet(context, met));
           }
         });
       });
-      if (drops.isNotEmpty) {
-        // Present rewards after publishing the saved outcome, not as part of it.
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!context.mounted || !identical(_sceneSession.active, active)) {
-            return;
-          }
-          unawaited(showCampusDroppedItemsDialog(context, drops, contact: contact));
-        });
-      }
       return settlement;
     }, displayRun: previousRun);
   }
@@ -362,7 +371,8 @@ class CampusDashboardSceneSettlement {
         AchievementState.fromJson(_achievementState.toJson());
     final draft = CampusRun.fromJson(previousRun.toJson());
     return _withSettlement(active, (markCommitted) async {
-      final saved = await _commitActionDraft(choice.choiceId, previousRun, draft);
+      final saved =
+          await _commitActionDraft(choice.choiceId, previousRun, draft);
       if (saved == null) return null;
       markCommitted();
       if (!context.mounted) return null;
@@ -380,17 +390,21 @@ class CampusDashboardSceneSettlement {
         }
       }
       final unlocks = _settledAchievementUnlocks(achievementsBefore, settled);
+      final drops = <(String, int)>[
+        for (final id in settled.ownedItemIds)
+          if (!owned.contains(id)) (id, 1),
+        for (final item in settled.consumables.entries)
+          if (item.value > (stacks[item.key] ?? 0))
+            (item.key, item.value - (stacks[item.key] ?? 0)),
+      ];
       final settlement = CampusDialogueSettlement(
-        expression: campusReactionFace(active.dialogue.sceneId,
-            active.dialogue.expressionTag, CampusFaceBeat.success, settled.seed),
+        expression: campusReactionFace(
+            active.dialogue.sceneId,
+            active.dialogue.expressionTag,
+            CampusFaceBeat.success,
+            settled.seed),
         statChanges: _statChanges(before, _actionStats(settled)),
-        drops: [
-          for (final id in settled.ownedItemIds)
-            if (!owned.contains(id)) (id, 1),
-          for (final item in settled.consumables.entries)
-            if (item.value > (stacks[item.key] ?? 0))
-              (item.key, item.value - (stacks[item.key] ?? 0)),
-        ],
+        drops: drops,
         choiceId: choice.choiceId,
         weeklyClassBuff:
             buff == WeeklyClassBuff.skip ? null : buff.label(settled),
@@ -404,8 +418,13 @@ class CampusDashboardSceneSettlement {
       CampusAudio.feedbackForChoiceSettlement(affinity: affinityChange);
       _updateDashboard(() {
         active.finishSettlement(settlement, settled, afterEvent: () {
-          if (unlocks.isNotEmpty) {
-            unawaited(_weekNotices.achievements(context, unlocks, run: settled));
+          if (unlocks.isNotEmpty || drops.isNotEmpty) {
+            unawaited(_weekNotices.achievements(
+              context,
+              unlocks,
+              run: settled,
+              drops: drops,
+            ));
           } else {
             _maybeShowLowEnergyNotice(settled);
           }
@@ -419,7 +438,8 @@ class CampusDashboardSceneSettlement {
   // retry is safe; afterwards close the scene instead of enabling its choice.
   Future<CampusDialogueSettlement?> _withSettlement(
     CampusDashboardActiveScene active,
-    Future<CampusDialogueSettlement?> Function(VoidCallback markCommitted) work, {
+    Future<CampusDialogueSettlement?> Function(VoidCallback markCommitted)
+        work, {
     CampusRun? displayRun,
   }) async {
     var committed = false;
@@ -433,7 +453,7 @@ class CampusDashboardSceneSettlement {
         if (committed) {
           _updateDashboard(() {
             _sceneSession.close();
-            if (_courseSelectionRequired && run.roguelikeCounters['weekendShopPromptPending'] != 1) {
+            if (_courseSelectionRequired) {
               _chromeSession.selectedTab = CampusTab.courses;
             }
           });

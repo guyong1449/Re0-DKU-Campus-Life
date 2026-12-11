@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_weekly_rewards.dart'
     show unreadCampusAchievementCount;
+import '../domain/models/campus_appearance.dart' show CampusCustomPortrait;
 import '../domain/models/campus_run.dart' show CampusRun;
+
+
 import 'campus_dashboard_hud.dart';
 import 'campus_dashboard_nav_fx.dart';
 import 'campus_dashboard_session.dart';
-import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_dashboard_courses_tab.dart';
 import 'widgets/campus_dashboard_notices.dart'
@@ -48,7 +50,16 @@ Widget buildCampusDashboardView(
   required VoidCallback onToggleStats,
   required VoidCallback onEnergyGuide,
   required VoidCallback onToggleCourseEdit,
-  required Future<void> Function(List<String>) onSaveCourses,
+  required Future<void> Function(
+    List<String> courseIds, {
+    String? roommateId,
+    bool randomNewRoommate,
+  }) onSaveCourses,
+  Future<bool> Function(
+    String courseId,
+    String? professorName, {
+    CampusCustomPortrait? packPortrait,
+  })? onAssignCourseInstructor,
   required Widget Function() buildCampusPage,
   required Widget Function() buildShopPage,
   required Widget Function() buildCollectionPage,
@@ -109,7 +120,9 @@ Widget buildCampusDashboardView(
                               editing: chromeSession.editingCourses,
                               selectionRequired: courseSelectionRequired(),
                               onToggleEdit: onToggleCourseEdit,
-                              onSave: onSaveCourses,
+                              onSave: (ids) => onSaveCourses(ids),
+                              onSaveWithRoommate: onSaveCourses,
+                              onAssignInstructor: onAssignCourseInstructor,
                               prereqTreeOpened: chromeSession.prereqTreeOpened,
                               onPrereqTreeOpened: () =>
                                   chromeSession.prereqTreeOpened = true,
@@ -165,7 +178,6 @@ Widget buildCampusDashboardCampusPage(
   required bool Function() showWeeklyRoutine,
   required Widget Function() buildWeeklyRoutine,
   required bool Function() courseSelectionRequired,
-  required VoidCallback onOpenCourses,
   required Widget Function() buildActivities,
 }) {
   final Widget? foreground;
@@ -174,12 +186,7 @@ Widget buildCampusDashboardCampusPage(
   } else if (showWeeklyRoutine()) {
     foreground = buildWeeklyRoutine();
   } else if (courseSelectionRequired()) {
-    foreground = Center(
-      child: FilledButton(
-        onPressed: onOpenCourses,
-        child: Text(context.choose('Choose this session’s courses', '先选本期课程')),
-      ),
-    );
+    foreground = const SizedBox.shrink();
   } else {
     foreground = null;
   }

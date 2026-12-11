@@ -3,8 +3,8 @@
     "category": "club",
     "speakerZh": "极客与算法社",
     "speakerEn": "Robotics & Coding Club",
-    "setupZh": "极客与算法社的周例会刚把黑客松原型跑通，白板上画满了架构图，小宋正和队友们讨论下一步怎么分工打磨 Demo。",
-    "setupEn": "The Robotics & Coding Club weekly meetup just got its hackathon prototype running, and Xiao Song is discussing with teammates how to split the work to polish the demo.",
+    "setupZh": "IB 讨论室的白板已经被密密麻麻的箭头画到没处下笔，桌上一字排开好几罐喝空的红牛和凉掉的冰美式。极客与算法社的黑客松原型总算勉强跑出了第一版画面，小宋一边猛敲键盘一边回头问你，今晚是帮着啃硬骨头，还是先给明天的演示救救场。",
+    "setupEn": "The IB study room whiteboard has zero blank space left, and the table is lined with empty energy drink cans and watered-down iced coffee. The Robotics & Coding Club's hackathon prototype finally renders its first screen, and Xiao Song looks up from the keyboard to ask whether you'd rather wrestle with the core code or rescue tomorrow's demo.",
     "promptZh": "",
     "promptEn": ""
   },
@@ -12,8 +12,8 @@
     "category": "club",
     "speakerZh": "音乐与戏剧社",
     "speakerEn": "Music & Drama Society",
-    "setupZh": "音乐与戏剧社正在 Theater 为校园 Open Mic 排练，舞台灯光刚调好，小宋招呼大家准备走一遍完整流程。",
-    "setupEn": "The Music & Drama Society is rehearsing at the Theater for campus Open Mic, and the stage lights are set. Xiao Song calls everyone over for a full run-through.",
+    "setupZh": "剧场里的顶灯刚打亮，音箱试麦时“滋啦”响了一声，吓得前排刚坐下的社员齐刷刷缩了缩脖子。小宋抱着翻卷了边的台本在舞台边冲你招手，说离正式开演没几天了，让你挑个位置一起把这轮彩排过一遍。",
+    "setupEn": "The theater spotlights flick on and a sudden burst of mic feedback makes everyone in the front row duck in unison. Xiao Song waves you over from the wings with a dog-eared script—show night is around the corner, and they want you in for this run-through.",
     "promptZh": "",
     "promptEn": ""
   },
@@ -21,8 +21,8 @@
     "category": "club",
     "speakerZh": "摄影与视觉社",
     "speakerEn": "Photography & Visual Arts",
-    "setupZh": "摄影与视觉社刚结束一圈校园扫街拍片，趁天还没暗，小宋和大家坐在湖边长椅上互相翻看今天拍到的构图和光线。",
-    "setupEn": "After a campus photo walk with the Photography & Visual Arts club, Xiao Song and everyone gather on the lakeside benches before sunset to review lighting and framing.",
+    "setupZh": "刚在校园里转完一圈扫街，天边还挂着一层橘粉色的晚霞，大家挤在湖边长椅上低头传看相机屏幕。小宋正放大一张把路灯拍成星芒的废片哈哈大笑，转头问你要不要亮出刚才的得意之作。",
+    "setupEn": "Fresh off a campus photo walk with a streak of tangerine sunset still lingering overhead, everyone crowds onto the lakeside benches to pass cameras around. Xiao Song is laughing over a blurry streetlight shot and asks if you're ready to show your favorites.",
     "promptZh": "",
     "promptEn": ""
   },
@@ -30,8 +30,8 @@
     "category": "club",
     "speakerZh": "夜跑与运动社",
     "speakerEn": "Running & Sports Club",
-    "setupZh": "夜跑与运动社在操场做完热身拉伸，晚风正好，小宋问今晚要跟大部队沿大渔湾跑一圈，还是去体育馆打场轻羽毛球。",
-    "setupEn": "After warm-up stretches with the Running & Sports Club, Xiao Song asks who is up for a Dayu Bay jog versus a light badminton session.",
+    "setupZh": "操场边刚做完一轮热身拉伸，好几个人压腿压得龇牙咧嘴，傍晚的风吹在脸上凉丝丝的正舒服。小宋拍了拍手问今晚怎么分队——是跟大部队绕大渔湾冲个五公里，还是直接溜去体育馆杀两局羽毛球。",
+    "setupEn": "Warm-up stretches on the track leave half the group groaning over tight hamstrings, though the cool evening breeze feels great. Xiao Song claps for attention and asks who's joining the 5K loop around Dayu Bay and who's sneaking indoors to the Gymnasium for badminton.",
     "promptZh": "",
     "promptEn": ""
   },
@@ -39,8 +39,8 @@
     "category": "club",
     "speakerZh": "桌游与辩论社",
     "speakerEn": "Board Game & Debate Club",
-    "setupZh": "桌游与辩论社今晚开了两桌，两边都刚好缺人：小宋那边刚摆好策略桌游的版图，另一边模拟辩论小组也正在热身破冰。",
-    "setupEn": "The Board Game & Debate Club has two tables short a player tonight: Xiao Song is setting up a strategy board game right next to a lively mock debate warm-up.",
+    "setupZh": "活动室里热闹得像开了集市，左右两桌居然默契地都差最后一个人。小宋那桌刚把铺满半张桌子的策略版图摆好，正缺个搅局的盟友；旁边模拟辩论小组刚抽完奇葩辩题，已经开始摩拳擦掌准备互呛了。",
+    "setupEn": "The clubroom is buzzing, and somehow both tables are short by exactly one person. Xiao Song has just unfolded a sprawling strategy board looking for one more schemer, while the mock debate crew next door just drew an outrageous motion and is already sharpening their rebuttals.",
     "promptZh": "",
     "promptEn": ""
   }

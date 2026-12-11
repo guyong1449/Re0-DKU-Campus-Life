@@ -1,5 +1,4 @@
 import '../scene/campus_scene_spec.dart';
-import '../scene/campus_walk_motion.dart' show CampusTravelLoop;
 import 'scene_defaults.dart';
 
 final ifStageSceneSpecs = <(String, int), CampusSceneSpec>{
@@ -202,45 +201,5 @@ const ifStageChoiceSpecs = <(String, int, String), CampusSceneSpec>{
     isSolo: true, ambientLoop: CampusAmbientLoop.appliance,
     lighting: CampusSceneLighting.midnight,
     playback: CampusScenePlayback.forward, drawer: CampusSceneDrawer.shared,
-  ),
-};
-
-const choiceSceneSpecs = <(String, String), CampusSceneSpec>{
-  ('outing:xjtluCup', 'outing:xjtluCup:1'): CampusSceneSpec(
-    CampusSetting.stadiumStand, CampusSceneActivity.sportsWatch, EventAct.walk,
-    isSolo: false, ambientLoop: CampusAmbientLoop.walking,
-    playback: CampusScenePlayback.forward, drawer: CampusSceneDrawer.footballSubstitution,
-    speaker: ('Teammate', '校队队友'),
-  ),
-  ('campusBreakfast', 'buy_coffee:campusBreakfast'): CampusSceneSpec(
-    CampusSetting.cafe, CampusSceneActivity.drink, EventAct.meal,
-    isSolo: true, ambientLoop: CampusAmbientLoop.breathing,
-    lighting: CampusSceneLighting.morning,
-    playback: CampusScenePlayback.pingPong, drawer: CampusSceneDrawer.shared,
-  ),
-  ('noodlePickup', 'order_milk_tea:noodlePickup'): CampusSceneSpec(
-    CampusSetting.cafe, CampusSceneActivity.drink, EventAct.meal,
-    isSolo: false, speaker: ('Classmate', '同班同学'),
-    visualContactId: 'role:noodlePickup:classmate',
-    ambientLoop: CampusAmbientLoop.breathing,
-    playback: CampusScenePlayback.pingPong, drawer: CampusSceneDrawer.shared,
-  ),
-  ('travel', 'join:travel'): CampusSceneSpec(
-    CampusSetting.railStation, CampusSceneActivity.boardTrain, EventAct.walk,
-    isSolo: true, ambientLoop: CampusAmbientLoop.walking,
-    playback: CampusScenePlayback.forward, drawer: CampusSceneDrawer.railGate,
-  ),
-  ('travel', 'stay:travel'): CampusSceneSpec(
-    CampusSetting.lake, CampusSceneActivity.tour, EventAct.walk,
-    isSolo: true, ambientLoop: CampusAmbientLoop.walking,
-    playback: CampusScenePlayback.offscreenWrap, drawer: CampusSceneDrawer.shared,
-    travelLoop: CampusTravelLoop.tour, loopsOnChoice: true,
-  ),
-  ('baySunset', 'walk_bay:baySunset'): CampusSceneSpec(
-    CampusSetting.bayBalcony, CampusSceneActivity.tour, EventAct.walk,
-    isSolo: true, ambientLoop: CampusAmbientLoop.walking,
-    lighting: CampusSceneLighting.evening,
-    playback: CampusScenePlayback.offscreenWrap, drawer: CampusSceneDrawer.shared,
-    travelLoop: CampusTravelLoop.tour, loopsOnChoice: true,
   ),
 };

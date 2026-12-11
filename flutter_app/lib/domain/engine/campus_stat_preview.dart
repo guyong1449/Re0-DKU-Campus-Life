@@ -10,7 +10,6 @@ import 'campus_fallback_policy.dart';
 import 'campus_shop_engine.dart';
 import 'campus_social.dart'
     show campusNetworkInteractionPoints;
-import 'campus_week_settlement.dart';
 import 'campus_weekly_class.dart';
 import 'campus_task_board.dart';
 import 'campus_gameplay_action_payout.dart';
@@ -84,9 +83,12 @@ class CampusChoicePreview {
   const CampusChoicePreview({
     this.guaranteed = const {},
     this.onSuccess = const {},
+    this.onNearMiss = const {},
     this.onMiss = const {},
     this.guaranteedAffinity = const {},
     this.onSuccessAffinity = const {},
+    this.taskBoardBonuses = const {},
+    this.comboMilestones = const [],
     this.drainsEnergy = false,
     this.grantItemId,
     this.affinityContactId,
@@ -95,9 +97,12 @@ class CampusChoicePreview {
 
   final Map<String, int> guaranteed;
   final Map<String, int> onSuccess;
+  final Map<String, int> onNearMiss;
   final Map<String, int> onMiss;
   final Map<String, int> guaranteedAffinity;
   final Map<String, int> onSuccessAffinity;
+  final Map<String, int> taskBoardBonuses;
+  final List<CampusFlowComboMilestonePreview> comboMilestones;
   final bool drainsEnergy;
   final String? grantItemId;
   final String? affinityContactId;
@@ -106,9 +111,11 @@ class CampusChoicePreview {
   bool get hasVisibleMeta =>
       guaranteed.isNotEmpty ||
       onSuccess.isNotEmpty ||
+      onNearMiss.isNotEmpty ||
       onMiss.isNotEmpty ||
       guaranteedAffinity.isNotEmpty ||
       onSuccessAffinity.isNotEmpty ||
+      comboMilestones.isNotEmpty ||
       drainsEnergy ||
       extraNotes.isNotEmpty;
 }
@@ -118,17 +125,21 @@ class CampusChoicePreview {
 class CampusActionCardPreview {
   const CampusActionCardPreview({
     this.deltas = const {},
+    this.taskBoardBonuses = const {},
+    this.comboMilestones = const [],
     this.hasRisk = false,
     this.mealPrice = 0,
     this.mealRecoveryAmount = 0,
   });
 
   final Map<String, CampusStatRange> deltas;
+  final Map<String, int> taskBoardBonuses;
+  final List<CampusFlowComboMilestonePreview> comboMilestones;
   final bool hasRisk;
   final int mealPrice;
   final int mealRecoveryAmount;
 
-  bool get isEmpty => deltas.isEmpty && !hasRisk;
+  bool get isEmpty => deltas.isEmpty && !hasRisk && comboMilestones.isEmpty;
 }
 
 /// Single-source-of-truth stat preview & aggregation engine.
@@ -151,13 +162,7 @@ class CampusStatPreviewEngine {
   }) {
     final totals = <String, int>{};
     if (actionId == 'rest') {
-      final cap = CampusActionRules.energyMaxForRun(run);
-      final target = CampusWeekSettlement.restEnergyPreview(run);
-      final delta = (target - run.energy).clamp(0, cap);
-      if (delta != 0) totals['energy'] = delta;
-      final loss = CampusWeekSettlement.missedStudyLoss(run);
-      if (loss > 0) totals['academic'] = -loss;
-      return Map.unmodifiable(totals);
+      return const <String, int>{};
     }
     if (isApproved) {
       final fatigue = CampusActionRules.weeklyFatigueSurcharge(run);
@@ -295,6 +300,7 @@ class CampusStatPreviewEngine {
         run.energy < actionCost;
     final guaranteed = <String, int>{};
     final onSuccess = <String, int>{};
+    final onNearMiss = <String, int>{};
     final onMiss = <String, int>{};
     final guaranteedAffinity = <String, int>{};
     final onSuccessAffinity = <String, int>{};
@@ -410,9 +416,10 @@ class CampusStatPreviewEngine {
 
     final guaranteedCarry = <String, int>{};
     final successCarry = <String, int>{};
+    var choiceMoneyCost = 0;
     if (choice.moneyDelta < 0) {
-      final cost = dialogueChoiceMoneyCost(run, choice, pipeline: pipeline);
-      if (cost > 0) _add(guaranteed, 'money', -cost);
+      choiceMoneyCost = dialogueChoiceMoneyCost(run, choice, pipeline: pipeline);
+      if (choiceMoneyCost > 0) _add(guaranteed, 'money', -choiceMoneyCost);
     } else if (choice.moneyDelta > 0) {
       final effectiveMoney = AchievementBonusSnapshot.enhancedPayout(
         run,
@@ -488,12 +495,11 @@ class CampusStatPreviewEngine {
       );
     }
 
-    int settleActionEnergy(int energy, {int taskEnergy = 0}) {
+    int settleActionEnergy(int energy) {
       if (!includeBaseAction || actionId == null || actionId == 'rest') {
         return energy;
       }
-      var result = taskEnergy > 0 ? applyPositiveEnergy(energy, taskEnergy) : energy;
-      result = max(0, result - actionCost);
+      var result = max(0, energy - actionCost);
       if (mealPrice > 0) {
         result = applyPositiveEnergy(result, CampusBalanceConfig.mealRecoveryEnergy);
       }
@@ -501,67 +507,34 @@ class CampusStatPreviewEngine {
     }
 
     final notes = <(String, String)>[];
-    if (includeBaseAction && actionId == 'rest') {
-      final afterChoice = simGuaranteedEnergy.clamp(0, energyCap);
-      final finalGuaranteedEnergy = CampusWeekSettlement.restEnergyPreview(
+    var taskBoardPreview = const CampusTaskBoardPreview();
+    // Keep Task Board card bonuses and Flow Combo milestone rewards strictly
+    // separate from the action's own stat deltas so unrelated actions never
+    // silently show milestone money/energy mixed into their base chips.
+    // Rest previews only show direct choice deltas—never next-week settlement.
+    if (includeBaseAction &&
+        actionId != null &&
+        actionId != 'rest' &&
+        !choiceOnlyRewards &&
+        !scene.isIfScene &&
+        !forcedExhaustion) {
+      taskBoardPreview = CampusTaskBoardEngine.previewMatchingTasks(
         run,
-        energyBeforeRest: afterChoice,
+        actionId,
+        primaryCardId: primaryTaskCardId,
+        energyBeforeTasks: choice.isRisky && simSuccessEnergy != null
+            ? simSuccessEnergy
+            : simGuaranteedEnergy,
       );
-      _add(guaranteed, 'energy', finalGuaranteedEnergy - run.energy);
-      if (simSuccessEnergy != null) {
-        final finalSuccessEnergy = CampusWeekSettlement.restEnergyPreview(
-          run,
-          energyBeforeRest: simSuccessEnergy.clamp(0, energyCap),
-        );
-        if (finalSuccessEnergy != finalGuaranteedEnergy) {
-          _add(onSuccess, 'energy', finalSuccessEnergy - finalGuaranteedEnergy);
-        }
-      }
-      final loss = CampusWeekSettlement.missedStudyLoss(run,
-          currentAcademic: max(0, run.academic + (guaranteed['academic'] ?? 0)));
-      if (loss > 0) {
-        _add(guaranteed, 'academic', -loss);
-        notes.add(('Missed class', '本周缺课'));
-      }
-    } else {
-      final task = includeBaseAction &&
-              actionId != null &&
-              !choiceOnlyRewards &&
-              !forcedExhaustion
-          ? CampusTaskBoardEngine.previewMatchingTaskRewards(
-              run,
-              actionId,
-              primaryCardId: primaryTaskCardId,
-              energyBeforeTasks: choice.isRisky && simSuccessEnergy != null
-                  ? simSuccessEnergy
-                  : simGuaranteedEnergy,
-            )
-          : const <String, int>{};
-      final taskEnergy = task['energy'] ?? 0;
+    }
 
-      // Apply task milestone energy before actionCost to match
-      // performCampusAction (_completeActionTasks runs before deducting
-      // actionCost). Task rewards are forfeited on risky miss, so only the
-      // non-risky guaranteed path and risky onSuccess path receive taskEnergy.
-      final finalGuaranteedEnergy = settleActionEnergy(
-        simGuaranteedEnergy,
-        taskEnergy: choice.isRisky ? 0 : taskEnergy,
-      );
-      final netEnergy = finalGuaranteedEnergy - run.energy;
-      if (netEnergy != 0) _add(guaranteed, 'energy', netEnergy);
-      if (simSuccessEnergy != null) {
-        final finalSuccessEnergy = settleActionEnergy(
-          simSuccessEnergy,
-          taskEnergy: taskEnergy,
-        );
-        if (finalSuccessEnergy != finalGuaranteedEnergy) {
-          _add(onSuccess, 'energy', finalSuccessEnergy - finalGuaranteedEnergy);
-        }
-      }
-
-      for (final entry in task.entries) {
-        if (entry.key == 'energy') continue;
-        _add(choice.isRisky ? onSuccess : guaranteed, entry.key, entry.value);
+    final finalGuaranteedEnergy = settleActionEnergy(simGuaranteedEnergy);
+    final netEnergy = finalGuaranteedEnergy - run.energy;
+    if (netEnergy != 0) _add(guaranteed, 'energy', netEnergy);
+    if (simSuccessEnergy != null) {
+      final finalSuccessEnergy = settleActionEnergy(simSuccessEnergy);
+      if (finalSuccessEnergy != finalGuaranteedEnergy) {
+        _add(onSuccess, 'energy', finalSuccessEnergy - finalGuaranteedEnergy);
       }
     }
 
@@ -569,6 +542,113 @@ class CampusStatPreviewEngine {
       final authoredAnchor =
           campusEventRegistry.byId[scene.sceneId]?.usesFixedStorySettlement ??
               false;
+      final stageCost = dialogueChoiceIfStageMoneyCost(run, choice);
+      final baseFinalEnergy = run.energy + (guaranteed['energy'] ?? 0);
+
+      // Simulate near-miss outcome using the exact same penalty & cash-clamp
+      // helpers as applyDialogueChoice.
+      var simNearMissEnergy = simGuaranteedEnergy;
+      var nearMissPositiveEnergyGain = 0;
+      for (final entry in choice.statDeltas.entries) {
+        if (entry.value <= 0) continue;
+        final nearMissGain = isApproved
+            ? (approvedCampusOptionBaseReward(entry.value) *
+                    CampusBalanceConfig.approvedNearMissRewardMultiplier)
+                .round()
+            : dialogueChoiceStatGain(
+                run,
+                choice,
+                entry.key,
+                entry.value,
+                riskSucceeded: false,
+                pipeline: pipeline,
+              ).adjusted;
+        if (entry.key == 'energy') {
+          nearMissPositiveEnergyGain += nearMissGain;
+        } else {
+          _add(onNearMiss, entry.key, nearMissGain);
+        }
+      }
+      if (nearMissPositiveEnergyGain > 0) {
+        simNearMissEnergy = applyPositiveEnergy(
+          simNearMissEnergy,
+          nearMissPositiveEnergyGain,
+        );
+      }
+      if (choice.energyRecovery > 0) {
+        simNearMissEnergy = applyPositiveEnergy(
+          simNearMissEnergy,
+          choice.energyRecovery,
+        );
+      }
+      if (ifStageReward != null) {
+        for (final entry in ifStageReward.entries) {
+          if (entry.value == 0 || entry.key == 'energy') continue;
+          _add(onNearMiss, entry.key, entry.value);
+        }
+      }
+      if (riskyIfEnergyGain < 0) {
+        simNearMissEnergy = max(0, simNearMissEnergy + riskyIfEnergyGain);
+      } else if (riskyIfEnergyGain > 0) {
+        simNearMissEnergy =
+            applyPositiveEnergy(simNearMissEnergy, riskyIfEnergyGain);
+      }
+      var nearMissMoneyGain = 0;
+      if (choice.moneyDelta > 0) {
+        final nearMissCarry = <String, int>{};
+        nearMissMoneyGain = AchievementBonusSnapshot.enhancedPayout(
+          run,
+          isApproved
+              ? (approvedCampusOptionBaseReward(choice.moneyDelta) *
+                      CampusBalanceConfig.approvedNearMissRewardMultiplier)
+                  .round()
+              : dialogueChoiceMoneyGain(
+                  run,
+                  choice,
+                  riskSucceeded: false,
+                  pipeline: pipeline,
+                ),
+          source: 'work:money',
+          previewCarry: nearMissCarry,
+        );
+        _add(onNearMiss, 'money', nearMissMoneyGain);
+      }
+      final nearMissMoneyBeforePenalty =
+          run.money - choiceMoneyCost + nearMissMoneyGain;
+      final nearMissReservedMoney = campusDialogueReservedPenaltyMoney(
+        reservedMealMoney: mealPrice,
+        stageCost: stageCost,
+        riskMissed: false,
+      );
+      final nearMissPenalties = isApproved
+          ? (energyDelta: 0, moneyDelta: 0)
+          : campusDialogueRiskOutcomePenalties(
+              outcome: DialogueRiskOutcome.nearMiss,
+              authoredAnchor: authoredAnchor,
+              currentMoney: nearMissMoneyBeforePenalty,
+              reservedMoney: nearMissReservedMoney,
+            );
+      if (nearMissPenalties.energyDelta != 0) {
+        simNearMissEnergy =
+            max(0, simNearMissEnergy + nearMissPenalties.energyDelta);
+      }
+      if (nearMissPenalties.moneyDelta != 0) {
+        _add(onNearMiss, 'money', nearMissPenalties.moneyDelta);
+      }
+      final finalNearMissEnergy = settleActionEnergy(simNearMissEnergy);
+      final nearMissEnergyDelta = finalNearMissEnergy - baseFinalEnergy;
+      if (nearMissEnergyDelta != 0) {
+        _add(onNearMiss, 'energy', nearMissEnergyDelta);
+      }
+
+      // Simulate miss outcome using the exact same reserved-cash clamp &
+      // penalty helper as applyDialogueChoice.
+      final missMoneyBeforePenalty = run.money - choiceMoneyCost;
+      final missReservedMoney = campusDialogueReservedPenaltyMoney(
+        reservedMealMoney: mealPrice,
+        stageCost: stageCost,
+        riskMissed: true,
+      );
       var simMissEnergy = simGuaranteedEnergy;
       for (final entry in choice.riskMissDeltas.entries) {
         if (entry.value == 0) continue;
@@ -577,9 +657,11 @@ class CampusStatPreviewEngine {
               ? max(0, simMissEnergy + entry.value)
               : applyPositiveEnergy(simMissEnergy, entry.value);
         } else if (entry.key == 'money') {
-          final available = max(0, run.money + (guaranteed['money'] ?? 0));
-          final delta =
-              entry.value < 0 ? max(-available, entry.value) : entry.value;
+          final delta = campusDialoguePenaltyMoneyDelta(
+            currentMoney: missMoneyBeforePenalty,
+            reservedMoney: missReservedMoney,
+            penaltyDelta: entry.value,
+          );
           _add(onMiss, 'money', delta);
         } else {
           final cur = max(
@@ -588,14 +670,18 @@ class CampusStatPreviewEngine {
           _add(onMiss, entry.key, delta);
         }
       }
-      if (!isApproved &&
-          !authoredAnchor &&
-          CampusBalanceConfig.riskMissEnergyPenalty != 0) {
-        simMissEnergy =
-            max(0, simMissEnergy + CampusBalanceConfig.riskMissEnergyPenalty);
+      final missPenalties = isApproved
+          ? (energyDelta: 0, moneyDelta: 0)
+          : campusDialogueRiskOutcomePenalties(
+              outcome: DialogueRiskOutcome.miss,
+              authoredAnchor: authoredAnchor,
+              currentMoney: missMoneyBeforePenalty,
+              reservedMoney: missReservedMoney,
+            );
+      if (missPenalties.energyDelta != 0) {
+        simMissEnergy = max(0, simMissEnergy + missPenalties.energyDelta);
       }
       final finalMissEnergy = settleActionEnergy(simMissEnergy);
-      final baseFinalEnergy = run.energy + (guaranteed['energy'] ?? 0);
       final missEnergyDelta = finalMissEnergy - baseFinalEnergy;
       if (missEnergyDelta != 0) _add(onMiss, 'energy', missEnergyDelta);
     }
@@ -617,11 +703,15 @@ class CampusStatPreviewEngine {
     return CampusChoicePreview(
       guaranteed: guaranteedOrdered,
       onSuccess: onSuccessOrdered,
+      onNearMiss:
+          choice.isRisky ? _orderedMap(onNearMiss) : const <String, int>{},
       onMiss: choice.isRisky ? _orderedMap(onMiss) : const <String, int>{},
       guaranteedAffinity: Map.unmodifiable(guaranteedAffinity),
       onSuccessAffinity: choice.isRisky
           ? Map.unmodifiable(onSuccessAffinity)
           : const <String, int>{},
+      taskBoardBonuses: _orderedMap(taskBoardPreview.taskRewards),
+      comboMilestones: taskBoardPreview.milestones,
       drainsEnergy: drainsEnergy,
       grantItemId: choice.grantItemId,
       affinityContactId:
@@ -674,11 +764,20 @@ class CampusStatPreviewEngine {
         actionId,
         sceneSource: sceneSource,
       );
+      final taskPreview = actionId != 'rest' && !exhaustedBeforeAction
+          ? CampusTaskBoardEngine.previewMatchingTasks(
+              run,
+              actionId,
+              energyBeforeTasks: run.energy,
+            )
+          : const CampusTaskBoardPreview();
       return CampusActionCardPreview(
         deltas: {
           for (final entry in base.entries)
             entry.key: CampusStatRange.exact(entry.value),
         },
+        taskBoardBonuses: _orderedMap(taskPreview.taskRewards),
+        comboMilestones: taskPreview.milestones,
         mealPrice: mealPrice,
         mealRecoveryAmount: mealRecovery,
       );
@@ -694,6 +793,8 @@ class CampusStatPreviewEngine {
     final hasRisk = choices.any((c) => c.isRisky);
 
     final outcomes = <Map<String, int>>[];
+    final taskBonuses = <String, int>{};
+    final milestonesByStack = <int, CampusFlowComboMilestonePreview>{};
     for (final choice in choices) {
       final preview = previewChoice(
         run,
@@ -704,6 +805,16 @@ class CampusStatPreviewEngine {
         includeBaseAction: true,
         actorContactId: actorContactId,
       );
+      for (final entry in preview.taskBoardBonuses.entries) {
+        final prev = taskBonuses[entry.key] ?? 0;
+        if (entry.value > prev) taskBonuses[entry.key] = entry.value;
+      }
+      for (final milestone in preview.comboMilestones) {
+        final existing = milestonesByStack[milestone.milestoneStacks];
+        if (existing == null || milestone.energyGained > existing.energyGained) {
+          milestonesByStack[milestone.milestoneStacks] = milestone;
+        }
+      }
       // Merge guaranteed + onSuccess to reflect the choice's expected outcome
       // on the card summary.
       final combined = <String, int>{...preview.guaranteed};
@@ -730,8 +841,12 @@ class CampusStatPreviewEngine {
       ranges[stat] = CampusStatRange(low, high);
     }
 
+    final sortedMilestones = milestonesByStack.values.toList()
+      ..sort((a, b) => a.milestoneStacks.compareTo(b.milestoneStacks));
     return CampusActionCardPreview(
       deltas: Map.unmodifiable(ranges),
+      taskBoardBonuses: _orderedMap(taskBonuses),
+      comboMilestones: List.unmodifiable(sortedMilestones),
       hasRisk: hasRisk,
       mealPrice: mealPrice,
       mealRecoveryAmount: mealRecovery,

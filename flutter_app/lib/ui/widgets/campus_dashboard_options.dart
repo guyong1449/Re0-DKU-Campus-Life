@@ -7,6 +7,7 @@ import '../../domain/engine/campus_dialogue_engine.dart';
 import '../../domain/engine/campus_gameplay_models.dart'
     show CampusRecoveryMeal;
 import '../../domain/engine/campus_stat_preview.dart';
+import '../../domain/engine/campus_task_board.dart';
 import '../../domain/engine/major_catalog.dart';
 import '../../domain/events/event_registry.dart';
 import '../../domain/models/campus_activity.dart';
@@ -108,10 +109,10 @@ class CampusDashboardOptions {
       ),
       (
         actionId: 'rest',
-        title: context.choose('Return to dorm', '回宿舍休整'),
+        title: context.choose('Crash at the dorm', '回宿舍躺平'),
         detail: context.choose(
-          'Wrap up the week back at the dorm',
-          '回宿舍歇着，结束这一周',
+          'Kick off your shoes, sleep in, or chat with your roommate to wrap up the week',
+          '甩掉书包睡大觉、卧谈或放空，舒服收尾这一周',
         ),
         icon: Icons.bedtime_outlined,
         sceneSource: 'rest',
@@ -181,8 +182,8 @@ class CampusDashboardOptions {
     // deterministically with explicit `if_route:<routeId>:<stage>` sources.
     for (final entry in eligibleIfOpportunitiesForRun(run)) {
       final scene = switch (entry.stage) {
-        3 => entry.route
-            .stage3SceneFor(run, showHintTag: run.endingHintsEnabled),
+        3 =>
+          entry.route.stage3SceneFor(run, showHintTag: run.endingHintsEnabled),
         2 => entry.route.stage2SceneFor(run),
         1 => entry.route.stage1SceneFor(run),
         _ => throw StateError(
@@ -314,8 +315,10 @@ class CampusDashboardOptions {
             : switch (extra.actionId) {
                 'class' => CampusStatMark.academic.icon,
                 'research' => CampusStatMark.tech.icon,
-                'social' => CampusStatMark.social.icon,
-                'meal' || 'rest' => Icons.ramen_dining_outlined,
+                'social' || 'friends' => CampusStatMark.social.icon,
+                'meal' => Icons.ramen_dining_outlined,
+                'rest' => Icons.bedtime_outlined,
+                'life' => CampusActionMark.life.icon,
                 'club' => Icons.groups_2_outlined,
                 'work' => CampusStatMark.money.icon,
                 _ => Icons.event_note_outlined,
@@ -326,16 +329,7 @@ class CampusDashboardOptions {
         entryKind: CampusDashboardEntryKind.queued,
       );
 
-  Color actionColor(String actionId) => switch (actionId) {
-        'class' => seafoam,
-        'research' => sky,
-        'social' => actionSocialAccent,
-        'meal' || 'rest' => energyAccent,
-        'club' => actionClubAccent,
-        'life' || 'weekly-campus-outings' => const Color(0xff9c5a18),
-        'work' => moneyAccent,
-        _ => seafoam,
-      };
+  Color actionColor(String actionId) => campusActionAccent(actionId);
 
   CampusActivityTag activityTagForOption(CampusDashboardActionOption option) =>
       campusActivityTagFor(
@@ -436,6 +430,7 @@ class CampusDashboardOptions {
         preview,
         hideMealRecoveryEnergy: hideMealRecoveryEnergy,
       ),
+      comboMilestones: preview.comboMilestones,
       lowEnergy: bestEnergyDelta < 0 && run.energy <= -bestEnergyDelta,
     );
   }
@@ -443,5 +438,6 @@ class CampusDashboardOptions {
 
 typedef CampusDashboardCardSummary = ({
   List<({String label, Color color})> stats,
+  List<CampusFlowComboMilestonePreview> comboMilestones,
   bool lowEnergy,
 });

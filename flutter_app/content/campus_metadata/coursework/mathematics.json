@@ -150,7 +150,7 @@
     ],
     "classroom": [
       "We map a tiny grid through a conformal transform, every square bends into curves, yet the corners still meet at crisp right angles.",
-      "把复平面上的小方格做完共形映射，线条全弯了，可每个交角依然保持直角"
+      "对复平面上的小方格做完共形映射，线条全弯了，可每个交角依然保持直角"
     ]
   },
   "MATH308": {
@@ -318,7 +318,7 @@
     ],
     "classroom": [
       "We start with ordinary projections in the plane; switching to function spaces, the exact same distance formula still does the heavy lifting.",
-      "先从普通平面上的投影讲起，换成函数空间后，黑板上算距离的那套路居然原封不动照样管用"
+      "先从普通平面上的投影讲起，换成函数空间后，黑板上算距离的那套公式居然照样管用"
     ]
   },
   "MATH413": {

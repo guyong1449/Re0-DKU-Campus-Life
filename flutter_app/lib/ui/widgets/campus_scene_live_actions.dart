@@ -403,19 +403,28 @@ extension _ContextualSolo on _EventPainter {
     final route = spec.travelLoop;
     if (route == null) throw StateError('Missing tour route for "$id"');
     final period = route.period(spriteLoopSeconds);
+    final staysInFrame = spec.playback == CampusScenePlayback.pingPong;
     const scale = .82;
     for (final friend in [if (hasScenePartner) true, false]) {
       final slot = friend ? 1 : 0;
       final margin = (route.distance - 300) / 2;
       final laneOffset = friend ? 43.0 : -25.0;
-      final elapsed = walking
-          ? route.phase(seconds + 1.05, slot, spriteLoopSeconds,
-              speed: spriteMotionSpeed, paired: hasScenePartner) * period
-          : 0.0;
-      if (walking && (elapsed < 0 || elapsed >= period)) continue;
+      final elapsed = !walking
+          ? 0.0
+          : staysInFrame
+              ? seconds * spriteMotionSpeed
+              : route.phase(seconds + 1.05, slot, spriteLoopSeconds,
+                  speed: spriteMotionSpeed, paired: hasScenePartner) * period;
+      if (walking && !staysInFrame && (elapsed < 0 || elapsed >= period)) {
+        continue;
+      }
       final pose = campusWalkingRoutePose(elapsed, period: period,
-          route: CampusWalkingRoute.offscreenWrap, spriteScale: scale,
-          from: -margin, to: 300 + margin,
+          route: staysInFrame
+              ? CampusWalkingRoute.turnBack
+              : CampusWalkingRoute.offscreenWrap,
+          spriteScale: scale,
+          from: staysInFrame ? 92 + laneOffset : -margin,
+          to: staysInFrame ? 208 + laneOffset : 300 + margin,
           paceVariation: route.pace, gaitSlot: slot);
       // The companion occasionally looks across the lake while the player
       // keeps their eyes on the path. Neither gesture drives the feet.

@@ -155,6 +155,7 @@ class CampusActionSettlement {
     this.meal = CampusRecoveryMeal.other,
     this.approvedChoiceApplied = false,
     this.choiceOnlyRewards = false,
+    this.skipTaskBoard = false,
     this.energyBeforeChoice,
     this.actionEnergyCost,
     this.statsBeforeChoice,
@@ -167,6 +168,7 @@ class CampusActionSettlement {
   final bool approvedChoiceApplied;
   // Authored transactions use the selected choice, not wages, tasks, or drops.
   final bool choiceOnlyRewards;
+  final bool skipTaskBoard;
   final int? energyBeforeChoice;
   final int? actionEnergyCost;
   final RoguelikeStats? statsBeforeChoice;

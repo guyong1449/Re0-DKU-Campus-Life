@@ -298,7 +298,7 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
             child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 child: Row(children: [
-                  CampusContactAvatar(bond, size: 54,npc:campusPersonStyle(
+                  CampusContactPortraitView(bond, size: 54,npc:campusPersonStyle(
                       run, key),
                       character: key.startsWith('peer:') ? campusPeerCharacter(key.substring(5)) : null),
                   const SizedBox(width: 12),
@@ -360,7 +360,7 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14)),
                         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          CampusContactAvatar(bond, size: 60, npc: campusPersonStyle(
+                          CampusContactPortraitView(bond, size: 60, npc: campusPersonStyle(
                               run, personKey),
                               character: personKey.startsWith('peer:') ? campusPeerCharacter(personKey.substring(5)) : null),
                           const SizedBox(width: 12),

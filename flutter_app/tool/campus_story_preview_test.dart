@@ -6,7 +6,7 @@ import 'package:dku_amcs_os_simulator/domain/engine/campus_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
-import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart' show resolvePostAnimationDialogue;
+// removed unused campus_dialogue_engine import
 import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_orientation_week.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_ending_scene.dart';
@@ -240,13 +240,13 @@ void main() {
             contact: campusResolveStoryCast(run, copy, entry.cast,
                 isSolo: spec.isSolo));
         for (final choice in copy.choices) {
-          if (!choiceSceneSpecs
-              .containsKey((preferred.visualKey, choice.choiceId))) {
-            continue;
-          }
-          final choiceSpec =
-              campusSceneSpec(preferred, run: run, choiceId: choice.choiceId);
-          await capture(kind, preferred, copy,
+          final outcomeKey = choice.outcomeSceneKey?.trim();
+          if (outcomeKey == null || outcomeKey.isEmpty) continue;
+          final outcomeTask = CampusTask(
+              outcomeKey, entry.title, entry.opening, 'life', 0, 0,
+              sceneSource: preferred.sceneSource, sceneKey: outcomeKey);
+          final choiceSpec = campusSceneSpec(outcomeTask, run: run);
+          await capture(kind, outcomeTask, copy,
               eventId: entry.id,
               title: '${entry.title.$2} · ${choice.labelZh}',
               choice: choice.choiceId,
@@ -370,18 +370,9 @@ void main() {
           contact: campusContactById(run, 'peer:orientation-leader'));
     }
     for (final (group, task) in campusActivityIndex()) {
-      final invitation = campusInvitationKey(task.id);
-      final outingSource = group.$2 == '校园邀约' &&
-              campusInvitationSceneId(invitation) != null
-          ? invitation
-          : group.$2 == '课程校外实践' ? task.id : null;
-      final copy = outingSource != null
-          ? resolvePostAnimationDialogue(CampusRun.fresh(306), 'life',
-              sceneSource: outingSource, includeIfRoutes: false,
-              includeMilestones: false)
-          : task.id == 'dateMeet' && task.visualKey != task.id
-              ? null
-              : campusRegularDialogueScene(task.id);
+      final copy = task.id == 'dateMeet' && task.visualKey != task.id
+          ? null
+          : campusRegularDialogueScene(task.id);
       final openSpec = copy == null ? campusSceneSpec(task) : campusSceneForDialogue(task, copy); final autoContact = openSpec.isSolo ? null : openSpec.visualContactId != null ? campusContactById(run, openSpec.visualContactId!, fallbackName: openSpec.speaker) : task.id.startsWith('classroom:') && task.course != null ? campusContactById(run, 'professor:${run.instructor(task.course!).$2}') : copy != null ? (campusEventContact(run, copy) ?? campusAuthoredEventContact(run, copy, openSpec.speaker)) : null; await capture(group.$2, task, copy, contact: autoContact);
       if (copy == null) continue;
       final opening = campusSceneForDialogue(task, copy);

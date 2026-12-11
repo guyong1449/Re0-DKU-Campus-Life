@@ -32,7 +32,9 @@ class _EventPainter extends CustomPainter
     this.storyChoice,
     this.chinese = false,
     this.playerSprite,
-  ]);
+    this.previewInteraction,
+    this.friendlyOpening = false,
+  ]) : super(repaint: previewInteraction?.changes);
   @override
   final _SpriteEyeTracks? eyeTracks;
 
@@ -42,6 +44,8 @@ class _EventPainter extends CustomPainter
   final bool chinese;
   @override
   final CampusSpriteCustomization? playerSprite;
+  final CampusScenePreviewInteraction? previewInteraction;
+  final bool friendlyOpening;
 
   @override
   double? get eyeTime =>
@@ -49,7 +53,7 @@ class _EventPainter extends CustomPainter
       (sceneAmbientPhase == null ? null : timelineMilliseconds / 1000);
 
   final CampusFaceBeat? resultBeat;
-  bool get isDiceThesisScene => _sceneDrawers[id] == _tabletopScene;
+  bool get isDiceThesisScene => _resolveSceneDrawer(id, spec) == _tabletopScene;
 
   int paintedActorCount = 0;
   int paintedNonPlayerCount = 0;
@@ -115,12 +119,18 @@ class _EventPainter extends CustomPainter
       !spec.isSolo && (npcStyle != null || companion != null);
   final CampusBond? bond;
   final CampusCharacter? companion;
-  CampusCharacter get _partner =>
-      companion ??
-      CampusCharacter.values[(character.index +
-              1 +
-              _crowdSeed.abs() % (CampusCharacter.values.length - 1)) %
-          CampusCharacter.values.length];
+  CampusCharacter get _partner {
+    if (companion case final resolved?) return resolved;
+    final style = npcStyle;
+    if (style == null) {
+      CampusFallbackPolicy.failMissingConfig(
+        'scene.cast',
+        'Scene "$id" attempted to paint a partner without resolved npcStyle or companion.',
+      );
+    }
+    return CampusCharacter
+        .values[style.code.abs() % CampusCharacter.values.length];
+  }
   @override
   final Map<_SpriteMotionIdentity, _SpriteTravel> spriteTravel;
   final CampusSceneWardrobe sceneWardrobe;
@@ -339,15 +349,23 @@ class _EventPainter extends CustomPainter
     if (sceneAmbientPhase case final ambient?) {
       if (progress >= _resultStart) return finishFace(companion);
       final age = castSeconds(companion ? 1 : 0);
-      if (age < 0) return CampusSpriteExpression.calm;
-      return campusLiveSceneFace(
+      if (age < 0) {
+        return friendlyOpening ? CampusSpriteExpression.smile : CampusSpriteExpression.calm;
+      }
+      final face = campusLiveSceneFace(
           spec.activity, castPhase(ambient, companion ? 1 : 0),
           variant: reactionVariant,
           companion: companion,
           timelineMilliseconds: age * 1000,
           preStaggered: true);
+      return friendlyOpening && (face == CampusSpriteExpression.calm ||
+              face == CampusSpriteExpression.stern ||
+              face == CampusSpriteExpression.tired)
+          ? CampusSpriteExpression.smile
+          : face;
     }
-    if (progress < campusEntranceEnd) return CampusSpriteExpression.calm;
+    if (friendlyOpening) return CampusSpriteExpression.smile;
+    if (progress < campusEntranceEnd) return CampusSpriteExpression.smile;
     final beat =
         (progress - campusEntranceEnd) / (_resultStart - campusEntranceEnd);
     if (beat >= .78) return finishFace(companion);
@@ -386,7 +404,7 @@ class _EventPainter extends CustomPainter
         beat < .28
             ? CampusSpriteExpression.calm
             : beat < .48 && (reactionVariant + (companion ? 1 : 0)).isEven
-                ? CampusSpriteExpression.tired
+                ? CampusSpriteExpression.bright
                 : beat < .65
                     ? CampusSpriteExpression.bright
                     : CampusSpriteExpression.smile,
@@ -593,7 +611,11 @@ class _EventPainter extends CustomPainter
     _sceneSpeech.clear();
     _scenePropEffects.clear();
     _sceneActorEffects.clear();
+    previewInteraction?._startFrame(size, timelineMilliseconds);
     _paintScene(c, size);
+    previewInteraction?._paintProps(this, c);
+    previewInteraction?._paintExtras(this, c);
+    previewInteraction?._paintReaction(c);
     if (_sceneSpeech.isEmpty && _scenePropEffects.isEmpty &&
         _sceneActorEffects.isEmpty) {
       return;
@@ -652,13 +674,16 @@ class _EventPainter extends CustomPainter
     final scale = math.min(size.width / 300, size.height / 128);
     final margin = switch (sceneLighting) {
       CampusSceneLighting.midnight => const Color(0xff263854),
-      CampusSceneLighting.evening => const Color(0xffe6d4c0),
+      CampusSceneLighting.evening => const Color(0xfff2c9a0),
       CampusSceneLighting.daylight || CampusSceneLighting.morning =>
         setting == CampusSetting.gallery
             ? const Color(0xfff3dfbd)
             : const Color(0xffeee3d0),
     };
-    box(c, 0, 0, size.width, size.height, 0, margin);
+    box(c, 0, 0, size.width, size.height, 0,
+        setting == CampusSetting.bayBalcony
+            ? margin
+            : margin);
     c.translate(
         (size.width - 300 * scale) / 2, (size.height - 128 * scale) / 2);
     c.scale(scale);
@@ -667,14 +692,7 @@ class _EventPainter extends CustomPainter
         Matrix4.inverted(Matrix4.fromFloat64List(c.getTransform()));
     // Scenery may bleed past its horizon, but never into the letterbox.
     c.clipRect(const Rect.fromLTWH(0, 34, 300, 128));
-    final sceneDrawer = switch (spec.drawer) {
-      CampusSceneDrawer.scene => _sceneDrawers[id],
-      CampusSceneDrawer.shared => null,
-      CampusSceneDrawer.railGate => _railGateDrawer,
-      CampusSceneDrawer.streamingDesk => _streamingDeskDrawer,
-      CampusSceneDrawer.dormExit => _dormExitDrawer,
-      CampusSceneDrawer.footballSubstitution => _footballSubstitutionDrawer,
-    };
+    final sceneDrawer = _resolveSceneDrawer(id, spec);
     if (sceneDrawer != null) {
       final (backdrop, draw) = sceneDrawer;
       try {
@@ -710,6 +728,8 @@ class _EventPainter extends CustomPainter
 
   @override
   bool shouldRepaint(_EventPainter old) =>
+      previewInteraction != old.previewInteraction ||
+      friendlyOpening != old.friendlyOpening ||
       progress != old.progress ||
       spec != old.spec ||
       sceneAmbientPhase != old.sceneAmbientPhase ||

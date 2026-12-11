@@ -12,8 +12,6 @@ import 'campus_dialogue_engine.dart';
 import 'campus_engine.dart';
 import 'campus_if_catalog.dart';
 import 'campus_item_sources.dart';
-import 'campus_local_outings.dart'
-    show campusOutingChoice, markCampusWeeklyOutingDoneThisWeek;
 import 'campus_social.dart'
     show campusFriendSlotForEncounterContact, campusRelationshipContactId;
 import 'campus_gameplay_action_rules.dart';
@@ -218,6 +216,7 @@ class CampusActionCoordinator {
           meal: meal,
           approvedChoiceApplied: approved != null,
           choiceOnlyRewards: choiceOnlyRewards,
+          skipTaskBoard: scene.isIfScene,
           energyBeforeChoice: draft.energy,
           actionEnergyCost: actionCost,
         ),
@@ -427,9 +426,6 @@ class CampusActionCoordinator {
           successful: risk?.outcome != DialogueRiskOutcome.miss);
       draft.counters.randomEventHandledCount++;
     }
-    if (campusOutingChoice(source) != null) {
-      markCampusWeeklyOutingDoneThisWeek(draft, source);
-    }
     final tags = {
       ...choice.tags,
       ...?campusExtraEventsById[pendingEventId ?? source]?.tags,
@@ -463,6 +459,7 @@ class CampusActionCoordinator {
         meal: meal,
         approvedChoiceApplied: approved != null,
         choiceOnlyRewards: choiceOnlyRewards,
+        skipTaskBoard: scene.isIfScene,
         energyBeforeChoice: energyBeforeChoice,
         actionEnergyCost: actionCost,
         statsBeforeChoice: statsBeforeChoice,
@@ -560,9 +557,22 @@ class CampusActionCoordinator {
     }
     actionChanges.removeWhere((_, value) => value == 0);
     final totalChanges = _statChanges(before, after);
+    final milestoneMoney =
+        hitMilestones.fold<int>(0, (sum, m) => sum + m.moneyGained);
+    final milestoneEnergy =
+        hitMilestones.fold<int>(0, (sum, m) => sum + m.energyGained);
+    final energyAfterAction = after[3] - (weekChanges['energy'] ?? 0);
+    final effectiveMilestoneEnergy =
+        energyAfterAction > 0 ? milestoneEnergy : 0;
     final statChanges = <String, int>{};
     for (final stat in const ['academic', 'tech', 'social', 'money', 'energy']) {
-      final delta = (totalChanges[stat] ?? 0) - (weekChanges[stat] ?? 0);
+      final milestoneDelta = switch (stat) {
+        'money' => milestoneMoney,
+        'energy' => effectiveMilestoneEnergy,
+        _ => 0,
+      };
+      final delta =
+          (totalChanges[stat] ?? 0) - (weekChanges[stat] ?? 0) - milestoneDelta;
       if (delta != 0) statChanges[stat] = delta;
     }
     final drops = <(String, int)>[

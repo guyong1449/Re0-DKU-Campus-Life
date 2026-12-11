@@ -59,12 +59,14 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
 
   void _handleStripTap(String endingId) {
     CampusAudio.playSoftTap();
-    if (_armedEndingId == endingId) {
-      setState(() => _armedEndingId = null);
-      onSelectEnding?.call(endingId);
+    if (onSelectEnding != null) {
+      if (_armedEndingId != null) {
+        setState(() => _armedEndingId = null);
+      }
+      onSelectEnding!(endingId);
       return;
     }
-    setState(() => _armedEndingId = endingId);
+    setState(() => _armedEndingId = _armedEndingId == endingId ? null : endingId);
   }
 
   bool _hasHistoricalUnlock(String endingId) =>
@@ -82,12 +84,7 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
         roguelikeEndingCatalog.values.where((ending) => !ending.isHiddenIf).toList();
     final hiddenEndings =
         roguelikeEndingCatalog.values.where((ending) => ending.isHiddenIf).toList();
-    final unlockedIfRouteIds = {
-      for (final entry in run.ifProgress.entries)
-        if (entry.value.stage == CampusIfRouteBalance.maxStage &&
-            !entry.value.declinedStage3)
-          entry.key,
-    };
+    final unlockedIfRouteIds = campusCompletedIfRouteIds(run);
 
     bool isRegularUnlocked(String endingId) =>
         (finished && compositeUnlockedIds.contains(endingId)) ||
@@ -278,8 +275,7 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
         ],
       );
 
-  String _routeIdForEnding(String id) =>
-      id.startsWith('if_') ? id.substring(3) : id;
+  String _routeIdForEnding(String id) => campusIfRouteIdForEnding(id);
 
   Widget _endingSection({
     required List<Widget> unlockedStrips,
@@ -376,183 +372,115 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
   _EndingProgressSegment _textSeg(String text) =>
       (icon: null, iconColor: null, text: text, label: null);
 
-  _EndingProgress _regularEndingProgress(BuildContext context, String id) {
-    final acadMin = campusEndingThreshold(run, full: CampusEndingBalance.academicMinFull, sprint: CampusEndingBalance.academicMinSprint);
-    final acadPeak = campusEndingThreshold(run, full: CampusEndingBalance.academicPeakFull, sprint: CampusEndingBalance.academicPeakSprint);
-    final techPeak = campusEndingThreshold(run, full: CampusEndingBalance.techPeakFull, sprint: CampusEndingBalance.techPeakSprint);
-    final careerTech = campusEndingThreshold(run, full: CampusEndingBalance.careerTechFull, sprint: CampusEndingBalance.careerTechSprint);
-    final careerSoc = campusEndingThreshold(run, full: CampusEndingBalance.careerSocialFull, sprint: CampusEndingBalance.careerSocialSprint);
-    final socialPeak = campusEndingThreshold(run, full: CampusEndingBalance.socialPeakFull, sprint: CampusEndingBalance.socialPeakSprint);
-    final danceHallMinLife = campusEndingThreshold(
-      run,
-      full: CampusEndingBalance.danceHallMinLifeActionsFull,
-      sprint: CampusEndingBalance.danceHallMinLifeActionsSprint,
-    );
-    final tycoonMoney = campusEndingThreshold(run, full: CampusEndingBalance.tycoonMinMoneyFull, sprint: CampusEndingBalance.tycoonMinMoneySprint);
-    final tycoonEarned = campusEndingThreshold(run, full: CampusEndingBalance.tycoonMinTotalEarnedFull, sprint: CampusEndingBalance.tycoonMinTotalEarnedSprint);
-    const brokeMaxMoney = CampusEndingBalance.brokeMaxMoney;
-    final brokeMinEarned = campusEndingThreshold(
-      run,
-      full: CampusEndingBalance.brokeMinTotalEarnedFull,
-      sprint: CampusEndingBalance.brokeMinTotalEarnedSprint,
-    );
-    final unresolvableMaxAcad = campusEndingThreshold(
-      run,
-      full: CampusEndingBalance.unresolvableMaxAcademicFull,
-      sprint: CampusEndingBalance.unresolvableMaxAcademicSprint,
-    );
-    final hasResearchEvent = campusHasResearchCoreEvent(run);
-    final hasCareerEvent = campusHasCareerOrShowcaseEvent(run);
-    const crushMax = CampusEndingBalance.crushMaxLevel;
-    final lifeCount = run.roguelikeCounters['lifeTravelClubActions'] ?? 0;
-    return switch (id) {
-      'meeting_you' => (
-          segments: [
-            _statSeg(
-              context,
-              CampusStatMark.affinity,
-              '${run.highestCrushLevel}/$crushMax',
-              labelEn: 'Crush Lv.${run.highestCrushLevel}/$crushMax',
-              labelZh: '心动 ${run.highestCrushLevel}/$crushMax',
-            ),
-            _statSeg(context, CampusStatMark.academic, '${run.academic}/$acadMin'),
-          ],
-          active: run.romancePartnerIds.isNotEmpty && run.academic >= acadMin,
-        ),
-      'this_war_of_mine' => (
-          segments: [
-            _statSeg(context, CampusStatMark.academic, '${run.academic}/$acadPeak'),
-          ],
-          active: run.academic >= acadPeak ~/ 2,
-        ),
-      'dream_within_dream' => (
-          segments: [
-            _statSeg(context, CampusStatMark.tech, '${run.tech}/$techPeak'),
-            _iconSeg(
-              context,
-              CampusActionMark.research.icon,
-              CampusActionMark.research.color,
-              hasResearchEvent ? '1/1' : '0/1',
-              labelEn: hasResearchEvent ? 'Research event 1/1' : 'Research event 0/1',
-              labelZh: hasResearchEvent ? '科研事件 1/1' : '科研事件 0/1',
-            ),
-          ],
-          active: run.tech >= techPeak ~/ 2 && hasResearchEvent,
-        ),
-      'trade_time_for_world' => (
-          segments: [
-            _statSeg(context, CampusStatMark.tech, '${run.tech}/$careerTech'),
-            _statSeg(context, CampusStatMark.social, '${run.social}/$careerSoc'),
-            _iconSeg(
-              context,
-              Icons.co_present_outlined,
-              CampusActionMark.club.color,
-              hasCareerEvent ? '1/1' : '0/1',
-              labelEn: hasCareerEvent
-                  ? 'Work / Club / Showcase 1/1'
-                  : 'Complete 1 work, club, or showcase event (0/1)',
-              labelZh: hasCareerEvent
-                  ? '打工/社团/展示 1/1'
-                  : '需完成 1 次打工/社团/展示事件 (0/1)',
-            ),
-          ],
-          active: run.tech >= careerTech ~/ 2 &&
-              run.social >= careerSoc ~/ 2 &&
-              hasCareerEvent,
-        ),
-      'dance_hall' => (
-          segments: [
-            _statSeg(context, CampusStatMark.social, '${run.social}/$socialPeak'),
-            _iconSeg(
-              context,
-              CampusActionMark.life.icon,
-              CampusActionMark.life.color,
-              '$lifeCount/$danceHallMinLife',
-              labelEn: 'Campus life $lifeCount/$danceHallMinLife',
-              labelZh: '生活 $lifeCount/$danceHallMinLife',
-            ),
-            _statSeg(context, CampusStatMark.academic, '${run.academic}/$acadMin'),
-          ],
-          active: run.social >= socialPeak ~/ 2 && run.academic >= acadMin,
-        ),
-      'broke_survivor' => (
-          segments: [
-            _statSeg(
-              context,
-              CampusStatMark.money,
-              '¥${run.money}≤$brokeMaxMoney',
-              labelEn: 'Funds ¥${run.money}≤$brokeMaxMoney',
-              labelZh: '余额 ¥${run.money}≤$brokeMaxMoney',
-            ),
-            _iconSeg(
-              context,
-              Icons.trending_up_rounded,
-              CampusStatMark.money.color,
-              '¥${run.totalMoneyEarned}/$brokeMinEarned',
-              labelEn: 'Earned ¥${run.totalMoneyEarned}/$brokeMinEarned',
-              labelZh: '累计赚取 ¥${run.totalMoneyEarned}/$brokeMinEarned',
-            ),
-          ],
-          active: run.money <= brokeMaxMoney && run.totalMoneyEarned >= brokeMinEarned ~/ 2,
-        ),
-      'campus_tycoon' => (
-          segments: [
-            _statSeg(
-              context,
-              CampusStatMark.money,
-              '¥${run.money}/$tycoonMoney',
-              labelEn: 'Funds ¥${run.money}/$tycoonMoney',
-              labelZh: '存款 ¥${run.money}/$tycoonMoney',
-            ),
-            _iconSeg(
-              context,
-              Icons.trending_up_rounded,
-              CampusStatMark.money.color,
-              '¥${run.totalMoneyEarned}/$tycoonEarned',
-              labelEn: 'Earned ¥${run.totalMoneyEarned}/$tycoonEarned',
-              labelZh: '累计赚取 ¥${run.totalMoneyEarned}/$tycoonEarned',
-            ),
-            _statSeg(context, CampusStatMark.academic, '${run.academic}/$acadMin'),
-          ],
-          active: (run.money >= tycoonMoney * 2 ~/ 5 ||
-                  run.totalMoneyEarned >= tycoonEarned * 2 ~/ 5) &&
-              run.academic >= acadMin,
-        ),
-      'unresolvable' => (
-          segments: [
-            _statSeg(
-              context,
-              CampusStatMark.academic,
-              '${run.academic}≤$unresolvableMaxAcad',
-              labelEn: 'Academic ${run.academic}≤$unresolvableMaxAcad',
-              labelZh: '学业 ${run.academic}≤$unresolvableMaxAcad',
-            ),
-            _iconSeg(
-              context,
-              Icons.schedule_outlined,
-              careerReportMuted,
-              '${run.totalWeekPlayed}/${run.campaignWeeks}',
-              labelEn: 'Week ${run.totalWeekPlayed}/${run.campaignWeeks}',
-              labelZh: '第 ${run.totalWeekPlayed}/${run.campaignWeeks} 周',
-            ),
-          ],
-          active: run.academic <= unresolvableMaxAcad,
-        ),
-      _ => (
-          segments: [
-            _iconSeg(
-              context,
-              Icons.schedule_outlined,
-              careerReportMuted,
-              '${run.totalWeekPlayed}/${run.campaignWeeks}',
-              labelEn: 'Week ${run.totalWeekPlayed}/${run.campaignWeeks}',
-              labelZh: '第 ${run.totalWeekPlayed}/${run.campaignWeeks} 周',
-            ),
-          ],
-          active: false,
-        ),
-    };
-  }
+  _EndingProgress _toUiProgress(
+    BuildContext context,
+    CampusEndingProgress progress,
+  ) =>
+      (
+        segments: [
+          for (final metric in progress.metrics) _metricSegment(context, metric),
+        ],
+        active: progress.active,
+      );
+
+  _EndingProgressSegment _metricSegment(
+    BuildContext context,
+    CampusEndingProgressMetric metric,
+  ) =>
+      switch (metric.kind) {
+        CampusEndingMetricKind.crush => _statSeg(
+            context,
+            CampusStatMark.affinity,
+            '${metric.current}/${metric.target}',
+            labelEn: 'Crush Lv.${metric.current}/${metric.target}',
+            labelZh: '心动 ${metric.current}/${metric.target}',
+          ),
+        CampusEndingMetricKind.academic => _statSeg(
+            context,
+            CampusStatMark.academic,
+            '${metric.current}/${metric.target}',
+          ),
+        CampusEndingMetricKind.tech => _statSeg(
+            context,
+            CampusStatMark.tech,
+            '${metric.current}/${metric.target}',
+          ),
+        CampusEndingMetricKind.social => _statSeg(
+            context,
+            CampusStatMark.social,
+            '${metric.current}/${metric.target}',
+          ),
+        CampusEndingMetricKind.money => metric.atMost
+            ? _statSeg(
+                context,
+                CampusStatMark.money,
+                '¥${metric.current}≤${metric.target}',
+                labelEn: 'Funds ¥${metric.current}≤${metric.target}',
+                labelZh: '余额 ¥${metric.current}≤${metric.target}',
+              )
+            : _statSeg(
+                context,
+                CampusStatMark.money,
+                '¥${metric.current}/${metric.target}',
+                labelEn: 'Funds ¥${metric.current}/${metric.target}',
+                labelZh: '存款 ¥${metric.current}/${metric.target}',
+              ),
+        CampusEndingMetricKind.earned => _iconSeg(
+            context,
+            Icons.trending_up_rounded,
+            CampusStatMark.money.color,
+            '¥${metric.current}/${metric.target}',
+            labelEn: 'Earned ¥${metric.current}/${metric.target}',
+            labelZh: '累计赚取 ¥${metric.current}/${metric.target}',
+          ),
+        CampusEndingMetricKind.researchEvent => _iconSeg(
+            context,
+            CampusActionMark.research.icon,
+            CampusActionMark.research.color,
+            '${metric.current}/${metric.target}',
+            labelEn: 'Research event ${metric.current}/${metric.target}',
+            labelZh: '科研事件 ${metric.current}/${metric.target}',
+          ),
+        CampusEndingMetricKind.careerEvent => _iconSeg(
+            context,
+            Icons.co_present_outlined,
+            CampusActionMark.club.color,
+            '${metric.current}/${metric.target}',
+            labelEn: metric.current >= metric.target
+                ? 'Work / Club / Showcase ${metric.current}/${metric.target}'
+                : 'Complete 1 work, club, or showcase event (${metric.current}/${metric.target})',
+            labelZh: metric.current >= metric.target
+                ? '打工/社团/展示 ${metric.current}/${metric.target}'
+                : '需完成 1 次打工/社团/展示事件 (${metric.current}/${metric.target})',
+          ),
+        CampusEndingMetricKind.campusLife => _iconSeg(
+            context,
+            CampusActionMark.life.icon,
+            CampusActionMark.life.color,
+            '${metric.current}/${metric.target}',
+            labelEn: 'Campus life ${metric.current}/${metric.target}',
+            labelZh: '生活 ${metric.current}/${metric.target}',
+          ),
+        CampusEndingMetricKind.week => _iconSeg(
+            context,
+            Icons.schedule_outlined,
+            careerReportMuted,
+            '${metric.current}/${metric.target}',
+            labelEn: 'Week ${metric.current}/${metric.target}',
+            labelZh: '第 ${metric.current}/${metric.target} 周',
+          ),
+        CampusEndingMetricKind.ifStage => _textSeg(
+            metric.declined
+                ? context.choose(
+                    '${metric.current}/${metric.target} · Declined',
+                    '${metric.current}/${metric.target} · 已婉拒',
+                  )
+                : '${metric.current}/${metric.target}',
+          ),
+      };
+
+  _EndingProgress _regularEndingProgress(BuildContext context, String id) =>
+      _toUiProgress(context, campusRegularEndingProgress(run, id));
 
   String? _endingClue(BuildContext context, String id) {
     final tr = context.choose;
@@ -564,8 +492,8 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
     }
     return switch (id) {
       'meeting_you' => tr(
-          'Max Crush bond with passing Academic',
-          '心动好感满级且学业达标',
+          'Max Crush bond and confirm romance',
+          '心动好感满级并确认恋爱关系',
         ),
       'this_war_of_mine' => tr(
           'Reach the top Academic tier',
@@ -580,8 +508,8 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
           '技能与人际达标，且完成打工/社团/展示事件',
         ),
       'dance_hall' => tr(
-          'High Social, campus life actions, and passing Academic',
-          '人际、生活行动与学业同时达标',
+          'High Social and campus life actions',
+          '人际与生活行动同时达标',
         ),
       'campus_tycoon' => tr(
           'High Funds & total earned with passing Academic',
@@ -592,12 +520,16 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
           '累计赚取达标但结业余额极低',
         ),
       'unresolvable' => tr(
-          'Finish the run below the Academic threshold',
-          '学业低于及格线直至结业',
+          'Take campus life actions without hitting a single-track peak',
+          '多体验校园生活且未触发单线顶尖结局',
         ),
       'college_daily_life' => tr(
-          'Finish all weeks without triggering another ending',
-          '完成全部周数且未触发其他专属结局',
+          run.campaignWeeks <= CampusBalanceConfig.sprintCampaignWeeks
+              ? 'Full 24-week run without triggering another ending'
+              : 'Finish all weeks without triggering another ending',
+          run.campaignWeeks <= CampusBalanceConfig.sprintCampaignWeeks
+              ? '完整局完成全部周数且未触发其他专属结局'
+              : '完成全部周数且未触发其他专属结局',
         ),
       'advent' => tr(
           'Follow the late-night creation & rhythm events',
@@ -623,20 +555,8 @@ class _CampusEndingGalleryState extends State<CampusEndingGallery> {
     };
   }
 
-  _EndingProgress _ifEndingProgress(BuildContext context, String routeId) {
-    const maxStage = CampusIfRouteBalance.maxStage;
-    final p = run.ifProgress[routeId];
-    final stage = (p?.stage ?? 0).clamp(0, maxStage);
-    final declined = p?.declinedStage3 == true;
-    return (
-      segments: [
-        _textSeg(declined
-            ? context.choose('$stage/$maxStage · Declined', '$stage/$maxStage · 已婉拒')
-            : '$stage/$maxStage'),
-      ],
-      active: stage > 0 && !declined,
-    );
-  }
+  _EndingProgress _ifEndingProgress(BuildContext context, String routeId) =>
+      _toUiProgress(context, campusIfEndingProgress(run, routeId));
 
   Widget _endingCard(
     BuildContext context,

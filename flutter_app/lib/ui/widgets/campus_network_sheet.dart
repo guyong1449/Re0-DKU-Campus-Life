@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_appearance.dart';
+import '../../domain/services/campus_custom_portrait_service.dart';
 import '../../domain/models/campus_run.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../../domain/engine/campus_balance_config.dart';
@@ -81,8 +82,10 @@ Future<void> showCampusContactEditor(
   CampusPortraitLook? initialLook,
   CampusNpcStyle? initialNpcStyle,
   CampusContactSpriteOverride? initialSprite,
+  CampusCustomPortrait? initialPortrait,
   bool initialIsCrush = false,
   required Future<bool> Function(CampusContactPatch patch) onSave,
+  Future<bool> Function()? onReset,
 }) =>
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -94,8 +97,10 @@ Future<void> showCampusContactEditor(
           initialLook: initialLook ?? CampusPortraitLook.f01,
           initialNpcStyle: initialNpcStyle,
           initialSprite: initialSprite,
+          initialPortrait: initialPortrait,
           initialIsCrush: initialIsCrush,
           onSave: onSave,
+          onReset: onReset,
         ),
       ),
     );
@@ -109,6 +114,8 @@ class CampusNetworkSheet extends StatefulWidget {
     this.onSocialAction,
     this.onCustomize,
     this.onInvite,
+    this.selectableContactIds,
+    this.onSelectContact,
   });
 
   final CampusRun run;
@@ -118,6 +125,8 @@ class CampusNetworkSheet extends StatefulWidget {
   final CampusContactCustomizeCallback? onCustomize;
   final void Function(String targetId, String displayName, bool isProfessor)?
       onInvite;
+  final Set<String>? selectableContactIds;
+  final ValueChanged<String>? onSelectContact;
 
   @override
   State<CampusNetworkSheet> createState() => _CampusNetworkSheetState();
@@ -127,6 +136,176 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
   bool _showProfessors = false;
   String _classmateTag = 'all';
   bool _savingRelationship = false;
+
+  Future<void> _mapProfessorsFromPack() async {
+    if (_savingRelationship || widget.onSocialAction == null) return;
+    CampusAudio.playSoftTap();
+    final library = await CampusCustomPortraitService.loadPortraitLibrary();
+    if (!mounted) return;
+    final packs = <String, List<CampusCustomPortrait>>{};
+    for (final item in library) {
+      final pack = item.packName?.trim();
+      if (pack == null || pack.isEmpty || !item.isValid) continue;
+      packs.putIfAbsent(pack, () => <CampusCustomPortrait>[]).add(item);
+    }
+    if (packs.isEmpty) {
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              context.choose(
+                'No portrait packs found. Import a .campuspack in Portrait Library first.',
+                '尚未导入角色包，请先在立绘图库导入 .campuspack。',
+              ),
+            ),
+          ),
+        );
+      return;
+    }
+    var selectedPack = packs.keys.first;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          final items = packs[selectedPack] ?? const <CampusCustomPortrait>[];
+          final planned = planProfessorPackMapping(run, items);
+          return AlertDialog(
+            title: Text(context.choose('Map Professors from Pack', '按专业包映射教授')),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DropdownButtonFormField<String>(
+                  key: const ValueKey('campus-map-pack-dropdown'),
+                  value: selectedPack,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: context.choose('Portrait Pack', '选择专业包 / 角色包'),
+                  ),
+                  items: [
+                    for (final entry in packs.entries)
+                      DropdownMenuItem(
+                        value: entry.key,
+                        child: Text('${entry.key} (${entry.value.length})'),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setDialogState(() => selectedPack = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  context.choose(
+                    'Will map ${planned.length} professor slot(s) in this run (name & chibi sprite only; portraits and role badges stay unchanged).',
+                    '将把该包中的姓名与小人外观映射到当前存档的 ${planned.length} 位教授槽位（不覆盖立绘与原有简洁身份标签，立绘可按需单独替换）。',
+                  ),
+                  style: const TextStyle(fontSize: 12.5, color: softInk),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(context.choose('Cancel', '取消')),
+              ),
+              FilledButton(
+                key: const ValueKey('campus-map-pack-confirm'),
+                onPressed: planned.isEmpty
+                    ? null
+                    : () => Navigator.of(dialogContext).pop(true),
+                child: Text(context.choose('Apply Mapping', '确认映射')),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final items = packs[selectedPack] ?? const <CampusCustomPortrait>[];
+    final planned = planProfessorPackMapping(run, items);
+    if (planned.isEmpty) return;
+    final mappings = <Map<String, dynamic>>[];
+    for (final entry in planned.entries) {
+      final portrait = entry.value;
+      final clippedName = preferredProfessorPackName(portrait.label);
+      final sprite = spriteOverrideFromCustomPortrait(portrait);
+      final isWoman = portrait.generatedSprite?.isWoman;
+      final patch = CampusContactPatch(
+        name: clippedName,
+        gender: isWoman == null ? null : (isWoman ? 'woman' : 'man'),
+        sprite: sprite,
+      );
+      mappings.add({
+        'contactId': entry.key,
+        ...patch.toJson(),
+      });
+    }
+    await _socialAction('batchMapProfessors', {'mappings': mappings});
+  }
+
+  Future<void> _confirmClearAllContacts() async {
+    if (_savingRelationship || widget.onSocialAction == null) return;
+    CampusAudio.playSoftTap();
+    var alsoClearLibrary = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(
+            context.choose('Clear All Contact Customizations', '删除所有联系人相关自定义'),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.choose(
+                  'Reset every classmate and professor in this save back to their default name, title, look, gender, chibi, and portrait?',
+                  '确定清除当前存档中所有同学与教授的自定义（姓名、头衔、外观、性别、小人与立绘）并恢复默认吗？',
+                ),
+              ),
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                key: const ValueKey('campus-clear-all-also-library'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(
+                  context.choose(
+                    'Also clear Portrait Library',
+                    '同时清空立绘图库',
+                  ),
+                  style: const TextStyle(fontSize: 13.5),
+                ),
+                value: alsoClearLibrary,
+                onChanged: (v) =>
+                    setDialogState(() => alsoClearLibrary = v ?? false),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(context.choose('Cancel', '取消')),
+            ),
+            FilledButton(
+              key: const ValueKey('campus-clear-all-confirm'),
+              style: FilledButton.styleFrom(backgroundColor: alert),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(context.choose('Clear All', '确认清空')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _socialAction('clearAllCampusContactCustomizations', const {});
+    if (alsoClearLibrary) {
+      await CampusCustomPortraitService.clearPortraitLibrary();
+    }
+  }
 
   Future<void> _socialAction(String action, Map<String, dynamic> args) async {
     if (_savingRelationship || widget.onSocialAction == null) return;
@@ -151,6 +330,8 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
     CampusPortraitLook? currentLook,
     CampusNpcStyle? currentNpcStyle,
     CampusContactSpriteOverride? currentSprite,
+    CampusCustomPortrait? currentPortrait,
+    Future<bool> Function()? onReset,
     bool isCrush = false,
   }) {
     final saveCustomize = widget.onCustomize;
@@ -164,6 +345,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
           initialLook: currentLook,
           initialNpcStyle: currentNpcStyle,
           initialSprite: currentSprite,
+          initialPortrait: currentPortrait,
           initialIsCrush: isCrush,
           onSave: (patch) {
             if (saveCustomize != null) {
@@ -171,6 +353,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
             }
             return saveRename!(id, patch.name ?? name);
           },
+          onReset: onReset,
         );
   }
 
@@ -228,7 +411,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
       });
     String displayContact(String id, RelationshipCopy name) {
       final person = run.person(id);
-      if (person.isCustomName) {
+      if (person.isCustomName || person.isProfessor) {
         return person.displayName(chinese: context.isChinese);
       }
       return campusContactDisplayName(name, context.isChinese);
@@ -271,7 +454,10 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
       };
     }
 
-    final filteredPeerIds = sortedPeerIds.where(matchesTag).toList();
+    final selectableIds = widget.selectableContactIds;
+    final selecting = selectableIds != null;
+    final filteredPeerIds =
+        sortedPeerIds.where(selectableIds?.contains ?? matchesTag).toList();
     final partnerCount = run.romancePartnerIds.length;
     final limitStyle = Theme.of(context).textTheme.bodySmall!.copyWith(
       fontSize: 12,
@@ -311,7 +497,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
         Text(context.choose('People', '人际'), style: campusHeading),
         const SizedBox(height: 10),
       ],
-      SegmentedButton<bool>(
+      if (!selecting) SegmentedButton<bool>(
         key: const ValueKey('campus-network-section-toggle'),
         showSelectedIcon: false,
         style: campusSegmentedButtonStyle(),
@@ -333,9 +519,9 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
           setState(() => _showProfessors = v.single);
         },
       ),
-      const SizedBox(height: 10),
-      if (!_showProfessors) ...[
-        Wrap(
+      if (!selecting) const SizedBox(height: 10),
+      if (selecting || !_showProfessors) ...[
+        if (!selecting) Wrap(
           key: const ValueKey('campus-network-tag-filter'),
           spacing: 6,
           runSpacing: 6,
@@ -355,7 +541,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
               ),
           ],
         ),
-        if (_classmateTag == 'dating' &&
+        if (!selecting && _classmateTag == 'dating' &&
             widget.onSocialAction != null &&
             run.phase == CampusPhase.plan)
           Wrap(
@@ -394,6 +580,11 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
             ],
           ),
         const SizedBox(height: 8),
+        if (selecting && filteredPeerIds.isEmpty)
+          Text(
+            context.choose('Meet friends through activities first.', '先参加活动认识朋友。'),
+            style: limitStyle,
+          ),
         for (final (idx, id) in filteredPeerIds.indexed)
           if (campusPeers[id]?.name ??
                   campusRecurringContacts[id] ??
@@ -470,7 +661,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                 ),
                 name: displayName,
                 detail: subtitleDetail,
-                onEdit: _edit(
+                onEdit: selecting ? null : _edit(
                   context,
                   id,
                   displayName,
@@ -479,17 +670,73 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                   currentLook: npcStyle.namedPortrait,
                   currentNpcStyle: npcStyle,
                   currentSprite: run.customSpriteFor(id),
+                  currentPortrait: run.customPortraitFor(id),
+                  onReset: widget.onSocialAction != null
+                      ? () => widget.onSocialAction!(
+                            'resetCampusContact',
+                            {'contactId': id},
+                          )
+                      : null,
                   isCrush: isCrush,
                 ),
                 invited: _invitedIds.contains(id),
-                onInvite: () =>
+                onInvite: selecting ? null : () =>
                     _sendInvite(context, id, displayName, isProfessor: false),
+                onSelect: selecting ? () => widget.onSelectContact?.call(id) : null,
                 history: history,
                 networkNode: run.socialNetwork[id],
                 classmate: true,
               );
             }),
+        if (!selecting && widget.onSocialAction != null) ...[
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              key: const ValueKey('campus-clear-all-contacts-classmates-btn'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: alert,
+                side: BorderSide(color: alert.withValues(alpha: 0.45)),
+              ),
+              onPressed: _savingRelationship ? null : _confirmClearAllContacts,
+              icon: const Icon(Icons.delete_sweep_outlined, size: 16),
+              label: Text(
+                context.choose('Clear All Contacts', '删除所有联系人相关'),
+              ),
+            ),
+          ),
+        ],
       ] else ...[
+        if (!selecting && widget.onSocialAction != null) ...[
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              OutlinedButton.icon(
+                key: const ValueKey('campus-map-professors-pack-btn'),
+                onPressed: _savingRelationship ? null : _mapProfessorsFromPack,
+                icon: const Icon(Icons.auto_fix_high_outlined, size: 16),
+                label: Text(
+                  context.choose('Map from Pack', '按专业包映射教授'),
+                ),
+              ),
+              OutlinedButton.icon(
+                key: const ValueKey('campus-clear-all-contacts-btn'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: alert,
+                  side: BorderSide(color: alert.withValues(alpha: 0.45)),
+                ),
+                onPressed:
+                    _savingRelationship ? null : _confirmClearAllContacts,
+                icon: const Icon(Icons.delete_sweep_outlined, size: 16),
+                label: Text(
+                  context.choose('Clear All Contacts', '删除所有联系人相关'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
         for (final (idx, entry) in sortedInstructors.indexed)
           Builder(builder: (context) {
             final profId = 'professor:${entry.key}';
@@ -527,6 +774,14 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                 displayName,
                 currentLook: profStyle.namedPortrait,
                 currentNpcStyle: profStyle,
+                currentSprite: run.customSpriteFor(profId),
+                currentPortrait: run.customPortraitFor(profId),
+                onReset: widget.onSocialAction != null
+                    ? () => widget.onSocialAction!(
+                          'resetCampusContact',
+                          {'contactId': profId},
+                        )
+                    : null,
               ),
               invited: _invitedIds.contains(profId),
               onInvite: canEmail
@@ -590,9 +845,10 @@ class _NetworkAvatarFrame extends StatelessWidget {
           border: Border.all(color: cardLine.withValues(alpha: .7)),
         ),
         alignment: Alignment.center,
-        child: CampusContactAvatar(
+        child: CampusContactPortraitView(
           bond,
           size: 42,
+          borderRadius: 10,
           npc: npc,
           character: character,
         ),

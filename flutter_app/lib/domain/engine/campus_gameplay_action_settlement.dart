@@ -110,7 +110,7 @@ RoguelikeAdvanceResult performCampusAction(
     pipeline: pipeline,
     energyBeforeAction: energyBeforeAction,
   );
-  final taskResult = choiceOnlyRewards
+  final taskResult = (choiceOnlyRewards || settlement.skipTaskBoard)
       ? (comboAdvanced: false, milestones: const <CampusFlowComboMilestoneResult>[])
       : _completeActionTasks(
           run,

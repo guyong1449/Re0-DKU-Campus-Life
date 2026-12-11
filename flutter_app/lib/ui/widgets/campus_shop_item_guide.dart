@@ -329,7 +329,7 @@ extension _CampusShopItemGuide on _CampusMiniShopSheetState {
                         style: const TextStyle(
                           color: softInk,
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
                       const SizedBox(height: 7),

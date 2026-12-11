@@ -115,6 +115,32 @@ extension _OnboardingAcademicSteps on _CampusOnboardingFlowState {
         ],
       );
 
+  Future<void> _pickCourseInstructor(String courseId) async {
+    CampusAudio.playSoftTap();
+    final result = await showCampusCourseInstructorPicker(
+      context,
+      run: _courseProgress,
+      courseId: courseId,
+    );
+    if (result == null || !mounted) return;
+    _updateOnboarding(() {
+      if (result.clear) {
+        _courseProgress.assignCourseInstructor(courseId, null);
+        _courseInstructors.remove(courseId);
+      } else {
+        _courseProgress.assignCourseInstructor(
+          courseId,
+          result.name,
+          packPortrait: result.pack,
+        );
+        _courseInstructors[courseId] = (
+          professorName: result.name,
+          packPortrait: result.pack,
+        );
+      }
+    });
+  }
+
   Widget _courseStep() => ListView(
         key: const ValueKey('onboarding-course-step'),
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -169,6 +195,14 @@ extension _OnboardingAcademicSteps on _CampusOnboardingFlowState {
             searchFieldKey: const ValueKey('onboarding-course-search'),
             filterKeyPrefix: 'onboarding-course-filter-',
             courseKeyPrefix: 'course-',
+            instructorLabelForCourse: (id) {
+              final key = _courseProgress.assignedFacultyKey(id);
+              if (key == null) return null;
+              return _courseProgress
+                  .professorDisplayName('professor:$key')
+                  .$1;
+            },
+            onAssignInstructor: _pickCourseInstructor,
           ),
         ],
       );

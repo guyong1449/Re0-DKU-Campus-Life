@@ -14,9 +14,9 @@
       "techPercent": 28
     },
     "unlockedChoiceTag": "ask_ai_to_review",
-    "choiceLabelZh": "扔给 AI 会员过一遍思路漏洞",
+    "choiceLabelZh": "用 AI 会员查一遍思路漏洞",
     "choiceLabelEn": "Run a quick logic check with AI Membership",
-    "choiceResultZh": "AI 很快标出两处没说圆的前提，你当场把论点补上了。再从头顺了一遍，整段逻辑比刚才清楚多了",
+    "choiceResultZh": "AI 很快标出两处没说圆的前提，你当场把这两处补上了。再从头顺了一遍，整段逻辑比刚才清楚多了",
     "choiceResultEn": "The AI flags two hidden assumptions right away, letting you tighten your argument on the spot.",
     "ifAffinityRouteId": "advent"
   },
@@ -28,15 +28,15 @@
     "rarity": "rare",
     "isConsumable": false,
     "price": 160,
-    "flavorTextZh": "PDF 和引用格式全收在一起，交稿前不用翻十几个文件夹找出处",
+    "flavorTextZh": "PDF 和参考文献全收在一起，交稿前不用翻十几个文件夹找出处",
     "flavorTextEn": "Keeps your PDFs and citations in one place so you are not digging through folders before submission.",
     "statModifiers": {
       "academicPercent": 30
     },
     "unlockedChoiceTag": "trace_the_citation",
-    "choiceLabelZh": "用文献管理库直接溯源原始出处",
+    "choiceLabelZh": "用文献管理库直接查回原始出处",
     "choiceLabelEn": "Trace the original citation in Research Library Manager",
-    "choiceResultZh": "照着引用链翻回原始论文，关键数据一下子就对上了。你顺手把出处补进注释，心里踏实了不少",
+    "choiceResultZh": "照着引用链翻回原始论文，关键数据一下子就对上了。你把出处补进注释，交稿前心里有底多了",
     "choiceResultEn": "Following the citation trail straight to the primary paper locks the key numbers into place.",
     "ifAffinityRouteId": null
   },
@@ -66,8 +66,8 @@
     "rarity": "rare",
     "isConsumable": false,
     "price": 0,
-    "flavorTextZh": "下课回寝手冲一壶热咖啡，给室友也倒上一杯，快哉快哉",
-    "flavorTextEn": "Pour yourself a fresh cup after class and share one with friends dropping by, good ideas always come up over coffee.",
+    "flavorTextZh": "听课记笔记时有机会拿到这套滤杯。下课回寝冲杯咖啡歇会儿，和来串门的同学聊聊各自专业的新鲜事。",
+    "flavorTextEn": "Taking notes in class can earn you this kit. Back at the dorm, brew a cup, take a break, and swap ideas with friends from other majors.",
     "statModifiers": {
       "restBonus": 5,
       "crossMajorEventWeightPercent": 20,
@@ -76,7 +76,7 @@
     "unlockedChoiceTag": "audit_cross_major_class",
     "choiceLabelZh": "冲一壶手冲咖啡，聊聊跨专业怎么看这事",
     "choiceLabelEn": "Brew a pour-over and trade cross-major perspectives",
-    "choiceResultZh": "边喝咖啡边天南海北地聊着，倒真聊出了一个跨专业的切入点。聊完你顺手记在备忘录里，越想越觉得可行",
+    "choiceResultZh": "边喝咖啡边天南海北地聊着，倒真聊出了一个跨专业的切入点。聊完你马上记进备忘录，越想越觉得可行",
     "choiceResultEn": "Over a fresh pour-over, the chat opens up and sparks an unexpected cross-disciplinary angle.",
     "ifAffinityRouteId": null
   },
@@ -106,7 +106,7 @@
     "rarity": "epic",
     "isConsumable": false,
     "price": 360,
-    "flavorTextZh": "就算一周空隙不多，也能顺着课表的色块排开，可不能错过好玩的",
+    "flavorTextZh": "就算这周空档不多，也能顺着课表色块把想玩的活动排进去，可不能错过了",
     "flavorTextEn": "Even in a packed week, you can tuck fun plans into the gaps between class blocks.",
     "statModifiers": {
       "weeklyRestBonus": 15
@@ -138,7 +138,7 @@
     "rarity": "epic",
     "isConsumable": false,
     "price": 340,
-    "flavorTextZh": "把手机扣过去拧上二十五分钟，发呆的工夫少了一大半",
+    "flavorTextZh": "把手机扣过去，拧上二十五分钟计时，发呆的工夫少了一大半",
     "flavorTextEn": "Flip your phone over, wind it for twenty-five minutes, and get through a clean block of work.",
     "statModifiers": {
       "academicPercent": 38,

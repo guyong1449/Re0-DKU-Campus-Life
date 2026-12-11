@@ -91,6 +91,8 @@ class CampusCoursePickerList extends StatelessWidget {
     this.editable = true,
     this.styledCards = false,
     this.onInspectCourse,
+    this.instructorLabelForCourse,
+    this.onAssignInstructor,
     this.filterIds = campusCourseFilterIds,
   });
 
@@ -112,6 +114,8 @@ class CampusCoursePickerList extends StatelessWidget {
   final bool editable;
   final bool styledCards;
   final ValueChanged<String>? onInspectCourse;
+  final String? Function(String courseId)? instructorLabelForCourse;
+  final ValueChanged<String>? onAssignInstructor;
   final List<String> filterIds;
 
   bool get _hasActiveFilter =>
@@ -159,7 +163,9 @@ class CampusCoursePickerList extends StatelessWidget {
     final enabled = editable && !locked && !blockedByLimit;
     void select() => onSelectionChanged(next);
 
-    final subtitle = Text([
+    final profLabel = instructorLabelForCourse?.call(id);
+    final canAssignProf = onAssignInstructor != null && !locked;
+    final subtitleText = Text([
       '${courseCode(id)} · '
           '${formatCourseCredits(courseCredits(id))} '
           '${context.choose('credits', '学分')}',
@@ -167,6 +173,50 @@ class CampusCoursePickerList extends StatelessWidget {
       if (!locked && editable && blockedByLimit)
         context.choose('Exceeds the credit limit', '超过本学段学分上限'),
     ].join('\n'));
+    final Widget subtitle = !canAssignProf
+        ? subtitleText
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              subtitleText,
+              const SizedBox(height: 4),
+              InkWell(
+                key: ValueKey('${courseKeyPrefix}prof-$id'),
+                onTap: () => onAssignInstructor!(id),
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                  decoration: BoxDecoration(
+                    color: panelLift,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: cardLine),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.person_outline_rounded, size: 13, color: softInk),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          profLabel != null && profLabel.isNotEmpty
+                              ? profLabel
+                              : context.choose('Assign prof', '指定教授'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: gameInk,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
 
     if (!styledCards) {
       return Material(

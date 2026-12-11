@@ -193,9 +193,9 @@ class CampusInviteBadge extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: alert.withValues(alpha: .3)),
         ),
-        child: const Text(
-          'Invite',
-          style: TextStyle(
+        child: Text(
+          context.choose('Incoming invite', '对方邀约'),
+          style: const TextStyle(
             color: alert,
             fontSize: 10,
             fontWeight: FontWeight.w500,

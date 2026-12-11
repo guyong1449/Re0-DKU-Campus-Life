@@ -9,7 +9,8 @@ import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
 import 'campus_custom_portrait_cropper.dart';
-import 'campus_event_scene.dart' show CampusPlayerSpritePreview;
+import 'campus_event_scene.dart'
+    show CampusPlayerSpritePreview, CampusSpriteExpression;
 import 'campus_glasses_shape_picker.dart';
 import 'campus_sprite_hair_picker.dart';
 
@@ -186,6 +187,7 @@ class CampusPlayerSpriteModeBar extends StatelessWidget {
       CampusAudio.playSoftTap();
       onChanged(appearance.withSpriteConfig(
         spriteMode: CampusPlayerSpriteMode.defaultLook,
+        clearCustomSprite: true,
       ));
     }
     if (iconsOnly) {
@@ -384,6 +386,16 @@ class _CampusPlayerSpriteEditorPageState
   String _colorRegion = 'hair';
   bool _photoMode = false;
   bool _extracting = false;
+  bool _showFineTune = false;
+  int _previewPoseIndex = 0;
+
+  static const _previewPoses =
+      <(CampusSpriteExpression, double, String, String)>[
+    (CampusSpriteExpression.smile, 0.0, 'Smile', '微笑'),
+    (CampusSpriteExpression.grin, 0.0, 'Happy', '开心'),
+    (CampusSpriteExpression.blink, 0.0, 'Blink', '眨眼'),
+    (CampusSpriteExpression.smile, 0.85, 'Walk', '走路'),
+  ];
 
   CampusAppearance get _previewAppearance => widget.initial.withSpriteConfig(
         spriteMode: CampusPlayerSpriteMode.custom,
@@ -484,6 +496,61 @@ class _CampusPlayerSpriteEditorPageState
             context.choose(
               'Could not generate chibi from portrait: $error',
               '从立绘生成小人失败：$error',
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _extractColorsOnlyFromPortrait() async {
+    if (_extracting) return;
+    CampusAudio.playSoftTap();
+    setState(() => _extracting = true);
+    try {
+      String? imagePath;
+      final custom = widget.initial.customPortrait;
+      if (custom != null &&
+          custom.sourcePath.isNotEmpty &&
+          File(custom.sourcePath).existsSync()) {
+        imagePath = custom.sourcePath;
+      } else if (custom != null &&
+          custom.bustPath.isNotEmpty &&
+          File(custom.bustPath).existsSync()) {
+        imagePath = custom.bustPath;
+      } else {
+        imagePath = await CampusCustomPortraitService.pickImageFile();
+      }
+      if (imagePath == null || imagePath.isEmpty || !mounted) {
+        if (mounted) setState(() => _extracting = false);
+        return;
+      }
+      final generated =
+          await CampusCustomPortraitService.generateSpriteFromImageFile(
+        imagePath,
+        photoMode: _photoMode,
+        targetIsWoman: widget.initial.look.isWoman,
+      );
+      if (!mounted) return;
+      setState(() {
+        _sprite = _sprite.copyWith(
+          hairColorHex: generated.hairColorHex,
+          skinColorHex: generated.skinColorHex,
+          irisColorHex: generated.irisColorHex,
+          shirtColorHex: generated.shirtColorHex,
+          collarColorHex: generated.collarColorHex,
+        );
+        _extracting = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _extracting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.choose(
+              'Could not extract colors from portrait: $error',
+              '从立绘提取配色失败：$error',
             ),
           ),
         ),
@@ -714,8 +781,9 @@ class _CampusPlayerSpriteEditorPageState
             ],
           ),
         ),
+        
         const SizedBox(height: 10),
-        // Fine HSL sliders for the active region
+        // Fine HSL sliders for the active region (collapsible)
         Container(
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
           decoration: BoxDecoration(
@@ -739,13 +807,49 @@ class _CampusPlayerSpriteEditorPageState
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    _formatHex(currentHex),
-                    style: const TextStyle(
-                      color: gameInk,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                  InkWell(
+                    borderRadius: BorderRadius.circular(6),
+                    onTap: () {
+                      CampusAudio.playSoftTap();
+                      setState(() => _showFineTune = !_showFineTune);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            context.choose('Fine-tune', '色相微调'),
+                            style: const TextStyle(
+                              color: gameInk,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _formatHex(currentHex),
+                            style: const TextStyle(
+                              color: softInk,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(
+                            _showFineTune
+                                ? Icons.expand_less_rounded
+                                : Icons.expand_more_rounded,
+                            size: 16,
+                            color: softInk,
+                          ),
+                        ],
+                      ),
                     ),
+                  // stray paren removed below
                   ),
                   const Spacer(),
                   TextButton(
@@ -770,7 +874,8 @@ class _CampusPlayerSpriteEditorPageState
                   ),
                 ],
               ),
-              sliderRow(
+              if (_showFineTune) ...[
+sliderRow(
                 label: context.choose('Hue', '色相'),
                 value: hsl.hue,
                 min: 0,
@@ -781,6 +886,7 @@ class _CampusPlayerSpriteEditorPageState
                   _setRegionColor(_colorRegion, next);
                 },
               ),
+              ],
               sliderRow(
                 label: context.choose('Sat', '饱和'),
                 value: hsl.saturation,
@@ -832,6 +938,7 @@ class _CampusPlayerSpriteEditorPageState
   Widget build(BuildContext context) {
     final isZh = context.isChinese;
     final hasCurrentPortrait = widget.initial.hasCustomPortrait;
+    final previewPose = _previewPoses[_previewPoseIndex];
     final categories = <(String, IconData, String, String)>[
       ('regionColor', Icons.tune_rounded, 'Colors', '区域调色'),
       ('hair', Icons.content_cut_rounded, 'Hair', '发型'),
@@ -856,10 +963,13 @@ class _CampusPlayerSpriteEditorPageState
       ),
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        child: Column(
+          // pinned top preview + scrollable details below
           children: [
             // Live preview + portrait/photo-to-chibi shortcuts
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+              child:
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -869,20 +979,53 @@ class _CampusPlayerSpriteEditorPageState
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 104,
-                    height: 104,
-                    decoration: BoxDecoration(
-                      color: surfaceCard,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: borderDefault),
-                    ),
-                    alignment: Alignment.center,
-                    child: CampusPlayerSpritePreview(
-                      appearance: _previewAppearance,
-                      spriteOverride: _sprite,
-                      size: 94,
-                    ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Material(
+                        color: surfaceCard,
+                        borderRadius: BorderRadius.circular(14),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          key: const ValueKey('sprite-preview-tap'),
+                          onTap: () {
+                            CampusAudio.playSoftTap();
+                            setState(() {
+                              _previewPoseIndex =
+                                  (_previewPoseIndex + 1) % _previewPoses.length;
+                            });
+                          },
+                          child: Container(
+                            width: 104,
+                            height: 104,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: borderDefault),
+                            ),
+                            alignment: Alignment.center,
+                            child: CampusPlayerSpritePreview(
+                              appearance: _previewAppearance,
+                              spriteOverride: _sprite,
+                              size: 94,
+                              expression: previewPose.$1,
+                              walkPhase: previewPose.$2,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        context.choose(
+                          'Tap · ${previewPose.$3}',
+                          '点击小人换表情 · ${previewPose.$4}',
+                        ),
+                        style: const TextStyle(
+                          color: softInk,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -900,7 +1043,7 @@ class _CampusPlayerSpriteEditorPageState
                                 style: const TextStyle(
                                   color: gameInk,
                                   fontSize: 15.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),
@@ -1011,6 +1154,36 @@ class _CampusPlayerSpriteEditorPageState
                                 style: const TextStyle(fontSize: 12),
                               ),
                             ),
+                            OutlinedButton.icon(
+                              key: const ValueKey('sprite-match-colors-btn'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: gameInk,
+                                side: const BorderSide(color: borderDefault),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                minimumSize: const Size(0, 32),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              onPressed: _extracting
+                                  ? null
+                                  : _extractColorsOnlyFromPortrait,
+                              icon: const Icon(
+                                Icons.colorize_outlined,
+                                size: 14,
+                              ),
+                              label: Text(
+                                context.choose(
+                                  'Match Colors',
+                                  '仅抽配色',
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ],
@@ -1019,7 +1192,11 @@ class _CampusPlayerSpriteEditorPageState
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                children: [
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -1037,7 +1214,7 @@ class _CampusPlayerSpriteEditorPageState
                         style: const TextStyle(
                           color: gameInk,
                           fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       const Spacer(),
@@ -1089,6 +1266,20 @@ class _CampusPlayerSpriteEditorPageState
                   else if (_category == 'hair')
                     CampusSpriteHairPicker(
                       style: _sprite.hairStyle,
+                      previewBuilder: (id) => ClipRect(
+                        child: OverflowBox(
+                          alignment: Alignment.topCenter,
+                          minWidth: 74,
+                          maxWidth: 74,
+                          minHeight: 74,
+                          maxHeight: 74,
+                          child: CampusPlayerSpritePreview(
+                            appearance: _previewAppearance,
+                            spriteOverride: _sprite.copyWith(hairStyle: id),
+                            size: 74,
+                          ),
+                        ),
+                      ),
                       isWoman: widget.initial.look.isWoman,
                       onChanged: (id) =>
                           setState(() => _sprite = _sprite.copyWith(hairStyle: id)),
@@ -1099,15 +1290,22 @@ class _CampusPlayerSpriteEditorPageState
                       runSpacing: 6,
                       children: [
                         for (final (id, en, zh) in campusSpriteClothesOptions)
-                          CampusChoiceChip(
+                          CampusSpriteOptionTile(
                             label: isZh ? zh : en,
                             selected: _sprite.clothes == id,
-                            onSelected: (_) {
+                            width: 70,
+                            previewHeight: 54,
+                            onTap: () {
                               CampusAudio.playSoftTap();
                               setState(
                                 () => _sprite = _sprite.copyWith(clothes: id),
                               );
                             },
+                            child: CampusPlayerSpritePreview(
+                              appearance: _previewAppearance,
+                              spriteOverride: _sprite.copyWith(clothes: id),
+                              size: 54,
+                            ),
                           ),
                       ],
                     )
@@ -1117,7 +1315,7 @@ class _CampusPlayerSpriteEditorPageState
                       style: const TextStyle(
                         color: softInk,
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -1126,15 +1324,22 @@ class _CampusPlayerSpriteEditorPageState
                       runSpacing: 6,
                       children: [
                         for (final (id, en, zh) in campusSpriteBagOptions)
-                          CampusChoiceChip(
+                          CampusSpriteOptionTile(
                             label: isZh ? zh : en,
                             selected: _sprite.bag == id,
-                            onSelected: (_) {
+                            width: 70,
+                            previewHeight: 54,
+                            onTap: () {
                               CampusAudio.playSoftTap();
                               setState(
                                 () => _sprite = _sprite.copyWith(bag: id),
                               );
                             },
+                            child: CampusPlayerSpritePreview(
+                              appearance: _previewAppearance,
+                              spriteOverride: _sprite.copyWith(bag: id),
+                              size: 54,
+                            ),
                           ),
                       ],
                     ),
@@ -1143,6 +1348,23 @@ class _CampusPlayerSpriteEditorPageState
                       shape: _sprite.glasses == true
                           ? _sprite.glassesShape ?? CampusGlassesShape.defaultShape
                           : null,
+                      previewBuilder: (option) => ClipRect(
+                        child: OverflowBox(
+                          alignment: Alignment.topCenter,
+                          minWidth: 74,
+                          maxWidth: 74,
+                          minHeight: 74,
+                          maxHeight: 74,
+                          child: CampusPlayerSpritePreview(
+                            appearance: _previewAppearance,
+                            spriteOverride: _sprite.copyWith(
+                              glasses: option != null,
+                              glassesShape: option,
+                            ),
+                            size: 74,
+                          ),
+                        ),
+                      ),
                       onChanged: (shape) => setState(() => _sprite = _sprite.copyWith(
                         glasses: shape != null,
                         glassesShape: shape,
@@ -1159,7 +1381,7 @@ class _CampusPlayerSpriteEditorPageState
                         context.choose('Soft Blush', '柔和腮红'),
                         style: const TextStyle(
                           fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: gameInk,
                         ),
                       ),
@@ -1177,6 +1399,9 @@ class _CampusPlayerSpriteEditorPageState
           ],
         ),
       ),
+                  ],
+                ),
+              ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: panelInk,

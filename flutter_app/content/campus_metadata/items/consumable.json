@@ -41,7 +41,7 @@
     "rarity": "common",
     "isConsumable": true,
     "price": 35,
-    "flavorTextZh": "从冰柜里拿出来拉开拉环，留给真要赶作业的晚上喝",
+    "flavorTextZh": "从冰柜里拿一罐，留给真要赶作业的晚上拉开喝",
     "flavorTextEn": "Cold from the fridge, saved for the night you really have to push through a deadline.",
     "statModifiers": {
       "energy": 18
@@ -129,7 +129,7 @@
     "rarity": "common",
     "isConsumable": true,
     "price": 35,
-    "flavorTextZh": "吃完饭顺路点一杯七分糖少冰，点亮一个下午",
+    "flavorTextZh": "吃完饭顺路点一杯七分糖少冰，一下午心情都好了不少",
     "flavorTextEn": "Grab a cup from the canteen milk tea counter right after lunch, brightens up the whole afternoon.",
     "statModifiers": {
       "social": 5,
@@ -196,7 +196,7 @@
     "rarity": "common",
     "isConsumable": true,
     "price": 28,
-    "flavorTextZh": "夹得满满当当的三明治，中午来不及坐食堂时边走边吃也能管饱",
+    "flavorTextZh": "夹得满满当当的三明治，中午来不及在食堂坐下吃，边走边啃也能管饱",
     "flavorTextEn": "Hearty enough to keep you full when there is no time to sit down for lunch.",
     "statModifiers": {
       "energy": 16
@@ -229,7 +229,7 @@
     "rarity": "common",
     "isConsumable": true,
     "price": 16,
-    "flavorTextZh": "微波炉叮三十秒，撕开海苔两口吃完就能接着干活",
+    "flavorTextZh": "微波炉叮三十秒，撕开包装两口吃完就能接着干活",
     "flavorTextEn": "Thirty seconds in the microwave and you have quick fuel to get back to work.",
     "statModifiers": {
       "energy": 8
@@ -312,7 +312,7 @@
     "rarity": "common",
     "isConsumable": true,
     "price": 30,
-    "flavorTextZh": "冬天口袋里揣一片暖呼呼的，去教学楼的路上舒展多了",
+    "flavorTextZh": "冬天口袋里揣一片暖呼呼的，去教学楼的路上暖和多了",
     "flavorTextEn": "Kunshan winter wind cuts right through, keep one in your pocket and the walk to class feels much warmer.",
     "statModifiers": {
       "energy": 6,

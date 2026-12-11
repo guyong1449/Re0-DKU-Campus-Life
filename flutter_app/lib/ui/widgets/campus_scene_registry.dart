@@ -13,7 +13,6 @@ import 'scene/campus_scene_spec.dart';
 import 'scene/campus_walk_motion.dart';
 import 'scene_registry/scene_defaults.dart';
 import 'scene_registry/if_stage_specs.dart';
-export 'scene_registry/if_stage_specs.dart' show choiceSceneSpecs;
 import 'scene_registry/ending_specs.dart';
 import 'scene_registry/dining_and_locations.dart';
 import 'scene_registry/campaign_stories.dart';
@@ -218,14 +217,20 @@ Map<String, CampusSceneSpec> _uniqueSceneBindings(
 
 /// Authored stories bind by their stable copy key, never by the session or
 /// the action that opened the story. Cast identity is resolved separately.
-CampusTask campusVisualTaskForDialogue(CampusTask entry, String dialogueId) {
-  final invitation = campusInvitationSceneId(entry.sceneSource ?? entry.id);
-  if (invitation != null && dialogueId == 'regular:${entry.sceneSource ?? entry.id}') {
-    final id = invitation;
-    final task = CampusTask(id, entry.title, entry.detail, entry.metric,
-      entry.ap, entry.points, sceneSource: id, contactBond: entry.contactBond);
-    campusSceneSpec(task);
-    return task;
+CampusTask campusVisualTaskForDialogue(CampusTask entry, String dialogueId,
+    {bool hasInvitedContact = false}) {
+  // The routine copy is shared with solo outings and core classes. An explicit
+  // invitation uses its paired visual binding without changing that copy.
+  if (hasInvitedContact) {
+    final key = switch ((entry.sceneSource, dialogueId)) {
+      ('baySunset', 'regular:baySunset') => 'peerInvite:baySunset',
+      ('gcc', 'regular:gcc') => 'peerStudy:academic',
+      _ => null,
+    };
+    if (key != null) {
+      return CampusTask(key, entry.title, entry.detail, entry.metric, entry.ap,
+          entry.points, sceneKey: key, contactBond: entry.contactBond);
+    }
   }
   final story = campusEventRegistry.byId[dialogueId];
   if (story is ScheduledCampusStory) {
@@ -252,7 +257,53 @@ CampusTask campusVisualTaskForDialogue(CampusTask entry, String dialogueId) {
 /// Resolve visuals using the branch selected alongside the dialogue copy.
 CampusSceneSpec campusSceneForDialogue(CampusTask task, DialogueScene dialogue,
         {String? choiceId}) =>
-    campusSceneSpec(task, variant: dialogue.visualVariant, choiceId: choiceId);
+    campusResolveDialogueScene(task, dialogue, choiceId: choiceId);
+
+/// Returns the explicit outcome scene key authored on the selected choice, if any.
+String? campusOutcomeSceneKeyForChoice(
+  DialogueScene dialogue,
+  String? choiceId,
+) {
+  if (choiceId == null) return null;
+  for (final choice in dialogue.choices) {
+    if (choice.choiceId == choiceId) {
+      final key = choice.outcomeSceneKey?.trim();
+      return (key == null || key.isEmpty) ? null : key;
+    }
+  }
+  return null;
+}
+
+CampusSceneSpec campusResolveDialogueScene(
+  CampusTask task,
+  DialogueScene dialogue, {
+  String? choiceId,
+}) {
+  final outcomeKey = campusOutcomeSceneKeyForChoice(dialogue, choiceId);
+  if (outcomeKey != null) {
+    return _resolveScene(
+      outcomeKey,
+      task.sceneSource,
+      task.metric,
+      task.course,
+      variant: dialogue.visualVariant,
+    );
+  }
+  return campusSceneSpec(task,
+      variant: dialogue.visualVariant, choiceId: choiceId);
+}
+
+/// Returns whether [spec] still matches the authored base scene registered for
+/// [sceneId] (same setting, activity, and act). When a dialogue choice outcome
+/// or stage variant switches to a different scene, authored drawers keyed by
+/// [sceneId] must not hijack rendering back to the base event.
+bool campusSpecMatchesAuthoredScene(String sceneId, CampusSceneSpec spec) {
+  final base = _sceneBindingsById[sceneId];
+  if (base == null) return true;
+  return base.setting == spec.setting &&
+      base.activity == spec.activity &&
+      base.act == spec.act;
+}
 
 CampusSceneSpec campusSceneSpec(
   CampusTask task, {
@@ -261,7 +312,7 @@ CampusSceneSpec campusSceneSpec(
   String? variant,
 }) =>
     _resolveScene(
-      campusInvitationSceneId(task.visualKey) ?? task.visualKey,
+      task.visualKey,
       task.sceneSource,
       task.metric,
       task.course,
@@ -430,10 +481,6 @@ CampusSceneSpec _resolveScene(
       if (variantSpec != null) return variantSpec;
     }
   }
-  if (choiceId != null) {
-    final choiceSpec = choiceSceneSpecs[(id, choiceId)];
-    if (choiceSpec != null) return choiceSpec;
-  }
   final named = _sceneBindingsById[id];
   if (named != null) return named;
   final parts = id.split(':');
@@ -483,6 +530,11 @@ Map<String, CampusSceneSpec> _activitySceneBindings(
       isSolo: false, ambientLoop: CampusAmbientLoop.walking,
       speaker: friend,
       playback: wrap, travelLoop: CampusTravelLoop.tour),
+    'peerInvite:baySunset': const CampusSceneSpec(
+      CampusSetting.bayBalcony, CampusSceneActivity.tour, EventAct.walk,
+      isSolo: false, ambientLoop: CampusAmbientLoop.walking, lighting: dusk,
+      speaker: friend,
+      playback: loop, travelLoop: CampusTravelLoop.tour, loopsOnChoice: true),
     'peerInvite:shanghai': _withScenePartner(base['shanghai']!, friend),
     'peerInvite:hangzhou': _withScenePartner(base['hangzhou']!, friend),
     'peerInvite:theatre': _withScenePartner(base['theatre']!, friend),
@@ -539,6 +591,44 @@ Map<String, CampusSceneSpec> _activitySceneBindings(
       CampusSceneActivity.viewPhoto, EventAct.talk,
       isSolo: false, speaker: companion, ambientLoop: CampusAmbientLoop.working,
       playback: wrap, travelLoop: CampusTravelLoop.gallery),
+    'outcome:xjtluCup:sub': const CampusSceneSpec(
+      CampusSetting.stadiumStand, CampusSceneActivity.sportsWatch, EventAct.walk,
+      isSolo: false, ambientLoop: CampusAmbientLoop.walking,
+      playback: CampusScenePlayback.forward,
+      drawer: CampusSceneDrawer.footballSubstitution,
+      speaker: ('Teammate', '校队队友'),
+    ),
+    'outcome:campusBreakfast:coffee': const CampusSceneSpec(
+      CampusSetting.cafe, CampusSceneActivity.drink, EventAct.meal,
+      isSolo: true, ambientLoop: CampusAmbientLoop.breathing,
+      lighting: CampusSceneLighting.morning,
+      playback: CampusScenePlayback.pingPong, drawer: CampusSceneDrawer.shared,
+    ),
+    'outcome:noodlePickup:milkTea': const CampusSceneSpec(
+      CampusSetting.cafe, CampusSceneActivity.drink, EventAct.meal,
+      isSolo: false, speaker: ('Classmate', '同班同学'),
+      visualContactId: 'role:noodlePickup:classmate',
+      ambientLoop: CampusAmbientLoop.breathing,
+      playback: CampusScenePlayback.pingPong, drawer: CampusSceneDrawer.shared,
+    ),
+    'outcome:travel:join': const CampusSceneSpec(
+      CampusSetting.railStation, CampusSceneActivity.boardTrain, EventAct.walk,
+      isSolo: true, ambientLoop: CampusAmbientLoop.walking,
+      playback: CampusScenePlayback.forward, drawer: CampusSceneDrawer.railGate,
+    ),
+    'outcome:travel:stay': const CampusSceneSpec(
+      CampusSetting.lake, CampusSceneActivity.tour, EventAct.walk,
+      isSolo: true, ambientLoop: CampusAmbientLoop.walking,
+      playback: CampusScenePlayback.offscreenWrap, drawer: CampusSceneDrawer.shared,
+      travelLoop: CampusTravelLoop.tour, loopsOnChoice: true,
+    ),
+    'outcome:baySunset:walk': const CampusSceneSpec(
+      CampusSetting.bayBalcony, CampusSceneActivity.tour, EventAct.walk,
+      isSolo: true, ambientLoop: CampusAmbientLoop.walking,
+      lighting: CampusSceneLighting.evening,
+      playback: CampusScenePlayback.offscreenWrap, drawer: CampusSceneDrawer.shared,
+      travelLoop: CampusTravelLoop.tour, loopsOnChoice: true,
+    ),
   };
 }
 

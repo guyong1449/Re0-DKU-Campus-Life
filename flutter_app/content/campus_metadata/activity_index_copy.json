@@ -3,19 +3,19 @@
     "peerMeal": {
       "detail": [
         "You meet a classmate by Dayu Bay for a sit-down dinner away from the dining hall rush.",
-        "你和同学约在大渔湾找了家馆子坐下来吃顿晚饭，顺便聊聊这周的近况。"
+        "你和同学约在大渔湾，找了家馆子坐下来吃顿晚饭，顺便聊聊这周的近况。"
       ]
     },
     "sortRush": {
       "detail": [
-        "You walk through the garden maze to track down the missing items before time runs out.",
-        "你在花园迷宫里沿着小路一格格排查，趁时间结束前把遗失的物件找齐。"
+        "You help out at the club lost-and-found booth, checking descriptions and returning items to their owners.",
+        "你在社团失物招领摊帮忙，对着同学的描述核对物件，把东西一一交还给失主。"
       ]
     },
     "commonsMaze": {
       "detail": [
-        "You search the courtyard paths and corners for the misplaced garden keys.",
-        "你绕着中庭和花坛仔细翻找，把落下的花园钥匙一把把寻回来。"
+        "You help a friend retrace their steps around the bike shed and benches to track down a misplaced key.",
+        "你陪朋友沿着车棚和路边长椅一路回头找，把弄丢的钥匙寻了回来。"
       ]
     },
     "peerChat": {
@@ -87,7 +87,7 @@
     "intern": {
       "detail": [
         "You open the handoff notes on your first day and ask which task the team actually needs back this week.",
-        "实习第一天，你翻完交接笔记，问清团队这周最急着收回哪件事。"
+        "实习第一天，你翻完交接笔记，问清团队这周最急着要哪项结果。"
       ]
     },
     "personal": {

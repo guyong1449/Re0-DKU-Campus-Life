@@ -16,8 +16,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你等到第一组对照跑完，把各组配置和曲线记进了实验笔记。",
-      "resultTextEn": "You wait for the first comparison to finish and record the settings and curves."
+      "resultTextZh": "敲下提交命令后你盯着日志滚屏等了一会儿，第一组消融曲线总算稳稳冒了出来，趋势看着比上版顺眼多了。你赶紧把各组超参和截出来的图收进实验笔记，生怕明天自己忘了跑的是哪一版。",
+      "resultTextEn": "After submitting the batch, you watch the logs scroll until the first ablation curve pops out looking cleaner than last week's. You quickly log every hyperparameter and plot in your lab notes before tomorrow's you forgets which run was which."
     },
     {
       "choiceId": "cluster_archive:lab",
@@ -35,8 +35,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你把上一轮日志整理到实验目录，给结果文件补上了对应的参数。",
-      "resultTextEn": "You organize the previous logs and file the matching settings with the results."
+      "resultTextZh": "你用 scp 把散落在集群里的上一轮日志一股脑拖回本地，顺手把文件按日期和配置重新命名归了档。看着干干净净的实验目录，连强迫症都觉得舒坦了不少。",
+      "resultTextEn": "You pull the scattered cluster logs back with scp and rename each folder cleanly by date and config. Looking at a tidy experiment directory feels almost as good as a higher score."
     }
   ],
   "offlineDemo": [
@@ -59,8 +59,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你等到第一组对照跑完，把各组配置和曲线记进了实验笔记。",
-      "resultTextEn": "You wait for the first comparison to finish and record the settings and curves."
+      "resultTextZh": "趁着这块空闲 GPU 还没被别人盯上，你和小孙手速拉满把消融脚本一口气丢了上去。等第一组曲线顺利出图，俩人凑在屏幕前小声欢呼了一声，今晚这趟回 IB 太值了。",
+      "resultTextEn": "Before anyone else notices the idle GPU, you and Xiao Sun fire off the ablation scripts at top speed. When the first comparison curve lands cleanly, you both let out a quiet cheer—coming back to IB after dinner totally paid off."
     },
     {
       "choiceId": "cluster_archive:offlineDemo",
@@ -78,8 +78,8 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你把上一轮日志整理到实验目录，给结果文件补上了对应的参数。",
-      "resultTextEn": "You organize the previous logs and file the matching settings with the results."
+      "resultTextZh": "你先不急着塞新任务，麻利地用 scp 把前一轮攒下的日志全拉回本地，给每个结果文件补齐了对应参数。小孙在旁边直点头，说这下明天组会翻数据再也不用现场盲猜了。",
+      "resultTextEn": "Before queueing anything new, you pull the previous run's logs down with scp and tag every output with its exact settings. Xiao Sun nods approvingly—no more guessing which file is which during tomorrow's lab meeting."
     }
   ]
 }

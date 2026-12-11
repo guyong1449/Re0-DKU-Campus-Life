@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/campus_research_state.dart';
 import '../../domain/engine/major_catalog.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../../domain/models/campus_run.dart';
@@ -24,8 +25,8 @@ Future<CampusDashboardActionOption?> showCampusFriendActivityPicker(
           (
             actionId: 'class',
             title: context.choose(
-              'Office hours with $displayName',
-              '找 $displayName 聊课（Office Hours）',
+              'Office hours',
+              '聊课（Office Hours）',
             ),
             detail: context.choose(
               'Ask course questions or review feedback',
@@ -40,14 +41,18 @@ Future<CampusDashboardActionOption?> showCampusFriendActivityPicker(
           if (researchUnlocked)
             (
               actionId: 'research',
-              title: context.choose(
-                'Research chat with $displayName',
-                '和 $displayName 聊科研进度',
-              ),
-              detail: context.choose(
-                'Discuss experiments, direction, or readings',
-                '聊实验进展、研究方向或文献思路',
-              ),
+              title: CampusResearchState.of(run).hasProfessorResearch
+                  ? context.choose('Talk about research', '聊科研进度')
+                  : context.choose('Ask to join research lab', '联系进组做科研'),
+              detail: CampusResearchState.of(run).hasProfessorResearch
+                  ? context.choose(
+                      'Discuss experiments, direction, or readings',
+                      '聊实验进展、研究方向或文献思路',
+                    )
+                  : context.choose(
+                      'Email to start professor-mentored research',
+                      '发邮件申请进组，开启跟教授做的科研线',
+                    ),
               icon: Icons.science_outlined,
               sceneSource: 'lab',
               color: sky,
@@ -57,8 +62,8 @@ Future<CampusDashboardActionOption?> showCampusFriendActivityPicker(
           (
             actionId: 'social',
             title: context.choose(
-              'Coffee chat with $displayName',
-              '约 $displayName 喝咖啡聊近况',
+              'Coffee chat',
+              '喝咖啡聊近况',
             ),
             detail: context.choose(
               'Casual campus catch-up over coffee',
@@ -75,8 +80,8 @@ Future<CampusDashboardActionOption?> showCampusFriendActivityPicker(
           if (isCrush)
             (
               actionId: 'meal',
-              title: context.choose('Walk & drink with $displayName',
-                  '约 $displayName 单独散步'),
+              title: context.choose('Walk and get a drink',
+                  '单独散步'),
               detail: context.choose(
                 '1-on-1 campus walk or drink',
                 '湖边散步或买杯东西慢慢聊',
@@ -89,8 +94,8 @@ Future<CampusDashboardActionOption?> showCampusFriendActivityPicker(
             ),
           (
             actionId: 'social',
-            title: context.choose('Eat together with $displayName',
-                '约 $displayName 一起吃饭'),
+            title: context.choose('Eat together',
+                '一起吃饭'),
             detail: context.choose(
               'Grab dinner at Dayu Bay or canteen',
               '去大渔湾或食堂拼桌吃顿饭',
@@ -103,8 +108,8 @@ Future<CampusDashboardActionOption?> showCampusFriendActivityPicker(
           ),
           (
             actionId: 'class',
-            title: context.choose('Study together with $displayName',
-                '约 $displayName 一起自习刷题'),
+            title: context.choose('Study together',
+                '一起自习刷题'),
             detail: context.choose(
               'Library desk session & problem sets',
               '去图书馆或 AB 一起看书、过习题',
@@ -118,8 +123,8 @@ Future<CampusDashboardActionOption?> showCampusFriendActivityPicker(
           if (researchUnlocked)
             (
               actionId: 'research',
-              title: context.choose('Work on experiments with $displayName',
-                  '约 $displayName 一起跑实验 / 聊项目'),
+              title: context.choose('Work on experiments',
+                  '一起跑实验 / 聊项目'),
               detail: context.choose(
                 'Debug code, check runs, or brainstorm',
                 '一起看日志、调代码或碰项目想法',
@@ -132,8 +137,8 @@ Future<CampusDashboardActionOption?> showCampusFriendActivityPicker(
             ),
           (
             actionId: 'life',
-            title: context.choose('Play games & hang out with $displayName',
-                '约 $displayName 开黑 / 打桌游'),
+            title: context.choose('Play games and hang out',
+                '开黑 / 打桌游'),
             detail: context.choose(
               'Co-op games, board games, or dorm hangout',
               '宿舍开黑、活动室桌游或放松聊天',
@@ -146,8 +151,8 @@ Future<CampusDashboardActionOption?> showCampusFriendActivityPicker(
           ),
           (
             actionId: 'life',
-            title: context.choose('Stroll around campus with $displayName',
-                '约 $displayName 出去走走'),
+            title: context.choose('Stroll around campus',
+                '出去走走'),
             detail: context.choose(
               'Take a break around Dayu Bay or campus',
               '大渔湾吹吹风或在校园里转一圈',

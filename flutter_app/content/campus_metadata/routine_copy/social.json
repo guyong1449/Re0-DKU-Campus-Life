@@ -1,4 +1,13 @@
 {
+  "alumniCoffee": {
+    "category": "social",
+    "speakerZh": "教授",
+    "speakerEn": "Professor",
+    "setupZh": "在 CCTE 一楼咖啡吧排到两杯美式，教授正好刚下课，端着杯子坐到窗边和你聊起这学期的节奏和后面的规划。",
+    "setupEn": "You grab two coffees at the CCTE lobby counter, and the professor sits by the window after class to chat about your semester pace and next plans.",
+    "promptZh": "",
+    "promptEn": ""
+  },
   "peerMeal": {
     "category": "social",
     "speakerZh": "小赵",
@@ -12,8 +21,8 @@
     "category": "social",
     "speakerZh": "小赵",
     "speakerEn": "Xiao Zhao",
-    "setupZh": "晚课结束回到宿舍，小赵刚开好联机房间，转头冲你喊正好还差最后一个人。",
-    "setupEn": "Back in the dorm after evening classes, Xiao Zhao has a co-op lobby ready and calls over that one spot is still open.",
+    "setupZh": "晚课结束推开宿舍门，小赵正戴着耳机对着屏幕跃跃欲试。见你回来，他立马把椅子往后一滑冲你招手，说联机房间刚好四缺一，就等你上号开冲。",
+    "setupEn": "You push open the dorm door after evening class to find Xiao Zhao already in a headset, poised over the keyboard. The second they spot you, they roll their chair back and wave—the co-op lobby is one player short, and the seat is yours.",
     "promptZh": "",
     "promptEn": ""
   },
@@ -21,7 +30,7 @@
     "category": "social",
     "speakerZh": "{对象名}",
     "speakerEn": "{对象名}",
-    "setupZh": "傍晚收到{对象名}发来的消息，问你要不要一起去湖心亭水边走走。晚风吹过水面，两个人并肩沿着步道慢慢散步，气氛比平时安静又自在。",
+    "setupZh": "傍晚收到{对象名}发来的消息，问你要不要一起去湖心亭水边走走。晚风吹过水面，两个人并肩沿着步道散步，气氛安静又自在。",
     "setupEn": "Earlier this evening {对象名} texted to ask if you wanted to take a walk by the Water Pavilion. As a cool breeze skims the water, the two of you stroll side by side in an easy, unhurried quiet.",
     "promptZh": "",
     "promptEn": ""
@@ -30,8 +39,8 @@
     "category": "social",
     "speakerZh": "社团招新摊位",
     "speakerEn": "Club booth",
-    "setupZh": "这周 CCTE 中庭摆满了各个社团的招新与体验摊位，吉他试音和桌游讲解声此起彼伏，气氛很热闹。小宋正好在摊位后头冲你招手。",
-    "setupEn": "Student club tables fill the CCTE atrium this week, buzzing with acoustic rehearsals and hands-on demos. Xiao Song spots you and waves from behind a booth.",
+    "setupZh": "CCTE 中庭这周被各路社团的招新摊位挤得水泄不通，这边刚飘来一段吉他扫弦，那边就传出桌游体验区的哄笑声。小宋从一摞彩色传单后头探出脑袋冲你挥手，一看就是缺人搭把手了。",
+    "setupEn": "Student club tables pack the CCTE atrium from wall to wall—acoustic strumming drifts from one corner while a tabletop demo erupts in laughter across the aisle. Xiao Song pops up from behind a stack of flyers and waves you over, clearly looking for backup.",
     "promptZh": "",
     "promptEn": ""
   },
@@ -39,8 +48,8 @@
     "category": "social",
     "speakerZh": "小宋",
     "speakerEn": "Xiao Song",
-    "setupZh": "这周 DNAS、图书馆、人文研究中心和 Career Services 的 Student Worker 岗都挺忙。快到下班点，还有最后一批材料整理和工时登记没收尾。",
-    "setupEn": "Student Worker shifts across DNAS, the Library, Humanities Research Center, and Career Services are busy today, with one last batch of filing left before closing.",
+    "setupZh": "这周校内各个办公室的 Student Worker 岗都忙得脚不沾地，桌上堆着一叠刚印好的活动资料。眼看快到下班点，还剩最后一批归档和工时表没收尾，来接班的小宋正抱着文件夹从走廊那头小跑过来。",
+    "setupEn": "Student Worker desks across campus have been nonstop all week, and a fresh stack of event handouts is still waiting on the counter. With closing time minutes away, only the final filing and timesheet are left as Xiao Song jogs down the hall for the next shift.",
     "promptZh": "",
     "promptEn": ""
   },

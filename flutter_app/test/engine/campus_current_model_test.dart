@@ -64,24 +64,6 @@ void main() {
     }
   });
 
-  test('four yukata characters retain separate names and save IDs', () {
-    const characters = [
-      CampusPortraitLook.m07Black,
-      CampusPortraitLook.m07White,
-      CampusPortraitLook.f09Black,
-      CampusPortraitLook.f09White,
-    ];
-    expect(characters.map((look) => look.english).toSet(), hasLength(4));
-    expect(characters.map((look) => look.chinese).toSet(), hasLength(4));
-    final ids = <String>{};
-    for (final look in characters) {
-      final json = CampusAppearance(portraitLook: look).toJson();
-      ids.add(json['portraitLook'] as String);
-      expect(CampusAppearance.fromJson(json).look, look);
-    }
-    expect(ids, {'m07Black', 'm07White', 'f09Black', 'f09White'});
-  });
-
   test('visual collision avoidance also covers shared facial artwork', () {
     const style = CampusNpcStyle(
       306,

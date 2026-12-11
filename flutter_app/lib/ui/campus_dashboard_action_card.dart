@@ -1,4 +1,5 @@
 import '../domain/engine/campus_balance_config.dart';
+import '../domain/engine/campus_task_board.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/models/campus_activity.dart';
@@ -50,6 +51,7 @@ class CampusWeeklyActionCard extends StatelessWidget {
     required this.option,
     required this.tag,
     required this.stats,
+    this.comboMilestones = const [],
     this.eventPreviewTitle,
     this.eventPreviewDetail,
     this.deadlineLabel,
@@ -66,6 +68,7 @@ class CampusWeeklyActionCard extends StatelessWidget {
   final CampusDashboardActionOption option;
   final CampusActivityTag tag;
   final List<({String label, Color color})> stats;
+  final List<CampusFlowComboMilestonePreview> comboMilestones;
   final String? eventPreviewTitle;
   final String? eventPreviewDetail;
   final String? deadlineLabel;
@@ -322,11 +325,13 @@ class CampusWeeklyActionCard extends StatelessWidget {
                         color: softInk, fontSize: 12.5, height: 1.32),
                   ),
                 ],
-                if (stats.isNotEmpty || mealRecoveryHint) ...[
+                if (stats.isNotEmpty ||
+                    mealRecoveryHint ||
+                    comboMilestones.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Wrap(
                     spacing: 7,
-                    runSpacing: 3,
+                    runSpacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       if (stats.isNotEmpty) _costText(),
@@ -344,6 +349,11 @@ class CampusWeeklyActionCard extends StatelessWidget {
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w800)),
                           ],
+                        ),
+                      for (final milestone in comboMilestones)
+                        CampusComboMilestonePreviewTag(
+                          milestone: milestone,
+                          fontSize: 10.5,
                         ),
                     ],
                   ),

@@ -37,7 +37,8 @@ class CampusAchievementItemsPage extends StatefulWidget {
     this.embedded = false,
     this.itemsOpenRequest = 0,
     this.peopleOpenRequest = 0,
-    this.peopleContent,
+    this.selectableContactIds,
+    this.onSelectContact,
     this.unreadAchievements = 0,
     this.onAchievementsSeen,
   });
@@ -68,7 +69,8 @@ class CampusAchievementItemsPage extends StatefulWidget {
   final bool embedded;
   final int itemsOpenRequest;
   final int peopleOpenRequest;
-  final Widget? peopleContent;
+  final Set<String>? selectableContactIds;
+  final ValueChanged<String>? onSelectContact;
   final int unreadAchievements;
   final VoidCallback? onAchievementsSeen;
 
@@ -81,6 +83,12 @@ class _CampusAchievementItemsPageState
     extends State<CampusAchievementItemsPage> {
   _CollectionSection _section = _CollectionSection.items;
   Set<String> _recentTracks = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.selectableContactIds != null) _section = _CollectionSection.people;
+  }
 
   @override
   void didUpdateWidget(covariant CampusAchievementItemsPage oldWidget) {
@@ -203,10 +211,6 @@ class _CampusAchievementItemsPageState
         _CollectionSection.people => [
             Text(context.choose('Relationships', '人际关系'), style: campusHeading),
             const SizedBox(height: 8),
-            if (widget.peopleContent case final content?) ...[
-              content,
-              const SizedBox(height: 12),
-            ],
             CampusNetworkSheet(
               run: widget.run,
 
@@ -215,6 +219,8 @@ class _CampusAchievementItemsPageState
               onSocialAction: widget.onSocialAction,
               onCustomize: widget.onCustomizeContact,
               onInvite: widget.onInviteContact,
+              selectableContactIds: widget.selectableContactIds,
+              onSelectContact: widget.onSelectContact,
             ),
           ],
         _CollectionSection.badges => [

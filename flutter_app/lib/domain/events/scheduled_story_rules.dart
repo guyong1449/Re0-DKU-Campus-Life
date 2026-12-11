@@ -2,6 +2,7 @@ import 'dart:math' show max;
 
 import '../engine/campus_achievement_engine.dart';
 import '../engine/campus_balance_config.dart';
+import '../engine/campus_research_state.dart';
 import '../engine/campus_fallback_policy.dart';
 
 import '../engine/campus_dialogue_engine.dart' show dialogueChoiceMoneyCost;
@@ -52,6 +53,10 @@ const _socialFlow = [
   'outing:goobneChicken',
   'outing:arcadePlay',
 ];
+const _socialEventRequiredContacts = <String, String>{
+  'outing:bayBoardGame': 'che',
+  'outing:parcelKit': 'mentor_club',
+};
 const approvedSeasonalEvents = {
   'festival:midAutumnRiddle': (true, 2),
   'festival:mooncake': (true, 2),
@@ -66,16 +71,46 @@ const approvedSeasonalEvents = {
   'festival:earthDay': (false, 3),
   'festival:mayDayTrip': (false, 4),
 };
+
 /// IDs reachable through rotation, seasonal scheduling, or staged research.
 Set<String> get campusScheduledTriggerIds => {
-  ..._studyFlow, ..._lifeFlow, ..._socialFlow, ...approvedResearchFlow,
-  ...approvedPaperFlow, ...approvedSeasonalEvents.keys,
-  ...approvedScheduledMilestones.keys,
-};
+      ..._studyFlow,
+      ..._lifeFlow,
+      ..._socialFlow,
+      ...approvedResearchFlow,
+      ...approvedClubFlow,
+      ...approvedPaperFlow,
+      ...approvedSeasonalEvents.keys,
+      ...approvedScheduledMilestones.keys,
+    };
 
 List<ScheduledCampusStory> _checkedApprovedCampusEvents() {
   final events = authoredCampusStories.scheduled;
   final authored = events.map((event) => event.id).toSet();
+  const sharedFlowEventIds = <String>{'outing:arcadePlay'};
+  final flowGroups = <String, List<String>>{
+    'study': _studyFlow,
+    'life': _lifeFlow,
+    'social': _socialFlow,
+    'research': approvedResearchFlow,
+    'club': approvedClubFlow,
+    'paper': approvedPaperFlow,
+  };
+  final seenFlowByEvent = <String, String>{};
+  for (final entry in flowGroups.entries) {
+    if (entry.value.toSet().length != entry.value.length) {
+      throw StateError('Duplicate event inside flow "${entry.key}".');
+    }
+    for (final id in entry.value) {
+      final previous = seenFlowByEvent[id];
+      if (previous != null && !sharedFlowEventIds.contains(id)) {
+        throw StateError(
+          'Unexpected cross-flow duplicate "$id" in "${entry.key}" and "$previous".',
+        );
+      }
+      seenFlowByEvent[id] = entry.key;
+    }
+  }
   final assigned = campusScheduledTriggerIds;
   if (authored.difference(assigned).isNotEmpty ||
       assigned.difference(authored).isNotEmpty) {
@@ -165,20 +200,14 @@ List<String> approvedMilestonesForWeek(CampusRun run) {
 }
 
 /// Auto-shown seasonal festival or fixed semester milestone for the current week.
-ScheduledCampusStory? autoFestivalForWeek(CampusRun run) {
-  if (run.demo || run.phase == CampusPhase.finale) return null;
-  if (run.roguelikeCounters['autoFestivalShownWeek'] == run.totalWeekPlayed) {
-    return null;
-  }
-  final season = approvedFestivalsForWeek(run, 'life');
-  if (season.isNotEmpty) {
-    return approvedCampusEventsById[season.first];
-  }
-  final milestones = approvedMilestonesForWeek(run);
-  if (milestones.isNotEmpty) {
-    return approvedCampusEventsById[milestones.first];
-  }
-  return null;
+List<ScheduledCampusStory> autoFestivalsForWeek(CampusRun run) {
+  if (run.demo || run.phase == CampusPhase.finale) return const [];
+  return [
+    for (final id in approvedFestivalsForWeek(run, 'life'))
+      if (approvedCampusEventsById[id] case final event?) event,
+    for (final id in approvedMilestonesForWeek(run))
+      if (approvedCampusEventsById[id] case final event?) event,
+  ];
 }
 
 const approvedInterSchoolEvents = {
@@ -208,18 +237,33 @@ bool isApprovedEventUnlockedForWeek(CampusRun run, String id) {
   if (approvedOffCampusPersonalEvents.contains(id)) {
     return week >= CampusBalanceConfig.offCampusEventUnlockWeek;
   }
+  if (!CampusResearchState.of(run).isScheduledEventUnlocked(id)) {
+    return false;
+  }
+  return true;
+}
+
+bool isApprovedEventEligibleForFamily(CampusRun run, String id, String family) {
+  if (!isApprovedEventUnlockedForWeek(run, id)) return false;
+  if (family == 'social') {
+    final requiredContact = _socialEventRequiredContacts[id];
+    if (requiredContact != null && !run.hasMetClassmate(requiredContact)) {
+      return false;
+    }
+  }
   return true;
 }
 
 ScheduledCampusStory? nextApprovedPaperEvent(CampusRun run) {
+  if (!CampusResearchState.of(run).canAdvancePaperChain) return null;
   if (run.demo || run.phase == CampusPhase.finale) return null;
   for (final (i, id) in approvedPaperFlow.indexed) {
     if (run.memories.contains('approvedCompleted:$id')) continue;
     final count = run.roguelikeCounters['researchActionCount'] ?? 0;
     if (count >= (i + 1) * 2 &&
         (i == 0 ||
-            run.memories.contains(
-                'approvedCompleted:${approvedPaperFlow[i - 1]}'))) {
+            run.memories
+                .contains('approvedCompleted:${approvedPaperFlow[i - 1]}'))) {
       return approvedCampusEventsById[id];
     }
     break;
@@ -231,7 +275,9 @@ ScheduledCampusStory? selectApprovedCampusEvent(CampusRun run, String actionId,
     {String? sceneSource}) {
   if (actionId == 'research' && sceneSource?.startsWith('approved:') == true) {
     final paper = nextApprovedPaperEvent(run);
-    return paper != null && sceneSource == 'approved:${paper.id}' ? paper : null;
+    return paper != null && sceneSource == 'approved:${paper.id}'
+        ? paper
+        : null;
   }
   if (!approvedCoreEntry(actionId, sceneSource) ||
       run.demo ||
@@ -247,7 +293,7 @@ ScheduledCampusStory? selectApprovedCampusEvent(CampusRun run, String actionId,
         .where((id) =>
             approvedStoryHash(id) == pending &&
             !approvedPaperFlow.contains(id) &&
-            isApprovedEventUnlockedForWeek(run, id))
+            isApprovedEventEligibleForFamily(run, id, family))
         .firstOrNull;
     if (id != null) return approvedCampusEventsById[id];
   }
@@ -255,14 +301,16 @@ ScheduledCampusStory? selectApprovedCampusEvent(CampusRun run, String actionId,
   final rawCandidates = switch (family) {
     'class' => _studyFlow,
     'research' => approvedResearchFlow,
-    'life' when actionId == 'club' =>
-      _lifeFlow.where((id) => id != 'outing:poolSwim').toList(),
+    'life' when actionId == 'club' => [
+        ...approvedClubFlow,
+        ..._lifeFlow.where((id) => id != 'outing:poolSwim')
+      ],
     'life' => _lifeFlow,
     'social' => _socialFlow,
     _ => const <String>[],
   };
   final candidates = rawCandidates
-      .where((id) => isApprovedEventUnlockedForWeek(run, id))
+      .where((id) => isApprovedEventEligibleForFamily(run, id, family))
       .toList(growable: false);
   if (candidates.isEmpty) return null;
   final freshThisWeek = candidates

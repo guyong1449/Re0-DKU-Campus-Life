@@ -3,11 +3,11 @@
     {
       "setup": [
         "Leaving the Library at dusk, you spot {name} by the lakeside pavilion trying to photograph a duck against the sunset. They turn around and show you a completely blurry shot, laughing at their own luck.",
-        "傍晚从图书馆出来，在湖心亭边撞见{name}正举着手机对着落日和野鸭抓拍。他转头看见你，顺手把镜头里那张拍糊的残影递过来，自嘲蹲了半天白忙活。"
+        "傍晚从图书馆出来，在湖心亭边撞见{name}正举着手机对着落日和野鸭抓拍。他转头看见你，把手机递过来给你看那张拍糊的残影，自嘲蹲了半天白忙活。"
       ],
       "line": [
         "I waited ten minutes for that shot and got a smudge. Want to walk over to the dining hall and help me scout a better angle next time?",
-        "蹲了十分钟就拍出个残影。正好顺路去食堂，下次要不要一起找个好点的机位？"
+        "蹲了十分钟就拍出个残影。要不要顺路一起去食堂，顺便帮我想想下次换哪个机位？"
       ],
       "reply": [
         "Point out the bridge rail and promise to come along next time",
@@ -23,7 +23,7 @@
       ],
       "keepResult": [
         "You catch the duck right as it ripples across the orange reflection and AirDrop the photo over. Halfway back to your dorm, they text that they already set it as their lock screen.",
-        "你刚好抓拍到野鸭划开晚霞倒影的一瞬间，顺手传给了他。刚走回宿舍楼下，他就发消息说已经设成锁屏了。"
+        "你刚好抓拍到野鸭划开晚霞倒影的那一幕，直接传给了他。刚走回宿舍楼下，他就发消息说已经设成锁屏了。"
       ]
     },
     {
@@ -41,7 +41,7 @@
       ],
       "replyResult": [
         "They grin and immediately pin the shop on the map so neither of you forgets. Before unlocking the bikes, they tell you to skip lunch snacks so you have room for dessert.",
-        "他笑着立刻在地图里标了收藏，还顺手设了个提醒。临推车返程前，特意叮嘱你明天午饭别吃太撑，留着肚子吃泡芙。"
+        "他笑着立刻在地图里点了收藏，还设了个提醒。临推车返程前，特意叮嘱你明天午饭别吃太撑，留着肚子吃泡芙。"
       ],
       "keep": [
         "Say you will text as soon as you wrap up your coursework",
@@ -58,7 +58,7 @@
         "晚上校园草坪放露天电影，看到一半起了阵凉风。{name}从包里翻出多带的一件卫衣披到你肩上，自己也往这边挪近了半步。"
       ],
       "line": [
-        "Honestly, I barely followed the plot tonight—I kept looking over to see which jokes made you laugh.",
+        "Honestly, I barely followed the plot tonight. I kept looking over to see which jokes made you laugh.",
         "说实话，今晚的电影我压根没看进去多少，大半场都在偷偷看你笑没笑。"
       ],
       "reply": [
@@ -75,7 +75,7 @@
       ],
       "keepResult": [
         "They laugh softly and say they will gladly rewatch it with you anytime. Neither of you hurries off the lawn even after the projector clicks shut.",
-        "他轻笑一声，说只要是你陪着看，再重刷一遍也乐意。放映机关掉后，两个人也没急着散场，就着路灯慢慢往宿舍走。"
+        "他轻笑一声，说只要是你陪着看，再刷一遍也乐意。放映机关掉后，两个人也没急着散场，就着路灯慢慢往宿舍走。"
       ]
     },
     {

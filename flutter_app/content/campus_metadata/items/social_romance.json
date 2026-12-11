@@ -24,7 +24,7 @@
     "rarity": "rare",
     "isConsumable": false,
     "price": 140,
-    "flavorTextZh": "聚餐或者逛湖边时随手拍一张，几秒钟吐出来就能直接送给朋友留念",
+    "flavorTextZh": "聚餐或者逛湖边时随手拍一张，相纸几秒钟吐出来就能直接送给朋友留念",
     "flavorTextEn": "Snap a shot at dinner or by the lake and hand your friend a print on the spot.",
     "statModifiers": {
       "socialPercent": 40
@@ -32,7 +32,7 @@
     "unlockedChoiceTag": "invite_to_show",
     "choiceLabelZh": "抽一张拍立得相纸，把今晚的合影印出来",
     "choiceLabelEn": "Snap an instant print from the Instant Film Pack",
-    "choiceResultZh": "相纸慢慢显出暖黄的灯光和笑脸，你顺手递给了旁边的朋友。对方接过去晃了晃，笑着说要夹在手机壳里",
+    "choiceResultZh": "相纸慢慢显出暖黄的灯光和笑脸，你递给旁边的朋友。对方接过去晃了晃，笑着说正好夹进手机壳里。",
     "choiceResultEn": "Warm lights and smiles fade into view on the print, and you hand it to your friend.",
     "ifAffinityRouteId": "envy"
   },
@@ -44,7 +44,7 @@
     "rarity": "common",
     "isConsumable": false,
     "price": 95,
-    "flavorTextZh": "翻到最后一页其实没写什么套路，只用红笔圈了三个字：认真听",
+    "flavorTextZh": "翻到最后一页，其实没写什么套路，只用红笔圈了三个字：认真听",
     "flavorTextEn": "No real tricks inside, just three words circled on the last page: actually listen.",
     "statModifiers": {
       "socialPercent": 18
@@ -64,13 +64,13 @@
     "rarity": "rare",
     "isConsumable": false,
     "price": 0,
-    "flavorTextZh": "里面留着以前做过的项目和踩坑记录，页边全是手写标注",
+    "flavorTextZh": "里面留着以前做过的项目和踩坑记录，代码和文档里满是批注",
     "flavorTextEn": "Packed with old projects, bug notes, and margin comments from someone who took the class before.",
     "statModifiers": {
       "techPercent": 18
     },
     "unlockedChoiceTag": "inspect_old_project",
-    "choiceLabelZh": "翻开旧 U 盘里的踩坑笔记对照排查",
+    "choiceLabelZh": "打开旧 U 盘里的踩坑笔记对照排查",
     "choiceLabelEn": "Check the debugging notes on the Senior Student USB Drive",
     "choiceResultZh": "旧注释里正好记过一模一样的报错，连排查步骤都标得清清楚楚。照着试了一遍，三两下就把问题解开了。",
     "choiceResultEn": "An old note in the drive documents the exact same pitfall, letting you sidestep it cleanly.",

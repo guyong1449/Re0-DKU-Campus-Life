@@ -6,6 +6,18 @@ import 'campus_run.dart';
 /// Unified warm natural skin tone for default/non-custom campus actors.
 const campusDefaultSkinHex = 0xfff2d8c9;
 
+final campusNpcSkinSwatches = List<(int, String, String)>.unmodifiable([
+  (campusDefaultSkinHex, 'Campus Neutral', '校园自然肤'),
+  (CampusNpcHeritage.eastAsian.skinHex, 'Light Beige', '浅米肤'),
+  (0xfff0d5ad, 'Golden Beige', '浅金米肤'),
+  (campusPortraitPaletteHex(CampusPortraitLook.f07).skin, 'Soft Beige', '柔米肤'),
+  (campusPortraitPaletteHex(CampusPortraitLook.m14).skin, 'Warm Beige', '暖米肤'),
+  (campusPortraitPaletteHex(CampusPortraitLook.f04).skin, 'Soft Peach', '柔桃肤'),
+  (CampusNpcHeritage.warmChestnut.skinHex, 'Warm Peach', '暖桃肤'),
+  (CampusNpcHeritage.oliveBrunette.skinHex, 'Olive Beige', '橄榄米肤'),
+  (CampusNpcHeritage.southAsian.skinHex, 'Warm Wheat', '暖麦肤'),
+]);
+
 typedef CampusPortraitPaletteHex = ({
   int hair,
   int skin,
@@ -359,6 +371,7 @@ class CampusActorProfile {
     this.staffRole,
     this.rosterEnName,
     this.spriteOverride,
+    this.customPortrait,
     this.npcAppearance,
   });
 
@@ -378,6 +391,9 @@ class CampusActorProfile {
   final String? staffRole;
   final String? rosterEnName;
   final CampusContactSpriteOverride? spriteOverride;
+  final CampusCustomPortrait? customPortrait;
+
+  bool get hasCustomPortrait => customPortrait != null && customPortrait!.isValid;
 
   bool get hasCustomLook => customLook != null;
   bool get hasSpriteOverride =>
@@ -403,7 +419,8 @@ class CampusActorProfile {
       other.customLook == customLook &&
       other.staffRole == staffRole &&
       other.rosterEnName == rosterEnName &&
-      other.spriteOverride == spriteOverride;
+      other.spriteOverride == spriteOverride &&
+      other.customPortrait == customPortrait;
 
   @override
   int get hashCode => Object.hash(
@@ -423,6 +440,7 @@ class CampusActorProfile {
         staffRole,
         rosterEnName,
         spriteOverride,
+        customPortrait,
       );
 }
 
@@ -564,7 +582,10 @@ String canonicalCampusActorKey(String key) {
   if (CampusClassmateRoster.isCrushSlot(id)) {
     return 'contact-${CampusClassmateRoster.normalizeCrushId(id)}';
   }
-  if (campusRecurringContacts.containsKey(id)) return 'contact-$id';
+  if (CampusClassmateRoster.isDynamicRoommateSlot(id) ||
+      campusRecurringContacts.containsKey(id)) {
+    return 'contact-$id';
+  }
   if (campusPeers.containsKey(id)) return 'peer:$id';
   return key;
 }
@@ -579,7 +600,10 @@ String? classmateSlotIdFromActorKey(String key) {
     if (raw == 'crush' || CampusClassmateRoster.crushSlots.contains(raw)) {
       return CampusClassmateRoster.normalizeCrushId(raw);
     }
-    if (campusRecurringContacts.containsKey(raw)) return raw;
+    if (CampusClassmateRoster.isDynamicRoommateSlot(raw) ||
+        campusRecurringContacts.containsKey(raw)) {
+      return raw;
+    }
   }
   return null;
 }
@@ -671,17 +695,31 @@ CampusActorProfile resolveCampusActorProfile(
     _ => null,
   };
 
+  final contactLookupKey = classmateId ?? (faculty ? canonicalKey : null);
   final customLook =
-      classmateId == null ? null : run?.customLookFor(classmateId);
-  final spriteOverride =
-      classmateId == null ? null : run?.customSpriteFor(classmateId);
+      contactLookupKey == null ? null : run?.customLookFor(contactLookupKey);
+  final CampusContactSpriteOverride? spriteOverride = contactLookupKey == null ? null : run?.customSpriteFor(contactLookupKey);
+  final customPortrait =
+      contactLookupKey == null ? null : run?.customPortraitFor(contactLookupKey);
+  final hasCustomPortrait = customPortrait != null && customPortrait.isValid;
+
   final hasSpriteOverride =
       spriteOverride != null && !spriteOverride.isEmpty;
-  final genderOverride = run?.contactGenderOverrideIsWoman(canonicalKey);
+  final enforcedRoommateWoman = classmateId != null &&
+          run?.playerIsWoman != null &&
+          (run!.isCurrentRoommate(classmateId) ||
+              CampusClassmateRoster.isRoommateSlot(classmateId))
+      ? run.playerIsWoman
+      : null;
+  final genderOverride =
+      enforcedRoommateWoman ?? run?.contactGenderOverrideIsWoman(canonicalKey);
   final authoredWoman = genderOverride ??
       (faculty
-      ? CampusRun.builtInFacultyIsWoman(canonicalKey.substring(10))
-      : customLook?.isWoman ??
+          ? customLook?.isWoman ??
+              customPortrait?.generatedSprite?.isWoman ??
+              CampusRun.builtInFacultyIsWoman(canonicalKey.substring(10))
+          : customLook?.isWoman ??
+              customPortrait?.generatedSprite?.isWoman ??
           (classmateId == 'roommate' && run?.playerIsWoman == null
               ? roommateIsWoman ?? roster?.isWoman
               : roster?.isWoman));
@@ -739,7 +777,8 @@ CampusActorProfile resolveCampusActorProfile(
               : CampusNpcAppearance.facultyMentor;
   final palette =
       npcAppearance?.palette ?? campusPortraitPaletteHex(portraitLook!);
-  final usesHeritage = customLook == null && isIntl;
+  final usesHeritage =
+      customLook == null && !hasSpriteOverride && !hasCustomPortrait && isIntl;
   final lookIndex = code ~/ 2;
 
   final skinHex = (customLook != null || usePortraitWardrobe)
@@ -761,7 +800,12 @@ CampusActorProfile resolveCampusActorProfile(
   final irisHex =
       npcAppearance?.iris ?? (usesHeritage ? heritage!.irisHex : palette.iris);
 
-  final staffRole = canonicalKey == 'contact-roommate'
+  final isActiveRoommate = classmateId != null
+      ? (run != null
+          ? run.isCurrentRoommate(classmateId)
+          : canonicalKey == 'contact-roommate')
+      : canonicalKey == 'contact-roommate';
+  final staffRole = isActiveRoommate
       ? 'roommate'
       : canonicalKey.startsWith('npc:')
           ? canonicalKey.substring(4)
@@ -784,5 +828,6 @@ CampusActorProfile resolveCampusActorProfile(
     staffRole: staffRole,
     rosterEnName: roster?.en,
     spriteOverride: spriteOverride,
+    customPortrait: hasCustomPortrait ? customPortrait : null,
   );
 }

@@ -168,7 +168,7 @@
     ],
     "opening": [
       "The moment you open the incubator, you see a color that shouldn’t be in the culture dish. Everyone around the bench goes quiet.",
-      "打开培养箱那一秒，皿里飘出一片不该有的奇怪颜色，整组围在实验台前一下没了声。"
+      "打开培养箱那一秒，培养皿里泛出一片不该有的奇怪颜色，整组围在实验台前一下没了声。"
     ],
     "cast": {
       "kind": "role",
@@ -186,7 +186,7 @@
       "speakerNameEn": "Lab group",
       "expressionTag": "alarmed",
       "linesZh": [
-        "打开培养箱那一秒，皿里飘出一片不该有的奇怪颜色，整组围在实验台前一下没了声。"
+        "打开培养箱那一秒，培养皿里泛出一片不该有的奇怪颜色，整组围在实验台前一下没了声。"
       ],
       "linesEn": [
         "The moment you open the incubator, you see a color that shouldn’t be in the culture dish. Everyone around the bench goes quiet."
@@ -237,7 +237,7 @@
             "tech": 1
           },
           "fixedEffects": true,
-          "resultTextZh": "你把这批出问题的环节老老实实记进实验记录本，顺手约好了下一轮机时。等重新备液重来时，大家至少知道该避开哪一步",
+          "resultTextZh": "你把这批出问题的环节老老实实记进实验记录本，也约好了下一轮机时。等重新备液重来时，大家至少知道该避开哪一步",
           "resultTextEn": "You document where this batch went wrong and book the next slot, so the team knows what to watch out for next time."
         }
       ]
@@ -319,7 +319,7 @@
             "energy": 5
           },
           "fixedEffects": true,
-          "resultTextZh": "你把明天要测的样品顺序重新理好，顺手约了新的空闲时段。不用硬熬通宵赶工，回寝室也能踏实睡一觉",
+          "resultTextZh": "你把明天要测的样品顺序重新理好，又约了新的空闲时段。不用硬熬通宵赶工，回寝室能好好睡一觉",
           "resultTextEn": "You verify the sample order, book tomorrow’s open slot, and head back for a proper night’s sleep."
         }
       ]
@@ -463,7 +463,7 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "research",
+    "actionId": "class",
     "sceneSource": "dorm_voiceover_noise",
     "pool": "pressure",
     "dialogue": {
@@ -664,7 +664,7 @@
           "riskNearTextEn": "The meaning comes through, though several puns remain unverified.",
           "riskMissTextZh": "带队老师刚接上话，受访者突然换了更快的乡音，几句关键细节还是没听清。",
           "riskMissTextEn": "The interviewee switches to an even faster local cadence mid-translation, leaving several key details blurred.",
-          "resultTextZh": "带队老师在旁边顺手一搭桥，阿姨的话立马全听明白了。聊到关键地方，阿姨还兴致勃勃地多举了几个以前的老例子",
+          "resultTextZh": "带队老师在旁边帮着一翻译，阿姨的话立马全听明白了。聊到关键地方，阿姨还兴致勃勃地多举了几个以前的老例子",
           "resultTextEn": "With the trip leader interpreting, everything clicks, and the interviewee adds a few lively local examples from years past."
         },
         {
@@ -942,7 +942,7 @@
           },
           "fixedEffects": true,
           "contactDelta": 4,
-          "resultTextZh": "顺着借阅登记一路查下去，原来这册文献上个月被送去修复室了。知道它没丢只是暂借出去，你心里总算踏实了",
+          "resultTextZh": "顺着借阅登记一路查下去，原来这册文献上个月被送去修复室了。知道它没丢只是暂借出去，你总算放了心",
           "resultTextEn": "The log points to conservation and resolves the missing box."
         },
         {
@@ -1203,7 +1203,7 @@
           "riskNearTextEn": "The new map works, though one teammate rejects the core definition.",
           "riskMissTextZh": "反方视角把原本的论点拆得太散，下课前没来得及收口，只好先保留两版草图。",
           "riskMissTextEn": "The counter-argument tears the original structure apart faster than you can rebuild it, leaving two half-finished drafts.",
-          "resultTextZh": "换着反方视角把图重画一遍，原本藏在逻辑里的盲点一下子全露了出来。顺手把漏洞补上后，整组结论比之前扎实多了",
+          "resultTextZh": "换着反方视角把图重画一遍，原本藏在逻辑里的盲点一下子全露了出来。把漏洞补上后，整组结论比之前扎实多了",
           "resultTextEn": "The blind spot surfaces and leaves the conclusion stronger."
         },
         {
@@ -1231,7 +1231,7 @@
     ],
     "opening": [
       "Well into the seminar nobody has budged. Breaking the discussion into efficiency, fairness, and rights on the whiteboard finally gives everyone something to work with.",
-      "研讨课争论了半天谁也说服不了谁，把效率、公平和权利三大块拍上白板拆开后，讨论才算有了落脚点。"
+      "研讨课争论了半天谁也说服不了谁，把效率、公平和权利三大块写上白板拆开后，讨论才算有了落脚点。"
     ],
     "cast": {
       "kind": "dialogue"
@@ -1249,7 +1249,7 @@
       "speakerNameEn": "Instructor",
       "expressionTag": "competitive",
       "linesZh": [
-        "研讨课争论了半天谁也说服不了谁，把效率、公平和权利三大块拍上白板拆开后，讨论才算有了落脚点。"
+        "研讨课争论了半天谁也说服不了谁，把效率、公平和权利三大块写上白板拆开后，讨论才算有了落脚点。"
       ],
       "linesEn": [
         "Well into the seminar nobody has budged. Breaking the discussion into efficiency, fairness, and rights on the whiteboard finally gives everyone something to work with."
@@ -1302,7 +1302,7 @@
             "energy": 4
           },
           "fixedEffects": true,
-          "resultTextZh": "回去只集中改了最关键的那一页，没把整篇稿子推倒重来。赶在熄灯前收了工，总算能踏实睡一觉",
+          "resultTextZh": "回去只集中改了最关键的那一页，没把整篇稿子推倒重来。赶在熄灯前收了工，总算能早点回寝睡觉",
           "resultTextEn": "The clinic does not turn into an overnight rewrite"
         }
       ]
@@ -1462,7 +1462,7 @@
           "riskNearTextEn": "The frontline view is added, while responsibility remains blurred.",
           "riskMissTextZh": "一线经办口径和条文对不上号，图上多出两条死循环，只能先标红待查。",
           "riskMissTextEn": "Frontline practice clashes with the written rule, leaving two unresolved loops marked in red on the chart.",
-          "resultTextZh": "老师补上一线经办人的视角后，一条之前漏掉的反馈回路终于接上了。整张政策执行图瞬间走通，全组都松了口气",
+          "resultTextZh": "老师补上一线经办人的视角后，一条之前漏掉的反馈回路终于接上了。整张政策执行图一下走通，全组都松了口气",
           "resultTextEn": "A missing feedback loop closes the implementation map"
         },
         {
@@ -1836,7 +1836,7 @@
           "riskNearTextEn": "Core rights are clear, while one data-use phrase needs later review.",
           "riskMissTextZh": "复述到数据保存期限时还是绕了弯，小吴建议把这页拆成两段再重发。",
           "riskMissTextEn": "The data-retention clause still tangles on a read-aloud, so Xiao Wu suggests splitting the page before sending.",
-          "resultTextZh": "小吴现场复述了一遍，一下听出两处容易让人误会的地方。顺手把整份问卷一起润色完，读起来顺耳多了",
+          "resultTextZh": "小吴现场复述了一遍，一下听出两处容易让人误会的地方。干脆把整份问卷一起润色完，读起来顺耳多了",
           "resultTextEn": "Teach-back exposes two ambiguities and improves the full consent script."
         },
         {
@@ -1929,7 +1929,7 @@
     ],
     "opening": [
       "After an afternoon of pushing a conjecture while sketching on the whiteboard, an offhand counterexample knocks it down. Everyone stares at the equations for a beat, then tightening the premise around that flaw makes the whole proof click.",
-      "推了半下午的猜想，在白板上写写画画时被随手想出来的一个反例直接推翻了。几个人对着算式愣了一会儿，顺着这个漏洞一改前提，新的思路一下就通了。"
+      "推了半下午的猜想，在白板上写写画画时被临时想出来的一个反例直接推翻了。几个人对着算式愣了一会儿，顺着这个漏洞一改前提，新的思路一下就通了。"
     ],
     "cast": {
       "kind": "role",
@@ -1951,7 +1951,7 @@
       "speakerNameEn": "Classmate",
       "expressionTag": "competitive",
       "linesZh": [
-        "推了半下午的猜想，在白板上写写画画时被随手想出来的一个反例直接推翻了。几个人对着算式愣了一会儿，顺着这个漏洞一改前提，新的思路一下就通了。"
+        "推了半下午的猜想，在白板上写写画画时被临时想出来的一个反例直接推翻了。几个人对着算式愣了一会儿，顺着这个漏洞一改前提，新的思路一下就通了。"
       ],
       "linesEn": [
         "After an afternoon of pushing a conjecture while sketching on the whiteboard, an offhand counterexample knocks it down. Everyone stares at the equations for a beat, then tightening the premise around that flaw makes the whole proof click."
@@ -1971,7 +1971,7 @@
           },
           "fixedEffects": true,
           "contactDelta": 4,
-          "resultTextZh": "把反例的最小构造条件工工整整抄在白板边上，整条思路瞬间明朗了。原猜想漏掉的那个前提，这下看得一清二楚",
+          "resultTextZh": "把反例的最小构造条件工工整整抄在白板边上，整条思路一下明朗了。原猜想漏掉的那个前提，这下看得一清二楚",
           "resultTextEn": "Once formalized, the counterexample reveals the missing condition."
         },
         {
@@ -2179,7 +2179,7 @@
             "energy": 4
           },
           "fixedEffects": true,
-          "resultTextZh": "你把这段误触录屏存进复盘文件夹，顺手叫停了本来要加的几个花哨功能。先把最核心的入口理顺，比堆一堆按钮管用多了",
+          "resultTextZh": "你把这段误触录屏存进复盘文件夹，同时叫停了本来要加的几个花哨功能。先把最核心的入口理顺，比堆一堆按钮管用多了",
           "resultTextEn": "You save the misclick recording for review and pause the extra features, keeping the team focused on fixing the core entry."
         }
       ]
@@ -2675,7 +2675,7 @@
           },
           "fixedEffects": true,
           "contactDelta": 4,
-          "resultTextZh": "翻开操作日志一查，原来是以前顺手设过的一条自动同步规则在半夜触发了。虚惊一场，顺便把那条旧规则也清理掉了",
+          "resultTextZh": "翻开操作日志一查，原来是以前随手设过的一条自动同步规则在半夜触发了。虚惊一场，顺便把那条旧规则也清理掉了",
           "resultTextEn": "The edit history points to an old automation rule"
         },
         {
@@ -2763,7 +2763,7 @@
             "tech": 1
           },
           "fixedEffects": true,
-          "resultTextZh": "你把这几个离群值用红框标了出来，准备明天组会直接拿出来讨论。心里踏实了不少，汇报也有实打实的细节可讲",
+          "resultTextZh": "你把这几个离群值用红框标了出来，准备明天组会直接拿出来讨论。心里有底多了，汇报也有实打实的细节可讲",
           "resultTextEn": "You mark the outliers clearly to bring up at tomorrow’s lab meeting, feeling much steadier about it."
         },
         {
@@ -2916,7 +2916,7 @@
             "social": -3
           },
           "fixedEffects": true,
-          "resultTextZh": "群里瞬间安静了好一阵，对方早上醒来疯狂私信解释，组里气氛彻底冷了下来。",
+          "resultTextZh": "群里一下安静了好一阵，对方早上醒来疯狂私信解释，组里气氛彻底冷了下来。",
           "resultTextEn": "The group chat goes dead silent for ten minutes. They flood your DMs with explanations in the morning, and the team’s mood turns icy."
         },
         {
@@ -2932,7 +2932,7 @@
             "social": 3
           },
           "fixedEffects": true,
-          "resultTextZh": "你保留了队友原本的内容，顺手把骨架理顺并补了几句过渡词。第二天上台流畅得像彩排过好几遍，课后队友主动请全组喝了奶茶。",
+          "resultTextZh": "你保留了队友原本的内容，把骨架理顺并补了几句过渡词。第二天上台流畅得像彩排过好几遍，课后队友主动请全组喝了奶茶。",
           "resultTextEn": "The presentation lands smoothly without alienating anyone, and your teammates treat you to milk tea."
         }
       ]
@@ -2953,7 +2953,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "rest",
+    "actionId": "class",
     "sceneSource": "dormCurtainMorning",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -3502,7 +3502,7 @@
             "energy": 4
           },
           "fixedEffects": true,
-          "resultTextZh": "下一组接手后示范了一个更顺手的固定角度。你少拍了一张图，却多记下了下次不会再拧不动的窍门。",
+          "resultTextZh": "下一组接手后示范了一个更好拧的固定角度。你少拍了一张图，却多记下了下次不会再拧不动的窍门。",
           "resultTextEn": "The next group shows you a steadier mounting angle. You take one fewer scan, but walk away knowing how to avoid the jam next time."
         }
       ]
@@ -3586,7 +3586,7 @@
           "riskNearTextEn": "The speaker smiles and flips to the appendix, where they already addressed it. Still, your question comes across as genuine, and the adviser even compliments you on reading the plot closely.",
           "riskMissTextZh": "一紧张把横纵轴的两个指标念反了，全场安静了两秒才有人帮你圆回来。你耳根发烫坐下，小徐在桌下轻轻拍了拍你的手背。",
           "riskMissTextEn": "Nerves get the best of you and you mix up the two axis metrics, drawing a brief awkward pause before someone gently corrects it. As you sit back down blushing, Xiao Xu gives your hand a reassuring tap under the table.",
-          "resultTextZh": "你的提问刚好切中了实验里的盲点。导师听完顺手记下了你的名字，还邀你下周跟着试跑一个小任务",
+          "resultTextZh": "你的提问刚好切中了实验里的盲点。导师听完记下了你的名字，还邀你下周跟着试跑一个小任务",
           "resultTextEn": "The adviser writes down your name and asks you to try a small task next week."
         },
         {
@@ -3674,7 +3674,7 @@
           "riskNearTextEn": "The practice goes well, though one topic still needs your own method.",
           "riskMissTextZh": "照着抄下来的套路一碰变式题就卡壳，你只好停下来按自己的思路重推",
           "riskMissTextEn": "The copied steps fail on a variation, so you switch back to your own pace.",
-          "resultTextZh": "清单里的两道难题正好戳中你平时最容易丢分的地方。顺着批注做完一遍，心里瞬间有底了不少",
+          "resultTextZh": "清单里的两道难题正好戳中你平时最容易丢分的地方。顺着批注做完一遍，心里一下有底了不少",
           "resultTextEn": "Two problems on the list hit exactly where you used to lose marks."
         },
         {
@@ -3767,7 +3767,7 @@
           "riskNearTextEn": "The largest context length stalled, but the medium preset runs smoothly.",
           "riskMissTextZh": "显存跑到一半爆了，只好先退回默认配置",
           "riskMissTextEn": "VRAM overflowed halfway through, so you roll back to the default preset.",
-          "resultTextZh": "反复测完几组参数，你总算摸清了这台本子显存能扛到哪儿。顺手记下最稳的那套配置，后面拿来跑日常脚本省心多了",
+          "resultTextZh": "反复测完几组参数，你总算摸清了这台本子显存能扛到哪儿。记下最稳的那套配置，后面拿来跑日常脚本省心多了",
           "resultTextEn": "A few test runs show where your laptop’s VRAM limit sits, and you save the steadiest preset for daily use."
         },
         {

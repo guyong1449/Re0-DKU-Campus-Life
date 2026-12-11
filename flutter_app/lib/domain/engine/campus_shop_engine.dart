@@ -18,6 +18,13 @@ class CampusShopEngine {
   static const shopRestockPrice = CampusModifierCaps.shopRestockPrice;
   static const _lockedOfferPrefix = 'lockedShopOffer:';
 
+  static CampusItem _requireItem(String domain, String itemId) =>
+      campusItemsById[itemId] ??
+      CampusFallbackPolicy.failMissingConfig(
+        domain,
+        'Unknown itemId "$itemId"',
+      );
+
   static String _lockedOfferKey(String itemId) => '$_lockedOfferPrefix$itemId';
 
   static void _clearOfferLock(CampusRun run, String itemId) {
@@ -36,8 +43,8 @@ class CampusShopEngine {
       ];
 
   static bool toggleOfferLock(CampusRun run, String itemId) {
-    final item = campusItemsById[itemId];
-    if (item == null || item.price <= 0) return false;
+    final item = _requireItem('shop.toggleOfferLock', itemId);
+    if (item.price <= 0) return false;
     if (!item.isConsumable && run.ownedItemIds.contains(itemId)) return false;
     final key = _lockedOfferKey(itemId);
     if (isOfferLocked(run, itemId)) {
@@ -76,13 +83,13 @@ class CampusShopEngine {
   ) =>
       actionPointUpgradeIds
           .where(run.ownedItemIds.contains)
-          .map((id) => campusItemsById[id]?.statModifiers[modifier] ?? 0)
+          .map((id) => _requireItem('shop.pacingUpgrade', id).statModifiers[modifier] ?? 0)
           .fold(0, (sum, value) => sum + value);
 
   static int ownedEventCapUpgradeBonus(CampusRun run) => eventCapUpgradeIds
       .where(run.ownedItemIds.contains)
       .map((id) =>
-          campusItemsById[id]?.statModifiers['weeklyEventCapBonus'] ?? 0)
+          _requireItem('shop.eventCapUpgrade', id).statModifiers['weeklyEventCapBonus'] ?? 0)
       .fold(0, (sum, value) => sum + value);
 
   static int restocksUsedThisWeek(CampusRun run) =>
@@ -130,7 +137,7 @@ class CampusShopEngine {
   static List<CampusItem> offersForWeek(CampusRun run) {
     final saved = [
       for (final id in run.weeklyShopOfferIds.toSet())
-        if (campusItemsById[id] case final item? when
+        if (_requireItem('shop.weeklyOffer', id) case final item when
             item.price > 0 && _isActionPointUpgradeAvailable(run, id))
           item,
     ];
@@ -165,7 +172,7 @@ class CampusShopEngine {
     const cap = CampusModifierCaps.shopMaxOffersPerRefresh;
     final offers = <CampusItem>[
       for (final id in lockedOfferIds(run))
-        if (campusItemsById[id] case final item? when
+        if (_requireItem('shop.lockedOffer', id) case final item when
             item.price > 0 && _isActionPointUpgradeAvailable(run, id))
           if (item.isConsumable || !run.ownedItemIds.contains(id)) item,
     ].take(cap).toList();
@@ -273,8 +280,8 @@ class CampusShopEngine {
   }
 
   static bool purchase(CampusRun run, String itemId) {
-    final item = campusItemsById[itemId];
-    if (item == null || item.price <= 0) return false;
+    final item = _requireItem('shop.purchase', itemId);
+    if (item.price <= 0) return false;
     if (!_isActionPointUpgradeAvailable(run, itemId)) return false;
     if (!item.isConsumable && run.ownedItemIds.contains(itemId)) return false;
     final offers = offersForWeek(run);
@@ -337,17 +344,11 @@ class CampusShopEngine {
   }
 
   static bool hasRoomForItemGrant(CampusRun run, String itemId) =>
-      campusItemsById[itemId]?.isConsumable != true ||
+      !_requireItem('shop.hasRoomForItemGrant', itemId).isConsumable ||
       _nextConsumableCount(run, itemId) != null;
 
   static bool grantItem(CampusRun run, String itemId) {
-    final item = campusItemsById[itemId];
-    if (item == null) {
-      CampusFallbackPolicy.failMissingConfig(
-        'shop.grantItem',
-        'Unknown itemId "$itemId"',
-      );
-    }
+    final item = _requireItem('shop.grantItem', itemId);
     if (item.isConsumable) {
       final nextCount = _nextConsumableCount(run, itemId);
       if (nextCount == null) return false;
@@ -360,9 +361,9 @@ class CampusShopEngine {
   }
 
   static bool canUseConsumable(CampusRun run, String itemId) {
-    final item = campusItemsById[itemId];
+    final item = _requireItem('shop.canUseConsumable', itemId);
     final count = run.consumables[itemId] ?? 0;
-    if (item == null || !item.isConsumable || count <= 0) return false;
+    if (!item.isConsumable || count <= 0) return false;
     final bonuses = item.statModifiers;
     final energyDelta = bonuses['energy'] ?? 0;
     if (energyDelta < 0 && run.energy < -energyDelta) return false;
@@ -380,7 +381,7 @@ class CampusShopEngine {
 
   static bool useConsumable(CampusRun run, String itemId) {
     if (!canUseConsumable(run, itemId)) return false;
-    final item = campusItemsById[itemId]!;
+    final item = _requireItem('shop.useConsumable', itemId);
     final count = run.consumables[itemId]!;
     final bonuses = item.statModifiers;
     final energyDelta = bonuses['energy'] ?? 0;
@@ -413,10 +414,8 @@ class CampusShopEngine {
   }
 
   static bool equip(CampusRun run, String itemId) {
-    final item = campusItemsById[itemId];
-    if (item == null ||
-        item.isConsumable ||
-        !run.ownedItemIds.contains(itemId)) {
+    final item = _requireItem('shop.equip', itemId);
+    if (item.isConsumable || !run.ownedItemIds.contains(itemId)) {
       return false;
     }
 

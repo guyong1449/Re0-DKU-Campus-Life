@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/campus_catalog_content.dart' show CampusTask;
 import '../../domain/engine/campus_dialogue_engine.dart';
 import '../../domain/engine/campus_gameplay_models.dart';
-import '../../domain/engine/campus_local_outings.dart'
-    show campusSeasonalOutingId, campusWeeklyInvitations, campusWeeklyOutings;
 import '../../domain/engine/campus_social.dart'
     show campusFriendExtraEventContactId, resolveCampusStoryNames;
 import '../../domain/engine/campus_weekly_class.dart';
@@ -16,6 +14,19 @@ import '../campus_dashboard_session.dart';
 import '../language.dart';
 import 'campus_event_contact.dart';
 import 'campus_weekly_routine_intro.dart';
+
+sealed class _WeeklyOpeningStep {
+  const _WeeklyOpeningStep();
+}
+
+final class _WeeklyFestivalStep extends _WeeklyOpeningStep {
+  const _WeeklyFestivalStep(this.story);
+  final ScheduledCampusStory story;
+}
+
+final class _WeeklyClassStep extends _WeeklyOpeningStep {
+  const _WeeklyClassStep();
+}
 
 class CampusDashboardWeeklyRoutine {
   const CampusDashboardWeeklyRoutine({
@@ -77,27 +88,40 @@ class CampusDashboardWeeklyRoutine {
     return false;
   }
 
-  ScheduledCampusStory? get _availableFestival {
-    final scheduled = autoFestivalForWeek(run);
-    if (scheduled == null) return null;
-    final dialogue = scheduled.dialogueFor(run);
-    return _hasAffordableChoice(dialogue.choices) ? scheduled : null;
+  List<ScheduledCampusStory> get _availableFestivals {
+    if (_courseSelectionRequired) return const [];
+    return [
+      for (final scheduled in autoFestivalsForWeek(run))
+        if (_hasAffordableChoice(scheduled.dialogueFor(run).choices)) scheduled,
+    ];
+  }
+
+  List<_WeeklyOpeningStep> get _openingQueue => [
+        for (final festival in _availableFestivals)
+          _WeeklyFestivalStep(festival),
+        if (CampusWeeklyClassEngine.needsClass(run)) const _WeeklyClassStep(),
+      ];
+  void _openOpeningStep(_WeeklyOpeningStep step) {
+    switch (step) {
+      case _WeeklyFestivalStep(:final story):
+        _applyWeeklyPreEventState(story);
+      case _WeeklyClassStep():
+        _applyWeeklyClassState();
+    }
   }
 
   List<String> _weeklyHighlights() {
     final currentWeek = run.totalWeekPlayed;
-    final seasonalId = campusSeasonalOutingId(run);
     final pendingById = {
       for (final pending in run.pendingExtraEvents) pending.eventId: pending,
     };
     final candidates =
-        <({String title, bool seasonal, int remainingWeeks, bool fresh, int order})>[];
+        <({String title, int remainingWeeks, bool fresh, int order})>[];
     final seen = <String>{};
     var order = 0;
 
     void addCandidate(
       String title, {
-      required bool seasonal,
       required int remainingWeeks,
       required bool fresh,
     }) {
@@ -105,7 +129,6 @@ class CampusDashboardWeeklyRoutine {
       if (trimmed.isEmpty || !seen.add(trimmed)) return;
       candidates.add((
         title: trimmed,
-        seasonal: seasonal,
         remainingWeeks: remainingWeeks,
         fresh: fresh,
         order: order++,
@@ -121,38 +144,12 @@ class CampusDashboardWeeklyRoutine {
       final pair = event.titleFor(run);
       addCandidate(
         context.choose(pair.$1, pair.$2),
-        seasonal: false,
         remainingWeeks: (dueWeek - currentWeek).clamp(0, 99),
         fresh: offeredWeek >= currentWeek,
       );
     }
-    for (final invite in campusWeeklyInvitations(run)) {
-      addCandidate(
-        resolveCampusStoryNames(
-          run,
-          context.choose(invite.title.$1, invite.title.$2),
-          chinese: context.isChinese,
-        ),
-        seasonal: false,
-        remainingWeeks: 0,
-        fresh: true,
-      );
-    }
-    for (final outing in campusWeeklyOutings(run)) {
-      addCandidate(
-        resolveCampusStoryNames(
-          run,
-          context.choose(outing.title.$1, outing.title.$2),
-          chinese: context.isChinese,
-        ),
-        seasonal: outing.id == seasonalId,
-        remainingWeeks: 0,
-        fresh: true,
-      );
-    }
 
     candidates.sort((a, b) {
-      if (a.seasonal != b.seasonal) return a.seasonal ? -1 : 1;
       final byLimit = a.remainingWeeks.compareTo(b.remainingWeeks);
       if (byLimit != 0) return byLimit;
       if (a.fresh != b.fresh) return a.fresh ? -1 : 1;
@@ -180,10 +177,7 @@ class CampusDashboardWeeklyRoutine {
         festival.dialogueFor(source),
       ),
       // Record the marker with the committed event settlement.
-      storyEffect: (draft, _, __) {
-        draft.roguelikeCounters['autoFestivalShownWeek'] =
-            draft.totalWeekPlayed;
-      },
+      storyEffect: (draft, _, __) => draft.markSceneSeen(festival.id),
       occurrence: (source.sceneSeenCount(festival.id) + 1).clamp(1, 1 << 30),
     ));
   }
@@ -196,10 +190,12 @@ class CampusDashboardWeeklyRoutine {
     }
   }
 
-  void applyWeeklyRoutineIntroOrClassState() {
+  void applyWeeklyOpeningIntroOrNext() {
     if (_sceneSession.showingRoutineIntro) return;
+    final queue = _openingQueue;
+    if (queue.isEmpty) return;
     if (_sceneSession.routineIntroShownWeek == run.totalWeekPlayed) {
-      _applyWeeklyClassState();
+      _openOpeningStep(queue.first);
       return;
     }
     _sceneSession.routineIntroShownWeek = run.totalWeekPlayed;
@@ -207,16 +203,10 @@ class CampusDashboardWeeklyRoutine {
   }
 
   bool openNextWeeklyScene() {
-    if (CampusWeeklyClassEngine.needsClass(run)) {
-      _updateDashboard(_applyWeeklyClassState);
-      return true;
-    }
-    final preEvent = _availableFestival;
-    if (preEvent != null) {
-      _updateDashboard(() => _applyWeeklyPreEventState(preEvent));
-      return true;
-    }
-    return false;
+    final queue = _openingQueue;
+    if (queue.isEmpty) return false;
+    _updateDashboard(() => _openOpeningStep(queue.first));
+    return true;
   }
 
   List<({String friendName, String eventTitle})> _friendWeeklyHighlights() {
@@ -240,17 +230,16 @@ class CampusDashboardWeeklyRoutine {
   Widget buildWeeklyRoutineIntro() {
     final courses =
         CampusWeeklyClassEngine.majorCourses(run).map(courseCode).join(' · ');
-    final preEvent = _availableFestival;
+    final preEventTitles = [
+      for (final festival in _availableFestivals)
+        resolveCampusStoryNames(
+            run, context.choose(festival.title.$1, festival.title.$2),
+            chinese: context.isChinese),
+    ];
     return CampusWeeklyRoutineIntroCard(
       week: run.totalWeekPlayed,
       courseCodes: courses,
-      preEventTitle: preEvent == null
-          ? null
-          : resolveCampusStoryNames(
-              run,
-              context.choose(preEvent.title.$1, preEvent.title.$2),
-              chinese: context.isChinese,
-            ),
+      preEventTitles: preEventTitles,
       weeklyHighlights: _weeklyHighlights(),
       friendHighlights: _friendWeeklyHighlights(),
       onEnter: _enterWeeklyRoutineFromIntro,
@@ -269,28 +258,27 @@ class CampusDashboardWeeklyRoutine {
     var latest = initial;
     try {
       while (CampusWeeklyClassEngine.needsClass(latest)) {
-      final buff = latest.energy > 0
-          ? WeeklyClassBuff.notes
-          : WeeklyClassBuff.skip;
-      final draft = CampusRun.fromJson(latest.toJson());
-      final saved = await _commitActionDraft(buff.choiceId, latest, draft);
-      if (!context.mounted) return;
-      if (saved == null) {
-        _updateDashboard(() {
-          if (identical(latest, initial)) {
-            scene.cancelSettlement();
-          } else {
-            _applyWeeklyClassState(latest);
-          }
-        });
-        return;
+        final buff =
+            latest.energy > 0 ? WeeklyClassBuff.notes : WeeklyClassBuff.skip;
+        final draft = CampusRun.fromJson(latest.toJson());
+        final saved = await _commitActionDraft(buff.choiceId, latest, draft);
+        if (!context.mounted) return;
+        if (saved == null) {
+          _updateDashboard(() {
+            if (identical(latest, initial)) {
+              scene.cancelSettlement();
+            } else {
+              _applyWeeklyClassState(latest);
+            }
+          });
+          return;
+        }
+        latest = _readSettledRun?.call() ?? draft;
+        if (_sceneSession.closeIfStale(
+            scene, _sceneScope(latest), context, _updateDashboard)) {
+          return;
+        }
       }
-      latest = _readSettledRun?.call() ?? draft;
-      if (_sceneSession.closeIfStale(
-          scene, _sceneScope(latest), context, _updateDashboard)) {
-        return;
-      }
-    }
     } catch (_) {
       if (context.mounted) {
         _updateDashboard(() {
@@ -310,33 +298,20 @@ class CampusDashboardWeeklyRoutine {
       _weekSession.weekendPromptScheduled ||
       run.roguelikeCounters['weekendShopPromptPending'] == 1;
 
-  bool get canOpenWeeklyClass =>
+  bool get canOpenWeeklyOpening =>
       _chromeSession.selectedTab == CampusTab.campus &&
       !_busy &&
       !_weekendBlocksEntry &&
       _sceneSession.active == null &&
       !_sceneSession.showingRoutineIntro &&
-      CampusWeeklyClassEngine.needsClass(run);
-
-  bool get canOpenWeeklyFestival =>
-      _chromeSession.selectedTab == CampusTab.campus &&
-      !_busy &&
-      !_weekendBlocksEntry &&
-      _sceneSession.active == null &&
-      !CampusWeeklyClassEngine.needsClass(run) &&
-      !_courseSelectionRequired &&
-      _availableFestival != null;
-
-  void scheduleWeeklyFestival() {
-    if (_weekSession.weeklyFestivalScheduled || !canOpenWeeklyFestival) return;
-    _weekSession.weeklyFestivalScheduled = true;
+      _openingQueue.isNotEmpty;
+  void scheduleWeeklyOpening() {
+    if (_weekSession.weeklyOpeningScheduled || !canOpenWeeklyOpening) return;
+    _weekSession.weeklyOpeningScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _weekSession.weeklyFestivalScheduled = false;
-      if (!context.mounted || !canOpenWeeklyFestival) return;
-      final festival = _availableFestival;
-      if (festival != null) {
-        _updateDashboard(() => _applyWeeklyPreEventState(festival));
-      }
+      _weekSession.weeklyOpeningScheduled = false;
+      if (!context.mounted || !canOpenWeeklyOpening) return;
+      _updateDashboard(applyWeeklyOpeningIntroOrNext);
     });
   }
 
@@ -359,15 +334,5 @@ class CampusDashboardWeeklyRoutine {
               CampusWeeklyClassEngine.sceneKey(session.courseId)) +
           1,
     ));
-  }
-
-  void scheduleWeeklyClass() {
-    if (_weekSession.weeklyClassScheduled || !canOpenWeeklyClass) return;
-    _weekSession.weeklyClassScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _weekSession.weeklyClassScheduled = false;
-      if (!context.mounted || !canOpenWeeklyClass) return;
-      _updateDashboard(applyWeeklyRoutineIntroOrClassState);
-    });
   }
 }

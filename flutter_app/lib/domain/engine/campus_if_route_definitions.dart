@@ -91,6 +91,8 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
   ),
   CampusIfRoute(
     id: 'sloth',
+    endingId: 'if_sloth',
+    lowEnergyBoostEligible: true,
     displayNameZh: '怠惰 IF',
     taskIds: const {
       'rest',
@@ -191,6 +193,8 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
   ),
   CampusIfRoute(
     id: 'wrath',
+    endingId: 'if_wrath',
+    lowEnergyBoostEligible: true,
     displayNameZh: '愤怒 IF',
     taskIds: const {
       'class',
@@ -258,6 +262,7 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
   ),
   CampusIfRoute(
     id: 'advent',
+    endingId: 'advent',
     displayNameZh: '降临',
     taskIds: const {'research', 'class', 'lab', 'gcc'},
     stage1ConditionText: 'AI 协作 ≥ ${CampusIfRouteBalance.adventStage1MinCount} 次或专业达标',
@@ -293,6 +298,8 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
   ),
   CampusIfRoute(
     id: 'galaxy_railway',
+    endingId: 'galaxy_railway',
+    lowEnergyBoostEligible: true,
     displayNameZh: '银河铁道',
     taskIds: const {
       'rest',
@@ -324,6 +331,7 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
   ),
   CampusIfRoute(
     id: 'esports',
+    endingId: 'esports',
     displayNameZh: '上号',
     taskIds: const {
       'rest',
@@ -357,6 +365,7 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
   ),
   CampusIfRoute(
     id: 'wanderer',
+    endingId: 'wanderer',
     displayNameZh: '漫游',
     taskIds: const {
       'rest',

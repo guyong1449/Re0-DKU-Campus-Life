@@ -15,7 +15,7 @@
     "code_sleepless": {
       "titleZh": "代码不眠夜",
       "titleEn": "Sleepless Code",
-      "storyZh": "改到半夜的报错终于消了，曲线跑通那一刻比喝咖啡还清醒。",
+      "storyZh": "改到半夜的报错终于消了，曲线收敛那一刻比喝咖啡还清醒。",
       "storyEn": "Late-night terminals, stubborn bugs, and the quiet thrill when the curve finally converges."
     },
     "full_stack_generalist": {
@@ -105,13 +105,13 @@
     "hidden_spark": {
       "titleZh": "发现隐藏线",
       "titleEn": "Hidden Spark",
-      "storyZh": "别人随手划过去的小细节，偏偏让你摸进了隐藏线",
+      "storyZh": "别人一扫而过的小细节，偏偏让你摸进了隐藏线",
       "storyEn": "You noticed the quiet cracks off the main path and dared to step through."
     },
     "route_walker": {
       "titleZh": "隐藏线常客",
       "titleEn": "Route Walker",
-      "storyZh": "别人随手划过去的小角落，你已经顺着摸出好几条隐藏线了。",
+      "storyZh": "别人一眼扫过的小角落，你已经顺着摸出好几条隐藏线了。",
       "storyEn": "You noticed the quiet cracks off the main path and walked through more than one."
     },
     "attendance_streak": {
@@ -141,7 +141,7 @@
     "social_circle": {
       "titleZh": "校园熟面孔",
       "titleEn": "Familiar Face",
-      "storyZh": "宿舍、课堂、社团各自认识几个，朋友圈一下就铺开了。",
+      "storyZh": "宿舍、课堂、社团各自认识几个人，朋友圈一下就铺开了。",
       "storyEn": "Different dorms, majors, and clubs slowly wove together into your own campus circle."
     },
     "heartbeats": {
@@ -165,7 +165,7 @@
     "rare_collector": {
       "titleZh": "稀有图鉴",
       "titleEn": "Rare Collector",
-      "storyZh": "各种少见的宝贝都让你攒齐了不少",
+      "storyZh": "各种少见的宝贝都让你攒了不少",
       "storyEn": "Rare finds from events and late-night drops give every run its own signature."
     },
     "gear_catalog": {

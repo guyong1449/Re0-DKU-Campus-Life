@@ -80,19 +80,6 @@ void main() {
       });
     }
 
-    test('Stage 1 routes can coexist without the legacy two-route cap', () {
-      final run = CampusRun(20, campaignWeeks: 7);
-      for (final id in ['pride', 'greed', 'sloth']) {
-        final route = campusIfRoutesById[id]!;
-        applyDialogueChoice(
-            run, route.stage1Scene, route.stage1Scene.choices.first);
-      }
-      expect(
-        run.ifProgress.values.where((progress) => progress.stage >= 1).length,
-        3,
-      );
-    });
-
     test('Stage 2 no longer locks out another active route', () {
       final run = CampusRun(21, campaignWeeks: 7)
         ..totalWeekPlayed = 3

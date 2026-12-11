@@ -77,7 +77,7 @@
     ],
     "detail": [
       "First I'll run it with the original settings and jot down the numbers, so later on I can tell whether a change actually did anything.",
-      "先用原来的设置跑一遍，把数都记下来。以后一动东西，才知道到底有没有起作用"
+      "先用原来的设置跑一遍，把数都记下来。以后一改参数，才知道到底有没有起作用"
     ],
     "metric": "research",
     "ap": 2,
@@ -91,7 +91,7 @@
     ],
     "detail": [
       "This round I only tweak one thing and leave every other parameter alone, then compare the gap against the baseline from before.",
-      "这轮只动一个地方，别的参数一个不碰，看看差多少，回头跟刚才的基线对一下"
+      "这轮只动一个地方，别的参数一个不碰，回头跟刚才的基线对一下，看看差多少"
     ],
     "metric": "research",
     "ap": 2,

@@ -158,8 +158,9 @@ void main() {
       expect(restored.totalWeekPlayed, 1);
     });
 
-    test('equipped items never exceed three slots', () {
+    test('equipped items never exceed three slots and require ownership', () {
       final run = CampusRun.fresh(31)
+        ..ownedItemIds = ['one', 'two', 'three', 'four']
         ..equippedItemIds = ['one', 'two', 'three', 'four'];
       expect(run.equippedItemIds, ['one', 'two', 'three']);
       expect(run.equipItem('four'), isFalse);
@@ -169,6 +170,7 @@ void main() {
       );
 
       expect(run.unequipItem('two'), isTrue);
+      expect(run.equipItem('unowned'), isFalse);
       expect(run.equipItem('four'), isTrue);
       expect(run.equippedItemIds, ['one', 'three', 'four']);
 

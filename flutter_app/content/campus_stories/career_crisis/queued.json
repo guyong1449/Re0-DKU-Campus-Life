@@ -8,7 +8,7 @@
       "家教被塞满三科错题"
     ],
     "opening": [
-      "Your weekend tutoring session was supposed to cover just math. As soon as you sit down, the parent sets three thick error notebooks—Chinese, math, and English—on the table.",
+      "Your weekend tutoring session was supposed to cover just math. As soon as you sit down, the parent sets three thick error notebooks (Chinese, math, and English) on the table.",
       "周末做兼职家教，原本说好只讲数学。刚坐下，家长就把语数英三大本错题本全推了过来。"
     ],
     "cast": {
@@ -31,7 +31,7 @@
         "周末做兼职家教，原本说好只讲数学。刚坐下，家长就把语数英三大本错题本全推了过来。"
       ],
       "linesEn": [
-        "Your weekend tutoring session was supposed to cover just math. As soon as you sit down, the parent sets three thick error notebooks—Chinese, math, and English—on the table."
+        "Your weekend tutoring session was supposed to cover just math. As soon as you sit down, the parent sets three thick error notebooks (Chinese, math, and English) on the table."
       ],
       "choices": [
         {
@@ -104,7 +104,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "work",
+    "actionId": "club",
     "sceneSource": "music",
     "pool": "opportunity",
     "dialogue": {
@@ -279,7 +279,7 @@
           "moneyDelta": 10,
           "fixedEffects": true,
           "contactDelta": 0,
-          "resultTextZh": "你明确回绝了上号代打，只按正常同段位双排陪玩接了单。不碰别人的账号密码，打完直接结账，心里也踏实。",
+          "resultTextZh": "你明确回绝了上号代打，只按正常同段位双排陪玩接了单。不碰别人的账号密码，打完直接结账，干干净净。",
           "resultTextEn": "You turn down account sharing and only play normal same-rank duos together. Without touching anyone’s login, you wrap up cleanly and get paid without hassle."
         },
         {
@@ -444,7 +444,7 @@
             "energy": 4
           },
           "fixedEffects": true,
-          "resultTextZh": "你直接跟对方挑明一晚上做不完，顺手把那三行字拆成了一页清晰的需求文档发过去。虽然没接下这单赶工活，但客户还挺感谢你帮他理清了思路。",
+          "resultTextZh": "你直接跟对方挑明一晚上做不完，干脆把那三行字拆成了一页清晰的需求文档发过去。虽然没接下这单赶工活，但客户还挺感谢你帮他理清了思路。",
           "resultTextEn": "You tell them straight that an overnight launch isn’t realistic, and send back a clear one-page spec instead. You pass on the rush build, and the client appreciates having the scope sorted out.",
           "choiceOnlyRewards": true
         }
@@ -526,7 +526,7 @@
           "riskNearTextEn": "You narrow down who it might be from a few hints in their voice. Just before they spill the answer, the call drops.",
           "riskMissTextZh": "刚问到专业和年级，对方笑着把麦切回了背景音乐，只留下一句“有缘在食堂见”。",
           "riskMissTextEn": "The moment you ask their major, the host fades back to music with a laugh: “Maybe we’ll cross paths at the canteen.”",
-          "resultTextZh": "没聊几句你就听出了同班同学的口癖，顺势把对方认了出来。挂麦前两人还越聊越投机，顺手攒了好几个下期能聊的点子。",
+          "resultTextZh": "没聊几句你就听出了同班同学的口癖，顺势把对方认了出来。挂麦前两人还越聊越投机，还攒了好几个下期能聊的点子。",
           "resultTextEn": "You recognize your classmate before the call ends and trade ideas for the next episode."
         },
         {
@@ -652,7 +652,7 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "social",
+    "actionId": "friends",
     "sceneSource": "rainyHallwayDoor",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -751,7 +751,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "social",
+    "actionId": "friends",
     "sceneSource": "midnightCallScreen",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -775,7 +775,7 @@
       "choices": [
         {
           "choiceId": "crisis_midnight_call:a",
-          "labelZh": "先接电话，安静陪着小赵把最难熬的这一阵撑过去",
+          "labelZh": "先接电话，安静陪着小赵把最难熬的这一阵熬过去",
           "labelEn": "Take the call and sit with Xiao Zhao through the roughest stretch",
           "riskSupportNodeId": "roommate",
           "storyTags": [
@@ -849,7 +849,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "social",
+    "actionId": "friends",
     "sceneSource": "autumnCrossroad",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -946,7 +946,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "social",
+    "actionId": "friends",
     "sceneSource": "canteenNight",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -1092,7 +1092,7 @@
           "contactDelta": 4,
           "riskStat": "social",
           "riskBaseChance": 0.5,
-          "riskNearTextZh": "风波是平息了，但你一整晚还是忍不住隔三差五切回去看一眼点赞数。",
+          "riskNearTextZh": "风波是平息了，但你一整晚还是隔三差五切回去看一眼点赞数。",
           "riskNearTextEn": "The uproar dies down, but you still keep switching back to check the like count all evening.",
           "riskMissTextZh": "你想着把前因后果说清，结果回复越写越长。没过多久就被人截进第二条帖子，拿去当成了“急了”的反面例子。",
           "riskMissTextEn": "Trying to explain everything, your reply grows longer and longer. Before long, someone screenshots it into a second post as an example of taking the bait.",
@@ -1127,9 +1127,10 @@
       "小赵常一起排位的车队临时缺一名主力，周末线上杯赛正好拿来试训。队长发来语音说打满三轮有出场费，发挥好还能拉你进半职业训练群；可你第二天一早还有门不能翘的核心课。"
     ],
     "cast": {
-      "kind": "solo"
+      "kind": "role",
+      "styleKey": "roommate"
     },
-    "actionId": "life",
+    "actionId": "friends",
     "sceneSource": "dormCoop",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1150,7 +1151,7 @@
       "choices": [
         {
           "choiceId": "esports_scrim_invite:a",
-          "labelZh": "只客串打一把纯当娱乐，不耽误明早起",
+          "labelZh": "只客串打一把纯当娱乐，不耽误明早起床",
           "labelEn": "Play one round for fun and keep your morning free",
           "counterDeltas": {
             "gameCount": 1
@@ -1223,7 +1224,7 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "class",
+    "actionId": "work",
     "sceneSource": "projectInterview",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1274,7 +1275,7 @@
           "riskNearTextEn": "You stumble for a moment on a tricky step, then recover by sketching it out on scratch paper. The rest goes smoothly, and the parent still pays you in full.",
           "riskMissTextZh": "你把压轴题讲得很透，可学生基础太薄，听了一半就眼神发直。试讲结束后，家长客气地送你出门，说先回去再商量，这单也就没了下文。",
           "riskMissTextEn": "You break the problem down thoroughly, but the student’s foundation is too shaky to follow along. At the end, the parent politely sees you out and says they’ll think it over, leaving the trial unpaid.",
-          "resultTextZh": "你把压轴题的思路一步步拆明白，学生听得眼睛都亮了。家长当场爽快结了高阶课时费，还顺手把你推给了同班另外两位家长。",
+          "resultTextZh": "你把压轴题的思路一步步拆明白，学生听得眼睛都亮了。家长当场爽快结了高阶课时费，还把你推给了同班另外两位家长。",
           "resultTextEn": "You unpack the contest problem step by step until it clicks for the student. The parent pays your advanced rate on the spot and refers you to two other families in the class."
         },
         {
@@ -1310,7 +1311,7 @@
       "kind": "role",
       "styleKey": "role:offcampus_shoot_referral:cafe_owner"
     },
-    "actionId": "club",
+    "actionId": "work",
     "sceneSource": "baySunset",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1362,7 +1363,7 @@
           "riskNearTextEn": "You land the full budget and get paid in full. Still, going through several rounds of color tweaks on Sunday leaves your eyes aching.",
           "riskMissTextZh": "开业现场人挤得根本站不稳脚，拍出来的素材全晃得没法用。你看着成片实在不好意思收钱，给店长道了个歉就把这单退了。",
           "riskMissTextEn": "The opening crowd is too packed to keep the camera steady, and the footage turns out unusable. Embarrassed by the result, you apologize to the owner and waive the fee.",
-          "resultTextZh": "短视频和精修图发出去后反响特别好，店长直接把作品置顶在了主页。没过两天，对方还顺手把隔壁花店的开业拍摄也介绍给了你。",
+          "resultTextZh": "短视频和精修图发出去后反响特别好，店长直接把作品置顶在了主页。没过两天，对方还把隔壁花店的开业拍摄也介绍给了你。",
           "resultTextEn": "The photos and short video go over great, and the owner pins them to the shop’s page. A couple of days later, they book you for the florist opening next door too."
         },
         {
@@ -1397,7 +1398,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "life",
+    "actionId": "social",
     "sceneSource": "late_study_stream_first",
     "pool": "opportunity",
     "anchorRouteIds": [
@@ -1491,7 +1492,7 @@
     ],
     "opening": [
       "A club gaming tournament is about to start. Someone rushes off to make up a lab, and the group chat tags you: “Can you sub in? Milk tea after the match!”",
-      "社团周末办的校内电竞水友赛刚要开打，其中一支队伍突然有队员被叫去补实验。群里瞬间满屏艾特你：“大神救个场，打完请你喝奶茶！”"
+      "社团周末办的校内电竞水友赛刚要开打，其中一支队伍突然有队员被叫去补实验。群里立刻满屏艾特你：“大神救个场，打完请你喝奶茶！”"
     ],
     "cast": {
       "kind": "solo"
@@ -1510,7 +1511,7 @@
       "speakerNameEn": "Teammate",
       "expressionTag": "competitive",
       "linesZh": [
-        "社团周末办的校内电竞水友赛刚要开打，其中一支队伍突然有队员被叫去补实验。群里瞬间满屏艾特你：“大神救个场，打完请你喝奶茶！”"
+        "社团周末办的校内电竞水友赛刚要开打，其中一支队伍突然有队员被叫去补实验。群里立刻满屏艾特你：“大神救个场，打完请你喝奶茶！”"
       ],
       "linesEn": [
         "A club gaming tournament is about to start. Someone rushes off to make up a lab, and the group chat tags you: “Can you sub in? Milk tea after the match!”"
@@ -1549,9 +1550,9 @@
           "riskBaseChance": 0.55,
           "riskNearTextZh": "这套冷门打法只在前半局打了对面一个措手不及，后面很快就被摸透了。好在队里反应够快，及时换回常规节奏把局势掰了回来。",
           "riskNearTextEn": "The off-meta pick catches them off guard early before they figure it out. Thankfully the team adapts in time and shifts the pace back.",
-          "riskMissTextZh": "你选的冷门绝活刚亮出来就被对面针对得死死的，整局打得挺憋屈。打完你也没急眼，顺手把几处失误记进了复盘笔记里。",
+          "riskMissTextZh": "你选的冷门绝活刚亮出来就被对面针对得死死的，整局打得挺憋屈。打完你也没急眼，把几处失误记进了复盘笔记里。",
           "riskMissTextEn": "The opponents read your off-meta pick from the start and shut it down hard. You take it in stride and jot down the mistakes for review.",
-          "resultTextZh": "你操着冷门英雄绕后进场，直接打赢了最关键的那波团战。观战席瞬间炸开了锅，好几个人在弹幕里刷起了一排感叹号。",
+          "resultTextZh": "你操着冷门英雄绕后进场，直接打赢了最关键的那波团战。观战席立马炸开了锅，好几个人在弹幕里刷起了一排感叹号。",
           "resultTextEn": "Your off-meta pick flanks in and swings the decisive teamfight. The spectators erupt, flooding chat with exclamation marks."
         },
         {
@@ -1587,7 +1588,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "life",
+    "actionId": "club",
     "sceneSource": "esports_replay_review",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -1643,7 +1644,7 @@
           "riskMissTextZh": "拉回放时才发现有几个关键视角没录进去，很多细节根本看不清。你只好先把能确认的那部分记下来，留着下次再补。",
           "riskMissTextEn": "Several key viewpoints are missing from the replay, leaving big gaps. You note down what you can confirm and leave the rest for next time.",
           "resultTextZh": "反复拉了几遍进度条，你居然真摸出了对面开团前的一个固定习惯。把时间点标进笔记发到群里，队长看了一眼直呼赚到了。",
-          "resultTextEn": "Rewinding a few times pays off—you spot a consistent tell right before the opponents engage. When you drop the timestamps in the group, the captain says it’s a huge find."
+          "resultTextEn": "Rewinding a few times pays off: you spot a consistent tell right before the opponents engage. When you drop the timestamps in the group, the captain says it’s a huge find."
         },
         {
           "choiceId": "esports_replay_review:c",

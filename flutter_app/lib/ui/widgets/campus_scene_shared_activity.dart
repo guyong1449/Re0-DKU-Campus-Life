@@ -2,6 +2,11 @@ part of 'campus_event_scene.dart';
 
 extension _CampusSharedActivity on _EventPainter {
   void _paintSharedActivity(Canvas c, double t) {
+    if (id == 'peerInvite:baySunset' &&
+        storyChoice?.id == 'photo_cat:baySunset') {
+      _photographBayCat(c, t);
+      return;
+    }
     if (setting == CampusSetting.theatre &&
         spec.activity == CampusSceneActivity.audience) {
       _drawSeatingEntrance(c, sceneAmbientPhase ?? 0);

@@ -15,7 +15,7 @@
       ],
       "replyResult": [
         "Putting your two drafts side by side reveals the exact assumption you missed. Once you plug it back in, the rest of the derivation falls right into place.",
-        "把两份草稿并排一对照，正好揪出你漏写的那条前提条件。顺着补上之后，后面几步推导一下就通了。"
+        "把两份草稿并排一对照，正好找出了你漏写的那条前提条件。补上之后，后面几步推导一下就通了。"
       ],
       "keep": [
         "Mark it for later",
@@ -23,7 +23,7 @@
       ],
       "keepResult": [
         "{name} highlights the problem number and jots down where you both got stuck. You agree to bring it to the TA tomorrow and move on to the rest of the set.",
-        "{name}拿荧光笔帮你把题号圈了出来，还在旁边标了句推不下去的地方。两人约好明天去问助教，先把后面的题刷完。"
+        "{name}拿荧光笔帮你把题号圈了出来，还在旁边标出了卡住的那一步。两人约好明天去问助教，先把后面的题刷完。"
       ]
     },
     {
@@ -41,7 +41,7 @@
       ],
       "replyResult": [
         "You type in the tricky homework example you tripped over last week and flag the sign error. They refresh the doc and drop a quick thumbs-up comment beside it.",
-        "你把上次作业里踩过坑的例题敲了进去，还标出了容易算反的符号。他刷新看了一眼，顺手在旁边留了个点赞批注。"
+        "你把上次作业里踩过坑的例题敲了进去，还标出了容易算反的符号。他刷新看了一眼，在旁边留了个点赞批注。"
       ],
       "keep": [
         "Read through the last page",
@@ -67,7 +67,7 @@
       ],
       "replyResult": [
         "You fire the trickiest formulas back and forth before the bell. When the quiz hits your desks, the first two questions test the exact steps you just drilled.",
-        "你们你一言我一语抢着把容易混的公式过了一遍。等小测卷子发下来，前两道大题刚好踩中了刚对过的知识点。"
+        "你一言我一语，你们抢着把容易混的公式过了一遍。等小测卷子发下来，前两道大题刚好考到了刚对过的知识点。"
       ],
       "keep": [
         "Use the old flash cards",
@@ -89,11 +89,11 @@
       ],
       "reply": [
         "Lead with a worked example",
-        "拿一道例题开场讲起"
+        "从一道例题讲起"
       ],
       "replyResult": [
         "While you walk through the diagram on the board, {name} fields the side questions from the table without breaking your flow.",
-        "你在白板上一步步画出推导过程，旁边有人突然插嘴提问，{name}顺手接过话头帮你解释清楚了。"
+        "你在白板上一步步画出推导过程，旁边有人突然插嘴提问，{name}直接接过话头帮你解释清楚了。"
       ],
       "keep": [
         "Split the review into two parts",
@@ -101,7 +101,7 @@
       ],
       "keepResult": [
         "You split the board down the middle and work from opposite ends. Trading off to fill in the missing edge cases pulls the whole chapter together.",
-        "你们把白板从中间画了条线，各自从一头写起。讲完互相补上漏掉的边界条件，整章脉络一下全串起来了。"
+        "你们在白板中间画了条线，各自从一头写起。讲完互相补上漏掉的边界条件，整章脉络一下全串起来了。"
       ]
     }
   ]

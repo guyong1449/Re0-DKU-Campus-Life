@@ -203,10 +203,10 @@ class CampusDashboardSceneEntry {
     final usesRoommateDefault =
         selected.sceneSource == 'peerMeal' || selected.sceneSource == 'dormCoop';
     final roommateDefault =
-        usesRoommateDefault && target != null && target.id != 'roommate'
-            ? run.classmateName('roommate')
+        usesRoommateDefault && target != null && !run.isCurrentRoommate(target.id)
+            ? run.classmateName(run.activeRoommateId)
             : null;
-    final scene = target == null
+    final personalizedScene = target == null
         ? campusPersonalizeGenericClassmateScene(run, rawScene)
         : rawScene.withContact(
             target.id,
@@ -216,6 +216,17 @@ class CampusDashboardSceneEntry {
             replaceDefaultZh: roommateDefault?.$2,
             isWoman: run.contactIsWoman(target.id),
           );
+    final isPeerMealSocial = target == null &&
+        selected.actionId == 'social' &&
+        selected.sceneSource == 'peerMeal' &&
+        !personalizedScene.isIfScene &&
+        !personalizedScene.isMilestoneScene &&
+        !(personalizedScene.contactId?.startsWith('professor:') ?? false);
+    final scene = campusResolveSocialPeerFallback(
+      run,
+      personalizedScene,
+      isPeerMealSocial: isPeerMealSocial,
+    );
     final approved = approvedCampusEventsById[scene.sceneId];
     final sceneKey = approved?.sceneKeyFor(run);
     if (approved != null && sceneKey != null) {
@@ -288,8 +299,10 @@ class CampusDashboardSceneEntry {
         actionId: selected.actionId,
         eventId: selected.eventId,
         taskCardId: taskCardId,
-        targetContactId:
-            target?.id ?? (scene.isMilestoneScene ? scene.contactId : null),
+        targetContactId: target?.id ??
+            (scene.isMilestoneScene || isPeerMealSocial
+                ? scene.contactId
+                : null),
         storyEffect: storyEffect,
         occurrence: approved == null
             ? run.sceneSeenCount(selected.eventId ?? selected.sceneSource) + 1

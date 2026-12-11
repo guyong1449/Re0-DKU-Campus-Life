@@ -90,6 +90,7 @@ final class CampusDashboardActiveScene {
   final CampusStoryEffect? storyEffect;
   final CampusWeeklyClassSession? weeklyClass;
   final bool isWeeklyFestival;
+  bool get isWeeklyOpeningScene => weeklyClass != null || isWeeklyFestival;
   final int occurrence;
   // Display-only scenes can omit the scope and cannot submit a choice.
   final CampusDashboardSceneScope? scope;
@@ -102,7 +103,8 @@ final class CampusDashboardActiveScene {
 
   bool get isSettled => _settlement != null;
   bool get canSettle => !_settling && !isSettled;
-  bool get canLeavePurchase => canSettle &&
+  bool get canLeavePurchase =>
+      canSettle &&
       dialogue.choices.isNotEmpty &&
       dialogue.choices.every((choice) =>
           choice.moneyDelta < 0 &&
@@ -195,7 +197,6 @@ final class CampusDashboardChromeSession {
     CampusDashboardActionOption option,
     int? taskCardId,
     int week,
-    String? contactId,
   })? friendMeal;
   final Map<CampusTab, bool> hudStatsExpanded = {
     for (final tab in CampusTab.values) tab: tab == CampusTab.campus,
@@ -207,8 +208,8 @@ final class CampusDashboardChromeSession {
 }
 
 final class CampusDashboardWeekSession {
-  bool weeklyClassScheduled = false;
-  bool weeklyFestivalScheduled = false;
+  bool weeklyOpeningScheduled = false;
+
   bool weekendPromptScheduled = false;
   bool showingWeekRecap = false;
   int? lastLowEnergyNoticeWeek;

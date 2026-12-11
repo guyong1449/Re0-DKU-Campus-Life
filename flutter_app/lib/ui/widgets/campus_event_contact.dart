@@ -31,8 +31,9 @@ CampusEventContact? campusResolveStoryCast(
         : scene.contactId,
   };
   if (id == null) return null;
+  final resolvedId = id == 'roommate' ? run.activeRoommateId : id;
   final name = cast is CampusRoleStoryCast ? cast.name : null;
-  return campusContactById(run, id,
+  return campusContactById(run, resolvedId,
       fallbackName: name ?? (scene.speakerNameEn, scene.speakerNameZh));
 }
 
@@ -41,7 +42,7 @@ CampusEventContact? campusIfVisualContact(
     CampusRun run, String sceneId, RelationshipCopy? role) {
   if (role == null) return null;
   final key = switch (sceneId) {
-    'if_esports_stage3' => 'roommate',
+    'if_esports_stage3' => run.activeRoommateId,
     'if_pride_stage3' => 'role:if_pride:project-teammate',
     'if_wrath_stage1' ||
     'if_wrath_stage2' ||
@@ -88,7 +89,8 @@ CampusEventContact campusContactById(
     );
   }
   final normalizedPeer = CampusClassmateRoster.normalizeClassmateSlot(contactId);
-  if (campusRecurringContacts.containsKey(normalizedPeer)) {
+  if (campusRecurringContacts.containsKey(normalizedPeer) ||
+      CampusClassmateRoster.isDynamicRoommateSlot(normalizedPeer)) {
     return (
       id: normalizedPeer,
       styleKey: 'contact-$normalizedPeer',
@@ -153,23 +155,14 @@ CampusEventContact campusContactById(
   );
 }
 
-const List<String> _fallbackClassmatePool = <String>[
-  'study_partner',
-  'mentor_club',
-  'senior',
-  'rival',
-  'peer:che',
-  'peer:maya',
-  'peer:he',
-  'peer:yan',
-];
-
 bool _isGenericClassmateLabel(String en, String zh) {
   final e = en.trim().toLowerCase();
   final z = zh.trim();
   const excludedZh = {'受试同学', '策展同学', '武大同学'};
   if (excludedZh.contains(z)) return false;
   if (z == '同学' ||
+      z == '朋友' ||
+      z == '熟悉的同伴' ||
       z == '同班同学' ||
       z == '同行同学' ||
       z == '展位同学' ||
@@ -196,6 +189,9 @@ bool _isGenericClassmateLabel(String en, String zh) {
     return true;
   }
   if (e == 'classmate' ||
+      e == 'friend' ||
+      e == 'friends' ||
+      e == 'close companion' ||
       e == 'fellow student' ||
       e == 'student' ||
       e == 'a classmate' ||
@@ -213,9 +209,7 @@ CampusEventContact campusNamedFallbackClassmate(
   CampusRun run,
   String seedKey,
 ) {
-  final idx =
-      (run.seed ^ seedKey.hashCode).abs() % _fallbackClassmatePool.length;
-  return campusContactById(run, _fallbackClassmatePool[idx]);
+  return campusContactById(run, campusPickMetClassmateId(run, seedKey));
 }
 
 DialogueScene campusPersonalizeGenericClassmateScene(
@@ -229,10 +223,11 @@ DialogueScene campusPersonalizeGenericClassmateScene(
   final named = campusNamedFallbackClassmate(run, scene.sceneId);
   final en = run.displayNameFor(named.id, chinese: false);
   final zh = run.displayNameFor(named.id, chinese: true);
-  final contactId =
-      scene.contactId != null && scene.contactId!.trim().isNotEmpty
-          ? scene.contactId!
-          : named.id;
+  final rawContactId = scene.contactId?.trim();
+  final hasCanonicalContact = rawContactId != null &&
+      rawContactId.isNotEmpty &&
+      !rawContactId.startsWith('role:');
+  final contactId = hasCanonicalContact ? rawContactId : named.id;
   return scene.withContact(
     contactId,
     en,
@@ -333,7 +328,7 @@ CampusEventContact? campusEventContact(CampusRun run, DialogueScene scene) {
   if (ordinary != null) return ordinary;
 
   if (en == 'roommate' || zh == '室友') {
-    return campusContactById(run, 'roommate');
+    return campusContactById(run, run.activeRoommateId);
   }
   return null;
 }
@@ -355,18 +350,17 @@ String campusContactDisplayName(
           : (firstIsZh ? split[1] : split[0]);
     }
   }
+  final classmate = CampusClassmateRoster.lookup(raw);
+  if (classmate != null) {
+    return chinese && !classmate.heritage.isInternational
+        ? classmate.zh
+        : classmate.en;
+  }
   final facultyResolved = CampusFacultyRoster.bilingualName(raw);
   if (facultyResolved.$1 != raw || facultyResolved.$2 != raw) {
-    final international =
-        CampusFacultyRoster.heritageFor(facultyResolved.$1)?.isInternational ==
-            true;
-    return chinese && !international ? facultyResolved.$2 : facultyResolved.$1;
+    return facultyResolved.$1;
   }
-  final classmate = CampusClassmateRoster.lookup(raw);
-  if (classmate == null) return raw;
-  return chinese && !classmate.heritage.isInternational
-      ? classmate.zh
-      : classmate.en;
+  return raw;
 }
 
 /// Resolves a [CampusEventContact] display name, preserving custom user renames
@@ -405,7 +399,7 @@ CampusEventContact? campusAuthoredEventContact(
   final roleEn = namedRole.$1.trim().toLowerCase();
   final roleZh = namedRole.$2.trim();
   final recurringId = switch ((roleEn, roleZh)) {
-    ('roommate', _) || (_, '室友') => 'roommate',
+    ('roommate', _) || (_, '室友') => run.activeRoommateId,
     ('club member' || 'club teammate', _) ||
     (_, '社团同学' || '社团队友') =>
       'mentor_club',
@@ -440,6 +434,25 @@ CampusEventContact? campusAuthoredEventContact(
     styleKey: id,
     name: run.contactDisplayName(id, namedRole),
     bond: CampusBond.friendship,
+  );
+}
+
+/// Ensures social peerMeal scenes without a concrete non-role contact are
+/// bound to a named met classmate once, instead of guessing across UI layers.
+DialogueScene campusResolveSocialPeerFallback(
+  CampusRun run,
+  DialogueScene scene, {
+  required bool isPeerMealSocial,
+}) {
+  if (!isPeerMealSocial) return scene;
+  final id = scene.contactId;
+  if (id != null && id.isNotEmpty && !id.startsWith('role:')) return scene;
+  final fallback = campusNamedFallbackClassmate(run, scene.sceneId);
+  return scene.withContact(
+    fallback.id,
+    campusContactDisplayName(fallback.name, false),
+    campusContactDisplayName(fallback.name, true),
+    isWoman: run.contactIsWoman(fallback.id),
   );
 }
 

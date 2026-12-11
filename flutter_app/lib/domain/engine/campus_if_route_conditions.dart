@@ -50,10 +50,6 @@ Set<String> campusIfActionMatchIds(
   return ids;
 }
 
-const _plannerUpgradeItemIds = {
-  'time_block_planner',
-  'dual_core_schedule',
-};
 const _plannerAcademicActionIds = {
   'class',
   'research',
@@ -78,7 +74,23 @@ const _plannerLeisureActionIds = {
 };
 
 int _plannerUpgradeCount(CampusRun run) =>
-    _plannerUpgradeItemIds.where(run.ownedItemIds.contains).length;
+    CampusShopEngine.actionPointUpgradeIds
+        .where(run.ownedItemIds.contains)
+        .length;
+
+/// Single source of truth for IF routes eligible for low-energy trigger boost.
+final campusLowEnergyIfRouteIds = Set<String>.unmodifiable({
+  for (final route in campusIfRoutes)
+    if (route.lowEnergyBoostEligible) route.id,
+});
+
+/// Single source of truth mapping canonical IF ending IDs back to their route.
+final campusIfRoutesByEndingId = Map<String, CampusIfRoute>.unmodifiable({
+  for (final route in campusIfRoutes) route.endingId: route,
+});
+
+CampusIfRoute? campusIfRouteForEndingId(String endingId) =>
+    campusIfRoutesByEndingId[endingId];
 
 void recordCampusPlannerExtraApUse(CampusRun run, String actionId) {
   final upgrades = _plannerUpgradeCount(run);

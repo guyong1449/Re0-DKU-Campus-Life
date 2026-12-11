@@ -48,7 +48,7 @@ class CampusItemSynergy {
       parts.add('${CampusTerms.spark} 概率 +$inspirationPercent%');
     }
     if (sparkAutoRefreshBoard) {
-      parts.add('触发送 1 次免费换一批任务');
+      parts.add('触发后，下次免费换一批任务');
     }
     if (energyCostReductionPercent > 0) {
       parts.add('精力消耗 -$energyCostReductionPercent%');
@@ -88,7 +88,7 @@ class CampusItemSynergy {
       parts.add('${CampusTerms.spark} +$inspirationPercent%');
     }
     if (sparkAutoRefreshBoard) {
-      parts.add('1 free task refresh on ${CampusTerms.spark}');
+      parts.add('Next task refresh is free after ${CampusTerms.spark}');
     }
     if (energyCostReductionPercent > 0) {
       parts.add('${CampusTerms.energy} cost -$energyCostReductionPercent%');
@@ -114,8 +114,8 @@ class CampusItemSynergy {
       id: 'focused_pair',
       nameZh: '专注共鸣',
       nameEn: 'Focused Resonance',
-      requirementZh: '任意同属性装备 2 件',
-      requirementEn: 'Any 2 same-stat items',
+      requirementZh: '装备 2 件同类道具',
+      requirementEn: 'Equip 2 items from the same category',
       sparkEnergyRecovery: 3,
       sparkMultiplierPoints: 20,
     ),
@@ -123,8 +123,8 @@ class CampusItemSynergy {
       id: 'versatile_trio',
       nameZh: '多元搭配',
       nameEn: 'Balanced Loadout',
-      requirementZh: '3 件不同属性装备',
-      requirementEn: '3 distinct stat items',
+      requirementZh: '装备 3 件不同类别的道具',
+      requirementEn: 'Equip items from 3 different categories',
       sparkEnergyRecovery: 3,
       inspirationPercent: 8,
       sparkAutoRefreshBoard: true,

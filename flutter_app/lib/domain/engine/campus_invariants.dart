@@ -12,6 +12,9 @@ void assertCampusRunInvariants(CampusRun run) {
   assert(run.equippedItemIds.length <= CampusModifierCaps.maxEquippedItems,
       'Campus equipment limit exceeded');
   assert(
+      run.equippedItemIds.every(run.ownedItemIds.contains),
+      'Equipped items must be a subset of owned items');
+  assert(
       run.flowCombo >= 0 &&
           run.flowCombo <= CampusSparkAndTaskBalance.maxFlowCombo,
       'Campus flow combo is out of bounds');

@@ -81,7 +81,7 @@
       "techPercent": 25
     },
     "unlockedChoiceTag": "offline_ai_demo",
-    "choiceLabelZh": "调出闲置显卡配额上的离线模型现场演示",
+    "choiceLabelZh": "用闲置显卡配额跑起离线模型现场演示",
     "choiceLabelEn": "Run an offline demo using Idle Lab GPU Quota",
     "choiceResultZh": "离线脚本顺利跑通，不连外网就把核心效果完整演示了一遍。不用担心现场断网，大家看得也更专注",
     "choiceResultEn": "The offline script runs cleanly without campus Wi-Fi, demonstrating the core result end to end.",
@@ -111,7 +111,7 @@
     "rarity": "epic",
     "isConsumable": false,
     "price": 580,
-    "flavorTextZh": "一根线能同时给电脑和手机充电，去图书馆只带这一个头就够了",
+    "flavorTextZh": "一个充电头能同时给电脑和手机充电，去图书馆只带它就够了",
     "flavorTextEn": "Charges your laptop and phone at once, the only brick you need in your library bag.",
     "statModifiers": {
       "moneyGainPercent": 45,
