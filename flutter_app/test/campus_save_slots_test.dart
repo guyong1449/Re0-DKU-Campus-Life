@@ -87,6 +87,45 @@ void main() {
     );
   });
 
+  testWidgets('adding slots at the integer limit keeps temporary IDs unique',
+      (tester) async {
+    const lastSlot = 'slot_9223372036854775807';
+    final save = GameSave()
+      ..activeCampusSlot = lastSlot
+      ..campus = CampusRun.fresh(306)
+      ..campusSlotOrder = [lastSlot, 'slot_4'];
+    save.syncActiveCampusSlot();
+    final selected = <String>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: CampusSaveSlotsCard(
+            save: save,
+            busy: false,
+            onSelectSlot: selected.add,
+            onRestartSlot: (_) {},
+            onDeleteSlot: (_) {},
+          ),
+        ),
+      ),
+    ));
+
+    final addSlot = find.byKey(const ValueKey('campus-add-save-slot'));
+    await tester.tap(addSlot);
+    await tester.pump();
+    expect(selected, ['slot_5']);
+    await tester.tap(addSlot);
+    await tester.pump();
+    expect(selected, ['slot_5', 'slot_6']);
+    for (final slot in selected) {
+      expect(GameSave.isValidCampusSlotId(slot), isTrue);
+      expect(find.byKey(ValueKey('campus-save-slot-$slot')), findsOneWidget);
+    }
+    expect(save.activeCampusSlot, lastSlot);
+    expect(save.campusSlots.keys, [lastSlot]);
+    expect(save.campusSlotOrder, [lastSlot, 'slot_4']);
+  });
+
   test('multi-save slots isolate runs, switch cleanly, and support deletion',
       () {
     final engine = CampusEngine(_emptyCatalog(), 1000);

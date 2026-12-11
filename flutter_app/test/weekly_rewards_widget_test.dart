@@ -1,13 +1,23 @@
+import 'dart:async';
+
 import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_settlement.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_models.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/handlers/campus_action_handler.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_week_settlement.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_weekly_rewards.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/game_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
+import 'package:dku_amcs_os_simulator/domain/events/queued_story.dart'
+    show courseRegistrationEventId;
 import 'package:dku_amcs_os_simulator/domain/engine/handlers/campus_meta_handler.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_action_error.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
 import 'package:dku_amcs_os_simulator/ui/theme.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_dialogue_choice_widgets.dart';
+import 'package:dku_amcs_os_simulator/workers/scheduler_isolate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +29,15 @@ Widget _app(
   CampusRun run, {
   bool chinese = true,
   bool reduce = false,
-  Future<bool> Function()? acknowledge,
+  Future<bool> Function(CampusWeekRecapIdentity)? acknowledge,
+  GameCatalog? catalog,
+  Future<CampusActionMetrics?> Function(
+    String taskId,
+    CampusRun expectedRun,
+    CampusRun draft,
+    CampusActionSettlement? settlement,
+  )? settleAction,
+  CampusRun Function()? readRun,
 }) =>
     MaterialApp(
       theme: appTheme,
@@ -37,8 +55,11 @@ Widget _app(
         run: run
           ..roguelikeCounters['weeklyClassDoneWeek'] = run.totalWeekPlayed,
         appearance: const CampusAppearance(),
+        catalog: catalog,
         onHome: () {},
         onAction: (_) async => true,
+        onSettleAction: settleAction,
+        readSettledRun: readRun,
         onWeekendShopPromptSeen: acknowledge,
       ),
     );
@@ -98,6 +119,80 @@ Future<void> _pumpDialog(WidgetTester tester) async {
 }
 
 void main() {
+  test('weekly recap confirmation guards the pending week, run and slot', () async {
+    final catalog = GameCatalog('{"courses":[]}', '[]');
+    final engine = GameEngine(catalog, 0);
+    final run = _settledWeekRun(startingWeek: 2, triggerBreakthrough: true)
+      ..achievementRunId = 'run-2';
+    final save = GameSave()..campus = run;
+    save.syncActiveCampusSlot();
+    final current = campusWeekRecapIdentity(run, save.activeCampusSlot);
+    final error = throwsA(isA<CampusActionError>());
+    Map<String, dynamic> command(CampusWeekRecapIdentity? recap) => {
+          'action': 'ackWeekendShopPrompt',
+          if (recap != null) 'recap': recap,
+        };
+
+    expect(current.week, 2);
+    expect(pendingWeeklyBreakthroughs(run), isNotEmpty);
+    run.roguelikeCounters.remove('weekendShopPromptPending');
+    final rewardsWithoutPrompt = Map.of(run.roguelikeCounters);
+    expect(() => engine.apply(save, GameAction.campus, command(current)), error);
+    expect(run.roguelikeCounters, rewardsWithoutPrompt);
+
+    run.roguelikeCounters['weekendShopPromptPending'] = 1;
+    final pending = Map.of(run.roguelikeCounters);
+    final previous = campusWeekRecapIdentity(
+      _settledWeekRun(startingWeek: 1)..achievementRunId = run.achievementRunId,
+      save.activeCampusSlot,
+    );
+    final wrongRun = campusWeekRecapIdentity(
+      _settledWeekRun(startingWeek: 2)..achievementRunId = 'run-1',
+      save.activeCampusSlot,
+    );
+    final wrongSlot = campusWeekRecapIdentity(run, 'slot_2');
+    for (final stale in [null, previous, wrongRun, wrongSlot]) {
+      expect(() => engine.apply(save, GameAction.campus, command(stale)), error);
+      expect(run.roguelikeCounters, pending);
+    }
+
+    final acknowledged = (await SchedulerWorker.execute(
+      catalog, save, GameAction.campus, command(current), 0,
+    )).save;
+    final savedRun = acknowledged.campus!;
+    expect(savedRun.roguelikeCounters['weekRecapSeen'], 1);
+    expect(savedRun.roguelikeCounters['weekendShopPromptPending'], isNull);
+    expect(pendingWeeklyBreakthroughs(savedRun), isEmpty);
+    expect(acknowledged.campusSlots[save.activeCampusSlot], same(savedRun));
+    final confirmed = Map.of(savedRun.roguelikeCounters);
+    expect(() => engine.apply(acknowledged, GameAction.campus, command(current)), error);
+    expect(savedRun.roguelikeCounters, confirmed);
+  });
+
+  test('legacy recap week uses saved details or derives the completed week', () {
+    final engine = GameEngine(GameCatalog('{"courses":[]}', '[]'), 0);
+    for (final week in [2, 7]) {
+      final run = _settledWeekRun(startingWeek: week);
+      final save = GameSave()..campus = run;
+      expect(run.achievementRunId, isNull);
+      run.roguelikeCounters.remove('lastSettledWeek');
+      expect(campusWeekRecapWeek(run), week);
+      run.roguelikeCounters.remove('lastWeekSettledWeek');
+      final expected = campusWeekRecapIdentity(run, save.activeCampusSlot);
+      expect(expected.week, week);
+      expect(expected.seed, run.seed);
+      final wrongSeed = (slotId: expected.slotId, runId: expected.runId,
+          seed: expected.seed + 1, demo: expected.demo, week: expected.week);
+      expect(() => engine.apply(save, GameAction.campus, {
+        'action': 'ackWeekendShopPrompt', 'recap': wrongSeed,
+      }), throwsA(isA<CampusActionError>()));
+      engine.apply(save, GameAction.campus, {
+        'action': 'ackWeekendShopPrompt', 'recap': expected,
+      });
+      expect(run.roguelikeCounters['weekRecapSeen'], 1);
+    }
+  });
+
   test('CampusWeekSettlement records weekly deltas across consecutive weeks',
       () {
     for (final weeks in [7, 24]) {
@@ -217,6 +312,67 @@ void main() {
     expect(_tab(tester), 2);
   });
 
+  test('an earlier registration does not clear a later registration deadline',
+      () {
+    for (final completesWeekSeven in [false, true]) {
+      final run = CampusRun.fresh(71, campaignWeeks: 24)
+        ..totalWeekPlayed = 3
+        ..weekInSession = 3
+        ..enrolledCourseIds = ['MATH105'];
+      ensureWeeklyExtraEventsScheduled(run);
+      completeCampusExtraEvent(run, courseRegistrationEventId);
+      run
+        ..totalWeekPlayed = 7
+        ..weekInSession = 3
+        ..sessionIndex = 2
+        ..counters.attendanceStreak = 2;
+      run.roguelikeCounters['classThisWeek'] = 1;
+      ensureWeeklyExtraEventsScheduled(run);
+      run.pendingExtraEvents
+          .removeWhere((event) => event.eventId != courseRegistrationEventId);
+      expect(run.pendingExtraEvents.single.dueWeek, 7);
+      if (completesWeekSeven) {
+        completeCampusExtraEvent(run, courseRegistrationEventId);
+      }
+      CampusWeekSettlement.settle(run, exhausted: false);
+      expect(run.counters.lastWeekMissedDeadline, completesWeekSeven ? 0 : 1);
+      expect(run.counters.attendanceStreak, completesWeekSeven ? 3 : 0);
+    }
+  });
+
+  testWidgets('the final sprint week keeps its recap until confirmation',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final run = _settledWeekRun(startingWeek: 7);
+    final catalog = GameCatalog('{"courses":[]}', '[]');
+
+    expect(run.phase, CampusPhase.finale);
+    await tester.pumpWidget(_app(run, catalog: catalog));
+    await _pumpDialog(tester);
+
+    final recap = find.byKey(const ValueKey('weekend-achievements-dialog'));
+    expect(recap, findsOneWidget);
+    expect(find.descendant(of: recap, matching: find.text('第 7 周总结')),
+        findsOneWidget);
+    expect(run.roguelikeCounters['weekendShopPromptPending'], 1);
+
+    await tester.binding.handlePopRoute();
+    await _pumpDialog(tester);
+    expect(recap, findsOneWidget);
+    expect(run.roguelikeCounters['weekendShopPromptPending'], 1);
+    expect(run.roguelikeCounters['weekRecapSeen'], isNull);
+
+    await tester.tap(find.byKey(const ValueKey('weekend-achievements-close')));
+    await _pumpDialog(tester);
+
+    expect(recap, findsNothing);
+    expect(run.roguelikeCounters['weekendShopPromptPending'], isNull);
+    expect(run.roguelikeCounters['weekRecapSeen'], 1);
+    expect(find.byKey(const ValueKey('campus-finale-page')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
       '24-week session boundary shows recap, breakthroughs, achievements and opens Courses',
       (tester) async {
@@ -287,9 +443,9 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     final run = _settledWeekRun(campaignWeeks: 7, startingWeek: 1);
-    var attempted = 0;
-    await tester.pumpWidget(_app(run, acknowledge: () async {
-      attempted++;
+    final attempts = <CampusWeekRecapIdentity>[];
+    await tester.pumpWidget(_app(run, acknowledge: (recap) async {
+      attempts.add(recap);
       return false;
     }));
     await _pumpDialog(tester);
@@ -299,9 +455,57 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('weekend-achievements-close')));
     await _pumpDialog(tester);
 
-    expect(attempted, 1);
+    final retry = find.byKey(const ValueKey('campus-weekend-save-retry'));
+    final recap = campusWeekRecapIdentity(run, null);
+    expect(attempts, [recap]);
+    expect(retry, findsOneWidget);
+    await tester.tap(retry);
+    await _pumpDialog(tester);
+    expect(attempts, [recap, recap]);
+    expect(retry, findsOneWidget);
     expect(_tab(tester), 0);
     expect(run.roguelikeCounters['weekendShopPromptPending'], 1);
+  });
+
+  testWidgets('a replaced weekly recap opens without retrying the old one',
+      (tester) async {
+    final first = _settledWeekRun(startingWeek: 1);
+    final second = _settledWeekRun(startingWeek: 2);
+    var current = first;
+    final oldSave = Completer<bool>();
+    final attempts = <CampusWeekRecapIdentity>[];
+    await tester.pumpWidget(StatefulBuilder(
+      builder: (context, update) => _app(
+        current,
+        readRun: () => current,
+        acknowledge: (recap) async {
+          attempts.add(recap);
+          if (recap.week == 1) {
+            update(() => current = second);
+            return oldSave.future;
+          }
+          CampusMetaHandler.acknowledge(second, CampusAcknowledgement.weekendShop);
+          return true;
+        },
+      ),
+    ));
+    await _pumpDialog(tester);
+    final close = find.byKey(const ValueKey('weekend-achievements-close'));
+    expect(find.text('第 1 周总结'), findsOneWidget);
+    await tester.tap(close);
+    await _pumpDialog(tester);
+    oldSave.complete(false);
+    await _pumpDialog(tester);
+
+    expect(find.byKey(const ValueKey('campus-weekend-save-retry')), findsNothing);
+    expect(find.text('第 2 周总结'), findsOneWidget);
+    expect(attempts.map((recap) => recap.week), [1]);
+    expect(second.roguelikeCounters['weekendShopPromptPending'], 1);
+    await tester.tap(close);
+    await _pumpDialog(tester);
+    expect(attempts.map((recap) => recap.week), [1, 2]);
+    expect(second.roguelikeCounters['weekendShopPromptPending'], isNull);
+    expect(_tab(tester), 2);
   });
 
   testWidgets('HUD recap toggle opens last week recap without blocking future weeks',
@@ -407,7 +611,29 @@ void main() {
       ..['classThisWeek'] = 1;
     initializeWeeklyRewardTracking(run);
 
-    await tester.pumpWidget(_app(run));
+    var current = run;
+    final handler = CampusActionHandler(GameCatalog('{"courses":[]}', '[]'));
+    await tester.pumpWidget(StatefulBuilder(
+      builder: (context, update) => _app(
+        current,
+        readRun: () => current,
+        settleAction: (taskId, expectedRun, draft, settlement) async {
+          expect(expectedRun, same(current));
+          CampusActionMetrics? metrics;
+          handler.apply(
+            GameSave(),
+            draft,
+            SettleCampusAction(
+              CampusPlayableTask.fromWireId(taskId),
+              () => settlement ?? const CampusActionSettlement(),
+            ),
+            onActionSettled: (result) => metrics = result,
+          );
+          update(() => current = draft);
+          return metrics;
+        },
+      ),
+    ));
     await _pumpDialog(tester);
     expect(_tab(tester), 0);
 

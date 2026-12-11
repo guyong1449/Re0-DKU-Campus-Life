@@ -161,6 +161,15 @@ class CampusDashboardSceneStage {
                 ),
               ),
           ]),
+          if (active.canLeavePurchase)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                key: const ValueKey('campus-leave-purchase'),
+                onPressed: _closeEvent,
+                child: Text(context.choose('Leave shop', '先不买')),
+              ),
+            ),
           const SizedBox(height: 10),
           Padding(
             padding: EdgeInsets.only(bottom: weekly == null ? 10 : 18),

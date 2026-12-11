@@ -52,14 +52,15 @@ RoguelikeAdvanceResult performCampusAction(
     return CampusWeekSettlement.settle(run, exhausted: false);
   }
 
-  final actionCost = approved
-      ? CampusActionRules.weeklyFatigueSurcharge(run)
-      : CampusActionRules.actionEnergyCost(
-          run,
-          actionId,
-          pipeline: pipeline,
-          meal: meal,
-        );
+  final actionCost = settlement.actionEnergyCost ??
+      (approved
+          ? CampusActionRules.weeklyFatigueSurcharge(run)
+          : CampusActionRules.actionEnergyCost(
+              run,
+              actionId,
+              pipeline: pipeline,
+              meal: meal,
+            ));
   final energyBeforeAction = settlement.energyBeforeChoice ?? run.energy;
 
   final slot = run.counters.actionSlot;
@@ -141,8 +142,11 @@ RoguelikeAdvanceResult performCampusAction(
     hitMilestones: taskResult.milestones,
   );
   if (run.energy <= 0) {
-    return CampusWeekSettlement.settle(run, exhausted: true)
-        .withMetrics(metrics);
+    return CampusWeekSettlement.settle(
+      run,
+      exhausted: true,
+      additionalCompletedActions: energyBeforeAction >= actionCost ? 1 : 0,
+    ).withMetrics(metrics);
   }
   run.counters.actionSlot = slot + 1;
   return RoguelikeAdvanceResult(

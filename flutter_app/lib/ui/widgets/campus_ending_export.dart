@@ -315,6 +315,7 @@ class CampusEndingExportView extends StatefulWidget {
 
 class _CampusEndingExportViewState extends State<CampusEndingExportView> {
   final _sheet = GlobalKey();
+  final _reportBody = GlobalKey();
   final _cardEnd = GlobalKey();
   bool? _exportingCard;
   bool get _busy => _exportingCard != null;
@@ -370,7 +371,7 @@ class _CampusEndingExportViewState extends State<CampusEndingExportView> {
       if (!mounted || !sheet.mounted) return;
 
       var boundary = sheet.findRenderObject()! as CampusEndingExportLayer;
-      if (boundary.debugNeedsPaint) {
+      if (!boundary.hasCaptureLayer) {
         await WidgetsBinding.instance.endOfFrame;
         if (!mounted || !sheet.mounted) return;
         boundary = sheet.findRenderObject()! as CampusEndingExportLayer;
@@ -400,8 +401,10 @@ class _CampusEndingExportViewState extends State<CampusEndingExportView> {
                 'Could not save the image. Try again.', '图片保存失败，请重试'))));
       }
     } finally {
-      widget.controller?._setExportingCard(null);
-      if (mounted) setState(() => _exportingCard = null);
+      if (mounted) {
+        widget.controller?._setExportingCard(null);
+        setState(() => _exportingCard = null);
+      }
       if (temporary != null) {
         try {
           await temporary.delete(recursive: true);
@@ -412,6 +415,11 @@ class _CampusEndingExportViewState extends State<CampusEndingExportView> {
 
   @override
   Widget build(BuildContext context) {
+    final report = ColoredBox(
+      key: _reportBody,
+      color: careerReportPaper,
+      child: widget.builder(_cardEnd),
+    );
     final inlineTextStyle = careerReportLabelStyle.copyWith(
       fontSize: 12.5,
       fontWeight: FontWeight.w500,
@@ -426,13 +434,10 @@ class _CampusEndingExportViewState extends State<CampusEndingExportView> {
           borderRadius: BorderRadius.circular(11.3),
           child: CampusExportScope(
             exporting: _busy,
-            child: CampusEndingExportBoundary(
-              key: _sheet,
-              child: ColoredBox(
-                color: careerReportPaper,
-                child: widget.builder(_cardEnd),
-              ),
-            ),
+            // Long reports only need a sheet-sized layer for image capture.
+            child: _busy
+                ? CampusEndingExportBoundary(key: _sheet, child: report)
+                : report,
           ),
         ),
       ),
@@ -534,8 +539,15 @@ class CampusEndingExportBoundary extends SingleChildRenderObjectWidget {
 }
 
 class CampusEndingExportLayer extends RenderRepaintBoundary {
-  Future<ui.Image> capture(Rect area, double scale) =>
-      (layer! as OffsetLayer).toImage(area, pixelRatio: scale);
+  bool get hasCaptureLayer => layer is OffsetLayer;
+
+  Future<ui.Image> capture(Rect area, double scale) {
+    final captureLayer = layer;
+    if (captureLayer is! OffsetLayer) {
+      throw StateError('The report must be painted before it can be exported');
+    }
+    return captureLayer.toImage(area, pixelRatio: scale);
+  }
 }
 
 // Render one strip at a time: a full career can exceed the GPU texture limit.

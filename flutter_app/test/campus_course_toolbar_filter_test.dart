@@ -29,6 +29,63 @@ Widget _wrap({
 }
 
 void main() {
+  testWidgets('session 4 finds MATH 201 and keeps its prerequisite gate',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final run = CampusRun.fresh(201)
+      ..majorId = 'amcs'
+      ..sessionIndex = 4
+      ..totalWeekPlayed = 11
+      ..completedCourseIds = {'EAP101B'};
+    run.counters
+      ..courseSelectionRequired = true
+      ..actionSlot = 1;
+    List<String>? submitted;
+    late StateSetter updateCourseProgress;
+    await tester.pumpWidget(StatefulBuilder(
+      builder: (context, setState) {
+        updateCourseProgress = setState;
+        return _wrap(
+          locale: const Locale('zh'),
+          textScale: 1.3,
+          child: CampusCourseSelectionPanel(
+            run: run,
+            majorId: run.majorId,
+            sessionIndex: 4,
+            initialCourseIds: const ['EAP102A', 'CCORE101'],
+            onComplete: (ids) async => submitted = ids,
+          ),
+        );
+      },
+    ));
+    await tester.tap(find.byKey(const ValueKey('session-course-filter-toggle')));
+    await tester.pump();
+    final search = find.byKey(const ValueKey('session-course-search'));
+    final course = find.byKey(const ValueKey('session-course-MATH201'));
+    for (final query in ['math201', 'MATH 201', 'ＭＡＴＨ－２０１', 'math-201 多元']) {
+      await tester.enterText(search, query);
+      await tester.pump();
+      expect(course, findsOneWidget, reason: query);
+      expect(find.byKey(const ValueKey('campus-course-empty-state')), findsNothing);
+    }
+    expect(find.descendant(
+      of: course,
+      matching: find.byIcon(Icons.lock_outline_rounded),
+    ), findsOneWidget);
+
+    updateCourseProgress(() => run.completedCourseIds.add('MATH105'));
+    await tester.pump();
+    await tester.ensureVisible(course);
+    await tester.tap(course);
+    await tester.pump();
+    expect(find.text('10 / 10 学分'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('session-course-confirm')));
+    await tester.pump();
+    expect(submitted, unorderedEquals(['EAP102A', 'CCORE101', 'MATH201']));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
       'Prereq Tree button uses serif font, icon, localized label, and stops glowing after first tap',
       (tester) async {
@@ -125,6 +182,10 @@ void main() {
 
     expect(find.text('Prereq Tree'), findsOneWidget);
     expect(find.text('Filter'), findsOneWidget);
+    final filterBtn = find.byKey(const ValueKey('session-course-filter-toggle'));
+    expect(find.byKey(const ValueKey('campus-course-filter-panel')), findsNothing);
+    await tester.tap(filterBtn);
+    await tester.pump();
     expect(find.byKey(const ValueKey('campus-course-filter-panel')),
         findsOneWidget);
 
@@ -136,7 +197,6 @@ void main() {
         findsOneWidget);
 
     // Collapse filters even on undecided major -> panel hides, active bar shows.
-    final filterBtn = find.byKey(const ValueKey('session-course-filter-toggle'));
     await tester.tap(filterBtn);
     await tester.pump();
     expect(find.byKey(const ValueKey('campus-course-filter-panel')),

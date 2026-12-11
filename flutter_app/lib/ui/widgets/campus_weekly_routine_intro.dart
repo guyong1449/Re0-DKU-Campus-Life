@@ -256,9 +256,12 @@ class _SparkIntroQuickCard extends StatelessWidget {
                 color: CampusStatMark.spark.color,
               ),
               const SizedBox(width: 5),
-              const Text(
-                '${CampusTerms.spark} & ${CampusTerms.hit}',
-                style: TextStyle(
+              Text(
+                context.choose(
+                  '${CampusTerms.spark} & ${CampusTerms.hit}',
+                  '火花（${CampusTerms.spark}）与 ${CampusTerms.hit}',
+                ),
+                style: const TextStyle(
                   color: sparkAccent,
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -284,24 +287,24 @@ class _SparkIntroQuickCard extends StatelessWidget {
             CampusStatMark.spark.icon,
             CampusStatMark.spark.color,
             context.choose(
-              'Every action can trigger ${CampusTerms.spark} (multiplies stat gains and refunds energy/money).',
-              '每次行动都有概率触发 ${CampusTerms.spark}（属性收益乘倍率，并返还精力/资金）。',
+              'Spark boosts positive rewards from eligible actions. Tap Spark in the HUD for your current chance and multiplier.',
+              '上课等行动可能触发火花，放大这次的正收益。点顶部的火花可以看触发率和倍率。',
             ),
           ),
           point(
             Icons.local_fire_department_rounded,
             flameComboAccent,
             context.choose(
-              'Consecutive ${CampusTerms.spark}s stack ${CampusTerms.hit} for higher chance & multiplier, auto-triggering milestone rewards at ${CampusSparkAndTaskBalance.flowComboMilestoneFirst} and ${CampusSparkAndTaskBalance.flowComboMilestoneSecond} stacks.',
-              '连续触发会叠加 ${CampusTerms.hit}，抬高 ${CampusTerms.spark} 概率与倍率，叠到 ${CampusSparkAndTaskBalance.flowComboMilestoneFirst} 层与 ${CampusSparkAndTaskBalance.flowComboMilestoneSecond} 层自动触发里程碑奖励。',
+              'Finish task board tasks to build ${CampusTerms.hit}. Reach ${CampusSparkAndTaskBalance.flowComboMilestoneFirst} and ${CampusSparkAndTaskBalance.flowComboMilestoneSecond} stacks for milestone rewards.',
+              '完成任务板上的任务会叠 ${CampusTerms.hit} 并提高火花触发率。达到 ${CampusSparkAndTaskBalance.flowComboMilestoneFirst} 层与 ${CampusSparkAndTaskBalance.flowComboMilestoneSecond} 层自动触发里程碑奖励。',
             ),
           ),
           point(
             Icons.shield_outlined,
             seafoam,
             context.choose(
-              'Consecutive misses build pity until a trigger, then reset automatically.',
-              '连续未触发会累积保底，触发后自动重置。',
+              'After ${CampusSparkAndTaskBalance.sparkHardPityStreak} missed rolls, the next eligible action is guaranteed to trigger Spark.',
+              '连续 ${CampusSparkAndTaskBalance.sparkHardPityStreak} 次可触发的行动都没亮火花，下次同类行动必触发。',
             ),
           ),
         ],

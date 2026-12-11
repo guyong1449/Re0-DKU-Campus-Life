@@ -232,10 +232,11 @@ class _CampusEndingBatchExportDialogState
             await WidgetsBinding.instance.endOfFrame;
           }
 
+          if (!mounted || _cancelled) break;
           if (sheet.mounted) {
             var boundary =
                 sheet.findRenderObject()! as CampusEndingExportLayer;
-            if (boundary.debugNeedsPaint) {
+            if (!boundary.hasCaptureLayer) {
               await WidgetsBinding.instance.endOfFrame;
               if (!mounted || _cancelled || !sheet.mounted) break;
               boundary = sheet.findRenderObject()! as CampusEndingExportLayer;
@@ -270,7 +271,7 @@ class _CampusEndingBatchExportDialogState
         entry = null;
       }
 
-      if (_cancelled || preparedFiles.isEmpty) {
+      if (!mounted || _cancelled || preparedFiles.isEmpty) {
         if (mounted) {
           setState(() => _exporting = false);
         }

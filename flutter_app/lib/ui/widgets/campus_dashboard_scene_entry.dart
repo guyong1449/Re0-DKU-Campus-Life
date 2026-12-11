@@ -25,6 +25,7 @@ class CampusDashboardSceneEntry {
     required CampusDashboardOptions options,
     required void Function(CampusDashboardActionOption, {int? taskCardId})
         openFriendMeal,
+    ValueGetter<String?>? readActiveCampusSlot,
     required ValueGetter<CampusRun? Function()?> readSettledRun,
     required ValueGetter<CampusRun> run,
     required CampusDashboardSceneSession sceneSession,
@@ -36,6 +37,7 @@ class CampusDashboardSceneEntry {
         _getDiscoverDispatch = discoverDispatch,
         _options = options,
         _openFriendMeal = openFriendMeal,
+        _readActiveCampusSlot = readActiveCampusSlot,
         _getReadSettledRun = readSettledRun,
         _getRun = run,
         _sceneSession = sceneSession,
@@ -51,6 +53,7 @@ class CampusDashboardSceneEntry {
   final CampusDashboardOptions _options;
   final void Function(CampusDashboardActionOption, {int? taskCardId})
       _openFriendMeal;
+  final ValueGetter<String?>? _readActiveCampusSlot;
   final ValueGetter<CampusRun? Function()?> _getReadSettledRun;
   final ValueGetter<CampusRun> _getRun;
   final CampusDashboardSceneSession _sceneSession;
@@ -174,6 +177,8 @@ class CampusDashboardSceneEntry {
       _openFriendMeal(selected, taskCardId: taskCardId);
       return;
     }
+    final sceneScope =
+        campusDashboardSceneScope(run, slotId: _readActiveCampusSlot?.call());
     final isPeerInviteSlot = selected.sceneSource.startsWith('peerInvite:');
     final effectiveTargetContactId = targetContactId ??
         (isPeerInviteSlot
@@ -221,7 +226,7 @@ class CampusDashboardSceneEntry {
         } else {
           _updateDashboard(() => _setBusy(true));
           final saved = await persist(selected.actionId, selected.sceneSource,
-              approved.id, sceneKey, run.totalWeekPlayed);
+              approved.id, sceneKey, sceneScope.week);
           if (!context.mounted) return;
           if (!saved) {
             _updateDashboard(() => _setBusy(false));
@@ -250,6 +255,7 @@ class CampusDashboardSceneEntry {
     _updateDashboard(() {
       _chromeSession.armedOptionKey = null;
       _sceneSession.open(CampusDashboardActiveScene.action(
+        scope: sceneScope,
         task: CampusTask(
           sceneKey ?? selected.eventId ?? visualSource,
           resolvedTitle,

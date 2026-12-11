@@ -91,6 +91,15 @@ bool _previousCompletionBlocksPending(CampusRun run, QueuedCampusStory event) =>
     run.memories.contains('extraEvent:${event.id}') &&
     !event.isRewindRevisit(run);
 
+bool hasMissedCampusExtraEventDeadline(CampusRun run, int week) =>
+    run.pendingExtraEvents.any((pending) {
+      if (pending.dueWeek > week) return false;
+      final event = campusExtraEventsById[pending.eventId];
+      return event != null &&
+          !_previousCompletionBlocksPending(run, event) &&
+          !run.memories.contains('completedWeeklyEvent:$week:${event.id}');
+    });
+
 void _ensurePendingExtraEvent(
   CampusRun run,
   QueuedCampusStory event,

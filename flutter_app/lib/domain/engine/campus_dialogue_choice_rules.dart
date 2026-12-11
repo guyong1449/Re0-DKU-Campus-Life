@@ -211,6 +211,15 @@ int dialogueChoiceRequiredCash(CampusRun run, DialogueChoice choice) =>
     dialogueChoiceMoneyCost(run, choice) +
     dialogueChoiceIfStageMoneyCost(run, choice);
 
+bool dialogueChoiceCanReceivePaidItem(CampusRun run, DialogueChoice choice) {
+  final itemId = choice.grantItemId;
+  return itemId == null ||
+      choice.isRisky ||
+      campusDailyItemSources.containsKey(choice.choiceId) ||
+      dialogueChoiceMoneyCost(run, choice) <= 0 ||
+      CampusShopEngine.hasRoomForItemGrant(run, itemId);
+}
+
 int dialogueChoiceIfStageMoneyCost(CampusRun run, DialogueChoice choice) =>
     max(0, -(dialogueChoiceIfStageReward(run, choice)?['money'] ?? 0));
 

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../events/event_registry.dart';
+import '../models/campus_action_error.dart';
 import '../models/campus_run.dart';
 import 'campus_balance_config.dart';
 import 'campus_fallback_policy.dart';
@@ -22,6 +23,14 @@ class CampusRoguelikeEngine {
   /// while keeping all stats, items, relationships, memories, and IF progress.
   static void extendSprintToFullCampaign(CampusRun run) {
     if (run.campaignWeeks >= CampusWeekProgression.totalCampaignWeeks) return;
+    if (run.campaignWeeks != CampusWeekProgression.sprintCampaignWeeks ||
+        run.phase != CampusPhase.finale ||
+        run.totalWeekPlayed != run.campaignWeeks) {
+      throw const CampusActionError(
+        'Finish the seven-week sprint before continuing to the full campaign.',
+        '完成七周快局后才能继续长线。',
+      );
+    }
     run
       ..campaignWeeks = CampusWeekProgression.totalCampaignWeeks
       ..sessionIndex = 2

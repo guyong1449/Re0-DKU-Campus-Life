@@ -659,10 +659,13 @@ class CampusDashboardActionsTab {
                   color: CampusStatMark.spark.color,
                 ),
                 const SizedBox(width: 6),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    '${CampusTerms.spark} & ${CampusTerms.hit}',
-                    style: TextStyle(
+                    context.choose(
+                      '${CampusTerms.spark} & ${CampusTerms.hit}',
+                      '火花与 ${CampusTerms.hit}',
+                    ),
+                    style: const TextStyle(
                       color: sparkAccent,
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
@@ -679,8 +682,8 @@ class CampusDashboardActionsTab {
             const SizedBox(height: 5),
             Text(
               context.choose(
-                'Trigger ${CampusTerms.spark} to multiply gains & build ${CampusTerms.hit}; consecutive misses build pity.',
-                '触发 ${CampusTerms.spark} 翻倍收益并叠 ${CampusTerms.hit}，连续未触发有保底。',
+                'Spark can boost action rewards. Finish task board tasks to build ${CampusTerms.hit} and raise your Spark chance.',
+                '触发火花时，这次行动的正收益按火花倍率增加。完成任务板上的任务可以叠 ${CampusTerms.hit}，提高火花触发率。',
               ),
               style: const TextStyle(
                 color: gameInk,

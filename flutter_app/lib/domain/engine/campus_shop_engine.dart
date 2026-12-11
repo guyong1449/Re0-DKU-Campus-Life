@@ -130,7 +130,9 @@ class CampusShopEngine {
   static List<CampusItem> offersForWeek(CampusRun run) {
     final saved = [
       for (final id in run.weeklyShopOfferIds.toSet())
-        if (campusItemsById[id] case final item? when item.price > 0) item,
+        if (campusItemsById[id] case final item? when
+            item.price > 0 && _isActionPointUpgradeAvailable(run, id))
+          item,
     ];
     if (saved.isEmpty || saved.length > CampusModifierCaps.shopMaxOffersPerRefresh) {
       return _drawOffers(run, Random(run.seed * 31 + run.totalWeekPlayed));
@@ -163,7 +165,8 @@ class CampusShopEngine {
     const cap = CampusModifierCaps.shopMaxOffersPerRefresh;
     final offers = <CampusItem>[
       for (final id in lockedOfferIds(run))
-        if (campusItemsById[id] case final item? when item.price > 0)
+        if (campusItemsById[id] case final item? when
+            item.price > 0 && _isActionPointUpgradeAvailable(run, id))
           if (item.isConsumable || !run.ownedItemIds.contains(id)) item,
     ].take(cap).toList();
     final selected = {for (final item in offers) item.id};
@@ -273,14 +276,13 @@ class CampusShopEngine {
     final item = campusItemsById[itemId];
     if (item == null || item.price <= 0) return false;
     if (!_isActionPointUpgradeAvailable(run, itemId)) return false;
-    if (itemId == 'dual_core_schedule' &&
-        !run.ownedItemIds.contains('time_block_planner')) {
-      return false;
-    }
     if (!item.isConsumable && run.ownedItemIds.contains(itemId)) return false;
     final offers = offersForWeek(run);
     if (!offers.any((offer) => offer.id == itemId)) return false;
     final price = ItemModifierPipeline.forRun(run).purchasePrice(item);
+    final nextCount =
+        item.isConsumable ? _nextConsumableCount(run, itemId) : null;
+    if (item.isConsumable && nextCount == null) return false;
     if (!CampusActionRules.spendMoney(run, price)) return false;
     _recordOffers(run, offers);
     _clearOfferLock(run, itemId);
@@ -291,8 +293,8 @@ class CampusShopEngine {
         ifAbsent: () => 1,
       );
     }
-    if (item.isConsumable) {
-      run.consumables.update(itemId, (count) => count + 1, ifAbsent: () => 1);
+    if (nextCount != null) {
+      run.consumables[itemId] = nextCount;
     } else {
       run.ownedItemIds.add(itemId);
       _autoEquipPurchasedItem(run, itemId);
@@ -328,6 +330,16 @@ class CampusShopEngine {
     equip(run, itemId);
   }
 
+  static int? _nextConsumableCount(CampusRun run, String itemId) {
+    final current = max(0, run.consumables[itemId] ?? 0);
+    final next = current + 1;
+    return next > current ? next : null;
+  }
+
+  static bool hasRoomForItemGrant(CampusRun run, String itemId) =>
+      campusItemsById[itemId]?.isConsumable != true ||
+      _nextConsumableCount(run, itemId) != null;
+
   static bool grantItem(CampusRun run, String itemId) {
     final item = campusItemsById[itemId];
     if (item == null) {
@@ -337,7 +349,9 @@ class CampusShopEngine {
       );
     }
     if (item.isConsumable) {
-      run.consumables.update(itemId, (count) => count + 1, ifAbsent: () => 1);
+      final nextCount = _nextConsumableCount(run, itemId);
+      if (nextCount == null) return false;
+      run.consumables[itemId] = nextCount;
     } else if (!run.ownedItemIds.contains(itemId)) {
       run.ownedItemIds.add(itemId);
     }
@@ -404,6 +418,7 @@ class CampusShopEngine {
         !run.ownedItemIds.contains(itemId)) {
       return false;
     }
+    if (run.equippedItemIds.contains(itemId)) return true;
     final equipped = run.equipItem(itemId);
     if (equipped) _recordEquipmentEquip(run);
     return equipped;

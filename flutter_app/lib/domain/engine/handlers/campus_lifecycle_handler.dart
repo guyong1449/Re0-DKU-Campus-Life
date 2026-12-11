@@ -158,7 +158,6 @@ class CampusLifecycleHandler {
             ..enrolledCourseIds = selectedCourses.toList();
           CampusRoguelikeEngine.initializeNewRun(created);
         }
-        initializeWeeklyRewardTracking(created);
         final snapshots = save.campusAchievementState['runSnapshots'] as Map?;
         final prefix = 'campus:${save.activeCampusSlot}:$seed:$now';
         var ordinal = 0;
@@ -173,6 +172,7 @@ class CampusLifecycleHandler {
               .points(AchievementBonusKind.startingMoney),
           countAsEarned: false,
         );
+        initializeWeeklyRewardTracking(created);
         save.campus = created;
         save.syncActiveCampusSlot();
       }

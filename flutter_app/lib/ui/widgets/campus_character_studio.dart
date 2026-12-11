@@ -576,17 +576,6 @@ class _CampusProfileStudioPageState extends State<CampusProfileStudioPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            CampusStudioPreviewCard(
-              appearance: _appearance,
-              displayName: _name.text,
-              subtitle: _pronounChoice == 'he'
-                  ? 'he/him'
-                  : _pronounChoice == 'she'
-                      ? 'she/her'
-                      : _customPronounController.text.trim(),
-              previewKey: const ValueKey('campus-profile-face-preview'),
-            ),
-            const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -604,7 +593,7 @@ class _CampusProfileStudioPageState extends State<CampusProfileStudioPage> {
                     textInputAction: TextInputAction.done,
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
-                      labelText: context.choose('Name', '名字'),
+                      labelText: context.choose('Character name', '角色名'),
                     ),
                     validator: (value) => CampusRun.validStudentName(value) == null
                         ? context.choose('Enter a name', '请输入名字')
@@ -676,6 +665,17 @@ class _CampusProfileStudioPageState extends State<CampusProfileStudioPage> {
                   ],
                 ],
               ),
+            ),
+            const SizedBox(height: 14),
+            CampusStudioPreviewCard(
+              appearance: _appearance,
+              displayName: _name.text,
+              subtitle: _pronounChoice == 'he'
+                  ? 'he/him'
+                  : _pronounChoice == 'she'
+                      ? 'she/her'
+                      : _customPronounController.text.trim(),
+              previewKey: const ValueKey('campus-profile-face-preview'),
             ),
             const SizedBox(height: 14),
             Container(

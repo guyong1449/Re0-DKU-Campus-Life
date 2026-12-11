@@ -23,6 +23,7 @@ class CampusHomeProfile extends StatelessWidget {
     required this.name,
     required this.appearance,
     this.onEdit,
+    this.onRename,
     this.onEditCourses,
     this.activityRoute,
   });
@@ -33,6 +34,7 @@ class CampusHomeProfile extends StatelessWidget {
   final String name;
   final CampusAppearance appearance;
   final VoidCallback? onEdit;
+  final VoidCallback? onRename;
   final VoidCallback? onEditCourses;
 
   @override
@@ -128,6 +130,14 @@ class CampusHomeProfile extends StatelessWidget {
                                   color: charAccent),
                             ),
                         ]),
+                        if (onRename != null)
+                          TextButton.icon(
+                            key: const ValueKey('campus-home-rename-character'),
+                            onPressed: onRename,
+                            icon: const Icon(Icons.drive_file_rename_outline,
+                                size: 16),
+                            label: Text(context.choose('Rename', '修改名字')),
+                          ),
                         Container(
                           width: 72,
                           height: 1.5,

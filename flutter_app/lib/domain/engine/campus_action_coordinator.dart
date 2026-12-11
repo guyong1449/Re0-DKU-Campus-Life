@@ -174,6 +174,7 @@ class CampusActionCoordinator {
     ) = request;
     final sceneActorContactId =
         contact?.id ?? pendingTargetContactId ?? scene.contactId;
+    if (!dialogueChoiceCanReceivePaidItem(previousRun, choice)) return null;
     if (!choiceMeetsStatRequirements(
       previousRun,
       choice,
@@ -217,6 +218,7 @@ class CampusActionCoordinator {
           approvedChoiceApplied: approved != null,
           choiceOnlyRewards: choiceOnlyRewards,
           energyBeforeChoice: draft.energy,
+          actionEnergyCost: actionCost,
         ),
         risk: null,
         episode: null,
@@ -456,6 +458,7 @@ class CampusActionCoordinator {
         approvedChoiceApplied: approved != null,
         choiceOnlyRewards: choiceOnlyRewards,
         energyBeforeChoice: energyBeforeChoice,
+        actionEnergyCost: actionCost,
         statsBeforeChoice: statsBeforeChoice,
         performance: performance,
       ),

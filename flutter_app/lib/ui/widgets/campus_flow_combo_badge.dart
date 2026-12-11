@@ -158,8 +158,6 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
   final multiplier = CampusSparkEngine.sparkMultiplierLabel(
     sparkDetails.totalMultiplier,
   );
-  final overflowBonus = sparkDetails.overflow;
-  final synergyBonusPct = pipeline.totalSynergyBonusPercent;
   final missCount = run.counters.sparkMissStreak;
   final sparkEnergy = CampusSparkEngine.sparkEnergyRecoveryForRun(run, pipeline: pipeline);
   final sparkMoney = pipeline.sparkMoneyBonus;
@@ -185,20 +183,24 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
     if (combo > 0) '${CampusTerms.hit} +$combo%',
     if (early > 0) 'Early rest +$early%',
     if (spark.hardPity) 'Next action GUARANTEED' else if (miss > 0) 'Pity +$miss% ($missCount/$hardPity)',
-    if (gear > 0) 'Gear +$gear%',
-    if (synergyBonusPct > 0) 'Resonance +$synergyBonusPct%',
+    if (gear > 0) 'Items & ignition +$gear%',
     if (low > 0) '${CampusTerms.bounceBack} +$low%',
-    if (overflowBonus > 0) 'Overflow +${CampusSparkEngine.sparkMultiplierLabel(overflowBonus)}×',
   ];
   final chancePartsZh = <String>[
     '基础 $base%',
     if (combo > 0) '${CampusTerms.hit} +$combo%',
     if (early > 0) '早休 +$early%',
-    if (spark.hardPity) '下次行动必亮！' else if (miss > 0) '保底 +$miss% ($missCount/$hardPity)',
-    if (gear > 0) '装备/饮品 +$gear%',
-    if (synergyBonusPct > 0) '共鸣加成 +$synergyBonusPct%',
+    if (spark.hardPity) '下次符合条件的行动必触发' else if (miss > 0) '保底 +$miss% ($missCount/$hardPity)',
+    if (gear > 0) '道具与点燃 +$gear%',
     if (low > 0) '${CampusTerms.bounceBack} +$low%',
-    if (overflowBonus > 0) '溢出转倍率 +${CampusSparkEngine.sparkMultiplierLabel(overflowBonus)}×',
+  ];
+  final multiplierParts = [
+    context.choose('Base ×', '基础 ×') +
+        CampusSparkEngine.sparkMultiplierLabel(sparkDetails.base),
+    for (final source in sparkDetails.sources.skip(1))
+      if (source.amount > 0)
+        '${context.choose(source.en, source.zh)} +'
+        '${CampusSparkEngine.sparkMultiplierLabel(source.amount)}',
   ];
 
   Widget metricCard({
@@ -328,9 +330,9 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
             color: CampusStatMark.spark.color,
           ),
           const SizedBox(width: 7),
-          const Flexible(
+          Flexible(
             child: Text(
-              CampusTerms.spark,
+              context.choose('Spark', '火花（Spark）'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -342,11 +344,19 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
+            Text(
+              context.choose(
+                'When Spark triggers, this action earns more positive stat and money rewards. The multiplier below shows how much.',
+                '火花触发时，这次行动获得的正向属性和金钱收益会增加。倍率越高，增加得越多。',
+              ),
+              style: const TextStyle(color: gameInk, height: 1.4),
+            ),
+            const SizedBox(height: 10),
             Row(
               children: [
                 metricCard(
                   icon: CampusStatMark.spark.icon,
-                  label: context.choose('Chance', '触发概率'),
+                  label: context.choose('Base action chance', '行动触发率'),
                   value: '$chancePercent%',
                   accent: sparkAccent,
                   fill: sparkMist,
@@ -386,6 +396,12 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
                     ),
                   ),
               ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              multiplierParts.join(' · '),
+              key: const ValueKey('campus-spark-help-multiplier-sources'),
+              style: const TextStyle(color: softInk, height: 1.4),
             ),
             const SizedBox(height: 10),
             Container(
@@ -439,16 +455,16 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
                   const SizedBox(height: 6),
                   Text(
                     context.choose(
-                      '1. Actions roll for ${CampusTerms.spark} (guaranteed after $hardPity misses)\n'
+                      '1. After $hardPity missed rolls, the next eligible action is guaranteed to trigger Spark.\n'
                       'Below $clutchThreshold ${CampusTerms.energy}, ${CampusTerms.bounceBack} adds +$clutchPct% chance & +$clutchEnergy refund\n'
-                      '2. Chaining tasks builds ${CampusTerms.hit}, scaling rewards and boosting ${CampusTerms.spark} multiplier & refund from ×$boostMin\n'
+                      '2. Complete task board tasks for ${CampusTerms.hit}. At $boostMin stacks it also boosts the Spark multiplier and energy refund.\n'
                       'Reaching $milestoneFirst stacks auto-grants +¥$milestoneMoney & +$milestoneEnergy ${CampusTerms.energy}, and $milestoneSecond stacks also guarantee 1 rare ${CampusTerms.item} drop and reset the cycle\n'
                       '3. ${CampusTerms.spark} chance over 100% converts 1:$overflowRatioLabel into extra multiplier',
-                      '1. 行动均概率触发 ${CampusTerms.spark}，连空 $hardPity 次后必亮\n'
+                      '1. 连续 $hardPity 次可触发的行动都未触发，下次符合条件的行动必触发火花。\n'
                       '低于 $clutchThreshold ${CampusStatMark.energy.zh}进入 ${CampusTerms.bounceBack}，+$clutchPct% 概率与 +$clutchEnergy 回复\n'
-                      '2. 跟着任务板连做叠 ${CampusTerms.hit} 线性加收益，$boostMin 层起加 ${CampusTerms.spark} 倍率与回复\n'
+                      '2. 完成任务板上的任务会叠 ${CampusTerms.hit}。从 $boostMin 层起还会提高火花倍率和精力返还。\n'
                       '每叠满 $milestoneFirst 层自动发 ¥$milestoneMoney 并回 $milestoneEnergy 点${CampusStatMark.energy.zh}，叠满 $milestoneSecond 层额外保底掉 1 件稀有${CampusStatMark.item.zh}并重置循环\n'
-                      '3. 概率超过 100% 按 1:$overflowRatioLabel 转为额外倍率',
+                      '3. 实际触发率超过 100% 的部分按 1:$overflowRatioLabel 转为倍率。',
                     ),
                     style: const TextStyle(
                       color: softInk,
@@ -482,8 +498,8 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
                   Expanded(
                     child: Text(
                       context.choose(
-                        'Boosts gains by current multiplier & guarantees 1 drop',
-                        '本次收益按当前倍率放大，并保底掉 1 件${CampusStatMark.item.zh}',
+                        'If the action has a drop pool, Spark also guarantees an item.',
+                        '有掉落池的行动触发火花时，还会获得一件道具。',
                       ),
                       style: const TextStyle(
                         color: Color(0xff8c5a18),
@@ -544,8 +560,8 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
             const SizedBox(height: 5),
             Text(
               context.choose(
-                'Meals and rest do not trigger ${CampusTerms.spark}',
-                '以上行动可触发（用餐与休整不触发）',
+                'Eligible actions in these categories can trigger Spark. Study may have a higher chance from achievements.',
+                '以上类别中的普通行动可以触发火花。上课的概率还可能受成就加成。',
               ),
               style: const TextStyle(
                 color: softInk,

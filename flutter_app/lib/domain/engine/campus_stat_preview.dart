@@ -345,14 +345,16 @@ class CampusStatPreviewEngine {
         }
         continue;
       }
-      final effectiveGain = dialogueChoiceStatGain(
-        run,
-        choice,
-        entry.key,
-        entry.value,
-        riskSucceeded: choice.isRisky,
-        pipeline: pipeline,
-      ).adjusted;
+      final effectiveGain = isApproved
+          ? approvedCampusOptionBaseReward(entry.value)
+          : dialogueChoiceStatGain(
+              run,
+              choice,
+              entry.key,
+              entry.value,
+              riskSucceeded: choice.isRisky,
+              pipeline: pipeline,
+            ).adjusted;
       if (entry.key == 'energy') {
         if (choice.isRisky) {
           riskyPositiveEnergyGain += effectiveGain;
@@ -421,8 +423,10 @@ class CampusStatPreviewEngine {
     } else if (choice.moneyDelta > 0) {
       final effectiveMoney = AchievementBonusSnapshot.previewEnhancedPayout(
         run,
-        dialogueChoiceMoneyGain(run, choice,
-            riskSucceeded: choice.isRisky, pipeline: pipeline),
+        isApproved
+            ? approvedCampusOptionBaseReward(choice.moneyDelta)
+            : dialogueChoiceMoneyGain(run, choice,
+                riskSucceeded: choice.isRisky, pipeline: pipeline),
         source: 'work:money',
       );
       final target = choice.isRisky ? onSuccess : guaranteed;
@@ -480,29 +484,35 @@ class CampusStatPreviewEngine {
         notes.add(('Missed class', '本周缺课'));
       }
     } else {
-      var finalGuaranteedEnergy = simGuaranteedEnergy;
-      if (includeBaseAction && actionId != null) {
-        finalGuaranteedEnergy = max(0, finalGuaranteedEnergy - actionCost);
+      int energyAfterAction(int energy) {
+        if (!includeBaseAction || actionId == null) return energy;
+        final afterCost = max(0, energy - actionCost);
         if (mealPrice > 0) {
-          finalGuaranteedEnergy = applyPositiveEnergy(
-            max(0, finalGuaranteedEnergy),
-            CampusBalanceConfig.mealRecoveryEnergy,
-          );
+          return applyPositiveEnergy(afterCost, CampusBalanceConfig.mealRecoveryEnergy);
         }
+        return afterCost;
       }
-      final netEnergy = finalGuaranteedEnergy - run.energy;
+      final netEnergy = energyAfterAction(simGuaranteedEnergy) - run.energy;
       if (netEnergy != 0) _add(guaranteed, 'energy', netEnergy);
 
       if (includeBaseAction && actionId != null && !choiceOnlyRewards) {
         final canAct = run.energy >= actionCost;
+        final energyBeforeTasks =
+            simGuaranteedEnergy + (onSuccess['energy'] ?? 0);
         final task = canAct
             ? CampusTaskBoardEngine.previewMatchingTaskRewards(run, actionId,
-                primaryCardId: primaryTaskCardId)
+                primaryCardId: primaryTaskCardId,
+                energyBeforeTasks: energyBeforeTasks)
             : const <String, int>{};
-        // Task rewards are forfeited on risky miss (and on approved near-miss),
-        // so preview puts them under onSuccess for risky choices.
+        // A miss forfeits task rewards. This preview lists task rewards for
+        // risky choices under onSuccess. Approved event near-misses can still
+        // complete matching task cards and build Hit in settlement.
         for (final entry in task.entries) {
-          _add(choice.isRisky ? onSuccess : guaranteed, entry.key, entry.value);
+          final delta = entry.key == 'energy'
+              ? energyAfterAction(energyBeforeTasks + entry.value) -
+                  energyAfterAction(energyBeforeTasks)
+              : entry.value;
+          _add(choice.isRisky ? onSuccess : guaranteed, entry.key, delta);
         }
       }
     }

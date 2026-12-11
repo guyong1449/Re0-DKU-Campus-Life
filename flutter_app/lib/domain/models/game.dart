@@ -97,15 +97,15 @@ class GameSave {
   static const campusSlotIds = ['slot_1', 'slot_2', 'slot_3'];
   static final RegExp _campusSlotPattern = RegExp(r'^slot_([1-9]\d*)$');
   static bool isValidCampusSlotId(Object? id) =>
-      id is String && _campusSlotPattern.hasMatch(id);
+      id is String && campusSlotNumber(id) > 0;
   static int campusSlotNumber(String slotId) {
-    final match = _campusSlotPattern.firstMatch(slotId);
-    return match == null ? 0 : int.parse(match.group(1)!);
+    final digits = _campusSlotPattern.firstMatch(slotId)?.group(1);
+    return digits == null ? 0 : int.tryParse(digits, radix: 10) ?? 0;
   }
   List<String> get orderedCampusSlotIds {
     final ids = <String>{
       ...campusSlotIds,
-      ...campusSlots.keys,
+      ...campusSlots.keys.where(isValidCampusSlotId),
       for (final id in campusSlotOrder)
         if (isValidCampusSlotId(id)) id,
     };
@@ -119,11 +119,19 @@ class GameSave {
     ordered.addAll(remaining);
     return ordered;
   }
-  String nextNewCampusSlotId() {
-    final maxNum = orderedCampusSlotIds
+  String nextNewCampusSlotId({Iterable<String> additionalSlotIds = const []}) {
+    final ids = {...orderedCampusSlotIds, ...additionalSlotIds};
+    final maxNum = ids
         .map(campusSlotNumber)
         .fold(0, (a, b) => a > b ? a : b);
-    return 'slot_${maxNum + 1}';
+    final next = maxNum + 1;
+    if (next > maxNum) return 'slot_$next';
+    // The largest integer slot cannot be incremented. Reuse the first gap.
+    var available = 1;
+    while (ids.contains('slot_$available')) {
+      available++;
+    }
+    return 'slot_$available';
   }
   String nextAvailableCampusSlotId() {
     for (final id in orderedCampusSlotIds) {
@@ -132,7 +140,8 @@ class GameSave {
     return nextNewCampusSlotId();
   }
 
-  String language = 'en';
+  static const defaultLanguage = 'zh';
+  String language = defaultLanguage;
   CampusAppearance appearance = const CampusAppearance();
   String _studentName = '';
   bool seenAiNotice = false;
@@ -166,7 +175,7 @@ class GameSave {
   GameSave();
 
   GameSave.fromJson(Json json)
-      : language = json['language'] == 'zh' ? 'zh' : 'en',
+      : language = json['language'] == 'en' ? 'en' : defaultLanguage,
         appearance = CampusAppearance.fromJson(json['appearance']),
         _studentName = CampusRun.validStudentName(json['studentName']) ?? '',
         seenAiNotice = json['seenAiNotice'] as bool? ?? false,
@@ -202,10 +211,8 @@ class GameSave {
         campusDemo = json['campusDemo'] == null
             ? null
             : CampusRun.fromJson(json['campusDemo'] as Json) {
-    if (campus != null && !campusSlots.containsKey(activeCampusSlot)) {
-      campusSlots[activeCampusSlot] = campus!;
-    }
     campus ??= campusSlots[activeCampusSlot];
+    syncActiveCampusSlot();
   }
 
   Json toJson() {

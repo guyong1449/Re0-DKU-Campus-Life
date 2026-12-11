@@ -1,16 +1,44 @@
-import 'package:flutter/foundation.dart' show ValueChanged, VoidCallback;
+import 'package:flutter/material.dart'
+    show
+        BuildContext,
+        ScaffoldMessenger,
+        SnackBar,
+        Text,
+        ValueChanged,
+        ValueKey,
+        VoidCallback;
 
 import '../domain/engine/campus_catalog_content.dart' show CampusTask;
-import '../domain/engine/campus_dialogue_engine.dart' show CampusStoryEffect;
+import '../domain/engine/campus_dialogue_engine.dart'
+    show CampusStoryEffect, campusChoiceUsesChoiceOnlyRewards;
 import '../domain/engine/campus_weekly_class.dart'
     show CampusWeeklyClassSession;
 import '../domain/models/campus_dialogue.dart' show DialogueScene;
-import '../domain/models/campus_run.dart' show CampusRun;
+import '../domain/models/campus_run.dart' show CampusPhase, CampusRun;
 import 'campus_dashboard_action_option.dart'
     show CampusDashboardActionKey, CampusDashboardActionOption;
 import 'campus_dashboard_nav_fx.dart' show CampusTab;
+import 'language.dart';
 import 'widgets/campus_dialogue_settlement_view_data.dart'
     show CampusDialogueSettlement;
+
+typedef CampusDashboardSceneScope = ({
+  Object runId,
+  String? slotId,
+  int week,
+  CampusPhase phase,
+});
+
+CampusDashboardSceneScope campusDashboardSceneScope(
+  CampusRun run, {
+  String? slotId,
+}) =>
+    (
+      runId: run.achievementRunId ?? (run.seed, run.demo),
+      slotId: run.demo ? null : slotId,
+      week: run.totalWeekPlayed,
+      phase: run.phase,
+    );
 
 final class CampusDashboardActiveScene {
   CampusDashboardActiveScene.action({
@@ -18,6 +46,7 @@ final class CampusDashboardActiveScene {
     required this.dialogue,
     required String this.actionId,
     required this.occurrence,
+    this.scope,
     this.eventId,
     this.targetContactId,
     this.taskCardId,
@@ -29,6 +58,7 @@ final class CampusDashboardActiveScene {
     required this.task,
     required this.dialogue,
     required this.occurrence,
+    required this.scope,
     required CampusStoryEffect this.storyEffect,
   })  : actionId = 'life',
         eventId = null,
@@ -41,6 +71,7 @@ final class CampusDashboardActiveScene {
     required this.task,
     required CampusWeeklyClassSession session,
     required this.occurrence,
+    this.scope,
   })  : dialogue = session.dialogue,
         actionId = null,
         eventId = null,
@@ -60,6 +91,8 @@ final class CampusDashboardActiveScene {
   final CampusWeeklyClassSession? weeklyClass;
   final bool isWeeklyFestival;
   final int occurrence;
+  // Display-only scenes can omit the scope and cannot submit a choice.
+  final CampusDashboardSceneScope? scope;
 
   bool _settling = false;
   bool resultMotionFinished = false;
@@ -69,6 +102,15 @@ final class CampusDashboardActiveScene {
 
   bool get isSettled => _settlement != null;
   bool get canSettle => !_settling && !isSettled;
+  bool get canLeavePurchase => canSettle &&
+      dialogue.choices.isNotEmpty &&
+      dialogue.choices.every((choice) =>
+          choice.moneyDelta < 0 &&
+          campusChoiceUsesChoiceOnlyRewards(
+            actionId: actionId,
+            scene: dialogue,
+            choice: choice,
+          ));
   bool get canClose => !_settling && isSettled;
   bool get isSettling => _settling;
   CampusDialogueSettlement? get settlement => _settlement;
@@ -118,6 +160,24 @@ final class CampusDashboardSceneSession {
     _active = null;
     showingRoutineIntro = false;
     _setBusy(false);
+  }
+
+  bool closeIfStale(
+    CampusDashboardActiveScene scene,
+    CampusDashboardSceneScope currentScope,
+    BuildContext context,
+    void Function(VoidCallback) updateDashboard,
+  ) {
+    if (scene.scope == currentScope) return false;
+    updateDashboard(close);
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+      content: Text(
+        context.choose('This scene has expired. Choose an activity again.',
+            '这个场景已过期。请重新选择活动。'),
+        key: const ValueKey('campus-stale-scene-notice'),
+      ),
+    ));
+    return true;
   }
 }
 

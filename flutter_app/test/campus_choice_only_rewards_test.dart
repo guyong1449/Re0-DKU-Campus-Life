@@ -166,8 +166,11 @@ void main() {
       );
       expect(workPrepared.settlement.choiceOnlyRewards, isFalse);
       expect(workOutcome.metrics.actionGain, greaterThan(0));
+      expect(workOutcome.metrics.hitMilestones, hasLength(1));
       expect(workPrepared.draft.money - workRun.money,
           workPreview.guaranteed['money']);
+      expect(workPrepared.draft.energy - workRun.energy,
+          workPreview.guaranteed['energy']);
       expect(workPrepared.draft.roguelikeCounters['workActionCount'], 1);
       expect(workPrepared.draft.flowCombo, workRun.flowCombo + 1);
 
@@ -299,6 +302,7 @@ void main() {
     expect(prepared.settlement.choiceOnlyRewards, isFalse);
     expect(outcome.metrics.actionGain, greaterThan(0));
     expect(prepared.draft.money - run.money, preview.guaranteed['money']);
+    expect(prepared.draft.energy - run.energy, preview.guaranteed['energy']);
     expect(prepared.draft.roguelikeCounters['workActionCount'], 1);
   });
 

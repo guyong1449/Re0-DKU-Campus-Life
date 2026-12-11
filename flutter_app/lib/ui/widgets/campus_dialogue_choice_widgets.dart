@@ -49,12 +49,28 @@ class CampusDialogueChoiceButton extends StatelessWidget {
           },
       };
 
-  Widget _withDailyDrop(BuildContext context, Widget title, {bool locked = false}) {
-    final source = campusDailyItemSources[choice.choiceId];
-    final drop = campusItemsById[source?.itemId];
-    if (drop == null) return title;
-    final available = campusCanClaimDailyDrop(run, drop.id);
-    final badgeColor = locked ? lockedMetaInk : (available ? seafoam : softInk);
+  Widget _withItemGrant(BuildContext context, Widget title) {
+    final itemId = preview.grantItemId;
+    if (itemId == null) return title;
+    final daily = campusDailyItemSources[choice.choiceId];
+    if (daily != null && daily.itemId != itemId) return title;
+    final drop = campusItemsById[itemId];
+    if (drop == null) {
+      CampusFallbackPolicy.failMissingConfig(
+        'dialogue-choice-grant',
+        'Unknown itemId "$itemId" for choice "${choice.choiceId}".',
+      );
+    }
+    final collected = daily != null && !campusCanClaimDailyDrop(run, itemId);
+    if (!collected && !drop.isConsumable && run.ownedItemIds.contains(itemId)) {
+      return title;
+    }
+    final conditional = choice.isRisky && !collected;
+    final itemName = context.choose(drop.nameEn, drop.nameZh);
+    final rewardLabel = conditional
+        ? context.choose('Possible +1 $itemName', '可能获得 +1 $itemName')
+        : '+1 $itemName';
+    final badgeColor = collected ? softInk : seafoam;
     return Wrap(
       spacing: 8,
       runSpacing: 4,
@@ -62,29 +78,30 @@ class CampusDialogueChoiceButton extends StatelessWidget {
       children: [
         title,
         CampusTag(
-          key: ValueKey('daily-drop-${choice.choiceId}'),
-          style: locked ? const CampusTagStyle(ink: lockedMetaInk, fill: lockedPillFill, outline: lockedPillBorder) : available
-              ? CampusTagStyle.stat('academic')
-              : CampusTagStyle.fromColors(ink: softInk, mist: panelInk),
+          key: ValueKey(
+            '${daily == null ? 'choice-grant' : 'daily-drop'}-${choice.choiceId}',
+          ),
+          style: collected
+              ? CampusTagStyle.fromColors(ink: softInk, mist: panelInk)
+              : CampusTagStyle.stat('academic'),
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                available
-                    ? Icons.card_giftcard_rounded
-                    : Icons.check_circle_outline_rounded,
+                collected
+                    ? Icons.check_circle_outline_rounded
+                    : Icons.card_giftcard_rounded,
                 size: 12,
                 color: badgeColor,
               ),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  available
-                      ? context.choose('+1 ${drop.nameEn}', '+1 ${drop.nameZh}')
-                      : CampusTerms.collected,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  collected ? CampusTerms.collected : rewardLabel,
+                  maxLines: conditional ? null : 1,
+                  overflow:
+                      conditional ? TextOverflow.clip : TextOverflow.ellipsis,
                   style: TextStyle(
                     color: badgeColor,
                     fontSize: 11,
@@ -222,23 +239,21 @@ class CampusDialogueChoiceButton extends StatelessWidget {
     final hasMeta = guaranteedItems.isNotEmpty ||
         probabilisticItems.isNotEmpty;
 
+    final title = Text(
+      label,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: isLocked ? lockedInk : gameInk,
+        height: 1.32,
+      ),
+    );
     final card = CampusOptionCard(
       key: ValueKey(choice.choiceId),
       accentColor: choiceAccent,
       locked: isLocked,
       onTap: isLocked ? null : onPressed,
-      title: _withDailyDrop(locked: isLocked,
-        context,
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: isLocked ? lockedInk : gameInk,
-            height: 1.32,
-          ),
-        ),
-      ),
+      title: isLocked ? title : _withItemGrant(context, title),
       meta: !hasMeta
           ? null
           : Column(

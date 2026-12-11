@@ -17,6 +17,7 @@ class MainActivity : FlutterActivity() {
     private var pendingBatchExport: Pair<List<Pair<File, String>>, MethodChannel.Result>? = null
     private var pendingExport: Pair<File, MethodChannel.Result>? = null
     private var bgmChannel: CampusBgmChannel? = null
+    private val saveDocuments = CampusSaveDocuments(this)
 
     override fun getFlutterShellArgs(): FlutterShellArgs =
         super.getFlutterShellArgs().apply {
@@ -88,10 +89,10 @@ class MainActivity : FlutterActivity() {
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "edu.dku.cs306/storage")
             .setMethodCallHandler { call, result ->
-                if (call.method == "filesDirectory") {
-                    result.success(filesDir.absolutePath)
-                } else {
-                    result.notImplemented()
+                when (call.method) {
+                    "filesDirectory" -> result.success(filesDir.absolutePath)
+                    "exportBackup", "importBackup" -> saveDocuments.open(call, result)
+                    else -> result.notImplemented()
                 }
             }
     }
@@ -104,6 +105,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (saveDocuments.complete(requestCode, resultCode, data)) return
         if (requestCode == batchExportRequest) {
             val (files, result) = pendingBatchExport ?: return
             pendingBatchExport = null

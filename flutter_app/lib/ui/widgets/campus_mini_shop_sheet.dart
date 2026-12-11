@@ -45,49 +45,54 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
   final Set<String> _buyingIds = <String>{};
   final Set<String> _lockingIds = <String>{};
   bool _refreshing = false;
-  String? _confirmItemId;
   String? _expandedItemId;
-  Timer? _confirmTimer;
 
-  @override
-  void didUpdateWidget(covariant CampusMiniShopSheet oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.run, widget.run)) {
-      _confirmTimer?.cancel();
-      _confirmItemId = null;
-    }
-  }
+  bool get _shopBusy =>
+      _refreshing || _buyingIds.isNotEmpty || _lockingIds.isNotEmpty;
 
-  @override
-  void dispose() {
-    _confirmTimer?.cancel();
-    super.dispose();
-  }
-
-  void _confirmPurchase(String id) {
-    if (_refreshing || _buyingIds.contains(id)) return;
-    _confirmTimer?.cancel();
-    if (_confirmItemId == id) {
-      setState(() => _confirmItemId = null);
-      unawaited(_buy(id));
-      return;
-    }
-    setState(() => _confirmItemId = id);
-    _confirmTimer = Timer(const Duration(milliseconds: 1200), () {
-      if (mounted) setState(() => _confirmItemId = null);
-    });
-  }
-
-  Future<void> _buy(String id) async {
-    if (_refreshing || _buyingIds.contains(id)) return;
+  Future<void> _confirmPurchase(CampusItem item, int price) async {
+    if (_shopBusy) return;
+    final id = item.id;
+    final name = context.choose(item.nameEn, item.nameZh);
     setState(() => _buyingIds.add(id));
     try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(dialog.choose('Buy $name?', '购买$name？')),
+          content: Text(dialog.choose(
+            'Price ¥$price · Balance ¥${widget.run.money}',
+            '售价 ¥$price　余额 ¥${widget.run.money}',
+          )),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text(dialog.choose('Cancel', '取消')),
+            ),
+            FilledButton(
+              key: const ValueKey('campus-shop-confirm-purchase'),
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(dialog.choose('Buy', '确认购买')),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+      if (ItemModifierPipeline.forRun(widget.run).purchasePrice(item) != price) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(context.choose('The price changed. Try again.', '价格有变化，请重新购买。')),
+        ));
+        return;
+      }
       final changed = widget.onBuy == null
           ? CampusShopEngine.purchase(widget.run, id)
           : await widget.onBuy!(id);
       if (changed && mounted) {
         CampusAudio.feedbackForShopPurchase();
         widget.onChanged?.call();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(context.choose('Bought $name · −¥$price', '已购买$name　−¥$price')),
+        ));
       }
     } finally {
       if (mounted) setState(() => _buyingIds.remove(id));
@@ -95,7 +100,7 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
   }
 
   Future<void> _toggleLock(String id) async {
-    if (_refreshing || _lockingIds.contains(id)) return;
+    if (_shopBusy) return;
     setState(() => _lockingIds.add(id));
     try {
       final changed = widget.onToggleLock == null
@@ -111,15 +116,13 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
   }
 
   Future<void> _refreshShop() async {
-    if (_refreshing || _buyingIds.isNotEmpty || _lockingIds.isNotEmpty) return;
+    if (_shopBusy) return;
     setState(() => _refreshing = true);
     try {
       final changed = widget.onRefresh == null
           ? CampusShopEngine.restockOffers(widget.run)
           : await widget.onRefresh!();
       if (changed && mounted) {
-        _confirmTimer?.cancel();
-        _confirmItemId = null;
         setState(() {});
         widget.onChanged?.call();
       }
@@ -221,7 +224,7 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
             const SizedBox(width: 8),
             FilledButton.tonalIcon(
               key: const ValueKey('mini-shop-refresh-button'),
-              onPressed: _refreshing ||
+              onPressed: _shopBusy ||
                       !CampusShopEngine.canRestockThisWeek(widget.run) ||
                       widget.run.money < CampusShopEngine.shopRestockPrice
                   ? null
@@ -300,8 +303,7 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
               Builder(builder: (context) {
                 final owned = !item.isConsumable &&
                     widget.run.ownedItemIds.contains(item.id);
-                final lockingThis = _refreshing || _lockingIds.contains(item.id);
-                final buyingThis = _refreshing || _buyingIds.contains(item.id);
+                final price = pipeline.purchasePrice(item);
                 final unlockedSynergies = owned
                     ? const <CampusItemSynergy>[]
                     : pipeline.synergiesUnlockedBy(item);
@@ -310,21 +312,19 @@ class _CampusMiniShopSheetState extends State<CampusMiniShopSheet> {
                   child: _ShopOfferCard(
                     run: widget.run,
                     onToggleLock:
-                        lockingThis ? null : () => unawaited(_toggleLock(item.id)),
+                        _shopBusy ? null : () => unawaited(_toggleLock(item.id)),
                     itemId: item.id,
                     name: context.isChinese ? item.nameZh : item.nameEn,
-                    price: pipeline.purchasePrice(item),
+                    price: price,
                     owned: owned,
-                    canAfford: !buyingThis &&
-                        widget.run.money >= pipeline.purchasePrice(item),
+                    canAfford: !_shopBusy && widget.run.money >= price,
                     expanded: _expandedItemId == item.id,
                     unlockedSynergies: unlockedSynergies,
                     onExpand: () => setState(() {
                       _expandedItemId =
                           _expandedItemId == item.id ? null : item.id;
                     }),
-                    awaitingConfirm: _confirmItemId == item.id,
-                    onBuy: () => _confirmPurchase(item.id),
+                    onBuy: () => _confirmPurchase(item, price),
                   ),
                 );
               }),

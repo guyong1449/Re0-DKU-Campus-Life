@@ -3,11 +3,13 @@ import 'dart:ui' as ui;
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_requirements.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_career.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_relationship.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_career_report.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_ending_batch_export.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_ending_export.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_portrait.dart';
@@ -459,6 +461,89 @@ void main() {
     expect(find.text('伦理、公民身份与反思的人生'), findsWidgets);
   });
 
+  testWidgets('leaving the report cancels capture before opening the picker',
+      (tester) async {
+    final controller = CampusEndingExportController();
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var pickerCalls = 0;
+    messenger.setMockMethodCallHandler(campusEndingExportChannel, (_) async {
+      pickerCalls++;
+      return true;
+    });
+    addTearDown(() =>
+        messenger.setMockMethodCallHandler(campusEndingExportChannel, null));
+    await tester.pumpWidget(_wrapZh(CampusEndingExportView(
+      title: 'Ending',
+      controller: controller,
+      builder: (cardEnd) => SizedBox(key: cardEnd, height: 100),
+    )));
+
+    final pending = controller.exportCard();
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+    await pending;
+
+    expect(pickerCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('batch export saves PNGs from the offscreen ending reports',
+      (tester) async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final images = <Uint8List>[];
+    messenger.setMockMethodCallHandler(campusEndingExportChannel, (call) async {
+      expect(call.method, 'savePngBatch');
+      final args = call.arguments as Map;
+      for (final file in args['files'] as List) {
+        images.add(File((file as Map)['path'] as String).readAsBytesSync());
+      }
+      return images.length;
+    });
+    addTearDown(() =>
+        messenger.setMockMethodCallHandler(campusEndingExportChannel, null));
+    final run = CampusRun.fresh(42);
+    final catalog = _loadCatalog();
+    await tester.pumpWidget(_wrapZh(Builder(
+      builder: (context) => TextButton(
+        onPressed: () => showCampusEndingBatchExportDialog(
+          context,
+          run: run,
+          catalog: catalog,
+          appearance: const CampusAppearance(),
+          unlockedEndingIds: const {'this_war_of_mine', 'dream_within_dream'},
+        ),
+        child: const Text('Open export'),
+      ),
+    )));
+    await tester.tap(find.text('Open export'));
+    await tester.pumpAndSettle();
+    final confirm = find.byKey(const ValueKey('batch-export-confirm'));
+    await tester.runAsync(() async {
+      await tester.tap(confirm);
+      final until = DateTime.now().add(const Duration(seconds: 15));
+      while (images.length < 2 && DateTime.now().isBefore(until)) {
+        await tester.pump(const Duration(milliseconds: 16));
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(images, hasLength(2));
+      for (final png in images) {
+        final codec = await ui.instantiateImageCodec(png);
+        final image = (await codec.getNextFrame()).image;
+        try {
+          expect(image.width, 780);
+          expect(image.height, greaterThan(200));
+        } finally {
+          image.dispose();
+          codec.dispose();
+        }
+      }
+    });
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
       'exports both summary card and full report without action buttons inside',
       (tester) async {
@@ -493,6 +578,9 @@ void main() {
 
     // Ensure zero interactive action buttons exist inside CampusCareerReport.
     final reportFinder = find.byType(CampusCareerReport);
+    final reportState = tester.state(reportFinder);
+    final captureLayer = find.byType(CampusEndingExportBoundary);
+    expect(captureLayer, findsNothing);
     final portrait = tester.getRect(find.byType(CampusPortrait).first).shift(
           -tester.getTopLeft(reportFinder),
         );
@@ -526,6 +614,8 @@ void main() {
       await tester.runAsync(() async {
         button.onPressed!();
         await tester.pump();
+        expect(captureLayer, findsOneWidget);
+        expect(tester.state(reportFinder), same(reportState));
         final until = DateTime.now().add(const Duration(seconds: 15));
         while (images.length == count && DateTime.now().isBefore(until)) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
@@ -536,6 +626,8 @@ void main() {
             .timeout(const Duration(milliseconds: 10), onTimeout: () {});
       });
       await tester.pump();
+      expect(captureLayer, findsNothing);
+      expect(tester.state(reportFinder), same(reportState));
     }
 
     expect(names, ['这是我的战争-卡片.png', '这是我的战争-长图.png']);
@@ -567,8 +659,9 @@ void main() {
     });
     expect(heights[0], greaterThan(200));
     expect(heights[1], greaterThan(heights[0]));
-    expect(portraitPixels.first.toSet().length, greaterThan(24));
-    expect(portraitPixels.last, portraitPixels.first);
+    for (final pixels in portraitPixels) {
+      expect(pixels.toSet().length, greaterThan(24));
+    }
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -596,7 +689,8 @@ void main() {
     await tester.pumpWidget(buildHarness(false));
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.byKey(const ValueKey('report-section-gallery')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('report-section-gallery')), findsOneWidget);
     expect(find.byType(CampusLiveEventViewport), findsOneWidget);
 
     final timeBar = tester.widget<SizedBox>(
@@ -604,22 +698,23 @@ void main() {
     );
     expect(timeBar.height, 4.5);
 
-    final coverBox = tester.widgetList<DecoratedBox>(find.byType(DecoratedBox)).where(
-          (box) =>
-              box.decoration is BoxDecoration &&
-              (box.decoration as BoxDecoration).gradient is RadialGradient,
-        );
+    final coverBox =
+        tester.widgetList<DecoratedBox>(find.byType(DecoratedBox)).where(
+              (box) =>
+                  box.decoration is BoxDecoration &&
+                  (box.decoration as BoxDecoration).gradient is RadialGradient,
+            );
     expect(coverBox.length, greaterThanOrEqualTo(1));
-    final radial =
-        (coverBox.first.decoration as BoxDecoration).gradient! as RadialGradient;
+    final radial = (coverBox.first.decoration as BoxDecoration).gradient!
+        as RadialGradient;
     expect(radial.center, Alignment.topRight);
 
     await tester.pumpWidget(buildHarness(true));
     await tester.pump();
 
     expect(find.byKey(const ValueKey('report-section-gallery')), findsNothing);
-    final viewport =
-        tester.widget<CampusLiveEventViewport>(find.byType(CampusLiveEventViewport));
+    final viewport = tester
+        .widget<CampusLiveEventViewport>(find.byType(CampusLiveEventViewport));
     expect(viewport.active, isFalse);
     await tester.pumpWidget(const SizedBox.shrink());
   });

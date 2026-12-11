@@ -109,6 +109,15 @@
       "defaultMajorId": "amcs"
     },
     {
+      "id": "MATH201",
+      "code": "MATH 201",
+      "titleEn": "Multivariable Calculus",
+      "titleZh": "多元微积分",
+      "credits": 4.0,
+      "workload": 5,
+      "defaultMajorId": "amcs"
+    },
+    {
       "id": "MATH202",
       "code": "MATH 202",
       "titleEn": "Linear Algebra",

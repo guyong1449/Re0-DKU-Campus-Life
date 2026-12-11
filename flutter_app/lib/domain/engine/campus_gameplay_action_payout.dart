@@ -108,7 +108,7 @@ int applyCampusActionPayout(
         run.academic += actionGain;
       }
       run.counters.studyActionCount++;
-      run.roguelikeCounters['classThisWeek'] = 1;
+      CampusWeeklyClassEngine.recordStudyActivity(run);
     case 'research':
       if (!approved) {
         actionGain = applySpark('tech');

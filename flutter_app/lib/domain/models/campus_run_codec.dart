@@ -1,6 +1,10 @@
 part of 'campus_run.dart';
 
-CampusRun _campusRunFromJson(Map<String, dynamic> json) => CampusRun(
+const _legacyAiCodingAssistantId = 'ai_coding_assistant';
+const _aiMembershipId = 'ai_membership';
+
+CampusRun _campusRunFromJson(Map<String, dynamic> json) {
+  final run = CampusRun(
       json['seed'] as int,
       demo: json['demo'] == true,
       // FALLBACK_POLICY[legacy-save]: older saves predate sprint mode and omit campaignWeeks.
@@ -22,12 +26,13 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) => CampusRun(
     ..totalMoneyEarned = json['totalMoneyEarned'] as int? ?? 0
     ..traitId = _restoredTraitId(json['traitId'])
     ..currentSeasonPlan = _restoredSeasonPlan(json['currentSeasonPlan'])
-    ..equippedItemIds = _restoredStringList(json['equippedItemIds'])
+    ..equippedItemIds = _restoredItemIds(json['equippedItemIds'])
         .where((id) => campusItemsById[id]?.isConsumable == false)
         .toSet()
-    ..ownedItemIds = _restoredStringList(json['ownedItemIds'])
-    ..consumables = _restoredStringIntMap(json['consumables'])
-    ..weeklyShopOfferIds = _restoredStringList(json['weeklyShopOfferIds'])
+    ..ownedItemIds = _restoredItemIds(json['ownedItemIds'])
+    ..consumables = (_restoredStringIntMap(json['consumables'])
+      ..removeWhere((_, count) => count <= 0))
+    ..weeklyShopOfferIds = _restoredItemIds(json['weeklyShopOfferIds'])
     // FALLBACK_POLICY[legacy-save]: drop persisted task cards whose templateId was retired or removed.
     ..taskBoard = [
       if (json['taskBoard'] is List)
@@ -168,6 +173,17 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) => CampusRun(
     ..memories = _restoredStringList(json['memories'])
     .._restoreProfessors(json)
     .._migrateLegacyPeerSlots();
+  // FALLBACK_POLICY[legacy-save]: retain paid shop locks on the merged item.
+  if (run.roguelikeCounters.remove('lockedShopOffer:$_legacyAiCodingAssistantId') ==
+      1) {
+    run.roguelikeCounters['lockedShopOffer:$_aiMembershipId'] = 1;
+  }
+  // FALLBACK_POLICY[legacy-save]: retained equipment implies ownership.
+  run.ownedItemIds.addAll(
+    run.equippedItemIds.where((id) => !run.ownedItemIds.contains(id)),
+  );
+  return run;
+}
 
 // FALLBACK_POLICY[legacy-save]: legacy saves without majorId or with retired major IDs restore to 'amcs'.
 String _restoredMajorId(Object? value) =>
@@ -207,6 +223,22 @@ List<String> _restoredStringList(Object? value) => [
           for (final item in value)
             if (item is String) item,
       ];
+
+// FALLBACK_POLICY[legacy-save]: AI Coding Assistant merged into AI Membership.
+List<String> _restoredItemIds(Object? value) {
+  final restored = <String>[];
+  var hasMembership = false;
+  for (final id in _restoredStringList(value)) {
+    if (id == _legacyAiCodingAssistantId || id == _aiMembershipId) {
+      if (hasMembership) continue;
+      restored.add(_aiMembershipId);
+      hasMembership = true;
+    } else {
+      restored.add(id);
+    }
+  }
+  return restored;
+}
 
 Map<String, int> _restoredStringIntMap(Object? value) => {
         if (value is Map)
