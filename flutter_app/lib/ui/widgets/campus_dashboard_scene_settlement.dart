@@ -42,6 +42,7 @@ class CampusDashboardSceneSettlement {
         eventPresentation,
     required ValueChanged<CampusRun> maybeShowLowEnergyNotice,
     VoidCallback? maybeShowFriendExtraEvents,
+    ValueGetter<String?>? readActiveCampusSlot,
     required ValueGetter<CampusRun? Function()?> readSettledRun,
     required ValueGetter<CampusRun> run,
     required CampusDashboardSceneSession sceneSession,
@@ -60,6 +61,7 @@ class CampusDashboardSceneSettlement {
         _eventPresentation = eventPresentation,
         _maybeShowLowEnergyNotice = maybeShowLowEnergyNotice,
         _maybeShowFriendExtraEvents = maybeShowFriendExtraEvents,
+        _readActiveCampusSlot = readActiveCampusSlot,
         _getReadSettledRun = readSettledRun,
         _getRun = run,
         _sceneSession = sceneSession,
@@ -81,6 +83,7 @@ class CampusDashboardSceneSettlement {
       {String? choiceId}) _eventPresentation;
   final ValueChanged<CampusRun> _maybeShowLowEnergyNotice;
   final VoidCallback? _maybeShowFriendExtraEvents;
+  final ValueGetter<String?>? _readActiveCampusSlot;
   final ValueGetter<CampusRun? Function()?> _getReadSettledRun;
   final ValueGetter<CampusRun> _getRun;
   final CampusDashboardSceneSession _sceneSession;
@@ -131,7 +134,12 @@ class CampusDashboardSceneSettlement {
 
   void closeEvent() {
     final active = _sceneSession.active;
-    if (active == null || !active.canClose) return;
+    if (active == null) return;
+    if (active.canLeavePurchase) {
+      _updateDashboard(_sceneSession.close);
+      return;
+    }
+    if (!active.canClose) return;
     final after = active.afterEvent;
     final wasWeeklyClass = active.weeklyClass != null;
     if (wasWeeklyClass &&
@@ -160,8 +168,17 @@ class CampusDashboardSceneSettlement {
   ) async {
     final active = _sceneSession.active;
     if (active == null || !active.canSettle) return null;
+    final previousRun = _readSettledRun?.call() ?? run;
+    final currentScope = campusDashboardSceneScope(
+      previousRun,
+      slotId: _readActiveCampusSlot?.call(),
+    );
+    if (_sceneSession.closeIfStale(
+        active, currentScope, context, _updateDashboard)) {
+      return null;
+    }
     if (active.weeklyClass != null) {
-      return _applyWeeklyClassChoice(active, choice);
+      return _applyWeeklyClassChoice(active, choice, previousRun);
     }
     final scene = active.dialogue;
     final actionId = active.actionId;
@@ -169,7 +186,6 @@ class CampusDashboardSceneSettlement {
     if (actionId == null || source == null || !_canAffordMealChoice(choice)) {
       return null;
     }
-    final previousRun = run;
     return _withSettlement(active, (markCommitted) async {
       final readSettledRun = _readSettledRun;
       final achievementsBefore =
@@ -329,10 +345,12 @@ class CampusDashboardSceneSettlement {
       [run.academic, run.tech, run.social, run.energy, run.money];
 
   Future<CampusDialogueSettlement?> _applyWeeklyClassChoice(
-      CampusDashboardActiveScene active, DialogueChoice choice) async {
+    CampusDashboardActiveScene active,
+    DialogueChoice choice,
+    CampusRun previousRun,
+  ) async {
     final buff = CampusWeeklyClassEngine.choiceFor(choice.choiceId);
     if (buff == null) return null;
-    final previousRun = run;
     final before = _actionStats(previousRun);
     final beforeAffinity = <String, int>{
       for (final entry in previousRun.socialNetwork.entries)

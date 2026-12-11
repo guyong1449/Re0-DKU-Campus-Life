@@ -333,10 +333,8 @@ class CampusDashboardHud extends StatelessWidget {
                 sparkBreakdownInfo.totalMultiplier)
                 .substring(1);
             final sparkSuffix = sparkInfo.hardPity
-                ? context.choose('% Max · ×$sparkMult', '% 必亮 · ×$sparkMult')
-                : sparkBreakdownInfo.overflow > 0
-                    ? '% · ×$sparkMult+'
-                    : '% · ×$sparkMult';
+                ? context.choose('% Max · ×$sparkMult', '% 必触发 · ×$sparkMult')
+                : '% · ×$sparkMult';
             final profile = CampusActionRules.modifierProfile(
               traitId: run.traitId,
               currentSeasonPlan: run.currentSeasonPlan,

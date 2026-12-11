@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_achievement_engine.dart';
 import '../domain/engine/campus_gameplay_models.dart';
+import '../domain/engine/handlers/campus_meta_handler.dart';
 import '../domain/models/campus_appearance.dart';
 import '../domain/models/campus_dialogue.dart';
 import '../domain/models/campus_run.dart';
@@ -42,6 +43,7 @@ final class CampusDashboardModules {
     required ValueChanged<bool> setBusy,
     required ValueGetter<AchievementState> readAchievementState,
     required ValueGetter<CampusRun? Function()?> readSettledRunCallback,
+    required ValueGetter<String?> readActiveCampusSlot,
     required ValueGetter<Future<bool> Function(String action, String itemId)?>
         readShopDispatch,
     required ValueGetter<Future<bool> Function(String id, String name)?>
@@ -56,7 +58,8 @@ final class CampusDashboardModules {
               int week,
             )?>
         readDiscoverDispatch,
-    required ValueGetter<Future<bool> Function()?> readWeekendAcknowledge,
+    required ValueGetter<Future<bool> Function(CampusWeekRecapIdentity)?>
+        readWeekendAcknowledge,
     required Future<CampusActionMetrics?> Function(String, CampusRun, CampusRun,
             [CampusActionSettlement?])
         commitActionDraft,
@@ -90,6 +93,7 @@ final class CampusDashboardModules {
         _setBusy = setBusy,
         _readAchievementState = readAchievementState,
         _readSettledRunCallback = readSettledRunCallback,
+        _readActiveCampusSlot = readActiveCampusSlot,
         _readShopDispatch = readShopDispatch,
         _readRenameDispatch = readRenameDispatch,
         _readCustomizeDispatch = readCustomizeDispatch,
@@ -125,6 +129,7 @@ final class CampusDashboardModules {
   final ValueChanged<bool> _setBusy;
   final ValueGetter<AchievementState> _readAchievementState;
   final ValueGetter<CampusRun? Function()?> _readSettledRunCallback;
+  final ValueGetter<String?> _readActiveCampusSlot;
   final ValueGetter<Future<bool> Function(String action, String itemId)?>
       _readShopDispatch;
   final ValueGetter<Future<bool> Function(String id, String name)?>
@@ -138,7 +143,8 @@ final class CampusDashboardModules {
         String sceneKey,
         int week,
       )?> _readDiscoverDispatch;
-  final ValueGetter<Future<bool> Function()?> _readWeekendAcknowledge;
+  final ValueGetter<Future<bool> Function(CampusWeekRecapIdentity)?>
+      _readWeekendAcknowledge;
   final Future<CampusActionMetrics?> Function(String, CampusRun, CampusRun,
       [CampusActionSettlement?]) _commitActionDraft;
   final List<AchievementUnlockToast> Function(AchievementState, CampusRun)
@@ -293,18 +299,20 @@ final class CampusDashboardModules {
 
   late final CampusDashboardNotices notices = CampusDashboardNotices(
     actionSlot: () => _readRun().counters.actionSlot,
+    activeCampusSlot: _readActiveCampusSlot,
     busy: _readBusy,
     chromeSession: _chromeSession,
     context: _context,
     courseSelectionRequired: () => _readRun().courseSelectionOpen,
     run: _readRun,
+    readSettledRun: _readSettledRunCallback,
     scheduleWeeklyClass: () => weekly.scheduleWeeklyClass(),
     selectActivityArea: _selectActivityArea,
     takeJustMet: _takeJustMet,
     updateDashboard: _updateDashboard,
     weekNotices: _weekNotices,
     weekSession: _weekSession,
-    weekendAcknowledge: _readWeekendAcknowledge,
+    acknowledgeRecap: _readWeekendAcknowledge,
   );
 
   late final CampusDashboardWeeklyRoutine weekly = CampusDashboardWeeklyRoutine(
@@ -314,6 +322,7 @@ final class CampusDashboardModules {
     context: _context,
     courseSelectionRequired: () => _readRun().courseSelectionOpen,
     maybeShowFriendExtraEvents: notices.maybeShowFriendExtraEventsPopup,
+    readActiveCampusSlot: _readActiveCampusSlot,
     readSettledRun: _readSettledRunCallback,
     run: _readRun,
     sceneSession: _sceneSession,
@@ -329,6 +338,7 @@ final class CampusDashboardModules {
     options: _options,
     openFriendMeal: (option, {taskCardId}) =>
         _people.openFriendMeal(option, taskCardId: taskCardId),
+    readActiveCampusSlot: _readActiveCampusSlot,
     readSettledRun: _readSettledRunCallback,
     run: _readRun,
     sceneSession: _sceneSession,
@@ -349,6 +359,7 @@ final class CampusDashboardModules {
     eventPresentation: presentation.eventPresentation,
     maybeShowFriendExtraEvents: notices.maybeShowFriendExtraEventsPopup,
     maybeShowLowEnergyNotice: notices.maybeShowLowEnergyNotice,
+    readActiveCampusSlot: _readActiveCampusSlot,
     readSettledRun: _readSettledRunCallback,
     run: _readRun,
     sceneSession: _sceneSession,

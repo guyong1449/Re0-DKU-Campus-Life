@@ -36,6 +36,7 @@ class GameController extends ChangeNotifier {
   (String, String)? actionError;
   bool clockRunning = false;
   bool _disposed = false;
+  bool _catalogReady = false;
   bool _writingSave = false;
   int _pendingCampusPlaySeconds = 0;
 
@@ -54,6 +55,7 @@ class GameController extends ChangeNotifier {
         rootBundle.loadString('assets/events.json'),
       ]);
       catalog = GameCatalog(content[0], content[1]);
+      _catalogReady = true;
       final timer = Stopwatch()..start();
       final loaded = await _repository.load();
       if (_disposed) return;
@@ -67,13 +69,7 @@ class GameController extends ChangeNotifier {
       save = loaded;
       storageMs = timer.elapsedMicroseconds / 1000;
       storageCalls++;
-      try {
-        await _irq.start(_tick);
-        if (!_disposed) clockRunning = true;
-      } catch (_) {
-        // A clock worker failure is visible in the monitor. Normal play still works.
-        clockRunning = false;
-      }
+      await _startClock();
     } catch (e) {
       loadError = e is SaveFromNewerVersionError
           ? GameLoadFailure.newerSave
@@ -84,8 +80,52 @@ class GameController extends ChangeNotifier {
     }
   }
 
+  Future<void> _startClock() async {
+    if (clockRunning || _disposed) return;
+    try {
+      await _irq.start(_tick);
+      if (!_disposed) clockRunning = true;
+    } catch (_) {
+      // A clock worker failure is visible in the monitor. Normal play still works.
+      clockRunning = false;
+    }
+  }
+
+  bool get canRestoreBackup => save != null ||
+      (_catalogReady && loadError == GameLoadFailure.unreadableData);
+
   Future<bool> dispatch(GameAction action, [Json args = const {}]) async =>
       await _dispatch(action, args) != null;
+
+  Future<bool> restoreBackup(GameSave incoming,
+      {required GameSave? expected}) async {
+    if (_disposed || busy || !canRestoreBackup || !identical(save, expected)) {
+      return false;
+    }
+    busy = true;
+    _writingSave = true;
+    actionError = null;
+    notifyListeners();
+    try {
+      final timer = Stopwatch()..start();
+      reconcileSavedAchievements(incoming, catalog);
+      await _repository.save(incoming);
+      storageCalls++;
+      storageMs = timer.elapsedMicroseconds / 1000;
+      if (_disposed) return false;
+      save = incoming;
+      loadError = null;
+      _pendingCampusPlaySeconds = 0;
+      if (expected == null) await _startClock();
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      _writingSave = false;
+      busy = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
 
   Future<CampusActionMetrics?> dispatchCampusSettlement(
     String taskId,

@@ -173,6 +173,7 @@ class _CampusEndingPageState extends State<CampusEndingPage> {
         child: ListView(
           controller: _scrollController,
           key: const ValueKey('campus-finale-report-scroll'),
+          addRepaintBoundaries: false,
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
           children: [
             CampusEndingExportView(
@@ -344,6 +345,7 @@ class _CampusEndingPreviewPageState extends State<CampusEndingPreviewPage> {
         child: ListView(
           controller: _scrollController,
           key: const ValueKey('campus-ending-preview-scroll'),
+          addRepaintBoundaries: false,
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
           children: [
             CampusEndingExportView(

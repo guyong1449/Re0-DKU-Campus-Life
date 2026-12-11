@@ -147,10 +147,21 @@ extension _CampusCrowdHair on CampusNpcStyle {
   }
 
   _SpriteWardrobe get npcWardrobe {
+    switch (npcAppearance) {
+      case CampusNpcAppearance.interviewer:
+        return const _SpriteWardrobe(_SpriteHair.curledBob, _SpriteClothes.blazer,
+            _SpriteBag.satchel, Color(0xff7a6351));
+      case CampusNpcAppearance.shopClerk:
+        return const _SpriteWardrobe(_SpriteHair.longSweep, _SpriteClothes.uniform);
+      case CampusNpcAppearance.facultyMentor:
+        return const _SpriteWardrobe(_SpriteHair.layers, _SpriteClothes.cardigan,
+            _SpriteBag.satchel, Color(0xff575d6d));
+      case null:
+        break;
+    }
     if (staffRole != null) {
       return switch (staffRole) {
         'guard' => _SpriteWardrobe(crowdHair, _SpriteClothes.uniform),
-        'clerk' => _SpriteWardrobe(crowdHair, _SpriteClothes.suspenders),
         'curator' || 'community-host' =>
           _SpriteWardrobe(crowdHair, _SpriteClothes.cardigan),
         _ => _SpriteWardrobe(
@@ -180,9 +191,10 @@ extension _CampusCrowdHair on CampusNpcStyle {
       return _SpriteWardrobe(
         hairPool[hairShape % hairPool.length],
         switch (portrait) {
-          CampusPortraitLook.f04 => _SpriteClothes.cardigan,
           CampusPortraitLook.m16 => _SpriteClothes.blazer,
+          null ||
           CampusPortraitLook.f03 ||
+          CampusPortraitLook.f04 ||
           CampusPortraitLook.f20 ||
           CampusPortraitLook.m03 ||
           CampusPortraitLook.m09 ||

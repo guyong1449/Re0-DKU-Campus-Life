@@ -229,6 +229,10 @@ ScheduledCampusStory? nextApprovedPaperEvent(CampusRun run) {
 
 ScheduledCampusStory? selectApprovedCampusEvent(CampusRun run, String actionId,
     {String? sceneSource}) {
+  if (actionId == 'research' && sceneSource?.startsWith('approved:') == true) {
+    final paper = nextApprovedPaperEvent(run);
+    return paper != null && sceneSource == 'approved:${paper.id}' ? paper : null;
+  }
   if (!approvedCoreEntry(actionId, sceneSource) ||
       run.demo ||
       run.phase == CampusPhase.finale) {
@@ -242,6 +246,7 @@ ScheduledCampusStory? selectApprovedCampusEvent(CampusRun run, String actionId,
     final id = approvedCampusEventsById.keys
         .where((id) =>
             approvedStoryHash(id) == pending &&
+            !approvedPaperFlow.contains(id) &&
             isApprovedEventUnlockedForWeek(run, id))
         .firstOrNull;
     if (id != null) return approvedCampusEventsById[id];
@@ -301,11 +306,16 @@ void recordApprovedCampusVisit(CampusRun run, ScheduledCampusStory event,
   }
   counters['approvedOpenedWeek:${event.id}'] = run.totalWeekPlayed;
   counters['approvedOpenedScene:${event.id}'] = index;
-  counters['approvedPending:$family'] = approvedStoryHash(event.id);
-  counters['approvedPendingWeek:$family'] = run.totalWeekPlayed;
+  if (!approvedPaperFlow.contains(event.id)) {
+    counters['approvedPending:$family'] = approvedStoryHash(event.id);
+    counters['approvedPendingWeek:$family'] = run.totalWeekPlayed;
+  }
   run.markSceneSeen(event.id);
   if (sceneKey != event.id) run.markSceneSeen(sceneKey);
 }
+
+int approvedCampusOptionBaseReward(int raw, {double rewardScale = 1.0}) =>
+    CampusBalanceConfig.scalePositiveDelta(raw, rewardScale);
 
 /// The authored option replaces the base action's cost and payout, but does
 /// not bypass the usual action progression, inventory or save transaction.
@@ -320,6 +330,11 @@ void settleApprovedCampusOption(CampusRun run, ScheduledCampusStory event,
   if (!event.sceneKeys.contains(sceneKey) ||
       !choice.choiceId.startsWith('${event.id}:')) {
     throw StateError('Invalid approved campus event settlement');
+  }
+  final isPaper = approvedPaperFlow.contains(event.id);
+  if (isPaper &&
+      (actionId != 'research' || nextApprovedPaperEvent(run)?.id != event.id)) {
+    throw StateError('This paper step is no longer available');
   }
   if (choice.statDeltas.containsKey('money')) {
     CampusFallbackPolicy.failMissingConfig(
@@ -346,13 +361,16 @@ void settleApprovedCampusOption(CampusRun run, ScheduledCampusStory event,
   }
   recordApprovedCampusVisit(run, event, actionId, sceneKey);
   final counters = run.roguelikeCounters;
-  counters.remove('approvedPending:$family');
-  counters.remove('approvedPendingWeek:$family');
-  counters['approvedLastWeek:$family'] = run.totalWeekPlayed;
-  counters.update('approvedCoreStarts:$family', (n) => n + 1,
-      ifAbsent: () => 1);
-  int scaledPositive(int raw) =>
-      earnedRewards ? CampusBalanceConfig.scalePositiveDelta(raw, rewardScale) : 0;
+  if (!isPaper) {
+    counters.remove('approvedPending:$family');
+    counters.remove('approvedPendingWeek:$family');
+    counters['approvedLastWeek:$family'] = run.totalWeekPlayed;
+    counters.update('approvedCoreStarts:$family', (n) => n + 1,
+        ifAbsent: () => 1);
+  }
+  int scaledPositive(int raw) => earnedRewards
+      ? approvedCampusOptionBaseReward(raw, rewardScale: rewardScale)
+      : 0;
   final energyDelta = energy < 0 ? energy : scaledPositive(energy);
   if (energyDelta < 0) {
     run.energy += energyDelta;

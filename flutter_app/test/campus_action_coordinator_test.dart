@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_action_coordinator.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay.dart';
@@ -253,6 +254,41 @@ void main() {
     expect(receipt.choiceChanges['tech'], greaterThan(3));
     expect(receipt.actionChanges['tech'],
         settled.tech - run.tech - receipt.choiceChanges['tech']!);
+  });
+
+  test('a choice that crosses a mastery threshold keeps its previewed cost',
+      () async {
+    final run = _run()
+      ..totalWeekPlayed = 7
+      ..tech = CampusBalanceConfig.masteryTier2ThresholdFor(sprint: false) - 1;
+    final event = campusExtraEventsById['reaction_time_calibration']!;
+    final scene = event.dialogueFor(run);
+    final choice = scene.choices.first;
+    final source = event.id;
+    final forecast = CampusStatPreviewEngine.previewChoice(run, scene, choice,
+        actionId: 'research', sceneSource: source, includeBaseAction: true);
+    final prepared = _prepare(run, choice,
+        scene: scene, source: source, rng: _FixedRoll(.9999))!;
+    final cost = CampusActionRules.actionEnergyCost(run, 'research');
+    expect(prepared.draft.tech, greaterThan(run.tech));
+    expect(CampusActionRules.actionEnergyCost(prepared.draft, 'research'),
+        lessThan(cost));
+
+    final result = await SchedulerWorker.execute(
+      GameCatalog('{"courses":[]}', '[]'),
+      GameSave()..campus = run,
+      GameAction.campus,
+      {
+        'action': 'roguelikeAction',
+        'taskId': 'research',
+        'settlement': prepared.settlement,
+      },
+      0,
+      campusDraft: prepared.draft,
+    );
+
+    expect(result.actionEnergyCost, cost);
+    expect(result.save.campus!.energy - run.energy, forecast.guaranteed['energy']);
   });
 
   test('approved choices enforce requirements and do not pay base energy twice',

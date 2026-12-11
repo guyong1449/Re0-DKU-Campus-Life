@@ -174,6 +174,7 @@ class CampusActionCoordinator {
     ) = request;
     final sceneActorContactId =
         contact?.id ?? pendingTargetContactId ?? scene.contactId;
+    if (!dialogueChoiceCanReceivePaidItem(previousRun, choice)) return null;
     if (!choiceMeetsStatRequirements(
       previousRun,
       choice,
@@ -208,8 +209,40 @@ class CampusActionCoordinator {
         : (approved != null
             ? CampusActionRules.weeklyFatigueSurcharge(draft)
             : CampusActionRules.actionEnergyCost(draft, actionId, meal: meal));
-    final exhaustedBeforeAction =
-        actionId != 'rest' && draft.energy < actionCost;
+
+
+
+
+    if (actionId != 'rest' && draft.energy < actionCost) {
+      return CampusPreparedAction._(
+        draft: draft,
+        settlement: CampusActionSettlement(
+          taskCardId: pendingTaskCardId,
+          meal: meal,
+          approvedChoiceApplied: approved != null,
+          choiceOnlyRewards: choiceOnlyRewards,
+          energyBeforeChoice: draft.energy,
+          actionEnergyCost: actionCost,
+        ),
+        risk: null,
+        episode: null,
+        addedEpisode: false,
+        firstMeeting: false,
+        exhaustedBeforeAction: true,
+        previousWeek: previousWeek,
+        previousPhase: previousPhase,
+        before: before,
+        beforeChoice: before,
+        afterChoice: before,
+        ownedBefore: ownedBefore,
+        stacksBefore: stacksBefore,
+        sparksBefore: sparksBefore,
+        actionId: actionId,
+        choice: choice,
+        hasContact: false,
+      );
+    }
+    const exhaustedBeforeAction = false;
     if (approved == null) draft.markSceneSeen(source);
     if (pendingEventId case final eventId? when eventId != source) {
       draft.markSceneSeen(eventId);
@@ -434,6 +467,7 @@ class CampusActionCoordinator {
         approvedChoiceApplied: approved != null,
         choiceOnlyRewards: choiceOnlyRewards,
         energyBeforeChoice: energyBeforeChoice,
+        actionEnergyCost: actionCost,
         statsBeforeChoice: statsBeforeChoice,
         performance: performance,
       ),

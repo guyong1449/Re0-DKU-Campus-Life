@@ -19,6 +19,7 @@ class CampusSaveSlotsCard extends StatefulWidget {
     this.onRenameSlot,
     this.onReorderSlots,
     this.onViewEnding,
+    this.backupControls,
   });
 
   final GameSave save;
@@ -30,6 +31,7 @@ class CampusSaveSlotsCard extends StatefulWidget {
   final void Function(String slotId, String name)? onRenameSlot;
   final ValueChanged<List<String>>? onReorderSlots;
   final ValueChanged<String>? onViewEnding;
+  final Widget? backupControls;
 
   @override
   State<CampusSaveSlotsCard> createState() => _CampusSaveSlotsCardState();
@@ -90,11 +92,9 @@ class _CampusSaveSlotsCardState extends State<CampusSaveSlotsCard> {
   }
 
   void _addEmptySlot() {
-    final visible = _visibleSlotIds();
-    final maxNum = visible
-        .map(GameSave.campusSlotNumber)
-        .fold(0, (a, b) => a > b ? a : b);
-    final nextId = 'slot_${maxNum + 1}';
+    final nextId = widget.save.nextNewCampusSlotId(
+      additionalSlotIds: _extraEmptySlotIds,
+    );
     setState(() {
       _extraEmptySlotIds.add(nextId);
     });
@@ -174,6 +174,11 @@ class _CampusSaveSlotsCardState extends State<CampusSaveSlotsCard> {
               ],
             ),
           ),
+          if (widget.backupControls case final controls?)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(6, 0, 2, 6),
+              child: controls,
+            ),
           const SizedBox(height: 6),
           if (widget.onReorderSlots != null && slotIds.length > 1)
             ReorderableListView.builder(

@@ -98,6 +98,8 @@ typedef CampusWeeklyClassSession = ({
 class CampusWeeklyClassEngine {
   static const doneKey = 'weeklyClassDoneWeek';
   static const doneCountKey = 'weeklyClassDoneCount';
+  static const attendanceCountKey = 'weeklyClassAttendanceCount';
+  static const studyActivityKey = 'classThisWeek';
   static const scenePrefix = 'weekly_class:';
   static String sceneKey(String courseId) => '$scenePrefix$courseId';
 
@@ -116,6 +118,18 @@ class CampusWeeklyClassEngine {
   static int completedCount(CampusRun run) {
     if (run.roguelikeCounters[doneKey] != run.totalWeekPlayed) return 0;
     return run.roguelikeCounters[doneCountKey] ?? majorCourses(run).length;
+  }
+
+  static int attendedCount(CampusRun run) =>
+      run.roguelikeCounters[attendanceCountKey] ??
+      run.roguelikeCounters[studyActivityKey] ??
+      0;
+
+  static void recordStudyActivity(CampusRun run) {
+    final counters = run.roguelikeCounters;
+    // Preserve the legacy count before recording standalone study activity.
+    counters.putIfAbsent(attendanceCountKey, () => attendedCount(run));
+    counters[studyActivityKey] = 1;
   }
 
   static bool needsClass(CampusRun run) =>
@@ -513,8 +527,13 @@ class CampusWeeklyClassEngine {
     counters
       ..[doneKey] = run.totalWeekPlayed
       ..[doneCountKey] = slot + 1
+
+
+      ..[attendanceCountKey] = attendedCount(run) + 1
+      ..[studyActivityKey] = 1
+
       ..[buff.key] = buff.uses;
-    counters.update('classThisWeek', (n) => n + 1, ifAbsent: () => 1);
+
     counters.update('studyActionCount', (n) => n + 1, ifAbsent: () => 1);
     run.addMemory('roguelike:class');
     run.markSceneSeen(sceneKey(session.courseId));

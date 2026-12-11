@@ -13,6 +13,7 @@ import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_copy_config.dart' show CampusTerms;
 import 'campus_stat_value.dart';
 import '../../domain/engine/campus_weekly_rewards.dart';
+import '../../domain/engine/handlers/campus_meta_handler.dart';
 import '../../domain/events/event_registry.dart';
 import '../../domain/models/campus_run.dart';
 import '../campus_audio.dart';
@@ -91,7 +92,10 @@ Future<void> showCampusWeeklyRecapDialog(
       contentPadding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       scrollable: true,
-      content: _WeeklySettlementRecap(run: run),
+      content: _WeeklySettlementRecap(
+        run: run,
+        completedWeek: campusWeekRecapWeek(run),
+      ),
       actions: [
         TextButton(
           key: const ValueKey('weekly-recap-close'),
@@ -106,19 +110,17 @@ Future<void> showCampusWeeklyRecapDialog(
 class _WeeklySettlementRecap extends StatelessWidget {
   const _WeeklySettlementRecap({
     required this.run,
+    required this.completedWeek,
     this.breakthroughs = const [],
   });
 
   final CampusRun run;
+  final int completedWeek;
   final List<WeeklyBreakthrough> breakthroughs;
 
   @override
   Widget build(BuildContext context) {
     final counters = run.counters;
-    final completedWeek = (run.roguelikeCounters['lastSettledWeek'] ??
-            counters.lastWeekSettledWeek ??
-            (run.totalWeekPlayed - 1))
-        .clamp(1, run.campaignWeeks);
     final endReason = counters.lastWeekEndReason ?? 2;
     final endingEnergy = counters.lastWeekEndingEnergy ?? 0;
     final restoredEnergy = counters.lastWeekRestoredEnergy ?? endingEnergy;
@@ -514,55 +516,73 @@ class _RecapStatusTag extends StatelessWidget {
 class CampusDashboardNotices {
   const CampusDashboardNotices({
     required ValueGetter<int> actionSlot,
+    ValueGetter<String?>? activeCampusSlot,
     required ValueGetter<bool> busy,
     required CampusDashboardChromeSession chromeSession,
     required this.context,
     required ValueGetter<bool> courseSelectionRequired,
     required ValueGetter<CampusRun> run,
+    ValueGetter<CampusRun? Function()?>? readSettledRun,
     required VoidCallback scheduleWeeklyClass,
     ValueChanged<String>? selectActivityArea,
     required String? Function() takeJustMet,
     required void Function(VoidCallback) updateDashboard,
     required CampusWeekNotices weekNotices,
     required CampusDashboardWeekSession weekSession,
-    required ValueGetter<Future<bool> Function()?> weekendAcknowledge,
+    ValueGetter<Future<bool> Function(CampusWeekRecapIdentity)?>?
+        acknowledgeRecap,
+    ValueGetter<Future<bool> Function()?>? weekendAcknowledge,
   })  : _getActionSlot = actionSlot,
+        _getActiveCampusSlot = activeCampusSlot,
         _getBusy = busy,
         _chromeSession = chromeSession,
         _getCourseSelectionRequired = courseSelectionRequired,
         _getRun = run,
+        _getReadSettledRun = readSettledRun,
         _scheduleWeeklyClass = scheduleWeeklyClass,
         _selectActivityArea = selectActivityArea,
         _takeJustMet = takeJustMet,
         _updateDashboard = updateDashboard,
         _weekNotices = weekNotices,
         _weekSession = weekSession,
+        _getAcknowledgeRecap = acknowledgeRecap,
         _getWeekendAcknowledge = weekendAcknowledge;
 
   final ValueGetter<int> _getActionSlot;
+  final ValueGetter<String?>? _getActiveCampusSlot;
   final ValueGetter<bool> _getBusy;
   final CampusDashboardChromeSession _chromeSession;
   final BuildContext context;
   final ValueGetter<bool> _getCourseSelectionRequired;
   final ValueGetter<CampusRun> _getRun;
+  final ValueGetter<CampusRun? Function()?>? _getReadSettledRun;
   final VoidCallback _scheduleWeeklyClass;
   final ValueChanged<String>? _selectActivityArea;
   final String? Function() _takeJustMet;
   final void Function(VoidCallback) _updateDashboard;
   final CampusWeekNotices _weekNotices;
   final CampusDashboardWeekSession _weekSession;
-  final ValueGetter<Future<bool> Function()?> _getWeekendAcknowledge;
+  final ValueGetter<Future<bool> Function(CampusWeekRecapIdentity)?>?
+      _getAcknowledgeRecap;
+  final ValueGetter<Future<bool> Function()?>? _getWeekendAcknowledge;
 
   int get _actionSlot => _getActionSlot();
   bool get _busy => _getBusy();
   bool get _courseSelectionRequired => _getCourseSelectionRequired();
   CampusRun get run => _getRun();
-  Future<bool> Function()? get _weekendAcknowledge => _getWeekendAcknowledge();
+  String? get _activeCampusSlot => _getActiveCampusSlot?.call();
+  CampusRun? get _settledRun {
+    final read = _getReadSettledRun?.call();
+    return read == null ? run : read();
+  }
+
+  CampusWeekRecapIdentity? get _pendingRecap =>
+      pendingCampusWeekRecap(_settledRun, _activeCampusSlot);
 
   void scheduleWeekendShopPrompt() {
     if (_busy ||
         _weekSession.weekendPromptScheduled ||
-        run.roguelikeCounters['weekendShopPromptPending'] != 1) {
+        _pendingRecap == null) {
       return;
     }
     _weekSession.weekendPromptScheduled = true;
@@ -580,7 +600,13 @@ class CampusDashboardNotices {
   Future<void> _showWeekendShopPrompt() async {
     var completed = false;
     try {
-    final settledRun = run;
+      final settledRun = _settledRun;
+      final recap = pendingCampusWeekRecap(settledRun, _activeCampusSlot);
+      if (settledRun == null || recap == null) {
+        completed = true;
+        _scheduleLatestRecap();
+        return;
+      }
     final latest = <String, AchievementUnlockToast>{};
     for (final unlock in pendingWeeklyAchievementUnlocks(settledRun)) {
       final current = latest[unlock.trackId];
@@ -589,11 +615,12 @@ class CampusDashboardNotices {
       }
     }
     final milestone = settledRun.phase == CampusPhase.finale;
-    final showWeekRecap =
-        !milestone &&
+    final terminalFullCampaign = milestone &&
+        settledRun.campaignWeeks > CampusBalanceConfig.sprintCampaignWeeks;
+    final showWeekRecap = !terminalFullCampaign &&
         hasCampusWeekSettlementRecap(settledRun) &&
         settledRun.roguelikeCounters['weekRecapSeen'] != 1;
-    final breakthroughs = milestone
+    final breakthroughs = terminalFullCampaign
         ? const <WeeklyBreakthrough>[]
         : pendingWeeklyBreakthroughs(settledRun);
     final hasDialogContent =
@@ -603,91 +630,76 @@ class CampusDashboardNotices {
     }
     if (hasDialogContent) {
       _updateDashboard(() => _weekSession.showingWeekRecap = true);
-      await showDialog<void>(
+      final confirmed = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
-        builder: (dialogContext) => AlertDialog(
-          key: const ValueKey('weekend-achievements-dialog'),
-          backgroundColor: panelInk,
-          surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: cardLine),
-          ),
-          contentPadding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
-          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          scrollable: true,
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (showWeekRecap)
-                _WeeklySettlementRecap(
-                  run: settledRun,
-                  breakthroughs: breakthroughs,
-                )
-              else if (breakthroughs.isNotEmpty)
-                _WeeklyBreakthroughsList(breakthroughs: breakthroughs),
-              if ((showWeekRecap || breakthroughs.isNotEmpty) &&
-                  latest.isNotEmpty)
-                const Divider(height: 20, thickness: 1, color: borderSubtle),
-              if (latest.isNotEmpty)
-                CampusAchievementReceipt(
-                  key: const ValueKey('weekly-achievement-recap'),
-                  unlocks: latest.values.toList(),
-                  run: settledRun,
-                  baseDelayMs: 0,
+        builder: (dialogContext) => PopScope(
+          canPop: false,
+          child: AlertDialog(
+            key: const ValueKey('weekend-achievements-dialog'),
+            backgroundColor: panelInk,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: const BorderSide(color: cardLine),
+            ),
+            contentPadding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            scrollable: true,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showWeekRecap)
+                  _WeeklySettlementRecap(
+                    run: settledRun,
+                    completedWeek: recap.week,
+                    breakthroughs: breakthroughs,
+                  )
+                else if (breakthroughs.isNotEmpty)
+                  _WeeklyBreakthroughsList(breakthroughs: breakthroughs),
+                if ((showWeekRecap || breakthroughs.isNotEmpty) &&
+                    latest.isNotEmpty)
+                  const Divider(height: 20, thickness: 1, color: borderSubtle),
+                if (latest.isNotEmpty)
+                  CampusAchievementReceipt(
+                    key: const ValueKey('weekly-achievement-recap'),
+                    unlocks: latest.values.toList(),
+                    run: settledRun,
+                    baseDelayMs: 0,
+                  ),
+              ],
+            ),
+            actions: [
+              TextButton.icon(
+                key: const ValueKey('weekend-achievements-close'),
+                onPressed: () => Navigator.pop(dialogContext, true),
+                icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                label: Text(
+                  milestone ? CampusTerms.close : CampusTerms.continueAction,
                 ),
+              ),
             ],
           ),
-          actions: [
-            TextButton.icon(
-              key: const ValueKey('weekend-achievements-close'),
-              onPressed: () => Navigator.pop(dialogContext),
-              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-              label: Text(
-                milestone ? CampusTerms.close : CampusTerms.continueAction,
-              ),
-            ),
-          ],
         ),
       );
       if (!context.mounted) return;
       _updateDashboard(() => _weekSession.showingWeekRecap = false);
-    }
-
-    final acknowledge = _weekendAcknowledge;
-    if (acknowledge == null) {
-      settledRun.roguelikeCounters
-        ..remove('weekendShopPromptPending')
-        ..['weekRecapSeen'] = 1;
-      acknowledgeWeeklyRewards(settledRun);
-    } else {
-      while (context.mounted && !await acknowledge()) {
-        if (!context.mounted) return;
-        await showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (dialogContext) => PopScope(
-            canPop: false,
-            child: AlertDialog(
-              content: Text(context.choose(
-                'The weekly recap could not be saved.',
-                '本周小结未能保存。',
-              )),
-              actions: [
-                FilledButton(
-                  key: const ValueKey('campus-weekend-save-retry'),
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text(context.choose('Retry', '重试')),
-                ),
-              ],
-            ),
-          ),
-        );
+      if (confirmed != true) {
+        _scheduleLatestRecap();
+        return;
       }
     }
+
+    final acknowledged = await _acknowledgeRecap(recap);
     if (!context.mounted) return;
+    final currentRun = _settledRun;
+    if (!acknowledged ||
+        currentRun == null ||
+        campusWeekRecapIdentity(currentRun, _activeCampusSlot) != recap) {
+      _scheduleLatestRecap();
+      return;
+    }
 
     final met = _takeJustMet();
     if (settledRun.phase != CampusPhase.finale) {
@@ -929,6 +941,49 @@ class CampusDashboardNotices {
         _ => context.choose('Campus', '校园'),
       };
 
+  void _scheduleLatestRecap() {
+    _updateDashboard(() => _weekSession.weekendPromptScheduled = false);
+    scheduleWeekendShopPrompt();
+  }
+
+  Future<bool> _acknowledgeRecap(CampusWeekRecapIdentity recap) async {
+    while (context.mounted) {
+      final current = _settledRun;
+      if (current == null ||
+          pendingCampusWeekRecap(current, _activeCampusSlot) != recap) {
+        return false;
+      }
+      final saveRequest = _getAcknowledgeRecap?.call()?.call(recap) ??
+          _getWeekendAcknowledge?.call()?.call();
+      if (saveRequest == null) {
+        CampusMetaHandler.acknowledge(current, CampusAcknowledgement.weekendShop);
+        return true;
+      }
+      if (await saveRequest) return true;
+      if (!context.mounted || _pendingRecap != recap) return false;
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => PopScope(
+          canPop: false,
+          child: AlertDialog(
+            content: Text(context.choose(
+              'The weekly recap could not be saved.',
+              '本周小结未能保存。',
+            )),
+            actions: [
+              FilledButton(
+                key: const ValueKey('campus-weekend-save-retry'),
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(context.choose('Retry', '重试')),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return false;
+  }
   void maybeShowLowEnergyNotice(CampusRun current) {
     if (!context.mounted) return;
     if (current.energy <= 0 ||

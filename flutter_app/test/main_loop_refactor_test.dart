@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_achievement_engine.dart';
@@ -10,9 +11,13 @@ import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_rules.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_settlement.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_models.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/game_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_action_error.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_item.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_task_card.dart';
+import 'package:dku_amcs_os_simulator/domain/models/game.dart';
+import 'package:dku_amcs_os_simulator/workers/scheduler_isolate.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _ZeroRandom implements Random {
@@ -26,6 +31,26 @@ class _ZeroRandom implements Random {
 }
 
 void main() {
+  test('scheduler rejects sprint extension in the first week of planning',
+      () async {
+    final catalog = GameCatalog('{"courses":[]}', '[]');
+    final save = GameSave()..campus = CampusRun.fresh(101, campaignWeeks: 7);
+    const args = {'action': 'roguelikeExtendSprint'};
+    final before = jsonEncode(save.toJson());
+
+    await expectLater(
+      SchedulerWorker.execute(catalog, save, GameAction.campus, args, 0),
+      throwsA(isA<CampusActionError>()),
+    );
+    expect(jsonEncode(save.toJson()), before);
+
+    expect(
+      () => GameEngine(catalog, 0).apply(save, GameAction.campus, args),
+      throwsA(isA<CampusActionError>()),
+    );
+    expect(jsonEncode(save.toJson()), before);
+  });
+
   test('7-week sprint extends seamlessly to 24 weeks with W8-W11 soft landing',
       () {
     final run = CampusRun(101, campaignWeeks: 7)
@@ -51,6 +76,10 @@ void main() {
     expect(CampusActionRules.isSprintTransitionWeek(run), isTrue);
     expect(CampusActionRules.sprintTransitionGainMultiplier(run), 0.75);
 
+    final extended = jsonEncode(run.toJson());
+    CampusRoguelikeEngine.extendSprintToFullCampaign(run);
+    expect(jsonEncode(run.toJson()), extended);
+
     run.totalWeekPlayed = 11;
     expect(CampusActionRules.isSprintTransitionWeek(run), isTrue);
     run.totalWeekPlayed = 12;
@@ -58,16 +87,17 @@ void main() {
     expect(CampusActionRules.sprintTransitionGainMultiplier(run), 1.0);
   });
 
-  test('weekly extra event cap starts at 6 and upgrades to 7 via shop', () {
+  test('campus radar pass increases the weekly event cap by one', () {
     final run = CampusRun(202)
       ..totalWeekPlayed = 6
       ..money = 1000;
-    expect(weeklyExtraEventCap(run), 6);
+    final initialCap = weeklyExtraEventCap(run);
+    expect(initialCap, campusBaseWeeklyExtraEventCap);
 
     final offers1 = CampusShopEngine.refreshWeeklyOffers(run, seed: 11);
     expect(offers1.map((i) => i.id), contains('campus_radar_pass'));
     expect(CampusShopEngine.purchase(run, 'campus_radar_pass'), isTrue);
-    expect(weeklyExtraEventCap(run), 7);
+    expect(weeklyExtraEventCap(run), initialCap + 1);
     expect(run.equippedItemIds, contains('campus_radar_pass'));
 
     run
@@ -75,7 +105,7 @@ void main() {
       ..scheduledRandomEventIds = [];
     final scheduled =
         campusExtraEventsForWeek(run, week: 6, rng: const _ZeroRandom());
-    expect(scheduled.length, inInclusiveRange(6, 7));
+    expect(scheduled.length, inInclusiveRange(initialCap, initialCap + 1));
   });
 
   test('multiple IF routes complete Stage 3 and return to main story', () {
@@ -187,7 +217,7 @@ void main() {
     expect(gain, greaterThanOrEqualTo(1));
   });
 
-  test('single action completes multiple matching active task cards at once',
+  test('a retired locked card in an old save does not pay task rewards',
       () {
     final run = CampusRun.fresh(606)
       ..energy = 80
@@ -212,8 +242,8 @@ void main() {
 
     performCampusAction(run, 'research',
         settlement: const CampusActionSettlement(taskCardId: 1));
-    expect(run.roguelikeCounters['lastTasksCompletedCount'], 2);
-    expect(run.taskBoard.map((card) => card.id), isNot(contains(1)));
-    expect(run.taskBoard.map((card) => card.id), isNot(contains(2)));
+    expect(run.roguelikeCounters['lastTasksCompletedCount'], 1);
+    expect(run.roguelikeCounters['completedGpuExperiments'], isNull);
+    expect(run.lockedTaskCard, isNull);
   });
 }

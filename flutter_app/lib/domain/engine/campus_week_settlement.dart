@@ -46,9 +46,12 @@ abstract final class CampusWeekSettlement {
                 run, 'weeklyRestBonus'));
   }
 
-  /// Academic change applied by week settlement when no class was attended.
+  /// Academic change applied by week settlement without study activity.
   static int missedStudyLoss(CampusRun run, {int? currentAcademic}) {
-    if ((run.roguelikeCounters['classThisWeek'] ?? 0) > 0) return 0;
+    if ((run.roguelikeCounters[CampusWeeklyClassEngine.studyActivityKey] ?? 0) >
+        0) {
+      return 0;
+    }
     final penalty = run.counters.missedStudyWeeks >= 1
         ? CampusBalanceConfig.missedStudyRepeatPenalty
         : CampusBalanceConfig.missedStudyFirstPenalty;
@@ -58,12 +61,11 @@ abstract final class CampusWeekSettlement {
   static RoguelikeAdvanceResult settle(
     CampusRun run, {
     required bool exhausted,
+    int additionalCompletedActions = 0,
   }) {
     final settledWeek = run.totalWeekPlayed;
-    final actionsTaken = actionsTakenThisWeek(run);
-    final missedDeadline = run.pendingExtraEvents.any((pending) =>
-        pending.dueWeek <= settledWeek &&
-        !run.memories.contains('extraEvent:${pending.eventId}'));
+    final actionsTaken = actionsTakenThisWeek(run) + additionalCompletedActions;
+    final missedDeadline = hasMissedCampusExtraEventDeadline(run, settledWeek);
     final endingEnergy = run.energy;
     final comboBefore = run.flowCombo;
     final energyMax = CampusActionRules.energyMaxForRun(run);
@@ -125,11 +127,14 @@ abstract final class CampusWeekSettlement {
     run.counters.actionSlot = pacing.nextActionSlot;
     final counters = run.roguelikeCounters;
     final missedStudy = missedStudyLoss(run);
-    final attendedThisWeek = counters.remove('classThisWeek') ?? 0;
-    run.counters.attendanceStreak = attendedThisWeek >= 1 && !missedDeadline
+    final attendedThisWeek = CampusWeeklyClassEngine.attendedCount(run);
+    final studiedThisWeek =
+        (counters.remove(CampusWeeklyClassEngine.studyActivityKey) ?? 0) > 0;
+    counters.remove(CampusWeeklyClassEngine.attendanceCountKey);
+    run.counters.attendanceStreak = studiedThisWeek && !missedDeadline
         ? run.counters.attendanceStreak + 1
         : 0;
-    if (attendedThisWeek == 0) {
+    if (!studiedThisWeek) {
       final missed = run.counters.missedStudyWeeks + 1;
       run.counters.missedStudyWeeks = missed;
       run.academic -= missedStudy;
@@ -138,7 +143,7 @@ abstract final class CampusWeekSettlement {
     }
     counters
       ..['lastWeekMissedStudyDelta'] =
-          attendedThisWeek == 0 ? -missedStudy : 0
+          studiedThisWeek ? 0 : -missedStudy
       ..['lastWeekAllowanceDelta'] = pacing.allowanceGranted;
     if ((counters.remove('researchActionsThisWeek') ?? 0) >=
         CampusBalanceConfig.intensiveResearchWeeklyActionsThreshold) {

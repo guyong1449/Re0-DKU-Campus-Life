@@ -166,42 +166,36 @@ class CampusTaskBoardEngine {
     CampusRun run,
     String actionId, {
     int? primaryCardId,
+    int? energyBeforeTasks,
   }) {
     final cards = matchingActiveCards(run, actionId,
         primaryCardId: primaryCardId, ensureInitialized: false);
     const cap = CampusSparkAndTaskBalance.maxFlowCombo;
     var combo = run.flowCombo.clamp(0, cap);
+    var energy = energyBeforeTasks ?? run.energy;
     final totals = <String, int>{};
     final previewCarry = <String, int>{};
+    void add(String stat, int amount) {
+      if (amount != 0) {
+        totals.update(stat, (value) => value + amount, ifAbsent: () => amount);
+      }
+    }
     for (final card in cards) {
       final stat = templateFor(card).rewardStat;
       if (stat != null) {
         final amount = _taskReward(run, card, combo, previewCarry: previewCarry);
-        totals.update(stat, (value) => value + amount, ifAbsent: () => amount);
+        add(stat, amount);
       }
       final nextCombo = min(cap, combo + 1);
-      if (nextCombo == CampusSparkAndTaskBalance.flowComboMilestoneFirst ||
-          nextCombo >= CampusSparkAndTaskBalance.flowComboMilestoneSecond) {
-        const milestoneMoney =
-            CampusSparkAndTaskBalance.flowComboMilestoneMoneyReward;
-        if (milestoneMoney > 0) {
-          totals.update(
-            'money',
-            (value) => value + milestoneMoney,
-            ifAbsent: () => milestoneMoney,
-          );
-        }
-        const milestoneEnergy =
-            CampusSparkAndTaskBalance.flowComboMilestoneEnergyReward;
-        if (milestoneEnergy > 0) {
-          totals.update(
-            'energy',
-            (value) => value + milestoneEnergy,
-            ifAbsent: () => milestoneEnergy,
-          );
-        }
+      final milestone = _milestoneAt(nextCombo);
+      if (milestone != null) {
+        const money = CampusSparkAndTaskBalance.flowComboMilestoneMoneyReward;
+        final energyGained = _milestoneEnergyGain(run, energy);
+        add('money', money);
+        add('energy', energyGained);
+        energy += energyGained;
       }
-      combo = nextCombo >= CampusSparkAndTaskBalance.flowComboMilestoneSecond
+      combo = milestone == CampusSparkAndTaskBalance.flowComboMilestoneSecond
           ? 0
           : nextCombo;
     }
@@ -227,25 +221,18 @@ class CampusTaskBoardEngine {
           sparkMultiplier: sparkMultiplier, sparkContext: sparkContext);
       _applyReward(run, template.rewardStat, rewardAmount);
       final nextCombo = min(CampusSparkAndTaskBalance.maxFlowCombo, comboBefore + 1);
-      if (nextCombo == CampusSparkAndTaskBalance.flowComboMilestoneFirst) {
+      final milestoneStacks = _milestoneAt(nextCombo);
+      final resetCombo =
+          milestoneStacks == CampusSparkAndTaskBalance.flowComboMilestoneSecond;
+      if (milestoneStacks != null) {
         milestone = _grantFlowComboMilestone(
           run,
-          milestoneStacks: nextCombo,
-          dropRareItem: false,
+          milestoneStacks: milestoneStacks,
+          dropRareItem: resetCombo,
           rng: rng,
         );
-        run.flowCombo = nextCombo;
-      } else if (nextCombo >= CampusSparkAndTaskBalance.flowComboMilestoneSecond) {
-        milestone = _grantFlowComboMilestone(
-          run,
-          milestoneStacks: CampusSparkAndTaskBalance.flowComboMilestoneSecond,
-          dropRareItem: true,
-          rng: rng,
-        );
-        run.flowCombo = 0;
-      } else {
-        run.flowCombo = nextCombo;
       }
+      run.flowCombo = resetCombo ? 0 : nextCombo;
       if (template.id == 'rare_gpu_night') {
         run.roguelikeCounters.update(
           'completedGpuExperiments',
@@ -271,6 +258,18 @@ class CampusTaskBoardEngine {
     );
   }
 
+  static int? _milestoneAt(int combo) {
+    const first = CampusSparkAndTaskBalance.flowComboMilestoneFirst;
+    const second = CampusSparkAndTaskBalance.flowComboMilestoneSecond;
+    if (combo == first) return first;
+    return combo >= second ? second : null;
+  }
+
+  static int _milestoneEnergyGain(CampusRun run, int energy) => min(
+        CampusSparkAndTaskBalance.flowComboMilestoneEnergyReward,
+        max(0, CampusActionRules.energyMaxForRun(run) - energy),
+      );
+
   static CampusFlowComboMilestoneResult _grantFlowComboMilestone(
     CampusRun run, {
     required int milestoneStacks,
@@ -279,11 +278,7 @@ class CampusTaskBoardEngine {
   }) {
     const money = CampusSparkAndTaskBalance.flowComboMilestoneMoneyReward;
     CampusActionRules.applyMoneyDelta(run, money);
-    final energyCap = CampusActionRules.energyMaxForRun(run);
-    final energyGained = min(
-      CampusSparkAndTaskBalance.flowComboMilestoneEnergyReward,
-      max(0, energyCap - run.energy),
-    );
+    final energyGained = _milestoneEnergyGain(run, run.energy);
     run.energy += energyGained;
 
     String? droppedItemId;

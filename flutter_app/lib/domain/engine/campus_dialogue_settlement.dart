@@ -159,6 +159,11 @@ int applyDialogueChoice(
   String? targetContactId,
   int reservedMealMoney = 0,
 }) {
+  if (!dialogueChoiceCanReceivePaidItem(run, choice)) {
+    throw StateError(
+      'Inventory cannot receive the item for choice "${choice.choiceId}"',
+    );
+  }
   final pipeline = ItemModifierPipeline.forRun(run);
   final moneyCost = dialogueChoiceMoneyCost(run, choice, pipeline: pipeline);
   final stageCost = dialogueChoiceIfStageMoneyCost(run, choice);

@@ -11,12 +11,12 @@ import '../theme.dart';
 import 'campus_career_report_colors.dart' show careerReportPaper;
 import 'campus_career_report_style.dart'
     show careerReportRule, careerReportRuleStrong, careerReportTitleStyle;
+import 'campus_custom_portrait_cropper.dart';
 import 'campus_event_scene.dart'
     show CampusContactAvatar, CampusPlayerSpritePreview;
 import 'campus_idle_face_picker.dart';
 import 'campus_glasses_shape_picker.dart';
 import 'campus_npc_style.dart';
-import 'campus_custom_portrait_cropper.dart';
 import 'campus_portrait.dart';
 import 'campus_sprite_hair_picker.dart';
 import 'scene/campus_sprite_palette.dart';

@@ -11,7 +11,6 @@ class _ShopOfferCard extends StatelessWidget {
     required this.canAfford,
     required this.expanded,
     this.unlockedSynergies = const [],
-    required this.awaitingConfirm,
     required this.onExpand,
     required this.onBuy,
   });
@@ -25,7 +24,6 @@ class _ShopOfferCard extends StatelessWidget {
   final bool canAfford;
   final bool expanded;
   final List<CampusItemSynergy> unlockedSynergies;
-  final bool awaitingConfirm;
   final VoidCallback onExpand;
   final VoidCallback onBuy;
 
@@ -246,17 +244,17 @@ class _ShopOfferCard extends StatelessWidget {
                       Tooltip(
                         message: owned
                             ? context.choose('Owned: $name', '已拥有：$name')
-                            : awaitingConfirm
+                            : run.money < price
                                 ? context.choose(
-                                    'Confirm purchase: $name', '确认购买：$name')
+                                    'Need ¥${price - run.money} more',
+                                    '还差 ¥${price - run.money}')
                                 : context.choose('Buy $name', '购买$name'),
                         child: FilledButton.tonal(
                           key: ValueKey('buy-$itemId'),
                           onPressed: owned || !canAfford ? null : onBuy,
                           style: FilledButton.styleFrom(
-                            backgroundColor:
-                                awaitingConfirm ? eventGold : moneySandMist,
-                            foregroundColor: awaitingConfirm ? eventInk : sand,
+                            backgroundColor: moneySandMist,
+                            foregroundColor: sand,
                             disabledBackgroundColor: surfaceCardMuted,
                             disabledForegroundColor: softInk,
                             elevation: 0,
@@ -269,19 +267,13 @@ class _ShopOfferCard extends StatelessWidget {
                           ),
                           child: owned
                               ? const Icon(Icons.check_rounded, size: 17)
-                              : Row(mainAxisSize: MainAxisSize.min, children: [
-                                  if (awaitingConfirm) ...[
-                                    const Icon(Icons.check_rounded, size: 14),
-                                    const SizedBox(width: 3),
-                                  ],
-                                  Text(
-                                    '¥$price',
-                                    style: const TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w800,
-                                    ),
+                              : Text(
+                                  context.choose('Buy ¥$price', '买 ¥$price'),
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w800,
                                   ),
-                                ]),
+                                ),
                         ),
                       ),
                     ],

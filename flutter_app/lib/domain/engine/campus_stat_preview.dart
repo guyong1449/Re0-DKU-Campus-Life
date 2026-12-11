@@ -339,7 +339,7 @@ class CampusStatPreviewEngine {
         continue;
       }
       final effectiveGain = isApproved
-          ? entry.value
+          ? approvedCampusOptionBaseReward(entry.value)
           : dialogueChoiceStatGain(
               run,
               choice,
@@ -418,7 +418,9 @@ class CampusStatPreviewEngine {
     } else if (choice.moneyDelta > 0) {
       final effectiveMoney = AchievementBonusSnapshot.enhancedPayout(
         run,
-        dialogueChoiceMoneyGain(run, choice,
+        isApproved
+            ? approvedCampusOptionBaseReward(choice.moneyDelta)
+            : dialogueChoiceMoneyGain(run, choice,
             riskSucceeded: choice.isRisky, pipeline: pipeline),
         source: 'work:money',
         previewCarry: choice.isRisky ? successCarry : guaranteedCarry,
@@ -514,11 +516,17 @@ class CampusStatPreviewEngine {
         notes.add(('Missed class', '本周缺课'));
       }
     } else {
-      final task = includeBaseAction && actionId != null && !choiceOnlyRewards
+      final task = includeBaseAction &&
+              actionId != null &&
+              !choiceOnlyRewards &&
+              !forcedExhaustion
           ? CampusTaskBoardEngine.previewMatchingTaskRewards(
               run,
               actionId,
               primaryCardId: primaryTaskCardId,
+              energyBeforeTasks: choice.isRisky && simSuccessEnergy != null
+                  ? simSuccessEnergy
+                  : simGuaranteedEnergy,
             )
           : const <String, int>{};
       final taskEnergy = task['energy'] ?? 0;

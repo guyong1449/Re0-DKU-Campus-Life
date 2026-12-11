@@ -164,6 +164,8 @@ class CampusCoursePickerList extends StatelessWidget {
           '${formatCourseCredits(courseCredits(id))} '
           '${context.choose('credits', '学分')}',
       if (locked) campusCourseGateSummary(context, gates),
+      if (!locked && editable && blockedByLimit)
+        context.choose('Exceeds the credit limit', '超过本学段学分上限'),
     ].join('\n'));
 
     if (!styledCards) {

@@ -28,6 +28,7 @@ class MainActivity : FlutterActivity() {
     private var bgmChannel: CampusBgmChannel? = null
     private val portraitExecutor = Executors.newSingleThreadExecutor()
     private val portraitDetector = lazy { CampusPortraitDetector(applicationContext) }
+    private val saveDocuments = CampusSaveDocuments(this)
 
     override fun getFlutterShellArgs(): FlutterShellArgs =
         super.getFlutterShellArgs().apply {
@@ -200,7 +201,9 @@ class MainActivity : FlutterActivity() {
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "edu.dku.cs306/storage")
             .setMethodCallHandler { call, result ->
-                if (call.method == "filesDirectory") {
+                if (call.method == "exportBackup" || call.method == "importBackup") {
+                    saveDocuments.open(call, result)
+                } else if (call.method == "filesDirectory") {
                     result.success(filesDir.absolutePath)
                 } else {
                     result.notImplemented()
@@ -224,6 +227,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (saveDocuments.complete(requestCode, resultCode, data)) return
         if (requestCode == importPortraitPackRequest) {
             val result = pendingPortraitPackImport ?: return
             pendingPortraitPackImport = null

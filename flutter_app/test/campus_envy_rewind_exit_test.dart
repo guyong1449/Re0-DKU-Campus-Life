@@ -132,7 +132,7 @@ void main() {
       sessions.open(active);
       final presentation = CampusDashboardScenePresentation(
         run: () => run,
-        playerIsWoman: () => true,
+
         sceneSession: sessions,
         weekSession: CampusDashboardWeekSession(),
       );

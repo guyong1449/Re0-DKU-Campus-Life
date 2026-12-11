@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/engine/game_engine.dart';
@@ -12,6 +13,7 @@ import 'theme.dart';
 import 'widgets/campus_home_profile.dart';
 import 'widgets/campus_title_mark.dart';
 import 'widgets/campus_save_slots_card.dart';
+import 'widgets/campus_save_backup_controls.dart';
 import 'widgets/campus_isolate_monitor_card.dart';
 
 import 'widgets/campus_paper.dart';
@@ -48,6 +50,61 @@ class _CampusHomeState extends State<CampusHome> {
           : _CampusMode.career);
 
   GameController get controller => widget.controller;
+
+  Future<void> _renameCharacter() async {
+    final save = controller.save;
+    if (save == null || controller.busy) return;
+    final form = GlobalKey<FormState>();
+    var name = save.studentName;
+    final changed = await showDialog<String>(
+      context: context,
+      builder: (dialog) {
+        void submit() {
+          if (form.currentState!.validate()) {
+            Navigator.pop(dialog, CampusRun.validStudentName(name));
+          }
+        }
+
+        return AlertDialog(
+          title: Text(dialog.choose('Rename character', '修改角色名')),
+          content: Form(
+            key: form,
+            child: TextFormField(
+              key: const ValueKey('campus-rename-character-field'),
+              autofocus: true,
+              initialValue: name,
+              maxLength: 24,
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(
+                labelText: dialog.choose('Character name', '角色名'),
+              ),
+              validator: (value) => CampusRun.validStudentName(value) == null
+                  ? dialog.choose('Enter a name', '请输入角色名')
+                  : null,
+              onChanged: (value) => name = value,
+              onFieldSubmitted: (_) => submit(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: Text(dialog.choose('Cancel', '取消')),
+            ),
+            FilledButton(
+              key: const ValueKey('campus-rename-character-save'),
+              onPressed: submit,
+              child: Text(dialog.choose('Save', '保存')),
+            ),
+          ],
+        );
+      },
+    );
+    if (!mounted || changed == null || changed == save.studentName ||
+        !identical(controller.save, save)) {
+      return;
+    }
+    await controller.dispatch(GameAction.studentName, {'studentName': changed});
+  }
 
   Future<void> _startRoguelike(
     BuildContext context, {
@@ -160,6 +217,7 @@ class _CampusHomeState extends State<CampusHome> {
           name: save.studentName,
           appearance: save.appearance,
           onEdit: controller.busy ? null : widget.onEditProfile,
+          onRename: controller.busy ? null : _renameCharacter,
           onEditCourses: controller.busy || !run.canEditCurrentCourses
               ? null
               : widget.onEditCourses,
@@ -244,6 +302,9 @@ class _CampusHomeState extends State<CampusHome> {
       ],
       const SizedBox(height: 12),
       CampusSaveSlotsCard(
+        backupControls: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+            ? CampusSaveBackupControls(controller: controller)
+            : null,
         onViewEnding: (slotId) async {
           if (controller.save?.activeCampusSlot != slotId) {
             final ok = await controller.dispatch(

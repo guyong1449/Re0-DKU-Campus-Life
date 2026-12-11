@@ -104,6 +104,12 @@ class CampusSlotHandler {
           );
         }
         final targetSlot = target ?? save.nextAvailableCampusSlotId();
+        if (save.campusSlots.containsKey(targetSlot)) {
+          throw const CampusActionError(
+            'Choose an empty save slot.',
+            '请选择空闲的存档槽位',
+          );
+        }
         final cloned = CampusRun.fromJson(
           Map<String, dynamic>.from(sourceRun.toJson()),
         );

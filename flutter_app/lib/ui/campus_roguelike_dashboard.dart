@@ -8,6 +8,7 @@ import '../domain/engine/campus_gameplay_models.dart';
 import '../domain/engine/campus_task_board.dart';
 import '../domain/engine/campus_weekly_class.dart';
 import '../domain/engine/campus_weekly_rewards.dart';
+import '../domain/engine/handlers/campus_meta_handler.dart';
 import '../domain/events/event_registry.dart';
 import '../domain/models/campus_appearance.dart';
 import '../domain/models/campus_dialogue.dart';
@@ -43,6 +44,7 @@ class CampusRoguelikeDashboard extends StatefulWidget {
     this.catalog,
     this.onNewRun,
     this.readSettledRun,
+    this.readActiveCampusSlot,
     this.readAchievementState,
     this.onCourses,
     this.onWeekendShopPromptSeen,
@@ -79,9 +81,10 @@ class CampusRoguelikeDashboard extends StatefulWidget {
 
   )? onCustomizeContact;
   final CampusRun? Function()? readSettledRun;
+  final String? Function()? readActiveCampusSlot;
   final Map<String, dynamic>? Function()? readAchievementState;
   final Future<bool> Function(List<String> courseIds)? onCourses;
-  final Future<bool> Function()? onWeekendShopPromptSeen;
+  final Future<bool> Function(CampusWeekRecapIdentity)? onWeekendShopPromptSeen;
   final Future<bool> Function(String action, String itemId)? onShopAction;
 
   @override
@@ -167,9 +170,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   void _resetTransientWeekState() {
     _weekSession
       ..weeklyClassScheduled = false
-      ..weeklyFestivalScheduled = false
-      ..weekendPromptScheduled = false
-      ..showingWeekRecap = false;
+      ..weeklyFestivalScheduled = false;
   }
 
   void _handleSystemBack(bool didPop, Object? _) {
@@ -240,7 +241,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
             displayRun, CampusRecoveryMeal.forSource(active?.task.sceneSource))
         : 0;
     return displayRun.money >=
-        price + dialogueChoiceRequiredCash(displayRun, choice);
+            price + dialogueChoiceRequiredCash(displayRun, choice) &&
+        dialogueChoiceCanReceivePaidItem(displayRun, choice);
   }
 
   void _selectTab(int index) {
@@ -389,6 +391,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     setBusy: (busy) => _busy = busy,
     readAchievementState: () => _achievementState,
     readSettledRunCallback: () => widget.readSettledRun,
+    readActiveCampusSlot: () => widget.readActiveCampusSlot?.call(),
     readShopDispatch: () => widget.onShopAction,
     readRenameDispatch: () => widget.onRenameContact,
     readCustomizeDispatch: () => widget.onCustomizeContact,

@@ -17,7 +17,6 @@ import 'language.dart';
 import 'theme.dart';
 import 'widgets/campus_course_picker_list.dart';
 import 'widgets/campus_course_toolbar.dart';
-import 'widgets/campus_custom_portrait_cropper.dart';
 import 'widgets/campus_portrait.dart';
 import 'widgets/campus_stat_value.dart';
 import 'widgets/campus_step_progress.dart';
@@ -98,7 +97,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   var _showCourseFilters = false;
   var _prereqTreeOpened = false;
   late CampusAppearance _appearance = () {
-    final base = widget.initialAppearance;
+    final base = widget.initialAppearance.clearCustomPortrait();
     return base.idleFaceFrame == null
         ? base.withIdleFace(base.look.welcomeSmileFrame)
         : base;

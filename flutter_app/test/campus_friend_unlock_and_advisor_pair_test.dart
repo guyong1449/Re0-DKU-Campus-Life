@@ -273,7 +273,7 @@ void main() {
                 );
                 presentation = CampusDashboardScenePresentation(
                   run: () => run,
-                  playerIsWoman: () => false,
+
                   sceneSession: sceneSession,
                   weekSession: weekSession,
                 );

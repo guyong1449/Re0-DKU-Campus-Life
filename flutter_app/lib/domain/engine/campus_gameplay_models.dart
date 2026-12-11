@@ -156,6 +156,7 @@ class CampusActionSettlement {
     this.approvedChoiceApplied = false,
     this.choiceOnlyRewards = false,
     this.energyBeforeChoice,
+    this.actionEnergyCost,
     this.statsBeforeChoice,
     this.performance,
   });
@@ -167,6 +168,7 @@ class CampusActionSettlement {
   // Authored transactions use the selected choice, not wages, tasks, or drops.
   final bool choiceOnlyRewards;
   final int? energyBeforeChoice;
+  final int? actionEnergyCost;
   final RoguelikeStats? statsBeforeChoice;
   final RoguelikePerformanceResult? performance;
 }

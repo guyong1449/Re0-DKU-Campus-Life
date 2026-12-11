@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_run.dart';
@@ -7,7 +5,7 @@ import '../campus_onboarding_flow.dart';
 import '../language.dart';
 import '../theme.dart';
 
-class CampusDashboardCoursesTab extends StatelessWidget {
+class CampusDashboardCoursesTab extends StatefulWidget {
   const CampusDashboardCoursesTab({
     super.key,
     required this.run,
@@ -29,9 +27,32 @@ class CampusDashboardCoursesTab extends StatelessWidget {
   final VoidCallback? onPrereqTreeOpened;
 
   @override
+  State<CampusDashboardCoursesTab> createState() =>
+      _CampusDashboardCoursesTabState();
+}
+
+class _CampusDashboardCoursesTabState extends State<CampusDashboardCoursesTab> {
+  bool _saving = false;
+
+  bool get _allowEdits => widget.editing && widget.run.canEditCurrentCourses;
+
+  Future<void> _saveCourses(List<String> courseIds) async {
+    setState(() => _saving = true);
+    try {
+      await widget.onSave(courseIds);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _cancelEdit() {
+    if (!_saving) widget.onToggleEdit();
+  }
+
+  @override
   Widget build(BuildContext context) => Column(
         children: [
-          if (canClose)
+          if (widget.canClose)
             Material(
               key: const ValueKey('campus-course-page-header'),
               color: pageInk,
@@ -45,27 +66,36 @@ class CampusDashboardCoursesTab extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (_allowEdits && !widget.selectionRequired)
+                  TextButton(
+                    key: const ValueKey('campus-course-cancel-edit'),
+                    onPressed: widget.busy || _saving ? null : _cancelEdit,
+                    child: Text(context.choose('Cancel', '取消')),
+                  ),
               ]),
             ),
           Expanded(child: _courseSelection()),
         ],
       );
 
-  Widget _courseSelection() => CampusCourseSelectionPanel(
-        key: ValueKey((
-          run.sessionIndex,
-          run.majorId,
-          run.enrolledCourseIds.join(','),
-          selectionRequired,
-          editing,
-        )),
-        run: run,
-        allowEdits: false,
-        majorId: run.majorId,
-        sessionIndex: run.sessionIndex,
-        initialCourseIds: run.enrolledCourseIds,
-        prereqTreeOpened: prereqTreeOpened,
-        onPrereqTreeOpened: onPrereqTreeOpened,
-        onComplete: onSave,
-      );
+  Widget _courseSelection() {
+    final run = widget.run;
+    return CampusCourseSelectionPanel(
+      key: ValueKey((
+        run.sessionIndex,
+        run.majorId,
+        run.enrolledCourseIds.join(','),
+        widget.selectionRequired,
+        _allowEdits,
+      )),
+      run: run,
+      allowEdits: _allowEdits,
+      majorId: run.majorId,
+      sessionIndex: run.sessionIndex,
+      initialCourseIds: run.enrolledCourseIds,
+      prereqTreeOpened: widget.prereqTreeOpened,
+      onPrereqTreeOpened: widget.onPrereqTreeOpened,
+      onComplete: _saveCourses,
+    );
+  }
 }

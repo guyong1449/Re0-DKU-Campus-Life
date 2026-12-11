@@ -4,6 +4,8 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_ending_page.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_career_report.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_ending_scene.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_pages.dart';
 import 'package:dku_amcs_os_simulator/ui/theme.dart';
 import 'package:flutter/material.dart';
@@ -235,8 +237,10 @@ void main() {
         );
         expect(find.byKey(const ValueKey('campus-ending-preview-back')),
             findsNothing);
-        expect(find.byKey(const ValueKey('campus-export-card')), findsOneWidget);
-        expect(find.byKey(const ValueKey('campus-export-full')), findsOneWidget);
+        expect(
+            find.byKey(const ValueKey('campus-export-card')), findsOneWidget);
+        expect(
+            find.byKey(const ValueKey('campus-export-full')), findsOneWidget);
         expect(find.text('当前查看'), findsNothing);
         expect(find.text('Viewing'), findsNothing);
 
@@ -246,8 +250,14 @@ void main() {
             : warEnding.posterQuoteEn;
         final quoteWidget = tester.widget<Text>(find.text(quoteText).first);
         expect(quoteWidget.style?.fontStyle, FontStyle.italic);
+        final report = find.byType(CampusCareerReport);
+        expect(find.descendant(of: report, matching: find.text(quoteText)),
+            findsOneWidget);
+        expect(tester.widget<CampusCareerReport>(report).previewEndingId,
+            'this_war_of_mine');
 
-        final ifPrideStrip = find.byKey(const ValueKey('ending-strip-if_pride'));
+        final ifPrideStrip =
+            find.byKey(const ValueKey('ending-strip-if_pride'));
         await tester.scrollUntilVisible(
           ifPrideStrip,
           300,
@@ -284,6 +294,16 @@ void main() {
           find.text(locale.languageCode == 'zh' ? 'IF 节点' : 'IF Node'),
         );
         expect(ifNodeBadge.style?.color, ifRouteInk);
+        expect(find.descendant(of: report, matching: find.text(prideQuoteText)),
+            findsOneWidget);
+        expect(tester.widget<CampusCareerReport>(report).previewEndingId,
+            'if_pride');
+        expect(
+            tester
+                .widget<CampusEndingScene>(find.byType(CampusEndingScene).first)
+                .endingId,
+            'if_pride');
+        expect(tester.getTopLeft(report).dy, lessThan(140));
       },
     );
   }

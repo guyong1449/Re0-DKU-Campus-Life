@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_balance_config.dart'
-    show CampusBalanceConfig, CampusNetworkBalance;
+    show CampusBalanceConfig, CampusNetworkBalance, CampusSparkAndTaskBalance;
 import '../../domain/engine/campus_copy_config.dart'
     show CampusSparkCopy, CampusTerms;
 import '../language.dart';
@@ -311,9 +311,12 @@ class _SparkIntroQuickCard extends StatelessWidget {
                 color: CampusStatMark.spark.color,
               ),
               const SizedBox(width: 5),
-              const Text(
-                '${CampusTerms.spark} & ${CampusTerms.hit}',
-                style: TextStyle(
+              Text(
+                context.choose(
+                  '${CampusTerms.spark} & ${CampusTerms.hit}',
+                  '火花（${CampusTerms.spark}）与 ${CampusTerms.hit}',
+                ),
+                style: const TextStyle(
                   color: sparkAccent,
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -339,6 +342,22 @@ class _SparkIntroQuickCard extends StatelessWidget {
             CampusStatMark.spark.icon,
             CampusStatMark.spark.color,
             CampusSparkCopy.introSummary(isZh: context.isChinese),
+          ),
+          point(
+            Icons.local_fire_department_rounded,
+            flameComboAccent,
+            context.choose(
+              'Finish task board tasks to build ${CampusTerms.hit}. Reach ${CampusSparkAndTaskBalance.flowComboMilestoneFirst} and ${CampusSparkAndTaskBalance.flowComboMilestoneSecond} stacks for milestone rewards.',
+              '完成任务板上的任务会叠 ${CampusTerms.hit} 并提高火花触发率。达到 ${CampusSparkAndTaskBalance.flowComboMilestoneFirst} 层与 ${CampusSparkAndTaskBalance.flowComboMilestoneSecond} 层自动触发里程碑奖励。',
+            ),
+          ),
+          point(
+            Icons.shield_outlined,
+            seafoam,
+            context.choose(
+              'After ${CampusSparkAndTaskBalance.sparkHardPityStreak} missed rolls, the next eligible action is guaranteed to trigger Spark.',
+              '连续 ${CampusSparkAndTaskBalance.sparkHardPityStreak} 次可触发的行动都没亮火花，下次同类行动必触发。',
+            ),
           ),
           point(
             Icons.people_outline_rounded,

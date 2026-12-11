@@ -1,4 +1,8 @@
+import 'package:dku_amcs_os_simulator/domain/engine/campus_action_coordinator.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_rules.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_settlement.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/ui/campus_audio.dart';
@@ -49,6 +53,94 @@ void main() {
     final wasMuted = CampusAudio.muted;
     CampusAudio.mutedNotifier.value = true;
     addTearDown(() => CampusAudio.mutedNotifier.value = wasMuted);
+  });
+
+  for (final locale in [const Locale('zh'), const Locale('en')]) {
+    testWidgets('rest shows next week’s settled energy before entry in $locale',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final run = _run(6)..counters.actionSlot = 3;
+      final scene = campusRegularDialogueScene('rest')!;
+      final energyByChoice = {
+        for (final choice in scene.choices)
+          choice.choiceId: () {
+            final prepared =
+                CampusActionCoordinator.prepareChoice(CampusActionRequest(
+              previousRun: run,
+              actionId: 'rest',
+              scene: scene,
+              choice: choice,
+              sceneSource: 'rest',
+            ))!;
+            performCampusAction(
+              prepared.draft,
+              'rest',
+              settlement: prepared.settlement,
+            );
+            return prepared.draft.energy;
+          }(),
+      };
+      final cap = CampusActionRules.energyMaxForRun(run);
+      final sleep = energyByChoice['rest_sleep:rest']!;
+      final other = energyByChoice['rest_plan:rest']!;
+      expect(sleep, greaterThan(other));
+      expect(run.energy, 6);
+
+      await tester.pumpWidget(_dashboard(run, locale));
+      final restTab = find.byKey(const ValueKey('activity-area-tab-rest'));
+      await tester.ensureVisible(restTab);
+      await tester.tap(restTab);
+      await tester.pump();
+      final rest = find.byKey(const ValueKey('weekly-action-card-rest'));
+      final forecast = find.descendant(
+        of: rest,
+        matching: find.byKey(const ValueKey('campus-rest-next-week-energy')),
+      );
+      await tester.ensureVisible(rest);
+      final chinese = locale.languageCode == 'zh';
+      expect(
+          tester.widget<Text>(forecast).data,
+          chinese
+              ? '下周精力 · 早睡 $sleep · 其他 $other（上限 $cap）'
+              : 'Next week’s energy · Early sleep $sleep · Other $other (max $cap)');
+      expect(
+        find.descendant(
+          of: rest,
+          matching: find.text(chinese ? '结束本周' : 'Ends this week'),
+        ),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey('campus-active-event')), findsNothing);
+
+      final restingEarly = _run(6)
+        ..counters.actionSlot = CampusBalanceConfig.deepRestMaxActions + 1;
+      await tester.pumpWidget(_dashboard(restingEarly, locale));
+      expect(tester.widget<Text>(forecast).data,
+          chinese ? '下周精力 $cap / $cap' : 'Next week’s energy $cap / $cap');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('rest does not promise another week when the run is ending',
+      (tester) async {
+    final run = _run(60)
+      ..weekInSession = 7
+      ..totalWeekPlayed = 7;
+    run.roguelikeCounters
+      ..['weeklyClassDoneWeek'] = 7
+      ..['autoFestivalShownWeek'] = 7;
+    await tester.pumpWidget(_dashboard(run, const Locale('zh')));
+    final restTab = find.byKey(const ValueKey('activity-area-tab-rest'));
+    await tester.ensureVisible(restTab);
+    await tester.tap(restTab);
+    await tester.pump();
+    final rest = find.byKey(const ValueKey('weekly-action-card-rest'));
+    expect(
+        find.descendant(of: rest, matching: find.text('结束本局')), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-rest-next-week-energy')),
+        findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   for (final (locale, subtitle, shortcutLabel, recoveryAction) in [
@@ -160,8 +252,7 @@ void main() {
     await tester.pump();
     expect(find.descendant(of: card, matching: find.text('Enter')),
         findsOneWidget);
-    expect(find.descendant(of: card, matching: find.text('进入')),
-        findsNothing);
+    expect(find.descendant(of: card, matching: find.text('进入')), findsNothing);
 
     await tester.pumpWidget(_dashboard(_run(60), locale));
     expect(card, findsOneWidget);

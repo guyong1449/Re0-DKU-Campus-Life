@@ -674,10 +674,13 @@ class CampusDashboardActionsTab {
                   color: CampusStatMark.spark.color,
                 ),
                 const SizedBox(width: 6),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    '${CampusTerms.spark} & ${CampusTerms.hit}',
-                    style: TextStyle(
+                    context.choose(
+                      '${CampusTerms.spark} & ${CampusTerms.hit}',
+                      '火花与 ${CampusTerms.hit}',
+                    ),
+                    style: const TextStyle(
                       color: sparkAccent,
                       fontSize: 13,
                       fontWeight: FontWeight.w800,

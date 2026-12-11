@@ -82,7 +82,7 @@ enum CampusStatMark {
   chance(Icons.casino_outlined, riskAccent, 'Risky odds', '高风险胜率'),
   crossMajor(Icons.hub_outlined, sky, 'Cross-major events', '跨专业事件'),
   eventCap(Icons.event_available_rounded, seafoam, 'Weekly event cap', '每周事件上限'),
-  spark(Icons.auto_awesome_rounded, sparkAccent, '${CampusTerms.spark} chance', CampusTerms.spark, CampusTerms.spark);
+  spark(Icons.auto_awesome_rounded, sparkAccent, '火花概率', '火花', CampusTerms.spark);
 
   const CampusStatMark(this.icon, this.color, this.en, this.zh, [this._hudEn]);
 

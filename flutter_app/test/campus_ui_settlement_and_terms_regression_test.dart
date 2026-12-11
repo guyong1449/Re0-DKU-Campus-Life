@@ -53,7 +53,7 @@ void main() {
     final sceneSession = CampusDashboardSceneSession((_) {})..open(active);
     final presentation = CampusDashboardScenePresentation(
       run: () => run,
-      playerIsWoman: () => false,
+
       sceneSession: sceneSession,
       weekSession: CampusDashboardWeekSession(),
     );

@@ -27,6 +27,7 @@ class CampusDashboardWeeklyRoutine {
     required this.context,
     required ValueGetter<bool> courseSelectionRequired,
     VoidCallback? maybeShowFriendExtraEvents,
+    ValueGetter<String?>? readActiveCampusSlot,
     required ValueGetter<CampusRun? Function()?> readSettledRun,
     required ValueGetter<CampusRun> run,
     required CampusDashboardSceneSession sceneSession,
@@ -37,6 +38,7 @@ class CampusDashboardWeeklyRoutine {
         _commitActionDraft = commitActionDraft,
         _getCourseSelectionRequired = courseSelectionRequired,
         _maybeShowFriendExtraEvents = maybeShowFriendExtraEvents,
+        _readActiveCampusSlot = readActiveCampusSlot,
         _getReadSettledRun = readSettledRun,
         _getRun = run,
         _sceneSession = sceneSession,
@@ -50,6 +52,7 @@ class CampusDashboardWeeklyRoutine {
   final BuildContext context;
   final ValueGetter<bool> _getCourseSelectionRequired;
   final VoidCallback? _maybeShowFriendExtraEvents;
+  final ValueGetter<String?>? _readActiveCampusSlot;
   final ValueGetter<CampusRun? Function()?> _getReadSettledRun;
   final ValueGetter<CampusRun> _getRun;
   final CampusDashboardSceneSession _sceneSession;
@@ -60,6 +63,9 @@ class CampusDashboardWeeklyRoutine {
   bool get _courseSelectionRequired => _getCourseSelectionRequired();
   CampusRun? Function()? get _readSettledRun => _getReadSettledRun();
   CampusRun get run => _getRun();
+
+  CampusDashboardSceneScope _sceneScope(CampusRun run) =>
+      campusDashboardSceneScope(run, slotId: _readActiveCampusSlot?.call());
 
   bool _hasAffordableChoice(List<dynamic> choices) {
     for (final choice in choices) {
@@ -156,8 +162,10 @@ class CampusDashboardWeeklyRoutine {
   }
 
   void _applyWeeklyPreEventState(ScheduledCampusStory festival) {
-    final sceneKey = festival.sceneKeyFor(run);
+    final source = run;
+    final sceneKey = festival.sceneKeyFor(source);
     _sceneSession.open(CampusDashboardActiveScene.weeklyFestival(
+      scope: _sceneScope(source),
       task: CampusTask(
         sceneKey,
         festival.title,
@@ -168,15 +176,15 @@ class CampusDashboardWeeklyRoutine {
         sceneSource: sceneKey,
       ),
       dialogue: campusPersonalizeGenericClassmateScene(
-        run,
-        festival.dialogueFor(run),
+        source,
+        festival.dialogueFor(source),
       ),
       // Record the marker with the committed event settlement.
       storyEffect: (draft, _, __) {
         draft.roguelikeCounters['autoFestivalShownWeek'] =
             draft.totalWeekPlayed;
       },
-      occurrence: (run.sceneSeenCount(festival.id) + 1).clamp(1, 1 << 30),
+      occurrence: (source.sceneSeenCount(festival.id) + 1).clamp(1, 1 << 30),
     ));
   }
 
@@ -252,8 +260,12 @@ class CampusDashboardWeeklyRoutine {
   Future<void> quickSkipWeeklyClasses() async {
     final scene = _sceneSession.active;
     if (scene == null || scene.weeklyClass == null || !scene.canSettle) return;
+    final initial = _readSettledRun?.call() ?? run;
+    if (_sceneSession.closeIfStale(
+        scene, _sceneScope(initial), context, _updateDashboard)) {
+      return;
+    }
     _updateDashboard(scene.beginSettlement);
-    final initial = run;
     var latest = initial;
     try {
       while (CampusWeeklyClassEngine.needsClass(latest)) {
@@ -274,6 +286,10 @@ class CampusDashboardWeeklyRoutine {
         return;
       }
       latest = _readSettledRun?.call() ?? draft;
+      if (_sceneSession.closeIfStale(
+          scene, _sceneScope(latest), context, _updateDashboard)) {
+        return;
+      }
     }
     } catch (_) {
       if (context.mounted) {
@@ -328,6 +344,7 @@ class CampusDashboardWeeklyRoutine {
     final source = committedRun ?? run;
     final session = CampusWeeklyClassEngine.buildSession(source);
     _sceneSession.open(CampusDashboardActiveScene.weeklyClass(
+      scope: _sceneScope(source),
       task: CampusTask(
         session.dialogue.sceneId,
         session.title,

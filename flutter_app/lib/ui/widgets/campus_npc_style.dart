@@ -44,6 +44,7 @@ class CampusNpcStyle {
     this.heritage,
     this.classmateShirt,
     this.profile,
+    this.portraitOverride,
   });
 
   factory CampusNpcStyle.fromProfile(CampusActorProfile profile) =>
@@ -81,6 +82,7 @@ class CampusNpcStyle {
   final CampusNpcHeritage? heritage;
   final CampusClassmateShirt? classmateShirt;
   final CampusActorProfile? profile;
+  final CampusPortraitLook? portraitOverride;
 
   bool get hasCustomLook => profile?.hasCustomLook ?? false;
   CampusContactSpriteOverride? get spriteOverride => profile?.spriteOverride;
@@ -113,6 +115,7 @@ class CampusNpcStyle {
             staffRole: base.staffRole,
             rosterEnName: base.rosterEnName,
             spriteOverride: base.spriteOverride,
+            npcAppearance: base.npcAppearance,
           );
     return CampusNpcStyle(
       nextCode,
@@ -180,14 +183,14 @@ class CampusNpcStyle {
     final CampusActorProfile? updatedProfile;
     if (base == null) {
       if (!hasOverride) return this;
-      final defaultPalette = portrait.spritePalette;
+      final defaultPalette = portrait?.spritePalette;
       updatedProfile = CampusActorProfile(
         canonicalKey: 'preview:$code',
         code: code,
         portraitLook: portrait,
         skinHex: override.skinColorHex ?? skin.toARGB32(),
         hairHex: override.hairColorHex ?? hair.toARGB32(),
-        irisHex: override.irisColorHex ?? (iris ?? defaultPalette.iris).toARGB32(),
+        irisHex: override.irisColorHex ?? (iris ?? defaultPalette?.iris ?? const Color(0xff3c2e28)).toARGB32(),
         isWoman: isWoman,
         usePortraitWardrobe: false,
         faculty: faculty,
@@ -239,6 +242,7 @@ class CampusNpcStyle {
       heritage: heritage,
       classmateShirt: classmateShirt,
       profile: updatedProfile,
+      portraitOverride: portraitOverride,
     );
   }
 
@@ -250,58 +254,59 @@ class CampusNpcStyle {
 
   bool get isWoman => profile?.isWoman ?? namedPortrait?.isWoman ?? code.isOdd;
 
-  CampusPortraitLook get portrait {
+  CampusPortraitLook? get portrait {
+    if (portraitOverride case final look?) return look;
     if (profile case final p?) return p.portraitLook;
-    if (namedPortrait case final look?) return look;
-    if (ta) {
-      // Reuse the young student looks; the TA pool drops the two most
-      // peer-coded portraits (f20 / m09) and rotates the rest first.
-      const taWomen = [
-        CampusPortraitLook.f06,
-        CampusPortraitLook.f07,
-        CampusPortraitLook.f03,
-        CampusPortraitLook.f01,
-      ];
-      const taMen = [
-        CampusPortraitLook.m05,
-        CampusPortraitLook.m06,
-        CampusPortraitLook.m01,
-        CampusPortraitLook.m03
-      ];
-      final pool = isWoman ? taWomen : taMen;
-      return pool[_look % pool.length];
-    }
-    final pool = switch ((faculty, isWoman)) {
-      (true, true) => const [CampusPortraitLook.f04],
-      (true, false) => const [
-          CampusPortraitLook.m15,
-          // m14 reserved for npc:clerk
-          CampusPortraitLook.m16
-        ],
-      (false, true) => const [
-          CampusPortraitLook.f03,
-          CampusPortraitLook.f01,
-          CampusPortraitLook.f06,
-          CampusPortraitLook.f07,
-          CampusPortraitLook.f20
-        ],
-      (false, false) => const [
-          CampusPortraitLook.m01,
-          CampusPortraitLook.m03,
-          CampusPortraitLook.m05,
-          CampusPortraitLook.m06,
-          CampusPortraitLook.m09
-        ],
-    };
-    return pool[_look % pool.length];
+    return namedPortrait ??
+        campusDefaultPortraitForRole(
+            code: code, faculty: faculty, ta: ta, isWoman: isWoman);
   }
+
+  CampusNpcAppearance? get npcAppearance => profile?.npcAppearance;
+
+  CampusNpcStyle avoidingPlayerLook(CampusPortraitLook? playerLook) {
+    final look = portrait;
+    if (look == null ||
+        playerLook == null ||
+        _artworkKey(look) != _artworkKey(playerLook)) {
+      return this;
+    }
+    final candidates = CampusPortraitLook.values
+        .where((candidate) =>
+            candidate.isWoman == look.isWoman &&
+            _artworkKey(candidate) != _artworkKey(playerLook))
+        .toList(growable: false);
+    return CampusNpcStyle(
+      code,
+      faculty,
+      ta: ta,
+      namedPortrait: namedPortrait,
+      staffRole: staffRole,
+      featuredPeer: featuredPeer,
+      heritage: heritage,
+      classmateShirt: classmateShirt,
+      profile: profile,
+      portraitOverride: candidates[_look % candidates.length],
+    );
+  }
+
+  // Independent character IDs can still share a portrait's facial artwork.
+  // Group them only when comparing what appears together in a scene.
+  static CampusPortraitLook _artworkKey(CampusPortraitLook look) => switch (look) {
+        CampusPortraitLook.f09White => CampusPortraitLook.f09Black,
+        CampusPortraitLook.m07White => CampusPortraitLook.m07Black,
+        _ => look,
+      };
 
   int get _look => code ~/ 2;
   int get hairShape => _look % 8;
   Color get hair {
     if (spriteOverride?.hairColorHex case final hex?) return Color(hex);
+    if (portraitOverride case final look? when usePortraitWardrobe) {
+      return look.spritePalette.hair;
+    }
     if (profile case final p?) return Color(p.hairHex);
-    if (usePortraitWardrobe) return portrait.spritePalette.hair;
+    if (usePortraitWardrobe && portrait != null) return portrait!.spritePalette.hair;
     if (heritage case final h? when usesHeritagePalette) {
       final base = Color(h.hairHexes[(_look ~/ 8) % h.hairHexes.length]);
       return faculty
@@ -335,20 +340,25 @@ class CampusNpcStyle {
         : base;
   }
 
-  Color get skin => spriteOverride?.skinColorHex != null
-      ? Color(spriteOverride!.skinColorHex!)
-      : (profile == null ? null : Color(profile!.skinHex)) ??
-          (usesHeritagePalette
-              ? Color(heritage!.skinHex)
-              : portrait.spritePalette.skin);
+  Color get skin {
+    if (spriteOverride?.skinColorHex case final hex?) return Color(hex);
+    if (portraitOverride case final look? when usePortraitWardrobe) {
+      return look.spritePalette.skin;
+    }
+    return (profile == null ? null : Color(profile!.skinHex)) ??
+        (usesHeritagePalette
+            ? Color(heritage!.skinHex)
+            : portrait?.spritePalette.skin ?? const Color(campusDefaultSkinHex));
+  }
 
-  Color? get iris => spriteOverride?.irisColorHex != null
-      ? Color(spriteOverride!.irisColorHex!)
-      : profile != null
-          ? Color(profile!.irisHex)
-          : usesHeritagePalette
-              ? Color(heritage!.irisHex)
-              : null;
+  Color? get iris {
+    if (spriteOverride?.irisColorHex case final hex?) return Color(hex);
+    if (portraitOverride case final look? when usePortraitWardrobe) {
+      return look.spritePalette.iris;
+    }
+    if (profile case final actor?) return Color(actor.irisHex);
+    return usesHeritagePalette ? Color(heritage!.irisHex) : null;
+  }
 
   // Curated campus lookbook outfits: (shirt, collar, paired trousers A, paired trousers B).
   // Built around forest/sage green, denim/slate blue, deep navy, burgundy/crimson,
@@ -371,13 +381,6 @@ class CampusNpcStyle {
     (0xff614a60, 0xffeee7dc, 0xff464c54, 0xff2f343a), // Heather plum cardigan + oat / slate
   ];
 
-  // The same faculty portrait always wears the same scene outfit.
-  static const _facultyOutfits = <CampusPortraitLook, (int, int, int, int)>{
-    CampusPortraitLook.f04: (0xff7896ad, 0xfff3e8d5, 0xff485465, 0xff485465),
-    CampusPortraitLook.m15: (0xff59728a, 0xffede5d7, 0xff4b5665, 0xff4b5665),
-    CampusPortraitLook.m16: (0xff627d70, 0xffeee3cf, 0xff4e5964, 0xff4e5964),
-  };
-
   static const _taOutfitIndices = <int>[4, 0, 6, 3, 10, 8];
 
   (int, int, int, int) get _outfit {
@@ -386,7 +389,9 @@ class CampusNpcStyle {
     }
     final slot = _look ~/ 384;
     if (faculty) {
-      return _facultyOutfits[portrait] ?? _facultyOutfits[CampusPortraitLook.m15]!;
+      return portrait == CampusPortraitLook.m16
+          ? (0xff627d70, 0xffeee3cf, 0xff4e5964, 0xff4e5964)
+          : (0xff59728a, 0xffede5d7, 0xff4b5665, 0xff4b5665);
     }
     if (ta) {
       return _outfits[_taOutfitIndices[slot % _taOutfitIndices.length]];
@@ -399,7 +404,9 @@ class CampusNpcStyle {
       : spriteOverride?.outfitIndex != null
           ? Color(_outfit.$1)
           : usePortraitWardrobe
-              ? portrait.spritePalette.shirt
+              ? portrait!.spritePalette.shirt
+              : npcAppearance != null
+                  ? Color(npcAppearance!.shirt)
               : staffRole == 'community-host'
                   ? const Color(0xff648c86)
                   : classmateShirt?.color ?? Color(_outfit.$1);
@@ -410,12 +417,19 @@ class CampusNpcStyle {
       : spriteOverride?.outfitIndex != null
           ? Color(_outfit.$2)
           : usePortraitWardrobe
-              ? portrait.spritePalette.collar
+              ? portrait!.spritePalette.collar
+              : npcAppearance != null
+                  ? Color(npcAppearance!.collar)
               : staffRole == 'community-host'
                   ? const Color(0xffeadcc5)
                   : Color(_outfit.$2);
   bool get tiedHair => hairShape == 1 || hairShape == 4 || hairShape == 7;
-  bool get glasses => spriteOverride?.glasses ?? (accessory == 1);
+  bool get glasses => spriteOverride?.glasses ??
+      switch (npcAppearance) {
+        CampusNpcAppearance.interviewer || CampusNpcAppearance.facultyMentor => true,
+        CampusNpcAppearance.shopClerk => false,
+        null => accessory == 1,
+      };
 
   // Derive the wardrobe independently without changing existing face identities.
   int get _wardrobe => (((code + 1) * 48271) % 2147483647 * 48271) % 2147483647;
@@ -441,6 +455,7 @@ class CampusNpcStyle {
       other.faculty == faculty &&
       other.ta == ta &&
       other.namedPortrait == namedPortrait &&
+      other.portraitOverride == portraitOverride &&
       other.staffRole == staffRole &&
       other.featuredPeer == featuredPeer &&
       other.heritage == heritage &&
@@ -449,7 +464,7 @@ class CampusNpcStyle {
 
   @override
   int get hashCode => Object.hash(
-      code, faculty, ta, namedPortrait, staffRole, featuredPeer, heritage,
+      code, faculty, ta, namedPortrait, portraitOverride, staffRole, featuredPeer, heritage,
       classmateShirt, profile);
 }
 

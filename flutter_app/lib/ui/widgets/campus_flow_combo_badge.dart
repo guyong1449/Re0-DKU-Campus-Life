@@ -172,16 +172,24 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
     if (combo > 0) '${CampusTerms.hit} +$combo%',
     if (early > 0) '${CampusTerms.wellRested} +$early%',
     if (spark.hardPity) 'Next action GUARANTEED' else if (miss > 0) 'Pity +$miss% ($missCount/$hardPity)',
-    if (gear > 0) 'Gear +$gear%',
+    if (gear > 0) 'Items & ignition +$gear%',
     if (low > 0) '${CampusTerms.bounceBack} +$low%',
   ];
   final chancePartsZh = <String>[
     '基础 $base%',
     if (combo > 0) '${CampusTerms.hit} +$combo%',
-    if (early > 0) '元气满满 +$early%',
-    if (spark.hardPity) '下次行动必亮！' else if (miss > 0) '保底 +$miss% ($missCount/$hardPity)',
-    if (gear > 0) '装备/饮品 +$gear%',
-    if (low > 0) '越困越醒 +$low%',
+    if (early > 0) '早休 +$early%',
+    if (spark.hardPity) '下次符合条件的行动必触发' else if (miss > 0) '保底 +$miss% ($missCount/$hardPity)',
+    if (gear > 0) '道具与点燃 +$gear%',
+    if (low > 0) '${CampusTerms.bounceBack} +$low%',
+  ];
+  final multiplierParts = [
+    context.choose('Base ×', '基础 ×') +
+        CampusSparkEngine.sparkMultiplierLabel(sparkDetails.base),
+    for (final source in sparkDetails.sources.skip(1))
+      if (source.amount > 0)
+        '${context.choose(source.en, source.zh)} +'
+        '${CampusSparkEngine.sparkMultiplierLabel(source.amount)}',
   ];
 
   Widget metricCard({
@@ -311,9 +319,9 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
             color: CampusStatMark.spark.color,
           ),
           const SizedBox(width: 7),
-          const Flexible(
+          Flexible(
             child: Text(
-              CampusTerms.spark,
+              context.choose('Spark', '火花（Spark）'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -325,11 +333,19 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
+            Text(
+              context.choose(
+                'When Spark triggers, this action earns more positive stat and money rewards. The multiplier below shows how much.',
+                '火花触发时，这次行动获得的正向属性和金钱收益会增加。倍率越高，增加得越多。',
+              ),
+              style: const TextStyle(color: gameInk, height: 1.4),
+            ),
+            const SizedBox(height: 10),
             Row(
               children: [
                 metricCard(
                   icon: CampusStatMark.spark.icon,
-                  label: context.choose('Chance', '触发概率'),
+                  label: context.choose('Base action chance', '行动触发率'),
                   value: '$chancePercent%',
                   accent: sparkAccent,
                   fill: sparkMist,
@@ -369,6 +385,12 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
                     ),
                   ),
               ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              multiplierParts.join(' · '),
+              key: const ValueKey('campus-spark-help-multiplier-sources'),
+              style: const TextStyle(color: softInk, height: 1.4),
             ),
             const SizedBox(height: 10),
             Container(
@@ -474,8 +496,8 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
                   Expanded(
                     child: Text(
                       context.choose(
-                        'Boosts gains by current multiplier & guarantees 1 drop',
-                        '本次收益按当前倍率放大，并保底掉 1 件${CampusStatMark.item.zh}',
+                        'If the action has a drop pool, Spark also guarantees an item.',
+                        '有掉落池的行动触发火花时，还会获得一件道具。',
                       ),
                       style: const TextStyle(
                         color: Color(0xff8c5a18),
@@ -536,8 +558,8 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
             const SizedBox(height: 5),
             Text(
               context.choose(
-                'Meals and rest do not trigger ${CampusTerms.spark}',
-                '以上行动可触发（用餐与休整不触发）',
+                'Eligible actions in these categories can trigger Spark. Study may have a higher chance from achievements.',
+                '以上类别中的普通行动可以触发火花。上课的概率还可能受成就加成。',
               ),
               style: const TextStyle(
                 color: softInk,

@@ -149,21 +149,33 @@ Set<String> courseIdsForDivision(String divisionId) => {
         ...majorPack(majorId).electiveCourseIds,
     };
 
-bool courseMatchesQuery(String courseId, String query) {
-  String normalize(String value) => value
-      .trim()
-      .toLowerCase()
-      .replaceAll('compsci', 'cs')
-      .replaceAll(RegExp(r'[\s-]+'), '');
+final _courseSearchSeparators = RegExp(r'[\s._/·\-‐‑‒–—―−，、]+');
+final _computerSciencePrefix = RegExp(r'\bcomp\s*sci(?=\s*\d)');
 
-  final needle = normalize(query);
-  if (needle.isEmpty) return true;
-  return [
+String _normalizeCourseSearch(String value) => String.fromCharCodes(
+      value.runes.map((rune) =>
+          rune >= 0xff01 && rune <= 0xff5e ? rune - 0xfee0 : rune),
+    )
+        .toLowerCase()
+        .replaceAll(_courseSearchSeparators, ' ')
+        .replaceAll(_computerSciencePrefix, 'cs')
+        .replaceAll('compsci', 'cs')
+        .trim();
+
+bool courseMatchesQuery(String courseId, String query) {
+  final normalizedQuery = _normalizeCourseSearch(query);
+  if (normalizedQuery.isEmpty) return true;
+  final fields = [
     courseId,
     courseCode(courseId),
     courseTitleZh(courseId),
     courseTitleEn(courseId),
-  ].any((value) => normalize(value).contains(needle));
+  ].map((field) => _normalizeCourseSearch(field).replaceAll(' ', '')).toList();
+  final compactQuery = normalizedQuery.replaceAll(' ', '');
+  return fields.any((field) => field.contains(compactQuery)) ||
+      normalizedQuery.split(' ').every(
+            (term) => fields.any((field) => field.contains(term)),
+          );
 }
 
 List<String> presetCourseIdsForMajor(

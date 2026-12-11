@@ -54,7 +54,7 @@ void main() {
       final resolved = campusPersonStyle(crushRun, key);
       expect(resolved.portrait, chosen, reason: key);
       expect(resolved.heritage, roster.heritage, reason: key);
-      expect(campusSpriteSkin(resolved.portrait, style: resolved),
+      expect(campusSpriteSkin(resolved.portrait!, style: resolved),
           campusSpriteSkin(chosen), reason: key);
     }
   });

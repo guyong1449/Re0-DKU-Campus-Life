@@ -7,6 +7,7 @@ import 'domain/engine/campus_weekly_rewards.dart'
     show unreadCampusAchievementCount;
 import 'domain/engine/game_engine.dart';
 import 'domain/models/campus_run.dart';
+import 'domain/models/game.dart';
 import 'ui/campus_audio.dart';
 import 'ui/campus_onboarding_flow.dart';
 import 'ui/campus_pages.dart';
@@ -14,6 +15,7 @@ import 'ui/game_controller.dart';
 import 'ui/language.dart';
 import 'ui/theme.dart';
 import 'ui/widgets/campus_profile_editor.dart';
+import 'ui/widgets/campus_save_backup_controls.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,7 +37,7 @@ class _DkuAmcsAppState extends State<DkuAmcsApp> {
   @override
   void initState() {
     super.initState();
-    _language = widget.controller?.save?.language ?? 'en';
+    _language = widget.controller?.save?.language ?? GameSave.defaultLanguage;
   }
 
   @override
@@ -283,6 +285,10 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
                         onPressed: _controller.busy ? null : _controller.boot,
                         child: Text(context.choose('Retry', '重试读取')),
                       ),
+                      if (_controller.canRestoreBackup) ...[
+                        const SizedBox(height: 8),
+                        CampusSaveBackupControls(controller: _controller),
+                      ],
                     ]),
             ),
           ),
@@ -326,11 +332,12 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
 
               }),
               readSettledRun: () => _controller.save?.campus,
+              readActiveCampusSlot: () => _controller.save?.activeCampusSlot,
               readAchievementState: () => _controller.save?.campusAchievementState,
               onCourses: (courseIds) => _campusAction(
                   'roguelikeEditCourses', {'courseIds': courseIds}),
-              onWeekendShopPromptSeen: () =>
-                  _campusAction('ackWeekendShopPrompt'),
+              onWeekendShopPromptSeen: (recap) =>
+                  _campusAction('ackWeekendShopPrompt', {'recap': recap}),
               onShopAction: (action, id) =>
                   _campusAction(action, {'itemId': id}),
             )

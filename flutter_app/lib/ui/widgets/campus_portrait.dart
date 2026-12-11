@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'campus_custom_portrait_cropper.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -312,7 +311,9 @@ class _CampusWardrobe extends StatefulWidget {
 }
 
 class _CampusWardrobeState extends State<_CampusWardrobe> {
-  late CampusAppearance _appearance = widget.initial;
+  late CampusAppearance _appearance = widget.starting
+      ? widget.initial.clearCustomPortrait()
+      : widget.initial;
   late final _looks = [
     for (final isWoman in [
       widget.initial.look.isWoman,
@@ -368,13 +369,6 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
         bottom: false,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-              child: CampusCustomPortraitActionBar(
-                appearance: _appearance,
-                onChanged: (updated) => setState(() => _appearance = updated),
-              ),
-            ),
             Expanded(
               child: GridView.builder(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),

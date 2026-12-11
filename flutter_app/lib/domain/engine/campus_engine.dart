@@ -81,8 +81,9 @@ class CampusEngine {
           CampusSocialCommand.decode(action, args, demo: demo),
         );
       case 'ackCampusAchievements':
+        CampusMetaHandler.acknowledge(run, CampusAcknowledgement.achievements);
       case 'ackWeekendShopPrompt':
-        CampusMetaHandler.acknowledge(run, CampusAcknowledgement.decode(action)!);
+        CampusMetaHandler.acknowledgeWeekendRecap(save, run, args['recap']);
       case 'roguelikePurchase':
       case 'roguelikeToggleLock':
       case 'roguelikeShopRefresh':

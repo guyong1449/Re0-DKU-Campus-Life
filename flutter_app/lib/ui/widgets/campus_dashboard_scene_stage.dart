@@ -77,7 +77,7 @@ class CampusDashboardSceneStage {
     final sceneTask = presentation.visualTask;
     final sceneSpec = presentation.spec;
     final eventContact = presentation.contact;
-    final resolvedNpc = presentation.style;
+    final resolvedNpc = presentation.style?.avoidingPlayerLook(_appearance.look);
     final resultMotionPending = active.isSettled &&
         !active.resultMotionFinished &&
         campusSceneResultMotionMilliseconds(
@@ -161,6 +161,15 @@ class CampusDashboardSceneStage {
                 ),
               ),
           ]),
+          if (active.canLeavePurchase)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                key: const ValueKey('campus-leave-purchase'),
+                onPressed: _closeEvent,
+                child: Text(context.choose('Leave shop', '先不买')),
+              ),
+            ),
           const SizedBox(height: 10),
           Padding(
             padding: EdgeInsets.only(bottom: weekly == null ? 10 : 18),

@@ -10,6 +10,7 @@ import 'package:dku_amcs_os_simulator/domain/engine/major_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_npc_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -32,6 +33,71 @@ void main() {
             reason: look.resultAsset(frame));
       }
     }
+  });
+
+  test('interviewer, shop clerk and faculty mentor have independent looks', () {
+    final run = CampusRun(43);
+    final interviewer = run.actorProfile('professor:mock-interviewer');
+    final clerk = run.actorProfile('npc:clerk');
+    final mentor = List.generate(
+      16,
+      (seed) => CampusRun(seed).actorProfile('professor:mentor'),
+    ).firstWhere(
+      (profile) => profile.npcAppearance == CampusNpcAppearance.facultyMentor,
+    );
+    expect(interviewer.npcAppearance, CampusNpcAppearance.interviewer);
+    expect(interviewer.isWoman, isTrue);
+    expect(clerk.npcAppearance, CampusNpcAppearance.shopClerk);
+    expect(clerk.isWoman, isFalse);
+    expect(mentor.isWoman, isFalse);
+    expect(
+      [interviewer.portraitLook, clerk.portraitLook, mentor.portraitLook],
+      everyElement(isNull),
+    );
+    final styles =
+        [interviewer, clerk, mentor].map(CampusNpcStyle.fromProfile).toList();
+    expect(styles.map((style) => style.shirt).toSet(), hasLength(3));
+    for (final style in styles) {
+      for (final playerLook in CampusPortraitLook.values) {
+        expect(style.avoidingPlayerLook(playerLook), same(style));
+      }
+    }
+  });
+
+  test('four yukata characters retain separate names and save IDs', () {
+    const characters = [
+      CampusPortraitLook.m07Black,
+      CampusPortraitLook.m07White,
+      CampusPortraitLook.f09Black,
+      CampusPortraitLook.f09White,
+    ];
+    expect(characters.map((look) => look.english).toSet(), hasLength(4));
+    expect(characters.map((look) => look.chinese).toSet(), hasLength(4));
+    final ids = <String>{};
+    for (final look in characters) {
+      final json = CampusAppearance(portraitLook: look).toJson();
+      ids.add(json['portraitLook'] as String);
+      expect(CampusAppearance.fromJson(json).look, look);
+    }
+    expect(ids, {'m07Black', 'm07White', 'f09Black', 'f09White'});
+  });
+
+  test('visual collision avoidance also covers shared facial artwork', () {
+    const style = CampusNpcStyle(
+      306,
+      false,
+      namedPortrait: CampusPortraitLook.m07White,
+    );
+    final resolved = style.avoidingPlayerLook(CampusPortraitLook.m07Black);
+    expect(resolved.portrait, isNot(isIn([
+      CampusPortraitLook.m07Black,
+      CampusPortraitLook.m07White,
+    ])));
+    expect(resolved.isWoman, style.isWoman);
+    expect(resolved, style.avoidingPlayerLook(CampusPortraitLook.m07White));
+    expect(resolved.avoidingPlayerLook(CampusPortraitLook.m07Black),
+        same(resolved));
+    expect(style.avoidingPlayerLook(CampusPortraitLook.m14), same(style));
   });
 
   test('appearance is saved at start and can change without resetting campus',
