@@ -25,14 +25,7 @@ typedef CampusInviteProfessor = ({
   bool canEmail,
 });
 
-typedef CampusInviteCustomization = Future<bool> Function(
-  String id, {
-  String? name,
-  String? role,
-  String? lookName,
-  bool? isCrush,
-  CampusContactSpriteOverride? sprite,
-});
+typedef CampusInviteCustomization = CampusContactCustomizeCallback;
 
 Widget buildCampusClassmateInviteRow(
   BuildContext sheetContext, {
@@ -45,8 +38,7 @@ Widget buildCampusClassmateInviteRow(
 }) {
   final contact = campusContactById(readRun(), person.id);
   final pts = readRun().socialNetwork[person.id]?.familiarityPoints ?? 0;
-  final style = campusPersonStyle(readRun(), contact.styleKey,
-      roommateIsWoman: readAppearance().look.isWoman);
+  final style = campusPersonStyle(readRun(), contact.styleKey);
   Future<void> edit() => showCampusContactEditor(
         sheetContext,
         name: person.name,
@@ -56,21 +48,8 @@ Widget buildCampusClassmateInviteRow(
         initialNpcStyle: style,
         initialSprite: readRun().customSpriteFor(person.id),
         initialIsCrush: person.isCrush,
-        onSave: ({
-          required String name,
-          String? role,
-          String? lookName,
-          bool? isCrush,
-          CampusContactSpriteOverride? sprite,
-        }) async {
-          final changed = await onCustomize(
-            person.id,
-            name: name,
-            role: role,
-            lookName: lookName,
-            isCrush: isCrush,
-            sprite: sprite,
-          );
+        onSave: (patch) async {
+          final changed = await onCustomize(person.id, patch);
           if (changed && sheetContext.mounted) {
             onContactChanged();
           }
@@ -219,7 +198,8 @@ Widget buildCampusProfessorInviteRow(
                       ),
                       const SizedBox(height: 3),
                       CampusRoleBadge(
-                        kind: professor.role == 'Mentor'
+                        kind: run.isResearchMentor(professor.id) ||
+                                professor.role == 'Mentor'
                             ? CampusRoleKind.mentor
                             : professor.role == 'Professor'
                                 ? CampusRoleKind.professor
@@ -235,20 +215,18 @@ Widget buildCampusProfessorInviteRow(
                     child: const Icon(Icons.mail_outline_rounded,
                         size: 18, color: sky),
                   )
-                else
+                else if (run.hasVisitedProfessorThisWeek)
                   Tooltip(
-                    message: run.hasVisitedProfessorThisWeek
-                        ? sheetContext.choose(
-                            'Visited a professor this week',
-                            '本周已找过教授',
-                          )
-                        : sheetContext.choose(
-                            'Research mentor only',
-                            '仅限科研导师',
-                          ),
+                    message: sheetContext.choose(
+                      'Visited a professor this week',
+                      '本周已找过教授',
+                    ),
                     child: const Icon(Icons.lock_outline_rounded,
                         size: 16, color: softInk),
-                  ),
+                  )
+                else
+                  const Icon(Icons.lock_outline_rounded,
+                      size: 16, color: softInk),
               ],
             ),
           ),

@@ -166,7 +166,8 @@ CampusPortraitPaletteHex campusPortraitPaletteHex(CampusPortraitLook look) =>
     };
 
 /// Player-selected chibi sprite overrides for a classmate (hairstyle, hair
-/// color, clothes, outfit palette, bag, and glasses).
+/// color, clothes, outfit palette, bag, glasses, and optional portrait-derived
+/// skin/shirt/collar/iris colors).
 class CampusContactSpriteOverride {
   const CampusContactSpriteOverride({
     this.hairStyle,
@@ -175,6 +176,12 @@ class CampusContactSpriteOverride {
     this.outfitIndex,
     this.bag,
     this.glasses,
+    this.glassesShape,
+    this.facialHair,
+    this.skinColorHex,
+    this.shirtColorHex,
+    this.collarColorHex,
+    this.irisColorHex,
   });
 
   final String? hairStyle;
@@ -183,6 +190,12 @@ class CampusContactSpriteOverride {
   final int? outfitIndex;
   final String? bag;
   final bool? glasses;
+  final CampusGlassesShape? glassesShape;
+  final CampusFacialHair? facialHair;
+  final int? skinColorHex;
+  final int? shirtColorHex;
+  final int? collarColorHex;
+  final int? irisColorHex;
 
   bool get isEmpty =>
       hairStyle == null &&
@@ -190,7 +203,13 @@ class CampusContactSpriteOverride {
       clothes == null &&
       outfitIndex == null &&
       bag == null &&
-      glasses == null;
+      glasses == null &&
+      glassesShape == null &&
+      facialHair == null &&
+      skinColorHex == null &&
+      shirtColorHex == null &&
+      collarColorHex == null &&
+      irisColorHex == null;
 
   CampusContactSpriteOverride copyWith({
     String? hairStyle,
@@ -199,6 +218,13 @@ class CampusContactSpriteOverride {
     int? outfitIndex,
     String? bag,
     bool? glasses,
+    CampusGlassesShape? glassesShape,
+    CampusFacialHair? facialHair,
+    int? skinColorHex,
+    int? shirtColorHex,
+    int? collarColorHex,
+    int? irisColorHex,
+    bool clearCustomShirt = false,
   }) =>
       CampusContactSpriteOverride(
         hairStyle: hairStyle ?? this.hairStyle,
@@ -207,6 +233,14 @@ class CampusContactSpriteOverride {
         outfitIndex: outfitIndex ?? this.outfitIndex,
         bag: bag ?? this.bag,
         glasses: glasses ?? this.glasses,
+        glassesShape: glassesShape ?? this.glassesShape,
+        facialHair: facialHair ?? this.facialHair,
+        skinColorHex: skinColorHex ?? this.skinColorHex,
+        shirtColorHex:
+            clearCustomShirt ? null : (shirtColorHex ?? this.shirtColorHex),
+        collarColorHex:
+            clearCustomShirt ? null : (collarColorHex ?? this.collarColorHex),
+        irisColorHex: irisColorHex ?? this.irisColorHex,
       );
 
   Map<String, dynamic> toJson() => {
@@ -216,6 +250,12 @@ class CampusContactSpriteOverride {
         if (outfitIndex != null) 'outfitIndex': outfitIndex,
         if (bag != null) 'bag': bag,
         if (glasses != null) 'glasses': glasses,
+        if (glassesShape != null) 'glassesShape': glassesShape!.name,
+        if (facialHair != null) 'facialHair': facialHair!.name,
+        if (skinColorHex != null) 'skinColorHex': skinColorHex,
+        if (shirtColorHex != null) 'shirtColorHex': shirtColorHex,
+        if (collarColorHex != null) 'collarColorHex': collarColorHex,
+        if (irisColorHex != null) 'irisColorHex': irisColorHex,
       };
 
   static CampusContactSpriteOverride? fromJson(Object? raw) {
@@ -230,6 +270,16 @@ class CampusContactSpriteOverride {
           raw['outfitIndex'] is int ? raw['outfitIndex'] as int : null,
       bag: raw['bag'] is String ? raw['bag'] as String : null,
       glasses: raw['glasses'] is bool ? raw['glasses'] as bool : null,
+      glassesShape: CampusGlassesShape.values.asNameMap()[raw['glassesShape']],
+      facialHair: CampusFacialHair.values.asNameMap()[raw['facialHair']],
+      skinColorHex:
+          raw['skinColorHex'] is int ? raw['skinColorHex'] as int : null,
+      shirtColorHex:
+          raw['shirtColorHex'] is int ? raw['shirtColorHex'] as int : null,
+      collarColorHex:
+          raw['collarColorHex'] is int ? raw['collarColorHex'] as int : null,
+      irisColorHex:
+          raw['irisColorHex'] is int ? raw['irisColorHex'] as int : null,
     );
     return parsed.isEmpty ? null : parsed;
   }
@@ -242,11 +292,29 @@ class CampusContactSpriteOverride {
       other.clothes == clothes &&
       other.outfitIndex == outfitIndex &&
       other.bag == bag &&
-      other.glasses == glasses;
+      other.glasses == glasses &&
+      other.glassesShape == glassesShape &&
+      other.facialHair == facialHair &&
+      other.skinColorHex == skinColorHex &&
+      other.shirtColorHex == shirtColorHex &&
+      other.collarColorHex == collarColorHex &&
+      other.irisColorHex == irisColorHex;
 
   @override
-  int get hashCode =>
-      Object.hash(hairStyle, hairColorHex, clothes, outfitIndex, bag, glasses);
+  int get hashCode => Object.hash(
+        hairStyle,
+        hairColorHex,
+        clothes,
+        outfitIndex,
+        bag,
+        glasses,
+        glassesShape,
+        facialHair,
+        skinColorHex,
+        shirtColorHex,
+        collarColorHex,
+        irisColorHex,
+      );
 }
 
 /// Single source of truth for a campus actor's resolved visual identity.
@@ -596,12 +664,14 @@ CampusActorProfile resolveCampusActorProfile(
       classmateId == null ? null : run?.customSpriteFor(classmateId);
   final hasSpriteOverride =
       spriteOverride != null && !spriteOverride.isEmpty;
-  final authoredWoman = faculty
+  final genderOverride = run?.contactGenderOverrideIsWoman(canonicalKey);
+  final authoredWoman = genderOverride ??
+      (faculty
       ? CampusRun.builtInFacultyIsWoman(canonicalKey.substring(10))
       : customLook?.isWoman ??
           (classmateId == 'roommate' && run?.playerIsWoman == null
               ? roommateIsWoman ?? roster?.isWoman
-              : roster?.isWoman);
+              : roster?.isWoman));
   final heritage = faculty
       ? CampusFacultyRoster.heritageFor(canonicalKey.substring(10))
       : isAdHocRole
@@ -618,7 +688,11 @@ CampusActorProfile resolveCampusActorProfile(
   final usePortraitWardrobe =
       !hasSpriteOverride && (customLook != null || isFeaturedEastAsianPeer);
 
-  final portraitLook = customLook ??
+  final portraitLook = (genderOverride != null &&
+          customLook != null &&
+          customLook.isWoman != genderOverride
+      ? null
+      : customLook) ??
       switch (canonicalKey) {
         'peer:maya' ||
         'peer:he' ||

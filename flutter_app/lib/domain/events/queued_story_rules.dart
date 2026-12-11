@@ -128,7 +128,7 @@ QueuedCampusStory? scheduledExtraMilestoneForWeek(CampusRun run, {int? week}) {
   for (final id in candidateIds) {
     final event = campusExtraEventsById[id];
     if (event == null) continue;
-    if (!event.isEligible(run)) continue;
+    if (!event.isEligible(run, week: currentWeek)) continue;
     if (run.memories.contains('completedWeeklyEvent:$currentWeek:$id')) {
       continue;
     }
@@ -222,7 +222,9 @@ List<QueuedCampusStory> _weeklyExtraEvents(
   carriedPending.sort((a, b) => a.dueWeek.compareTo(b.dueWeek));
   final carried = <QueuedCampusStory>[
     for (final pending in carriedPending.take(cap))
-      if (campusExtraEventsById[pending.eventId] case final event?) event,
+      if (campusExtraEventsById[pending.eventId] case final event?)
+        if (event.isEligible(run, week: currentWeek, allowCrossMajor: true))
+          event,
   ];
   final maxCarried = max(0, cap - 1 - (registration != null ? 1 : 0));
   final carriedCount = min(carried.length, maxCarried);
@@ -260,7 +262,13 @@ List<QueuedCampusStory> _weeklyExtraEvents(
 
   for (var draw = selected.length; draw < targetCount; draw++) {
     final pool = _drawPool(run, pity, random);
-    final candidates = _cooldownCandidates(run, pool, localRecent, selected);
+    final candidates = _cooldownCandidates(
+      run,
+      pool,
+      localRecent,
+      selected,
+      currentWeek: currentWeek,
+    );
     if (candidates.isEmpty) break;
     final event = _drawEvent(run, candidates, random);
     selected.add(event);
@@ -308,7 +316,7 @@ QueuedCampusStory? _drawRouteAnchor(
       .where((event) =>
           !excluded.contains(event.id) &&
           event.isRewindRevisit(run) &&
-          event.isEligible(run))
+          event.isEligible(run, week: week))
       .toList();
   if (rewindRevisits.isNotEmpty) {
     return rewindRevisits[random.nextInt(rewindRevisits.length)];
@@ -317,7 +325,7 @@ QueuedCampusStory? _drawRouteAnchor(
   final rewind = campusExtraEventsById['canteen_microwave_rewind'];
   if (rewind != null &&
       !excluded.contains(rewind.id) &&
-      rewind.isEligible(run)) {
+      rewind.isEligible(run, week: week)) {
     return rewind;
   }
 
@@ -335,7 +343,7 @@ QueuedCampusStory? _drawRouteAnchor(
     final referral = campusExtraEventsById[referralEventId];
     if (referral != null &&
         !excluded.contains(referral.id) &&
-        referral.isEligible(run)) {
+        referral.isEligible(run, week: week)) {
       if (commit) run.memories.add('mem:network_referral:$referralNode');
       return referral;
     }
@@ -348,7 +356,7 @@ QueuedCampusStory? _drawRouteAnchor(
           event.weightedAnchorRoutes.isNotEmpty &&
           event.id != courseRegistrationEventId &&
           !excluded.contains(event.id) &&
-          event.isEligible(run) &&
+          event.isEligible(run, week: week) &&
           !recentIds.contains(event.id) &&
           (!run.memories.contains('extraEvent:${event.id}') ||
               event.isRewindRevisit(run)))
@@ -444,16 +452,17 @@ List<QueuedCampusStory> _cooldownCandidates(
   CampusRun run,
   CampusEventPool pool,
   List<String> recent,
-  List<QueuedCampusStory> selected,
-) {
+  List<QueuedCampusStory> selected, {
+  required int currentWeek,
+}) {
   final selectedIds = selected.map((event) => event.id).toSet();
   final eligible = campusExtraEvents
       .where((event) =>
           event.anchorRouteIds.isEmpty &&
           event.id != 'canteen_microwave_rewind' &&
-          event.isEligible(run, allowCrossMajor: true) &&
+          event.isEligible(run, week: currentWeek, allowCrossMajor: true) &&
           !run.memories.contains(
-              'completedWeeklyEvent:${run.totalWeekPlayed}:${event.id}') &&
+              'completedWeeklyEvent:$currentWeek:${event.id}') &&
           !selectedIds.contains(event.id))
       .toList();
   final recentIds = recent.toSet();

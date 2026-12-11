@@ -153,4 +153,5 @@ final class CampusDashboardWeekSession {
   bool showingWeekRecap = false;
   int? lastLowEnergyNoticeWeek;
   int? weekToWelcome;
+  final Set<String> shownFriendEventIds = {};
 }

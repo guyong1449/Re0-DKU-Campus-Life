@@ -20,7 +20,7 @@ class CampusTerms {
 
   static const String spark = 'Spark';
   static const String bounceBack = 'Bounce Back';
-  static const String hit = 'Hit';
+  static const String hit = 'Combo';
   static const String study = 'Study';
   static const String research = 'Research';
   static const String social = 'Social';
@@ -78,6 +78,77 @@ class CampusTerms {
         : CampusSparkAndTaskBalance.flowComboMilestoneFirst;
     final base = '$hit $combo/$target';
     return combo > 0 && pct != null && pct > 0 ? '$base +$pct%' : base;
+  }
+}
+
+/// Single source of truth for Spark / Bounce Back / Hit explanatory copy.
+class CampusSparkCopy {
+  const CampusSparkCopy._();
+
+  static String _fmtMult(double v) => v
+      .toStringAsFixed(2)
+      .replaceFirst(RegExp(r'0$'), '')
+      .replaceFirst(RegExp(r'\.0$'), '');
+
+  static String introSummary({required bool isZh}) {
+    const hardPity = CampusSparkAndTaskBalance.sparkHardPityStreak;
+    return isZh
+        ? '行动概率触发 ${CampusTerms.spark}（灵感暴击），放大正向收益并必掉 1 件道具，连空 $hardPity 次保底必亮；连做任务板可叠 ${CampusTerms.hit}（任务连击）。'
+        : 'Actions roll for ${CampusTerms.spark} to boost positive gains & guarantee 1 item drop (guaranteed after $hardPity misses). Chain Task Board tasks to build ${CampusTerms.hit}.';
+  }
+
+  static String firstTriggerTip({
+    required bool isZh,
+    String? multiplierLabel,
+  }) {
+    return isZh
+        ? '${CampusTerms.spark}（灵感暴击）触发：正向收益已放大，点上方徽章看明细。'
+        : '${CampusTerms.spark} triggered: positive gains boosted. Tap the badge above for details.';
+  }
+
+  static List<({String badge, String text})> rulesLines({required bool isZh}) {
+    final missPct =
+        (CampusSparkAndTaskBalance.sparkMissStreakBonus * 100).round();
+    const hardPity = CampusSparkAndTaskBalance.sparkHardPityStreak;
+    const clutchThreshold =
+        CampusSparkAndTaskBalance.lowEnergyAdrenalineThreshold;
+    final clutchPct =
+        (CampusSparkAndTaskBalance.lowEnergyAdrenalineBonus * 100).round();
+    const clutchEnergy = CampusSparkAndTaskBalance.lowEnergySparkRecoveryBonus;
+    final comboPct =
+        (CampusSparkAndTaskBalance.comboInspirationBonus * 100).round();
+    const boostMin = CampusSparkAndTaskBalance.flowComboMultiplierThreshold;
+    const m1 = CampusSparkAndTaskBalance.flowComboMilestoneFirst;
+    const m2 = CampusSparkAndTaskBalance.flowComboMilestoneSecond;
+    final overflowRatio =
+        _fmtMult(CampusSparkAndTaskBalance.overflowChanceToMultiplierRatio);
+    return [
+      (
+        badge: isZh ? '${CampusTerms.spark}（灵感暴击）' : CampusTerms.spark,
+        text: isZh
+            ? '行动概率触发，放大正向收益（学业/技能/人际/金钱/好感）并必掉 1 件道具；每空 1 次 +$missPct%，连空 $hardPity 次保底必亮。'
+            : 'Actions roll to boost positive gains (Academic/Skill/Social/Money/Affinity) & guarantee 1 item drop; +$missPct% per miss, guaranteed after $hardPity.',
+      ),
+      (
+        badge:
+            isZh ? '越困越醒' : CampusTerms.bounceBack,
+        text: isZh
+            ? '精力低于 $clutchThreshold 时触发，${CampusTerms.spark} 概率 +$clutchPct%，触发额外回 +$clutchEnergy 精力。'
+            : 'Active below $clutchThreshold ${CampusTerms.energy}: +$clutchPct% ${CampusTerms.spark} chance and +$clutchEnergy extra ${CampusTerms.energy} refund on trigger.',
+      ),
+      (
+        badge: isZh
+            ? '${CampusTerms.hit}（任务连击）& 溢出'
+            : '${CampusTerms.hit} & Overflow',
+        text: isZh
+            ? '连做任务板行动叠 ${CampusTerms.hit}（每层 +$comboPct% 概率，$boostMin 层起加倍率与回精力，$m1/$m2 层发里程碑奖）；概率超 100% 按 1:$overflowRatio 转倍率。'
+            : 'Chain Task Board actions to stack ${CampusTerms.hit} (+$comboPct% chance/stack, bonus multiplier & ${CampusTerms.energy} refund from stack $boostMin, milestones at $m1/$m2); chance over 100% converts 1:$overflowRatio to multiplier.',
+      ),
+    ];
+  }
+
+  static String careerReportLabel({required bool isZh}) {
+    return isZh ? '${CampusTerms.spark} 触发' : 'Sparks';
   }
 }
 

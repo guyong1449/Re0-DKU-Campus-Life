@@ -143,13 +143,14 @@ void main() {
       final run = CampusRun.fresh(32, campaignWeeks: 7)
         ..totalWeekPlayed = stage == 2 ? 3 : 6
         ..academic = 90
-        ..social = 30
+        ..tech = 90
+        ..energy = 40
         ..ifProgress = {
-          'pride': IfRouteProgress(stage: stage - 1),
+          'greed': IfRouteProgress(stage: stage - 1),
           'gluttony': IfRouteProgress(stage: stage - 1),
         }
         ..roguelikeCounters.addAll({
-          'prideCount': 3,
+          'greedCount': 3,
           'imitationCount': 1,
           'gluttonyCount': 4,
         });
@@ -335,7 +336,7 @@ void main() {
       ..sessionIndex = 1
       ..weekInSession = 5;
     final cap = weeklyExtraEventCap(run);
-    expect(cap, 4);
+    expect(cap, 6);
 
     final backlogIds = campusExtraEvents
         .where((e) => e.isEligible(run, week: 5))
@@ -377,7 +378,9 @@ void main() {
 
   test('academic year gates advanced events while experience boosts weight',
       () {
-    final run = CampusRun.fresh(231, campaignWeeks: 7)..totalWeekPlayed = 1;
+    final run = CampusRun.fresh(231, campaignWeeks: 7)
+      ..majorId = 'behavioral'
+      ..totalWeekPlayed = 1;
     final invite = campusExtraEventsById['reaction_time_calibration']!;
     final research = campusExtraEventsById['ev_outlier']!;
     expect(invite.isEligible(run), isFalse);

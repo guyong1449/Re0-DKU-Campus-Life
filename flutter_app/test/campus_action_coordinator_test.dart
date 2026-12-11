@@ -169,22 +169,26 @@ void main() {
     expect(run.sceneSeenCount('fixture'), 0);
   });
 
-  test('unaffordable action ends the week without paying choice rewards', () {
+  test('unaffordable action still pays full rewards and forces exhausted week settlement', () {
     final run = _run()..energy = 1;
     final roll = _FixedRoll(0);
+    final choice = _choice(stats: {'tech': 20}, risk: 'tech', recovery: 30);
     final prepared = _prepare(
       run,
-      _choice(stats: {'tech': 20}, risk: 'tech'),
+      choice,
       rng: roll,
       contact: _contact,
     )!;
     expect(prepared.exhaustedBeforeAction, isTrue);
-    expect(prepared.draft.tech, run.tech);
-    expect(prepared.draft.sceneSeenCount('fixture'), 0);
-    expect(prepared.episode, isNull);
-    expect(roll.calls, 0);
-    expect(_settle(prepared, 'research').totalWeekPlayed,
-        run.totalWeekPlayed + 1);
+    expect(prepared.draft.tech, greaterThan(run.tech));
+    expect(prepared.draft.sceneSeenCount('fixture'), 1);
+    expect(prepared.episode, isNotNull);
+    expect(roll.calls, greaterThan(0));
+    final techAfterChoice = prepared.draft.tech;
+    final settled = _settle(prepared, 'research');
+    expect(settled.totalWeekPlayed, run.totalWeekPlayed + 1);
+    expect(settled.tech, greaterThan(techAfterChoice));
+    expect(settled.roguelikeCounters['lastWeekEnergyRecoveryDelta'], settled.energy);
   });
 
   test('story rewards cannot change the odds shown before choosing', () {
@@ -440,7 +444,7 @@ void main() {
         throwsFormatException);
   });
 
-  test('approved work previews fatigue surcharge and blocks exhausted mutation',
+  test('approved work previews fatigue surcharge and pays full rewards on forced exhaustion',
       () {
     final run = _run()
       ..flowCombo = 2;
@@ -455,7 +459,7 @@ void main() {
     run.energy = fatigue - 1;
     final event = approvedCampusEventsById['acad:majorMixer']!;
     final scene = event.dialogueFor(run);
-    final choice = _choice(stats: {'social': 3});
+    final choice = scene.choices.first;
     run.taskBoard = [
       const CampusTaskCard(
         id: 88,
@@ -465,11 +469,36 @@ void main() {
         offeredWeek: 1,
       ),
     ];
+    final taskReward = CampusTaskBoardEngine.previewMatchingTaskRewards(
+      run,
+      'social',
+    )['social']!;
     final preview = CampusStatPreviewEngine.previewChoice(
       run, scene, choice,
       actionId: 'social', includeBaseAction: true,
     );
+    expect(preview.drainsEnergy, isTrue);
+    expect(preview.guaranteed['social'], greaterThan(taskReward));
     expect(preview.extraNotes, isEmpty);
+
+    final cardPreview = CampusStatPreviewEngine.previewActionCard(
+      run,
+      actionId: 'social',
+      sceneSource: event.sceneKeyFor(run),
+      resolvedScene: scene,
+    );
+    expect(cardPreview.deltas['social']!.max, greaterThan(0));
+
+    final riskyRun = _run()..energy = 1;
+    final riskyScene = campusRegularDialogueScene('baySunset')!;
+    final riskyCard = CampusStatPreviewEngine.previewActionCard(
+      riskyRun,
+      actionId: 'life',
+      sceneSource: 'baySunset',
+      resolvedScene: riskyScene,
+    );
+    expect(riskyCard.hasRisk, isTrue);
+    expect(riskyCard.deltas['social']?.max ?? 0, greaterThan(0));
 
     final prepared = _prepare(
       run, choice,
@@ -480,8 +509,10 @@ void main() {
     )!;
     expect(prepared.exhaustedBeforeAction, isTrue);
     expect(prepared.settlement.approvedChoiceApplied, isTrue);
-    expect(prepared.draft.social, run.social);
-    expect(prepared.draft.memories, run.memories);
+    expect(prepared.draft.social, greaterThan(run.social));
+    final settled = _settle(prepared, 'social');
+    expect(settled.totalWeekPlayed, run.totalWeekPlayed + 1);
+    expect(settled.social - run.social, preview.guaranteed['social']);
   });
 
   test('week settlement records post-settlement combo until acknowledgement',

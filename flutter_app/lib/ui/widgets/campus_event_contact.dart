@@ -57,6 +57,14 @@ CampusEventContact? campusIfVisualContact(
 String? campusMilestoneContactId(String sceneId) =>
     CampusMilestoneCopyCatalog.parseSceneId(sceneId)?.nodeId;
 
+RelationshipCopy? _customContactName(CampusRun run, String contactId) {
+  final canonical = CampusRun.canonicalContactId(contactId);
+  final custom =
+      (run.contactNames[canonical] ?? run.contactNames[contactId])?.trim();
+  if (custom == null || custom.isEmpty) return null;
+  return (custom, custom);
+}
+
 /// Canonical single-source resolver from an explicit [contactId].
 CampusEventContact campusContactById(
   CampusRun run,
@@ -77,7 +85,7 @@ CampusEventContact campusContactById(
     return (
       id: canonical,
       styleKey: 'contact-$canonical',
-      name: run.classmateName(canonical),
+      name: _customContactName(run, canonical) ?? run.classmateName(canonical),
       bond: CampusBond.romance,
     );
   }
@@ -86,7 +94,8 @@ CampusEventContact campusContactById(
     return (
       id: normalizedPeer,
       styleKey: 'contact-$normalizedPeer',
-      name: run.classmateName(normalizedPeer),
+      name: _customContactName(run, normalizedPeer) ??
+          run.classmateName(normalizedPeer),
       bond: CampusBond.friendship,
     );
   }
@@ -96,7 +105,7 @@ CampusEventContact campusContactById(
     return (
       id: peerId,
       styleKey: 'peer:$peerId',
-      name: campusPeerName(run, peerId),
+      name: _customContactName(run, peerId) ?? campusPeerName(run, peerId),
       bond: CampusBond.friendship,
     );
   }
@@ -106,7 +115,7 @@ CampusEventContact campusContactById(
     return (
       id: key,
       styleKey: key,
-      name: displayName,
+      name: _customContactName(run, key) ?? displayName,
       bond: CampusBond.mentor,
     );
   }
@@ -122,16 +131,118 @@ CampusEventContact campusContactById(
     return (
       id: contactId,
       styleKey: contactId,
-      name: run.contactDisplayName(contactId, display),
+      name: _customContactName(run, contactId) ??
+          run.contactDisplayName(contactId, display),
       bond: CampusBond.mentor,
     );
   }
   final display = fallbackName ?? (contactId, contactId);
+  if (_isGenericClassmateLabel(display.$1, display.$2)) {
+    final named = campusNamedFallbackClassmate(run, contactId);
+    return (
+      id: contactId,
+      styleKey: contactId,
+      name: _customContactName(run, contactId) ?? named.name,
+      bond: CampusBond.friendship,
+    );
+  }
   return (
     id: contactId,
     styleKey: contactId,
-    name: run.contactDisplayName(contactId, display),
+    name: _customContactName(run, contactId) ??
+        run.contactDisplayName(contactId, display),
     bond: CampusBond.friendship,
+  );
+}
+
+const List<String> _fallbackClassmatePool = <String>[
+  'study_partner',
+  'mentor_club',
+  'senior',
+  'rival',
+  'peer:che',
+  'peer:maya',
+  'peer:he',
+  'peer:yan',
+];
+
+bool _isGenericClassmateLabel(String en, String zh) {
+  final e = en.trim().toLowerCase();
+  final z = zh.trim();
+  const excludedZh = {'受试同学', '策展同学', '武大同学'};
+  if (excludedZh.contains(z)) return false;
+  if (z == '同学' ||
+      z == '同班同学' ||
+      z == '同行同学' ||
+      z == '展位同学' ||
+      z == '同泳道同学' ||
+      z == '看展的同学' ||
+      z == '猜灯谜的同学' ||
+      z == '摄影社同学' ||
+      z == '读书会同学' ||
+      z == '环保社同学' ||
+      z == '戏曲社同学' ||
+      z == '剧社同学' ||
+      z == '交流同学' ||
+      z == '隔壁同学' ||
+      z == '同桌同学' ||
+      z == '路过的同学' ||
+      z == '旁边的同学' ||
+      z == '前排同学' ||
+      z == '后排同学' ||
+      z == '一位同学' ||
+      z == '那位同学' ||
+      z == '这位同学' ||
+      z.endsWith('的同学') ||
+      (z.endsWith('同学') && z.length <= 5 && !z.contains('们'))) {
+    return true;
+  }
+  if (e == 'classmate' ||
+      e == 'fellow student' ||
+      e == 'student' ||
+      e == 'a classmate' ||
+      e == 'nearby classmate' ||
+      e == 'booth classmate' ||
+      e == 'lane classmate' ||
+      e == 'exchange student' ||
+      e.endsWith(' classmate')) {
+    return true;
+  }
+  return false;
+}
+
+CampusEventContact campusNamedFallbackClassmate(
+  CampusRun run,
+  String seedKey,
+) {
+  final idx =
+      (run.seed ^ seedKey.hashCode).abs() % _fallbackClassmatePool.length;
+  return campusContactById(run, _fallbackClassmatePool[idx]);
+}
+
+DialogueScene campusPersonalizeGenericClassmateScene(
+  CampusRun run,
+  DialogueScene scene,
+) {
+  if (scene.isIfScene) return scene;
+  final genericSpeaker =
+      _isGenericClassmateLabel(scene.speakerNameEn, scene.speakerNameZh);
+  if (!genericSpeaker) return scene;
+  final named = campusNamedFallbackClassmate(run, scene.sceneId);
+  final en = run.displayNameFor(named.id, chinese: false);
+  final zh = run.displayNameFor(named.id, chinese: true);
+  final contactId =
+      scene.contactId != null && scene.contactId!.trim().isNotEmpty
+          ? scene.contactId!
+          : named.id;
+  return scene.withContact(
+    contactId,
+    en,
+    zh,
+    replaceDefaultEn: scene.speakerNameEn,
+    replaceDefaultZh: scene.speakerNameZh,
+    prependIntroIfMissing: false,
+    isWoman: run.contactIsWoman(named.id),
   );
 }
 
@@ -229,8 +340,13 @@ CampusEventContact? campusEventContact(CampusRun run, DialogueScene scene) {
   return null;
 }
 
-String campusContactDisplayName(RelationshipCopy name, bool chinese) {
+String campusContactDisplayName(
+  RelationshipCopy name,
+  bool chinese, {
+  bool isCustom = false,
+}) {
   var raw = (chinese ? name.$2 : name.$1).trim();
+  if (isCustom) return raw;
   final split = raw.split(RegExp(r'\s*[/|／]\s*'));
   if (split.length == 2 && split[0].isNotEmpty && split[1].isNotEmpty) {
     final firstIsZh = RegExp(r'[\u4e00-\u9fff]').hasMatch(split[0]);
@@ -253,6 +369,20 @@ String campusContactDisplayName(RelationshipCopy name, bool chinese) {
   return chinese && !classmate.heritage.isInternational
       ? classmate.zh
       : classmate.en;
+}
+
+/// Resolves a [CampusEventContact] display name, preserving custom user renames
+/// verbatim without re-mapping through built-in faculty or classmate rosters.
+String campusResolvedContactDisplayName(
+  CampusRun run,
+  CampusEventContact contact,
+  bool chinese,
+) {
+  final custom = _customContactName(run, contact.id);
+  if (custom != null) {
+    return campusContactDisplayName(custom, chinese, isCustom: true);
+  }
+  return campusContactDisplayName(contact.name, chinese);
 }
 
 /// Visual cast only. Gameplay may still assign encounters for relationship bookkeeping.
@@ -298,6 +428,15 @@ CampusEventContact? campusAuthoredEventContact(
       : namedRole.$2.trim();
   if (roleKey.isEmpty) return null;
   final id = 'role:${scene.sceneId}:$roleKey';
+  if (_isGenericClassmateLabel(roleEn, roleZh)) {
+    final named = campusNamedFallbackClassmate(run, id);
+    return (
+      id: id,
+      styleKey: id,
+      name: named.name,
+      bond: CampusBond.friendship,
+    );
+  }
   return (
     id: id,
     styleKey: id,

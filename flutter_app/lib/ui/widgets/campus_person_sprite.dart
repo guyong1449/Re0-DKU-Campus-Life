@@ -70,6 +70,10 @@ typedef _SpriteEyeTracks = Map<(_SpriteEyeIdentity, int), CampusSpriteEyeMotion>
 
 Color _sceneActorShirt(CampusPortraitLook look, CampusNpcStyle? style,
     {CampusNpcStyle? crowd}) {
+  final actor = crowd ?? style;
+  final shirtOverride = actor?.spriteOverride?.shirtColorHex;
+  if (shirtOverride != null) return Color(shirtOverride);
+
   final base = crowd?.shirt ??
       style?.shirt ??
       look.spritePalette.shirt;
@@ -301,11 +305,23 @@ mixin _CampusPersonSprite on _CampusBrushes {
     final usePortraitAppearance =
         crowdStyle == null && (style == null || style.usePortraitWardrobe);
     final palette = look.spritePalette;
-    final wardrobe = crowdStyle != null
+    final pSprite =
+        (!friend && actorStyle == null && crowdStyle == null) ? playerSprite : null;
+    final baseWardrobe = crowdStyle != null
         ? _SpriteWardrobe(crowdStyle.crowdHair, _SpriteClothes.casualShirt)
         : usePortraitAppearance
             ? look.wardrobe
             : style!.npcWardrobe;
+    final npcSprite = renderStyle?.spriteOverride;
+    final wardrobe = _SpriteWardrobe(
+      _SpriteHair.values.asNameMap()[pSprite?.hairStyle ?? npcSprite?.hairStyle] ??
+          baseWardrobe.hair,
+      _SpriteClothes.values.asNameMap()[pSprite?.clothes ?? npcSprite?.clothes] ??
+          baseWardrobe.clothes,
+      _SpriteBag.values.asNameMap()[pSprite?.bag ?? npcSprite?.bag] ??
+          baseWardrobe.bag,
+      baseWardrobe.bagColor,
+    );
     final bag = seated ||
             lyingDown ||
             actorStyle != null ||
@@ -339,12 +355,23 @@ mixin _CampusPersonSprite on _CampusBrushes {
         ? painter._expressionBeat(authoredFace, motionSlot,
             painter.hasScenePartner ? castIdle?.expressionBeat : null)
         : authoredFace;
-    final baseHair = renderStyle?.hair ?? palette.hair;
+    final baseHair = (pSprite?.hairColorHex != null
+            ? Color(pSprite!.hairColorHex!)
+            : null) ??
+        renderStyle?.hair ??
+        palette.hair;
     // Named actors and their portraits share the same skin swatch. International
     // classmates & faculty use their curated warm paper-ink heritage skin tone;
     // room/material styling never grades skin.
-    final skin = campusSpriteSkin(look, crowd: crowdStyle, style: style);
-    final baseCollar = renderStyle?.collar ?? palette.collar;
+    final skin = (pSprite?.skinColorHex != null
+            ? Color(pSprite!.skinColorHex!)
+            : null) ??
+        campusSpriteSkin(look, crowd: crowdStyle, style: style);
+    final baseCollar = (pSprite?.collarColorHex != null
+            ? Color(pSprite!.collarColorHex!)
+            : null) ??
+        renderStyle?.collar ??
+        palette.collar;
     final isNpc = style != null || crowdStyle != null;
     final hairTone = HSLColor.fromColor(baseHair);
     final preserveHeritageHair =
@@ -363,8 +390,13 @@ mixin _CampusPersonSprite on _CampusBrushes {
                 < .58 => const Color(0xff6b564e),
                 _ => renderStyle?.faculty == true ? const Color(0xff7f7872) : const Color(0xff84654d),
               };
-    final preferredShirt = _sceneActorShirt(look, style, crowd: crowdStyle);
-    final shirt = painter is _EventPainter
+    final preferredShirt = (pSprite?.shirtColorHex != null
+            ? Color(pSprite!.shirtColorHex!)
+            : null) ??
+        _sceneActorShirt(look, style, crowd: crowdStyle);
+    final shirt = painter is _EventPainter &&
+            pSprite?.shirtColorHex == null &&
+            renderStyle?.spriteOverride?.shirtColorHex == null
         ? painter._shirtForActor(motionKey, preferredShirt)
         : preferredShirt;
     final collar = !usePortraitAppearance && isNpc && style?.faculty != true
@@ -448,6 +480,11 @@ mixin _CampusPersonSprite on _CampusBrushes {
     // neutral pose while the other moves during a nod or a glance.
     final safeHeadShift = headShift.clamp(-2.4, 3.8);
     final yaw = headYaw?.clamp(-1.0, 1.0) ?? 1.0;
+    final masculineHair = !(pSprite?.isWoman ?? renderStyle?.isWoman ?? look.isWoman);
+    final shave = wardrobe.hair == _SpriteHair.shaved;
+    final hairOffset = masculineHair && !shave
+        ? const Offset(.48, .88)
+        : Offset.zero;
     void applyHeadPose() {
       c.translate(0, -24 + safeHeadShift);
       if (yaw < 0) {
@@ -464,7 +501,8 @@ mixin _CampusPersonSprite on _CampusBrushes {
 
     c.save();
     applyHeadPose();
-    _drawBackHair(c, wardrobe.hair, hair);
+    c.translate(hairOffset.dx, hairOffset.dy);
+    _drawBackHair(c, wardrobe.hair, hair, trimShort: masculineHair);
     c.restore();
     _drawSpriteBag(c, bag, wardrobe.bagColor, stride);
     _drawSpriteClothes(c, wardrobe.clothes, shirt, collar,
@@ -532,7 +570,11 @@ mixin _CampusPersonSprite on _CampusBrushes {
     }
     oval(c, 1.2, -33, 25, 23, _ink);
     oval(c, 1.4, -33, 23.4, 21.4, skin);
-    _drawFringe(c, wardrobe.hair, hair, detailed: crowdStyle == null);
+    c.save();
+    c.translate(hairOffset.dx, hairOffset.dy);
+    _drawFringe(c, wardrobe.hair, shave ? Color.lerp(skin, hair, .20)! : hair,
+        detailed: crowdStyle == null);
+    c.restore();
     // Bring the eyes and mouth to the center as the head passes through front.
     if (headYaw != null) c.translate(-3.4 * (1 - yaw.abs()), 0);
     final eyes = crowdStyle == null &&
@@ -549,22 +591,49 @@ mixin _CampusPersonSprite on _CampusBrushes {
     final eyeFrame = _spriteEyeFrame(
         (friend, crowdStyle ?? style, character), face, allowWide: wideSurprise);
     _drawSpriteEyes(
-        c, eyes, crowdStyle?.hair ?? style?.iris ?? palette.iris,
+        c, eyes, (pSprite?.irisColorHex != null ? Color(pSprite!.irisColorHex!) : null) ?? crowdStyle?.hair ?? style?.iris ?? palette.iris,
         eyes == CampusSpriteExpression.blink ? null : eyeFrame);
-    if (crowdStyle?.glasses ?? style?.glasses ?? (bond == CampusBond.mentor)) {
-      final glasses = Path()
-        ..addOval(
-            Rect.fromCenter(center: const Offset(0, -33), width: 7, height: 6))
-        ..addOval(Rect.fromCenter(
-            center: const Offset(8.5, -33), width: 7, height: 6))
-        ..moveTo(3.5, -33)
-        ..lineTo(5, -33);
-      outline(c, glasses, _ink, 1);
+    if (pSprite?.glasses ?? crowdStyle?.glasses ?? style?.glasses ?? (bond == CampusBond.mentor)) {
+      final frame = pSprite?.glassesShape ??
+          renderStyle?.spriteOverride?.glassesShape ??
+          CampusGlassesShape.defaultShape;
+      final (width, height) = switch (frame) {
+        CampusGlassesShape.round => (7.0, 6.1),
+        CampusGlassesShape.square || CampusGlassesShape.lowerRim => (6.75, 6.0),
+        CampusGlassesShape.oval => (7.5, 5.4),
+        CampusGlassesShape.rectangular => (7.7, 5.45),
+        CampusGlassesShape.tintedRectangle => (7.4, 5.45),
+        CampusGlassesShape.dShape => (7.15, 5.9),
+        CampusGlassesShape.softSquare => (6.85, 6.0),
+      };
+      final lensY = switch (frame) {
+        CampusGlassesShape.square || CampusGlassesShape.lowerRim => -33.19,
+        CampusGlassesShape.round || CampusGlassesShape.rectangular => -33.02,
+        _ => -33.78,
+      };
+      final leftLens = Rect.fromCenter(
+        center: Offset(0, lensY),
+        width: width,
+        height: height,
+      );
+      final rightLens = leftLens.shift(const Offset(8.5, 0));
+      outline(
+        c,
+        campusUpperRimGlassesOutline(leftLens, rightLens, frame),
+        frame == CampusGlassesShape.tintedRectangle
+            ? Color.lerp(_ink, const Color(0xff728e8b), .42)!
+            : _ink,
+        .54,
+      );
     }
-    if (crowdStyle == null && look.isWoman) {
+    if (crowdStyle == null && (pSprite?.isWoman ?? look.isWoman)) {
       final blush = Color.lerp(skin, const Color(0xffcf7b78), .48)!;
       oval(c, -3, -30.2, 3.7, 1.7, blush);
       oval(c, 10, -30.5, 3.0, 1.5, blush);
+    }
+    final facialHair = pSprite?.facialHair ?? npcSprite?.facialHair;
+    if (facialHair != null && facialHair != CampusFacialHair.none) {
+      _drawSpriteFacialHair(c, facialHair, skin, hair);
     }
     _drawSpriteMouth(c, face, bite,
         crowdStyle == null ? mouthArticulation(friend, face) : 0);

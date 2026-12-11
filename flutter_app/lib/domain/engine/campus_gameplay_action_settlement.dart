@@ -61,6 +61,7 @@ RoguelikeAdvanceResult performCampusAction(
           meal: meal,
         );
   final energyBeforeAction = settlement.energyBeforeChoice ?? run.energy;
+  final forcedExhaustion = energyBeforeAction < actionCost;
 
   final slot = run.counters.actionSlot;
   final wellRested = run.counters.wellRestedActions > 0;
@@ -80,7 +81,9 @@ RoguelikeAdvanceResult performCampusAction(
           exceptionalChance: 0,
         );
   final sparkMultiplier = performance.gainMultiplier;
-  final notesBoosted = CampusActionRules.usesNotesBoost(run, actionId);
+  final notesBoosted = !approved &&
+      !choiceOnlyRewards &&
+      CampusActionRules.usesNotesBoost(run, actionId);
   run.roguelikeCounters.update(
     'performance${performance.tier.name}',
     (value) => value + 1,
@@ -140,7 +143,8 @@ RoguelikeAdvanceResult performCampusAction(
     actionGain: actionGain,
     hitMilestones: taskResult.milestones,
   );
-  if (run.energy <= 0) {
+  if (forcedExhaustion || run.energy <= 0) {
+    run.energy = 0;
     return CampusWeekSettlement.settle(run, exhausted: true)
         .withMetrics(metrics);
   }

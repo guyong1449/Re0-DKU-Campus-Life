@@ -133,11 +133,12 @@ class ScheduledCampusStory extends CampusStoryEvent {
             roleCast.styleKey == 'professor:@active'
         ? run.activeProfessor()
         : null;
+    final rawCourseProf = course != null ? run.instructor(course) : null;
     final speaker = course != null
-        ? run.instructor(course)
+        ? run.instructorDisplayName(course)
         : (activeProf?.$2 ?? role);
-    final professorContactId = course != null
-        ? 'professor:${speaker!.$2}'
+    final professorContactId = rawCourseProf != null
+        ? 'professor:${rawCourseProf.$2}'
         : (activeProf == null ? null : 'professor:${activeProf.$1}');
     final (copyEn, copyZh) = bodyFor(run);
     String resolveZh(String value) =>

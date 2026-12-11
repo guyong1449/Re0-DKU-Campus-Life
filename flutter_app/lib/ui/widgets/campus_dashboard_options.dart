@@ -370,8 +370,17 @@ class CampusDashboardOptions {
     final energy = CampusActionRules.actionEnergyCost(run, id,
         meal: CampusRecoveryMeal.forSource(source));
     final price = _mealPrice(id, source);
+    final workMoney = id == 'work'
+        ? (CampusStatPreviewEngine.previewBaseActionDeltas(
+              run,
+              id,
+              sceneSource: source,
+            )['money'] ??
+            0)
+        : 0;
     return [
       if (energy > 0) 'BOLT:−$energy',
+      if (workMoney > 0) 'MONEY:+¥$workMoney',
       if (price > 0) ...[
         if (_mealRecoveryPreview > 0) 'BOLT:+$_mealRecoveryPreview',
         'MONEY:−¥$price',

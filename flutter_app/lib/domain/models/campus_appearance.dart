@@ -178,20 +178,265 @@ enum CampusExpression {
   final (String, String) label;
 }
 
+enum CampusPlayerSpriteMode {
+  defaultLook,
+  fromPortrait,
+  custom,
+}
+
+enum CampusGlassesShape {
+  round,
+  square,
+  oval,
+  rectangular,
+  lowerRim,
+  tintedRectangle,
+  dShape,
+  softSquare;
+
+  static const defaultShape = square;
+}
+
+enum CampusSpriteHairGroup {
+  shared,
+  buzz,
+  long;
+
+  static CampusSpriteHairGroup of(String? style) => switch (style) {
+        'shaved' || 'closeCrop' || 'crewCut' => buzz,
+        'waves' || 'straightLong' || 'ribbon' || 'sideLock' ||
+        'looseCurls' || 'lowPony' || 'highPony' || 'topBun' ||
+        'sideBraid' || 'twinTails' || 'halfUp' => long,
+        _ => shared,
+      };
+
+  /// Filters automatic presets by the character settings and detected length.
+  static String suggest(
+    String style, {
+    required bool? targetIsWoman,
+    bool hasExtendedHair = false,
+  }) {
+    if (targetIsWoman != false) return of(style) == buzz ? 'neat' : style;
+    if (hasExtendedHair) return style;
+    return switch (style) {
+      'curtainBob' || 'straightLong' => 'softPart',
+      'sideBob' || 'asymBob' || 'tuckedBob' || 'sideLock' => 'slightPart',
+      'roundBob' || 'bluntBob' || 'ribbon' || 'twinTails' => 'neat',
+      'waves' || 'curledBob' || 'looseCurls' => 'curlyCrop',
+      'lowPony' || 'highPony' || 'topBun' || 'sideBraid' || 'halfUp' => 'slickedBack',
+      _ => style,
+    };
+  }
+}
+
+enum CampusFacialHair {
+  none('None', '无胡须'),
+  mustache('Mustache', '上唇胡'),
+  shortBeard('Chin stubble', '下巴短胡'),
+  fullBeard('Chin stubble and mustache', '下巴短胡和上唇胡');
+
+  const CampusFacialHair(this.english, this.chinese);
+  final String english;
+  final String chinese;
+}
+
+/// Customizable or portrait-derived chibi sprite appearance for the player.
+class CampusSpriteCustomization {
+  const CampusSpriteCustomization({
+    this.hairStyle,
+    this.hairColorHex,
+    this.skinColorHex,
+    this.irisColorHex,
+    this.clothes,
+    this.shirtColorHex,
+    this.collarColorHex,
+    this.bag,
+    this.glasses,
+    this.glassesShape,
+    this.facialHair,
+    this.isWoman,
+  });
+
+  final String? hairStyle;
+  final int? hairColorHex;
+  final int? skinColorHex;
+  final int? irisColorHex;
+  final String? clothes;
+  final int? shirtColorHex;
+  final int? collarColorHex;
+  final String? bag;
+  final bool? glasses;
+  final CampusGlassesShape? glassesShape;
+  final CampusFacialHair? facialHair;
+  final bool? isWoman;
+
+  bool get isEmpty =>
+      hairStyle == null &&
+      hairColorHex == null &&
+      skinColorHex == null &&
+      irisColorHex == null &&
+      clothes == null &&
+      shirtColorHex == null &&
+      collarColorHex == null &&
+      bag == null &&
+      glasses == null &&
+      glassesShape == null &&
+      facialHair == null &&
+      isWoman == null;
+
+  CampusSpriteCustomization copyWith({
+    String? hairStyle,
+    int? hairColorHex,
+    int? skinColorHex,
+    int? irisColorHex,
+    String? clothes,
+    int? shirtColorHex,
+    int? collarColorHex,
+    String? bag,
+    bool? glasses,
+    CampusGlassesShape? glassesShape,
+    CampusFacialHair? facialHair,
+    bool? isWoman,
+  }) =>
+      CampusSpriteCustomization(
+        hairStyle: hairStyle ?? this.hairStyle,
+        hairColorHex: hairColorHex ?? this.hairColorHex,
+        skinColorHex: skinColorHex ?? this.skinColorHex,
+        irisColorHex: irisColorHex ?? this.irisColorHex,
+        clothes: clothes ?? this.clothes,
+        shirtColorHex: shirtColorHex ?? this.shirtColorHex,
+        collarColorHex: collarColorHex ?? this.collarColorHex,
+        bag: bag ?? this.bag,
+        glasses: glasses ?? this.glasses,
+        glassesShape: glassesShape ?? this.glassesShape,
+        facialHair: facialHair ?? this.facialHair,
+        isWoman: isWoman ?? this.isWoman,
+      );
+
+  static int? _intField(Object? raw) =>
+      raw is int ? raw : (raw is num ? raw.toInt() : null);
+
+  static CampusSpriteCustomization? tryFromJson(Object? value) {
+    if (value is! Map) return null;
+    final parsed = CampusSpriteCustomization(
+      hairStyle:
+          value['hairStyle'] is String ? value['hairStyle'] as String : null,
+      hairColorHex: _intField(value['hairColorHex']),
+      skinColorHex: _intField(value['skinColorHex']),
+      irisColorHex: _intField(value['irisColorHex']),
+      clothes: value['clothes'] is String ? value['clothes'] as String : null,
+      shirtColorHex: _intField(value['shirtColorHex']),
+      collarColorHex: _intField(value['collarColorHex']),
+      bag: value['bag'] is String ? value['bag'] as String : null,
+      glasses: value['glasses'] is bool ? value['glasses'] as bool : null,
+      glassesShape:
+          CampusGlassesShape.values.asNameMap()[value['glassesShape']],
+      facialHair: CampusFacialHair.values.asNameMap()[value['facialHair']],
+      isWoman: value['isWoman'] is bool ? value['isWoman'] as bool : null,
+    );
+    return parsed.isEmpty ? null : parsed;
+  }
+
+  Map<String, Object?> toJson() => {
+        if (hairStyle != null) 'hairStyle': hairStyle,
+        if (hairColorHex != null) 'hairColorHex': hairColorHex,
+        if (skinColorHex != null) 'skinColorHex': skinColorHex,
+        if (irisColorHex != null) 'irisColorHex': irisColorHex,
+        if (clothes != null) 'clothes': clothes,
+        if (shirtColorHex != null) 'shirtColorHex': shirtColorHex,
+        if (collarColorHex != null) 'collarColorHex': collarColorHex,
+        if (bag != null) 'bag': bag,
+        if (glasses != null) 'glasses': glasses,
+        if (glassesShape != null) 'glassesShape': glassesShape!.name,
+        if (facialHair != null) 'facialHair': facialHair!.name,
+        if (isWoman != null) 'isWoman': isWoman,
+      };
+
+  @override
+  bool operator ==(Object other) =>
+      other is CampusSpriteCustomization &&
+      other.hairStyle == hairStyle &&
+      other.hairColorHex == hairColorHex &&
+      other.skinColorHex == skinColorHex &&
+      other.irisColorHex == irisColorHex &&
+      other.clothes == clothes &&
+      other.shirtColorHex == shirtColorHex &&
+      other.collarColorHex == collarColorHex &&
+      other.bag == bag &&
+      other.glasses == glasses &&
+      other.glassesShape == glassesShape &&
+      other.facialHair == facialHair &&
+      other.isWoman == isWoman;
+
+  @override
+  int get hashCode => Object.hash(
+        hairStyle,
+        hairColorHex,
+        skinColorHex,
+        irisColorHex,
+        clothes,
+        shirtColorHex,
+        collarColorHex,
+        bag,
+        glasses,
+        glassesShape,
+        facialHair,
+        isWoman,
+      );
+}
+
 class CampusCustomPortrait {
   const CampusCustomPortrait({
     required this.avatarPath,
     required this.bustPath,
     required this.sourcePath,
     required this.paletteColors,
+    this.generatedSprite,
+    this.preferDefaultSprite = false,
+    this.label,
+    this.packName,
+    this.packEntryKey,
+    this.sourceDigest,
+    this.packRevision = 1,
   });
 
   final String avatarPath;
   final String bustPath;
   final String sourcePath;
   final List<int> paletteColors;
+  final CampusSpriteCustomization? generatedSprite;
+  final bool preferDefaultSprite;
+  final String? label;
+  final String? packName;
+  final String? packEntryKey;
+  final String? sourceDigest;
+  final int packRevision;
 
   bool get isValid => avatarPath.isNotEmpty && bustPath.isNotEmpty;
+
+  CampusCustomPortrait copyWith({
+    String? avatarPath,
+    String? bustPath,
+    String? sourcePath,
+    List<int>? paletteColors,
+    CampusSpriteCustomization? generatedSprite,
+    bool? preferDefaultSprite,
+    String? label,
+    String? sourceDigest,
+  }) =>
+      CampusCustomPortrait(
+        avatarPath: avatarPath ?? this.avatarPath,
+        bustPath: bustPath ?? this.bustPath,
+        sourcePath: sourcePath ?? this.sourcePath,
+        paletteColors: paletteColors ?? this.paletteColors,
+        generatedSprite: generatedSprite ?? this.generatedSprite,
+        preferDefaultSprite: preferDefaultSprite ?? this.preferDefaultSprite,
+        label: label ?? this.label,
+        packName: packName,
+        packEntryKey: packEntryKey,
+        sourceDigest: sourceDigest ?? this.sourceDigest,
+        packRevision: packRevision,
+      );
 
   factory CampusCustomPortrait.fromJson(Object? value) {
     if (value is! Map) {
@@ -209,10 +454,26 @@ class CampusCustomPortrait {
           if (item is int) item else if (item is num) item.toInt(),
     ];
     return CampusCustomPortrait(
-      avatarPath: value['avatarPath'] is String ? value['avatarPath'] as String : '',
+      avatarPath:
+          value['avatarPath'] is String ? value['avatarPath'] as String : '',
       bustPath: value['bustPath'] is String ? value['bustPath'] as String : '',
-      sourcePath: value['sourcePath'] is String ? value['sourcePath'] as String : '',
+      sourcePath:
+          value['sourcePath'] is String ? value['sourcePath'] as String : '',
       paletteColors: List.unmodifiable(palette),
+      generatedSprite:
+          CampusSpriteCustomization.tryFromJson(value['generatedSprite']),
+      preferDefaultSprite: value['preferDefaultSprite'] == true,
+      label: value['label'] is String ? value['label'] as String : null,
+      packName:
+          value['packName'] is String ? value['packName'] as String : null,
+      packEntryKey: value['packEntryKey'] is String
+          ? value['packEntryKey'] as String
+          : null,
+      sourceDigest: value['sourceDigest'] is String
+          ? value['sourceDigest'] as String
+          : null,
+      packRevision:
+          value['packRevision'] is int ? value['packRevision'] as int : 1,
     );
   }
 
@@ -227,6 +488,14 @@ class CampusCustomPortrait {
         'bustPath': bustPath,
         'sourcePath': sourcePath,
         'paletteColors': paletteColors,
+        if (preferDefaultSprite) 'preferDefaultSprite': true,
+        if (label != null) 'label': label,
+        if (packName != null) 'packName': packName,
+        if (packEntryKey != null) 'packEntryKey': packEntryKey,
+        if (sourceDigest != null) 'sourceDigest': sourceDigest,
+        if (packRevision > 1) 'packRevision': packRevision,
+        if (generatedSprite != null && !generatedSprite!.isEmpty)
+          'generatedSprite': generatedSprite!.toJson(),
       };
 
   @override
@@ -236,6 +505,13 @@ class CampusCustomPortrait {
     if (avatarPath != other.avatarPath ||
         bustPath != other.bustPath ||
         sourcePath != other.sourcePath ||
+        preferDefaultSprite != other.preferDefaultSprite ||
+        label != other.label ||
+        packName != other.packName ||
+        packEntryKey != other.packEntryKey ||
+        sourceDigest != other.sourceDigest ||
+        packRevision != other.packRevision ||
+        generatedSprite != other.generatedSprite ||
         paletteColors.length != other.paletteColors.length) {
       return false;
     }
@@ -250,6 +526,13 @@ class CampusCustomPortrait {
         avatarPath,
         bustPath,
         sourcePath,
+        preferDefaultSprite,
+        label,
+        packName,
+        packEntryKey,
+        sourceDigest,
+        packRevision,
+        generatedSprite,
         Object.hashAll(paletteColors),
       );
 }
@@ -266,6 +549,8 @@ class CampusAppearance {
     this.portraitFrame,
     this.idleFaceFrame,
     this.customPortrait,
+    this.spriteMode = CampusPlayerSpriteMode.defaultLook,
+    this.customSprite,
   });
 
   final CampusCharacter character;
@@ -278,8 +563,23 @@ class CampusAppearance {
   final CampusPortraitFrame? portraitFrame;
   final CampusPortraitFrame? idleFaceFrame;
   final CampusCustomPortrait? customPortrait;
+  final CampusPlayerSpriteMode spriteMode;
+  final CampusSpriteCustomization? customSprite;
 
   bool get hasCustomPortrait => customPortrait?.isValid == true;
+
+  /// Effective chibi sprite override resolved from [spriteMode]:
+  /// - `defaultLook`: `null` (use the built-in look's default sprite)
+  /// - `fromPortrait`: portrait-derived sprite when available
+  /// - `custom`: player-tuned sprite (falling back to portrait-derived)
+  CampusSpriteCustomization? get effectiveSprite => switch (spriteMode) {
+        CampusPlayerSpriteMode.defaultLook => null,
+        CampusPlayerSpriteMode.fromPortrait => customPortrait?.generatedSprite,
+        CampusPlayerSpriteMode.custom =>
+          (customSprite != null && !customSprite!.isEmpty)
+              ? customSprite
+              : customPortrait?.generatedSprite,
+      };
 
   CampusPortraitLook get look =>
       portraitLook ??
@@ -309,6 +609,8 @@ class CampusAppearance {
       portraitFrame: valid ? frame : look.welcomeSmileFrame,
       idleFaceFrame: valid ? frame : null,
       customPortrait: customPortrait,
+      spriteMode: spriteMode,
+      customSprite: customSprite,
     );
   }
 
@@ -335,9 +637,51 @@ class CampusAppearance {
             : look.welcomeSmileFrame,
         portraitFrame: frame ?? look.welcomeSmileFrame,
         customPortrait: clearCustom ? null : customPortrait,
+        spriteMode:
+            clearCustom && spriteMode == CampusPlayerSpriteMode.fromPortrait
+                ? CampusPlayerSpriteMode.defaultLook
+                : spriteMode,
+        customSprite: customSprite,
       );
 
-  CampusAppearance withCustomPortrait(CampusCustomPortrait? custom) =>
+  CampusAppearance withCustomPortrait(
+    CampusCustomPortrait? custom, {
+    bool autoApplyGeneratedSprite = true,
+  }) {
+    final valid = custom?.isValid == true ? custom : null;
+    final generated = valid?.generatedSprite;
+    final nextMode = valid == null
+        ? (spriteMode == CampusPlayerSpriteMode.fromPortrait
+            ? CampusPlayerSpriteMode.defaultLook
+            : spriteMode)
+        : valid.preferDefaultSprite
+            ? CampusPlayerSpriteMode.defaultLook
+            : (autoApplyGeneratedSprite && generated != null
+                ? CampusPlayerSpriteMode.fromPortrait
+                : spriteMode);
+    return CampusAppearance(
+      character: character,
+      hoodie: hoodie,
+      scarf: scarf,
+      hair: hair,
+      outerwear: outerwear,
+      restingFace: restingFace,
+      portraitLook: portraitLook,
+      portraitFrame: portraitFrame,
+      idleFaceFrame: idleFaceFrame,
+      customPortrait: valid,
+      spriteMode: nextMode,
+      customSprite: valid != null && generated != null && customSprite == null
+          ? generated
+          : customSprite,
+    );
+  }
+
+  CampusAppearance withSpriteConfig({
+    CampusPlayerSpriteMode? spriteMode,
+    CampusSpriteCustomization? customSprite,
+    bool clearCustomSprite = false,
+  }) =>
       CampusAppearance(
         character: character,
         hoodie: hoodie,
@@ -348,13 +692,24 @@ class CampusAppearance {
         portraitLook: portraitLook,
         portraitFrame: portraitFrame,
         idleFaceFrame: idleFaceFrame,
-        customPortrait: custom?.isValid == true ? custom : null,
+        customPortrait: customPortrait,
+        spriteMode: spriteMode ?? this.spriteMode,
+        customSprite:
+            clearCustomSprite ? null : (customSprite ?? this.customSprite),
       );
 
   CampusAppearance clearCustomPortrait() => withCustomPortrait(null);
 
   factory CampusAppearance.fromJson(Object? value) {
     if (value is! Map) return const CampusAppearance();
+    final parsedCustom =
+        CampusCustomPortrait.tryFromJson(value['customPortrait']);
+    final parsedMode =
+        CampusPlayerSpriteMode.values.asNameMap()[value['spriteMode']] ??
+            (parsedCustom?.generatedSprite != null &&
+                    !parsedCustom!.preferDefaultSprite
+                ? CampusPlayerSpriteMode.fromPortrait
+                : CampusPlayerSpriteMode.defaultLook);
     return CampusAppearance(
       character: CampusCharacter.values.asNameMap()[value['character']] ??
           CampusCharacter.brunet,
@@ -375,7 +730,10 @@ class CampusAppearance {
               .containsKey(value['portraitLook'])
           ? CampusPortraitFrame.values.asNameMap()[value['portraitFrame']]
           : null,
-      customPortrait: CampusCustomPortrait.tryFromJson(value['customPortrait']),
+      customPortrait: parsedCustom,
+      spriteMode: parsedMode,
+      customSprite:
+          CampusSpriteCustomization.tryFromJson(value['customSprite']),
     );
   }
 
@@ -392,5 +750,12 @@ class CampusAppearance {
         if (idleFaceFrame != null) 'idleFaceFrame': idleFaceFrame!.name,
         if (customPortrait != null && customPortrait!.isValid)
           'customPortrait': customPortrait!.toJson(),
+        if (spriteMode != CampusPlayerSpriteMode.defaultLook ||
+            (customPortrait != null &&
+                customPortrait!.isValid &&
+                customPortrait!.generatedSprite != null))
+          'spriteMode': spriteMode.name,
+        if (customSprite != null && !customSprite!.isEmpty)
+          'customSprite': customSprite!.toJson(),
       };
 }

@@ -82,13 +82,7 @@ Future<void> showCampusContactEditor(
   CampusNpcStyle? initialNpcStyle,
   CampusContactSpriteOverride? initialSprite,
   bool initialIsCrush = false,
-  required Future<bool> Function({
-    required String name,
-    String? role,
-    String? lookName,
-    bool? isCrush,
-    CampusContactSpriteOverride? sprite,
-  }) onSave,
+  required Future<bool> Function(CampusContactPatch patch) onSave,
 }) =>
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -110,7 +104,6 @@ class CampusNetworkSheet extends StatefulWidget {
   const CampusNetworkSheet({
     super.key,
     required this.run,
-    this.roommateIsWoman,
     this.embedded = false,
     this.onRename,
     this.onSocialAction,
@@ -119,18 +112,10 @@ class CampusNetworkSheet extends StatefulWidget {
   });
 
   final CampusRun run;
-  final bool? roommateIsWoman;
   final bool embedded;
   final Future<bool> Function(String id, String name)? onRename;
   final Future<bool> Function(String, Map<String, dynamic>)? onSocialAction;
-  final Future<bool> Function(
-    String id, {
-    String? name,
-    String? role,
-    String? lookName,
-    bool? isCrush,
-    CampusContactSpriteOverride? sprite,
-  })? onCustomize;
+  final CampusContactCustomizeCallback? onCustomize;
   final void Function(String targetId, String displayName, bool isProfessor)?
       onInvite;
 
@@ -180,24 +165,11 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
           initialNpcStyle: currentNpcStyle,
           initialSprite: currentSprite,
           initialIsCrush: isCrush,
-          onSave: ({
-            required String name,
-            String? role,
-            String? lookName,
-            bool? isCrush,
-            CampusContactSpriteOverride? sprite,
-          }) {
+          onSave: (patch) {
             if (saveCustomize != null) {
-              return saveCustomize(
-                id,
-                name: name,
-                role: role,
-                lookName: lookName,
-                isCrush: isCrush,
-                sprite: sprite,
-              );
+              return saveCustomize(id, patch);
             }
-            return saveRename!(id, name);
+            return saveRename!(id, patch.name ?? name);
           },
         );
   }
@@ -247,16 +219,13 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
           entry.key.substring('professor:'.length): entry.value,
     };
     final instructors = run.knownProfessors();
-    final mentorKey = run.researchMentorKey;
-    final sortedInstructors = instructors.entries.toList();
-    if (run.hasStartedResearch && mentorKey != null) {
-      sortedInstructors.sort((a, b) {
-        final aMentor = a.key == mentorKey;
-        final bMentor = b.key == mentorKey;
+    final sortedInstructors = instructors.entries.toList()
+      ..sort((a, b) {
+        final aMentor = run.isResearchMentor(a.key);
+        final bMentor = run.isResearchMentor(b.key);
         if (aMentor != bMentor) return aMentor ? -1 : 1;
         return 0;
       });
-    }
     String displayContact(String id, RelationshipCopy name) =>
         run.contactNames[id] ??
         campusContactDisplayName(name, context.isChinese);
@@ -469,7 +438,6 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                     : campusRecurringContacts.containsKey(id)
                         ? 'contact-$id'
                         : 'peer:$id',
-                roommateIsWoman: widget.roommateIsWoman,
               );
               final customRole = run.contactRoles[id];
               final hasCustomRole =
@@ -533,10 +501,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
             final avatarBg = campusAvatarPastels[
                 (profId.hashCode.abs() + idx) % campusAvatarPastels.length];
             final profStyle = campusPersonStyle(run, profId);
-            final isMentor =
-                (run.hasStartedResearch && entry.key == mentorKey) ||
-                    (run.hasResearchMentor &&
-                        entry.key == run.contact(CampusBond.mentor).$2);
+            final isMentor = run.isResearchMentor(entry.key);
             final canEmail = run.canEmailProfessor(entry.key);
             final inviteLockTooltip = canEmail
                 ? null
@@ -545,9 +510,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                         'Visited a professor this week',
                         '本周已找过教授',
                       )
-                    : run.isProfessorMentorLocked(entry.key)
-                        ? context.choose('Research mentor only', '仅限科研导师')
-                        : null;
+                    : null;
             final profRoleKind =
                 isMentor ? CampusRoleKind.mentor : CampusRoleKind.professor;
             return _PersonRow(
@@ -562,7 +525,13 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                 npc: profStyle,
               ),
               name: displayName,
-              onEdit: _edit(context, profId, displayName),
+              onEdit: _edit(
+                context,
+                profId,
+                displayName,
+                currentLook: profStyle.namedPortrait,
+                currentNpcStyle: profStyle,
+              ),
               invited: _invitedIds.contains(profId),
               onInvite: canEmail
                   ? () => _sendInvite(context, profId, displayName,

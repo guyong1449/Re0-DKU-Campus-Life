@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_balance_config.dart'
-    show CampusSparkAndTaskBalance;
-import '../../domain/engine/campus_copy_config.dart' show CampusTerms;
+    show CampusBalanceConfig, CampusNetworkBalance;
+import '../../domain/engine/campus_copy_config.dart'
+    show CampusSparkCopy, CampusTerms;
 import '../language.dart';
 import '../theme.dart';
 import 'campus_stat_value.dart' show CampusStatMark;
@@ -17,6 +18,7 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
     required this.courseCodes,
     this.preEventTitle,
     this.weeklyHighlights = const [],
+    this.friendHighlights = const [],
     required this.onEnter,
   });
 
@@ -24,6 +26,7 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
   final String courseCodes;
   final String? preEventTitle;
   final List<String> weeklyHighlights;
+  final List<({String friendName, String eventTitle})> friendHighlights;
   final VoidCallback onEnter;
 
   @override
@@ -98,7 +101,7 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
                             style: const TextStyle(
                               color: gameInk,
                               fontSize: 13,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w400,
                             ),
                           ),
                         ),
@@ -125,7 +128,7 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
                             style: const TextStyle(
                               color: gameInk,
                               fontSize: 13,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w400,
                             ),
                           ),
                         ),
@@ -150,7 +153,7 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
                           style: const TextStyle(
                             color: softInk,
                             fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w400,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -177,11 +180,63 @@ class CampusWeeklyRoutineIntroCard extends StatelessWidget {
                                     style: const TextStyle(
                                       color: gameInk,
                                       fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.w400,
                                     ),
                                   ),
                                 ),
                               ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (friendHighlights.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    key: const ValueKey('weekly-routine-friend-highlights'),
+                    padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+                    decoration: BoxDecoration(
+                      color: socialClayMist.withValues(alpha: .55),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: CampusStatMark.social.color.withValues(alpha: .32),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.people_outline_rounded,
+                              size: 14,
+                              color: CampusStatMark.social.color,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              context.choose('From friends', '朋友带来的新事件'),
+                              style: TextStyle(
+                                color: CampusStatMark.social.color,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        for (final item in friendHighlights)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 3),
+                            child: Text(
+                              '${item.friendName} · ${item.eventTitle}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: gameInk,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                       ],
@@ -283,25 +338,14 @@ class _SparkIntroQuickCard extends StatelessWidget {
           point(
             CampusStatMark.spark.icon,
             CampusStatMark.spark.color,
-            context.choose(
-              'Every action can trigger ${CampusTerms.spark} (multiplies stat gains and refunds energy/money).',
-              '每次行动都有概率触发 ${CampusTerms.spark}（属性收益乘倍率，并返还精力/资金）。',
-            ),
+            CampusSparkCopy.introSummary(isZh: context.isChinese),
           ),
           point(
-            Icons.local_fire_department_rounded,
-            flameComboAccent,
+            Icons.people_outline_rounded,
+            CampusStatMark.social.color,
             context.choose(
-              'Consecutive ${CampusTerms.spark}s stack ${CampusTerms.hit} for higher chance & multiplier, auto-triggering milestone rewards at ${CampusSparkAndTaskBalance.flowComboMilestoneFirst} and ${CampusSparkAndTaskBalance.flowComboMilestoneSecond} stacks.',
-              '连续触发会叠加 ${CampusTerms.hit}，抬高 ${CampusTerms.spark} 概率与倍率，叠到 ${CampusSparkAndTaskBalance.flowComboMilestoneFirst} 层与 ${CampusSparkAndTaskBalance.flowComboMilestoneSecond} 层自动触发里程碑奖励。',
-            ),
-          ),
-          point(
-            Icons.shield_outlined,
-            seafoam,
-            context.choose(
-              'Consecutive misses build pity until a trigger, then reset automatically.',
-              '连续未触发会累积保底，触发后自动重置。',
+              'Raising friend familiarity (Lv.2-4) unlocks referral side jobs & extra events; at Lv.${CampusNetworkBalance.passiveBuffMinLevel}+ friends grant passive direction buffs and +${(CampusBalanceConfig.riskSupportLevelBonus * 100).round()}% check odds.',
+              '和朋友刷高熟络度（Lv.2-4）可解锁牵线外快与专属事件，Lv.${CampusNetworkBalance.passiveBuffMinLevel}+ 还会生效对应方向的常驻加成，并在高风险检定中额外给 +${(CampusBalanceConfig.riskSupportLevelBonus * 100).round()}% 胜率。',
             ),
           ),
         ],

@@ -280,7 +280,10 @@ const campaignStories = <String, CampusSceneSpec>{
       speaker: ("Classmate", "同学"), playback: CampusScenePlayback.pingPong),
   'encrypted_usb': CampusSceneSpec(
       CampusSetting.dorm, CampusSceneActivity.compute, EventAct.homework,
-      isSolo: true, ambientLoop: CampusAmbientLoop.working, playback: CampusScenePlayback.forward),
+      isSolo: true,
+      ambientLoop: CampusAmbientLoop.working,
+      playback: CampusScenePlayback.forward,
+      motionMilliseconds: 6500),
   'library_rain_walk': CampusSceneSpec(
       CampusSetting.coveredWalk, CampusSceneActivity.doorRain, EventAct.walk,
       isSolo: false,

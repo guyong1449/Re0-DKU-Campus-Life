@@ -3,6 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_achievement_engine.dart';
+import '../../domain/engine/campus_activity_tab_map.dart'
+    show CampusActivityTab, campusQueuedEventTabOverrides, tabForActionId;
+import '../../domain/engine/campus_social.dart'
+    show campusFriendExtraEventContactId;
+import 'campus_event_contact.dart'
+    show campusContactById, campusContactDisplayName;
 import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_copy_config.dart' show CampusTerms;
 import 'campus_stat_value.dart';
@@ -44,8 +50,8 @@ const _recoveryChatter = [
     '眼皮都要打架了吧，先去吃口热饭或者回宿舍歇会儿'
   ),
   (
-    'Classmate',
-    '同学',
+    'Friend',
+    '朋友',
     'Do not push through empty. Grab a quick meal at the canteen first.',
     '别硬撑了，先去食堂垫一口再接着干'
   ),
@@ -414,7 +420,8 @@ class _WeeklyBreakthroughsList extends StatelessWidget {
 
   Widget _breakthroughPill(BuildContext context, WeeklyBreakthrough item) {
     final statKey = item.isHighEnergy ? 'energy' : item.stat;
-    final mark = CampusStatMark.forKey(statKey)!;
+    final mark = CampusStatMark.forKey(statKey);
+    if (mark == null) return const SizedBox.shrink();
     final accent = campusStatInk(statKey);
     final label = item.isHighEnergy
         ? context.choose(
@@ -513,6 +520,7 @@ class CampusDashboardNotices {
     required ValueGetter<bool> courseSelectionRequired,
     required ValueGetter<CampusRun> run,
     required VoidCallback scheduleWeeklyClass,
+    ValueChanged<String>? selectActivityArea,
     required String? Function() takeJustMet,
     required void Function(VoidCallback) updateDashboard,
     required CampusWeekNotices weekNotices,
@@ -524,6 +532,7 @@ class CampusDashboardNotices {
         _getCourseSelectionRequired = courseSelectionRequired,
         _getRun = run,
         _scheduleWeeklyClass = scheduleWeeklyClass,
+        _selectActivityArea = selectActivityArea,
         _takeJustMet = takeJustMet,
         _updateDashboard = updateDashboard,
         _weekNotices = weekNotices,
@@ -537,6 +546,7 @@ class CampusDashboardNotices {
   final ValueGetter<bool> _getCourseSelectionRequired;
   final ValueGetter<CampusRun> _getRun;
   final VoidCallback _scheduleWeeklyClass;
+  final ValueChanged<String>? _selectActivityArea;
   final String? Function() _takeJustMet;
   final void Function(VoidCallback) _updateDashboard;
   final CampusWeekNotices _weekNotices;
@@ -557,11 +567,19 @@ class CampusDashboardNotices {
     }
     _weekSession.weekendPromptScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (context.mounted) _showWeekendShopPrompt();
+      if (!context.mounted ||
+          _busy ||
+          run.roguelikeCounters['weekendShopPromptPending'] != 1) {
+        _weekSession.weekendPromptScheduled = false;
+        return;
+      }
+      _showWeekendShopPrompt();
     });
   }
 
   Future<void> _showWeekendShopPrompt() async {
+    var completed = false;
+    try {
     final settledRun = run;
     final latest = <String, AchievementUnlockToast>{};
     for (final unlock in pendingWeeklyAchievementUnlocks(settledRun)) {
@@ -695,8 +713,221 @@ class CampusDashboardNotices {
         }
       }
     });
+    completed = true;
     if (run.phase != CampusPhase.finale) _scheduleWeeklyClass();
+    } finally {
+      if (!completed) {
+        if (context.mounted) {
+          _updateDashboard(() {
+            _weekSession.showingWeekRecap = false;
+            _weekSession.weekendPromptScheduled = false;
+          });
+        } else {
+          _weekSession.showingWeekRecap = false;
+          _weekSession.weekendPromptScheduled = false;
+        }
+      }
+    }
   }
+
+  void maybeShowFriendExtraEventsPopup() {
+    if (!context.mounted || _busy || _weekSession.weekendPromptScheduled) {
+      return;
+    }
+    if (run.phase == CampusPhase.finale || _courseSelectionRequired) return;
+    final fresh = <({
+      String eventId,
+      String friendName,
+      int level,
+      String title,
+      String tabId,
+    })>[];
+    for (final event in peekCampusExtraEventsForWeek(run)) {
+      final friendId = campusFriendExtraEventContactId(run, event.id);
+      if (friendId == null) continue;
+      final seenKey = 'friendEventPopupSeen:${event.id}';
+      if (run.roguelikeCounters[seenKey] == 1 ||
+          _weekSession.shownFriendEventIds.contains(event.id)) {
+        continue;
+      }
+      final contact = campusContactById(run, friendId);
+      final friendName = campusContactDisplayName(
+        contact.name,
+        context.isChinese,
+      );
+      final title = event.titleFor(run);
+      final tabId = campusQueuedEventTabOverrides[event.id] ??
+          tabForActionId(event.actionId, sceneSource: event.sceneSource);
+      fresh.add((
+        eventId: event.id,
+        friendName: friendName,
+        level: run.socialNetwork[friendId]?.level ?? 0,
+        title: context.choose(title.$1, title.$2),
+        tabId: tabId,
+      ));
+    }
+    if (fresh.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted ||
+          _busy ||
+          _weekSession.weekendPromptScheduled ||
+          run.phase == CampusPhase.finale ||
+          _courseSelectionRequired) {
+        return;
+      }
+      final pending = fresh.where((item) {
+        final seenKey = 'friendEventPopupSeen:${item.eventId}';
+        return run.roguelikeCounters[seenKey] != 1 &&
+            !_weekSession.shownFriendEventIds.contains(item.eventId);
+      }).toList();
+      if (pending.isEmpty) return;
+      for (final item in pending) {
+        _weekSession.shownFriendEventIds.add(item.eventId);
+        run.roguelikeCounters['friendEventPopupSeen:${item.eventId}'] = 1;
+      }
+      CampusAudio.playSoftTap();
+      unawaited(showDialog<void>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          key: const ValueKey('campus-friend-extra-event-dialog'),
+          backgroundColor: panelInk,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: cardLine),
+          ),
+          title: Row(
+            children: [
+              Icon(
+                Icons.people_outline_rounded,
+                size: 19,
+                color: CampusStatMark.social.color,
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  dialog.choose('From a friend', '朋友带来的新事件'),
+                  style: campusHeading.copyWith(fontSize: 16),
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  dialog.choose(
+                    'A classmate you are close with brought a new campus event this week.',
+                    '你和朋友的熟络度触发了本周额外事件，可以直接在校园活动里找到。',
+                  ),
+                  style: const TextStyle(
+                    color: softInk,
+                    fontSize: 12.5,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                for (var i = 0; i < pending.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 8),
+                  Material(
+                    color: surfaceCard,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: CampusStatMark.social.color.withValues(alpha: .35),
+                      ),
+                    ),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: _selectActivityArea == null
+                          ? null
+                          : () {
+                              Navigator.of(dialog).pop();
+                              _selectActivityArea(pending[i].tabId);
+                            },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 10),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    pending[i].title,
+                                    style: const TextStyle(
+                                      color: gameInk,
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    dialog.choose(
+                                      '${pending[i].friendName}${pending[i].level > 0 ? ' (Lv.${pending[i].level})' : ''} · ${_friendEventTabLabel(dialog, pending[i].tabId)}',
+                                      '${pending[i].friendName}${pending[i].level > 0 ? '（Lv.${pending[i].level}）' : ''} · ${_friendEventTabLabel(dialog, pending[i].tabId)}',
+                                    ),
+                                    style: TextStyle(
+                                      color: CampusStatMark.social.color,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (_selectActivityArea != null)
+                              const Icon(
+                                Icons.chevron_right_rounded,
+                                size: 18,
+                                color: softInk,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            if (_selectActivityArea != null && pending.length == 1)
+              TextButton(
+                onPressed: () {
+                  Navigator.of(dialog).pop();
+                  _selectActivityArea(pending.first.tabId);
+                },
+                child: Text(dialog.choose('Go there', '去看看')),
+              ),
+            TextButton(
+              key: const ValueKey('campus-friend-extra-event-dismiss'),
+              onPressed: () => Navigator.of(dialog).pop(),
+              child: const Text(CampusTerms.gotIt),
+            ),
+          ],
+        ),
+      ));
+    });
+  }
+
+  String _friendEventTabLabel(BuildContext context, String tabId) =>
+      switch (tabId) {
+        CampusActivityTab.study => context.choose(CampusTerms.study, '学习'),
+        CampusActivityTab.research =>
+          context.choose(CampusTerms.research, '科研'),
+        CampusActivityTab.friends => context.choose('Friends', '朋友'),
+        CampusActivityTab.clubs => context.choose(CampusTerms.club, '社团'),
+        CampusActivityTab.work => context.choose(CampusTerms.work, '兼职'),
+        CampusActivityTab.social => context.choose(CampusTerms.social, '社交'),
+        CampusActivityTab.outings => context.choose('Outings', '出游'),
+        CampusActivityTab.food => context.choose('Food', '吃饭'),
+        CampusActivityTab.rest => context.choose('Rest', '休整'),
+        _ => context.choose('Campus', '校园'),
+      };
 
   void maybeShowLowEnergyNotice(CampusRun current) {
     if (!context.mounted) return;

@@ -1,0 +1,23 @@
+Portrait inference models
+
+Face Landmarker, Hair Segmenter, and Selfie Multiclass Segmenter
+Google MediaPipe model distribution
+https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker
+https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter
+Files from the Google MediaPipe model bucket, float16/1 and float32/1.
+https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Multiclass
+
+Anime face localization
+DeepGHS anime_face_detection, face_detect_v1.4_n
+https://huggingface.co/deepghs/anime_face_detection
+Model revision 784dc4c0bb692351ddcdbe6131a050b17d3025d5, model card license MIT.
+
+Anime eye localization
+DeepGHS anime_eye_detection, eye_detect_v1.0_n
+https://huggingface.co/deepghs/anime_eye_detection/tree/ba69e3e/eye_detect_v1.0_n
+Model card license OpenRAIL.
+
+Eyeglasses presence
+Matteo Santus, glasses-detector v1.0.0
+https://github.com/mantasu/glasses-detector
+Local ONNX export of classification_eyeglasses_tinyclsnet_v1.pth.

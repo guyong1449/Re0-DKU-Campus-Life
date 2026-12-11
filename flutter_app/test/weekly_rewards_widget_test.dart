@@ -1,4 +1,5 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_settlement.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_models.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_week_settlement.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_weekly_rewards.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/handlers/campus_meta_handler.dart';
@@ -20,6 +21,13 @@ Widget _app(
   bool chinese = true,
   bool reduce = false,
   Future<bool> Function()? acknowledge,
+  Future<CampusActionMetrics?> Function(
+    String taskId,
+    CampusRun expectedRun,
+    CampusRun draft,
+    CampusActionSettlement? settlement,
+  )? onSettleAction,
+  CampusRun? Function()? readSettledRun,
 }) =>
     MaterialApp(
       theme: appTheme,
@@ -39,6 +47,8 @@ Widget _app(
         appearance: const CampusAppearance(),
         onHome: () {},
         onAction: (_) async => true,
+        onSettleAction: onSettleAction,
+        readSettledRun: readSettledRun,
         onWeekendShopPromptSeen: acknowledge,
       ),
     );
@@ -349,9 +359,9 @@ void main() {
     expect(find.text('Missed deadline'), findsNothing);
     expect(find.text('力竭休整'), findsOneWidget);
     expect(find.text('0→32'), findsOneWidget);
-    expect(find.text('Hit ×3→×2'), findsOneWidget);
+    expect(find.text('Combo ×3→×2'), findsOneWidget);
     expect(find.text('(-1)'), findsOneWidget);
-    expect(find.text('Hit -1'), findsNothing);
+    expect(find.text('Combo -1'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -407,7 +417,30 @@ void main() {
       ..['classThisWeek'] = 1;
     initializeWeeklyRewardTracking(run);
 
-    await tester.pumpWidget(_app(run));
+    final save = GameSave()..campus = run;
+    var currentRun = run;
+
+    await tester.pumpWidget(StatefulBuilder(
+      builder: (context, setState) => _app(
+        currentRun,
+        readSettledRun: () => currentRun,
+        onSettleAction: (taskId, expectedRun, draft, settlement) async {
+          final result = performCampusAction(
+            draft,
+            taskId,
+            settlement: settlement ?? const CampusActionSettlement(),
+          );
+          if (result.weekSettled) {
+            settleWeeklyRewards(save, draft);
+          }
+          setState(() {
+            currentRun = draft;
+            save.campus = draft;
+          });
+          return result.metrics;
+        },
+      ),
+    ));
     await _pumpDialog(tester);
     expect(_tab(tester), 0);
 

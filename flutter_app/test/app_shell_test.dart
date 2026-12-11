@@ -148,14 +148,14 @@ void main() {
     await tester.pumpWidget(DkuAmcsApp(controller: controller));
     await tester.pump();
     final pencil = find.byKey(const ValueKey('campus-home-edit-profile'));
-    await tester.scrollUntilVisible(pencil, 100);
+    await tester.scrollUntilVisible(pencil, 100, scrollable: find.byType(Scrollable).first);
     await tester.tap(pencil);
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump(const Duration(milliseconds: 350));
     final name = find.byKey(const ValueKey('campus-profile-name'));
     expect(name, findsOneWidget);
     expect(
-        find.byKey(const ValueKey('campus-profile-character')), findsOneWidget);
+        find.byKey(const ValueKey('campus-profile-editor')), findsOneWidget);
     await tester.enterText(name, 'Robin');
     final picker =
         find.byKey(const ValueKey('campus-profile-idle-face-picker'));
@@ -163,9 +163,19 @@ void main() {
     expect(find.descendant(of: picker, matching: find.text('Calm')),
         findsOneWidget);
     final smile = find.byKey(const ValueKey('campus-profile-idle-face:g'));
-    await tester.ensureVisible(smile);
+    final editorScroll = find
+        .descendant(
+          of: find.byKey(const ValueKey('campus-profile-editor')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await Scrollable.ensureVisible(tester.element(smile), alignment: 0.3);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     await tester.tap(smile);
     await tester.pump(const Duration(milliseconds: 350));
+    tester.state<ScrollableState>(editorScroll).position.jumpTo(0);
+    await tester.pump();
     final preview = find.byKey(const ValueKey('campus-profile-face-preview'));
     expect(tester.widget<CampusHalfPortrait>(preview).appearance.preferredIdleFace,
         CampusPortraitFrame.g);
@@ -263,7 +273,7 @@ void main() {
     save.syncActiveCampusSlot();
     save.campusSlots['slot_3'] = CampusRun.fresh(333)
       ..studentName = 'Other run';
-    final controller = GameController()
+    final controller = _ProfileController()
       ..catalog = catalog
       ..save = save;
     addTearDown(controller.dispose);
@@ -273,10 +283,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     final language = find.byKey(const ValueKey('campus-language-toggle'));
-    await tester.scrollUntilVisible(language, 180);
+    await tester.scrollUntilVisible(language, 180, scrollable: find.byType(Scrollable).first);
     expect(language, findsOneWidget);
     final mode = find.byKey(const ValueKey('campus-mode-selector'));
-    await tester.scrollUntilVisible(mode, 180);
+    await tester.scrollUntilVisible(mode, 180, scrollable: find.byType(Scrollable).first);
     expect(mode, findsOneWidget);
     final shortcuts = find.byKey(const ValueKey('campus-home-navigation'));
     expect(shortcuts, findsOneWidget);
@@ -285,7 +295,7 @@ void main() {
             of: shortcuts, matching: find.byType(NavigationDestination)),
         findsNWidgets(4));
     final profile = find.byKey(const ValueKey('campus-home-character-profile'));
-    await tester.scrollUntilVisible(profile, 240);
+    await tester.scrollUntilVisible(profile, 240, scrollable: find.byType(Scrollable).first);
     expect(profile, findsOneWidget);
     final portrait =
         find.descendant(of: profile, matching: find.byType(CampusHalfPortrait));
@@ -314,7 +324,7 @@ void main() {
     for (var i = 1; i <= 3; i++) {
       final number = find.byKey(ValueKey('campus-slot-number-slot_$i'));
       if (number.evaluate().isEmpty) {
-        await tester.scrollUntilVisible(number, 120);
+        await tester.scrollUntilVisible(number, 120, scrollable: find.byType(Scrollable).first);
       }
       expect(tester.widget<Text>(number).data, '$i');
       final slot = find.byKey(ValueKey('campus-save-slot-slot_$i'));
@@ -323,30 +333,52 @@ void main() {
             findsOneWidget);
         expect(
             find.descendant(
-                of: slot, matching: find.textContaining('Week 4/7')),
+                of: slot, matching: find.textContaining('第 4/7 周')),
             findsOneWidget);
       } else if (i == 2) {
         expect(
             find.descendant(
-                of: slot, matching: find.byIcon(Icons.save_outlined)),
+                of: slot, matching: find.text('空槽位')),
             findsOneWidget);
         expect(save.campusSlots['slot_2'], isNull);
       }
     }
 
-    final restart = find.byKey(const ValueKey('campus-restart-slot-slot_3'));
-    await tester.scrollUntilVisible(restart, 180);
-    await Scrollable.ensureVisible(tester.element(restart), alignment: .5);
+    final duplicate = find.byKey(const ValueKey('campus-duplicate-slot-slot_3'));
+    await tester.scrollUntilVisible(duplicate, 180, scrollable: find.byType(Scrollable).first);
+    await Scrollable.ensureVisible(tester.element(duplicate), alignment: .5);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     final divider =
         find.byKey(const ValueKey('campus-slot-actions-divider-slot_3'));
     final delete = find.byKey(const ValueKey('campus-delete-slot-slot_3'));
     expect(tester.getCenter(divider).dx,
-        greaterThan(tester.getCenter(restart).dx));
+        greaterThan(tester.getCenter(duplicate).dx));
     expect(tester.getCenter(divider).dx, lessThan(tester.getCenter(delete).dx));
     expect(find.byKey(const ValueKey('campus-slot-actions-divider-slot_2')),
         findsNothing);
+    final slot3Number = find.byKey(const ValueKey('campus-slot-number-slot_3'));
+    await tester.tap(slot3Number.hitTestable());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(controller.save!.activeCampusSlot, 'slot_3');
+    final restart = find.byKey(const ValueKey('campus-restart-slot-slot_3'));
+    if (restart.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        slot3Number,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(slot3Number.hitTestable());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    await tester.scrollUntilVisible(
+      restart,
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
     await tester.tap(restart.hitTestable());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -359,8 +391,13 @@ void main() {
         find.descendant(of: confirmation, matching: find.byType(TextButton)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(save.activeCampusSlot, 'slot_1');
-    expect(save.campusSlots['slot_3']?.seed, 333);
+    expect(controller.save!.activeCampusSlot, 'slot_3');
+    await tester.tap(
+        find.byKey(const ValueKey('campus-slot-number-slot_1')).hitTestable());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(controller.save!.activeCampusSlot, 'slot_1');
+    expect(controller.save!.campusSlots['slot_3']?.seed, 333);
     final primary = find.byKey(const ValueKey('campus-home-primary'));
     final scroller = find.byType(Scrollable).first;
     tester.state<ScrollableState>(scroller).position.jumpTo(0);
@@ -410,7 +447,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('campus-in-game-home')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.scrollUntilVisible(mode, 180);
+    await tester.scrollUntilVisible(mode, 180, scrollable: find.byType(Scrollable).first);
     expect(mode, findsOneWidget);
     expect(shortcuts, findsOneWidget);
     final homeDestinations = find.descendant(

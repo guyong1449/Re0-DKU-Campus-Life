@@ -176,7 +176,7 @@ final campusIfRoutes = List<CampusIfRoute>.unmodifiable([
             CampusIfRouteBalance.gluttonyStage1SeniorMinLevel ||
         _owned(run, const {'senior_usb_drive', 'senior_usb'}) ||
         run.memories.contains('mem:senior_usb_drive') ||
-        _counter(run, 'imitationCount') >=
+        (_counter(run, 'imitationCount') + _counter(run, 'gluttonyCount')) >=
             CampusIfRouteBalance.gluttonyStage1MinImitation,
     stage2Condition: (_, __) => true,
     stage3Condition: (run, _) =>

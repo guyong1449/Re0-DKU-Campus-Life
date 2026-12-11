@@ -1,6 +1,7 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/models/game.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
+import 'package:dku_amcs_os_simulator/ui/theme.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_save_slots_card.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_stat_value.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +12,7 @@ GameCatalog _emptyCatalog() => GameCatalog('{"courses":[]}', '[]');
 
 void main() {
   testWidgets(
-      'slot row actions keep their own slot and empty slots are lighter',
+      'slot row actions keep their own slot and populated slots use elevated surface',
       (tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
@@ -21,6 +22,7 @@ void main() {
     save.syncActiveCampusSlot();
     save.campusSlots['slot_3'] = CampusRun.fresh(2, campaignWeeks: 24)
       ..phase = CampusPhase.finale;
+    String? duplicated;
     String? restarted;
     String? deleted;
     String? selected;
@@ -41,38 +43,53 @@ void main() {
         onSelectSlot: (id) => selected = id,
         onRestartSlot: (id) => restarted = id,
         onDeleteSlot: (id) => deleted = id,
-        onSaveAsNewSlot: (_) {},
+        onSaveAsNewSlot: (id) => duplicated = id,
       )),
     ));
     final full = find.byKey(const ValueKey('campus-save-slot-slot_3'));
     final empty = find.byKey(const ValueKey('campus-save-slot-slot_2'));
     Material tile(Finder row) => tester
         .widget(find.ancestor(of: row, matching: find.byType(Material)).first);
-    expect(tile(empty).color!.computeLuminance(),
-        greaterThan(tile(full).color!.computeLuminance()));
-    final restart = find.byKey(const ValueKey('campus-restart-slot-slot_3'));
+    expect(tile(empty).color, slotEmptyFill);
+    expect(tile(full).color, surfaceCard);
+    expect(tile(full).color!.computeLuminance(),
+        greaterThan(tile(empty).color!.computeLuminance()));
+    final duplicate = find.byKey(const ValueKey('campus-duplicate-slot-slot_3'));
     final delete = find.byKey(const ValueKey('campus-delete-slot-slot_3'));
-    expect(find.descendant(of: full, matching: restart), findsOneWidget);
-    expect(tester.getCenter(restart).dx, lessThan(tester.getCenter(delete).dx));
+    expect(find.descendant(of: full, matching: duplicate), findsOneWidget);
+    expect(find.descendant(of: full, matching: delete), findsOneWidget);
+    expect(
+        tester.getCenter(duplicate).dx, lessThan(tester.getCenter(delete).dx));
+    expect(find.byKey(const ValueKey('campus-duplicate-slot-slot_2')),
+        findsNothing);
     expect(
         find.byKey(const ValueKey('campus-restart-slot-slot_2')), findsNothing);
     expect(
         find.byKey(const ValueKey('campus-delete-slot-slot_2')), findsNothing);
-    await tester.tap(restart);
+    await tester.tap(duplicate);
     await tester.tap(delete);
-    expect(restarted, 'slot_3');
+    expect(duplicated, 'slot_3');
     expect(deleted, 'slot_3');
     expect(selected, isNull);
-    expect(find.text('Save slots (3)'), findsOneWidget);
-    expect(find.text('New slot'), findsOneWidget);
-    expect(find.text('Empty'), findsOneWidget);
-    expect(find.textContaining('Week 1/7'), findsOneWidget);
-    expect(find.textContaining('Finished'), findsOneWidget);
+    expect(find.text('存档槽位 (3)'), findsOneWidget);
+    final addSlot = find.byKey(const ValueKey('campus-add-save-slot'));
+    expect(addSlot, findsOneWidget);
+    expect(tester.widget<IconButton>(addSlot).tooltip, '新建存档');
+    expect(
+      find.descendant(of: empty, matching: find.text('点击开启新存档')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('第 1/7 周'), findsOneWidget);
+    expect(find.textContaining('已结业'), findsOneWidget);
     final expandableBody =
         find.byKey(const ValueKey('campus-slot-number-slot_3'));
     await tester.tap(expandableBody);
     await tester.pump();
-    expect(find.text('Duplicate save'), findsOneWidget);
+    expect(selected, 'slot_3');
+    final restart = find.byKey(const ValueKey('campus-restart-slot-slot_3'));
+    expect(restart, findsOneWidget);
+    await tester.tap(restart);
+    expect(restarted, 'slot_3');
     final summary = find.byKey(const ValueKey('campus-slot-summary-slot_3'));
     expect(
         find.descendant(

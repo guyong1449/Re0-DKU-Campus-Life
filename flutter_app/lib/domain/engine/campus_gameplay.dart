@@ -171,6 +171,7 @@ class CampusRoguelikeEngine {
     String? currentSeasonPlan,
     double externalMultiplier = 1,
   }) {
+    if (baseCost <= 0) return 0;
     final profile = CampusActionRules.modifierProfile(
       traitId: traitId,
       currentSeasonPlan: currentSeasonPlan,

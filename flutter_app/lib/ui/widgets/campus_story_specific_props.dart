@@ -64,15 +64,7 @@ extension _SpecificStoryProps on _EventPainter {
     ..lineTo(17, -6.5)
     ..close();
 
-  void _storyUsb(Canvas c, double p) {
-    const desk = _SceneTabletop(_dormLoftDesk);
-    // Rest the open reference book squarely on the clear center-right of the
-    // loft desk top (y = 107), clear of both the left book stack (43..65) and
-    // the desk lamp (118..131).
-    final book = desk.contact(across: .61, depth: 0);
-    c.save();
-    c.translate(book.dx, book.dy);
-    oval(c, 1, .2, 32, 2.2, const Color(0x28776248));
+  void _drawUsbReferenceBook(Canvas c) {
     box(c, -15, -4.5, 32, 4.5, 1, const Color(0xff946353));
     box(c, -14, -6.5, 30, 4.5, .8, const Color(0xfff0e2c5));
     fill(c, _usbBookLeftPage, const Color(0xfffbf2dc));
@@ -86,85 +78,141 @@ extension _SpecificStoryProps on _EventPainter {
       line(c, 4, -11.5 + i * 1.8, 13, -10.7 + i * 1.8,
           const Color(0xffbba98e), .6);
     }
-    c.restore();
+  }
 
-    const slideStart = .06,
-        edge = .24,
-        landed = .44,
-        bounceEnd = .52,
-        bendStart = .58,
-        pickup = .77,
-        standEnd = .93;
+  void _storyUsb(Canvas c, double p) {
+    const desk = _SceneTabletop(_dormLoftDesk);
+    const slideStart = .18,
+        edge = .34,
+        landed = .50,
+        settle = .55,
+        walkStart = .54,
+        walkEnd = .74,
+        bendStart = .76,
+        pickup = .88,
+        standEnd = .98;
     const feet = Offset(165, 151);
     const scale = .91;
-    final tucked = book + const Offset(9.0, -5.8);
-    final tableEdge = Offset(desk.bounds.right + 1.5, desk.bounds.top - 1.5);
-    final floor = feet + const Offset(-9.3, -.8);
+    final pile = desk.contact(across: .64, depth: 0);
+    const volumes = [
+      (30.0, -1.0, Color(0xff956b61)),
+      (27.0, 1.0, Color(0xff788b9c)),
+      (29.0, -.5, Color(0xffa9916c)),
+      (25.0, 1.5, Color(0xff80718b)),
+      (27.0, 0.0, Color(0xff8c7567)),
+    ];
+    const thickness = 2.6;
+    // Two small sways before the slide, with the bottom book planted.
+    final swayTime = (p / slideStart).clamp(0.0, 1.0);
+    final sway = swayTime < 1
+        ? math.sin(swayTime * 4 * math.pi) *
+            (1 - math.pow(2 * swayTime - 1, 6))
+        : 0.0;
+    const swayStep = .55;
+    for (var i = 0; i < volumes.length; i++) {
+      final (width, shift, cover) = volumes[i];
+      final left = pile.dx + shift + i * swayStep * sway - width / 2;
+      final top = pile.dy - (i + 1) * thickness;
+      box(c, left, top, width, thickness, .6, cover);
+      box(c, left + 3, top + .8, width - 4, 1.1, .3,
+          const Color(0xffe7d8b9));
+    }
+    final top = pile + Offset(
+      volumes.length * swayStep * sway,
+      -volumes.length * thickness,
+    );
+    final swayAngle = .065 * sway;
+    final edgeCenter = Offset(desk.bounds.right, desk.bounds.top);
+    final usbFloor = feet + const Offset(-9.3, -.8);
     final slide = _cue(p, slideStart, edge);
     final fall = ((p - edge) / (landed - edge)).clamp(0.0, 1.0);
-    final bounce = ((p - landed) / (bounceEnd - landed)).clamp(0.0, 1.0);
+    final fan = Curves.easeOut.transform(fall);
+    final bounce = ((p - landed) / (settle - landed)).clamp(0.0, 1.0);
+    final arc = math.sin(fall * math.pi);
+    final hop = math.sin(bounce * math.pi);
+    // Only the top two volumes move. Stay on the pile until its right edge,
+    // then settle onto the tabletop briefly before tipping over its edge.
+    final slideX = ui.lerpDouble(top.dx, edgeCenter.dx, slide)!;
+    final sink = Curves.easeIn.transform(((slide - .35) / .65).clamp(0.0, 1.0));
+    final stack = Offset(slideX, ui.lerpDouble(top.dy, edgeCenter.dy, sink)!);
+    void fallingProp(
+      Offset onDesk,
+      Offset onFloor,
+      double tumble,
+      double restAngle,
+      double bounceHeight,
+      double shadowWidth,
+      void Function() draw,
+    ) {
+      // Rock the top pair and the USB around the same contact point.
+      final from = stack + Offset(
+        onDesk.dx * math.cos(swayAngle) - onDesk.dy * math.sin(swayAngle),
+        onDesk.dx * math.sin(swayAngle) + onDesk.dy * math.cos(swayAngle),
+      );
+      final at = Offset(
+        ui.lerpDouble(from.dx, onFloor.dx, fan)!,
+        ui.lerpDouble(from.dy, onFloor.dy, fall * fall)! - hop * bounceHeight,
+      );
+      if (fall > .35) {
+        final opacity = ((fall - .35) / .65).clamp(0.0, 1.0);
+        oval(c, onFloor.dx, onFloor.dy + 1.3,
+            shadowWidth * (.55 + .45 * opacity), 2,
+            const Color(0xff776248).withValues(alpha: opacity * .20));
+      }
+      c.save();
+      c.translate(at.dx, at.dy);
+      c.rotate(swayAngle + arc * tumble + fan * restAngle);
+      draw();
+      c.restore();
+    }
+
+    fallingProp(const Offset(-1, 0), feet + const Offset(-45, -1.3),
+        .78, -.09, 1.2, 24, () {
+      box(c, -12, -4.8, 24, 4.8, 1, const Color(0xff637b73));
+      box(c, -10, -3.5, 21, 2.5, .6, const Color(0xffe6d9b9));
+      box(c, -12, -6.5, 24, 2.7, 1, const Color(0xff78948b));
+    });
+    fallingProp(Offset(2, -6.5 * (1 - fall)), feet + const Offset(-26, 4.0),
+        -.62, .11, 1.8, 28, () {
+      c.scale(.84);
+      _drawUsbReferenceBook(c);
+    });
+
     final bendDown = _usbPickupCurve
         .transform(((p - bendStart) / (pickup - bendStart)).clamp(0.0, 1.0));
     final standUp = _usbStandCurve
         .transform(((p - pickup) / (standEnd - pickup)).clamp(0.0, 1.0));
     final reach = p < pickup ? bendDown : 1.0 - standUp;
-    final inspect = _cue(p, .84, .98);
+    final inspect = _cue(p, pickup, standEnd);
     final holding = p >= pickup;
-
     if (!holding) {
-      late final Offset usb;
-      late final double angle;
-      if (p < edge) {
-        usb = Offset(
-          ui.lerpDouble(tucked.dx, tableEdge.dx, slide)!,
-          ui.lerpDouble(
-              tucked.dy, tableEdge.dy, Curves.easeIn.transform(slide))!,
-        );
-        angle = ui.lerpDouble(-.12, .28, slide)!;
-      } else if (p < landed) {
-        usb = Offset(
-          ui.lerpDouble(
-              tableEdge.dx, floor.dx, Curves.easeOut.transform(fall))!,
-          ui.lerpDouble(tableEdge.dy, floor.dy, fall * fall)!,
-        );
-        angle = .28 * (1 - fall) + math.sin(fall * math.pi) * .95;
-      } else if (p < bounceEnd) {
-        final hop = math.sin(bounce * math.pi);
-        usb = Offset(floor.dx, floor.dy - hop * 4.2);
-        angle = -.18 * hop;
-      } else {
-        usb = floor;
-        angle = 0;
-      }
-
-      if (p >= landed) {
-        final hop = p < bounceEnd ? math.sin(bounce * math.pi) : 0.0;
-        oval(c, floor.dx + 1, floor.dy + 2.8, 12 - hop * 2.5, 2 - hop * .35,
-            const Color(0x38776248).withValues(alpha: .22 - hop * .07));
-      } else if (fall > .35) {
-        final shadow = ((fall - .35) / .65).clamp(0.0, 1.0);
-        oval(c, usb.dx + 1, floor.dy + 2.8, 6 + 6 * shadow, 1.2 + .8 * shadow,
-            const Color(0x38776248).withValues(alpha: .22 * shadow));
-      }
-
-      c.save();
-      c.translate(usb.dx, usb.dy);
-      c.rotate(angle);
-      _oldUsb(c, Offset.zero);
-      c.restore();
+      fallingProp(const Offset(8, -14), usbFloor, 1.1, 0, 4, 11,
+          () => _oldUsb(c, Offset.zero));
     }
 
     final lookDown =
-        .06 + .16 * _cue(p, .34, .56) - .12 * _cue(p, pickup, standEnd);
-    runner(c, feet, false, false, 0, false, character,
+        .06 + .16 * _cue(p, edge, bendStart) - .12 * _cue(p, pickup, standEnd);
+    const walkDistance = 46.0;
+    final step = ((p - walkStart) / (walkEnd - walkStart)).clamp(0.0, 1.0);
+    final travelled =
+        walkDistance * campusOneWayTravelProgress(step, paceVariation: .20);
+    final walking = step > 0 && step < 1;
+    final stride = walking
+        ? campusActorTravelStride(travelled, scale) *
+            math.sin(step * math.pi).clamp(0.0, .62) / .62
+        : 0.0;
+    runner(c, feet + Offset(walkDistance - travelled, 0), false, false,
+        stride, false, character,
         scale: scale,
+        routeWalking: walking,
+        blocking: CampusActorBlocking.fixedMark,
         floorReach: reach,
         headTilt: lookDown,
         authoredExpression: true,
-        expression: p >= .18 && p < .54
+        expression: p >= edge && p < walkStart
             ? CampusSpriteExpression.surprise
             : CampusSpriteExpression.calm,
-        frontHand: CampusHandPose.desk,
+        frontHand: reach > 0 || holding ? CampusHandPose.desk : null,
         handMotion: inspect,
         heldProp: holding ? (canvas, grip) => _oldUsb(canvas, grip) : null);
   }

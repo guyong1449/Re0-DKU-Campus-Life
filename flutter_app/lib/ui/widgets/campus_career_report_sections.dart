@@ -89,18 +89,10 @@ extension CampusCareerReportSections on CampusCareerReportData {
     }
 
     String resolveName(String id) {
-      final custom = run.contactNames[id];
-      if (custom != null && custom.trim().isNotEmpty) return custom.trim();
+      final resolved =
+          run.displayNameFor(id, chinese: context.isChinese).trim();
+      if (resolved.isNotEmpty) return resolved;
       final history = peerMap[id];
-      if (campusPeers.containsKey(id) ||
-          campusRecurringContacts.containsKey(id) ||
-          id == 'crush' ||
-          id.startsWith('crush_')) {
-        return campusContactDisplayName(
-          run.classmateName(id),
-          context.isChinese,
-        );
-      }
       if (history != null && history.isNotEmpty) {
         return campusContactDisplayName(
           history.last.contact,
@@ -231,7 +223,6 @@ extension CampusCareerReportSections on CampusCareerReportData {
     final npcStyle = campusPersonStyle(
       run,
       styleKey,
-      roommateIsWoman: appearance.look.isWoman,
     );
 
     return Row(
@@ -341,9 +332,13 @@ extension CampusCareerReportSections on CampusCareerReportData {
       });
     for (final peer in rankedPeers.take(4)) {
       final latest = peer.value.last;
+      final resolvedContact =
+          run.displayNameFor(peer.key, chinese: context.isChinese).trim();
+      final peerName =
+          resolvedContact.isNotEmpty ? resolvedContact : label(latest.contact);
       entries.add(CareerReportTimelineEntry(
         kind: CareerReportEntryKind.peerMeet,
-        title: '${label(latest.contact)} · ${label(latest.title)}',
+        title: '$peerName · ${label(latest.title)}',
         subtitle: label(latest.action),
         badge: tr('${peer.value.length} encounters', '${peer.value.length} 次交集'),
         accent: charPrimary,

@@ -72,7 +72,7 @@ void main() {
           of: buff,
           matching: find.byIcon(CampusActionMark.research.icon),
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
         find.descendant(
@@ -141,7 +141,7 @@ void main() {
       find.descendant(
           of: notesFinder,
           matching: find.byIcon(CampusActionMark.research.icon)),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.descendant(of: notesFinder, matching: find.text('学业/科研 +15% ×2')),
@@ -169,7 +169,7 @@ void main() {
     expect(
       find.descendant(
           of: askFinder, matching: find.byIcon(CampusActionMark.research.icon)),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.descendant(of: askFinder, matching: find.text('学业/科研')),

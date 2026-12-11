@@ -285,9 +285,9 @@ void main() {
         ),
       ),
     ));
-    expect(find.text('Hit 0/3'), findsAtLeastNWidgets(2));
-    expect(find.text('Hit 1/3 +3%'), findsOneWidget);
-    expect(find.text('Hit 4/6 +12%'), findsOneWidget);
+    expect(find.text('Combo 0/3'), findsAtLeastNWidgets(2));
+    expect(find.text('Combo 1/3 +3%'), findsOneWidget);
+    expect(find.text('Combo 4/6 +12%'), findsOneWidget);
     expect(find.byKey(const ValueKey('campus-hit-progress-bar')), findsNWidgets(4));
     expect(find.byKey(const ValueKey('campus-hit-seg-6')), findsNWidgets(4));
     expect(find.byKey(const ValueKey('campus-hit-cashout-button')), findsNothing);

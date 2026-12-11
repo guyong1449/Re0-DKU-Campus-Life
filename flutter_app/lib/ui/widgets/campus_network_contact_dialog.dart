@@ -9,13 +9,13 @@ Widget _buildCampusContactStudio({
   CampusNpcStyle? initialNpcStyle,
   CampusContactSpriteOverride? initialSprite,
   required bool initialIsCrush,
-  required Future<bool> Function({
-    required String name,
-    String? role,
-    String? lookName,
-    bool? isCrush,
-    CampusContactSpriteOverride? sprite,
-  }) onSave,
+  required Future<bool> Function(CampusContactPatch patch) onSave,
+
+
+
+
+
+
 }) =>
     CampusContactStudioPage(
       name: name,

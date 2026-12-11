@@ -297,6 +297,7 @@ CompositeEndingReport evaluateCompositeRoguelikeEnding(CampusRun run) {
   );
   final eligibleMainEndings = [
     for (final item in candidates) _endingFromCatalog(item.$1, run),
+    if (completedIfEndings.isEmpty && candidates.isEmpty && run.campaignWeeks > CampusBalanceConfig.sprintCampaignWeeks && run.academic <= campusEndingThreshold(run, full: CampusEndingBalance.unresolvableMaxAcademicFull, sprint: CampusEndingBalance.unresolvableMaxAcademicSprint)) _endingFromCatalog('unresolvable', run),
     if (run.money <= CampusEndingBalance.brokeMaxMoney && run.totalMoneyEarned >= brokeMinEarned)
       _endingFromCatalog('broke_survivor', run),
   ];

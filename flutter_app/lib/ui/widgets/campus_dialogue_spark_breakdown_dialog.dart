@@ -8,8 +8,86 @@ import '../../domain/models/campus_spark_context.dart';
 import '../language.dart';
 import '../theme.dart';
 
+class CampusSparkHintBanner extends StatelessWidget {
+  const CampusSparkHintBanner({
+    super.key,
+    required this.text,
+    this.onTap,
+  });
+
+  final String text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: sparkMist.withValues(alpha: .62),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: sparkAccent.withValues(alpha: .32)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.auto_awesome_rounded,
+            size: 15,
+            color: sparkAccent,
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                color: gameInk,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                height: 1.35,
+              ),
+            ),
+          ),
+          if (onTap != null) ...[
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 16,
+              color: sparkAccent,
+            ),
+          ],
+        ],
+      ),
+    );
+    if (onTap == null) return content;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: content,
+      ),
+    );
+  }
+}
+
+String _sparkGainStatLabel(BuildContext context, String stat) => switch (stat) {
+      'academic' => context.choose('Academic', '学业'),
+      'tech' || 'skill' => context.choose('Skill', '技能'),
+      'social' => context.choose('Social', '人际'),
+      'money' => context.choose('Money', '金钱'),
+      'affinity' => context.choose('Affinity', '好感'),
+      _ => stat,
+    };
+
+String _sparkGainDeltaLabel(String stat, int base, int boosted) {
+  final prefix = stat == 'money' ? '+¥' : '+';
+  return '$prefix$base → $prefix$boosted';
+}
+
 Future<void> showCampusSparkBreakdownDialog(
-    BuildContext context, CampusSparkBreakdown breakdown) {
+  BuildContext context,
+  CampusSparkBreakdown breakdown, {
+  Map<String, (int, int)> sparkGains = const {},
+}) {
   String factor(double value) => CampusSparkEngine.sparkMultiplierLabel(value);
   return showDialog<void>(
     context: context,
@@ -28,6 +106,7 @@ Future<void> showCampusSparkBreakdownDialog(
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (index, source) in breakdown.sources.indexed)
             if (source.amount > 0)
@@ -58,6 +137,43 @@ Future<void> showCampusSparkBreakdownDialog(
               ),
             ],
           ),
+          if (sparkGains.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            const Divider(color: cardLine),
+            const SizedBox(height: 6),
+            Text(
+              dialog.choose('Boosted gains', '本次放大明细'),
+              style: const TextStyle(
+                color: softInk,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            for (final entry in sparkGains.entries)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(_sparkGainStatLabel(dialog, entry.key)),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      _sparkGainDeltaLabel(
+                        entry.key,
+                        entry.value.$1,
+                        entry.value.$2,
+                      ),
+                      style: const TextStyle(
+                        color: sparkAccent,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
         ],
       ),
       actions: [

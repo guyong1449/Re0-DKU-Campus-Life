@@ -41,6 +41,7 @@ class CampusDashboardSceneSettlement {
             CampusDashboardActiveScene, {String? choiceId})
         eventPresentation,
     required ValueChanged<CampusRun> maybeShowLowEnergyNotice,
+    VoidCallback? maybeShowFriendExtraEvents,
     required ValueGetter<CampusRun? Function()?> readSettledRun,
     required ValueGetter<CampusRun> run,
     required CampusDashboardSceneSession sceneSession,
@@ -58,6 +59,7 @@ class CampusDashboardSceneSettlement {
         _getCourseSelectionRequired = courseSelectionRequired,
         _eventPresentation = eventPresentation,
         _maybeShowLowEnergyNotice = maybeShowLowEnergyNotice,
+        _maybeShowFriendExtraEvents = maybeShowFriendExtraEvents,
         _getReadSettledRun = readSettledRun,
         _getRun = run,
         _sceneSession = sceneSession,
@@ -78,6 +80,7 @@ class CampusDashboardSceneSettlement {
   final CampusDashboardEventPresentation Function(CampusDashboardActiveScene,
       {String? choiceId}) _eventPresentation;
   final ValueChanged<CampusRun> _maybeShowLowEnergyNotice;
+  final VoidCallback? _maybeShowFriendExtraEvents;
   final ValueGetter<CampusRun? Function()?> _getReadSettledRun;
   final ValueGetter<CampusRun> _getRun;
   final CampusDashboardSceneSession _sceneSession;
@@ -147,6 +150,7 @@ class CampusDashboardSceneSettlement {
     if ((wasWeeklyClass || active.isWeeklyFestival) &&
         !CampusWeeklyClassEngine.needsClass(run)) {
       unawaited(_weekNotices.dailyEventsPhase(context, run.totalWeekPlayed));
+      _maybeShowFriendExtraEvents?.call();
     }
     _scheduleWeekendShopPrompt();
   }
@@ -200,7 +204,7 @@ class CampusDashboardSceneSettlement {
         scene.sceneId, scene.expressionTag, beat,
         previousRun.seed + prepared.previousWeek * 17 + active.occurrence,
       );
-      if (!prepared.exhaustedBeforeAction &&
+      if (
           (scene.isIfScene || choiceSpec != presentation.spec)) {
         final replay = CampusSceneReplay(
           sceneKey: presentation.visualTask.visualKey,
@@ -241,7 +245,7 @@ class CampusDashboardSceneSettlement {
       final risk = receipt.risk;
       final unlocks = _settledAchievementUnlocks(achievementsBefore, settled);
       final settlement = CampusDialogueSettlement(
-        choiceId: prepared.exhaustedBeforeAction ? null : choice.choiceId,
+        choiceId: choice.choiceId,
         exhaustedBeforeAction: prepared.exhaustedBeforeAction,
         expression: expression,
         statChanges: receipt.statChanges,
@@ -282,7 +286,7 @@ class CampusDashboardSceneSettlement {
         CampusAudio.playCheckResult(
           success: risk.outcome == DialogueRiskOutcome.success,
         );
-      } else if (drops.isEmpty && !prepared.exhaustedBeforeAction) {
+      } else if (drops.isEmpty) {
         if (receipt.inspired) {
           CampusAudio.feedbackForSparkBurst();
         } else {

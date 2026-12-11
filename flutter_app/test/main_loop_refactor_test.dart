@@ -58,16 +58,16 @@ void main() {
     expect(CampusActionRules.sprintTransitionGainMultiplier(run), 1.0);
   });
 
-  test('weekly extra event cap starts at 4 and upgrades to 5 via shop', () {
+  test('weekly extra event cap starts at 6 and upgrades to 7 via shop', () {
     final run = CampusRun(202)
       ..totalWeekPlayed = 6
       ..money = 1000;
-    expect(weeklyExtraEventCap(run), 4);
+    expect(weeklyExtraEventCap(run), 6);
 
     final offers1 = CampusShopEngine.refreshWeeklyOffers(run, seed: 11);
     expect(offers1.map((i) => i.id), contains('campus_radar_pass'));
     expect(CampusShopEngine.purchase(run, 'campus_radar_pass'), isTrue);
-    expect(weeklyExtraEventCap(run), 5);
+    expect(weeklyExtraEventCap(run), 7);
     expect(run.equippedItemIds, contains('campus_radar_pass'));
 
     run
@@ -75,7 +75,7 @@ void main() {
       ..scheduledRandomEventIds = [];
     final scheduled =
         campusExtraEventsForWeek(run, week: 6, rng: const _ZeroRandom());
-    expect(scheduled.length, inInclusiveRange(4, 5));
+    expect(scheduled.length, inInclusiveRange(6, 7));
   });
 
   test('multiple IF routes complete Stage 3 and return to main story', () {
@@ -200,19 +200,20 @@ void main() {
           rarity: CampusItemRarity.common,
           offeredWeek: 1,
         ),
-      ]
-      ..lockedTaskCard = const CampusTaskCard(
-        id: 2,
-        templateId: 'rare_gpu_night',
-        actionId: 'research',
-        rarity: CampusItemRarity.rare,
-        offeredWeek: 1,
-        unlocked: true,
-      );
+        const CampusTaskCard(
+          id: 2,
+          templateId: 'rare_gpu_night',
+          actionId: 'research',
+          rarity: CampusItemRarity.rare,
+          offeredWeek: 1,
+          unlocked: true,
+        ),
+      ];
 
     performCampusAction(run, 'research',
         settlement: const CampusActionSettlement(taskCardId: 1));
     expect(run.roguelikeCounters['lastTasksCompletedCount'], 2);
-    expect(run.lockedTaskCard, isNull);
+    expect(run.taskBoard.map((card) => card.id), isNot(contains(1)));
+    expect(run.taskBoard.map((card) => card.id), isNot(contains(2)));
   });
 }

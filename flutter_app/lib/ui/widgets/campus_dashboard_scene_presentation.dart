@@ -26,16 +26,16 @@ typedef CampusDashboardEventPresentation = ({
 class CampusDashboardScenePresentation {
   CampusDashboardScenePresentation({
     required ValueGetter<CampusRun> run,
-    required ValueGetter<bool> playerIsWoman,
+
     required CampusDashboardSceneSession sceneSession,
     required CampusDashboardWeekSession weekSession,
   })  : _getRun = run,
-        _playerIsWoman = playerIsWoman,
+
         _sceneSession = sceneSession,
         _weekSession = weekSession;
 
   final ValueGetter<CampusRun> _getRun;
-  final ValueGetter<bool> _playerIsWoman;
+
   final CampusDashboardSceneSession _sceneSession;
   final CampusDashboardWeekSession _weekSession;
 
@@ -178,7 +178,7 @@ class CampusDashboardScenePresentation {
 
   CampusNpcStyle? _styleFor(CampusEventContact? contact) => contact == null
       ? null
-      : campusPersonStyle(run, contact.styleKey, roommateIsWoman: _playerIsWoman());
+      : campusPersonStyle(run, contact.styleKey);
 
   final _opening = Expando<CampusDashboardEventPresentation>();
   final _branches = Expando<Map<String, CampusDashboardEventPresentation>>();

@@ -161,7 +161,6 @@ enum CampusScopeMark {
         CampusScopeMark.research => [CampusActionMark.research.icon],
         CampusScopeMark.studyResearch => [
             CampusStatMark.academic.icon,
-            CampusActionMark.research.icon,
           ],
       };
 

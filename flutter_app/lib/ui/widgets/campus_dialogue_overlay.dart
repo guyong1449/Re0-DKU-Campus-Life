@@ -228,7 +228,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
             (contact == null
                 ? null
                 : campusPersonStyle(widget.run, contact.styleKey,
-                    roommateIsWoman: widget.appearance.look.isWoman));
+                ));
     final dialogueBody = Column(mainAxisSize: MainAxisSize.min, children: [
       if (showIntro)
         Padding(

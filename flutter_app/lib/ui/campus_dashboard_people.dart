@@ -8,7 +8,6 @@ import '../domain/engine/campus_catalog.dart';
 import '../domain/engine/campus_copy_config.dart' show CampusClassmateRoster;
 import '../domain/engine/major_catalog.dart';
 import '../domain/models/campus_appearance.dart';
-import '../domain/models/campus_relationship.dart';
 import '../domain/models/campus_run.dart';
 import 'campus_audio.dart';
 import 'campus_dashboard_action_option.dart';
@@ -31,14 +30,7 @@ class CampusDashboardPeople {
     required CampusDashboardChromeSession chromeSession,
     required ValueChanged<int> selectTab,
     required this.context,
-    required ValueGetter<
-            Future<bool> Function(String id,
-                {String? name,
-                String? role,
-                String? lookName,
-                bool? isCrush,
-                CampusContactSpriteOverride? sprite})?>
-        customizeDispatch,
+    required ValueGetter<CampusContactCustomizeCallback?> customizeDispatch,
     required ValueGetter<CampusRun> run,
     required Future<void> Function(CampusDashboardActionOption selected,
             {int? taskCardId, String? targetContactId})
@@ -60,13 +52,7 @@ class CampusDashboardPeople {
   final BuildContext context;
   final CampusDashboardChromeSession _chromeSession;
   final ValueChanged<int> _selectTab;
-  final ValueGetter<
-      Future<bool> Function(String id,
-          {String? name,
-          String? role,
-          String? lookName,
-          bool? isCrush,
-          CampusContactSpriteOverride? sprite})?> _getCustomizeDispatch;
+  final ValueGetter<CampusContactCustomizeCallback?> _getCustomizeDispatch;
   final ValueGetter<CampusRun> _getRun;
   final Future<void> Function(CampusDashboardActionOption selected,
       {int? taskCardId, String? targetContactId}) _startAction;
@@ -74,47 +60,38 @@ class CampusDashboardPeople {
   final CampusDashboardWeekSession _weekSession;
 
   bool get _busy => _getBusy();
-  Future<bool> Function(String id,
-      {String? name,
-      String? role,
-      String? lookName,
-      bool? isCrush,
-      CampusContactSpriteOverride? sprite})? get _customizeDispatch => _getCustomizeDispatch();
+  CampusContactCustomizeCallback? get _customizeDispatch =>
+      _getCustomizeDispatch();
   CampusRun get run => _getRun();
 
-  Future<bool> customizeContact(
-    String id, {
-    String? name,
-    String? role,
-    String? lookName,
-    bool? isCrush,
-    CampusContactSpriteOverride? sprite,
-  }) async {
+  Future<bool> customizeContact(String id, CampusContactPatch patch) async {
     final persist = _customizeDispatch;
-    final changed = persist == null ||
-        await persist(
-          id,
-          name: name,
-          role: role,
-          lookName: lookName,
-          isCrush: isCrush,
-          sprite: sprite,
-        );
+    final changed = persist == null || await persist(id, patch);
     if (changed && context.mounted) {
       _updateDashboard(() {
         if (persist == null) {
-          run.applyContactCustomization(
-            id,
-            name: name,
-            role: role,
-            lookName: lookName,
-            isCrush: isCrush,
-            sprite: sprite,
-          );
+          run.applyContactPatch(id, patch);
         }
       });
     }
     return changed;
+  }
+
+  Future<void> pickProfessorForResearch(
+      CampusDashboardActionOption option) async {
+    if (_busy || _weekSession.weekendPromptScheduled) return;
+    if (run.knownProfessors().length <= 1) {
+      await _startAction(option);
+      return;
+    }
+    final picked = await showCampusPickProfessorSheet(context, run: run);
+    if (!context.mounted ||
+        picked == null ||
+        _busy ||
+        _weekSession.weekendPromptScheduled) {
+      return;
+    }
+    await _startAction(option, targetContactId: picked);
   }
 
   void invitePersonDirectly({
@@ -124,7 +101,10 @@ class CampusDashboardPeople {
     required bool isCrush,
   }) {
     if (_busy || _weekSession.weekendPromptScheduled) return;
-    if (isProfessor && !run.canEmailProfessor(targetId)) return;
+    final profKey = isProfessor && targetId.startsWith('professor:')
+        ? targetId.substring(10)
+        : targetId;
+    if (isProfessor && !run.canEmailProfessor(profKey)) return;
     unawaited(_invitePersonWithActivityChoice(
       targetId: targetId,
       displayName: displayName,
@@ -146,7 +126,12 @@ class CampusDashboardPeople {
       isProfessor: isProfessor,
       isCrush: isCrush,
     );
-    if (!context.mounted || chosen == null) return;
+    if (!context.mounted ||
+        chosen == null ||
+        _busy ||
+        _weekSession.weekendPromptScheduled) {
+      return;
+    }
     final resolvedTarget = isProfessor
         ? (targetId.startsWith('professor:') ? targetId : 'professor:$targetId')
         : targetId;
@@ -177,7 +162,12 @@ class CampusDashboardPeople {
         for (final c in classmates) (id: c.id, name: c.name, isCrush: c.isCrush),
       ],
     );
-    if (!context.mounted || pickedId == null) return;
+    if (!context.mounted ||
+        pickedId == null ||
+        _busy ||
+        _weekSession.weekendPromptScheduled) {
+      return;
+    }
     await _startAction(option, targetContactId: pickedId);
   }
 
@@ -318,9 +308,7 @@ class CampusDashboardPeople {
     if (professorOnly) {
       leadingIcon = Icons.mail_outline_rounded;
       leadingColor = sky;
-      heading = run.hasStartedResearch
-          ? context.choose('Email research mentor', '写邮件给导师')
-          : context.choose('Email a professor', '写邮件给教授');
+      heading = context.choose('Email a professor', '写邮件给教授');
       sheetTitle = heading;
     } else if (classmateOnly) {
       leadingIcon = Icons.chat_bubble_outline_rounded;
@@ -443,7 +431,7 @@ class CampusDashboardPeople {
     if (_busy || _weekSession.weekendPromptScheduled) return;
     final candidateIds = run.crushIds.toList();
     if (candidateIds.isEmpty) {
-      _startAction(option);
+      await _startAction(option);
       return;
     }
     final selectedId = await showCampusCrushInvitePicker(
@@ -453,11 +441,16 @@ class CampusDashboardPeople {
       readAppearance: _getAppearance,
       isCrushContact: _isCrushContact,
     );
-    if (!context.mounted || selectedId == null) return;
+    if (!context.mounted ||
+        selectedId == null ||
+        _busy ||
+        _weekSession.weekendPromptScheduled) {
+      return;
+    }
     final contact = campusContactById(run, selectedId);
     final displayName =
         campusContactDisplayName(contact.name, context.isChinese);
-    _startAction(
+    await _startAction(
       (
         actionId: option.actionId,
         title: context.choose('Meet $displayName', '约 $displayName 单独出来'),
@@ -527,25 +520,20 @@ class CampusDashboardPeople {
   List<({String id, String name, String role, bool canEmail})>
       _unlockedProfessors(BuildContext context) {
     final known = run.knownProfessors();
-    final mentorKey = run.researchMentorKey;
-    final entries = known.entries.toList();
-    if (run.hasStartedResearch && mentorKey != null) {
-      entries.sort((a, b) {
-        final aMentor = a.key == mentorKey;
-        final bMentor = b.key == mentorKey;
+    final entries = known.entries.toList()
+      ..sort((a, b) {
+        final aMentor = run.isResearchMentor(a.key);
+        final bMentor = run.isResearchMentor(b.key);
         if (aMentor != bMentor) return aMentor ? -1 : 1;
         return 0;
       });
-    }
     return [
       for (final entry in entries)
         (
           id: entry.key,
           name: run.contactNames['professor:${entry.key}'] ??
               campusContactDisplayName(entry.value.name, context.isChinese),
-          role: (run.hasStartedResearch && entry.key == mentorKey) ||
-                  (run.hasResearchMentor &&
-                      entry.key == run.contact(CampusBond.mentor).$2)
+          role: run.isResearchMentor(entry.key)
               ? 'Mentor'
               : entry.value.courses.isNotEmpty
                   ? courseCode(entry.value.courses.first)

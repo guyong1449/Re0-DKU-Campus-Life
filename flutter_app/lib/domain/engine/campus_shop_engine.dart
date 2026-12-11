@@ -340,6 +340,7 @@ class CampusShopEngine {
       run.consumables.update(itemId, (count) => count + 1, ifAbsent: () => 1);
     } else if (!run.ownedItemIds.contains(itemId)) {
       run.ownedItemIds.add(itemId);
+      _clearOfferLock(run, itemId);
     }
     return true;
   }
@@ -404,8 +405,9 @@ class CampusShopEngine {
         !run.ownedItemIds.contains(itemId)) {
       return false;
     }
+    final alreadyEquipped = run.equippedItemIds.contains(itemId);
     final equipped = run.equipItem(itemId);
-    if (equipped) _recordEquipmentEquip(run);
+    if (equipped && !alreadyEquipped) _recordEquipmentEquip(run);
     return equipped;
   }
 

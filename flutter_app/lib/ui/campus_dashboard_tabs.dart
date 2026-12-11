@@ -27,13 +27,13 @@ class CampusDashboardTabs {
     required CampusDashboardChromeSession chromeSession,
     required this.context,
     required ValueGetter<bool> courseSelectionRequired,
-    required Future<bool> Function(String id,
-            {String? name,
-            String? role,
-            String? lookName,
-            bool? isCrush,
-            CampusContactSpriteOverride? sprite})
-        customizeContact,
+    required CampusContactCustomizeCallback customizeContact,
+
+
+
+
+
+
     required void Function(
             {required String targetId,
             required String displayName,
@@ -74,12 +74,12 @@ class CampusDashboardTabs {
   final CampusDashboardChromeSession _chromeSession;
   final BuildContext context;
   final ValueGetter<bool> _getCourseSelectionRequired;
-  final Future<bool> Function(String id,
-      {String? name,
-      String? role,
-      String? lookName,
-      bool? isCrush,
-      CampusContactSpriteOverride? sprite}) _customizeContact;
+  final CampusContactCustomizeCallback _customizeContact;
+
+
+
+
+
   final void Function(
       {required String targetId,
       required String displayName,
@@ -115,7 +115,12 @@ class CampusDashboardTabs {
         onInviteContact: (targetId, displayName, isProfessor) {
           if (_busy ||
               _weekSession.weekendPromptScheduled ||
-              run.phase == CampusPhase.finale) {
+              _courseSelectionRequired ||
+              run.phase == CampusPhase.finale ||
+              (isProfessor &&
+                  !run.canEmailProfessor(targetId.startsWith('professor:')
+                      ? targetId.substring(10)
+                      : targetId))) {
             return;
           }
           CampusAudio.feedbackForTabSwitch();

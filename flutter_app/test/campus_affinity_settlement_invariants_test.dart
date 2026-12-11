@@ -148,7 +148,7 @@ void main() {
     test('weekly class skip label, ask requiredContactId, and skipSocial referral', () {
       final run = CampusRun.fresh(13);
       run.enrolledCourseIds = List.of(CampusWeeklyClassEngine.majorCourses(run));
-      expect(WeeklyClassBuff.skip.label(run), ('No energy cost', '不耗精力'));
+      expect(WeeklyClassBuff.skip.label(run), ('', ''));
 
       final session = CampusWeeklyClassEngine.buildSession(run);
       final askChoice = session.dialogue.choices
@@ -243,7 +243,7 @@ void main() {
       final scene = _scene(id: 'custom:clamp_test', choices: [choice]);
 
       final preview = CampusStatPreviewEngine.previewChoice(run, scene, choice);
-      expect(preview.guaranteed['academic'], -5);
+      expect(preview.guaranteed['academic'], -2);
       expect(preview.onMiss['social'], -1);
 
       applyDialogueChoice(

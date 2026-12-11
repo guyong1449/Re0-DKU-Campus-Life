@@ -20,6 +20,21 @@ enum _SpriteHair {
   oneEye,
   covered,
   softPart,
+  closeCrop,
+  crewCut,
+  brushedUp,
+  slickedBack,
+  tuckedBob,
+  curtainBob,
+  curlyCrop,
+  looseCurls,
+  lowPony,
+  highPony,
+  topBun,
+  sideBraid,
+  twinTails,
+  halfUp,
+  shaved,
 }
 
 enum _SpriteClothes {
@@ -39,6 +54,8 @@ enum _SpriteClothes {
   loopTie,
   kimono,
   yukata,
+  standCollar,
+  tailoredSuit,
 }
 
 enum _SpriteBag { none, backpack, sling, tote, satchel, drawstring }
@@ -80,6 +97,14 @@ extension _SpriteLowerWear on _SpriteClothes {
         _SpriteClothes.blazer || _SpriteClothes.uniform => (
             const Color(0xff414555),
             const Color(0xff454b62)
+          ),
+        _SpriteClothes.standCollar => (
+            const Color(0xff2e3344),
+            const Color(0xff303747)
+          ),
+        _SpriteClothes.tailoredSuit => (
+            const Color(0xff53474c),
+            const Color(0xff413743)
           ),
         _SpriteClothes.patient => (
             const Color(0xff907b8c),
@@ -306,9 +331,11 @@ extension _SpriteLookStyle on CampusPortraitLook {
 }
 
 extension _SpriteWardrobeArt on _CampusBrushes {
-  void _drawBackHair(Canvas c, _SpriteHair shape, Color hair) {
+  void _drawBackHair(Canvas c, _SpriteHair shape, Color hair,
+      {required bool trimShort}) {
     // Side lengths follow the bob, lobe, or longer locks of the portrait.
     final profile = switch (shape) {
+      _SpriteHair.shaved => null,
       _SpriteHair.sideBob => (-14.6, -23.0, 13.0, -25.8),
       _SpriteHair.roundBob => (-14.8, -26.0, 14.7, -26.8),
       _SpriteHair.bluntBob => (-14.7, -25.0, 14.8, -25.6),
@@ -318,22 +345,33 @@ extension _SpriteWardrobeArt on _CampusBrushes {
       _SpriteHair.curledBob => (-17.4, -23.2, 16.5, -24.6),
       _SpriteHair.ribbon => (-14.2, -19.3, 12.2, -20.8),
       _SpriteHair.sideLock => (-15.2, -14.7, 13.3, -28.0),
-      _SpriteHair.longSweep || _SpriteHair.oneEye || _SpriteHair.layers => (
-          -15.2,
-          -26.4,
-          8.0,
-          -29.0
-        ),
+      _SpriteHair.neat => (-13.6, -31.6, 10.0, -33.0),
+      _SpriteHair.softPart =>
+        trimShort ? (-13.7, -33.5, 10.8, -34.1) : (-15.4, -27.2, 11.8, -29.1),
+      _SpriteHair.closeCrop => (-12.8, -35.9, 11.0, -36.0),
+      _SpriteHair.crewCut || _SpriteHair.brushedUp => (-13.6, -34.2, 12.0, -35.5),
+      _SpriteHair.slickedBack || _SpriteHair.topBun => (-13.8, -33.3, 13.0, -34.2),
+      _SpriteHair.tuckedBob => (-14.7, -26.0, 11.0, -32.4),
+      _SpriteHair.curtainBob => (-15.5, -25.0, 15.0, -25.8),
+      _SpriteHair.curlyCrop => (-15.8, -30.0, 13.8, -31.3),
+      _SpriteHair.looseCurls => (-17.9, -13.5, 17.0, -14.4),
+      _SpriteHair.lowPony || _SpriteHair.highPony => (-14.1, -32.4, 12.8, -33.4),
+      _SpriteHair.sideBraid => (-14.7, -25.8, 13.7, -27.5),
+      _SpriteHair.twinTails => (-14.2, -26.0, 13.6, -26.8),
+      _SpriteHair.halfUp => (-16.5, -16.4, 15.5, -19.2),
+      _SpriteHair.longSweep || _SpriteHair.oneEye || _SpriteHair.layers =>
+        trimShort ? (-13.9, -33.5, 8.3, -34.5) : (-15.2, -26.4, 8.0, -29.0),
       _SpriteHair.slightPart ||
       _SpriteHair.spikes ||
       _SpriteHair.wisps ||
       _SpriteHair.cowlick ||
-      _SpriteHair.neat ||
-      _SpriteHair.covered ||
-      _SpriteHair.softPart =>
-        (-14.5, -28.2, 7.0, -31.0),
+      _SpriteHair.covered =>
+        trimShort ? (-13.6, -33.6, 7.0, -34.8) : (-14.5, -28.2, 7.0, -31.0),
     };
+    if (profile == null) return;
     final (left, leftTip, right, rightTip) = profile;
+    final shade = Color.lerp(hair, const Color(0xff262233), .17)!;
+    _drawTiedOrCurledHair(c, shape, shade);
     if (shape == _SpriteHair.ribbon) {
       final bow = Path()
         ..moveTo(-11, -39)
@@ -353,18 +391,114 @@ extension _SpriteWardrobeArt on _CampusBrushes {
           right - 4, rightTip + 1, right - 1.4, rightTip + .6, right, rightTip)
       ..cubicTo(right - .9, rightTip - 5, right + 1, -39, 10, -44)
       ..close();
-    fill(c, silhouette, Color.lerp(hair, const Color(0xff262233), .17)!);
+    fill(c, silhouette, shade);
+  }
+
+  void _drawTiedOrCurledHair(Canvas c, _SpriteHair shape, Color shade) {
+    final hairPaint = Paint()..color = shade;
+    void curl(double x, double y, double w, double h) {
+      c.drawOval(Rect.fromCenter(center: Offset(x, y), width: w, height: h), hairPaint);
+    }
+
+    void tail(double startX, double startY, double endX, double endY) {
+      final width = endX < startX ? -1.0 : 1.0;
+      fill(
+        c,
+        Path()
+          ..moveTo(startX, startY)
+          ..cubicTo(startX + width * 11, startY - 3, endX + width * 5,
+              endY - 7, endX, endY)
+          ..cubicTo(endX - width * 1, endY - 7, startX + width * 4,
+              startY + 8, startX - width * 1, startY + 4)
+          ..close(),
+        shade,
+      );
+      curl(startX + width * 2, startY + 2, 5, 5);
+    }
+
+    switch (shape) {
+      case _SpriteHair.lowPony:
+        tail(-12, -34, -21, -18);
+      case _SpriteHair.highPony:
+        tail(-11, -46, -22, -26);
+      case _SpriteHair.twinTails:
+        tail(-12, -39, -23, -19);
+        tail(11, -39, 22, -19);
+      case _SpriteHair.topBun:
+        curl(-2, -51, 13, 11);
+      case _SpriteHair.halfUp:
+        curl(-10, -46, 10, 10);
+        tail(-11, -42, -17, -22);
+      case _SpriteHair.sideBraid:
+        for (var i = 0; i < 5; i++) {
+          curl(-14.5 - i * 1.15, -30 + i * 3.6, 8 - i * .9, 6);
+        }
+        line(c, -20.5, -15.2, -17.3, -15.4, const Color(0xffbf8b71), 1.2);
+      case _SpriteHair.looseCurls:
+        for (final side in [-1, 1]) {
+          for (var i = 0; i < 5; i++) {
+            curl(side * (14.5 + (i.isEven ? 2.3 : .3)), -34 + i * 4.2, 10, 9);
+          }
+        }
+      case _SpriteHair.curlyCrop:
+        for (final (x, y) in const [(-12.0, -43.0), (-9.0, -48.0),
+          (-4.0, -49.5), (2.0, -49.5), (8.0, -47.7), (12.5, -43.5)]) {
+          curl(x, y, 8.5, 9);
+        }
+      default:
+        break;
+    }
   }
 
   void _drawFringe(Canvas c, _SpriteHair shape, Color hair,
       {required bool detailed}) {
+    if (shape == _SpriteHair.shaved) {
+      fill(
+        c,
+        Path()
+          ..moveTo(-7.6, -39.7)
+          ..cubicTo(-5.8, -42.1, -2.5, -43.35, 1.4, -43.4)
+          ..cubicTo(5.2, -43.35, 8.3, -42, 10.1, -39.7)
+          ..cubicTo(7.4, -41, 4.4, -41.75, 1.4, -41.75)
+          ..cubicTo(-2, -41.75, -5.1, -41.0, -7.6, -39.7)
+          ..close(),
+        hair,
+      );
+      return;
+    }
+    if (shape == _SpriteHair.closeCrop || shape == _SpriteHair.crewCut) {
+      final close = shape == _SpriteHair.closeCrop;
+      fill(
+        c,
+        Path()
+          ..moveTo(-12.6, -37)
+          ..cubicTo(-14.4, -43, -8, close ? -47.5 : -49.8, -3,
+              close ? -47.8 : -49.5)
+          ..cubicTo(6, close ? -48 : -50.2, 13, -46, 14, -39)
+          ..quadraticBezierTo(9, -41.2, 5, -42.2)
+          ..quadraticBezierTo(0, -42.7, -8, -40)
+          ..quadraticBezierTo(-10.8, -38.4, -12.6, -37)
+          ..close(),
+        hair,
+      );
+      return;
+    }
     // Keep the original round cap and vary the parting and fringe inside it.
     final bangs = Path()
-      ..moveTo(-12, -33)
-      ..quadraticBezierTo(-16, -51, 1, -48);
-    if (shape == _SpriteHair.cowlick || shape == _SpriteHair.wisps) {
+      ..moveTo(-12, -33);
+    if (shape == _SpriteHair.brushedUp) {
+      bangs
+        ..cubicTo(-14.3, -41.5, -11.8, -46.7, -6.0, -48.1)
+        ..cubicTo(-1.3, -49.4, 4.2, -49.8, 7.6, -47.7);
+    } else {
+      bangs.quadraticBezierTo(-16, -51, 1, -48);
+    }
+    if (shape == _SpriteHair.wisps) {
       bangs.quadraticBezierTo(4.2, -49.0, 3, -51);
       bangs.quadraticBezierTo(6.9, -50.1, 7, -47);
+    } else if (shape == _SpriteHair.cowlick) {
+      bangs.quadraticBezierTo(4, -47.5, 5.1, -54.0);
+      bangs.quadraticBezierTo(9, -52.3, 8, -47.4);
     }
     bangs.quadraticBezierTo(13.8, -49, 14.7, -38);
     switch (shape) {
@@ -383,9 +517,37 @@ extension _SpriteWardrobeArt on _CampusBrushes {
         bangs.quadraticBezierTo(13, -34.6, 9, -35.9);
         bangs.quadraticBezierTo(3, -36.3, -3.6, -43.4);
         bangs.quadraticBezierTo(-7, -36, -10.5, -35);
-      case _SpriteHair.slightPart || _SpriteHair.neat || _SpriteHair.softPart:
+      case _SpriteHair.slightPart:
         bangs.quadraticBezierTo(9, -37, 4.8, -42);
         bangs.quadraticBezierTo(-1.5, -37.2, -10.5, -35);
+      case _SpriteHair.neat:
+        bangs.quadraticBezierTo(9.4, -39.7, 4.9, -42.8);
+        bangs.quadraticBezierTo(-2.8, -39.8, -10.7, -36.7);
+      case _SpriteHair.softPart:
+        bangs.quadraticBezierTo(11.2, -35.4, 9.6, -34.1);
+        bangs.quadraticBezierTo(4.7, -37.1, .8, -43.7);
+        bangs.quadraticBezierTo(-4.1, -36.2, -10.6, -34.7);
+      case _SpriteHair.curtainBob || _SpriteHair.looseCurls:
+        bangs.quadraticBezierTo(12.9, -33.4, 11.4, -31.8);
+        bangs.quadraticBezierTo(6.9, -36.3, .8, -44.7);
+        bangs.quadraticBezierTo(-2.7, -36.7, -9.5, -33.8);
+      case _SpriteHair.slickedBack || _SpriteHair.brushedUp || _SpriteHair.topBun:
+        bangs.quadraticBezierTo(10.8, -41, 6, -43);
+        bangs.quadraticBezierTo(-2, -44.5, -10.8, -37.2);
+      case _SpriteHair.curlyCrop:
+        bangs.quadraticBezierTo(10, -35.4, 7.6, -39);
+        bangs.quadraticBezierTo(4.3, -34, 1.5, -39.6);
+        bangs.quadraticBezierTo(-1, -34, -3.4, -38.9);
+        bangs.quadraticBezierTo(-6, -35.7, -9.5, -37);
+      case _SpriteHair.tuckedBob || _SpriteHair.halfUp || _SpriteHair.sideBraid:
+        bangs.quadraticBezierTo(7.1, -38, 2.7, -44.7);
+        bangs.quadraticBezierTo(-4, -37.5, -10.7, -34.0);
+      case _SpriteHair.lowPony || _SpriteHair.highPony || _SpriteHair.twinTails:
+        bangs.quadraticBezierTo(9.5, -36.1, 6.1, -37.2);
+        bangs.quadraticBezierTo(1.8, -38.5, -1.4, -44.1);
+        bangs.quadraticBezierTo(-5.9, -38.1, -10.4, -35.0);
+      case _SpriteHair.closeCrop || _SpriteHair.crewCut || _SpriteHair.shaved:
+        break;
       case _SpriteHair.sideBob ||
           _SpriteHair.waves ||
           _SpriteHair.sideLock ||
@@ -581,10 +743,54 @@ extension _SpriteWardrobeArt on _CampusBrushes {
         line(c, 1, -18, -.5, -13.4, accent, 1.55);
         line(c, 1, -18, 2.5, -13.4, accent, 1.55);
         dot(c, 1, -18, 1.12, accent);
-      case _SpriteClothes.blazer:
-        v(cream, bottom: -16, width: 1.7);
-        line(c, 1, -21, 1, -13, const Color(0xff94576b), 1.3);
-        line(c, -5.5, -15.7, -3.4, -15.7, cream, .75);
+      case _SpriteClothes.blazer || _SpriteClothes.tailoredSuit:
+        final tailored = shape == _SpriteClothes.tailoredSuit;
+        final lapel =
+            tailored ? shirt : Color.lerp(shirt, const Color(0xffbac3cb), .22)!;
+        final linen = tailored ? accent : Color.lerp(cream, accent, .53)!;
+        fill(c, Path()
+          ..moveTo(-4.6, -24)
+          ..lineTo(5.5, -24)
+          ..lineTo(.8, -16.5)
+          ..close(), linen);
+        fill(c, Path()
+          ..moveTo(-5.2, -24)
+          ..lineTo(-2.8, -24)
+          ..lineTo(.65, -16.3)
+          ..lineTo(-5.1, -20.3)
+          ..lineTo(-4.1, -21.5)
+          ..lineTo(-6.3, -22)
+          ..close(), lapel);
+        fill(c, Path()
+          ..moveTo(4.8, -24)
+          ..lineTo(2.8, -24)
+          ..lineTo(.65, -16.3)
+          ..lineTo(6.4, -20.4)
+          ..lineTo(5, -21.5)
+          ..lineTo(7.1, -22.3)
+          ..close(), lapel);
+        final tie = tailored
+            ? const Color(0xff25162e)
+            : Color.lerp(shirt, const Color(0xff744853), .55)!;
+        line(c, .6, -23, .8, -17.1, tie, 1.38);
+        dot(c, .8, -14.4, .68, edge);
+        line(c, -5.7, -16.6, -3.3, -16.6, tailored ? edge : lapel, .83);
+      case _SpriteClothes.standCollar:
+        final raisedCollar = Path()
+          ..moveTo(-5.5, -22)
+          ..lineTo(-4.6, -26.2)
+          ..quadraticBezierTo(-2.6, -25.2, -.6, -23.1)
+          ..lineTo(1.1, -21.2)
+          ..lineTo(3.8, -25.8)
+          ..lineTo(5.3, -25.0)
+          ..lineTo(5.7, -21.0)
+          ..quadraticBezierTo(2.8, -19.8, 1.1, -19.8)
+          ..quadraticBezierTo(-2.9, -20.2, -5.5, -22)
+          ..close();
+        fill(c, raisedCollar, shirt);
+        outline(c, raisedCollar, edge, .65);
+        line(c, 1.1, -21.2, 1.45, -10.8, edge, .72);
+        dot(c, 2.65, -16.9, .71, const Color(0xff68625f));
       case _SpriteClothes.uniform:
         box(c, -3.4, -24.6, 6.8, 2.5, .8, shirt);
         for (final y in [-21.0, -17.6, -14.2]) {

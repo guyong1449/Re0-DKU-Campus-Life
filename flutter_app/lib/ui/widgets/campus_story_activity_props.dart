@@ -296,7 +296,7 @@ extension _StoryActionFixes on _EventPainter {
     const guardScale = .85;
     runner(c, guard, true, false, 0, false, _partner,
         scale: guardScale,
-        actorStyle: campusPersonStyle(null, 'npc:guard'),
+        actorStyle: hasScenePartner ? null : campusPersonStyle(null, 'npc:guard'),
         blocking: CampusActorBlocking.fixedMark,
         expression: CampusSpriteExpression.stern,
         frontHand: CampusHandPose.hold,

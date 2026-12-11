@@ -245,10 +245,7 @@ void main() {
             ? warEnding.posterQuoteZh
             : warEnding.posterQuoteEn;
         final quoteWidget = tester.widget<Text>(find.text(quoteText).first);
-        expect(
-          quoteWidget.style?.fontStyle,
-          locale.languageCode == 'zh' ? FontStyle.normal : FontStyle.italic,
-        );
+        expect(quoteWidget.style?.fontStyle, FontStyle.italic);
 
         final ifPrideStrip = find.byKey(const ValueKey('ending-strip-if_pride'));
         await tester.scrollUntilVisible(
@@ -281,7 +278,12 @@ void main() {
             : prideEnding.posterQuoteEn;
         final prideQuoteWidget =
             tester.widget<Text>(find.text(prideQuoteText).first);
-        expect(prideQuoteWidget.style?.color, ifRouteInk);
+        expect(prideQuoteWidget.style?.fontStyle, FontStyle.italic);
+        expect(prideQuoteWidget.style?.color, quoteWidget.style?.color);
+        final ifNodeBadge = tester.widget<Text>(
+          find.text(locale.languageCode == 'zh' ? 'IF 节点' : 'IF Node'),
+        );
+        expect(ifNodeBadge.style?.color, ifRouteInk);
       },
     );
   }

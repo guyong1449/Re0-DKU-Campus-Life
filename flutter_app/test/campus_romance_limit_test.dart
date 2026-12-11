@@ -7,6 +7,7 @@ import 'package:dku_amcs_os_simulator/domain/models/campus_relationship.dart';
 import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/ui/game_controller.dart';
+import 'package:dku_amcs_os_simulator/ui/theme.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_ending_scene.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_event_scene.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_network_sheet.dart';
@@ -120,12 +121,12 @@ void main() {
       return tester.widget<CampusSceneStill>(scene).npc;
     }
     final second = find.byKey(ValueKey('ending-partner-${ids[1]}'));
-    expect(tester.widget<ChoiceChip>(second).selected, isTrue);
+    expect(tester.widget<CampusChoiceChip>(second).selected, isTrue);
     expect(partner()?.portrait, CampusPortraitLook.f07);
     final first = find.byKey(ValueKey('ending-partner-${ids[0]}'));
     await tester.tap(first);
     await tester.pump();
-    expect(tester.widget<ChoiceChip>(first).selected, isTrue);
+    expect(tester.widget<CampusChoiceChip>(first).selected, isTrue);
     expect(partner()?.portrait, CampusPortraitLook.m09);
     expect(tester.takeException(), isNull);
   });

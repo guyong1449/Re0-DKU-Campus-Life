@@ -9,6 +9,80 @@ import 'package:dku_amcs_os_simulator/ui/campus_start_page.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_character_studio.dart';
 
 void main() {
+  testWidgets('studio preview moves the figure right and edits colours without losing accessories',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var appearance = const CampusAppearance(
+      spriteMode: CampusPlayerSpriteMode.custom,
+      customSprite: CampusSpriteCustomization(
+        hairStyle: 'curtainBob',
+        hairColorHex: 0xff211e1a,
+        skinColorHex: 0xffb68771,
+        glasses: true,
+      ),
+    );
+    const photoKey = ValueKey('profile-portrait-for-layout');
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: StatefulBuilder(
+            builder: (context, update) => CampusStudioPreviewCard(
+              appearance: appearance,
+              displayName: 'Alex',
+              previewKey: photoKey,
+              onAppearanceChanged: (value) => update(() => appearance = value),
+            ),
+          ),
+        ),
+      ),
+    ));
+    expect(tester.getCenter(find.text('Alex')).dx,
+        lessThan(tester.getCenter(find.byKey(photoKey)).dx));
+    final backdrop = find.byKey(const ValueKey('studio-preview-backdrop'));
+    final before = tester.widget<Container>(backdrop).decoration;
+    await tester.tap(find.byKey(const ValueKey('studio-background-dark')));
+    await tester.pump();
+    expect(tester.widget<Container>(backdrop).decoration, isNot(before));
+    final slider = find.byKey(const ValueKey('studio-color-lightness'));
+    tester.widget<Slider>(slider).onChanged!(.28);
+    await tester.pump();
+    final reloaded = CampusAppearance.fromJson(appearance.toJson());
+    expect(reloaded.effectiveSprite?.skinColorHex, isNot(0xffb68771));
+    expect(reloaded.effectiveSprite?.hairStyle, 'curtainBob');
+    expect(reloaded.effectiveSprite?.hairColorHex, 0xff211e1a);
+    expect(reloaded.effectiveSprite?.glasses, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('all portrait filters fit and open on a narrow profile',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    CampusPortraitLook? chosen;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: CampusStudioLookPicker(
+              selectedLook: CampusPortraitLook.m16,
+              onSelected: (look) => chosen = look,
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('Style A'));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('studio-look:f04')));
+    expect(chosen, CampusPortraitLook.f04);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
       'onboarding auto-syncs gender and pronouns with portrait look even when initialPronouns is passed',
       (tester) async {
@@ -26,7 +100,7 @@ void main() {
     ));
 
     Finder keyed(String key) => find.byKey(ValueKey(key));
-    final maleLook = keyed('onboarding-look:${CampusPortraitLook.m03.name}');
+    final maleLook = keyed('onboarding-look:${CampusPortraitLook.m14.name}');
     await tester.scrollUntilVisible(
       maleLook,
       200,
@@ -53,7 +127,7 @@ void main() {
     await tester.pump();
 
     expect(submitted, isNotNull);
-    expect(submitted!.appearance.look, CampusPortraitLook.m03);
+    expect(submitted!.appearance.look, CampusPortraitLook.m14);
     expect(submitted!.gender, 'man');
     expect(submitted!.pronouns, 'he');
   });

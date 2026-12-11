@@ -3,6 +3,7 @@ part of 'campus_event_scene.dart';
 mixin _CampusBrushes on CampusCanvasBrushes {
   CampusNpcStyle? get npcStyle => null;
   CampusPortraitLook? get playerLook => null;
+  CampusSpriteCustomization? get playerSprite => null;
   int get _crowdSeed => 306;
   bool get showSpriteBags => true;
   bool spriteBlink(bool companion) => false;
@@ -18,7 +19,9 @@ mixin _CampusBrushes on CampusCanvasBrushes {
         local.height < 90) {
       return;
     }
-    final bounds = painter._sceneBounds(c, local.intersect(c.getLocalClipBounds()));
+    final clipped = local.intersect(c.getLocalClipBounds());
+    if (clipped.isEmpty) return;
+    final bounds = painter._sceneBounds(c, clipped);
     final overlap = bounds.intersect(const Rect.fromLTWH(0, 34, 300, 128));
     if (overlap.width >= 290 && overlap.height >= 100) {
       throw StateError(

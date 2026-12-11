@@ -5,6 +5,8 @@ import '../../domain/engine/campus_dialogue_engine.dart';
 import '../../domain/engine/campus_gameplay_models.dart';
 import '../../domain/engine/campus_local_outings.dart'
     show campusSeasonalOutingId, campusWeeklyInvitations, campusWeeklyOutings;
+import '../../domain/engine/campus_social.dart'
+    show campusFriendExtraEventContactId, resolveCampusStoryNames;
 import '../../domain/engine/campus_weekly_class.dart';
 import '../../domain/engine/major_catalog.dart';
 import '../../domain/events/event_registry.dart';
@@ -12,6 +14,7 @@ import '../../domain/models/campus_run.dart';
 import '../campus_dashboard_nav_fx.dart';
 import '../campus_dashboard_session.dart';
 import '../language.dart';
+import 'campus_event_contact.dart';
 import 'campus_weekly_routine_intro.dart';
 
 class CampusDashboardWeeklyRoutine {
@@ -23,6 +26,7 @@ class CampusDashboardWeeklyRoutine {
         commitActionDraft,
     required this.context,
     required ValueGetter<bool> courseSelectionRequired,
+    VoidCallback? maybeShowFriendExtraEvents,
     required ValueGetter<CampusRun? Function()?> readSettledRun,
     required ValueGetter<CampusRun> run,
     required CampusDashboardSceneSession sceneSession,
@@ -32,6 +36,7 @@ class CampusDashboardWeeklyRoutine {
         _chromeSession = chromeSession,
         _commitActionDraft = commitActionDraft,
         _getCourseSelectionRequired = courseSelectionRequired,
+        _maybeShowFriendExtraEvents = maybeShowFriendExtraEvents,
         _getReadSettledRun = readSettledRun,
         _getRun = run,
         _sceneSession = sceneSession,
@@ -44,6 +49,7 @@ class CampusDashboardWeeklyRoutine {
       [CampusActionSettlement?]) _commitActionDraft;
   final BuildContext context;
   final ValueGetter<bool> _getCourseSelectionRequired;
+  final VoidCallback? _maybeShowFriendExtraEvents;
   final ValueGetter<CampusRun? Function()?> _getReadSettledRun;
   final ValueGetter<CampusRun> _getRun;
   final CampusDashboardSceneSession _sceneSession;
@@ -116,7 +122,11 @@ class CampusDashboardWeeklyRoutine {
     }
     for (final invite in campusWeeklyInvitations(run)) {
       addCandidate(
-        context.choose(invite.title.$1, invite.title.$2),
+        resolveCampusStoryNames(
+          run,
+          context.choose(invite.title.$1, invite.title.$2),
+          chinese: context.isChinese,
+        ),
         seasonal: false,
         remainingWeeks: 0,
         fresh: true,
@@ -124,7 +134,11 @@ class CampusDashboardWeeklyRoutine {
     }
     for (final outing in campusWeeklyOutings(run)) {
       addCandidate(
-        context.choose(outing.title.$1, outing.title.$2),
+        resolveCampusStoryNames(
+          run,
+          context.choose(outing.title.$1, outing.title.$2),
+          chinese: context.isChinese,
+        ),
         seasonal: outing.id == seasonalId,
         remainingWeeks: 0,
         fresh: true,
@@ -153,7 +167,10 @@ class CampusDashboardWeeklyRoutine {
         1,
         sceneSource: sceneKey,
       ),
-      dialogue: festival.dialogueFor(run),
+      dialogue: campusPersonalizeGenericClassmateScene(
+        run,
+        festival.dialogueFor(run),
+      ),
       // Record the marker with the committed event settlement.
       storyEffect: (draft, _, __) {
         draft.roguelikeCounters['autoFestivalShownWeek'] =
@@ -167,6 +184,7 @@ class CampusDashboardWeeklyRoutine {
     if (!context.mounted) return;
     if (!openNextWeeklyScene()) {
       _updateDashboard(() => _sceneSession.showingRoutineIntro = false);
+      _maybeShowFriendExtraEvents?.call();
     }
   }
 
@@ -193,6 +211,24 @@ class CampusDashboardWeeklyRoutine {
     return false;
   }
 
+  List<({String friendName, String eventTitle})> _friendWeeklyHighlights() {
+    final result = <({String friendName, String eventTitle})>[];
+    for (final event in peekCampusExtraEventsForWeek(run)) {
+      final friendId = campusFriendExtraEventContactId(run, event.id);
+      if (friendId == null) continue;
+      final friendName = run.displayNameFor(
+        friendId,
+        chinese: context.isChinese,
+      );
+      final title = event.titleFor(run);
+      result.add((
+        friendName: friendName,
+        eventTitle: context.choose(title.$1, title.$2),
+      ));
+    }
+    return result;
+  }
+
   Widget buildWeeklyRoutineIntro() {
     final courses =
         CampusWeeklyClassEngine.majorCourses(run).map(courseCode).join(' · ');
@@ -202,8 +238,13 @@ class CampusDashboardWeeklyRoutine {
       courseCodes: courses,
       preEventTitle: preEvent == null
           ? null
-          : context.choose(preEvent.title.$1, preEvent.title.$2),
+          : resolveCampusStoryNames(
+              run,
+              context.choose(preEvent.title.$1, preEvent.title.$2),
+              chinese: context.isChinese,
+            ),
       weeklyHighlights: _weeklyHighlights(),
+      friendHighlights: _friendWeeklyHighlights(),
       onEnter: _enterWeeklyRoutineFromIntro,
     );
   }
@@ -214,7 +255,8 @@ class CampusDashboardWeeklyRoutine {
     _updateDashboard(scene.beginSettlement);
     final initial = run;
     var latest = initial;
-    while (CampusWeeklyClassEngine.needsClass(latest)) {
+    try {
+      while (CampusWeeklyClassEngine.needsClass(latest)) {
       final buff = latest.energy > 0
           ? WeeklyClassBuff.notes
           : WeeklyClassBuff.skip;
@@ -232,6 +274,18 @@ class CampusDashboardWeeklyRoutine {
         return;
       }
       latest = _readSettledRun?.call() ?? draft;
+    }
+    } catch (_) {
+      if (context.mounted) {
+        _updateDashboard(() {
+          if (identical(latest, initial)) {
+            scene.cancelSettlement();
+          } else {
+            _applyWeeklyClassState(latest);
+          }
+        });
+      }
+      rethrow;
     }
     _updateDashboard(_sceneSession.close);
   }

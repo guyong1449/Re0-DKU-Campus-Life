@@ -146,6 +146,7 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
       name: save.studentName,
       appearance: save.appearance,
       pronouns: run.pronouns,
+      initialGender: run.gender,
     );
     if (!mounted || result == null) return;
     final currentName = CampusRun.validStudentName(save.studentName) ?? 'Alex';
@@ -312,15 +313,17 @@ class _CampusAppState extends State<_CampusApp> with WidgetsBindingObserver {
               onSocialAction: _campusAction,
               onRenameContact: (id, name) => _campusAction(
                   'renameCampusContact', {'contactId': id, 'name': name}),
-              onCustomizeContact: (id,
-                      {name, role, lookName, isCrush, sprite}) =>
-                  _campusAction('customizeCampusContact', {
-                'contactId': id,
-                if (name != null) 'name': name,
-                if (role != null) 'role': role,
-                if (lookName != null) 'look': lookName,
-                if (isCrush != null) 'isCrush': isCrush,
-                if (sprite != null) 'sprite': sprite.toJson(),
+              onCustomizeContact: (id, patch) => _campusAction('customizeCampusContact', {
+                'id': id,
+                ...patch.toJson(),
+
+
+
+
+
+
+
+
               }),
               readSettledRun: () => _controller.save?.campus,
               readAchievementState: () => _controller.save?.campusAchievementState,

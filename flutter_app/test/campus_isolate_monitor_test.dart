@@ -111,6 +111,6 @@ void main() {
 
     expect(find.byKey(const ValueKey('career-report-play-duration')),
         findsOneWidget);
-    expect(find.text('本局用时 12分34秒'), findsOneWidget);
+    expect(find.text('用时 12m 34s'), findsOneWidget);
   });
 }

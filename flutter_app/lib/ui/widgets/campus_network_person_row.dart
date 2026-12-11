@@ -46,16 +46,7 @@ class _PersonRow extends StatelessWidget {
   final CampusNetworkNode? networkNode;
   final bool classmate;
 
-  static const _levelThresholds = CampusNetworkBalance.levelThresholds;
   static const _cardPadding = EdgeInsets.symmetric(horizontal: 12, vertical: 8);
-
-  int _levelFor(int score) {
-    var lv = 0;
-    for (var i = 1; i < _levelThresholds.length; i++) {
-      if (score >= _levelThresholds[i]) lv = i;
-    }
-    return lv;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -149,15 +140,17 @@ class _PersonRow extends StatelessWidget {
           const SizedBox(height: 6),
         ],
         Builder(builder: (context) {
+          const thresholds = CampusNetworkBalance.levelThresholds;
           final rawPoints = networkNode?.familiarityPoints ?? 0;
           final effectiveScore = rawPoints > affinity ? rawPoints : affinity;
-          final level = (networkNode?.level ?? 0) > _levelFor(effectiveScore)
+          final computedLevel =
+              CampusNetworkBalance.levelForPoints(effectiveScore);
+          final level = (networkNode?.level ?? 0) > computedLevel
               ? networkNode!.level
-              : _levelFor(effectiveScore);
-          final isMax = level >= _levelThresholds.length - 1;
-          final floor = _levelThresholds[level];
-          final ceil =
-              isMax ? _levelThresholds.last : _levelThresholds[level + 1];
+              : computedLevel;
+          final isMax = level >= thresholds.length - 1;
+          final floor = thresholds[level];
+          final ceil = isMax ? thresholds.last : thresholds[level + 1];
           final progress = isMax
               ? 1.0
               : ((effectiveScore - floor) / (ceil - floor)).clamp(0.0, 1.0);
@@ -166,67 +159,116 @@ class _PersonRow extends StatelessWidget {
               : level >= 1
                   ? alert
                   : softInk;
-          return Row(
+          final passive = classmate ? campusFriendPassiveBuffFor(id) : null;
+          final passiveActive =
+              level >= CampusNetworkBalance.passiveBuffMinLevel;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              CampusAffinityBadge(
-                key: ValueKey('contact-affinity-$id'),
-                points: effectiveScore,
-                suffix: isMax ? ' MAX' : '/$ceil',
-                iconSize: 13,
-                fontSize: 12,
-                tooltipMessage: isMax
-                    ? context.choose('Affinity $effectiveScore (Max Lv.$level)',
-                        '好感度 $effectiveScore · Lv.$level 已满')
-                    : context.choose(
-                        'Affinity $effectiveScore / $ceil (Lv.$level → Lv.${level + 1})',
-                        '好感度 $effectiveScore/$ceil · Lv.$level → Lv.${level + 1}'),
-              ),
-              const SizedBox(width: 6),
-              CampusTag(
-                key: ValueKey('contact-level-$id'),
-                style: CampusTagStyle.fromColors(
-                  ink: lvColor,
-                  mist: lvColor,
-                  fillAlpha: .14,
-                  outlineAlpha: .42,
-                ),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                radius: 8,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      level >= 4
-                          ? Icons.auto_awesome_rounded
-                          : Icons.star_rounded,
-                      size: 11,
-                      color: lvColor,
+              Row(
+                children: [
+                  CampusAffinityBadge(
+                    key: ValueKey('contact-affinity-$id'),
+                    points: effectiveScore,
+                    suffix: isMax ? ' MAX' : '/$ceil',
+                    iconSize: 13,
+                    fontSize: 12,
+                    tooltipMessage: isMax
+                        ? context.choose(
+                            'Affinity $effectiveScore (Max Lv.$level)',
+                            '好感度 $effectiveScore · Lv.$level 已满')
+                        : context.choose(
+                            'Affinity $effectiveScore / $ceil (Lv.$level → Lv.${level + 1})',
+                            '好感度 $effectiveScore/$ceil · Lv.$level → Lv.${level + 1}'),
+                  ),
+                  const SizedBox(width: 6),
+                  CampusTag(
+                    key: ValueKey('contact-level-$id'),
+                    style: CampusTagStyle.fromColors(
+                      ink: lvColor,
+                      mist: lvColor,
+                      fillAlpha: .14,
+                      outlineAlpha: .42,
                     ),
-                    const SizedBox(width: 2.5),
-                    Text(
-                      'Lv.$level',
-                      style: TextStyle(
-                        color: lvColor,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w500,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                    radius: 8,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          level >= 4
+                              ? Icons.auto_awesome_rounded
+                              : Icons.star_rounded,
+                          size: 11,
+                          color: lvColor,
+                        ),
+                        const SizedBox(width: 2.5),
+                        Text(
+                          'Lv.$level',
+                          style: TextStyle(
+                            color: lvColor,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 4,
+                        backgroundColor: cardLine.withValues(alpha: .55),
+                        valueColor: AlwaysStoppedAnimation<Color>(lvColor),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 4,
-                    backgroundColor: cardLine.withValues(alpha: .55),
-                    valueColor: AlwaysStoppedAnimation<Color>(lvColor),
+              if (passive != null) ...[
+                const SizedBox(height: 5),
+                CampusTag(
+                  key: ValueKey('contact-passive-$id'),
+                  style: CampusTagStyle.fromColors(
+                    ink: passiveActive ? seafoam : softInk,
+                    mist: passiveActive ? academicMist : surfaceCard,
+                    fillAlpha: passiveActive ? .78 : .85,
+                    outlineAlpha: passiveActive ? .42 : .35,
+                  ),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  radius: 8,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        passiveActive
+                            ? Icons.bolt_rounded
+                            : Icons.lock_outline_rounded,
+                        size: 11,
+                        color: passiveActive ? seafoam : softInk,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        passiveActive
+                            ? passive.label(isZh: context.isChinese)
+                            : 'Lv.${CampusNetworkBalance.passiveBuffMinLevel}: ${passive.label(isZh: context.isChinese)}',
+                        style: TextStyle(
+                          color: passiveActive ? seafoam : softInk,
+                          fontSize: 10.5,
+                          fontWeight:
+                              passiveActive ? FontWeight.w600 : FontWeight.w400,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
+              ],
             ],
           );
         }),

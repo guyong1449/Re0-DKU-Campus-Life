@@ -37,7 +37,7 @@ Future<String?> showCampusCrushInvitePicker(
                 final isCrush = isCrushContact(id);
                 final pts = readRun().socialNetwork[id]?.familiarityPoints ?? 0;
                 final style = campusPersonStyle(readRun(), contact.styleKey,
-                    roommateIsWoman: readAppearance().look.isWoman);
+                );
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 7),
                   child: Material(

@@ -5,12 +5,16 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/campus_activity_tab_map.dart';
 import '../../domain/engine/campus_catalog_content.dart' show CampusTask;
 import '../../domain/engine/campus_copy_config.dart'
-    show CampusClassmateRoster, CampusMilestoneCopyCatalog, CampusTerms;
+    show
+        CampusClassmateRoster,
+        CampusMilestoneCopyCatalog,
+        CampusSparkCopy,
+        CampusTerms;
 import '../../domain/engine/campus_local_outings.dart'
     show campusWeeklyInvitations, campusWeeklyOutings;
 import '../../domain/engine/campus_requirements.dart';
 import '../../domain/engine/campus_social.dart'
-    show campusPeers, campusRecurringContacts;
+    show campusPeers, campusRecurringContacts, resolveCampusStoryNames;
 import '../../domain/events/event_registry.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_run.dart';
@@ -63,6 +67,7 @@ class CampusDashboardActionsTab {
     required VoidCallback startCourseEditor,
     required ValueChanged<CampusTaskCard> startTaskCard,
     VoidCallback? onDismissSparkIntro,
+    this.onPickProfessorForResearch,
   })  : _buildAreas = buildAreas,
         _socialActions = socialActions,
         _getActivityAmbientCue = activityAmbientCue,
@@ -115,6 +120,8 @@ class CampusDashboardActionsTab {
   final VoidCallback _startCourseEditor;
   final ValueChanged<CampusTaskCard> _startTaskCard;
   final VoidCallback? _onDismissSparkIntro;
+  final Future<void> Function(CampusDashboardActionOption option)?
+      onPickProfessorForResearch;
 
   int get _activityAmbientCue => _getActivityAmbientCue();
   CampusAppearance get _appearance => _getAppearance();
@@ -508,8 +515,16 @@ class CampusDashboardActionsTab {
       );
       final option = (
         actionId: route.actionId,
-        title: campusActionCopy(context, outing.title),
-        detail: campusActionCopy(context, outing.detail),
+        title: resolveCampusStoryNames(
+          run,
+          campusActionCopy(context, outing.title),
+          chinese: context.isChinese,
+        ),
+        detail: resolveCampusStoryNames(
+          run,
+          campusActionCopy(context, outing.detail),
+          chinese: context.isChinese,
+        ),
         icon: Icons.event_available_outlined,
         sceneSource: outing.id,
         color: campusActionAccent(route.tab),
@@ -678,10 +693,7 @@ class CampusDashboardActionsTab {
             ),
             const SizedBox(height: 5),
             Text(
-              context.choose(
-                'Trigger ${CampusTerms.spark} to multiply gains & build ${CampusTerms.hit}; consecutive misses build pity.',
-                '触发 ${CampusTerms.spark} 翻倍收益并叠 ${CampusTerms.hit}，连续未触发有保底。',
-              ),
+              CampusSparkCopy.introSummary(isZh: context.isChinese),
               style: const TextStyle(
                 color: gameInk,
                 fontSize: 12,

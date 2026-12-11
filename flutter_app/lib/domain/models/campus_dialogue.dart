@@ -1,4 +1,5 @@
 import 'campus_content_tag.dart';
+import 'campus_person.dart' show resolveCampusContactPronouns;
 
 final _ifSceneIdPattern = RegExp(r'^if_(.+)_stage\d+$');
 
@@ -68,12 +69,18 @@ class DialogueScene {
   final List<String> linesEn;
   final List<DialogueChoice> choices;
 
+  static final RegExp _standaloneClassmateZh = RegExp(
+    r'(?<![他她它其几多每全各老新受试策展大男女生组班校届个位些名])同学(?!们)',
+  );
+
   DialogueScene withContact(
     String id,
     String en,
     String zh, {
     String? replaceDefaultEn,
     String? replaceDefaultZh,
+    bool prependIntroIfMissing = true,
+    bool? isWoman,
   }) {
     String subZh(String text) {
       var out = text.replaceAll('{name}', zh).replaceAll('{同学}', zh);
@@ -88,9 +95,16 @@ class DialogueScene {
           .replaceAll('那位同学', zh)
           .replaceAll('这位同学', zh)
           .replaceAll('一位同学', zh)
+          .replaceAll('同班同学', zh)
+          .replaceAll('同行同学', zh)
+          .replaceAll('隔壁同学', zh)
           .replaceAll('同桌同学', zh)
-          .replaceAll('同学', zh);
-      return out;
+          .replaceAll(_standaloneClassmateZh, zh);
+      return resolveCampusContactPronouns(
+        out,
+        isWoman: isWoman,
+        chinese: true,
+      );
     }
 
     String subEn(String text) {
@@ -107,7 +121,12 @@ class DialogueScene {
           .replaceAll(RegExp(r'\bthis classmate\b', caseSensitive: false), en)
           .replaceAll(RegExp(r'\ba classmate\b', caseSensitive: false), en)
           .replaceAll(RegExp(r'\bclassmate\b', caseSensitive: false), en);
-      return out;
+      return resolveCampusContactPronouns(
+        out,
+        isWoman: isWoman,
+        chinese: false,
+        convertSingularThey: true,
+      );
     }
 
     DialogueChoice subChoice(DialogueChoice c) {
@@ -133,12 +152,14 @@ class DialogueScene {
 
     final nextLinesZh = [for (final line in linesZh) subZh(line)];
     final nextLinesEn = [for (final line in linesEn) subEn(line)];
-    if (nextLinesZh.isNotEmpty &&
+    if (prependIntroIfMissing &&
+        nextLinesZh.isNotEmpty &&
         zh.trim().isNotEmpty &&
         !nextLinesZh.any((l) => l.contains(zh))) {
       nextLinesZh[0] = '你和$zh一起。${nextLinesZh[0]}';
     }
-    if (nextLinesEn.isNotEmpty &&
+    if (prependIntroIfMissing &&
+        nextLinesEn.isNotEmpty &&
         en.trim().isNotEmpty &&
         !nextLinesEn.any((l) => l.contains(en))) {
       nextLinesEn[0] = 'You meet up with $en. ${nextLinesEn[0]}';
@@ -293,7 +314,11 @@ class DialogueChoice {
 
   factory DialogueChoice.fromJson(Map<String, dynamic> json) => DialogueChoice(
         choiceId: json['choiceId'] as String,
-        tags: {for (final tag in _stringList(json['tags'])) CampusContentTag.values.byName(tag)},
+        tags: {
+          for (final tag in _stringList(json['tags']))
+            if (CampusContentTag.values.asNameMap()[tag] case final parsed?)
+              parsed,
+        },
         labelZh: json['labelZh'] as String,
         labelEn: json['labelEn'] as String?,
         requiredItemId: json['requiredItemId'] as String?,

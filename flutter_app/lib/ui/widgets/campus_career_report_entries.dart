@@ -9,6 +9,7 @@ import 'campus_career_report_colors.dart';
 import 'campus_career_report_labels.dart';
 import 'campus_career_report_models.dart';
 import 'campus_career_report_style.dart';
+import 'campus_event_contact.dart';
 
 extension CampusCareerReportEntries on CampusCareerReportData {
   CareerReportTimelineEntry buildActionEntry(
@@ -54,11 +55,43 @@ extension CampusCareerReportEntries on CampusCareerReportData {
     );
   }
 
+  String? _resolveEventContactName(
+    BuildContext context, {
+    String? contactId,
+    RelationshipCopy? contact,
+  }) {
+    if (contactId != null && contactId.trim().isNotEmpty) {
+      final resolved =
+          run.displayNameFor(contactId, chinese: context.isChinese).trim();
+      if (resolved.isNotEmpty) return resolved;
+    }
+    if (contact == null) return null;
+    for (final entry in run.studentHistory.entries) {
+      if (entry.value.any((ep) => ep.contact == contact)) {
+        final resolved =
+            run.displayNameFor(entry.key, chinese: context.isChinese).trim();
+        if (resolved.isNotEmpty) return resolved;
+      }
+    }
+    final profKey = contact.$2.trim();
+    if (profKey.isNotEmpty) {
+      final profId = 'professor:$profKey';
+      if (run.contactNames.containsKey(profId) ||
+          run.knownProfessors().containsKey(profKey)) {
+        final resolved =
+            run.displayNameFor(profId, chinese: context.isChinese).trim();
+        if (resolved.isNotEmpty) return resolved;
+      }
+    }
+    return campusContactDisplayName(contact, context.isChinese);
+  }
+
   CareerReportTimelineEntry buildEventEntry(
     BuildContext context,
     CampusCareerWeek week, {
     int? slots,
     String? metric,
+    String? contactId,
     RelationshipCopy? contact,
   }) {
     final tr = context.choose;
@@ -71,9 +104,14 @@ extension CampusCareerReportEntries on CampusCareerReportData {
       'skip' => tr('Declined', '婉拒'),
       _ => tr('Event', '遇到事件'),
     };
+    final contactName = _resolveEventContactName(
+      context,
+      contactId: contactId,
+      contact: contact,
+    );
     final subtitleParts = <String>[
       tr('Campus event', '临时事件'),
-      if (contact != null) tr(contact.$1, contact.$2),
+      if (contactName != null && contactName.isNotEmpty) contactName,
     ];
     final task = CampusTask(
       id,

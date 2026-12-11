@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/major_catalog.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../../domain/models/campus_run.dart';
@@ -8,6 +9,7 @@ import '../language.dart';
 import '../theme.dart';
 import 'campus_event_contact.dart';
 import 'campus_event_scene.dart';
+import 'campus_role_badge.dart';
 
 /// Shows a compact activity picker when inviting a known classmate or professor
 /// so the player can invite friends to eat, study, research, game, walk, or date.
@@ -273,7 +275,6 @@ Future<String?> showCampusBringFriendPicker(
                     final style = campusPersonStyle(
                       run,
                       contact.styleKey,
-                      roommateIsWoman: appearance.look.isWoman,
                     );
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 7),
@@ -322,6 +323,192 @@ Future<String?> showCampusBringFriendPicker(
                                       ? actionSocialInk
                                       : seafoam,
                                 ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Shows a light-flat professor picker for multi-professor research sessions.
+/// Returns `'professor:<key>'` when the player picks a professor, or null.
+Future<String?> showCampusPickProfessorSheet(
+  BuildContext context, {
+  required CampusRun run,
+}) {
+  final activeMentorKey = run.researchMentorKey;
+  final entries = run.knownProfessors().entries.toList()
+    ..sort((a, b) {
+      final aActive = activeMentorKey != null && a.key == activeMentorKey;
+      final bActive = activeMentorKey != null && b.key == activeMentorKey;
+      if (aActive != bActive) return aActive ? -1 : 1;
+      final aMentor = run.isResearchMentor(a.key);
+      final bMentor = run.isResearchMentor(b.key);
+      if (aMentor != bMentor) return aMentor ? -1 : 1;
+      final aPts =
+          run.socialNetwork['professor:${a.key}']?.familiarityPoints ?? 0;
+      final bPts =
+          run.socialNetwork['professor:${b.key}']?.familiarityPoints ?? 0;
+      if (aPts != bPts) return bPts.compareTo(aPts);
+      return a.key.compareTo(b.key);
+    });
+
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheetContext) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.62,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  sheetContext.choose(
+                    'Choose professor for research',
+                    '选择一起做科研的教授',
+                  ),
+                  style: campusHeading.copyWith(fontSize: 15.5),
+                ),
+                const SizedBox(height: 10),
+                for (final entry in entries)
+                  Builder(builder: (_) {
+                    final contactId = 'professor:${entry.key}';
+                    final displayName = run.displayNameFor(
+                      contactId,
+                      chinese: sheetContext.isChinese,
+                    );
+                    final isMentor = run.isResearchMentor(entry.key);
+                    final isActive =
+                        activeMentorKey != null && entry.key == activeMentorKey;
+                    final firstCourse = entry.value.courses.firstOrNull;
+                    final code = firstCourse == null
+                        ? null
+                        : courseCode(firstCourse);
+                    final sessions =
+                        run.roguelikeCounters['researchWithProf:${entry.key}'] ??
+                            0;
+                    final pts =
+                        run.socialNetwork[contactId]?.familiarityPoints ?? 0;
+                    final style = campusPersonStyle(run, contactId);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 7),
+                      child: Material(
+                        color: surfaceCard,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(11),
+                          side: BorderSide(
+                            color: isActive
+                                ? sky.withValues(alpha: .55)
+                                : isMentor
+                                    ? sky.withValues(alpha: .32)
+                                    : cardLine,
+                          ),
+                        ),
+                        child: InkWell(
+                          key: ValueKey('pick-prof-row-${entry.key}'),
+                          borderRadius: BorderRadius.circular(11),
+                          onTap: () => Navigator.of(sheetContext).pop(contactId),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 8),
+                            child: Row(
+                              children: [
+                                CampusContactAvatar(
+                                  CampusBond.mentor,
+                                  size: 36,
+                                  npc: style,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        displayName,
+                                        style: const TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: gameInk,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Wrap(
+                                        spacing: 5,
+                                        runSpacing: 4,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
+                                          if (code != null && code.isNotEmpty)
+                                            Text(
+                                              code,
+                                              style: const TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: softInk,
+                                              ),
+                                            ),
+                                          if (isMentor)
+                                            CampusRoleBadge(
+                                              kind: CampusRoleKind.mentor,
+                                              label: sheetContext.choose(
+                                                  'Mentor', '导师'),
+                                            ),
+                                          if (isActive)
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 6,
+                                                vertical: 1.5,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: sky.withValues(alpha: .14),
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                              ),
+                                              child: Text(
+                                                sheetContext.choose(
+                                                    'Active', '当前'),
+                                                style: const TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: sky,
+                                                ),
+                                              ),
+                                            ),
+                                          if (sessions > 0)
+                                            Text(
+                                              sheetContext.choose(
+                                                '$sessions ${sessions == 1 ? 'session' : 'sessions'}',
+                                                '共 $sessions 次科研',
+                                              ),
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: softInk,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                CampusAffinityBadge(points: pts),
                               ],
                             ),
                           ),

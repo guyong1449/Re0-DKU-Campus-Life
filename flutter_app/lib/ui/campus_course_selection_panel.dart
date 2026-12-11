@@ -57,6 +57,25 @@ class _CampusCourseSelectionPanelState
   var _showFilters = false;
   var _localPrereqTreeOpened = false;
 
+  bool _sameSelection(List<String> ids) =>
+      _selected.length == ids.length && ids.every(_selected.contains);
+
+  @override
+  void didUpdateWidget(covariant CampusCourseSelectionPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.sessionIndex != widget.sessionIndex ||
+        oldWidget.majorId != widget.majorId ||
+        oldWidget.run.seed != widget.run.seed ||
+        (!_editable && !_sameSelection(widget.initialCourseIds))) {
+      _selected
+        ..clear()
+        ..addAll(widget.initialCourseIds);
+      _query = '';
+      _filter = 'all';
+      _showFilters = false;
+    }
+  }
+
   bool get _prereqTreeOpened =>
       (widget.prereqTreeOpened ?? false) || _localPrereqTreeOpened;
 

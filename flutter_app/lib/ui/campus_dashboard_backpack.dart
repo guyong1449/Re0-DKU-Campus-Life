@@ -328,7 +328,9 @@ class CampusDashboardBackpack {
                                 key: ValueKey(
                                     'dashboard-backpack-use-${item.id}'),
                                 borderRadius: BorderRadius.circular(10),
-                                onTap: _busy
+                                onTap: (_sceneSession.active != null
+                                        ? !_sceneSession.active!.canSettle
+                                        : _busy)
                                     ? null
                                     : () {
                                         if (_chromeSession

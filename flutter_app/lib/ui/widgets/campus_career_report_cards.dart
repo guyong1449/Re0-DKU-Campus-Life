@@ -273,6 +273,7 @@ extension CampusCareerReportCards on CampusCareerReportData {
     String label(CampusCopy copy) => tr(copy.$1, copy.$2);
     final rows = <(String, String, Color)>[
       for (final p in peers)
+        if (p.value.isNotEmpty)
         (
           label(p.value.last.contact),
           [
@@ -389,7 +390,9 @@ extension CampusCareerReportCards on CampusCareerReportData {
               const SizedBox(height: 6),
               Text(
                 completedPaperStages
-                    .map((s) => label(campusRouteTasks[s]!.title))
+                    .map((s) => campusRouteTasks[s]?.title)
+                    .nonNulls
+                    .map(label)
                     .join(' → '),
                 style: careerReportLabelStyle.copyWith(
                   color: careerReportMuted,

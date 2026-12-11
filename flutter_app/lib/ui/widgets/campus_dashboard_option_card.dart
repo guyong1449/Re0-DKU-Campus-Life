@@ -13,6 +13,7 @@ import '../campus_dashboard_action_card.dart';
 import '../campus_dashboard_action_option.dart';
 import '../campus_dashboard_session.dart';
 import '../language.dart';
+import '../theme.dart';
 import 'campus_dashboard_options.dart' show CampusDashboardCardSummary;
 
 class CampusDashboardOptionCard {
@@ -33,6 +34,8 @@ class CampusDashboardOptionCard {
     required Future<void> Function(CampusDashboardActionOption)
         pickCrushInviteTarget,
     Future<void> Function(CampusDashboardActionOption)? pickFriendForActivity,
+    Future<void> Function(CampusDashboardActionOption)?
+        pickProfessorForResearch,
     bool Function()? hasUnlockedClassmates,
     required DialogueScene Function(CampusDashboardActionOption option,
             {void Function(CampusStoryEffect effect)? onStoryEffect})
@@ -50,6 +53,7 @@ class CampusDashboardOptionCard {
         _mealPrice = mealPrice,
         _pickCrushInviteTarget = pickCrushInviteTarget,
         _pickFriendForActivity = pickFriendForActivity,
+        _pickProfessorForResearch = pickProfessorForResearch,
         _hasUnlockedClassmates = hasUnlockedClassmates,
         _resolveOptionScene = resolveOptionScene,
         _getRun = run,
@@ -71,6 +75,8 @@ class CampusDashboardOptionCard {
       _pickCrushInviteTarget;
   final Future<void> Function(CampusDashboardActionOption)?
       _pickFriendForActivity;
+  final Future<void> Function(CampusDashboardActionOption)?
+      _pickProfessorForResearch;
   final bool Function()? _hasUnlockedClassmates;
   final DialogueScene Function(CampusDashboardActionOption option,
           {void Function(CampusStoryEffect effect)? onStoryEffect})
@@ -88,6 +94,7 @@ class CampusDashboardOptionCard {
     bool flat = false,
     bool locked = false,
     String? lockedLabel,
+    VoidCallback? onPickProfessor,
   }) {
     final event = campusExtraEventsById[option.eventId];
     final outing = campusOutingChoice(option.sceneSource);
@@ -127,67 +134,109 @@ class CampusDashboardOptionCard {
         option.entryKind == CampusDashboardEntryKind.ordinary;
     final missingRequiredFriend =
         requiresFriend && !(_hasUnlockedClassmates?.call() ?? true);
+    final enabled = !locked &&
+        !_busy &&
+        !_weekSession.weekendPromptScheduled &&
+        run.money >= mealPrice &&
+        !missingRequiredFriend;
+    final pickProfessorCallback = enabled &&
+            option.actionId == 'research' &&
+            option.entryKind == CampusDashboardEntryKind.ordinary
+        ? (onPickProfessor ??
+            (_pickProfessorForResearch != null &&
+                    run.knownProfessors().length > 1
+                ? () => unawaited(_pickProfessorForResearch(option))
+                : null))
+        : null;
+    final card = CampusWeeklyActionCard(
+      option: option,
+      flat: flat,
+      lockedLabel: locked ? lockedLabel : null,
+      tag: _activityTagForOption(option),
+      eventPreviewTitle: locked || option.entryKind.isStoryOpportunity
+          ? null
+          : hasApprovedChoices
+              ? context.choose(approved.title.$1, approved.title.$2)
+              : interceptedBySpecialScene
+                  ? context.choose('Special story event', '特殊剧情事件')
+                  : null,
+      eventPreviewDetail: locked || option.entryKind.isStoryOpportunity
+          ? null
+          : hasApprovedChoices && approvedBody != null
+              ? context.choose(approvedBody.$1, approvedBody.$2)
+              : (interceptedBySpecialScene &&
+                      fallbackSceneLine != null &&
+                      fallbackSceneLine.isNotEmpty)
+                  ? fallbackSceneLine
+                  : null,
+      mealRecoveryHint: recoveryHint,
+      lowEnergy: summary.lowEnergy,
+      stats: locked ? const [] : summary.stats,
+      deadlineLabel: locked || event == null
+          ? null
+          : context.choose(
+              event.deadlineLabelEn(run),
+              event.deadlineLabelZh(run),
+            ),
+      enabled: enabled,
+      armed: !locked && _isArmed(option),
+      onInviteFriend: !locked &&
+              _pickFriendForActivity != null &&
+              option.entryKind == CampusDashboardEntryKind.ordinary &&
+              option.actionId != 'rest' &&
+              option.sceneSource != 'dateMeet' &&
+              option.sceneSource != 'peerInvite' &&
+              !option.sceneSource.startsWith('peerInvite:') &&
+              !requiresFriend
+          ? () => unawaited(_pickFriendForActivity(option))
+          : null,
+      onTap: () => _armOrEnter(
+        option,
+        () => requiresFriend && _pickFriendForActivity != null
+            ? _pickFriendForActivity(option)
+            : option.sceneSource == 'dateMeet' &&
+                    option.entryKind != CampusDashboardEntryKind.queued
+                ? _pickCrushInviteTarget(option)
+                : _startAction(option),
+      ),
+    );
     return Padding(
       padding: EdgeInsets.only(bottom: flat ? 0 : 7),
       child: Opacity(
         opacity:
             locked || insufficientFunds || missingRequiredFriend ? 0.48 : 1.0,
-        child: CampusWeeklyActionCard(
-          option: option,
-          flat: flat,
-          lockedLabel: locked ? lockedLabel : null,
-          tag: _activityTagForOption(option),
-          eventPreviewTitle: locked || option.entryKind.isStoryOpportunity
-              ? null
-              : hasApprovedChoices
-                  ? context.choose(approved.title.$1, approved.title.$2)
-                  : interceptedBySpecialScene
-                      ? context.choose('Special story event', '特殊剧情事件')
-                      : null,
-          eventPreviewDetail: locked || option.entryKind.isStoryOpportunity
-              ? null
-              : hasApprovedChoices && approvedBody != null
-                  ? context.choose(approvedBody.$1, approvedBody.$2)
-                  : (interceptedBySpecialScene &&
-                          fallbackSceneLine != null &&
-                          fallbackSceneLine.isNotEmpty)
-                      ? fallbackSceneLine
-                      : null,
-          mealRecoveryHint: recoveryHint,
-          lowEnergy: summary.lowEnergy,
-          stats: locked ? const [] : summary.stats,
-          deadlineLabel: locked || event == null
-              ? null
-              : context.choose(
-                  event.deadlineLabelEn(run),
-                  event.deadlineLabelZh(run),
-                ),
-          enabled: !locked &&
-              !_busy &&
-              !_weekSession.weekendPromptScheduled &&
-              run.money >= mealPrice &&
-              !missingRequiredFriend,
-          armed: !locked && _isArmed(option),
-          onInviteFriend: !locked &&
-                  _pickFriendForActivity != null &&
-                  option.entryKind == CampusDashboardEntryKind.ordinary &&
-                  option.actionId != 'rest' &&
-                  option.sceneSource != 'dateMeet' &&
-                  option.sceneSource != 'peerInvite' &&
-                  !option.sceneSource.startsWith('peerInvite:') &&
-                  !requiresFriend
-              ? () => unawaited(_pickFriendForActivity(option))
-              : null,
-          onTap: () => _armOrEnter(
-            option,
-            () => requiresFriend && _pickFriendForActivity != null
-                ? _pickFriendForActivity(option)
-                : option.sceneSource == 'dateMeet' &&
-                        option.entryKind != CampusDashboardEntryKind.queued
-                    ? _pickCrushInviteTarget(option)
-                    : _startAction(option),
-          ),
-        ),
+        child: pickProfessorCallback == null
+            ? card
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(child: card),
+                  const SizedBox(width: 6),
+                  Tooltip(
+                    message: context.choose('Choose professor', '选择教授'),
+                    child: SizedBox(
+                      width: 34,
+                      height: 34,
+                      child: OutlinedButton(
+                        key: ValueKey(
+                          'pick-prof-${option.eventId ?? option.sceneSource}',
+                        ),
+                        onPressed: pickProfessorCallback,
+                        style: OutlinedButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          backgroundColor: surfaceCard,
+                          foregroundColor: sky,
+                          side: BorderSide(color: sky.withValues(alpha: .42)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: const Icon(Icons.school_outlined, size: 17),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }

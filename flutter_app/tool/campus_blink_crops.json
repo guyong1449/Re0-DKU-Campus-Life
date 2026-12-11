@@ -145,7 +145,11 @@
         178
       ]
     ],
-    "full": null,
+    "full": [
+      0.6944,
+      45.78,
+      2.69
+    ],
     "closed": "gh",
     "open": "d",
     "closed_for": {
@@ -481,7 +485,11 @@
         217
       ]
     ],
-    "full": null,
+    "full": [
+      0.6602,
+      83.04,
+      -4.02
+    ],
     "closed": "hg",
     "open": "a",
     "closed_for": {}

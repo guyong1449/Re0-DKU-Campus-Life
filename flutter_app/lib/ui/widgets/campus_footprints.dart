@@ -239,7 +239,7 @@ class _CampusFootprintsState extends State<CampusFootprints> {
     final speaker = spec.isSolo
         ? null
         : campusPersonStyle(run, replay?.styleKey ?? contact?.styleKey ?? 'role:${task.id}:partner',
-            roommateIsWoman: appearance.look.isWoman);
+        );
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(

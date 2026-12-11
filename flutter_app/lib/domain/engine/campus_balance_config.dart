@@ -2,6 +2,14 @@ import 'dart:math' as math;
 
 import 'campus_fallback_policy.dart';
 
+export 'campus_social.dart'
+    show
+        CampusFriendPassiveBuff,
+        CampusFriendPassiveKind,
+        CampusFriendPassiveSnapshot,
+        campusFriendPassiveBuffFor,
+        isCampusFriendPassiveActive;
+
 /// Centralized, single-source-of-truth balance configuration for DKU Campus Life.
 ///
 /// Editing any number here automatically updates:
@@ -602,6 +610,24 @@ class CampusNetworkBalance {
   static const int defaultRomancePartnerLimit = 1;
   static const int maxRomancePartnerLimit = 3;
   static const int referralTriggerLevel = 3;
+  static const int passiveBuffMinLevel = 3;
+  static const int friendAcademicPercent = 8;
+  static const int friendTechPercent = 8;
+  static const int friendSocialPercent = 8;
+  static const int friendWorkMoneyPercent = 10;
+  static const int friendRestRecoveryBonus = 4;
+  static const int friendSocialCostReductionPercent = 10;
+  static const int extraFriendPercent = 6;
+  static const int maxFriendStatPercent = 16;
+  static const int maxFriendMoneyPercent = 16;
+
+  static int levelForPoints(int points) {
+    var level = 0;
+    for (var i = 1; i < levelThresholds.length; i++) {
+      if (points >= levelThresholds[i]) level = i;
+    }
+    return level;
+  }
 }
 
 /// Ending Thresholds (结局判定阈值：24 周完整局 vs 7 周快局)

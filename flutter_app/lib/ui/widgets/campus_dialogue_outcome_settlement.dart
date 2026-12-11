@@ -100,7 +100,10 @@ class CampusDialogueOutcomeSettlement extends StatelessWidget {
                     onTap: settlement.sparkBreakdown == null
                         ? null
                         : () => showCampusSparkBreakdownDialog(
-                              context, settlement.sparkBreakdown!),
+                              context,
+                              settlement.sparkBreakdown!,
+                              sparkGains: settlement.sparkGains,
+                            ),
                   ),
                 for (final (i, entry) in mergedChanges.entries.indexed)
                   CampusDialogueSettlementReveal(
@@ -153,6 +156,24 @@ class CampusDialogueOutcomeSettlement extends StatelessWidget {
                     ),
                   ),
               ],
+            ),
+          ),
+        if (settlement.showSparkTip && settlement.spark != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: CampusSparkHintBanner(
+              key: const ValueKey('campus-spark-first-tip'),
+              text: CampusSparkCopy.firstTriggerTip(
+                isZh: context.isChinese,
+                multiplierLabel: settlement.spark!,
+              ),
+              onTap: settlement.sparkBreakdown == null
+                  ? null
+                  : () => showCampusSparkBreakdownDialog(
+                        context,
+                        settlement.sparkBreakdown!,
+                        sparkGains: settlement.sparkGains,
+                      ),
             ),
           ),
         if (settlement.weekChanges.isNotEmpty)

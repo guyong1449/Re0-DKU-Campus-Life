@@ -124,6 +124,14 @@ class GameController extends ChangeNotifier {
     var playSecondsInSnapshot = 0;
     try {
       final timer = Stopwatch()..start();
+      if (draft != null && !draft.demo) {
+        final committedSeconds =
+            committed.campus?.roguelikeCounters['playSeconds'] ?? 0;
+        final draftSeconds = draft.roguelikeCounters['playSeconds'] ?? 0;
+        if (committedSeconds > draftSeconds) {
+          draft.roguelikeCounters['playSeconds'] = committedSeconds;
+        }
+      }
       final result = await SchedulerWorker.execute(
         catalog, committed, action, args, DateTime.now().millisecondsSinceEpoch,
         campusDraft: draft,

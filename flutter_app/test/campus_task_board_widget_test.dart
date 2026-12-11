@@ -1,9 +1,11 @@
 import 'dart:math';
 
+import 'package:dku_amcs_os_simulator/domain/engine/campus_item_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_spark_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_task_board.dart';
-import 'package:dku_amcs_os_simulator/domain/models/campus_item.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
-import 'package:dku_amcs_os_simulator/ui/widgets/campus_item_icon.dart';
+import 'package:dku_amcs_os_simulator/ui/widgets/campus_stat_value.dart';
 import 'package:dku_amcs_os_simulator/ui/widgets/campus_task_board.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -11,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets(
-      'task board fits 360dp, refreshes active slots and unlocks common',
+      'task board fits 360dp, arms and starts normal tasks, and refreshes active slots',
       (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
@@ -20,28 +22,36 @@ void main() {
 
     final run = CampusRun.fresh(101)
       ..totalWeekPlayed = 2
-      ..money = 100
-      ..consumables = {'iced_americano': 1};
+      ..money = 100;
     CampusTaskBoardEngine.ensureBoard(run, rng: const _FixedRandom());
-    final lockedId = run.lockedTaskCard!.id;
+    expect(run.lockedTaskCard, isNull);
+    expect(CampusTaskBoardEngine.canShowLockedTask(run), isFalse);
     final originalIds = run.taskBoard.map((card) => card.id).toSet();
     final startedCards = <int>[];
 
-    await tester.pumpWidget(_app(
-      CampusTaskBoard(
-        run: run,
-        onTask: (card) => startedCards.add(card.id),
-        onRefresh: () async => CampusTaskBoardEngine.refreshBoard(
-          run,
-          rng: const _FixedRandom(intValue: 1),
+    await tester.pumpWidget(StatefulBuilder(
+      builder: (context, setState) => _app(
+        CampusTaskBoard(
+          run: run,
+          costLabelForAction: (_) => 'BOLT:-12',
+          onTask: (card) => startedCards.add(card.id),
+          onRefresh: () async {
+            final refreshed = CampusTaskBoardEngine.refreshBoard(
+              run,
+              rng: const _FixedRandom(intValue: 1),
+            );
+            setState(() {});
+            return refreshed;
+          },
+          onUnlock: (_) async => false,
         ),
-        onUnlock: (itemId) async =>
-            CampusTaskBoardEngine.unlockLockedTask(run, itemId),
       ),
     ));
     await tester.pump();
 
     expect(find.byKey(const ValueKey('campus-task-board')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('campus-flow-combo-badge')), findsOneWidget);
     expect(find.byKey(const ValueKey('campus-inspiration-rate')), findsNothing);
     expect(find.byKey(const ValueKey('campus-task-spark-help')), findsNothing);
     expect(_normalTaskCards(), findsNWidgets(run.taskBoard.length));
@@ -52,6 +62,8 @@ void main() {
     expect(
         find.descendant(of: refresh, matching: find.byIcon(Icons.sync_rounded)),
         findsOneWidget);
+    expect(find.descendant(of: refresh, matching: find.text('免费')),
+        findsOneWidget);
 
     expect(tester.getTopRight(refresh).dx,
         closeTo(tester.getTopRight(board).dx, .01));
@@ -59,6 +71,7 @@ void main() {
 
     final firstId = run.taskBoard.first.id;
     final task = find.byKey(ValueKey('campus-task-card-$firstId'));
+    expect(find.byKey(ValueKey('campus-task-cost-$firstId')), findsOneWidget);
     await tester.tapAt(tester.getTopLeft(task) + const Offset(48, 18));
     await tester.pump();
     await tester.runAsync(
@@ -72,84 +85,102 @@ void main() {
     expect(startedCards, [firstId]);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byKey(const ValueKey('campus-task-refresh')));
+    await tester.tap(refresh);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
     expect(run.taskBoard, hasLength(originalIds.length));
     expect(run.taskBoard.map((card) => card.id).toSet(), isNot(originalIds));
-    expect(run.lockedTaskCard?.id, lockedId);
+    expect(run.lockedTaskCard, isNull);
     expect(run.money, 100);
-
-    await tester.ensureVisible(
-      find.byKey(ValueKey('campus-locked-task-action-$lockedId')),
+    expect(
+      CampusTaskBoardEngine.refreshPrice(run),
+      CampusTaskBoardEngine.paidRefreshCost,
     );
-    await tester.tap(
-      find.byKey(ValueKey('campus-locked-task-action-$lockedId')),
+    expect(
+      find.descendant(
+        of: refresh,
+        matching: find.text('¥${CampusTaskBoardEngine.paidRefreshCost}'),
+      ),
+      findsOneWidget,
     );
-    await tester.pump();
-    await tester.tap(
-      find.byKey(ValueKey('campus-locked-task-action-$lockedId')),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 120));
-    expect(run.lockedTaskCard?.unlocked, isTrue);
-    expect(run.consumables['iced_americano'], isNull);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets(
-      'rare locked task shows one item icon and unlocks by holding gear',
+      'task board shows gear spark refund badge at 360dp and disables unaffordable paid refresh',
       (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    final sparkGear = campusItemsById.values.firstWhere(
+      (item) =>
+          !item.isConsumable &&
+          ((item.statModifiers['sparkMoneyBonus'] ?? 0) > 0 ||
+              (item.statModifiers['sparkEnergyRecovery'] ?? 0) > 0),
+    );
     final run = CampusRun.fresh(103, campaignWeeks: 7)
       ..totalWeekPlayed = 3
-      ..ownedItemIds = ['local_open_model'];
+      ..flowCombo = 2
+      ..money = 0
+      ..ownedItemIds = [sparkGear.id]
+      ..equippedItemIds = [sparkGear.id];
     CampusTaskBoardEngine.ensureBoard(
       run,
       rng: const _FixedRandom(doubleValue: 0),
     );
-    expect(run.lockedTaskCard?.rarity, CampusItemRarity.rare);
-    final lockedId = run.lockedTaskCard!.id;
+    run
+      ..taskBoardRefreshWeek = run.totalWeekPlayed
+      ..taskBoardRefreshCount = 1;
+
+    final pipeline = ItemModifierPipeline.forRun(run);
+    final expectedEnergy =
+        CampusSparkEngine.sparkEnergyRecoveryForRun(run, pipeline: pipeline);
+    final expectedMoney = pipeline.sparkMoneyBonus;
+    expect(expectedEnergy > 0 || expectedMoney > 0, isTrue);
 
     await tester.pumpWidget(_app(
       CampusTaskBoard(
         run: run,
         onTask: (_) {},
         onRefresh: () async => true,
-        onUnlock: (itemId) async =>
-            CampusTaskBoardEngine.unlockLockedTask(run, itemId),
+        onUnlock: (_) async => false,
       ),
     ));
     await tester.pump();
-    await tester.ensureVisible(
-      find.byKey(ValueKey('campus-locked-task-action-$lockedId')),
-    );
-    final lockedCard = find.byKey(ValueKey('campus-locked-task-$lockedId'));
-    final itemIcon = find.descendant(
-        of: lockedCard, matching: find.byType(CampusProductIcon));
-    expect(itemIcon, findsOneWidget);
-    expect(
-        tester.widget<CampusProductIcon>(itemIcon).item.id, 'local_open_model');
-    expect(
-        find.descendant(
-            of: lockedCard, matching: find.byType(CampusItemRarityBadge)),
-        findsNothing);
 
-    await tester.tap(
-      find.byKey(ValueKey('campus-locked-task-action-$lockedId')),
+    final badge = find.byKey(const ValueKey('campus-spark-refund-badge'));
+    expect(badge, findsOneWidget);
+    expect(
+      find.descendant(
+        of: badge,
+        matching: find.byIcon(CampusStatMark.spark.icon),
+      ),
+      findsOneWidget,
     );
-    await tester.pump();
-    await tester.tap(
-      find.byKey(ValueKey('campus-locked-task-action-$lockedId')),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 120));
-    expect(run.lockedTaskCard?.unlocked, isTrue);
-    expect(run.ownedItemIds, contains('local_open_model'));
+    if (expectedEnergy > 0) {
+      expect(
+        find.descendant(
+          of: badge,
+          matching: find.byIcon(CampusStatMark.energy.icon),
+        ),
+        findsOneWidget,
+      );
+    }
+    if (expectedMoney > 0) {
+      expect(
+        find.descendant(
+          of: badge,
+          matching: find.byIcon(CampusStatMark.money.icon),
+        ),
+        findsOneWidget,
+      );
+    }
+
+    final refresh = find.byKey(const ValueKey('campus-task-refresh'));
+    expect(tester.widget<OutlinedButton>(refresh).onPressed, isNull);
+    expect(_normalTaskCards(), findsNWidgets(run.taskBoard.length));
     expect(tester.takeException(), isNull);
   });
 }

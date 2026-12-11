@@ -269,7 +269,13 @@ def render_from_frames(work: Path, output: Path, *, manifest_only: bool) -> None
         frames = []
         for path in sorted((work / media_id).glob("*.png")):
             with Image.open(path) as frame:
-                frames.append(frame.convert("P", palette=Image.Palette.ADAPTIVE, colors=128))
+                # RGBA adaptive conversion uses an octree that can merge flat
+                # character colors into the background palette. The scene
+                # viewport paints an opaque backdrop; use RGB median cut.
+                frames.append(frame.convert("RGB").quantize(
+                    colors=128, method=Image.Quantize.MEDIANCUT,
+                    dither=Image.Dither.NONE,
+                ))
         if not frames:
             raise FileNotFoundError(f"No frames for recorded performance {media_id}")
         at = row["introFrames"]

@@ -511,6 +511,18 @@ class CampusBottomActionBar extends StatelessWidget {
   }
 }
 
+ButtonStyle campusPaperToolStyle({bool selected = false}) => IconButton.styleFrom(
+      minimumSize: const Size.square(44),
+      padding: EdgeInsets.zero,
+      foregroundColor: gameInk,
+      backgroundColor: selected
+          ? Color.lerp(surfaceCard, seafoam, .17)
+          : surfaceCard,
+      side: BorderSide(color: selected ? seafoam.withValues(alpha: .5) : borderDefault,
+          width: .85),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+    );
+
 Future<bool> showCampusConfirmDialog(
   BuildContext context, {
   Key? dialogKey,

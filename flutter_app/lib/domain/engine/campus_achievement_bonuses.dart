@@ -60,13 +60,17 @@ enum AchievementBonusKind {
   final int cap;
   final Set<String> trackIds;
   String get counterKey => 'achievementBonus:$name';
+  static String _formatMult(int points) => (points / 100)
+      .toStringAsFixed(2)
+      .replaceFirst(RegExp(r'0$'), '')
+      .replaceFirst(RegExp(r'\.0$'), '');
 
   static AchievementBonusKind? forTrack(String id) =>
       values.where((kind) => kind.trackIds.contains(id)).firstOrNull;
 
   (String, String) label(int points) => switch (this) {
         academicSpark => ('Study Spark +$points%', '学业 ${CampusTerms.spark} 率 +$points%'),
-        researchSpark => ('Spark +$points%', '${CampusTerms.spark} +$points%'),
+        researchSpark => ('Spark +${_formatMult(points)}×', '${CampusTerms.spark} 倍率 +${_formatMult(points)}×'),
         socialRisk => ('Social Risk +$points%', '人际胜率 +$points%'),
         shopDiscount => ('Shop Discount +$points%', '小卖部折扣 +$points%'),
         energyMax => ('Max Energy +$points', '精力上限 +$points'),

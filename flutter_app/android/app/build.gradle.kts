@@ -34,6 +34,7 @@ android {
     androidResources {
         // The native BGM player opens the already-compressed FLAC assets as file descriptors.
         noCompress += "flac"
+        noCompress += listOf("task", "tflite")
     }
 
     defaultConfig {
@@ -60,6 +61,11 @@ android {
             signingConfig = signingConfigs.getByName(if (releaseStore == null) "debug" else "courseRelease")
         }
     }
+}
+
+dependencies {
+    implementation("com.google.mediapipe:tasks-vision:0.10.32")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
 }
 
 flutter {

@@ -57,7 +57,8 @@ class CampusSceneStill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final spec = this.spec ?? campusSceneSpec(task, choiceId: settledChoiceId);
+    final spec =
+        this.spec ?? campusSceneSpec(task, run: run, choiceId: settledChoiceId);
     final speaker = !spec.isSolo
         ? npc ?? campusPersonStyle(run, 'role:${task.id}:partner')
         : null;
@@ -135,18 +136,19 @@ class _SceneDrawingState extends State<_SceneDrawing> {
   late final entrance = widget.motion ?? nextCampusEntrance();
   final _travel = <_SpriteMotionIdentity, _SpriteTravel>{};
   (String, String?, CampusSceneSpec)? _motionKey;
-  (String, CampusPortraitLook, CampusNpcStyle?, CampusCharacter?, bool, Color?)?
+  (String, CampusPortraitLook, CampusSpriteCustomization?, CampusNpcStyle?, CampusCharacter?, bool, Color?)?
       _wardrobeKey;
   late CampusSceneWardrobe _wardrobe;
 
   @override
   Widget build(BuildContext context) {
     final look = widget.appearance.look;
+    final customSprite = widget.appearance.effectiveSprite;
     final motionKey = (widget.task.visualKey, widget.task.sceneSource, widget.spec);
     final partner = widget.npc;
     final hasPartner =
         !widget.spec.isSolo && (partner != null || widget.companion != null);
-    final wardrobeKey = (widget.task.visualKey, look, partner, widget.companion,
+    final wardrobeKey = (widget.task.visualKey, look, customSprite, partner, widget.companion,
         hasPartner, widget.spec.matchingUniformShirt);
     if (_motionKey != motionKey || _wardrobeKey != wardrobeKey) {
       _travel.clear();
@@ -157,7 +159,9 @@ class _SceneDrawingState extends State<_SceneDrawing> {
     if (_wardrobeKey != wardrobeKey) {
       _wardrobeKey = wardrobeKey;
       _wardrobe = CampusSceneWardrobe(
-        player: _sceneActorShirt(look, null),
+        player: customSprite?.shirtColorHex != null
+            ? Color(customSprite!.shirtColorHex!)
+            : _sceneActorShirt(look, null),
         partner: hasPartner
             ? _sceneActorShirt(
                 partner?.portrait ??
@@ -206,6 +210,7 @@ class _SceneDrawingState extends State<_SceneDrawing> {
         widget.orientationTravel,
         widget.storyChoice,
         context.isChinese,
+        customSprite,
       ),
     );
   }

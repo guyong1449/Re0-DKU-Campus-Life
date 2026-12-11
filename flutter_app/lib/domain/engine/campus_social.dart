@@ -136,13 +136,16 @@ const _nonStudentRoleTokens = <String>{
   'parent',
 };
 
+Set<String> campusCanonicalClassmateIds(CampusRun run) => <String>{
+      ...campusRecurringContacts.keys,
+      for (final id in campusPeers.keys)
+        if (!CampusClassmateRoster.legacyPeerToCore.containsKey(id)) id,
+      ...CampusClassmateRoster.crushSlots,
+      ...run.crushIds,
+    };
+
 bool _isCanonicalClassmateSlot(CampusRun run, String id) =>
-    id != 'crush' &&
-    (campusRecurringContacts.containsKey(id) ||
-        (campusPeers.containsKey(id) &&
-            !CampusClassmateRoster.legacyPeerToCore.containsKey(id)) ||
-        CampusClassmateRoster.crushSlots.contains(id) ||
-        run.crushIds.contains(id));
+    id != 'crush' && campusCanonicalClassmateIds(run).contains(id);
 
 int _stableFriendHash(int seed, String key) {
   var hash = seed ^ 0x5f3759df;
@@ -396,7 +399,7 @@ final Map<String, String> _defaultStoryNameIdsEn = {
 final RegExp? _defaultStoryNamePatternZh = _defaultStoryNameIdsZh.isEmpty
     ? null
     : RegExp(
-        ' *(${_defaultStoryNameIdsZh.keys.map(RegExp.escape).join('|')}) *',
+        '(${_defaultStoryNameIdsZh.keys.map(RegExp.escape).join('|')})',
       );
 
 final RegExp? _defaultStoryNamePatternEn = _defaultStoryNameIdsEn.isEmpty
@@ -411,8 +414,10 @@ String resolveCampusStoryNames(
   CampusRun run,
   String text, {
   bool chinese = false,
+  String? contactId,
 }) {
   if (text.isEmpty) return text;
+  final matchedIds = <String>{};
   final byDefault = chinese ? _defaultStoryNameIdsZh : _defaultStoryNameIdsEn;
   final pattern =
       chinese ? _defaultStoryNamePatternZh : _defaultStoryNamePatternEn;
@@ -421,11 +426,11 @@ String resolveCampusStoryNames(
       : text.replaceAllMapped(pattern, (match) {
           final name = match.group(1)!;
           final id = byDefault[name];
-          return id == null
-              ? name
-              : (chinese
-                  ? run.classmateName(id).$2
-                  : run.classmateName(id).$1);
+          if (id == null) return name;
+          matchedIds.add(CampusRun.canonicalContactId(id));
+          return chinese
+              ? run.classmateName(id).$2
+              : run.classmateName(id).$1;
         });
   if (resolved.contains('{peer:')) {
     resolved = resolved.replaceAllMapped(
@@ -433,6 +438,7 @@ String resolveCampusStoryNames(
       (match) {
         final rawPeerId = match.group(1)!;
         final canonical = campusRelationshipContactId(run, 'peer:$rawPeerId')!;
+        matchedIds.add(CampusRun.canonicalContactId(canonical));
         return chinese
             ? run.classmateName(canonical).$2
             : run.classmateName(canonical).$1;
@@ -440,9 +446,20 @@ String resolveCampusStoryNames(
     );
   }
   if (resolved.contains('{对象名}')) {
+    matchedIds.add(CampusRun.canonicalContactId(run.activeCrushId));
     resolved = resolved.replaceAll(
       '{对象名}',
       chinese ? run.storyCompanionName : run.storyCompanionNameEn,
+    );
+  }
+  final effectiveContactId = contactId?.trim().isNotEmpty == true
+      ? contactId!.trim()
+      : (matchedIds.length == 1 ? matchedIds.first : null);
+  if (effectiveContactId != null) {
+    resolved = resolveCampusContactPronouns(
+      resolved,
+      isWoman: run.contactIsWoman(effectiveContactId),
+      chinese: chinese,
     );
   }
   return resolved;
@@ -566,6 +583,7 @@ void choosePeerRelationship(CampusRun run, String who, String choice) {
   final title = dating
       ? ('We started dating', '我们在一起了')
       : ('We decided to stay friends', '我们约好继续当朋友');
+  final isWoman = run.contactIsWoman(normalized);
   run.studentHistory
       .putIfAbsent(normalized, () => [])
       .add(CampusRelationshipEpisode(
@@ -577,12 +595,30 @@ void choosePeerRelationship(CampusRun run, String who, String choice) {
       action: title,
       success: dating
           ? (
-              "I told them I liked them too. We held hands all the way back.",
-              "我跟他说我也喜欢他。回宿舍的路上，我们一路都牵着手。"
+              resolveCampusContactPronouns(
+                "I told them I liked them too. We held hands all the way back.",
+                isWoman: isWoman,
+                chinese: false,
+                convertSingularThey: true,
+              ),
+              resolveCampusContactPronouns(
+                "我跟他说我也喜欢他。回宿舍的路上，我们一路都牵着手。",
+                isWoman: isWoman,
+                chinese: true,
+              ),
             )
           : (
-              "I said I’d like to stay friends. They nodded: “Deal. We still have to go back to that place from last time.”",
-              "我说还是想继续做朋友。他点点头：“行，那说定了，上次那家店还得再去一次。”"
+              resolveCampusContactPronouns(
+                "I said I’d like to stay friends. They nodded: “Deal. We still have to go back to that place from last time.”",
+                isWoman: isWoman,
+                chinese: false,
+                convertSingularThey: true,
+              ),
+              resolveCampusContactPronouns(
+                "我说还是想继续做朋友。他点点头：“行，那说定了，上次那家店还得再去一次。”",
+                isWoman: isWoman,
+                chinese: true,
+              ),
             ),
       affinity: dating ? 2 : 0));
 }
@@ -769,4 +805,309 @@ void recordPeerPlan(CampusRun run, CampusTask task) {
       action: task.title,
       success: success,
       affinity: 1));
+}
+
+enum CampusFriendPassiveKind {
+  academicPercent,
+  techPercent,
+  socialPercent,
+  moneyPercent,
+  restRecoveryBonus,
+  socialCostReduction,
+}
+
+class CampusFriendPassiveBuff {
+  const CampusFriendPassiveBuff({
+    required this.contactId,
+    required this.kind,
+    required this.amount,
+    required this.labelEn,
+    required this.labelZh,
+  });
+
+  final String contactId;
+  final CampusFriendPassiveKind kind;
+  final int amount;
+  final String labelEn;
+  final String labelZh;
+
+  String label({required bool isZh}) => isZh ? labelZh : labelEn;
+}
+
+const campusFriendPassiveBuffs = <String, CampusFriendPassiveBuff>{
+  'study_partner': CampusFriendPassiveBuff(
+    contactId: 'study_partner',
+    kind: CampusFriendPassiveKind.academicPercent,
+    amount: CampusNetworkBalance.friendAcademicPercent,
+    labelEn: 'Study +${CampusNetworkBalance.friendAcademicPercent}%',
+    labelZh: '学业 +${CampusNetworkBalance.friendAcademicPercent}%',
+  ),
+  'rival': CampusFriendPassiveBuff(
+    contactId: 'rival',
+    kind: CampusFriendPassiveKind.techPercent,
+    amount: CampusNetworkBalance.friendTechPercent,
+    labelEn: 'Skill +${CampusNetworkBalance.friendTechPercent}%',
+    labelZh: '技能 +${CampusNetworkBalance.friendTechPercent}%',
+  ),
+  'senior': CampusFriendPassiveBuff(
+    contactId: 'senior',
+    kind: CampusFriendPassiveKind.moneyPercent,
+    amount: CampusNetworkBalance.friendWorkMoneyPercent,
+    labelEn: 'Work +${CampusNetworkBalance.friendWorkMoneyPercent}%',
+    labelZh: '打工 +${CampusNetworkBalance.friendWorkMoneyPercent}%',
+  ),
+  'mentor_club': CampusFriendPassiveBuff(
+    contactId: 'mentor_club',
+    kind: CampusFriendPassiveKind.socialPercent,
+    amount: CampusNetworkBalance.friendSocialPercent,
+    labelEn: 'Social +${CampusNetworkBalance.friendSocialPercent}%',
+    labelZh: '人际 +${CampusNetworkBalance.friendSocialPercent}%',
+  ),
+  'roommate': CampusFriendPassiveBuff(
+    contactId: 'roommate',
+    kind: CampusFriendPassiveKind.restRecoveryBonus,
+    amount: CampusNetworkBalance.friendRestRecoveryBonus,
+    labelEn: 'Rest +${CampusNetworkBalance.friendRestRecoveryBonus}',
+    labelZh: '休整 +${CampusNetworkBalance.friendRestRecoveryBonus}',
+  ),
+  'crush': CampusFriendPassiveBuff(
+    contactId: 'crush',
+    kind: CampusFriendPassiveKind.socialCostReduction,
+    amount: CampusNetworkBalance.friendSocialCostReductionPercent,
+    labelEn:
+        'Social cost -${CampusNetworkBalance.friendSocialCostReductionPercent}%',
+    labelZh:
+        '人际消费 -${CampusNetworkBalance.friendSocialCostReductionPercent}%',
+  ),
+  'che': CampusFriendPassiveBuff(
+    contactId: 'che',
+    kind: CampusFriendPassiveKind.techPercent,
+    amount: CampusNetworkBalance.extraFriendPercent,
+    labelEn: 'Skill +${CampusNetworkBalance.extraFriendPercent}%',
+    labelZh: '技能 +${CampusNetworkBalance.extraFriendPercent}%',
+  ),
+  'maya': CampusFriendPassiveBuff(
+    contactId: 'maya',
+    kind: CampusFriendPassiveKind.socialPercent,
+    amount: CampusNetworkBalance.extraFriendPercent,
+    labelEn: 'Social +${CampusNetworkBalance.extraFriendPercent}%',
+    labelZh: '人际 +${CampusNetworkBalance.extraFriendPercent}%',
+  ),
+  'he': CampusFriendPassiveBuff(
+    contactId: 'he',
+    kind: CampusFriendPassiveKind.academicPercent,
+    amount: CampusNetworkBalance.extraFriendPercent,
+    labelEn: 'Study +${CampusNetworkBalance.extraFriendPercent}%',
+    labelZh: '学业 +${CampusNetworkBalance.extraFriendPercent}%',
+  ),
+  'yan': CampusFriendPassiveBuff(
+    contactId: 'yan',
+    kind: CampusFriendPassiveKind.moneyPercent,
+    amount: CampusNetworkBalance.extraFriendPercent,
+    labelEn: 'Work +${CampusNetworkBalance.extraFriendPercent}%',
+    labelZh: '打工 +${CampusNetworkBalance.extraFriendPercent}%',
+  ),
+};
+
+CampusFriendPassiveBuff? campusFriendPassiveBuffFor(String contactId) {
+  final normalized = CampusClassmateRoster.normalizeClassmateSlot(contactId);
+  if (CampusClassmateRoster.isCrushSlot(normalized)) {
+    return campusFriendPassiveBuffs['crush'];
+  }
+  return campusFriendPassiveBuffs[normalized];
+}
+
+bool isCampusFriendPassiveActive(CampusRun run, String contactId) {
+  final buff = campusFriendPassiveBuffFor(contactId);
+  if (buff == null) return false;
+  final normalized = CampusClassmateRoster.normalizeClassmateSlot(contactId);
+  if (normalized == 'crush') {
+    return run.highestCrushLevel >= CampusNetworkBalance.passiveBuffMinLevel;
+  }
+  return (run.socialNetwork[normalized]?.level ?? 0) >=
+      CampusNetworkBalance.passiveBuffMinLevel;
+}
+
+class CampusFriendPassiveSnapshot {
+  const CampusFriendPassiveSnapshot({
+    this.academicPercent = 0,
+    this.techPercent = 0,
+    this.socialPercent = 0,
+    this.moneyGainPercent = 0,
+    this.restRecoveryBonus = 0,
+    this.socialCostReductionPercent = 0,
+    this.activeBuffs = const [],
+  });
+
+  factory CampusFriendPassiveSnapshot.fromRun(CampusRun run) {
+    var academic = 0;
+    var tech = 0;
+    var social = 0;
+    var money = 0;
+    var rest = 0;
+    var socialCost = 0;
+    var crushCounted = false;
+    final active = <({String contactId, CampusFriendPassiveBuff buff})>[];
+
+    for (final entry in run.socialNetwork.entries) {
+      if (entry.value.level < CampusNetworkBalance.passiveBuffMinLevel) {
+        continue;
+      }
+      final buff = campusFriendPassiveBuffFor(entry.key);
+      if (buff == null) continue;
+      if (buff.contactId == 'crush') {
+        if (crushCounted) continue;
+        crushCounted = true;
+      }
+      active.add((contactId: entry.key, buff: buff));
+      switch (buff.kind) {
+        case CampusFriendPassiveKind.academicPercent:
+          academic += buff.amount;
+        case CampusFriendPassiveKind.techPercent:
+          tech += buff.amount;
+        case CampusFriendPassiveKind.socialPercent:
+          social += buff.amount;
+        case CampusFriendPassiveKind.moneyPercent:
+          money += buff.amount;
+        case CampusFriendPassiveKind.restRecoveryBonus:
+          rest += buff.amount;
+        case CampusFriendPassiveKind.socialCostReduction:
+          socialCost += buff.amount;
+      }
+    }
+
+    return CampusFriendPassiveSnapshot(
+      academicPercent:
+          academic.clamp(0, CampusNetworkBalance.maxFriendStatPercent),
+      techPercent: tech.clamp(0, CampusNetworkBalance.maxFriendStatPercent),
+      socialPercent: social.clamp(0, CampusNetworkBalance.maxFriendStatPercent),
+      moneyGainPercent:
+          money.clamp(0, CampusNetworkBalance.maxFriendMoneyPercent),
+      restRecoveryBonus: rest,
+      socialCostReductionPercent: socialCost.clamp(
+        0,
+        CampusModifierCaps.socialCostReductionPercentCap,
+      ),
+      activeBuffs: List.unmodifiable(active),
+    );
+  }
+
+  final int academicPercent;
+  final int techPercent;
+  final int socialPercent;
+  final int moneyGainPercent;
+  final int restRecoveryBonus;
+  final int socialCostReductionPercent;
+  final List<({String contactId, CampusFriendPassiveBuff buff})> activeBuffs;
+
+  int statPercent(String stat) => switch (stat) {
+        'academic' => academicPercent,
+        'tech' => techPercent,
+        'social' => socialPercent,
+        'money' => moneyGainPercent,
+        _ => 0,
+      };
+}
+
+typedef CampusFriendExtraEventRule = ({
+  String primaryContactId,
+  String? fallbackContactId,
+  int minLevel,
+  bool usesActiveCrush,
+});
+
+const campusFriendExtraEventRules = <String, CampusFriendExtraEventRule>{
+  'encrypted_usb': (
+    primaryContactId: 'senior',
+    fallbackContactId: null,
+    minLevel: 2,
+    usesActiveCrush: false,
+  ),
+  'esports_scrim_invite': (
+    primaryContactId: 'roommate',
+    fallbackContactId: null,
+    minLevel: 2,
+    usesActiveCrush: false,
+  ),
+  'dayuwan_sunset_bike': (
+    primaryContactId: 'crush',
+    fallbackContactId: null,
+    minLevel: 2,
+    usesActiveCrush: true,
+  ),
+  'campus_livehouse_encore': (
+    primaryContactId: 'mentor_club',
+    fallbackContactId: null,
+    minLevel: 2,
+    usesActiveCrush: false,
+  ),
+  'sem_grid_drop': (
+    primaryContactId: 'senior',
+    fallbackContactId: null,
+    minLevel: 2,
+    usesActiveCrush: false,
+  ),
+  'senior_group_meeting_invite': (
+    primaryContactId: 'senior',
+    fallbackContactId: null,
+    minLevel: 4,
+    usesActiveCrush: false,
+  ),
+  'kunshan_parent_tutoring': (
+    primaryContactId: 'senior',
+    fallbackContactId: 'mentor_club',
+    minLevel: 4,
+    usesActiveCrush: false,
+  ),
+  'offcampus_shoot_referral': (
+    primaryContactId: 'yan',
+    fallbackContactId: 'mentor_club',
+    minLevel: 4,
+    usesActiveCrush: false,
+  ),
+};
+
+bool isCampusFriendExtraEventEligible(CampusRun run, String eventId) {
+  final rule = campusFriendExtraEventRules[eventId];
+  if (rule == null) return false;
+  if (rule.usesActiveCrush) return run.highestCrushLevel >= rule.minLevel;
+  if ((run.socialNetwork[rule.primaryContactId]?.level ?? 0) >= rule.minLevel) {
+    return true;
+  }
+  final fallback = rule.fallbackContactId;
+  return fallback != null &&
+      (run.socialNetwork[fallback]?.level ?? 0) >= rule.minLevel;
+}
+
+/// Returns the friend contact ID that unlocked or referred [eventId] for [run],
+/// or null if [eventId] is not a friend-brought extra event.
+String? campusFriendExtraEventContactId(CampusRun run, String eventId) {
+  final rule = campusFriendExtraEventRules[eventId];
+  if (rule != null) {
+    if (rule.usesActiveCrush) return run.activeCrushId;
+    final fallback = rule.fallbackContactId;
+    if (fallback != null) {
+      return (run.socialNetwork[rule.primaryContactId]?.level ?? 0) >=
+              rule.minLevel
+          ? rule.primaryContactId
+          : fallback;
+    }
+    return rule.primaryContactId;
+  }
+  return switch (eventId) {
+    'library_tea_room' =>
+      (run.memories.contains('mem:network_referral:study_partner') ||
+              (run.roguelikeCounters['networkReferralDueWeek:study_partner'] ??
+                      999) <=
+                  run.totalWeekPlayed)
+          ? 'study_partner'
+          : null,
+    'showcase_topic_clash' =>
+      (run.memories.contains('mem:network_referral:rival') ||
+              (run.roguelikeCounters['networkReferralDueWeek:rival'] ?? 999) <=
+                  run.totalWeekPlayed)
+          ? 'rival'
+          : null,
+    _ => null,
+  };
 }

@@ -158,8 +158,6 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
   final multiplier = CampusSparkEngine.sparkMultiplierLabel(
     sparkDetails.totalMultiplier,
   );
-  final overflowBonus = sparkDetails.overflow;
-  final synergyBonusPct = pipeline.totalSynergyBonusPercent;
   final missCount = run.counters.sparkMissStreak;
   final sparkEnergy = CampusSparkEngine.sparkEnergyRecoveryForRun(run, pipeline: pipeline);
   final sparkMoney = pipeline.sparkMoneyBonus;
@@ -169,36 +167,21 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
   final comboPct = percent(CampusSparkAndTaskBalance.comboInspirationBonus);
   const weeklyDecay = CampusSparkAndTaskBalance.weeklyRestFlowComboDecay;
   const hardPity = CampusSparkAndTaskBalance.sparkHardPityStreak;
-  const clutchThreshold = CampusSparkAndTaskBalance.lowEnergyAdrenalineThreshold;
-  final clutchPct = percent(CampusSparkAndTaskBalance.lowEnergyAdrenalineBonus);
-  const clutchEnergy = CampusSparkAndTaskBalance.lowEnergySparkRecoveryBonus;
-  const milestoneFirst = CampusSparkAndTaskBalance.flowComboMilestoneFirst;
-  const milestoneSecond = CampusSparkAndTaskBalance.flowComboMilestoneSecond;
-  const milestoneMoney = CampusSparkAndTaskBalance.flowComboMilestoneMoneyReward;
-  const milestoneEnergy = CampusSparkAndTaskBalance.flowComboMilestoneEnergyReward;
-  const boostMin = CampusSparkAndTaskBalance.flowComboMultiplierThreshold;
-  final overflowRatioLabel = CampusSparkEngine.sparkMultiplierLabel(
-    CampusSparkAndTaskBalance.overflowChanceToMultiplierRatio,
-  );
   final chancePartsEn = <String>[
     'Base $base%',
     if (combo > 0) '${CampusTerms.hit} +$combo%',
-    if (early > 0) 'Early rest +$early%',
+    if (early > 0) '${CampusTerms.wellRested} +$early%',
     if (spark.hardPity) 'Next action GUARANTEED' else if (miss > 0) 'Pity +$miss% ($missCount/$hardPity)',
     if (gear > 0) 'Gear +$gear%',
-    if (synergyBonusPct > 0) 'Resonance +$synergyBonusPct%',
     if (low > 0) '${CampusTerms.bounceBack} +$low%',
-    if (overflowBonus > 0) 'Overflow +${CampusSparkEngine.sparkMultiplierLabel(overflowBonus)}×',
   ];
   final chancePartsZh = <String>[
     '基础 $base%',
     if (combo > 0) '${CampusTerms.hit} +$combo%',
-    if (early > 0) '早休 +$early%',
+    if (early > 0) '元气满满 +$early%',
     if (spark.hardPity) '下次行动必亮！' else if (miss > 0) '保底 +$miss% ($missCount/$hardPity)',
     if (gear > 0) '装备/饮品 +$gear%',
-    if (synergyBonusPct > 0) '共鸣加成 +$synergyBonusPct%',
-    if (low > 0) '${CampusTerms.bounceBack} +$low%',
-    if (overflowBonus > 0) '溢出转倍率 +${CampusSparkEngine.sparkMultiplierLabel(overflowBonus)}×',
+    if (low > 0) '越困越醒 +$low%',
   ];
 
   Widget metricCard({
@@ -436,26 +419,35 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    context.choose(
-                      '1. Actions roll for ${CampusTerms.spark} (guaranteed after $hardPity misses)\n'
-                      'Below $clutchThreshold ${CampusTerms.energy}, ${CampusTerms.bounceBack} adds +$clutchPct% chance & +$clutchEnergy refund\n'
-                      '2. Chaining tasks builds ${CampusTerms.hit}, scaling rewards and boosting ${CampusTerms.spark} multiplier & refund from ×$boostMin\n'
-                      'Reaching $milestoneFirst stacks auto-grants +¥$milestoneMoney & +$milestoneEnergy ${CampusTerms.energy}, and $milestoneSecond stacks also guarantee 1 rare ${CampusTerms.item} drop and reset the cycle\n'
-                      '3. ${CampusTerms.spark} chance over 100% converts 1:$overflowRatioLabel into extra multiplier',
-                      '1. 行动均概率触发 ${CampusTerms.spark}，连空 $hardPity 次后必亮\n'
-                      '低于 $clutchThreshold ${CampusStatMark.energy.zh}进入 ${CampusTerms.bounceBack}，+$clutchPct% 概率与 +$clutchEnergy 回复\n'
-                      '2. 跟着任务板连做叠 ${CampusTerms.hit} 线性加收益，$boostMin 层起加 ${CampusTerms.spark} 倍率与回复\n'
-                      '每叠满 $milestoneFirst 层自动发 ¥$milestoneMoney 并回 $milestoneEnergy 点${CampusStatMark.energy.zh}，叠满 $milestoneSecond 层额外保底掉 1 件稀有${CampusStatMark.item.zh}并重置循环\n'
-                      '3. 概率超过 100% 按 1:$overflowRatioLabel 转为额外倍率',
+                  const SizedBox(height: 8),
+                  for (final (index, rule) in CampusSparkCopy.rulesLines(
+                    isZh: context.isChinese,
+                  ).indexed) ...[
+                    if (index > 0) const SizedBox(height: 6),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          rule.badge,
+                          style: const TextStyle(
+                            color: gameInk,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            height: 1.3,
+                          ),
+                        ),
+                        const SizedBox(height: 1.5),
+                        Text(
+                          rule.text,
+                          style: const TextStyle(
+                            color: softInk,
+                            fontSize: 11.5,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                     ),
-                    style: const TextStyle(
-                      color: softInk,
-                      fontSize: 11.5,
-                      height: 1.45,
-                    ),
-                  ),
+                  ],
                 ],
               ),
             ),

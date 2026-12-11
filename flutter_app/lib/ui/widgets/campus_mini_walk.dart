@@ -273,6 +273,8 @@ class _CampusMiniWalkPainter extends CustomPainter
 
   @override
   CampusPortraitLook get playerLook => appearance.look;
+  @override
+  CampusSpriteCustomization? get playerSprite => appearance.effectiveSprite;
 
   @override
   bool get showSpriteBags => false;

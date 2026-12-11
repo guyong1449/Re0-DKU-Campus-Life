@@ -26,6 +26,7 @@ import 'scene/campus_actor_rig.dart';
 import 'scene/campus_ambient_actor_motion.dart';
 import 'scene/campus_canvas_brushes.dart';
 import 'scene/campus_event_playback_timing.dart';
+import 'scene/campus_glasses_outline.dart';
 import 'scene/campus_live_scene_motion.dart';
 import 'scene/campus_scene_character_poses.dart';
 import 'scene/campus_scene_clock.dart';

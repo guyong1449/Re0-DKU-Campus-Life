@@ -16,6 +16,7 @@ Future<CampusProfileEdit?> showCampusProfileEditor(
   required String name,
   required CampusAppearance appearance,
   String? pronouns,
+  String? initialGender,
 }) =>
     Navigator.of(context).push<CampusProfileEdit>(
       MaterialPageRoute<CampusProfileEdit>(
@@ -24,6 +25,7 @@ Future<CampusProfileEdit?> showCampusProfileEditor(
           name: name,
           appearance: appearance,
           pronouns: pronouns,
+          initialGender: initialGender,
         ),
       ),
     );

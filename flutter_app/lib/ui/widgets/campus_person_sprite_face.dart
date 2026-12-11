@@ -3,7 +3,7 @@ part of 'campus_event_scene.dart';
 extension _CampusPersonSpriteFace on _CampusPersonSprite {
   void _drawSpriteEyes(Canvas c, CampusSpriteExpression face, Color iris,
       ({double width, double height, double y})? frame) {
-    final eye = Color.lerp(iris, const Color(0xff211923), .54)!;
+    final eye = Color.lerp(iris, const Color(0xff242625), .68)!;
     if (frame != null) {
       oval(c, 0, frame.y, frame.width, frame.height, eye);
       oval(c, 8.5, frame.y, frame.width, frame.height, eye);
@@ -61,6 +61,26 @@ extension _CampusPersonSpriteFace on _CampusPersonSprite {
             CampusSpriteExpression.talk:
         dot(c, 0, -33, 1.50, eye);
         dot(c, 8.5, -33, 1.50, eye);
+    }
+  }
+
+  void _drawSpriteFacialHair(
+      Canvas c, CampusFacialHair style, Color skin, Color hair) {
+    if (style == CampusFacialHair.shortBeard ||
+        style == CampusFacialHair.fullBeard) {
+      final stubble = Color.lerp(skin, hair, .48)!;
+      dot(c, 3.05, -24.95, .34, stubble);
+      dot(c, 4.05, -24.7, .42, stubble);
+      dot(c, 5.02, -25.0, .35, stubble);
+    }
+    if (style == CampusFacialHair.mustache ||
+        style == CampusFacialHair.fullBeard) {
+      final mustache = Path()
+        ..moveTo(2.65, -30.35)
+        ..quadraticBezierTo(3.30, -30.72, 4.10, -30.60)
+        ..moveTo(5.45, -30.60)
+        ..quadraticBezierTo(6.20, -30.72, 6.85, -30.35);
+      outline(c, mustache, Color.lerp(skin, hair, .58)!, .55);
     }
   }
 

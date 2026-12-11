@@ -97,14 +97,8 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   var _courseFilter = 'all';
   var _showCourseFilters = false;
   var _prereqTreeOpened = false;
-  static final _playerLooks = CampusPortraitLook.values
-      .where((look) => !campusReservedPortraitLooks.contains(look))
-      .toList(growable: false);
   late CampusAppearance _appearance = () {
-    final base = campusReservedPortraitLooks.contains(widget.initialAppearance.look)
-        ? widget.initialAppearance.withPortrait(widget.initialAppearance.look.isWoman
-            ? CampusPortraitLook.f01 : CampusPortraitLook.m03)
-        : widget.initialAppearance;
+    final base = widget.initialAppearance;
     return base.idleFaceFrame == null
         ? base.withIdleFace(base.look.welcomeSmileFrame)
         : base;

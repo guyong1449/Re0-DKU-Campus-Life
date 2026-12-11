@@ -88,3 +88,93 @@ class _ContactSpritePainter extends CustomPainter
       old.expression != expression;
 }
 
+/// Static full-body sprite preview for the player using the exact scene rig,
+/// supporting built-in looks, portrait-derived sprites, and manual overrides.
+class CampusPlayerSpritePreview extends StatelessWidget {
+  const CampusPlayerSpritePreview({
+    super.key,
+    required this.appearance,
+    this.spriteOverride,
+    this.size = 76,
+    this.facingLeft = false,
+    this.expression = CampusSpriteExpression.smile,
+  });
+
+  final CampusAppearance appearance;
+  final CampusSpriteCustomization? spriteOverride;
+  final double size;
+  final bool facingLeft;
+  final CampusSpriteExpression expression;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(
+          painter: _PlayerSpritePreviewPainter(
+            appearance: appearance,
+            sprite: spriteOverride ?? appearance.effectiveSprite,
+            facingLeft: facingLeft,
+            expression: expression,
+          ),
+        ),
+      );
+}
+
+class _PlayerSpritePreviewPainter extends CustomPainter
+    with CampusCanvasBrushes, _CampusBrushes, _CampusPersonSprite {
+  _PlayerSpritePreviewPainter({
+    required this.appearance,
+    required this.sprite,
+    required this.facingLeft,
+    required this.expression,
+  });
+
+  final CampusAppearance appearance;
+  final CampusSpriteCustomization? sprite;
+  final bool facingLeft;
+  final CampusSpriteExpression expression;
+
+  @override
+  CampusPortraitLook get playerLook => appearance.look;
+  @override
+  CampusSpriteCustomization? get playerSprite => sprite;
+  @override
+  bool get showSpriteBags => true;
+  @override
+  bool spriteBlink(bool companion) => false;
+  @override
+  CampusSpriteExpression spriteExpression(bool companion) => expression;
+
+  static const _localHalfWidth = 20.0;
+  static const _localTop = -56.0;
+  static const _localBottom = 6.0;
+
+  @override
+  void paint(Canvas c, Size size) {
+    const localHeight = _localBottom - _localTop;
+    final fit =
+        math.min(size.width / (_localHalfWidth * 2), size.height / localHeight);
+    c.translate(size.width / 2, size.height / 2);
+    c.scale(fit);
+    c.translate(0, -(_localTop + _localBottom) / 2);
+    runner(
+      c,
+      Offset.zero,
+      false,
+      !facingLeft,
+      0,
+      false,
+      appearance.character,
+      expression: expression,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PlayerSpritePreviewPainter old) =>
+      old.appearance != appearance ||
+      old.sprite != sprite ||
+      old.facingLeft != facingLeft ||
+      old.expression != expression;
+}
+

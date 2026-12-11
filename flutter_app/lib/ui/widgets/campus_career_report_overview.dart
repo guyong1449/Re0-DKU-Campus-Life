@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_catalog.dart';
+import '../../domain/engine/campus_copy_config.dart';
 import '../language.dart';
 import 'campus_career_report_colors.dart';
 import 'campus_career_report_models.dart';
@@ -45,7 +46,7 @@ extension CampusCareerReportOverview on CampusCareerReportData {
       ),
       (
         Icons.auto_awesome_rounded,
-        tr('Sparks', '灵感连击'),
+        CampusSparkCopy.careerReportLabel(isZh: context.isChinese),
         '${counters.inspirationOrComboCount}',
         careerReportCrimsonDeep,
       ),

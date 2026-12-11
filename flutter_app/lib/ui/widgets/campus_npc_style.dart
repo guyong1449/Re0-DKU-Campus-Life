@@ -85,28 +85,150 @@ class CampusNpcStyle {
   bool get hasCustomLook => profile?.hasCustomLook ?? false;
   CampusContactSpriteOverride? get spriteOverride => profile?.spriteOverride;
 
-  CampusNpcStyle withSpriteOverride(CampusContactSpriteOverride override) {
+  CampusNpcStyle withGender(bool targetIsWoman) {
+    if (isWoman == targetIsWoman) return this;
+    final nextCode = (code ~/ 2) * 2 + (targetIsWoman ? 1 : 0);
+    final nextPortrait = _portraitForCode(
+      nextCode,
+      faculty: faculty,
+      ta: ta,
+      isWoman: targetIsWoman,
+    );
     final base = profile;
-    final hasOverride = !override.isEmpty;
     final updatedProfile = base == null
         ? null
         : CampusActorProfile(
             canonicalKey: base.canonicalKey,
-            code: base.code,
-            portraitLook: base.portraitLook,
+            code: nextCode,
+            portraitLook: nextPortrait,
             skinHex: base.skinHex,
-            hairHex: override.hairColorHex ?? base.hairHex,
+            hairHex: base.hairHex,
             irisHex: base.irisHex,
-            isWoman: base.isWoman,
-            usePortraitWardrobe: !hasOverride && base.usePortraitWardrobe,
+            isWoman: targetIsWoman,
+            usePortraitWardrobe: base.usePortraitWardrobe,
             faculty: base.faculty,
             ta: base.ta,
             heritage: base.heritage,
             customLook: base.customLook,
             staffRole: base.staffRole,
             rosterEnName: base.rosterEnName,
-            spriteOverride: hasOverride ? override : null,
+            spriteOverride: base.spriteOverride,
           );
+    return CampusNpcStyle(
+      nextCode,
+      faculty,
+      ta: ta,
+      namedPortrait: nextPortrait,
+      staffRole: staffRole,
+      featuredPeer: featuredPeer,
+      heritage: heritage,
+      classmateShirt: classmateShirt,
+      profile: updatedProfile,
+    );
+  }
+
+  static CampusPortraitLook _portraitForCode(
+    int code, {
+    required bool faculty,
+    required bool ta,
+    required bool isWoman,
+  }) {
+    final lookIndex = code ~/ 2;
+    if (ta) {
+      const taWomen = [
+        CampusPortraitLook.f06,
+        CampusPortraitLook.f07,
+        CampusPortraitLook.f03,
+        CampusPortraitLook.f01,
+      ];
+      const taMen = [
+        CampusPortraitLook.m05,
+        CampusPortraitLook.m06,
+        CampusPortraitLook.m01,
+        CampusPortraitLook.m03,
+      ];
+      final pool = isWoman ? taWomen : taMen;
+      return pool[lookIndex % pool.length];
+    }
+    final pool = switch ((faculty, isWoman)) {
+      (true, true) => const [CampusPortraitLook.f04],
+      (true, false) => const [
+          CampusPortraitLook.m15,
+          CampusPortraitLook.m16,
+        ],
+      (false, true) => const [
+          CampusPortraitLook.f03,
+          CampusPortraitLook.f01,
+          CampusPortraitLook.f06,
+          CampusPortraitLook.f07,
+          CampusPortraitLook.f20,
+        ],
+      (false, false) => const [
+          CampusPortraitLook.m01,
+          CampusPortraitLook.m03,
+          CampusPortraitLook.m05,
+          CampusPortraitLook.m06,
+          CampusPortraitLook.m09,
+        ],
+    };
+    return pool[lookIndex % pool.length];
+  }
+
+  CampusNpcStyle withSpriteOverride(CampusContactSpriteOverride override) {
+    final base = profile;
+    final hasOverride = !override.isEmpty;
+    final CampusActorProfile? updatedProfile;
+    if (base == null) {
+      if (!hasOverride) return this;
+      final defaultPalette = portrait.spritePalette;
+      updatedProfile = CampusActorProfile(
+        canonicalKey: 'preview:$code',
+        code: code,
+        portraitLook: portrait,
+        skinHex: override.skinColorHex ?? skin.toARGB32(),
+        hairHex: override.hairColorHex ?? hair.toARGB32(),
+        irisHex: override.irisColorHex ?? (iris ?? defaultPalette.iris).toARGB32(),
+        isWoman: isWoman,
+        usePortraitWardrobe: false,
+        faculty: faculty,
+        ta: ta,
+        heritage: heritage,
+        staffRole: staffRole,
+        spriteOverride: override,
+      );
+    } else {
+      final restoredPortraitWardrobe =
+          !hasOverride && (base.customLook != null || featuredPeer);
+      final defaultHairHex = !hasOverride && base.spriteOverride?.hairColorHex != null
+          ? CampusNpcStyle(
+              code,
+              faculty,
+              ta: ta,
+              namedPortrait: base.portraitLook,
+              staffRole: staffRole,
+              featuredPeer: featuredPeer,
+              heritage: heritage,
+              classmateShirt: classmateShirt,
+            ).hair.toARGB32()
+          : base.hairHex;
+      updatedProfile = CampusActorProfile(
+        canonicalKey: base.canonicalKey,
+        code: base.code,
+        portraitLook: base.portraitLook,
+        skinHex: override.skinColorHex ?? base.skinHex,
+        hairHex: override.hairColorHex ?? defaultHairHex,
+        irisHex: override.irisColorHex ?? base.irisHex,
+        isWoman: base.isWoman,
+        usePortraitWardrobe: restoredPortraitWardrobe,
+        faculty: base.faculty,
+        ta: base.ta,
+        heritage: base.heritage,
+        customLook: base.customLook,
+        staffRole: base.staffRole,
+        rosterEnName: base.rosterEnName,
+        spriteOverride: hasOverride ? override : null,
+      );
+    }
     return CampusNpcStyle(
       code,
       faculty,
@@ -213,14 +335,20 @@ class CampusNpcStyle {
         : base;
   }
 
-  Color get skin => (profile == null ? null : Color(profile!.skinHex)) ??
-      (usesHeritagePalette
-          ? Color(heritage!.skinHex)
-          : portrait.spritePalette.skin);
+  Color get skin => spriteOverride?.skinColorHex != null
+      ? Color(spriteOverride!.skinColorHex!)
+      : (profile == null ? null : Color(profile!.skinHex)) ??
+          (usesHeritagePalette
+              ? Color(heritage!.skinHex)
+              : portrait.spritePalette.skin);
 
-  Color? get iris => profile != null ? Color(profile!.irisHex) : usesHeritagePalette
-      ? Color(heritage!.irisHex)
-      : null;
+  Color? get iris => spriteOverride?.irisColorHex != null
+      ? Color(spriteOverride!.irisColorHex!)
+      : profile != null
+          ? Color(profile!.irisHex)
+          : usesHeritagePalette
+              ? Color(heritage!.irisHex)
+              : null;
 
   // Curated campus lookbook outfits: (shirt, collar, paired trousers A, paired trousers B).
   // Built around forest/sage green, denim/slate blue, deep navy, burgundy/crimson,
@@ -266,22 +394,26 @@ class CampusNpcStyle {
     return _outfits[slot % _outfits.length];
   }
 
-  Color get shirt => spriteOverride?.outfitIndex != null
-      ? Color(_outfit.$1)
-      : usePortraitWardrobe
-          ? portrait.spritePalette.shirt
-          : staffRole == 'community-host'
-              ? const Color(0xff648c86)
-              : classmateShirt?.color ?? Color(_outfit.$1);
+  Color get shirt => spriteOverride?.shirtColorHex != null
+      ? Color(spriteOverride!.shirtColorHex!)
+      : spriteOverride?.outfitIndex != null
+          ? Color(_outfit.$1)
+          : usePortraitWardrobe
+              ? portrait.spritePalette.shirt
+              : staffRole == 'community-host'
+                  ? const Color(0xff648c86)
+                  : classmateShirt?.color ?? Color(_outfit.$1);
 
   int get accessory => (_look ~/ 3840) % 4;
-  Color get collar => spriteOverride?.outfitIndex != null
-      ? Color(_outfit.$2)
-      : usePortraitWardrobe
-          ? portrait.spritePalette.collar
-          : staffRole == 'community-host'
-              ? const Color(0xffeadcc5)
-              : Color(_outfit.$2);
+  Color get collar => spriteOverride?.collarColorHex != null
+      ? Color(spriteOverride!.collarColorHex!)
+      : spriteOverride?.outfitIndex != null
+          ? Color(_outfit.$2)
+          : usePortraitWardrobe
+              ? portrait.spritePalette.collar
+              : staffRole == 'community-host'
+                  ? const Color(0xffeadcc5)
+                  : Color(_outfit.$2);
   bool get tiedHair => hairShape == 1 || hairShape == 4 || hairShape == 7;
   bool get glasses => spriteOverride?.glasses ?? (accessory == 1);
 

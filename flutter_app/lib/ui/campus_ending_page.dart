@@ -88,8 +88,9 @@ class _CampusEndingPageState extends State<CampusEndingPage> {
   void didUpdateWidget(covariant CampusEndingPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.run, widget.run) &&
-        oldWidget.run.primaryEndingOverrideId !=
-            widget.run.primaryEndingOverrideId) {
+        (oldWidget.run.seed != widget.run.seed ||
+            oldWidget.run.primaryEndingOverrideId !=
+                widget.run.primaryEndingOverrideId)) {
       _previewEndingId = null;
     }
   }
@@ -99,12 +100,12 @@ class _CampusEndingPageState extends State<CampusEndingPage> {
     required Set<String> selectableIds,
     required String currentPrimaryId,
   }) {
-    if (selectableIds.contains(endingId)) {
+    if (selectableIds.contains(endingId) &&
+        widget.onSelectPrimaryEnding != null) {
       if (_previewEndingId != null) {
         setState(() => _previewEndingId = null);
       }
-      if (endingId != currentPrimaryId &&
-          widget.onSelectPrimaryEnding != null) {
+      if (endingId != currentPrimaryId) {
         unawaited(widget.onSelectPrimaryEnding!(endingId));
       }
     } else {
@@ -277,6 +278,14 @@ class _CampusEndingPreviewPageState extends State<CampusEndingPreviewPage> {
   final _scrollController = ScrollController();
   final _exportController = CampusEndingExportController();
   late String _selectedEndingId = widget.initialEndingId;
+
+  @override
+  void didUpdateWidget(covariant CampusEndingPreviewPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialEndingId != widget.initialEndingId) {
+      _selectedEndingId = widget.initialEndingId;
+    }
+  }
 
   @override
   void dispose() {

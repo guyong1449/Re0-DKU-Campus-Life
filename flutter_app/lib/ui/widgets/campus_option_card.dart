@@ -244,18 +244,44 @@ class CampusStatDeltaRow extends StatelessWidget {
         ],
       );
     }
-    final hasBoth = guaranteed.isNotEmpty && probabilistic.isNotEmpty;
+    bool isCostItem(CampusStatDeltaItem item) {
+      if (item.isBolt) {
+        return item.label.startsWith('−') || item.label.startsWith('-');
+      }
+      if (item.label.startsWith('ICON:')) {
+        final parts = item.label.split(':');
+        final suffix = parts.length > 2 ? parts.sublist(2).join(':') : '';
+        return suffix.startsWith('−') || suffix.startsWith('-');
+      }
+      return false;
+    }
+
+    final guaranteedCosts = [
+      for (final item in guaranteed)
+        if (isCostItem(item)) item,
+    ];
+    final guaranteedGains = [
+      for (final item in guaranteed)
+        if (!isCostItem(item)) item,
+    ];
     return Wrap(
       spacing: 10,
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (guaranteed.isNotEmpty)
+        if (guaranteedCosts.isNotEmpty)
           _segment(
             context: context,
-            items: guaranteed,
-            tag: hasBoth ? CampusTerms.cost : null,
-            tagColor: hasBoth ? softInk : null,
+            items: guaranteedCosts,
+            tag: CampusTerms.cost,
+            tagColor: softInk,
+          ),
+        if (guaranteedGains.isNotEmpty)
+          _segment(
+            context: context,
+            items: guaranteedGains,
+            tag: context.choose('Base', '保底'),
+            tagColor: seafoam,
           ),
         _segment(
           context: context,

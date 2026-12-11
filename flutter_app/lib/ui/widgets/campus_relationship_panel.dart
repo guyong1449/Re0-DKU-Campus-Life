@@ -257,8 +257,8 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
     final points =
         episodes.reversed.fold<int>(0, (n, e) => (n + e.affinity).clamp(0, 99));
     final mentor =
-        (run.hasResearchMentor && contact == run.contact(CampusBond.mentor)) ||
-            (run.hasStartedResearch && run.researchMentorKey == contact.$2);
+        run.isResearchMentor(contact.$2);
+
     final profRoleKind =
         mentor ? CampusRoleKind.mentor : CampusRoleKind.professor;
     final role = profRoleKind.defaultLabel;
@@ -299,7 +299,7 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 child: Row(children: [
                   CampusContactAvatar(bond, size: 54,npc:campusPersonStyle(
-                      run, key, roommateIsWoman: controller.save?.appearance.look.isWoman),
+                      run, key),
                       character: key.startsWith('peer:') ? campusPeerCharacter(key.substring(5)) : null),
                   const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -361,7 +361,7 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                         decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14)),
                         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           CampusContactAvatar(bond, size: 60, npc: campusPersonStyle(
-                              run, personKey, roommateIsWoman: controller.save?.appearance.look.isWoman),
+                              run, personKey),
                               character: personKey.startsWith('peer:') ? campusPeerCharacter(personKey.substring(5)) : null),
                           const SizedBox(width: 12),
                           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -12,6 +12,19 @@ import 'campus_career_report_models.dart';
 export 'campus_career_report_entries.dart' show CampusCareerReportEntries;
 
 extension CampusCareerReportHighlights on CampusCareerReportData {
+  String _liveContactName(
+    BuildContext context,
+    String? contactId, {
+    required CampusCopy fallback,
+  }) {
+    if (contactId != null && contactId.trim().isNotEmpty) {
+      final resolved =
+          run.displayNameFor(contactId, chinese: context.isChinese).trim();
+      if (resolved.isNotEmpty) return resolved;
+    }
+    return context.choose(fallback.$1, fallback.$2);
+  }
+
   (String, String) buildOpeningNarrative(
     BuildContext context, {
     required String focus,
@@ -86,7 +99,11 @@ extension CampusCareerReportHighlights on CampusCareerReportData {
         }
       case 'romance':
         final partner = datingPeers.isNotEmpty
-            ? label(datingPeers.first.value.last.contact)
+            ? _liveContactName(
+                context,
+                datingPeers.first.key,
+                fallback: datingPeers.first.value.last.contact,
+              )
             : null;
         quote = selectedGoal
             ? (partner != null
@@ -245,8 +262,11 @@ extension CampusCareerReportHighlights on CampusCareerReportData {
     // 3. First perfect mini-game score.
     final firstPerfect =
         miniGameWeeks.where((w) => w.interactionScore == 3).firstOrNull;
-    if (firstPerfect != null) {
-      final game = campusMiniGames[firstPerfect.interactionId]!;
+    final firstPerfectGame = firstPerfect == null
+        ? null
+        : campusMiniGames[firstPerfect.interactionId];
+    if (firstPerfect != null && firstPerfectGame != null) {
+      final game = firstPerfectGame;
       addMoment(CareerReportHighlightMoment(
         order: firstPerfect.round * 10 + 5,
         timeLabel: shortTermWeekTag(context, firstPerfect.round),
@@ -301,6 +321,7 @@ extension CampusCareerReportHighlights on CampusCareerReportData {
     } else if (focus == 'romance') {
       final datingPeer = peers
           .where((p) =>
+              p.value.isNotEmpty &&
               campusPeerRelationship(run, p.key) == PeerRelationship.dating)
           .firstOrNull;
       if (datingPeer != null) {
@@ -309,14 +330,19 @@ extension CampusCareerReportHighlights on CampusCareerReportData {
         final meetRound = firstMeet == null
             ? null
             : int.tryParse(firstMeet.id.split(':').elementAtOrNull(1) ?? '');
+        final partnerName = _liveContactName(
+          context,
+          datingPeer.key,
+          fallback: datingPeer.value.last.contact,
+        );
         addMoment(CareerReportHighlightMoment(
           order: meetRound == null ? 920 : meetRound * 10 + 6,
           timeLabel:
               meetRound == null ? null : shortTermWeekTag(context, meetRound),
           tag: tr('Turning point', '心动'),
           text: tr(
-            'Met ${label(datingPeer.value.last.contact)} and later started dating.',
-            '与${label(datingPeer.value.last.contact)}相识并最终走到了一起',
+            'Met $partnerName and later started dating.',
+            '与$partnerName相识并最终走到了一起',
           ),
           dedupKey: 'peer:${datingPeer.key}',
         ));

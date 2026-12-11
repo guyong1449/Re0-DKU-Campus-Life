@@ -6,15 +6,20 @@ import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/services/campus_custom_portrait_service.dart';
+import '../../domain/services/campus_photo_white_balance.dart';
+import '../../domain/services/campus_portrait_pack.dart';
 import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
+import 'campus_event_scene.dart' show CampusPlayerSpritePreview;
+import 'campus_player_sprite_editor.dart';
 
 /// Opens the platform image picker (or directly re-opens [existingSourcePath]
 /// for re-cropping) and launches the interactive dual-crop + auto-palette page.
 Future<CampusCustomPortrait?> showCampusCustomPortraitImporter(
   BuildContext context, {
   String? existingSourcePath,
+  bool? targetIsWoman,
 }) async {
   String? sourcePath = existingSourcePath;
   if (sourcePath == null || !File(sourcePath).existsSync()) {
@@ -39,11 +44,26 @@ Future<CampusCustomPortrait?> showCampusCustomPortraitImporter(
   if (sourcePath == null || sourcePath.isEmpty || !context.mounted) {
     return null;
   }
+  if (existingSourcePath == null) {
+    final match =
+        await CampusCustomPortraitService.matchPortraitSource(sourcePath);
+    if (!context.mounted) return null;
+    if (match != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(context.choose(
+          'Applied the matching portrait pack preset.',
+          '已应用原图对应的角色包预设。',
+        )),
+      ));
+      return match;
+    }
+  }
   return Navigator.of(context).push<CampusCustomPortrait>(
     MaterialPageRoute<CampusCustomPortrait>(
       fullscreenDialog: true,
       builder: (_) => CampusCustomPortraitCropperPage(
         initialSourcePath: sourcePath!,
+        targetIsWoman: targetIsWoman,
       ),
     ),
   );
@@ -57,11 +77,13 @@ class CampusCustomPortraitActionBar extends StatelessWidget {
     required this.appearance,
     required this.onChanged,
     this.compact = false,
+    this.iconsOnly = false,
   });
 
   final CampusAppearance appearance;
   final ValueChanged<CampusAppearance> onChanged;
   final bool compact;
+  final bool iconsOnly;
 
   Future<void> _importOrRecrop(
     BuildContext context, {
@@ -71,9 +93,23 @@ class CampusCustomPortraitActionBar extends StatelessWidget {
     final result = await showCampusCustomPortraitImporter(
       context,
       existingSourcePath: existingSourcePath,
+      targetIsWoman: appearance.look.isWoman,
     );
     if (result != null) {
       onChanged(appearance.withCustomPortrait(result));
+    }
+  }
+
+  Future<void> _openBatchLibrary(BuildContext context) async {
+    CampusAudio.playSoftTap();
+    final current = appearance.customPortrait;
+    final picked = await showCampusBatchPortraitLibrary(
+      context,
+      currentPortrait:
+          current?.copyWith(generatedSprite: appearance.effectiveSprite),
+    );
+    if (picked != null) {
+      onChanged(appearance.withCustomPortrait(picked));
     }
   }
 
@@ -81,96 +117,185 @@ class CampusCustomPortraitActionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final custom = appearance.customPortrait;
     final hasCustom = custom != null && custom.isValid;
+    if (iconsOnly) {
+      final canRecrop = hasCustom &&
+          custom.sourcePath.isNotEmpty &&
+          File(custom.sourcePath).existsSync();
+      Widget tool(String id, IconData icon, String tooltip, VoidCallback press) =>
+          IconButton(
+            key: ValueKey(id),
+            tooltip: tooltip,
+            icon: Icon(icon, size: 19),
+            style: campusPaperToolStyle(),
+            onPressed: press,
+          );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              tool(
+                hasCustom ? 'custom-portrait-replace-btn' : 'custom-portrait-import-btn',
+                Icons.add_photo_alternate_outlined,
+                hasCustom ? context.choose('Replace portrait', '换图') : context.choose('Import portrait', '导入立绘'),
+                () => _importOrRecrop(context),
+              ),
+              tool(
+                hasCustom ? 'custom-portrait-library-btn' : 'custom-portrait-batch-btn',
+                Icons.collections_outlined,
+                context.choose('Portrait Library', '批量图库'),
+                () => _openBatchLibrary(context),
+              ),
+              if (canRecrop)
+                tool(
+                  'custom-portrait-recrop-btn',
+                  Icons.crop_rounded,
+                  context.choose('Re-crop portrait', '重新裁切'),
+                  () => _importOrRecrop(context, existingSourcePath: custom.sourcePath),
+                ),
+              if (hasCustom)
+                tool(
+                  'custom-portrait-reset-btn',
+                  Icons.restart_alt_rounded,
+                  context.choose('Reset portrait', '恢复默认'),
+                  () => onChanged(appearance.clearCustomPortrait()),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          CampusPlayerSpriteModeBar(
+            appearance: appearance,
+            onChanged: onChanged,
+            iconsOnly: true,
+          ),
+        ],
+      );
+    }
     final palette = hasCustom && custom.paletteColors.length >= 3
         ? [for (final c in custom.paletteColors.take(3)) Color(c)]
         : const <Color>[];
     final accent = palette.isNotEmpty ? palette.first : seafoam;
 
     if (!hasCustom) {
-      return Container(
-        key: const ValueKey('custom-portrait-import-bar'),
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 10 : 12,
-          vertical: compact ? 8 : 10,
-        ),
-        decoration: BoxDecoration(
-          color: surfacePanel,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: borderDefault),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: Color.lerp(surfacePanel, seafoam, 0.12),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: seafoam.withValues(alpha: 0.28)),
-              ),
-              child: const Icon(
-                Icons.add_photo_alternate_outlined,
-                size: 18,
-                color: seafoam,
-              ),
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            key: const ValueKey('custom-portrait-import-bar'),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 10 : 12,
+              vertical: compact ? 8 : 10,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    context.choose(
-                      'Import custom portrait',
-                      '导入自定义立绘',
+            decoration: BoxDecoration(
+              color: surfacePanel,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: borderDefault),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: Color.lerp(surfacePanel, seafoam, 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: seafoam.withValues(alpha: 0.28)),
+                  ),
+                  child: const Icon(
+                    Icons.add_photo_alternate_outlined,
+                    size: 18,
+                    color: seafoam,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        context.choose(
+                          'Import art or photo',
+                          '导入立绘 / 真人照',
+                        ),
+                        style: const TextStyle(
+                          color: gameInk,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      Text(
+                        context.choose(
+                          'Auto-match chibi & UI palette',
+                          '自动生成小人与主题配色',
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: softInk,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                OutlinedButton(
+                  key: const ValueKey('custom-portrait-import-btn'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: seafoam,
+                    side: BorderSide(color: seafoam.withValues(alpha: 0.55)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
                     ),
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => _importOrRecrop(context),
+                  child: Text(
+                    context.choose('Import', '导入'),
                     style: const TextStyle(
-                      color: gameInk,
-                      fontSize: 13,
+                      fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  Text(
-                    context.choose(
-                      'Crop avatar & bust, auto-match UI palette',
-                      '截取头像与胸部半身，自动生成主题配色排版',
+                ),
+                const SizedBox(width: 6),
+                OutlinedButton(
+                  key: const ValueKey('custom-portrait-batch-btn'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: gameInk,
+                    side: const BorderSide(color: borderDefault),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => _openBatchLibrary(context),
+                  child: Text(
+                    context.choose('Batch', '批量'),
                     style: const TextStyle(
-                      color: softInk,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w400,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            OutlinedButton(
-              key: const ValueKey('custom-portrait-import-btn'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: seafoam,
-                side: BorderSide(color: seafoam.withValues(alpha: 0.55)),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
                 ),
-                minimumSize: const Size(0, 34),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              onPressed: () => _importOrRecrop(context),
-              child: Text(
-                context.choose('Import', '导入'),
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 8),
+          CampusPlayerSpriteModeBar(
+            appearance: appearance,
+            onChanged: onChanged,
+            compact: compact,
+          ),
+        ],
       );
     }
 
@@ -251,14 +376,21 @@ class CampusCustomPortraitActionBar extends StatelessWidget {
               _EditorialMiniButton(
                 key: const ValueKey('custom-portrait-replace-btn'),
                 icon: Icons.photo_library_outlined,
-                label: context.choose('Replace', '更换立绘'),
+                label: context.choose('Replace', '换图'),
                 accent: accent,
                 onPressed: () => _importOrRecrop(context),
               ),
               _EditorialMiniButton(
+                key: const ValueKey('custom-portrait-library-btn'),
+                icon: Icons.collections_outlined,
+                label: context.choose('Batch', '批量图库'),
+                accent: accent,
+                onPressed: () => _openBatchLibrary(context),
+              ),
+              _EditorialMiniButton(
                 key: const ValueKey('custom-portrait-reset-btn'),
                 icon: Icons.restart_alt_rounded,
-                label: context.choose('Reset default', '恢复默认'),
+                label: context.choose('Reset', '恢复默认'),
                 accent: softInk,
                 onPressed: () {
                   CampusAudio.playSoftTap();
@@ -266,6 +398,12 @@ class CampusCustomPortraitActionBar extends StatelessWidget {
                 },
               ),
             ],
+          ),
+          const SizedBox(height: 8),
+          CampusPlayerSpriteModeBar(
+            appearance: appearance,
+            onChanged: onChanged,
+            compact: compact,
           ),
         ],
       ),
@@ -310,6 +448,8 @@ class _EditorialMiniButton extends StatelessWidget {
 }
 
 class _CropBoxState {
+  static const double maxZoom = 10;
+
   _CropBoxState({
     required this.aspect,
     required this.zoom,
@@ -322,20 +462,17 @@ class _CropBoxState {
   double centerX;
   double centerY;
 
-  static _CropBoxState initialFor(
-    ui.Image image, {
-    required double aspect,
-    required double defaultZoom,
-    required double verticalBias,
-  }) {
-    final state = _CropBoxState(
+  static _CropBoxState fromRect(ui.Image image, Rect rect) {
+    final safeW = math.max(1.0, rect.width);
+    final safeH = math.max(1.0, rect.height);
+    final aspect = safeW / safeH;
+    final baseWidth = math.min(image.width.toDouble(), image.height * aspect);
+    return _CropBoxState(
       aspect: aspect,
-      zoom: defaultZoom,
-      centerX: image.width * 0.5,
-      centerY: image.height * verticalBias,
+      zoom: (baseWidth / safeW).clamp(1.0, maxZoom).toDouble(),
+      centerX: rect.center.dx,
+      centerY: rect.center.dy,
     );
-    state.clampTo(image);
-    return state;
   }
 
   Rect srcRect(ui.Image image) {
@@ -365,7 +502,7 @@ class _CropBoxState {
   }
 
   void clampTo(ui.Image image) {
-    zoom = zoom.clamp(1.0, 4.0);
+    zoom = zoom.clamp(1.0, maxZoom);
     final rect = srcRect(image);
     centerX = rect.center.dx;
     centerY = rect.center.dy;
@@ -378,9 +515,11 @@ class CampusCustomPortraitCropperPage extends StatefulWidget {
   const CampusCustomPortraitCropperPage({
     super.key,
     required this.initialSourcePath,
+    this.targetIsWoman,
   });
 
   final String initialSourcePath;
+  final bool? targetIsWoman;
 
   @override
   State<CampusCustomPortraitCropperPage> createState() =>
@@ -389,9 +528,6 @@ class CampusCustomPortraitCropperPage extends StatefulWidget {
 
 class _CampusCustomPortraitCropperPageState
     extends State<CampusCustomPortraitCropperPage> {
-  static const double _avatarAspect = 1.0;
-  static const double _bustAspect = CampusCustomPortraitService.bustAspectRatio;
-
   late String _sourcePath = widget.initialSourcePath;
   ui.Image? _image;
   bool _loading = true;
@@ -401,8 +537,18 @@ class _CampusCustomPortraitCropperPageState
   int _activeTab = 0; // 0: Avatar (1:1), 1: Bust (3:4)
   _CropBoxState? _avatarCrop;
   _CropBoxState? _bustCrop;
+  (Rect, Rect)? _initialCrops;
   List<int> _paletteColors =
       CampusCustomPortraitService.defaultEditorialPalette;
+  CampusSpriteCustomization? _generatedSprite;
+  bool _useGeneratedSprite = true;
+  bool _photoMode = false;
+  bool _whiteBalanceEnabled = true;
+  double _exposureStops = 0;
+  CampusPhotoWhiteBalance _whiteBalance = CampusPhotoWhiteBalance.identity;
+  CampusPhotoWhiteBalance? _neutralBalance;
+  CampusPortraitFeatures? _sourceFeatures;
+  int _sampleRevision = 0;
 
   double _gestureStartZoom = 1.0;
   Offset _gestureLastFocal = Offset.zero;
@@ -423,44 +569,76 @@ class _CampusCustomPortraitCropperPageState
   }
 
   Future<void> _loadImage(String path) async {
+    final revision = ++_sampleRevision;
     setState(() {
       _loading = true;
       _error = null;
     });
+    ui.Image? decoded;
     try {
-      final decoded =
-          await CampusCustomPortraitService.decodeImageFromFile(path);
-      final avatar = _CropBoxState.initialFor(
+      decoded = await CampusCustomPortraitService.decodeImageFromFile(path);
+      final likelyPhoto =
+          await CampusCustomPortraitService.detectLikelyPhoto(decoded);
+      final features = await CampusCustomPortraitService.analyzePortrait(
         decoded,
-        aspect: _avatarAspect,
-        defaultZoom: decoded.height > decoded.width * 1.15 ? 1.35 : 1.08,
-        verticalBias: 0.28,
+        photoMode: likelyPhoto,
       );
-      final bust = _CropBoxState.initialFor(
+      final initialCrops = await CampusCustomPortraitService.initialCropRects(
         decoded,
-        aspect: _bustAspect,
-        defaultZoom: 1.04,
-        verticalBias: 0.36,
+        photoMode: likelyPhoto,
+        features: features,
       );
+      final avatar = _CropBoxState.fromRect(decoded, initialCrops.$1);
+      final bust = _CropBoxState.fromRect(decoded, initialCrops.$2);
+      final balance = likelyPhoto
+          ? await CampusCustomPortraitService.estimatePhotoWhiteBalance(
+              decoded,
+              bustRect: initialCrops.$2,
+              avatarRect: initialCrops.$1,
+              features: features,
+            )
+          : CampusPhotoWhiteBalance.identity;
       final palette = await CampusCustomPortraitService.extractEditorialPalette(
         decoded,
         focusRect: bust.srcRect(decoded),
+        whiteBalance: balance,
       );
-      if (!mounted) {
+      final sprite = await CampusCustomPortraitService.generateSpriteFromImage(
+        decoded,
+        avatarRect: avatar.srcRect(decoded),
+        bustRect: bust.srcRect(decoded),
+        editorialPalette: palette,
+        photoMode: likelyPhoto,
+        targetIsWoman: widget.targetIsWoman,
+        whiteBalance: balance,
+        features: features,
+      );
+      if (!mounted || revision != _sampleRevision) {
         decoded.dispose();
         return;
       }
       _image?.dispose();
+      final readyImage = decoded;
+      decoded = null;
       setState(() {
         _sourcePath = path;
-        _image = decoded;
+        _image = readyImage;
         _avatarCrop = avatar;
         _bustCrop = bust;
+        _initialCrops = initialCrops;
         _paletteColors = palette;
+        _generatedSprite = sprite;
+        _photoMode = likelyPhoto;
+        _whiteBalanceEnabled = true;
+        _exposureStops = 0;
+        _whiteBalance = balance;
+        _neutralBalance = null;
+        _sourceFeatures = features;
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      decoded?.dispose();
+      if (!mounted || revision != _sampleRevision) return;
       setState(() {
         _loading = false;
         _error = '$error';
@@ -493,36 +671,176 @@ class _CampusCustomPortraitCropperPageState
 
   Future<void> _resamplePaletteFromBust() async {
     final img = _image;
+    final avatar = _avatarCrop;
     final bust = _bustCrop;
-    if (img == null || bust == null) return;
+    if (img == null || avatar == null || bust == null) return;
     CampusAudio.playSoftTap();
+    final revision = ++_sampleRevision;
+    final photoMode = _photoMode;
+    final avatarRect = avatar.srcRect(img);
+    final bustRect = bust.srcRect(img);
+    final balance = await _balanceForCrop(img, bustRect, avatarRect);
     final palette = await CampusCustomPortraitService.extractEditorialPalette(
       img,
-      focusRect: bust.srcRect(img),
+      focusRect: bustRect,
+      whiteBalance: balance,
     );
-    if (!mounted) return;
-    setState(() => _paletteColors = palette);
+    final sprite = await CampusCustomPortraitService.generateSpriteFromImage(
+      img,
+      avatarRect: avatarRect,
+      bustRect: bustRect,
+      editorialPalette: palette,
+      photoMode: photoMode,
+      targetIsWoman: widget.targetIsWoman,
+      adaptMixedSkin: _whiteBalanceEnabled,
+      whiteBalance: balance,
+      features: _sourceFeatures,
+    );
+    if (!mounted || revision != _sampleRevision) return;
+    setState(() {
+      _paletteColors = palette;
+      _generatedSprite = sprite;
+      _whiteBalance = balance;
+    });
+  }
+
+  Future<CampusPhotoWhiteBalance> _balanceForCrop(
+      ui.Image img, Rect bustRect, Rect avatarRect) async {
+    if (!_photoMode) return CampusPhotoWhiteBalance.identity;
+    final exposure = _exposureStops;
+    final balance = _whiteBalanceEnabled
+        ? _neutralBalance ??
+            await CampusCustomPortraitService.estimatePhotoWhiteBalance(
+              img,
+              bustRect: bustRect,
+              avatarRect: avatarRect,
+              features: _sourceFeatures,
+            )
+        : CampusPhotoWhiteBalance.identity;
+    return balance.withExposure(exposure);
+  }
+
+  Future<void> _chooseNeutralReference() async {
+    final img = _image;
+    if (img == null || _saving) return;
+    final source = Size(img.width.toDouble(), img.height.toDouble());
+    final selected = await showDialog<Rect>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(dialogContext.choose('White balance reference', '灰白参考')),
+        content: SizedBox(
+          width: 340,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(dialogContext.choose(
+                'Tap a gray or white surface under the same light as the face.',
+                '点一下与人脸处在同一光线下的灰白墙面或纸张。',
+              )),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: math.min(
+                    360.0, MediaQuery.sizeOf(dialogContext).height * .44),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final size = applyBoxFit(
+                      BoxFit.contain,
+                      source,
+                      constraints.biggest,
+                    ).destination;
+                    return Center(
+                      child: GestureDetector(
+                        key: const ValueKey('portrait-neutral-reference-image'),
+                        onTapUp: (details) {
+                          if (size.width <= 0 || size.height <= 0) return;
+                          final point = details.localPosition;
+                          final radius = source.shortestSide * .025;
+                          Navigator.pop(
+                              dialogContext,
+                              Rect.fromCircle(
+                                center: Offset(
+                                  point.dx / size.width * source.width,
+                                  point.dy / size.height * source.height,
+                                ),
+                                radius: radius,
+                              ));
+                        },
+                        child: RawImage(
+                          image: img,
+                          width: size.width,
+                          height: size.height,
+                          fit: BoxFit.fill,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          if (_neutralBalance != null)
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, Rect.zero),
+              child: Text(dialogContext.choose('Use automatic', '恢复自动')),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(dialogContext.choose('Cancel', '取消')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || selected == null || !identical(img, _image)) return;
+    final balance = selected == Rect.zero
+        ? null
+        : await CampusCustomPortraitService.measureNeutralWhiteBalance(
+            img, selected);
+    if (!mounted || !identical(img, _image)) return;
+    if (selected != Rect.zero && balance == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(context.choose(
+          'Pick an evenly lit gray or white patch.',
+          '请换一块光线均匀、未过曝的灰白区域。',
+        )),
+      ));
+      return;
+    }
+    setState(() {
+      _neutralBalance = balance;
+      _whiteBalanceEnabled = true;
+    });
+    await _resamplePaletteFromBust();
+  }
+
+  Future<void> _changePhotoMode(bool photoMode) async {
+    final image = _image;
+    if (image == null || photoMode == _photoMode) return;
+    final revision = ++_sampleRevision;
+    setState(() {
+      _photoMode = photoMode;
+      _sourceFeatures = null;
+    });
+    final features = await CampusCustomPortraitService.analyzePortrait(
+      image,
+      photoMode: photoMode,
+    );
+    if (!mounted || revision != _sampleRevision) return;
+    _sourceFeatures = features;
+    await _resamplePaletteFromBust();
   }
 
   void _resetCurrentCrop() {
     final img = _image;
-    if (img == null) return;
+    final initial = _initialCrops;
+    if (img == null || initial == null) return;
     CampusAudio.playSoftTap();
     setState(() {
       if (_activeTab == 0) {
-        _avatarCrop = _CropBoxState.initialFor(
-          img,
-          aspect: _avatarAspect,
-          defaultZoom: img.height > img.width * 1.15 ? 1.35 : 1.08,
-          verticalBias: 0.28,
-        );
+        _avatarCrop = _CropBoxState.fromRect(img, initial.$1);
       } else {
-        _bustCrop = _CropBoxState.initialFor(
-          img,
-          aspect: _bustAspect,
-          defaultZoom: 1.04,
-          verticalBias: 0.36,
-        );
+        _bustCrop = _CropBoxState.fromRect(img, initial.$2);
       }
     });
   }
@@ -565,7 +883,8 @@ class _CampusCustomPortraitCropperPageState
 
     setState(() {
       if ((details.scale - 1.0).abs() > 0.002) {
-        crop.zoom = (_gestureStartZoom * details.scale).clamp(1.0, 4.0);
+        crop.zoom = (_gestureStartZoom * details.scale)
+            .clamp(1.0, _CropBoxState.maxZoom);
       }
       final currentSrc = crop.srcRect(img);
       final imgPerStageX = currentSrc.width / frameRect.width;
@@ -584,20 +903,40 @@ class _CampusCustomPortraitCropperPageState
 
     setState(() => _saving = true);
     try {
+      final avatarRect = avatar.srcRect(img);
       final bustRect = bust.srcRect(img);
+      final balance = await _balanceForCrop(img, bustRect, avatarRect);
       final palette = await CampusCustomPortraitService.extractEditorialPalette(
         img,
         focusRect: bustRect,
+        whiteBalance: balance,
+      );
+      final sprite = await CampusCustomPortraitService.generateSpriteFromImage(
+        img,
+        avatarRect: avatarRect,
+        bustRect: bustRect,
+        editorialPalette: palette,
+        photoMode: _photoMode,
+        targetIsWoman: widget.targetIsWoman,
+        adaptMixedSkin: _whiteBalanceEnabled,
+        whiteBalance: balance,
+        features: _sourceFeatures,
       );
       final saved = await CampusCustomPortraitService.exportCroppedPortrait(
         sourceImage: img,
         sourcePath: _sourcePath,
-        avatarSrcRect: avatar.srcRect(img),
+        avatarSrcRect: avatarRect,
         bustSrcRect: bustRect,
         paletteColors: palette,
+        generatedSprite: sprite,
+        whiteBalance: balance,
       );
+      final finalPortrait = saved.copyWith(
+        preferDefaultSprite: !_useGeneratedSprite,
+      );
+      await CampusCustomPortraitService.addToPortraitLibrary(finalPortrait);
       if (!mounted) return;
-      Navigator.of(context).pop(saved);
+      Navigator.of(context).pop(finalPortrait);
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -767,6 +1106,7 @@ class _CampusCustomPortraitCropperPageState
                               child: CustomPaint(
                                 size: stageSize,
                                 painter: _CropStagePainter(
+                                  whiteBalance: _whiteBalance,
                                   image: _image!,
                                   srcRect: activeCrop.srcRect(_image!),
                                   frameRect: frameRect,
@@ -819,8 +1159,9 @@ class _CampusCustomPortraitCropperPageState
                                 child: Slider(
                                   key: const ValueKey('crop-zoom-slider'),
                                   min: 1.0,
-                                  max: 4.0,
-                                  value: (crop?.zoom ?? 1.0).clamp(1.0, 4.0),
+                                  max: _CropBoxState.maxZoom,
+                                  value: (crop?.zoom ?? 1.0)
+                                      .clamp(1.0, _CropBoxState.maxZoom),
                                   onChanged: (value) {
                                     final img = _image;
                                     final active = _currentCrop;
@@ -855,11 +1196,36 @@ class _CampusCustomPortraitCropperPageState
                         ),
                       ),
                       const SizedBox(height: 12),
-                      // Live Avatar + Bust + Editorial 3-Color Theme Card Preview
+                      // Live Avatar + Bust + Auto Chibi + Editorial 3-Color Theme Card Preview
                       _EditorialThemePreviewCard(
                         image: _image!,
                         avatarSrcRect: _avatarCrop!.srcRect(_image!),
                         bustSrcRect: _bustCrop!.srcRect(_image!),
+                        generatedSprite: _generatedSprite,
+                        useGeneratedSprite: _useGeneratedSprite,
+                        onUseGeneratedSpriteChanged: (v) {
+                          CampusAudio.playSoftTap();
+                          setState(() => _useGeneratedSprite = v);
+                        },
+                        photoMode: _photoMode,
+                        whiteBalance: _whiteBalance,
+                        whiteBalanceEnabled: _whiteBalanceEnabled,
+                        hasNeutralReference: _neutralBalance != null,
+                        onChooseNeutralReference: _chooseNeutralReference,
+                        exposureStops: _exposureStops,
+                        onExposureChanged: (value) {
+                          _sampleRevision++;
+                          setState(() {
+                            _whiteBalance = _whiteBalance
+                                .withExposure(value - _exposureStops);
+                            _exposureStops = value;
+                          });
+                        },
+                        onWhiteBalanceChanged: (value) {
+                          setState(() => _whiteBalanceEnabled = value);
+                          _resamplePaletteFromBust();
+                        },
+                        onPhotoModeChanged: _changePhotoMode,
                         primary: primary,
                         secondary: secondary,
                         highlight: highlight,
@@ -900,8 +1266,9 @@ class _CampusCustomPortraitCropperPageState
                     minimumSize: const Size(0, 40),
                     backgroundColor: seafoam,
                   ),
-                  onPressed:
-                      _loading || _saving || _image == null ? null : _confirmAndSave,
+                  onPressed: _loading || _saving || _image == null
+                      ? null
+                      : _confirmAndSave,
                   child: _saving
                       ? const SizedBox(
                           width: 18,
@@ -995,6 +1362,18 @@ class _EditorialThemePreviewCard extends StatelessWidget {
     required this.image,
     required this.avatarSrcRect,
     required this.bustSrcRect,
+    required this.generatedSprite,
+    required this.useGeneratedSprite,
+    required this.onUseGeneratedSpriteChanged,
+    required this.photoMode,
+    required this.onPhotoModeChanged,
+    required this.whiteBalance,
+    required this.whiteBalanceEnabled,
+    required this.onWhiteBalanceChanged,
+    required this.hasNeutralReference,
+    required this.onChooseNeutralReference,
+    required this.exposureStops,
+    required this.onExposureChanged,
     required this.primary,
     required this.secondary,
     required this.highlight,
@@ -1004,10 +1383,57 @@ class _EditorialThemePreviewCard extends StatelessWidget {
   final ui.Image image;
   final Rect avatarSrcRect;
   final Rect bustSrcRect;
+  final CampusSpriteCustomization? generatedSprite;
+  final bool useGeneratedSprite;
+  final ValueChanged<bool> onUseGeneratedSpriteChanged;
+  final bool photoMode;
+  final ValueChanged<bool> onPhotoModeChanged;
+  final CampusPhotoWhiteBalance whiteBalance;
+  final bool whiteBalanceEnabled;
+  final ValueChanged<bool> onWhiteBalanceChanged;
+  final bool hasNeutralReference;
+  final VoidCallback onChooseNeutralReference;
+  final double exposureStops;
+  final ValueChanged<double> onExposureChanged;
   final Color primary;
   final Color secondary;
   final Color highlight;
   final VoidCallback onResample;
+
+  Widget _miniToggle(String label, bool selected, VoidCallback onTap) =>
+      Expanded(
+        child: Material(
+          color: selected
+              ? Color.lerp(surfaceCard, primary, 0.18)!
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: onTap,
+            child: Container(
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4.5),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6),
+                border: selected
+                    ? Border.all(color: primary.withValues(alpha: 0.50))
+                    : null,
+              ),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color:
+                      selected ? Color.lerp(primary, gameInk, 0.28) : softInk,
+                  fontSize: 11.5,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -1039,9 +1465,11 @@ class _EditorialThemePreviewCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   context.choose(
-                    'Live Preview & Auto Editorial Palette',
-                    '实时预览与自动生成配色排版',
+                    'Preview & Auto Palette',
+                    '预览与自动配色',
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: deepAccent,
                     fontSize: 13,
@@ -1059,7 +1487,7 @@ class _EditorialThemePreviewCard extends StatelessWidget {
                 onPressed: onResample,
                 icon: const Icon(Icons.palette_outlined, size: 14),
                 label: Text(
-                  context.choose('Re-sample', '按裁切重取色'),
+                  context.choose('Re-sample', '重取色'),
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,
@@ -1070,9 +1498,9 @@ class _EditorialThemePreviewCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              // Avatar 1:1 preview
               Column(
                 children: [
                   Container(
@@ -1090,27 +1518,22 @@ class _EditorialThemePreviewCard extends StatelessWidget {
                       painter: _CroppedThumbPainter(
                         image: image,
                         srcRect: avatarSrcRect,
+                        whiteBalance: whiteBalance,
                       ),
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     context.choose('Avatar 1:1', '头像 1:1'),
-                    style: const TextStyle(
-                      color: softInk,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w400,
-                    ),
+                    style: const TextStyle(color: softInk, fontSize: 10.5),
                   ),
                 ],
               ),
-              const SizedBox(width: 10),
-              // Bust 3:4 preview
               Column(
                 children: [
                   Container(
-                    width: 66,
-                    height: 88,
+                    width: 64,
+                    height: 84,
                     decoration: BoxDecoration(
                       color: portraitBg,
                       borderRadius: BorderRadius.circular(12),
@@ -1123,130 +1546,193 @@ class _EditorialThemePreviewCard extends StatelessWidget {
                       painter: _CroppedThumbPainter(
                         image: image,
                         srcRect: bustSrcRect,
+                        whiteBalance: whiteBalance,
                       ),
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    context.choose('Bust 3:4', '胸部半身'),
-                    style: const TextStyle(
-                      color: softInk,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w400,
-                    ),
+                    context.choose('Bust 3:4', '半身 3:4'),
+                    style: const TextStyle(color: softInk, fontSize: 10.5),
                   ),
                 ],
               ),
-              const SizedBox(width: 12),
-              // Swatches + mini editorial layout mockup
+              Column(
+                children: [
+                  Container(
+                    width: 64,
+                    height: 84,
+                    decoration: BoxDecoration(
+                      color: surfaceCard,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Color.lerp(borderDefault, primary, 0.36)!,
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: CampusPlayerSpritePreview(
+                      appearance: const CampusAppearance(),
+                      spriteOverride:
+                          useGeneratedSprite ? generatedSprite : null,
+                      size: 60,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    context.choose('Chibi', '小人'),
+                    style: const TextStyle(color: softInk, fontSize: 10.5),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _SwatchPill(
-                            color: primary,
-                            label: context.choose('Primary', '主色'),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: _SwatchPill(
-                            color: secondary,
-                            label: context.choose('Accent', '辅色'),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: _SwatchPill(
-                            color: highlight,
-                            label: context.choose('Glow', '高光'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Color.lerp(surfaceCard, primary, 0.05),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: Color.lerp(borderSubtle, primary, 0.30)!,
-                        ),
+                child: _SwatchPill(
+                  color: primary,
+                  label: context.choose('Primary', '主色'),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _SwatchPill(
+                  color: secondary,
+                  label: context.choose('Accent', '辅色'),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _SwatchPill(
+                  color: highlight,
+                  label: context.choose('Glow', '高光'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              SizedBox(
+                width: 64,
+                child: Text(
+                  context.choose('Source:', '原图类型：'),
+                  style: const TextStyle(
+                    color: softInk,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: surfaceCard,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: borderSubtle),
+                  ),
+                  child: Row(
+                    children: [
+                      _miniToggle(
+                        context.choose('Art', '立绘'),
+                        !photoMode,
+                        () => onPhotoModeChanged(false),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.choose(
-                              'Card & Ending Layout Preview',
-                              '主界面卡片与结局报告联动预览',
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: gameInk,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          Container(
-                            width: 48,
-                            height: 1.5,
-                            margin: const EdgeInsets.symmetric(vertical: 5),
-                            color: primary.withValues(alpha: 0.48),
-                          ),
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: secondary.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: secondary.withValues(alpha: 0.36),
-                                  ),
-                                ),
-                                child: Text(
-                                  context.choose('HUD & FX', '界面与特效'),
-                                  style: TextStyle(
-                                    color: Color.lerp(secondary, gameInk, 0.32),
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: highlight.withValues(alpha: 0.24),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  context.choose('Ending Card', '结局长图'),
-                                  style: TextStyle(
-                                    color: deepAccent,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                      _miniToggle(
+                        context.choose('Real Photo', '真人'),
+                        photoMode,
+                        () => onPhotoModeChanged(true),
                       ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (photoMode) ...[
+            Row(
+              children: [
+                IconButton(
+                  key: const ValueKey('portrait-white-balance'),
+                  tooltip: context.choose('White balance', '白平衡'),
+                  isSelected: whiteBalanceEnabled,
+                  icon: const Icon(Icons.auto_fix_normal_outlined, size: 20),
+                  selectedIcon: Icon(Icons.auto_fix_high_outlined,
+                      size: 20, color: primary),
+                  onPressed: () => onWhiteBalanceChanged(!whiteBalanceEnabled),
+                ),
+                IconButton(
+                  key: const ValueKey('portrait-neutral-reference'),
+                  tooltip: hasNeutralReference
+                      ? context.choose('Change gray reference', '更换灰白参考')
+                      : context.choose('Pick gray reference', '选灰白参考'),
+                  onPressed: onChooseNeutralReference,
+                  icon: Icon(Icons.colorize_outlined,
+                      size: 19, color: hasNeutralReference ? primary : softInk),
+                ),
+                const SizedBox(width: 4),
+                Tooltip(
+                  message: context.choose('Exposure', '曝光亮度'),
+                  child: const Icon(Icons.exposure_outlined,
+                      size: 19, color: softInk),
+                ),
+                Expanded(
+                  child: Slider(
+                    key: const ValueKey('portrait-exposure'),
+                    min: -1,
+                    max: 1.25,
+                    divisions: 18,
+                    value: exposureStops,
+                    label: exposureStops.toStringAsFixed(2),
+                    semanticFormatterCallback: (value) => context.choose(
+                      'Exposure ${value.toStringAsFixed(2)} EV',
+                      '曝光亮度 ${value.toStringAsFixed(2)} EV',
                     ),
-                  ],
+                    onChanged: onExposureChanged,
+                    onChangeEnd: (_) => onResample(),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              SizedBox(
+                width: 64,
+                child: Text(
+                  context.choose('Default:', '默认外观：'),
+                  style: const TextStyle(
+                    color: softInk,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: surfaceCard,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: borderSubtle),
+                  ),
+                  child: Row(
+                    children: [
+                      _miniToggle(
+                        context.choose('Chibi', '小人'),
+                        !useGeneratedSprite,
+                        () => onUseGeneratedSpriteChanged(false),
+                      ),
+                      _miniToggle(
+                        context.choose('Portrait', '立绘'),
+                        useGeneratedSprite,
+                        () => onUseGeneratedSpriteChanged(true),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -1312,12 +1798,14 @@ class _CropStagePainter extends CustomPainter {
     required this.srcRect,
     required this.frameRect,
     required this.accent,
+    required this.whiteBalance,
   });
 
   final ui.Image image;
   final Rect srcRect;
   final Rect frameRect;
   final Color accent;
+  final CampusPhotoWhiteBalance whiteBalance;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1333,7 +1821,9 @@ class _CropStagePainter extends CustomPainter {
       image,
       Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
       dstRect,
-      Paint()..filterQuality = FilterQuality.medium,
+      Paint()
+        ..filterQuality = FilterQuality.medium
+        ..colorFilter = whiteBalance.filter,
     );
 
     // Dimmed overlay outside crop frame
@@ -1393,17 +1883,20 @@ class _CropStagePainter extends CustomPainter {
       old.image != image ||
       old.srcRect != srcRect ||
       old.frameRect != frameRect ||
-      old.accent != accent;
+      old.accent != accent ||
+      old.whiteBalance != whiteBalance;
 }
 
 class _CroppedThumbPainter extends CustomPainter {
   const _CroppedThumbPainter({
     required this.image,
     required this.srcRect,
+    this.whiteBalance = CampusPhotoWhiteBalance.identity,
   });
 
   final ui.Image image;
   final Rect srcRect;
+  final CampusPhotoWhiteBalance whiteBalance;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1411,11 +1904,747 @@ class _CroppedThumbPainter extends CustomPainter {
       image,
       srcRect,
       Offset.zero & size,
-      Paint()..filterQuality = FilterQuality.medium,
+      Paint()
+        ..filterQuality = FilterQuality.medium
+        ..colorFilter = whiteBalance.filter,
     );
   }
 
   @override
   bool shouldRepaint(_CroppedThumbPainter old) =>
-      old.image != image || old.srcRect != srcRect;
+      old.image != image ||
+      old.srcRect != srcRect ||
+      old.whiteBalance != whiteBalance;
+}
+
+/// Opens the batch portrait importer & persistent portrait library page.
+/// Returns the [CampusCustomPortrait] the user taps to apply, or `null`.
+Future<CampusCustomPortrait?> showCampusBatchPortraitLibrary(
+  BuildContext context, {
+  CampusCustomPortrait? currentPortrait,
+}) =>
+    Navigator.of(context).push<CampusCustomPortrait>(
+      MaterialPageRoute<CampusCustomPortrait>(
+        fullscreenDialog: true,
+        builder: (_) =>
+            CampusBatchPortraitLibraryPage(currentPortrait: currentPortrait),
+      ),
+    );
+
+class CampusBatchPortraitLibraryPage extends StatefulWidget {
+  const CampusBatchPortraitLibraryPage({super.key, this.currentPortrait});
+
+  final CampusCustomPortrait? currentPortrait;
+
+  @override
+  State<CampusBatchPortraitLibraryPage> createState() =>
+      _CampusBatchPortraitLibraryPageState();
+}
+
+class _CampusBatchPortraitLibraryPageState
+    extends State<CampusBatchPortraitLibraryPage> {
+  List<CampusCustomPortrait> _items = const [];
+  bool _loading = true;
+  bool _importing = false;
+  int _doneCount = 0;
+  int _totalCount = 0;
+  bool? _photoMode; // null = auto, false = art, true = real photo
+
+  @override
+  void initState() {
+    super.initState();
+    _reloadLibrary();
+  }
+
+  Future<void> _reloadLibrary() async {
+    final loaded = await CampusCustomPortraitService.loadPortraitLibrary();
+    if (!mounted) return;
+    setState(() {
+      _items = loaded;
+      _loading = false;
+    });
+  }
+
+  Future<void> _importPack() async {
+    setState(() {
+      _importing = true;
+      _totalCount = 0;
+    });
+    try {
+      final count =
+          await CampusCustomPortraitService.pickAndImportPortraitPack();
+      if (count == null || !mounted) return;
+      await _reloadLibrary();
+      if (!mounted) return;
+      _packNotice(count == 0
+          ? context.choose(
+              'This pack is already in the library.', '这个角色包已在图库中。')
+          : context.choose('Imported $count characters.', '已导入 $count 个角色。'));
+    } catch (error) {
+      if (mounted) {
+        _packNotice(context.choose(
+            "Couldn't import the pack. $error", '角色包导入失败。 $error'));
+      }
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
+
+  Future<void> _exportPack() async {
+    final current = widget.currentPortrait;
+    final choices = [
+      if (current != null) current,
+      for (final item in _items)
+        if (item.avatarPath != current?.avatarPath) item,
+    ];
+    final pack = await showDialog<(String, List<CampusCustomPortrait>)>(
+      context: context,
+      builder: (_) => _PortraitPackDialog(choices: choices, current: current),
+    );
+    if (pack == null || !mounted) return;
+    setState(() {
+      _importing = true;
+      _totalCount = 0;
+    });
+    try {
+      final saved = await CampusCustomPortraitService.savePortraitPack(
+        name: pack.$1,
+        portraits: pack.$2,
+      );
+      if (mounted && saved) {
+        _packNotice(context.choose('Portrait pack saved.', '角色包已导出。'));
+      }
+    } catch (error) {
+      if (mounted) {
+        _packNotice(context.choose(
+            "Couldn't save the pack. $error", '角色包导出失败。 $error'));
+      }
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
+
+  void _packNotice(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _pickAndBatchImport() async {
+    if (_importing) return;
+    CampusAudio.playSoftTap();
+    try {
+      final paths = await CampusCustomPortraitService.pickMultipleImageFiles();
+      if (paths.isEmpty || !mounted) return;
+      setState(() {
+        _importing = true;
+        _doneCount = 0;
+        _totalCount = paths.length;
+      });
+      final imported = await CampusCustomPortraitService.batchImportPortraits(
+        paths,
+        photoMode: _photoMode,
+        onProgress: (done, total) {
+          if (!mounted) return;
+          setState(() {
+            _doneCount = done;
+            _totalCount = total;
+          });
+        },
+      );
+      final updated = await CampusCustomPortraitService.loadPortraitLibrary();
+      if (!mounted) return;
+      setState(() {
+        _items = updated;
+        _importing = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.choose(
+              'Imported ${imported.length} portrait(s).',
+              '已导入 ${imported.length} 套立绘与小人。',
+            ),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _importing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.choose(
+              'Batch import failed: $error',
+              '批量导入失败：$error',
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _recropItem(CampusCustomPortrait item) async {
+    if (_importing) return;
+    CampusAudio.playSoftTap();
+    final updated = await showCampusCustomPortraitImporter(
+      context,
+      existingSourcePath: item.sourcePath,
+      targetIsWoman: item.generatedSprite?.isWoman,
+    );
+    if (updated != null && mounted) {
+      await _reloadLibrary();
+    }
+  }
+
+  Future<void> _removeItem(CampusCustomPortrait item) async {
+    if (_importing) return;
+    CampusAudio.playSoftTap();
+    final updated = await CampusCustomPortraitService.removeFromPortraitLibrary(
+      item.avatarPath,
+    );
+    if (!mounted) return;
+    setState(() => _items = updated);
+  }
+
+  Widget _modeSegment(String label, bool? value) {
+    final selected = _photoMode == value;
+    return Expanded(
+      child: Material(
+        color: selected
+            ? Color.lerp(surfaceCard, seafoam, 0.16)!
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(6),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(6),
+          onTap: _importing
+              ? null
+              : () {
+                  CampusAudio.playSoftTap();
+                  setState(() => _photoMode = value);
+                },
+          child: Container(
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(6),
+              border: selected
+                  ? Border.all(color: seafoam.withValues(alpha: 0.48))
+                  : null,
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: selected ? Color.lerp(seafoam, gameInk, 0.25) : softInk,
+                fontSize: 11.5,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      key: const ValueKey('batch-portrait-library-page'),
+      backgroundColor: surfaceCanvas,
+      appBar: AppBar(
+        backgroundColor: surfaceCanvas,
+        surfaceTintColor: Colors.transparent,
+        title: Text(
+          context.choose('Portrait Library', '立绘图库'),
+          style: campusHeading.copyWith(
+            fontSize: 17.5,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded),
+          onPressed: _importing ? null : () => Navigator.of(context).pop(),
+        ),
+      ),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: surfacePanel,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: borderDefault),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 64,
+                          child: Text(
+                            context.choose('Mode:', '模式'),
+                            style: const TextStyle(
+                              color: softInk,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: surfaceCard,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: borderSubtle),
+                            ),
+                            child: Row(
+                              children: [
+                                _modeSegment(
+                                  context.choose('Auto', '自动'),
+                                  null,
+                                ),
+                                _modeSegment(
+                                  context.choose('Art', '立绘'),
+                                  false,
+                                ),
+                                _modeSegment(
+                                  context.choose('Photo', '真人'),
+                                  true,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        key: const ValueKey('batch-select-images-btn'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: seafoam,
+                          minimumSize: const Size(0, 40),
+                        ),
+                        onPressed: _importing ? null : _pickAndBatchImport,
+                        icon: const Icon(Icons.collections_outlined, size: 17),
+                        label: Text(
+                          context.choose(
+                            'Select Multiple Images',
+                            '多选图片批量导入',
+                          ),
+                          style: const TextStyle(fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    ),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        TextButton(
+                          key: const ValueKey('portrait-pack-import'),
+                          onPressed:
+                              _loading || _importing ? null : _importPack,
+                          child: Text(context.choose('Import Pack', '导入角色包')),
+                        ),
+                        TextButton(
+                          key: const ValueKey('portrait-pack-export'),
+                          onPressed: _loading ||
+                                  _importing ||
+                                  (_items.isEmpty &&
+                                      widget.currentPortrait == null)
+                              ? null
+                              : _exportPack,
+                          child: Text(context.choose('Create Pack', '制作角色包')),
+                        ),
+                      ],
+                    ),
+                    if (_importing) ...[
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: _totalCount > 0
+                              ? (_doneCount / _totalCount).clamp(0.0, 1.0)
+                              : null,
+                          color: seafoam,
+                          backgroundColor: borderSubtle,
+                          minHeight: 5,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      if (_totalCount > 0)
+                        Text(
+                          context.choose(
+                            'Processing $_doneCount / $_totalCount...',
+                            '正在生成小人与配色 $_doneCount / $_totalCount...',
+                          ),
+                          style:
+                              const TextStyle(color: softInk, fontSize: 11.5),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _items.isEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(28),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.photo_library_outlined,
+                                  size: 40,
+                                  color: softInk,
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  context.choose(
+                                    'No saved portraits yet',
+                                    '图库里还没有已导入的图片',
+                                  ),
+                                  style: const TextStyle(
+                                    color: gameInk,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  context.choose(
+                                    'Pick multiple anime portraits or real photos to auto-crop, extract palettes, and generate matching chibis.',
+                                    '支持一次多选立绘或真人照片，自动裁切头像与半身、提取配色并生成对应小人。',
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: softInk,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : GridView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 2, 16, 20),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                            childAspectRatio: 0.80,
+                          ),
+                          itemCount: _items.length,
+                          itemBuilder: (context, index) {
+                            final item = _items[index];
+                            final accent = item.paletteColors.isNotEmpty
+                                ? Color(item.paletteColors.first)
+                                : seafoam;
+                            final canRecrop = item.sourcePath.isNotEmpty &&
+                                File(item.sourcePath).existsSync();
+                            return Material(
+                              color: surfacePanel,
+                              borderRadius: BorderRadius.circular(14),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: _importing
+                                    ? null
+                                    : () {
+                                        CampusAudio.playSoftTap();
+                                        Navigator.of(context).pop(item);
+                                      },
+                                child: Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: Color.lerp(
+                                        borderDefault,
+                                        accent,
+                                        0.35,
+                                      )!,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      if (item.label case final label?)
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(bottom: 4),
+                                          child: Tooltip(
+                                            message: item.packName == null
+                                                ? label
+                                                : '${item.packName} · $label',
+                                            child: Text(label,
+                                                maxLines: 1,
+                                                overflow:
+                                                    TextOverflow.ellipsis),
+                                          ),
+                                        ),
+                                      Expanded(
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: ClipRRect(
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                child: Image.file(
+                                                  File(item.avatarPath),
+                                                  fit: BoxFit.cover,
+                                                  height: double.infinity,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Expanded(
+                                              child: Container(
+                                                decoration: BoxDecoration(
+                                                  color: surfaceCard,
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                  border: Border.all(
+                                                    color: borderSubtle,
+                                                  ),
+                                                ),
+                                                alignment: Alignment.center,
+                                                child:
+                                                    CampusPlayerSpritePreview(
+                                                  appearance:
+                                                      const CampusAppearance(),
+                                                  spriteOverride:
+                                                      item.generatedSprite,
+                                                  size: 62,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Row(
+                                        children: [
+                                          for (final c
+                                              in item.paletteColors.take(3))
+                                            Container(
+                                              width: 11,
+                                              height: 11,
+                                              margin: const EdgeInsets.only(
+                                                right: 4,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: Color(c),
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: surfaceCard,
+                                                  width: 1,
+                                                ),
+                                              ),
+                                            ),
+                                          const Spacer(),
+                                          if (canRecrop)
+                                            InkWell(
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                              onTap: () => _recropItem(item),
+                                              child: const Padding(
+                                                padding: EdgeInsets.all(4),
+                                                child: Icon(
+                                                  Icons.crop_rounded,
+                                                  size: 16,
+                                                  color: softInk,
+                                                ),
+                                              ),
+                                            ),
+                                          InkWell(
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                            onTap: () => _removeItem(item),
+                                            child: const Padding(
+                                              padding: EdgeInsets.all(4),
+                                              child: Icon(
+                                                Icons.delete_outline_rounded,
+                                                size: 16,
+                                                color: softInk,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      SizedBox(
+                                        width: double.infinity,
+                                        child: OutlinedButton(
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: Color.lerp(
+                                              accent,
+                                              gameInk,
+                                              0.25,
+                                            ),
+                                            backgroundColor: surfaceCard,
+                                            side: BorderSide(
+                                              color: accent.withValues(
+                                                alpha: 0.45,
+                                              ),
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 4,
+                                            ),
+                                            minimumSize: const Size(0, 30),
+                                            tapTargetSize: MaterialTapTargetSize
+                                                .shrinkWrap,
+                                          ),
+                                          onPressed: _importing
+                                              ? null
+                                              : () {
+                                                  CampusAudio.playSoftTap();
+                                                  Navigator.of(context)
+                                                      .pop(item);
+                                                },
+                                          child: Text(
+                                            context.choose('Apply', '应用'),
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PortraitPackDialog extends StatefulWidget {
+  const _PortraitPackDialog({required this.choices, required this.current});
+
+  final List<CampusCustomPortrait> choices;
+  final CampusCustomPortrait? current;
+
+  @override
+  State<_PortraitPackDialog> createState() => _PortraitPackDialogState();
+}
+
+class _PortraitPackDialogState extends State<_PortraitPackDialog> {
+  final _names = <int, String>{};
+  late final _selected = <int>{if (widget.current != null) 0};
+  String _name = '';
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(context.choose('Create Portrait Pack', '制作角色包')),
+        content: SizedBox(
+          width: 340,
+          height: math.min(400.0, 78.0 + widget.choices.length * 54),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                maxLength: 80,
+                decoration: InputDecoration(
+                  labelText: context.choose('Pack name', '角色包名称'),
+                  counterText: '',
+                ),
+                onChanged: (value) => setState(() => _name = value.trim()),
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  itemCount: widget.choices.length,
+                  itemBuilder: (context, index) {
+                    final item = widget.choices[index];
+                    final selected = _selected.contains(index);
+                    final label = item.label ??
+                        context.choose(
+                            'Character ${index + 1}', '角色 ${index + 1}');
+                    return Row(
+                      children: [
+                        Checkbox(
+                          semanticLabel: label,
+                          value: selected,
+                          onChanged: !selected &&
+                                  _selected.length >=
+                                      CampusPortraitPack.maxEntries
+                              ? null
+                              : (value) => setState(() {
+                                    if (value == true) {
+                                      _selected.add(index);
+                                    } else {
+                                      _selected.remove(index);
+                                    }
+                                  }),
+                        ),
+                        Image.file(File(item.avatarPath),
+                            width: 36, height: 36),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: selected
+                              ? TextFormField(
+                                  key: ValueKey(index),
+                                  initialValue: _names[index] ?? label,
+                                  maxLength: 80,
+                                  decoration: InputDecoration(
+                                    labelText: context.choose(
+                                        'Character name', '角色名称'),
+                                    counterText: '',
+                                  ),
+                                  onChanged: (value) =>
+                                      _names[index] = value.trim(),
+                                )
+                              : Text(label,
+                                  maxLines: 2, overflow: TextOverflow.ellipsis),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.choose('Cancel', '取消')),
+          ),
+          FilledButton(
+            onPressed: _name.isEmpty || _selected.isEmpty
+                ? null
+                : () => Navigator.pop(context, (
+                      _name,
+                      [
+                        for (final i in _selected)
+                          widget.choices[i].copyWith(
+                            label: _names[i]?.isNotEmpty == true
+                                ? _names[i]
+                                : null,
+                          ),
+                      ],
+                    )),
+            child: Text(context.choose('Save Pack', '保存角色包')),
+          ),
+        ],
+      );
 }

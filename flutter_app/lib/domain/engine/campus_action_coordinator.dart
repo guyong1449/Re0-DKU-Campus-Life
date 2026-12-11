@@ -208,34 +208,8 @@ class CampusActionCoordinator {
         : (approved != null
             ? CampusActionRules.weeklyFatigueSurcharge(draft)
             : CampusActionRules.actionEnergyCost(draft, actionId, meal: meal));
-    if (actionId != 'rest' && draft.energy < actionCost) {
-      return CampusPreparedAction._(
-        draft: draft,
-        settlement: CampusActionSettlement(
-          taskCardId: pendingTaskCardId,
-          meal: meal,
-          approvedChoiceApplied: approved != null,
-          choiceOnlyRewards: choiceOnlyRewards,
-          energyBeforeChoice: draft.energy,
-        ),
-        risk: null,
-        episode: null,
-        addedEpisode: false,
-        firstMeeting: false,
-        exhaustedBeforeAction: true,
-        previousWeek: previousWeek,
-        previousPhase: previousPhase,
-        before: before,
-        beforeChoice: before,
-        afterChoice: before,
-        ownedBefore: ownedBefore,
-        stacksBefore: stacksBefore,
-        sparksBefore: sparksBefore,
-        actionId: actionId,
-        choice: choice,
-        hasContact: false,
-      );
-    }
+    final exhaustedBeforeAction =
+        actionId != 'rest' && draft.energy < actionCost;
     if (approved == null) draft.markSceneSeen(source);
     if (pendingEventId case final eventId? when eventId != source) {
       draft.markSceneSeen(eventId);
@@ -276,8 +250,7 @@ class CampusActionCoordinator {
     recordCampusPlannerExtraApUse(draft, actionId);
     storyEffect?.call(draft, sparkMultiplier, sparkContext);
     final actionContactId = contact?.id ?? pendingTargetContactId;
-    if (actionId == 'research' &&
-        (draft.mentorName == null || draft.mentorName!.trim().isEmpty)) {
+    if (actionId == 'research') {
       String? resolvedMentorName;
       if (contact?.bond == CampusBond.mentor) {
         if (contact!.id.startsWith('professor:') &&
@@ -295,7 +268,12 @@ class CampusActionCoordinator {
         if (raw.isNotEmpty) resolvedMentorName = raw;
       }
       if (resolvedMentorName != null && resolvedMentorName.isNotEmpty) {
-        draft.mentorName = resolvedMentorName;
+        draft.addResearchMentor(resolvedMentorName, setActive: true);
+        draft.roguelikeCounters.update(
+          'researchWithProf:$resolvedMentorName',
+          (v) => v + 1,
+          ifAbsent: () => 1,
+        );
       }
     }
     final affinityTarget = campusResolveChoiceAffinityTarget(
@@ -463,7 +441,7 @@ class CampusActionCoordinator {
       episode: episode,
       addedEpisode: added,
       firstMeeting: firstMeeting,
-      exhaustedBeforeAction: false,
+      exhaustedBeforeAction: exhaustedBeforeAction,
       previousWeek: previousWeek,
       previousPhase: previousPhase,
       before: before,

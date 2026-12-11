@@ -15,18 +15,18 @@ sealed class CampusSocialCommand {
     switch (action) {
       case 'renameCampusContact':
       case 'customizeCampusContact':
-        final id = args['contactId'];
-        final look = args['look'];
-        final crush = args['isCrush'];
+        final id = args['contactId'] ?? args['id'];
+
+
         return CustomizeCampusContact(
           id is String ? id : null,
-          relationshipText(args['name'], 24),
-          args.containsKey('role')
-              ? (relationshipText(args['role'], 24) ?? '')
-              : null,
-          look is String ? look : null,
-          crush is bool ? crush : null,
-          CampusContactSpriteOverride.fromJson(args['sprite']),
+          CampusContactPatch.fromJson(args),
+
+
+
+
+
+
         );
       case 'setRomancePartnerLimit':
         final limit = args['limit'];
@@ -56,11 +56,11 @@ sealed class CampusSocialCommand {
 }
 
 final class CustomizeCampusContact extends CampusSocialCommand {
-  const CustomizeCampusContact(
-      this.id, this.name, this.role, this.look, this.crush, this.sprite);
-  final String? id, name, role, look;
-  final bool? crush;
-  final CampusContactSpriteOverride? sprite;
+  const CustomizeCampusContact(this.id, this.patch);
+  final String? id;
+  final CampusContactPatch patch;
+
+
 }
 
 final class SetRomancePartnerLimit extends CampusSocialCommand {
@@ -89,7 +89,8 @@ class CampusSocialHandler {
 
   static void apply(CampusRun run, CampusSocialCommand command) {
     switch (command) {
-      case CustomizeCampusContact(:final id, :final name, :final role, :final look, :final crush, :final sprite):
+      case CustomizeCampusContact(:final id, :final patch):
+        final name = relationshipText(patch.name, 24);
         if (id == null ||
             name == null ||
             !(campusPeers.containsKey(id) ||
@@ -113,13 +114,13 @@ class CampusSocialHandler {
                 }.contains(id))) {
           throw const CampusActionError("Enter a character name between 1 and 24 characters", "请输入 1–24 个字符的人物名字");
         }
-        run.applyContactCustomization(
+        run.applyContactPatch(
           id,
-          name: name,
-          role: role,
-          lookName: look,
-          isCrush: crush,
-          sprite: sprite,
+          patch,
+
+
+
+
         );
       case SetRomancePartnerLimit(:final limit):
         setCampusRomancePartnerLimit(run, limit);

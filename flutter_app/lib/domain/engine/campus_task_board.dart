@@ -179,9 +179,31 @@ class CampusTaskBoardEngine {
         final amount = _taskReward(run, card, combo, previewCarry: previewCarry);
         totals.update(stat, (value) => value + amount, ifAbsent: () => amount);
       }
-      combo = combo + 1 >= CampusSparkAndTaskBalance.flowComboMilestoneSecond
+      final nextCombo = min(cap, combo + 1);
+      if (nextCombo == CampusSparkAndTaskBalance.flowComboMilestoneFirst ||
+          nextCombo >= CampusSparkAndTaskBalance.flowComboMilestoneSecond) {
+        const milestoneMoney =
+            CampusSparkAndTaskBalance.flowComboMilestoneMoneyReward;
+        if (milestoneMoney > 0) {
+          totals.update(
+            'money',
+            (value) => value + milestoneMoney,
+            ifAbsent: () => milestoneMoney,
+          );
+        }
+        const milestoneEnergy =
+            CampusSparkAndTaskBalance.flowComboMilestoneEnergyReward;
+        if (milestoneEnergy > 0) {
+          totals.update(
+            'energy',
+            (value) => value + milestoneEnergy,
+            ifAbsent: () => milestoneEnergy,
+          );
+        }
+      }
+      combo = nextCombo >= CampusSparkAndTaskBalance.flowComboMilestoneSecond
           ? 0
-          : min(cap, combo + 1);
+          : nextCombo;
     }
     return Map.unmodifiable(totals);
   }

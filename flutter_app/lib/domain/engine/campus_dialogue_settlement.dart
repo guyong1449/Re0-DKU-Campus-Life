@@ -18,6 +18,7 @@ void recordApprovedDialogueRisk(
   if (risk.outcome == DialogueRiskOutcome.miss) {
     counters.update('consecutiveNegativeEvents', (n) => n + 1,
         ifAbsent: () => 1);
+    counters['lastRiskMissWeek'] = run.totalWeekPlayed;
   } else if (risk.outcome == DialogueRiskOutcome.success) {
     counters['consecutiveNegativeEvents'] = 0;
   }
@@ -162,9 +163,9 @@ int applyDialogueChoice(
   final moneyCost = dialogueChoiceMoneyCost(run, choice, pipeline: pipeline);
   final stageCost = dialogueChoiceIfStageMoneyCost(run, choice);
   final requiredCash = moneyCost + stageCost;
-  if (requiredCash > run.money) {
+  if (requiredCash + reservedMealMoney > run.money) {
     throw StateError(
-      'Unaffordable choice "${choice.choiceId}": cost=$requiredCash > money=${run.money}',
+      'Unaffordable choice "${choice.choiceId}": cost=${requiredCash + reservedMealMoney} > money=${run.money}',
     );
   }
   final affinityTarget = campusResolveChoiceAffinityTarget(
@@ -457,7 +458,9 @@ int applyDialogueChoice(
     );
     return appliedChoiceRecovery;
   }
-  if (choice.choiceId.startsWith('if_stage1_hook:') && progress.stage == 0) {
+  if (choice.choiceId.startsWith('if_stage1_hook:') &&
+      progress.stage == 0 &&
+      !campusHasConflictingIfRoute(run, route.id)) {
     run.ifProgress[route.id] = IfRouteProgress(stage: 1);
     final variant = campusResolveIfVariant(run, route.id);
     if (variant != null) {

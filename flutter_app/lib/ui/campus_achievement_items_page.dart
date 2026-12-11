@@ -49,13 +49,14 @@ class CampusAchievementItemsPage extends StatefulWidget {
   final Future<bool> Function(String id, String name)? onRenameContact;
   final Future<bool> Function(String, Map<String, dynamic>)? onSocialAction;
   final Future<bool> Function(
-    String id, {
-    String? name,
-    String? role,
-    String? lookName,
-    bool? isCrush,
-    CampusContactSpriteOverride? sprite,
-  })? onCustomizeContact;
+    String id,
+    CampusContactPatch patch,
+
+
+
+
+
+  )? onCustomizeContact;
   final void Function(String targetId, String displayName, bool isProfessor)?
       onInviteContact;
   final bool showItems;
@@ -208,7 +209,7 @@ class _CampusAchievementItemsPageState
             ],
             CampusNetworkSheet(
               run: widget.run,
-              roommateIsWoman: widget.footprintsAppearance?.look.isWoman,
+
               embedded: true,
               onRename: widget.onRenameContact,
               onSocialAction: widget.onSocialAction,

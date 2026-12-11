@@ -8,11 +8,13 @@ import '../engine/campus_social.dart' show campusRecurringContacts;
 import '../engine/campus_task_board.dart' show campusTaskTemplates;
 import 'campus_actor_profile.dart';
 import 'campus_appearance.dart';
+import 'campus_person.dart';
 import 'campus_relationship.dart';
 import 'campus_career.dart';
 import 'campus_task_card.dart';
 
 export 'campus_actor_profile.dart';
+export 'campus_person.dart';
 
 part 'campus_run_records.dart';
 part 'campus_run_codec.dart';
@@ -204,11 +206,75 @@ class CampusRun {
   String? researchTopic;
   String? mentorCourse;
   String? mentorName;
+  final List<String> researchMentorKeys = [];
   Map<String, List<CampusRelationshipEpisode>> studentHistory = {};
   final Map<String, String> contactNames = {};
   final Map<String, String> contactRoles = {};
   final Map<String, String> contactLooks = {};
+  final Map<String, String> contactGenders = {};
   final Map<String, CampusContactSpriteOverride> contactSprites = {};
+
+  CampusPersonRegistry get people => CampusPersonRegistry(this);
+  CampusPerson person(String id) => people.require(id);
+
+  static String canonicalContactId(String id) {
+    final trimmed = id.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('professor:')) {
+      return 'professor:${trimmed.substring(10).trim()}';
+    }
+    if (trimmed.startsWith('contact-')) {
+      return canonicalContactId(trimmed.substring(8));
+    }
+    if (trimmed.startsWith('peer:')) {
+      return canonicalContactId(trimmed.substring(5));
+    }
+    return CampusClassmateRoster.normalizeCrushId(
+      CampusClassmateRoster.normalizeClassmateSlot(trimmed),
+    );
+  }
+
+  String? contactGenderOverride(String id) {
+    final canonical = canonicalContactId(id);
+    final raw = contactGenders[canonical] ??
+        contactGenders[id] ??
+        (canonical == CampusClassmateRoster.primaryCrushSlot
+            ? contactGenders['crush']
+            : null);
+    return raw == 'man' || raw == 'woman' ? raw : null;
+  }
+
+  bool? contactGenderOverrideIsWoman(String id) =>
+      switch (contactGenderOverride(id)) {
+        'woman' => true,
+        'man' => false,
+        _ => null,
+      };
+
+  bool? contactIsWoman(String id) {
+    final override = contactGenderOverrideIsWoman(id);
+    if (override != null) return override;
+    final canonical = canonicalContactId(id);
+    if (canonical.startsWith('professor:')) {
+      final profKey = canonical.substring(10);
+      final rawName = knownProfessors()[profKey]?.name.$1 ?? profKey;
+      return builtInFacultyIsWoman(rawName) ?? builtInFacultyIsWoman(profKey);
+    }
+    return customLookFor(canonical)?.isWoman ??
+        classmateIdentity(canonical).isWoman;
+  }
+
+  String displayNameFor(String id, {required bool chinese}) {
+    final canonical = canonicalContactId(id);
+    final custom = contactNames[canonical] ?? contactNames[id];
+    if (custom != null && custom.trim().isNotEmpty) return custom.trim();
+    if (canonical.startsWith('professor:')) {
+      final pair = professorDisplayName(canonical);
+      return chinese ? pair.$2 : pair.$1;
+    }
+    final pair = classmateName(canonical);
+    return chinese ? pair.$2 : pair.$1;
+  }
 
   CampusPortraitLook? customLookFor(String id) {
     final canonical = CampusClassmateRoster.normalizeCrushId(
@@ -342,14 +408,34 @@ class CampusRun {
   bool get hasVisitedProfessorThisWeek =>
       counters.lastProfessorVisitWeek == totalWeekPlayed;
 
-  bool isProfessorMentorLocked(String profKey) {
-    if (!hasStartedResearch) return false;
-    final mentorKey = researchMentorKey;
-    return mentorKey != null && mentorKey != _normalizeProfessorKey(profKey);
+  bool isResearchMentor(String profKey) {
+    final key = _normalizeProfessorKey(profKey).trim();
+    if (key.isEmpty) return false;
+    final normalized = CampusFacultyRoster.bilingualName(key).$2;
+    if (researchMentorKeys.contains(key) ||
+        researchMentorKeys.contains(normalized)) {
+      return true;
+    }
+    final active = researchMentorKey;
+    return active != null && (active == key || active == normalized);
   }
 
-  /// Professor emailing is limited to once per week; after starting research,
-  /// it is also restricted to the bound research mentor.
+  void addResearchMentor(String profKey, {bool setActive = true}) {
+    final key = _normalizeProfessorKey(profKey).trim();
+    if (key.isEmpty) return;
+    final normalized = CampusFacultyRoster.bilingualName(key).$2;
+    if (!researchMentorKeys.contains(normalized)) {
+      researchMentorKeys.add(normalized);
+    }
+    if (setActive) {
+      mentorName = normalized;
+    }
+  }
+
+  bool isProfessorMentorLocked(String profKey) => false;
+
+  /// Professor emailing is limited to once per week; multi-professor research
+  /// is unlocked across all met professors.
   bool canEmailProfessor(String profKey) =>
       !hasVisitedProfessorThisWeek && !isProfessorMentorLocked(profKey);
 
@@ -384,43 +470,31 @@ class CampusRun {
         _normalizeProfessorKey(profKey),
       );
 
-  /// Shared in-place contact customization (name, role, sprite, portrait look, crush status).
+  /// Applies a structured [CampusContactPatch] through [CampusPersonRegistry].
+  void applyContactPatch(String id, CampusContactPatch patch) =>
+      people.patch(id, patch);
+
+  /// Shared in-place contact customization (name, role, sprite, portrait look, gender, crush status).
   void applyContactCustomization(
     String id, {
     String? name,
     String? role,
     String? lookName,
+    String? gender,
     bool? isCrush,
     CampusContactSpriteOverride? sprite,
-  }) {
-    if (name != null && name.isNotEmpty) {
-      contactNames[id] = name;
-    }
-    if (role != null) {
-      if (role.isEmpty) {
-        contactRoles.remove(id);
-      } else {
-        contactRoles[id] = role;
-      }
-    }
-    if (lookName != null &&
-        CampusPortraitLook.values.any((look) => look.name == lookName)) {
-      contactLooks[CampusClassmateRoster.normalizeCrushId(id)] = lookName;
-    }
-    if (sprite != null) {
-      final canonical = CampusClassmateRoster.normalizeCrushId(id);
-      if (sprite.isEmpty) {
-        contactSprites.remove(canonical);
-      } else {
-        contactSprites[canonical] = sprite;
-      }
-    }
-    if (isCrush == true) {
-      markCrush(id);
-    } else if (isCrush == false) {
-      crushIds.remove(id);
-    }
-  }
+  }) =>
+      applyContactPatch(
+        id,
+        CampusContactPatch(
+          name: name,
+          role: role,
+          lookName: lookName,
+          gender: gender,
+          isCrush: isCrush,
+          sprite: sprite,
+        ),
+      );
 
   bool markCrush(String id) {
     if (!crushIds.contains(id) &&
@@ -436,7 +510,8 @@ class CampusRun {
       crushIds.firstOrNull ?? CampusClassmateRoster.primaryCrushSlot;
 
   RelationshipCopy contactDisplayName(String id, RelationshipCopy fallback) {
-    final custom = contactNames[id];
+    final canonical = canonicalContactId(id);
+    final custom = contactNames[canonical] ?? contactNames[id];
     return custom == null ? fallback : (custom, custom);
   }
 
@@ -470,9 +545,8 @@ class CampusRun {
     return custom == null ? (identity.en, identity.zh) : (custom, custom);
   }
 
-  /// Resolve the selected look before the roster default.
-  bool? classmateIsWoman(String id) =>
-      customLookFor(id)?.isWoman ?? classmateIdentity(id).isWoman;
+  /// Resolve explicit gender override, then selected look, then roster default.
+  bool? classmateIsWoman(String id) => contactIsWoman(id);
 
   /// The roster owns the default palette. Display names are editable copy.
   CampusNpcHeritage classmateHeritage(String id) => classmateIdentity(id).heritage;
@@ -508,6 +582,11 @@ class CampusRun {
     final custom = course == mentorCourse ? mentorName : null;
     if (custom != null) return CampusFacultyRoster.bilingualName(custom);
     return _assignedFaculty(course);
+  }
+
+  RelationshipCopy instructorDisplayName(String course) {
+    final faculty = instructor(course);
+    return professorDisplayName('professor:${faculty.$2}');
   }
 
   RelationshipCopy get visitingProfessor {
@@ -721,6 +800,10 @@ class CampusRun {
 
   RelationshipCopy get _storyCompanionPair {
     if (romanceRouteContactId case final id?) return classmateName(id);
+    final crushId = activeCrushId;
+    if (socialNetwork.containsKey(crushId) || hasMetClassmate(crushId)) {
+      return classmateName(crushId);
+    }
     String? bestId;
     var bestScore = -1;
     for (final slot in CampusClassmateRoster.canonicalSlots) {

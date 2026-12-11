@@ -109,6 +109,25 @@ DialogueScene resolvePostAnimationDialogue(
     return approvedEvent.dialogueFor(run);
   }
 
+  if (source == 'peerInvite') {
+    final base = _regularScene(run, 'peerInvite');
+    return DialogueScene(
+      sceneId: base.sceneId,
+      speakerNameZh: base.speakerNameZh.replaceAll('{name}', '新朋友'),
+      speakerNameEn: base.speakerNameEn.replaceAll('{name}', 'New friend'),
+      expressionTag: base.expressionTag,
+      linesZh: base.linesZh
+          .map((line) => line.replaceAll('{name}', '新朋友'))
+          .toList(growable: false),
+      linesEn: base.linesEn
+          .map((line) => line.replaceAll('{name}', 'New friend'))
+          .toList(growable: false),
+      choices: base.choices,
+      contactId: base.contactId,
+      visualVariant: base.visualVariant,
+    );
+  }
+
   if (source.startsWith('peerInvite:')) {
     final slotId = source.substring('peerInvite:'.length);
     final base = _regularScene(run, 'peerInvite');

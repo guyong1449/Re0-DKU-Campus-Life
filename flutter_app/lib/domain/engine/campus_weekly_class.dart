@@ -167,7 +167,9 @@ class CampusWeeklyClassEngine {
     final prefix = code.toUpperCase().split(' ').first;
     final week = _displayedWeek(run);
     final titleWeek = run.totalWeekPlayed;
-    final faculty = run.instructor(course);
+    final rawFaculty = run.instructor(course);
+    final faculty = run.instructorDisplayName(course);
+    final professorContactId = 'professor:${rawFaculty.$2}';
     final slotTag = majors.length > 1 ? ' (${slot + 1}/${majors.length})' : '';
     final title = (
       'Week $titleWeek · $code$slotTag',
@@ -273,7 +275,7 @@ class CampusWeeklyClassEngine {
       activity: action,
       dialogue: DialogueScene(
         sceneId: 'weekly_class:$course:${run.totalWeekPlayed}',
-        contactId: 'professor:${faculty.$2}',
+        contactId: professorContactId,
         speakerNameEn: faculty.$1,
         speakerNameZh: faculty.$2,
         expressionTag: 'quiet',
@@ -283,7 +285,7 @@ class CampusWeeklyClassEngine {
           _choice(run, WeeklyClassBuff.notes),
           _choice(run, WeeklyClassBuff.practice),
           _choice(run, WeeklyClassBuff.ask,
-              professorContactId: 'professor:${faculty.$2}'),
+              professorContactId: professorContactId),
           _choice(run, WeeklyClassBuff.skipWork),
           _choice(run, WeeklyClassBuff.skipSocial),
           _choice(run, WeeklyClassBuff.skip),
@@ -511,8 +513,8 @@ class CampusWeeklyClassEngine {
     counters
       ..[doneKey] = run.totalWeekPlayed
       ..[doneCountKey] = slot + 1
-      ..['classThisWeek'] = slot + 1
       ..[buff.key] = buff.uses;
+    counters.update('classThisWeek', (n) => n + 1, ifAbsent: () => 1);
     counters.update('studyActionCount', (n) => n + 1, ifAbsent: () => 1);
     run.addMemory('roguelike:class');
     run.markSceneSeen(sceneKey(session.courseId));

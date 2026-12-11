@@ -150,23 +150,32 @@ extension _OnboardingCharacterStep on _CampusOnboardingFlowState {
             ),
           );
         }
+        final header = Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+          child: compact && bounds.maxHeight >= 340
+              ? Column(children: [
+                  preview,
+                  const SizedBox(height: 12),
+                  characterControls,
+                ])
+              : Row(children: [
+                  preview,
+                  const SizedBox(width: 12),
+                  Expanded(child: characterControls),
+                ]),
+        );
         return Column(
           key: const ValueKey('onboarding-character-step'),
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-              child: compact && bounds.maxHeight >= 340
-                   ? Column(children: [
-                       preview,
-                       const SizedBox(height: 12),
-                       characterControls,
-                     ])
-                  : Row(children: [
-                      preview,
-                      const SizedBox(width: 12),
-                       Expanded(child: characterControls),
-                    ]),
-            ),
+            if (bounds.maxHeight < 620)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: (bounds.maxHeight - 120).clamp(0.0, double.infinity),
+                ),
+                child: SingleChildScrollView(child: header),
+              )
+            else
+              header,
             Expanded(
               child: GridView.builder(
                 key: const ValueKey('onboarding-character-grid'),
@@ -176,9 +185,9 @@ extension _OnboardingCharacterStep on _CampusOnboardingFlowState {
                   crossAxisSpacing: 8,
                   mainAxisSpacing: 8,
                 ),
-                itemCount: _CampusOnboardingFlowState._playerLooks.length,
+                itemCount: CampusPortraitLook.values.length,
                 itemBuilder: (context, index) {
-                  final look = _CampusOnboardingFlowState._playerLooks[index];
+                  final look = CampusPortraitLook.values[index];
                   final selected =
                       !_appearance.hasCustomPortrait && look == _appearance.look;
                   return Material(

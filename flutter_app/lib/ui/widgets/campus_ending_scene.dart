@@ -88,7 +88,7 @@ class _CampusEndingSceneState extends State<CampusEndingScene> {
     final npc = partnerId == null
         ? null
         : campusPersonStyle(run, partnerId,
-            roommateIsWoman: appearance.look.isWoman);
+        );
     final exporting = CampusExportScope.isExporting(context);
     final scene = ClipRRect(
       key: ValueKey('ending-scene-$endingId'),

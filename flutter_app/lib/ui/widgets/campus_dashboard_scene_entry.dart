@@ -202,13 +202,14 @@ class CampusDashboardSceneEntry {
             ? run.classmateName('roommate')
             : null;
     final scene = target == null
-        ? rawScene
+        ? campusPersonalizeGenericClassmateScene(run, rawScene)
         : rawScene.withContact(
             target.id,
             targetEn!,
             targetZh!,
             replaceDefaultEn: roommateDefault?.$1,
             replaceDefaultZh: roommateDefault?.$2,
+            isWoman: run.contactIsWoman(target.id),
           );
     final approved = approvedCampusEventsById[scene.sceneId];
     final sceneKey = approved?.sceneKeyFor(run);
@@ -220,8 +221,14 @@ class CampusDashboardSceneEntry {
           recordApprovedCampusVisit(run, approved, selected.actionId, sceneKey);
         } else {
           _updateDashboard(() => _setBusy(true));
-          final saved = await persist(selected.actionId, selected.sceneSource,
-              approved.id, sceneKey, run.totalWeekPlayed);
+          final bool saved;
+          try {
+            saved = await persist(selected.actionId, selected.sceneSource,
+                approved.id, sceneKey, run.totalWeekPlayed);
+          } catch (_) {
+            if (context.mounted) _updateDashboard(() => _setBusy(false));
+            rethrow;
+          }
           if (!context.mounted) return;
           if (!saved) {
             _updateDashboard(() => _setBusy(false));

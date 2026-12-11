@@ -196,7 +196,7 @@ class CampusDialogueOutcome extends StatelessWidget {
                   );
                 },
               ),
-              if (!settlement.exhaustedBeforeAction &&
+              if (
                   campusEventEpigraphFor(sceneId) != null)
                 Builder(builder: (context) {
                   final epigraph = campusEventEpigraphFor(sceneId)!;

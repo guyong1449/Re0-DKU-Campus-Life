@@ -301,12 +301,6 @@ Future<CampusAppearance?> chooseCampusAppearance(
       ),
     );
 
-const campusReservedPortraitLooks = {
-  CampusPortraitLook.f04,
-  CampusPortraitLook.m14,
-  CampusPortraitLook.m15,
-};
-
 class _CampusWardrobe extends StatefulWidget {
   const _CampusWardrobe({required this.initial, required this.starting});
 
@@ -318,18 +312,13 @@ class _CampusWardrobe extends StatefulWidget {
 }
 
 class _CampusWardrobeState extends State<_CampusWardrobe> {
-  late CampusAppearance _appearance = widget.starting &&
-          campusReservedPortraitLooks.contains(widget.initial.look)
-      ? widget.initial.withPortrait(widget.initial.look.isWoman
-          ? CampusPortraitLook.f01
-          : CampusPortraitLook.m03)
-      : widget.initial;
+  late CampusAppearance _appearance = widget.initial;
   late final _looks = [
-    for (final isWoman in [_appearance.look.isWoman, !_appearance.look.isWoman])
-      ...CampusPortraitLook.values.where((look) =>
-          look.isWoman == isWoman &&
-          (!campusReservedPortraitLooks.contains(look) ||
-              (!widget.starting && look == widget.initial.look))),
+    for (final isWoman in [
+      widget.initial.look.isWoman,
+      !widget.initial.look.isWoman,
+    ])
+      ...CampusPortraitLook.values.where((look) => look.isWoman == isWoman),
   ];
   CampusPortraitLook? _smilingLook;
   Timer? _smileTimer;
@@ -357,7 +346,7 @@ class _CampusWardrobeState extends State<_CampusWardrobe> {
   }
 
   void _confirm() {
-    if (_confirmed) return;
+    if (_confirmed || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
     _confirmed = true;
     final appearance = _appearance.withPortrait(
       _appearance.look,

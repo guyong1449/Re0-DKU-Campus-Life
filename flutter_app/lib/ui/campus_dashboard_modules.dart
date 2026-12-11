@@ -46,16 +46,7 @@ final class CampusDashboardModules {
         readShopDispatch,
     required ValueGetter<Future<bool> Function(String id, String name)?>
         readRenameDispatch,
-    required ValueGetter<
-            Future<bool> Function(
-              String id, {
-              String? name,
-              String? role,
-              String? lookName,
-              bool? isCrush,
-              CampusContactSpriteOverride? sprite,
-            })?>
-        readCustomizeDispatch,
+    required ValueGetter<CampusContactCustomizeCallback?> readCustomizeDispatch,
     required ValueGetter<
             Future<bool> Function(
               String actionId,
@@ -138,15 +129,7 @@ final class CampusDashboardModules {
       _readShopDispatch;
   final ValueGetter<Future<bool> Function(String id, String name)?>
       _readRenameDispatch;
-  final ValueGetter<
-      Future<bool> Function(
-        String id, {
-        String? name,
-        String? role,
-        String? lookName,
-        bool? isCrush,
-        CampusContactSpriteOverride? sprite,
-      })?> _readCustomizeDispatch;
+  final ValueGetter<CampusContactCustomizeCallback?> _readCustomizeDispatch;
   final ValueGetter<
       Future<bool> Function(
         String actionId,
@@ -248,6 +231,7 @@ final class CampusDashboardModules {
     mealPrice: _mealPrice,
     pickCrushInviteTarget: _people.pickCrushInviteTarget,
     pickFriendForActivity: _people.pickFriendForActivity,
+    pickProfessorForResearch: _people.pickProfessorForResearch,
     hasUnlockedClassmates: () => _people.hasUnlockedClassmates,
     resolveOptionScene: _options.resolveOptionScene,
     run: _readRun,
@@ -291,6 +275,7 @@ final class CampusDashboardModules {
     startCourseEditor: _startCourseEditor,
     startTaskCard: _entry.startTaskCard,
     onDismissSparkIntro: _onDismissSparkIntro,
+    onPickProfessorForResearch: _people.pickProfessorForResearch,
   );
 
   late final CampusDashboardRecoveryPanel recovery =
@@ -313,7 +298,8 @@ final class CampusDashboardModules {
     context: _context,
     courseSelectionRequired: () => _readRun().courseSelectionOpen,
     run: _readRun,
-    scheduleWeeklyClass: weekly.scheduleWeeklyClass,
+    scheduleWeeklyClass: () => weekly.scheduleWeeklyClass(),
+    selectActivityArea: _selectActivityArea,
     takeJustMet: _takeJustMet,
     updateDashboard: _updateDashboard,
     weekNotices: _weekNotices,
@@ -327,6 +313,7 @@ final class CampusDashboardModules {
     commitActionDraft: _commitActionDraft,
     context: _context,
     courseSelectionRequired: () => _readRun().courseSelectionOpen,
+    maybeShowFriendExtraEvents: notices.maybeShowFriendExtraEventsPopup,
     readSettledRun: _readSettledRunCallback,
     run: _readRun,
     sceneSession: _sceneSession,
@@ -360,6 +347,7 @@ final class CampusDashboardModules {
     context: _context,
     courseSelectionRequired: () => _readRun().courseSelectionOpen,
     eventPresentation: presentation.eventPresentation,
+    maybeShowFriendExtraEvents: notices.maybeShowFriendExtraEventsPopup,
     maybeShowLowEnergyNotice: notices.maybeShowLowEnergyNotice,
     readSettledRun: _readSettledRunCallback,
     run: _readRun,
@@ -374,7 +362,6 @@ final class CampusDashboardModules {
   late final CampusDashboardScenePresentation presentation =
       CampusDashboardScenePresentation(
     run: _readRun,
-    playerIsWoman: () => _readAppearance().look.isWoman,
     sceneSession: _sceneSession,
     weekSession: _weekSession,
   );

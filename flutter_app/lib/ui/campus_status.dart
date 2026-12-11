@@ -113,15 +113,18 @@ const _goals = {
   'life': ('Free-spirited life', '随性生活'),
 };
 
-String _when(BuildContext context, CampusRun run) => run.demo
-    ? context.choose('CS-306', 'CS-306')
-    : context.choose(
-        'Year ${run.year} · ${run.session % 4 < 2 ? 'Fall' : 'Spring'} · S${run.session % 4 + 1}',
-        '大${const [
-          '一',
-          '二',
-          '三'
-        ][run.year - 1]}${run.session % 4 < 2 ? '上' : '下'} · S${run.session % 4 + 1}');
+String _when(BuildContext context, CampusRun run) {
+  if (run.demo) return context.choose('CS-306', 'CS-306');
+  const cnYears = ['大一', '大二', '大三', '大四'];
+  final yearIndex = run.year - 1;
+  final cnYear = yearIndex >= 0 && yearIndex < cnYears.length
+      ? cnYears[yearIndex]
+      : '第 ${run.year} 学年';
+  return context.choose(
+    'Year ${run.year} · ${run.session % 4 < 2 ? 'Fall' : 'Spring'} · S${run.session % 4 + 1}',
+    '$cnYear${run.session % 4 < 2 ? '上' : '下'} · S${run.session % 4 + 1}',
+  );
+}
 
 class CampusStatus extends StatelessWidget {
   const CampusStatus(
@@ -205,7 +208,7 @@ class CampusStatus extends StatelessWidget {
                       if (state.studentName.isNotEmpty)
                         Text(_when(context, state)),
                       const SizedBox(height: 6),
-                      Text(_say(context, _goals[state.goal]!),
+                      Text(_say(context, _goals[state.goal] ?? _goals['open']!),
                           style: const TextStyle(fontWeight: FontWeight.w800)),
                       const SizedBox(height: 8),
                       Text('GPA ${gpa == null ? '—' : gpa.toStringAsFixed(2)}'),

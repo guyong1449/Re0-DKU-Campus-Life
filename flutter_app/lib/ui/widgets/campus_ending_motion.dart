@@ -964,7 +964,7 @@ extension _EndingMotion on _EventPainter {
     }
     // Right page: first-draft paragraph filling in progressively.
     box(c, 178, 104.0, 14, 1.4, .3, const Color(0xff9e5a4c));
-    final totalLines = 4;
+    const totalLines = 4;
     final scaled = writeProgress * totalLines;
     var penX = 178.0;
     var penY = 106.6;

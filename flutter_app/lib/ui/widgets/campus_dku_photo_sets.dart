@@ -68,6 +68,7 @@ extension _DkuReferenceSets on _EventPainter {
                       Color(0xffa9c8dc),
                       Color(0xffcde0e8),
                     ],
+          isNightRun ? const [0.0, 0.5, 1.0] : null,
         ),
     );
     if (isNightRun) {

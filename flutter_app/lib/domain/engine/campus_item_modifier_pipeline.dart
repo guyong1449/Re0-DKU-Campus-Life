@@ -11,11 +11,17 @@ class ItemModifierPipeline {
           if (campusItemsById[itemId] case final item?)
             if (!item.isConsumable) item,
       ].take(CampusModifierCaps.maxEquippedItems)),
-      achievementBonuses: AchievementBonusSnapshot.fromRun(run));
+      achievementBonuses: AchievementBonusSnapshot.fromRun(run),
+      friendBonuses: CampusFriendPassiveSnapshot.fromRun(run));
 
-  const ItemModifierPipeline._(this.items, {this.achievementBonuses});
+  const ItemModifierPipeline._(
+    this.items, {
+    this.achievementBonuses,
+    this.friendBonuses,
+  });
 
   final AchievementBonusSnapshot? achievementBonuses;
+  final CampusFriendPassiveSnapshot? friendBonuses;
   double get achievementDiscount =>
       achievementBonuses?.fraction(AchievementBonusKind.shopDiscount) ?? 0;
 
@@ -64,8 +70,14 @@ class ItemModifierPipeline {
         (sum, s) => sum + (s.statPercentBonuses[stat] ?? 0),
       );
 
-  double statMultiplier(String stat) =>
-      1 + (_sumModifier('${stat}Percent') + _synergyStatPercent(stat)).clamp(0, CampusModifierCaps.statPercentCap) / 100;
+  double statMultiplier(String stat) => stat == 'money'
+      ? moneyGainMultiplier
+      : 1 +
+          (_sumModifier('${stat}Percent') +
+                  _synergyStatPercent(stat) +
+                  (friendBonuses?.statPercent(stat) ?? 0))
+                  .clamp(0, CampusModifierCaps.statPercentCap) /
+              100;
 
   double performanceChanceBonus(String stat) {
     final key = switch (stat) {
@@ -93,13 +105,22 @@ class ItemModifierPipeline {
       1 + _boundedPercent('crossMajorEventWeightPercent', maximum: CampusModifierCaps.crossMajorWeightPercentCap) / 100;
 
   double get moneyGainMultiplier =>
-      1 + (_sumModifier('moneyGainPercent') + activeSynergies.fold<int>(0, (s, x) => s + x.moneyGainPercent)).clamp(0, CampusModifierCaps.moneyGainPercentCap) / 100;
+      1 +
+      (_sumModifier('moneyGainPercent') +
+              activeSynergies.fold<int>(0, (s, x) => s + x.moneyGainPercent) +
+              (friendBonuses?.moneyGainPercent ?? 0))
+          .clamp(0, CampusModifierCaps.moneyGainPercentCap) /
+          100;
 
   double get energyCostMultiplier =>
       1 - (_sumModifier('energyCostReductionPercent') + activeSynergies.fold<int>(0, (s, x) => s + x.energyCostReductionPercent)).clamp(0, CampusModifierCaps.energyCostReductionPercentCap) / 100;
 
   double get socialCostMultiplier =>
-      1 - _boundedPercent('socialCostReductionPercent', maximum: CampusModifierCaps.socialCostReductionPercentCap) / 100;
+      1 -
+      (_sumModifier('socialCostReductionPercent') +
+              (friendBonuses?.socialCostReductionPercent ?? 0))
+          .clamp(0, CampusModifierCaps.socialCostReductionPercentCap) /
+          100;
 
   double get shopPriceMultiplier =>
       (1 - _boundedPercent('shopDiscountPercent', maximum: CampusModifierCaps.shopDiscountPercentCap) / 100) *
@@ -212,6 +233,7 @@ class ItemModifierPipeline {
         currentSeasonPlan: currentSeasonPlan,
         isWeekend: isWeekend,
         externalBonus: restRecoveryBonus +
+            (friendBonuses?.restRecoveryBonus ?? 0) +
             (achievementBonuses?.points(AchievementBonusKind.restRecovery) ??
                 0),
       );

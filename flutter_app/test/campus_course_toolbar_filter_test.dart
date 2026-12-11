@@ -123,8 +123,17 @@ void main() {
     );
     await tester.pump();
 
+    final filterBtn = find.byKey(const ValueKey('session-course-filter-toggle'));
     expect(find.text('Prereq Tree'), findsOneWidget);
     expect(find.text('Filter'), findsOneWidget);
+    expect(find.byKey(const ValueKey('campus-course-filter-panel')),
+        findsNothing);
+    expect(find.byKey(const ValueKey('campus-course-active-filter-bar')),
+        findsNothing);
+
+    // Filters start collapsed even on undecided major; expand to search.
+    await tester.tap(filterBtn);
+    await tester.pump();
     expect(find.byKey(const ValueKey('campus-course-filter-panel')),
         findsOneWidget);
 
@@ -136,7 +145,6 @@ void main() {
         findsOneWidget);
 
     // Collapse filters even on undecided major -> panel hides, active bar shows.
-    final filterBtn = find.byKey(const ValueKey('session-course-filter-toggle'));
     await tester.tap(filterBtn);
     await tester.pump();
     expect(find.byKey(const ValueKey('campus-course-filter-panel')),

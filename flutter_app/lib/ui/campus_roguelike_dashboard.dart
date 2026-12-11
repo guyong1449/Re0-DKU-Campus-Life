@@ -70,13 +70,14 @@ class CampusRoguelikeDashboard extends StatefulWidget {
   final Future<bool> Function(String, Map<String, dynamic>)? onSocialAction;
   final Future<bool> Function(String id, String name)? onRenameContact;
   final Future<bool> Function(
-    String id, {
-    String? name,
-    String? role,
-    String? lookName,
-    bool? isCrush,
-    CampusContactSpriteOverride? sprite,
-  })? onCustomizeContact;
+    String id,
+    CampusContactPatch patch,
+
+
+
+
+
+  )? onCustomizeContact;
   final CampusRun? Function()? readSettledRun;
   final Map<String, dynamic>? Function()? readAchievementState;
   final Future<bool> Function(List<String> courseIds)? onCourses;
@@ -185,6 +186,11 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   void didUpdateWidget(covariant CampusRoguelikeDashboard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.run, widget.run)) _previewRun = null;
+    if (oldWidget.run.seed != widget.run.seed) {
+      _weekSession
+        ..shownFriendEventIds.clear()
+        ..lastLowEnergyNoticeWeek = null;
+    }
     if (oldWidget.achievementStateJson != widget.achievementStateJson) {
       _achievementState =
           AchievementState.fromJson(widget.achievementStateJson);
@@ -285,16 +291,20 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
                 final saved =
                     await widget.onShopAction!('roguelikeExtendSprint', '');
                 if (!saved || !mounted) return;
+                final settled = widget.readSettledRun?.call() ?? run;
                 setState(() {
                   _resetTransientChrome();
                   _resetTransientWeekState();
-                  final nextTab = _courseSelectionRequired
+                  final nextTab = settled.courseSelectionOpen &&
+                          settled.roguelikeCounters[
+                                  'weekendShopPromptPending'] !=
+                              1
                       ? CampusTab.courses
                       : CampusTab.campus;
                   _chromeSession
                     ..selectedTab = nextTab
                     ..previousTabIndex = nextTab.index;
-                  _weekSession.weekToWelcome = run.totalWeekPlayed;
+                  _weekSession.weekToWelcome = settled.totalWeekPlayed;
                 });
               }
             : null,
@@ -490,10 +500,26 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     }
     final saved = await save(courseIds);
     if (mounted && saved) {
+      final settled = widget.readSettledRun?.call() ?? run;
+      final shouldReturnToCampus =
+          requiredSelection && !settled.courseSelectionOpen;
       _updateDashboard(() {
         _chromeSession.editingCourses = false;
-        if (requiredSelection && !_courseSelectionRequired) {
+        if (shouldReturnToCampus) {
+          _chromeSession.previousTabIndex = _chromeSession.selectedTab.index;
           _chromeSession.selectedTab = CampusTab.campus;
+          final welcome = _weekSession.weekToWelcome;
+          if (welcome != null) {
+            _weekSession.weekToWelcome = null;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              unawaited(_weekNotices.nextWeek(
+                context,
+                welcome,
+                interSchoolUnlocked: welcome == interSchoolUnlockWeek(settled),
+              ));
+            });
+          }
           _modules.weekly.applyWeeklyRoutineIntroOrClassState();
         }
       });

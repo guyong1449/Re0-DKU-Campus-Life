@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/models/campus_appearance.dart';
 import '../campus_audio.dart';
+import '../language.dart';
 import '../theme.dart';
 
 class CampusIdleFacePicker extends StatelessWidget {
@@ -20,12 +21,12 @@ class CampusIdleFacePicker extends StatelessWidget {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Default Expression',
-            style: TextStyle(
+          Text(
+            context.choose('Default Expression', '默认表情'),
+            style: const TextStyle(
               color: softInk,
               fontSize: 11.5,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 4),
@@ -37,7 +38,10 @@ class CampusIdleFacePicker extends StatelessWidget {
               runSpacing: 5,
               children: [
                 for (final entry in appearance.look.idleFaceChoices.entries)
-                  _option(entry.key, entry.value.$1),
+                  _option(
+                    entry.key,
+                    context.choose(entry.value.$1, entry.value.$2),
+                  ),
               ],
             ),
           ),
@@ -46,12 +50,14 @@ class CampusIdleFacePicker extends StatelessWidget {
 
   Widget _option(CampusPortraitFrame frame, String label) {
     final selected = appearance.preferredIdleFace == frame;
-    final radius = BorderRadius.circular(10);
+    final radius = BorderRadius.circular(6);
     return Material(
       color: selected ? Color.lerp(panelInk, seafoam, .20) : surfaceCard,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
-        side: selected ? BorderSide.none : const BorderSide(color: cardLine),
+        side: BorderSide(
+          color: selected ? seafoam.withValues(alpha: .55) : cardLine,
+        ),
       ),
       child: InkWell(
         key: ValueKey('$keyPrefix:${frame.name}'),
@@ -66,7 +72,7 @@ class CampusIdleFacePicker extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 11.5,
-              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              fontWeight: FontWeight.w400,
               color: selected ? seafoam : gameInk,
             ),
           ),

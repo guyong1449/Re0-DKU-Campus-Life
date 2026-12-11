@@ -225,7 +225,7 @@ Map<String, int>? dialogueChoiceIfStageReward(CampusRun run, DialogueChoice choi
   final id = choice.riskIfRouteId ??
       choice.advanceIfRouteId ??
       _routeIdFromChoice(choice.choiceId);
-  if (id == null || (run.ifProgress[id]?.stage ?? 0) >= stage) return null;
+  if (id == null || (run.ifProgress[id]?.stage ?? 0) >= stage || campusHasConflictingIfRoute(run, id)) return null;
   final reward = campusIfRoutesById[id]?.stageRewards[stage];
   if (reward == null) {
     CampusFallbackPolicy.failMissingConfig(

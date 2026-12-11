@@ -70,7 +70,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Spark'), findsWidgets);
-    expect(find.textContaining('Hit'), findsWidgets);
+    expect(find.textContaining('Combo'), findsWidgets);
     expect(find.textContaining('3 层与 6 层自动触发里程碑奖励'), findsOneWidget);
     expect(find.textContaining('Cash Out'), findsNothing);
     expect(tester.takeException(), isNull);

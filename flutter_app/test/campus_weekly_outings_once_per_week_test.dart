@@ -82,7 +82,7 @@ void main() {
     expect(after.length, before.length - 1);
   });
 
-  test('exhausted energy does not consume a weekly outing', () {
+  test('exhausted energy still completes a weekly outing and marks exhaustion', () {
     final run = makeRun(week: 5, energy: 0);
     final before = campusWeeklyOutings(run).map((t) => t.id).toList();
     final targetId = before.first;
@@ -105,9 +105,8 @@ void main() {
     ));
     expect(prepared, isNotNull);
     expect(prepared!.exhaustedBeforeAction, isTrue);
-    expect(
-      campusWeeklyOutings(prepared.draft).map((t) => t.id).toList(),
-      equals(before),
-    );
+    final after = campusWeeklyOutings(prepared.draft).map((t) => t.id).toList();
+    expect(after, isNot(contains(targetId)));
+    expect(after.length, before.length - 1);
   });
 }

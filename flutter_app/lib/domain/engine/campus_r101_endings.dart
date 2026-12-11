@@ -107,11 +107,9 @@ RoguelikeEnding r101EndingFor(String id, CampusRun? run) {
       : (quote?.sourceEn ?? '');
   if (run != null) {
     if (id == 'college_daily_life') {
-      title = switch (run.gender) {
-        'man' => '男子大学生的日常',
-        'woman' => '女子大学生的日常',
-        _ => base.titleZh,
-      };
+      final localized = collegeDailyLifeTitleFor(run);
+      titleEn = localized.$1;
+      title = localized.$2;
     } else if (id == 'if_sloth') {
       final variant = campusResolveIfVariant(run, 'sloth');
       if (variant == 'sloth_stream') {

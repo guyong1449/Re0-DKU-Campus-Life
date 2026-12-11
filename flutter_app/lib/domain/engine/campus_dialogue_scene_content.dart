@@ -1,6 +1,10 @@
 part of 'campus_dialogue_engine.dart';
 
-DialogueChoice _resolveChoiceNames(CampusRun run, DialogueChoice choice) {
+DialogueChoice _resolveChoiceNames(
+  CampusRun run,
+  DialogueChoice choice, {
+  String? contactId,
+}) {
   final json = choice.toJson();
   for (final key in const [
     'labelZh',
@@ -10,7 +14,12 @@ DialogueChoice _resolveChoiceNames(CampusRun run, DialogueChoice choice) {
   ]) {
     final value = json[key];
     if (value is String) {
-      json[key] = resolveCampusStoryNames(run, value, chinese: true);
+      json[key] = resolveCampusStoryNames(
+        run,
+        value,
+        chinese: true,
+        contactId: contactId,
+      );
     }
   }
   for (final key in const [
@@ -21,7 +30,11 @@ DialogueChoice _resolveChoiceNames(CampusRun run, DialogueChoice choice) {
   ]) {
     final value = json[key];
     if (value is String) {
-      json[key] = resolveCampusStoryNames(run, value);
+      json[key] = resolveCampusStoryNames(
+        run,
+        value,
+        contactId: contactId,
+      );
     }
   }
   return DialogueChoice.fromJson(json);
@@ -108,14 +121,24 @@ DialogueScene _regularScene(CampusRun run, String actionId) {
     expressionTag: template.expressionTag,
     linesZh: [
       for (final line in template.linesZh)
-        resolveCampusStoryNames(run, line, chinese: true),
+        resolveCampusStoryNames(
+          run,
+          line,
+          chinese: true,
+          contactId: resolvedContactId,
+        ),
     ],
     linesEn: [
-      for (final line in template.linesEn) resolveCampusStoryNames(run, line),
+      for (final line in template.linesEn)
+        resolveCampusStoryNames(
+          run,
+          line,
+          contactId: resolvedContactId,
+        ),
     ],
     choices: [
       for (final choice in template.choices)
-        _resolveChoiceNames(run, choice),
+        _resolveChoiceNames(run, choice, contactId: resolvedContactId),
     ],
   );
 }
@@ -123,8 +146,18 @@ DialogueScene _regularScene(CampusRun run, String actionId) {
 DialogueScene _milestoneScene(CampusRun run, String nodeId, int level) {
   final copy = CampusMilestoneCopyCatalog.forNode(nodeId, level);
   final person = run.classmateName(nodeId);
-  String zh(String s) => s.replaceAll('{name}', person.$2);
-  String en(String s) => s.replaceAll('{name}', person.$1);
+  final isWoman = run.contactIsWoman(nodeId);
+  String zh(String s) => resolveCampusContactPronouns(
+        s.replaceAll('{name}', person.$2),
+        isWoman: isWoman,
+        chinese: true,
+      );
+  String en(String s) => resolveCampusContactPronouns(
+        s.replaceAll('{name}', person.$1),
+        isWoman: isWoman,
+        chinese: false,
+        convertSingularThey: nodeId != 'mentor_club',
+      );
   return DialogueScene(
     sceneId: CampusMilestoneCopyCatalog.sceneId(nodeId, level),
     contactId: nodeId,
@@ -170,7 +203,7 @@ String _networkDisplayName(CampusRun run, String id, {required bool chinese}) {
     'study_partner' => '',
     'crush' => chinese ? '心动对象' : 'Someone special',
     'senior' => chinese
-        ? (run.classmateIsWoman('senior') == true ? '学姐' : '学长')
+        ? (run.contactIsWoman('senior') == true ? '学姐' : '学长')
         : 'Senior',
     'rival' => '',
     'mentor_club' => chinese ? '社团朋友' : 'Club friend',

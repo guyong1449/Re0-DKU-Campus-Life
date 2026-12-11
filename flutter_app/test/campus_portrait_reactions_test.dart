@@ -53,6 +53,20 @@ void main() {
         {CampusPortraitFrame.f, CampusPortraitFrame.g});
   });
 
+  test('the three newly selectable looks have all eight full-height poses', () {
+    for (final look in [
+      CampusPortraitLook.f04,
+      CampusPortraitLook.m14,
+      CampusPortraitLook.m15,
+    ]) {
+      for (final frame in CampusPortraitFrame.values) {
+        expect(look.hasFullPortrait(frame), isTrue);
+        final file = File(look.fullAsset(frame));
+        expect(file.existsSync(), isTrue, reason: file.path);
+      }
+    }
+  });
+
   testWidgets('a blinking portrait only changes expression on the fourth beat',
       (tester) async {
     const look = CampusPortraitLook.f03;

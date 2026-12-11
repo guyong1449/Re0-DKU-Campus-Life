@@ -441,9 +441,7 @@ void main() {
                 required isCrush,
               }) =>
                   invited.add(targetId),
-              onCustomize: (id,
-                      {name, role, lookName, isCrush, sprite}) async =>
-                  false,
+              onCustomize: (id, patch) async => false,
             ),
             child: const Text('Open'),
           ),
@@ -799,9 +797,7 @@ void main() {
                 required isCrush,
               }) =>
                   invited.add(targetId),
-              onCustomize: (id,
-                      {name, role, lookName, isCrush, sprite}) async =>
-                  false,
+              onCustomize: (id, patch) async => false,
             ),
             child: const Text('Open'),
           ),

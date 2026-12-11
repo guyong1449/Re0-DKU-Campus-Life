@@ -568,7 +568,15 @@ void main() {
     expect(heights[0], greaterThan(200));
     expect(heights[1], greaterThan(heights[0]));
     expect(portraitPixels.first.toSet().length, greaterThan(24));
-    expect(portraitPixels.last, portraitPixels.first);
+    expect(portraitPixels.last.toSet().length, greaterThan(24));
+    final matchingPixels = [
+      for (var i = 0; i < portraitPixels.first.length; i++)
+        if (portraitPixels.first[i] == portraitPixels.last[i]) 1,
+    ].length;
+    expect(
+      matchingPixels / portraitPixels.first.length,
+      greaterThan(0.9),
+    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

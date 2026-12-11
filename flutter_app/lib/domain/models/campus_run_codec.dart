@@ -87,26 +87,41 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) => CampusRun(
     ..researchTopic = relationshipText(json['researchTopic'], 80)
     ..mentorCourse = relationshipText(json['mentorCourse'], 32)
     ..mentorName = relationshipText(json['mentorName'], 24)
+    ..researchMentorKeys.addAll({
+      for (final key in _restoredStringList(json['researchMentorKeys']))
+        if (key.trim().isNotEmpty)
+          CampusFacultyRoster.bilingualName(
+            key.startsWith('professor:') ? key.substring(10).trim() : key.trim(),
+          ).$2,
+    })
     ..relationships = CampusRelationships.fromJson(json['relationships'])
     ..contactNames.addAll({
       if (json['contactNames'] case final Map names)
         for (final entry in names.entries)
           if (entry.key is String)
             if (relationshipText(entry.value, 24) case final name?)
-              entry.key as String: name,
+              CampusRun.canonicalContactId(entry.key as String): name,
     })
     ..contactRoles.addAll({
       if (json['contactRoles'] case final Map roles)
         for (final entry in roles.entries)
           if (entry.key is String)
             if (relationshipText(entry.value, 24) case final role?)
-              entry.key as String: role,
+              CampusRun.canonicalContactId(entry.key as String): role,
     })
     ..contactLooks.addAll({
       if (json['contactLooks'] case final Map looks)
         for (final entry in looks.entries)
           if (entry.key is String && entry.value is String)
             entry.key as String: entry.value as String,
+    })
+    ..contactGenders.addAll({
+      if (json['contactGenders'] case final Map genders)
+        for (final entry in genders.entries)
+          if (entry.key is String &&
+              (entry.value == 'man' || entry.value == 'woman'))
+            CampusRun.canonicalContactId(entry.key as String):
+                entry.value as String,
     })
     ..contactSprites.addAll({
       if (json['contactSprites'] case final Map sprites)
@@ -167,6 +182,7 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) => CampusRun(
     ..transcript = Map<String, int>.from(json['transcript'] as Map)
     ..memories = _restoredStringList(json['memories'])
     .._restoreProfessors(json)
+    .._seedResearchMentorKeys()
     .._migrateLegacyPeerSlots();
 
 // FALLBACK_POLICY[legacy-save]: legacy saves without majorId or with retired major IDs restore to 'amcs'.
@@ -232,6 +248,17 @@ Map<String, CampusNetworkNode> _restoredNetworkNodes(Object? value) =>
 
 
 extension _CampusRunCodec on CampusRun {
+  void _seedResearchMentorKeys() {
+    if (researchMentorKeys.isNotEmpty) return;
+    final key = researchMentorKey;
+    if (key != null && key.trim().isNotEmpty) {
+      final normalized = CampusFacultyRoster.bilingualName(key.trim()).$2;
+      if (!researchMentorKeys.contains(normalized)) {
+        researchMentorKeys.add(normalized);
+      }
+    }
+  }
+
   /// Consolidates legacy `campusPeers` (`che`/`maya`/`he`/`yan`/`zhou`) keys
   /// from older saves into the 5 canonical core classmate slots.
   void _migrateLegacyPeerSlots() {
@@ -292,6 +319,10 @@ extension _CampusRunCodec on CampusRun {
       final legacyLook = contactLooks.remove(legacyId);
       if (legacyLook != null && !contactLooks.containsKey(coreId)) {
         contactLooks[coreId] = legacyLook;
+      }
+      final legacyGender = contactGenders.remove(legacyId);
+      if (legacyGender != null && !contactGenders.containsKey(coreId)) {
+        contactGenders[coreId] = legacyGender;
       }
       final legacySprite = contactSprites.remove(legacyId);
       if (legacySprite != null && !contactSprites.containsKey(coreId)) {
@@ -365,10 +396,13 @@ extension _CampusRunCodec on CampusRun {
         'researchTopic': researchTopic,
         'mentorCourse': mentorCourse,
         'mentorName': mentorName,
+        if (researchMentorKeys.isNotEmpty)
+          'researchMentorKeys': List<String>.of(researchMentorKeys),
         'facultyNames': Map<String, String>.of(_facultyNames),
         if (contactNames.isNotEmpty) 'contactNames': Map.of(contactNames),
         if (contactRoles.isNotEmpty) 'contactRoles': Map.of(contactRoles),
         if (contactLooks.isNotEmpty) 'contactLooks': Map.of(contactLooks),
+        if (contactGenders.isNotEmpty) 'contactGenders': Map.of(contactGenders),
         if (contactSprites.isNotEmpty)
           'contactSprites': {
             for (final entry in contactSprites.entries)

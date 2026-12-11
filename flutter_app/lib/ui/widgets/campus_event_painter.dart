@@ -31,6 +31,7 @@ class _EventPainter extends CustomPainter
     this.orientationTravel,
     this.storyChoice,
     this.chinese = false,
+    this.playerSprite,
   ]);
   @override
   final _SpriteEyeTracks? eyeTracks;
@@ -39,6 +40,8 @@ class _EventPainter extends CustomPainter
   final double? orientationTravel;
   final ({String id, double phase})? storyChoice;
   final bool chinese;
+  @override
+  final CampusSpriteCustomization? playerSprite;
 
   @override
   double? get eyeTime =>
@@ -723,6 +726,7 @@ class _EventPainter extends CustomPainter
       character != old.character ||
       companion != old.companion ||
       playerLook != old.playerLook ||
+      playerSprite != old.playerSprite ||
       reactionVariant != old.reactionVariant ||
       timelineMilliseconds != old.timelineMilliseconds ||
       scoreChange != old.scoreChange ||
