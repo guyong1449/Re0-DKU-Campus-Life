@@ -11,7 +11,6 @@ import 'package:dku_amcs_os_simulator/domain/engine/campus_social.dart'
 import 'package:dku_amcs_os_simulator/domain/engine/campus_weekly_class.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_rules.dart';
 import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
-import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_item.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_task_card.dart';
