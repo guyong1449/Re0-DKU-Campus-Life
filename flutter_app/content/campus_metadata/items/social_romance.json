@@ -32,7 +32,7 @@
     "unlockedChoiceTag": "invite_to_show",
     "choiceLabelZh": "抽一张拍立得相纸，把今晚的合影印出来",
     "choiceLabelEn": "Snap an instant print from the Instant Film Pack",
-    "choiceResultZh": "相纸慢慢显出暖黄的灯光和笑脸，你递给旁边的朋友。对方接过去晃了晃，笑着说正好夹进手机壳里。",
+    "choiceResultZh": "相纸显出暖黄的灯光和笑脸，你递给旁边的朋友，他接过去晃了晃，说正好夹进手机壳里。",
     "choiceResultEn": "Warm lights and smiles fade into view on the print, and you hand it to your friend.",
     "ifAffinityRouteId": "envy"
   },

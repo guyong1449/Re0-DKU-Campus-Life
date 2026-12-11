@@ -11,6 +11,10 @@ import '../language.dart';
 import 'campus_career_report_colors.dart';
 import 'campus_career_report_models.dart';
 import 'campus_career_report_style.dart';
+import 'campus_event_contact.dart';
+import 'campus_event_scene.dart'
+    show CampusNpcStyle, CampusSceneSpec, campusPersonStyle;
+import 'campus_scene_registry.dart' show campusSceneSpec;
 
 extension CampusCareerReportLabels on CampusCareerReportData {
   String? resolvedSceneKey(String id) {
@@ -53,6 +57,56 @@ extension CampusCareerReportLabels on CampusCareerReportData {
             a.id.startsWith('peerInvite:') ? a.id.split(':').last : null,
         sceneKey: resolvedSceneKey(a.id),
       );
+
+  (CampusSceneSpec, CampusNpcStyle?) stillCastForTask(CampusTask task) {
+    final spec = campusSceneSpec(task, run: run);
+    if (spec.isSolo) return (spec, null);
+    if (spec.visualContactId case final id?) {
+      return (spec, campusPersonStyle(run, id));
+    }
+    if (task.id.startsWith('peerMeal:') ||
+        task.id.startsWith('peerInvite:') ||
+        task.id.startsWith('peerStudy:')) {
+      final contact = campusContactById(run, task.id.split(':').last);
+      return (spec, campusPersonStyle(run, contact.styleKey));
+    }
+    if (task.id.startsWith('course:')) {
+      final courseId = task.id.substring(7);
+      final instructor = run.instructor(courseId);
+      final contact = campusContactById(
+        run,
+        'professor:${instructor.$2}',
+        fallbackName: instructor,
+      );
+      return (spec, campusPersonStyle(run, contact.styleKey));
+    }
+    if (approvedCampusEventsById[task.id] case final story?) {
+      final contact = campusResolveStoryCast(
+        run,
+        story.dialogueFor(run),
+        story.cast,
+        isSolo: spec.isSolo,
+      );
+      if (contact != null) {
+        return (spec, campusPersonStyle(run, contact.styleKey));
+      }
+    }
+    if (task.id == 'dateWalk') {
+      final partnerId =
+          run.romancePartnerIds.firstOrNull ?? run.crushIds.firstOrNull;
+      if (partnerId != null) {
+        final contact = campusContactById(run, partnerId);
+        return (spec, campusPersonStyle(run, contact.styleKey));
+      }
+    }
+    final replayKey = task.sceneKey ?? task.id;
+    for (final replay in run.sceneReplays.values) {
+      if (replay.sceneKey == replayKey && replay.styleKey != null) {
+        return (spec, campusPersonStyle(run, replay.styleKey!));
+      }
+    }
+    return (spec, null);
+  }
 
   String actionTitle(BuildContext context, CampusWeekAction a) {
     final name = context.choose(a.en, a.zh);

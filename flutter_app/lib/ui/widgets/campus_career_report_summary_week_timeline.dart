@@ -14,7 +14,6 @@ import 'campus_career_report_style.dart';
 typedef CareerReportWeekTimeline = ({
   Map<int, CareerReportWeekBucket> buckets,
   List<MapEntry<String, List<CampusRelationshipEpisode>>> peers,
-  List<RelationshipCopy> undatedProfessors,
 });
 
 extension CampusCareerReportSummaryWeekTimeline on CampusCareerReportData {
@@ -27,10 +26,9 @@ extension CampusCareerReportSummaryWeekTimeline on CampusCareerReportData {
   }) {
     final tr = context.choose;
     String label(CampusCopy copy) => tr(copy.$1, copy.$2);
-    // Parse professor encounters with exact rounds vs. legacy undated entries.
+    // Parse professor encounters by round.
     final profByRoundEvent = <(int, String), RelationshipCopy>{};
     final extraProfByRound = <int, List<(String, RelationshipCopy)>>{};
-    final undatedProfessors = <RelationshipCopy>[];
     for (final entry in run.professorEncounters.entries) {
       final slash = entry.key.indexOf('/');
       final parsedRound =
@@ -45,8 +43,6 @@ extension CampusCareerReportSummaryWeekTimeline on CampusCareerReportData {
               .putIfAbsent(parsedRound, () => [])
               .add((eventId, entry.value));
         }
-      } else {
-        undatedProfessors.add(entry.value);
       }
     }
 
@@ -214,7 +210,6 @@ extension CampusCareerReportSummaryWeekTimeline on CampusCareerReportData {
     return (
       buckets: buckets,
       peers: peers,
-      undatedProfessors: undatedProfessors,
     );
   }
 }

@@ -67,7 +67,6 @@ extension CampusCareerReportTimeline on CampusCareerReportData {
     final termCredits = termGrades
         .where((g) => g.score >= 60)
         .fold<int>(0, (sum, g) => sum + reportCourseCredits(g.courseId));
-    final termGpa = computeWeightedGpa(termGrades);
     final bestInTerm = termGrades.isEmpty
         ? null
         : termGrades.reduce((a, b) => b.score > a.score ? b : a);
@@ -132,11 +131,17 @@ extension CampusCareerReportTimeline on CampusCareerReportData {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  CampusSceneStill(
-                    task: taskForAction(frameAction),
-                    run: run,
-                    appearance: appearance,
-                  ),
+                  Builder(builder: (_) {
+                    final frameTask = taskForAction(frameAction);
+                    final (stillSpec, stillNpc) = stillCastForTask(frameTask);
+                    return CampusSceneStill(
+                      task: frameTask,
+                      run: run,
+                      appearance: appearance,
+                      spec: stillSpec,
+                      npc: stillNpc,
+                    );
+                  }),
                   sceneCaptionBar(
                     context,
                     bucket.round,
@@ -232,8 +237,8 @@ extension CampusCareerReportTimeline on CampusCareerReportData {
                   if (termGrades.isNotEmpty)
                     Text(
                       tr(
-                        '${termGrades.length} courses · $termCredits cr${termGpa == null ? "" : " · GPA ${termGpa.toStringAsFixed(2)}"}',
-                        '结课 ${termGrades.length} 门 · $termCredits 学分${termGpa == null ? "" : " · GPA ${termGpa.toStringAsFixed(2)}"}',
+                        '${termGrades.length} courses · $termCredits cr',
+                        '结课 ${termGrades.length} 门 · $termCredits 学分',
                       ),
                       style: careerReportBodyStyle.copyWith(
                         color: careerReportInk,

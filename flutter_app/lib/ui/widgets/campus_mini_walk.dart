@@ -306,7 +306,7 @@ class _CampusMiniWalkPainter extends CustomPainter
                 _MiniGesture.glanceUp => CampusSpriteExpression.surprise,
                 _MiniGesture.nod => CampusSpriteExpression.smile,
                 _MiniGesture.wave => CampusSpriteExpression.grin,
-                _MiniGesture.think => CampusSpriteExpression.smirk,
+                _MiniGesture.think => CampusSpriteExpression.calm,
                 _MiniGesture.stretch => CampusSpriteExpression.bright,
                 _MiniGesture.tap => CampusSpriteExpression.squeeze,
                 _MiniGesture.walk ||
@@ -328,7 +328,7 @@ class _CampusMiniWalkPainter extends CustomPainter
                 _MiniGesture.shrug ||
                 _MiniGesture.heelRock ||
                 _MiniGesture.sideLean =>
-                  CampusSpriteExpression.smirk,
+                  CampusSpriteExpression.smile,
                 _MiniGesture.lookDown => CampusSpriteExpression.tired,
                 _MiniGesture.scan => CampusSpriteExpression.calm,
               };

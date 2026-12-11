@@ -19,11 +19,11 @@ class IfRouteProgress {
   });
 
   factory IfRouteProgress.fromJson(Object? value) {
-    final json = value is Map ? value : const <String, dynamic>{};
+    final json = value as Map;
     return IfRouteProgress(
-      stage: json['stage'] as int? ?? 0,
-      pityCount: json['pityCount'] as int? ?? 0,
-      declinedStage3: json['declinedStage3'] == true,
+      stage: json['stage'] as int,
+      pityCount: json['pityCount'] as int,
+      declinedStage3: json['declinedStage3'] as bool,
     );
   }
 
@@ -56,17 +56,15 @@ class CampusNetworkNode {
   }
 
   factory CampusNetworkNode.fromJson(Object? value) {
-    final json = value is Map ? value : const <String, dynamic>{};
+    final json = value as Map;
     return CampusNetworkNode(
-      level: json['level'] as int? ?? 0,
-      familiarityPoints: json['familiarityPoints'] as int? ?? 0,
+      level: json['level'] as int,
+      familiarityPoints: json['familiarityPoints'] as int,
       recentInteractions: _restoredStringList(
-        json['recentInteractions'],
+        json['recentInteractions'] as List,
       ),
       pendingMilestoneLevels: [
-        if (json['pendingMilestoneLevels'] is List)
-          for (final item in json['pendingMilestoneLevels'] as List)
-            if (item is int) item,
+        for (final item in json['pendingMilestoneLevels'] as List) item as int,
       ],
     );
   }

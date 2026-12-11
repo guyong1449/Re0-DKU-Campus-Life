@@ -107,7 +107,7 @@
       ],
       "success": [
         "The broken page got skipped, and we demoed the rest. One button still actually worked live, and afterward someone asked where our code was.",
-        "那个页面坏了，我们就跳过去，把剩下的功能演示完了。最后就剩一个按钮真能点，下台还有人问代码放哪儿。"
+        "那个页面坏了，我们就跳过去演示剩下的部分。有个按钮现场居然真能点，下台还有人问代码放哪儿。"
       ],
       "decline": [
         "I snapped a photo of the whiteboard and kept the idea. I'll pick it back up after I turn in my assignment.",
@@ -395,7 +395,7 @@
       ],
       "success": [
         "Everything was set up by the time my turn came, and once it finished I passed the GPU to the person behind me.",
-        "轮到我时环境都配好了，跑完一出结果，我就把卡让给了后面的人"
+        "轮到我时环境都配好了，跑出结果后，我就把卡让给了后面的人。"
       ],
       "decline": [
         "I wiped my name off the whiteboard and told the next person I was skipping my turn so they could go ahead.",

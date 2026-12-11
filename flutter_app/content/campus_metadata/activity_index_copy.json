@@ -39,19 +39,19 @@
     "relationCustom": {
       "detail": [
         "You follow up on the invitation you wrote for a classmate. The actual invitation uses the wording you saved.",
-        "按你写给同学的邀约去见面。实际邀约沿用你存下的那段话。"
+        "你按自己写给同学的邀约去见面，内容就用你存下的那段话。"
       ]
     },
     "facultyCustom": {
       "detail": [
         "You meet a professor about the question you put in your invitation. The note uses your saved wording.",
-        "带着邀约里写的问题去见教授，实际内容沿用你存下的文字。"
+        "你带着邀约里写的问题去见教授，提问内容就用你存下的那段话。"
       ]
     },
     "relationship:zhou:dating": {
       "detail": [
         "You finish talking and agree to try dating instead of leaving it unspoken.",
-        "话说到最后，两个人都没再绕弯，决定试着在一起"
+        "话说到最后，两个人都没再绕弯，决定试着在一起。"
       ]
     },
     "relationship:zhou:friends": {
@@ -93,7 +93,7 @@
     "personal": {
       "detail": [
         "You leave some of the summer unscheduled and choose what you want to learn or make first.",
-        "暑假没有排满，你先挑一件不为交作业、自己想学或想做的事。"
+        "暑假没有排满，你先挑一件不为交作业、自己想学或想做的事来做。"
       ]
     },
     "registration:seats": {

@@ -363,7 +363,7 @@ void drawCampusFxPresetBurst(
         }
       case CampusFxPreset.heartsFloat:
         final heartBase =
-            campusCharacterFxShade(look).withSaturation(.78).withLightness(.62);
+            HSLColor.fromColor(colors.first).withSaturation(.78).withLightness(.62);
         for (var i = 0; i < 3; i++) {
           final xFrac = 0.22 + i * 0.28 + (rng.nextDouble() - 0.5) * 0.06;
           final yFrac = 0.18 + rng.nextDouble() * 0.18;

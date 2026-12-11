@@ -176,9 +176,7 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                 for (final student in run.studentHistory.entries)
                   if (student.value.isNotEmpty &&
                       (campusRecurringContacts.containsKey(student.key) ||
-                          (campusPeers.containsKey(student.key) &&
-                              !CampusClassmateRoster.legacyPeerToCore
-                                  .containsKey(student.key)) ||
+                          campusPeers.containsKey(student.key) ||
                           CampusClassmateRoster.isCrushSlot(student.key) ||
                           run.crushIds.contains(student.key)))
                     SizedBox(

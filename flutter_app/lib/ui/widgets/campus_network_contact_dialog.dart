@@ -1,11 +1,12 @@
 part of 'campus_network_sheet.dart';
 
-/// Full-screen contact studio bridge (replaces legacy shaded AlertDialog).
+/// Full-screen contact studio bridge.
 Widget _buildCampusContactStudio({
   required String name,
   required bool isClassmate,
   required String initialRole,
   required CampusPortraitLook initialLook,
+  String? initialGender,
   CampusNpcStyle? initialNpcStyle,
   CampusContactSpriteOverride? initialSprite,
   CampusCustomPortrait? initialPortrait,
@@ -24,6 +25,7 @@ Widget _buildCampusContactStudio({
       isClassmate: isClassmate,
       initialRole: initialRole,
       initialLook: initialLook,
+      initialGender: initialGender,
       initialNpcStyle: initialNpcStyle,
       initialSprite: initialSprite,
       initialPortrait: initialPortrait,

@@ -47,6 +47,13 @@ class CampusNpcStyle {
     this.portraitOverride,
   });
 
+  factory CampusNpcStyle.fromPortraitLook(CampusPortraitLook look) =>
+      CampusNpcStyle(
+        look.isWoman ? 1 : 0,
+        false,
+        namedPortrait: look,
+      );
+
   factory CampusNpcStyle.fromProfile(CampusActorProfile profile) =>
       CampusNpcStyle(
         profile.code,
@@ -137,47 +144,13 @@ class CampusNpcStyle {
     required bool faculty,
     required bool ta,
     required bool isWoman,
-  }) {
-    final lookIndex = code ~/ 2;
-    if (ta) {
-      const taWomen = [
-        CampusPortraitLook.f06,
-        CampusPortraitLook.f07,
-        CampusPortraitLook.f03,
-        CampusPortraitLook.f01,
-      ];
-      const taMen = [
-        CampusPortraitLook.m05,
-        CampusPortraitLook.m06,
-        CampusPortraitLook.m01,
-        CampusPortraitLook.m03,
-      ];
-      final pool = isWoman ? taWomen : taMen;
-      return pool[lookIndex % pool.length];
-    }
-    final pool = switch ((faculty, isWoman)) {
-      (true, true) => const [CampusPortraitLook.f04],
-      (true, false) => const [
-          CampusPortraitLook.m15,
-          CampusPortraitLook.m16,
-        ],
-      (false, true) => const [
-          CampusPortraitLook.f03,
-          CampusPortraitLook.f01,
-          CampusPortraitLook.f06,
-          CampusPortraitLook.f07,
-          CampusPortraitLook.f20,
-        ],
-      (false, false) => const [
-          CampusPortraitLook.m01,
-          CampusPortraitLook.m03,
-          CampusPortraitLook.m05,
-          CampusPortraitLook.m06,
-          CampusPortraitLook.m09,
-        ],
-    };
-    return pool[lookIndex % pool.length];
-  }
+  }) =>
+      campusDefaultPortraitForRole(
+        code: code,
+        faculty: faculty,
+        ta: ta,
+        isWoman: isWoman,
+      )!;
 
   CampusNpcStyle withSpriteOverride(CampusContactSpriteOverride override) {
     final base = profile;
@@ -386,15 +359,24 @@ class CampusNpcStyle {
 
   static const _taOutfitIndices = <int>[4, 0, 6, 3, 10, 8];
 
+  static const _facultyOutfits = <(int, int, int, int)>[
+    (0xff354c66, 0xfff1ece1, 0xff3b424c, 0xff5a554c),
+    (0xff4a6359, 0xffeee6d6, 0xff464c54, 0xff574d43),
+    (0xff6b3b44, 0xffefe7db, 0xff323b49, 0xff464c54),
+    (0xff59728a, 0xffede5d7, 0xff4b5665, 0xff6e6456),
+    (0xff6d5c4e, 0xfff2ece0, 0xff363e4a, 0xff464c54),
+    (0xff4c5560, 0xffe8eaec, 0xff3b424c, 0xff756a5a),
+    (0xff3c5e63, 0xffede8dc, 0xff464c54, 0xff38404a),
+    (0xff5f4d5e, 0xffeee7dc, 0xff3e454f, 0xff544c44),
+  ];
+
   (int, int, int, int) get _outfit {
     if (spriteOverride?.outfitIndex case final idx?) {
       return _outfits[idx.abs() % _outfits.length];
     }
     final slot = _look ~/ 384;
     if (faculty) {
-      return portrait == CampusPortraitLook.m16
-          ? (0xff627d70, 0xffeee3cf, 0xff4e5964, 0xff4e5964)
-          : (0xff59728a, 0xffede5d7, 0xff4b5665, 0xff4b5665);
+      return _facultyOutfits[slot % _facultyOutfits.length];
     }
     if (ta) {
       return _outfits[_taOutfitIndices[slot % _taOutfitIndices.length]];

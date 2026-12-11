@@ -62,7 +62,7 @@ class CampusItemSynergy {
         'academic' => '学业',
         'tech' => '技能',
         'social' => '人际',
-        _ => entry.key,
+        _ => CampusFallbackPolicy.failMissingConfig('item.synergyStat', 'Unknown synergy stat "${entry.key}"'),
       };
       parts.add('$label ${entry.value > 0 ? '+' : ''}${entry.value}%');
     }
@@ -102,7 +102,7 @@ class CampusItemSynergy {
         'academic' => 'Academic',
         'tech' => 'Skill',
         'social' => CampusTerms.social,
-        _ => entry.key,
+        _ => CampusFallbackPolicy.failMissingConfig('item.synergyStat', 'Unknown synergy stat "${entry.key}"'),
       };
       parts.add('$label ${entry.value > 0 ? '+' : ''}${entry.value}%');
     }
@@ -135,7 +135,10 @@ class CampusItemSynergy {
       switch (id) {
         'focused_pair' => categoryCounts.values.any((count) => count >= 2),
         'versatile_trio' => items.length >= 3 && categoryCounts.length >= 3,
-        _ => false,
+        _ => CampusFallbackPolicy.failMissingConfig(
+            'item.synergyId',
+            'Unknown synergy id "$id"',
+          ),
       };
 
   /// Summary percentage value for the compact '共鸣加成 +X%' indicator.
@@ -165,7 +168,10 @@ class CampusItemSynergy {
           target: 3,
           active: active,
         ),
-      _ => (current: active ? 1 : 0, target: 1, active: active),
+      _ => CampusFallbackPolicy.failMissingConfig(
+          'item.synergyId',
+          'Unknown synergy id "$id"',
+        ),
     };
   }
 }

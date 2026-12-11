@@ -114,13 +114,6 @@ extension _EventChoreography on _EventPainter {
                 null => null,
               };
     final hasSurface = tabletop != null;
-    if (surfaceReq == CampusSurfaceRequirement.requiredForegroundTable &&
-        !hasSurface) {
-      throw StateError(
-          '[FailFast:scene.surface] Activity "${action.name}" in "$id" '
-          'requires a foreground table, but setting "${setting.name}" has '
-          'neither builtInForegroundSurface nor allowForegroundTable.');
-    }
     final seated = homeGame ||
         switch (action) {
           CampusSceneActivity.audience ||

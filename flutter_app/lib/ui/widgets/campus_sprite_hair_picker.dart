@@ -239,27 +239,53 @@ class CampusSpriteOptionTile extends StatelessWidget {
 }
 
 class CampusFacialHairPicker extends StatelessWidget {
-  const CampusFacialHairPicker({super.key, required this.style, this.onChanged});
+  const CampusFacialHairPicker({
+    super.key,
+    required this.style,
+    this.onChanged,
+    this.previewBuilder,
+  });
 
   final CampusFacialHair? style;
   final ValueChanged<CampusFacialHair>? onChanged;
+  final Widget Function(CampusFacialHair choice)? previewBuilder;
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<CampusFacialHair>(
-        tooltip: context.choose('Facial hair', '胡须'),
-        icon: const Icon(Icons.face_outlined, size: 20),
-        style: campusPaperToolStyle(
-          selected: style != null && style != CampusFacialHair.none,
-        ),
-        initialValue: style ?? CampusFacialHair.none,
-        enabled: onChanged != null,
-        onSelected: onChanged,
-        itemBuilder: (context) => [
-          for (final choice in CampusFacialHair.values)
-            PopupMenuItem(
-              value: choice,
-              child: Text(context.choose(choice.english, choice.chinese)),
+  Widget build(BuildContext context) {
+    final selectedStyle = style ?? CampusFacialHair.none;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final choice in CampusFacialHair.values)
+          if (previewBuilder != null)
+            CampusSpriteOptionTile(
+              key: ValueKey('campus-facial-hair-${choice.name}'),
+              label: context.choose(choice.english, choice.chinese),
+              selected: choice == selectedStyle,
+              width: 64,
+              previewHeight: 46,
+              onTap: onChanged == null
+                  ? null
+                  : () {
+                      CampusAudio.playSoftTap();
+                      onChanged!(choice);
+                    },
+              child: previewBuilder!(choice),
+            )
+          else
+            CampusChoiceChip(
+              key: ValueKey('campus-facial-hair-${choice.name}'),
+              label: context.choose(choice.english, choice.chinese),
+              selected: choice == selectedStyle,
+              onSelected: onChanged == null
+                  ? null
+                  : (_) {
+                      CampusAudio.playSoftTap();
+                      onChanged!(choice);
+                    },
             ),
-        ],
-      );
+      ],
+    );
+  }
 }

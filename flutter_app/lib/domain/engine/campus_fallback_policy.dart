@@ -8,12 +8,10 @@
 /// 任何配置缺失、拼写错误、漏注册都必须立即调用 [failMissingConfig] 抛出 [StateError]，
 /// 让问题在开发和测试阶段当场暴露。
 ///
-/// 【唯一允许保留的 4 类“保护边界”（均非静默掩盖 Bug）】
+/// 【唯一允许保留的 3 类“保护边界”（均非静默掩盖 Bug）】
 /// 1. 数值护栏（Stat Guard）：精力封顶与非负钳位（`clampEnergy`）。
 /// 2. 概率护栏（Chance Guard）：风险成功率与火花概率钳位（`clampChance`）。
 /// 3. 首次计数（Zero Init）：首次读取尚未写入的计数器按 0 起算（`counterOrZero`）。
-/// 4. 历史旧档兼容（Legacy Save）：仅限读档反序列化，且必须在代码处显式标注
-///    `// FALLBACK_POLICY[legacy-save]: <原因>`，便于发版前统一审计或清理。
 /// ============================================================================
 library campus_fallback_policy;
 

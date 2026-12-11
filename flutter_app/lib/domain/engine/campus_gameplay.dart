@@ -11,14 +11,6 @@ import 'campus_gameplay_week_progression.dart';
 import 'campus_task_board.dart';
 
 class CampusRoguelikeEngine {
-  // Legacy pacing constants remain public for source compatibility. The live
-  // roguelike loop is energy-driven and no longer ends a week at this limit.
-  static const baseActionPointsPerWeek = 5;
-  static const maxActionPointsPerWeek = 7;
-  // Kept as a source-compatible name for callers that only need the new-run
-  // baseline. Runtime pacing must use [weeklyActionPointLimit].
-  static const actionSlotsPerWeek = baseActionPointsPerWeek;
-  static const curatedCardsPerWeek = 6;
   /// Seamlessly continues a completed 7-week sprint into the 24-week campaign
   /// while keeping all stats, items, relationships, memories, and IF progress.
   static void extendSprintToFullCampaign(CampusRun run) {
@@ -69,8 +61,6 @@ class CampusRoguelikeEngine {
     'galaxy_railway',
     'wrath',
   };
-
-  static int weeklyActionPointLimit(CampusRun run) => baseActionPointsPerWeek;
 
   static RoguelikeStats initialStatsForTrait(String traitId) {
     final cfg = campusTraitConfigFor(traitId);

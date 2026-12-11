@@ -136,7 +136,7 @@
     ],
     "classroom": [
       "We benchmark two sorting algorithms, the group that crushed tiny arrays quietly redraws its plot once the input size scales up.",
-      "课上拿秒表比两种排序，小数组跑得飞快的那组把输入规模一拉大，赶紧重画了曲线"
+      "课上拿秒表比两种排序，输入规模一拉大，前面小数组跑得飞快的那组赶紧重画了曲线"
     ]
   },
   "CS309": {
@@ -220,7 +220,7 @@
     ],
     "classroom": [
       "Two groups parse the same parenthesized expression into two different trees and get two answers, the cleanest intro to operator precedence.",
-      "两组把同一句带括号的表达式画成了两棵树，算出两个数，直接引出了运算符优先级"
+      "两组把同一个带括号的表达式画成了两棵树，算出两个数，直接引出了运算符优先级"
     ]
   },
   "CS404": {
@@ -282,7 +282,7 @@
   "STAT102": {
     "first": [
       "Compute mean and median and explain when they split apart",
-      "算一组数据的均值和中位数，说说什么时候两者会拉得很开"
+      "算一组数据的均值和中位数，说说什么时候两者会拉开差距"
     ],
     "second": [
       "Plot a histogram and check whether it’s right- or left-skewed",

@@ -120,8 +120,14 @@ class CampusDashboardRecoveryPanel {
           };
     final key = isRest ? 'rest' : 'meal-${option.sceneSource}';
     final insufficientFunds = run.money < price;
-    final canEnter =
-        !_busy && !_weekSession.weekendPromptScheduled && !insufficientFunds;
+    final weeklyLocked = !isRest &&
+        option.sceneSource == 'peerMeal' &&
+        run.roguelikeCounters['weeklyEventDone:meal:peerMeal'] ==
+            run.totalWeekPlayed;
+    final canEnter = !_busy &&
+        !_weekSession.weekendPromptScheduled &&
+        !insufficientFunds &&
+        !weeklyLocked;
     final mealCost = isRest
         ? 0
         : CampusActionRules.actionEnergyCost(
@@ -251,7 +257,7 @@ class CampusDashboardRecoveryPanel {
       child: InkWell(
         onTap: canEnter && !armed ? () => _armOrEnter(option, onChoose) : null,
         child: Opacity(
-          opacity: insufficientFunds ? 0.48 : 1.0,
+          opacity: insufficientFunds || weeklyLocked ? 0.48 : 1.0,
           child: Container(
             decoration: BoxDecoration(
               border: Border(
@@ -301,7 +307,44 @@ class CampusDashboardRecoveryPanel {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(option.title, style: campusAction),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(option.title,
+                                          style: campusAction),
+                                    ),
+                                    if (weeklyLocked) ...[
+                                      const SizedBox(width: 8),
+                                      CampusTag(
+                                        style: CampusTagStyle.fromColors(
+                                          ink: softInk,
+                                          mist: surfaceCard,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 7, vertical: 2),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                                Icons.lock_outline_rounded,
+                                                size: 11,
+                                                color: softInk),
+                                            const SizedBox(width: 3),
+                                            Text(
+                                              context.choose(
+                                                  'Done this week', '本周已约'),
+                                              style: const TextStyle(
+                                                color: softInk,
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
                                 if (subtitleWidget != null) ...[
                                   const SizedBox(height: 3),
                                   subtitleWidget,

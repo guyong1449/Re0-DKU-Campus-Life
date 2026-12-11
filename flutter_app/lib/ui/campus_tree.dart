@@ -80,9 +80,7 @@ class _CampusTreeState extends State<CampusTree> {
       campusCore.containsKey(id);
   String _code(String id) {
     final majorCode = campusCourseCatalog[id]?.code;
-    final legacyCode =
-        widget.catalog == null ? null : campusCode(widget.catalog!, id);
-    return (majorCode ?? legacyCode ?? id).replaceFirst('COMPSCI ', 'CS ');
+    return (majorCode ?? id).replaceFirst('COMPSCI ', 'CS ');
   }
 
   String _name(String id) {

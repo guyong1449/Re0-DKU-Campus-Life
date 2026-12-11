@@ -44,6 +44,7 @@ Widget buildCampusClassmateInviteRow(
         isClassmate: true,
         initialRole: readRun().person(person.id).customRole ?? '',
         initialLook: style.namedPortrait,
+        initialGender: readRun().contactGenderOverride(person.id),
         initialNpcStyle: style,
         initialSprite: readRun().person(person.id).customSprite,
         initialIsCrush: person.isCrush,

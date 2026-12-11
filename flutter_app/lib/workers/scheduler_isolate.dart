@@ -1,6 +1,7 @@
 import 'dart:isolate';
 
 import '../domain/engine/game_engine.dart';
+import '../domain/engine/campus_fallback_policy.dart';
 import '../domain/engine/campus_gameplay_models.dart';
 import '../domain/engine/campus_task_board.dart';
 import '../domain/models/campus_spark_context.dart';
@@ -40,8 +41,16 @@ class SchedulerWorker {
             state.campusDemo = campusDraft;
           } else {
             const secondsKey = 'playSeconds';
-            final committed = state.campus?.roguelikeCounters[secondsKey] ?? 0;
-            final drafted = campusDraft.roguelikeCounters[secondsKey] ?? 0;
+            final committed = state.campus == null
+                ? 0
+                : CampusFallbackPolicy.counterOrZero(
+                    state.campus!.roguelikeCounters,
+                    secondsKey,
+                  );
+            final drafted = CampusFallbackPolicy.counterOrZero(
+              campusDraft.roguelikeCounters,
+              secondsKey,
+            );
             if (committed > drafted) {
               campusDraft.roguelikeCounters[secondsKey] = committed;
             }

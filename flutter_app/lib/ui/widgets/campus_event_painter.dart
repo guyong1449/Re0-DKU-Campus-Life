@@ -34,6 +34,7 @@ class _EventPainter extends CustomPainter
     this.playerSprite,
     this.previewInteraction,
     this.friendlyOpening = false,
+    this.settingOnly = false,
   ]) : super(repaint: previewInteraction?.changes);
   @override
   final _SpriteEyeTracks? eyeTracks;
@@ -46,6 +47,7 @@ class _EventPainter extends CustomPainter
   final CampusSpriteCustomization? playerSprite;
   final CampusScenePreviewInteraction? previewInteraction;
   final bool friendlyOpening;
+  final bool settingOnly;
 
   @override
   double? get eyeTime =>
@@ -378,7 +380,7 @@ class _EventPainter extends CustomPainter
             ? CampusSpriteExpression.smile
             : CampusSpriteExpression.grin,
         _ => mood == _SceneMood.playful
-            ? CampusSpriteExpression.smirk
+            ? CampusSpriteExpression.grin
             : CampusSpriteExpression.bright,
       };
     }
@@ -395,7 +397,7 @@ class _EventPainter extends CustomPainter
           : CampusSpriteExpression.smile,
       EventAct.game => companion || beat < .40
           ? CampusSpriteExpression.smile
-          : CampusSpriteExpression.smirk,
+          : CampusSpriteExpression.grin,
       EventAct.lab ||
       EventAct.repair ||
       EventAct.homework ||
@@ -692,6 +694,14 @@ class _EventPainter extends CustomPainter
         Matrix4.inverted(Matrix4.fromFloat64List(c.getTransform()));
     // Scenery may bleed past its horizon, but never into the letterbox.
     c.clipRect(const Rect.fromLTWH(0, 34, 300, 128));
+    if (settingOnly) {
+      try {
+        drawSetting(c, setting, t);
+      } finally {
+        c.restore();
+      }
+      return;
+    }
     final sceneDrawer = _resolveSceneDrawer(id, spec);
     if (sceneDrawer != null) {
       final (backdrop, draw) = sceneDrawer;
@@ -730,6 +740,7 @@ class _EventPainter extends CustomPainter
   bool shouldRepaint(_EventPainter old) =>
       previewInteraction != old.previewInteraction ||
       friendlyOpening != old.friendlyOpening ||
+      settingOnly != old.settingOnly ||
       progress != old.progress ||
       spec != old.spec ||
       sceneAmbientPhase != old.sceneAmbientPhase ||

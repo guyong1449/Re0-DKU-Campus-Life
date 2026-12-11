@@ -41,7 +41,7 @@
       ],
       "replyResult": [
         "You set a time after dinner on Friday and add it to the dorm calendar. They remind you to pre-download it so you are not stuck waiting.",
-        "你们约好周五晚饭后回寝开黑，把这事记进了待办。他临走前还提醒你提前把游戏下好，免得当晚干等。"
+        "你们约好周五晚饭后回寝开黑，把这事记在了日历上。他回自己桌前还提醒你提前把游戏下好，免得当晚干等。"
       ],
       "keep": [
         "Ask them to send the game link",
@@ -55,7 +55,7 @@
     {
       "setup": [
         "{name} is folding laundry when your desk lamp flicks on",
-        "晚上回寝刚拧亮台灯，{name}正站在柜子边叠衣服。"
+        "你晚上回寝刚拧亮台灯，看见{name}正站在柜子边叠衣服。"
       ],
       "line": [
         "You came back without dinner again. There are noodles in the drawer.",

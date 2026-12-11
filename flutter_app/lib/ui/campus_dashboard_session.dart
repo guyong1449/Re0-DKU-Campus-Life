@@ -99,7 +99,7 @@ final class CampusDashboardActiveScene {
   bool resultMotionFinished = false;
   CampusDialogueSettlement? _settlement;
   CampusRun? _displayRun;
-  VoidCallback? _afterEvent;
+  Future<void> Function()? _afterEvent;
 
   bool get isSettled => _settlement != null;
   bool get canSettle => !_settling && !isSettled;
@@ -117,7 +117,7 @@ final class CampusDashboardActiveScene {
   bool get isSettling => _settling;
   CampusDialogueSettlement? get settlement => _settlement;
   CampusRun? get displayRun => _displayRun;
-  VoidCallback? get afterEvent => _afterEvent;
+  Future<void> Function()? get afterEvent => _afterEvent;
 
   void beginSettlement({CampusRun? displayRun}) {
     _settling = true;
@@ -132,7 +132,7 @@ final class CampusDashboardActiveScene {
   void finishSettlement(
     CampusDialogueSettlement settlement,
     CampusRun settledRun, {
-    required VoidCallback afterEvent,
+    required Future<void> Function() afterEvent,
   }) {
     _settling = false;
     _settlement = settlement;
@@ -198,6 +198,7 @@ final class CampusDashboardChromeSession {
     int? taskCardId,
     int week,
   })? friendMeal;
+  ({Set<String> eligibleIds, ValueChanged<String> onSelected})? roommatePick;
   final Map<CampusTab, bool> hudStatsExpanded = {
     for (final tab in CampusTab.values) tab: tab == CampusTab.campus,
   };

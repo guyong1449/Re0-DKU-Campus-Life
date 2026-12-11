@@ -25,7 +25,6 @@ typedef CareerReportWeekHistory = ({
 
 typedef CareerReportTranscript = ({
   Map<int, List<CareerReportCourseRecord>> termOnlyGrades,
-  List<CareerReportCourseRecord> undatedTranscript,
   int? bestScoreValue,
   List<MapEntry<String, int>> bestGrades,
   int passedCount,
@@ -123,17 +122,9 @@ extension CampusCareerReportSummaryHistory on CampusCareerReportData {
       }
     }
     final termOnlyGrades = <int, List<CareerReportCourseRecord>>{};
-    final undatedTranscript = <CareerReportCourseRecord>[];
     for (final entry in run.transcript.entries) {
       final recordedScore = lastWeekGradeScore[entry.key];
-      if (recordedScore == entry.value) continue;
-      if (recordedScore != null) {
-        undatedTranscript.add(CareerReportCourseRecord(
-          courseId: entry.key,
-          score: entry.value,
-        ));
-        continue;
-      }
+      if (recordedScore != null) continue;
       final studiedRound = lastCourseStudyRound[entry.key];
       if (studiedRound != null && studiedRound > 0) {
         final t = termOfRound(studiedRound);
@@ -142,11 +133,6 @@ extension CampusCareerReportSummaryHistory on CampusCareerReportData {
               score: entry.value,
               term: t,
             ));
-      } else {
-        undatedTranscript.add(CareerReportCourseRecord(
-          courseId: entry.key,
-          score: entry.value,
-        ));
       }
     }
 
@@ -182,7 +168,6 @@ extension CampusCareerReportSummaryHistory on CampusCareerReportData {
             0, (sum, id) => sum + reportCourseCredits(id));
     return (
       termOnlyGrades: termOnlyGrades,
-      undatedTranscript: undatedTranscript,
       bestScoreValue: bestScoreValue,
       bestGrades: bestGrades,
       passedCount: passedTranscript.length,

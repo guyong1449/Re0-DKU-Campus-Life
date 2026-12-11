@@ -319,6 +319,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
             ? look.wardrobe
             : style!.npcWardrobe;
     final npcSprite = renderStyle?.spriteOverride;
+    final customBagHex = pSprite?.bagColorHex ?? npcSprite?.bagColorHex;
     final wardrobe = _SpriteWardrobe(
       _SpriteHair.values.asNameMap()[pSprite?.hairStyle ?? npcSprite?.hairStyle] ??
           baseWardrobe.hair,
@@ -326,7 +327,7 @@ mixin _CampusPersonSprite on _CampusBrushes {
           baseWardrobe.clothes,
       _SpriteBag.values.asNameMap()[pSprite?.bag ?? npcSprite?.bag] ??
           baseWardrobe.bag,
-      baseWardrobe.bagColor,
+      customBagHex != null ? Color(customBagHex) : baseWardrobe.bagColor,
     );
     final bag = seated ||
             lyingDown ||

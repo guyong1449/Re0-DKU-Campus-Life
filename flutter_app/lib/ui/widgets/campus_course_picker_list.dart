@@ -89,6 +89,7 @@ class CampusCoursePickerList extends StatelessWidget {
     this.query = '',
     this.onResetFilters,
     this.editable = true,
+    this.isCourseCompleted,
     this.styledCards = false,
     this.onInspectCourse,
     this.instructorLabelForCourse,
@@ -101,6 +102,7 @@ class CampusCoursePickerList extends StatelessWidget {
   final List<String> visibleCourses;
   final Set<String> selectedCourses;
   final List<CourseGate> Function(String courseId) gatesForCourse;
+  final bool Function(String courseId)? isCourseCompleted;
   final bool showFilters;
   final String selectedFilter;
   final String query;
@@ -152,8 +154,9 @@ class CampusCoursePickerList extends StatelessWidget {
 
   Widget _buildCourseRow(BuildContext context, String id) {
     final gates = gatesForCourse(id);
-    final locked = !selectedCourses.contains(id) && gates.isNotEmpty;
     final selected = selectedCourses.contains(id);
+    final completed = isCourseCompleted?.call(id) ?? false;
+    final locked = !selected && (completed || gates.isNotEmpty);
     final next = campusCoursesAfterTap(selectedCourses, id, sessionIndex);
     final blockedByLimit = !selected &&
         !fitsCampusCourseLoad(
@@ -164,14 +167,15 @@ class CampusCoursePickerList extends StatelessWidget {
     void select() => onSelectionChanged(next);
 
     final profLabel = instructorLabelForCourse?.call(id);
-    final canAssignProf = onAssignInstructor != null && !locked;
+    final canAssignProf = onAssignInstructor != null && !locked && !completed;
     final subtitleText = Text([
       '${courseCode(id)} · '
           '${formatCourseCredits(courseCredits(id))} '
           '${context.choose('credits', '学分')}',
-      if (locked) campusCourseGateSummary(context, gates),
+      if (completed) context.choose('Completed', '已修完'),
+      if (locked && gates.isNotEmpty) campusCourseGateSummary(context, gates),
       if (!locked && editable && blockedByLimit)
-        context.choose('Exceeds the credit limit', '超过本学段学分上限'),
+        context.choose('Exceeds the credit limit', '超过当前 Session 学分上限'),
     ].join('\n'));
     final Widget subtitle = !canAssignProf
         ? subtitleText

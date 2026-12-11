@@ -1,4 +1,5 @@
 import '../events/event_registry.dart';
+import 'campus_fallback_policy.dart';
 import 'campus_if_catalog.dart' show campusIfRoutesById;
 
 /// Canonical 9-tab IDs for the Campus activity area bar.
@@ -28,14 +29,14 @@ abstract final class CampusActivityTab {
   static String normalize(String raw) => normalizeActivityTabId(raw);
 }
 
-/// Canonicalizes legacy activity-tab aliases into [CampusActivityTab] IDs.
-String normalizeActivityTabId(String raw) => switch (raw) {
-      'meal' => CampusActivityTab.food,
-      'research-academic' => CampusActivityTab.study,
-      'social-friends' || 'friends' => CampusActivityTab.social,
-      'around-campus' => CampusActivityTab.outings,
-      final other => other,
-    };
+/// Validates that [raw] is a canonical [CampusActivityTab] ID, failing fast otherwise.
+String normalizeActivityTabId(String raw) {
+  if (CampusActivityTab.all.contains(raw)) return raw;
+  CampusFallbackPolicy.failMissingConfig(
+    'activity.tab',
+    'Unknown CampusActivityTab ID "$raw"',
+  );
+}
 
 /// Lightweight, low-penalty campus slice-of-life events eligible for the
 /// weekly opening mini-theater chain (when no festival/milestone occupies the
@@ -58,9 +59,6 @@ const List<String> campusWeeklyOpeningSliceIds = <String>[
 ];
 
 String tabForActionId(String actionId, {String? sceneSource}) {
-  if (actionId == 'class') return CampusActivityTab.study;
-  if (actionId == 'rest') return CampusActivityTab.rest;
-  if (actionId == 'friends') return CampusActivityTab.social;
   if (sceneSource == 'dateMeet' ||
       sceneSource == 'dormCoop' ||
       sceneSource == 'peerInvite' ||
@@ -76,11 +74,14 @@ String tabForActionId(String actionId, {String? sceneSource}) {
     'research' => CampusActivityTab.research,
     'meal' => CampusActivityTab.food,
     'rest' => CampusActivityTab.rest,
-    'social' => CampusActivityTab.social,
+    'social' || 'friends' => CampusActivityTab.social,
     'club' => CampusActivityTab.clubs,
     'work' => CampusActivityTab.work,
     'life' => CampusActivityTab.outings,
-    _ => CampusActivityTab.outings,
+    _ => CampusFallbackPolicy.failMissingConfig(
+        'activity.tab',
+        'Unknown actionId "$actionId"',
+      ),
   };
 }
 

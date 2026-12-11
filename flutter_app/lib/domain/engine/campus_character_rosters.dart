@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'campus_fallback_policy.dart';
+
 import 'campus_metadata.g.dart'
     show
         campusClassmateChineseNamesJson,
@@ -238,16 +240,9 @@ class CampusClassmateRoster {
     'crush',
   ];
 
-  /// Maps retired `campusPeers` IDs onto canonical slots.
-  static const Map<String, String> legacyPeerToCore = <String, String>{
-    'zhou': 'rival',
-  };
-
   /// Normalizes a classmate or `peer:` ID onto its canonical core slot.
-  static String normalizeClassmateSlot(String id) {
-    final raw = id.startsWith('peer:') ? id.substring(5) : id;
-    return legacyPeerToCore[raw] ?? raw;
-  }
+  static String normalizeClassmateSlot(String id) =>
+      id.startsWith('peer:') ? id.substring(5) : id;
 
   static const primaryCrushSlot = 'crush_1';
   static const crushSlots = <String>[primaryCrushSlot, 'crush_2', 'crush_3'];
@@ -312,20 +307,20 @@ class CampusClassmateRoster {
     for (final student in internationalStudents) student.zh: student,
   };
 
-  static int _mixHash(int seed, String text) {
-    var h = (seed ^ 0x5bd1e995) & 0x7fffffff;
-    for (final unit in text.codeUnits) {
-      h = (h * 31 + unit) & 0x7fffffff;
-    }
-    return h;
-  }
-
   /// Deterministically assigns a unique Chinese ("小+姓") or International
   /// classmate identity to [slotId] for a given run [seed].
   ///
   /// Across the 11 canonical slots, every run receives a balanced ~60% Chinese /
   /// ~40% international mix (6 Chinese + 5 International or 7 Chinese + 4
   /// International) with zero duplicate names.
+  static bool isRegisteredSlot(String id) {
+    final mapped = normalizeClassmateSlot(id);
+    final normalized = mapped == primaryCrushSlot ? 'crush' : mapped;
+    return canonicalSlots.contains(normalized) ||
+        crushSlots.contains(mapped) ||
+        dynamicRoommateOrdinal(mapped) != null;
+  }
+
   static CampusClassmateIdentity assignSlot(
     int seed,
     String slotId, {
@@ -337,18 +332,7 @@ class CampusClassmateRoster {
     final crushIndex = crushSlots.indexOf(mappedSlot);
     final dynamicRoommateIndex = dynamicRoommateOrdinal(mappedSlot);
     if (slotIndex < 0 && crushIndex < 1 && dynamicRoommateIndex == null) {
-      // Fallback for ad-hoc classmate slots: still deterministic & bilingual.
-      final h = _mixHash(seed, normalizedSlot);
-      if (h % 5 < 2) {
-        return internationalStudents[(h ~/ 5) % internationalStudents.length];
-      }
-      final (en, zh) = chineseSurnames[(h ~/ 5) % chineseSurnames.length];
-      return (
-        en: 'Xiao $en',
-        zh: '小$zh',
-        isWoman: (h % 2) == 1,
-        heritage: CampusNpcHeritage.eastAsian,
-      );
+      CampusFallbackPolicy.failMissingConfig('roster.slot', 'Unknown classmate slot "$slotId"');
     }
 
     // Build deterministic permutation of Chinese & International pools.

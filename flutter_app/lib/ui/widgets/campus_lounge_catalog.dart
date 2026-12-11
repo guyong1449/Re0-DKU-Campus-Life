@@ -1,6 +1,8 @@
+import 'dart:convert';
+
+import '../../domain/engine/campus_fallback_policy.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_run.dart';
-import 'campus_character_fx_colors.dart';
 import 'campus_scene_registry.dart';
 import 'campus_sprite_expression.dart';
 import 'scene/campus_scene_spec.dart';
@@ -13,9 +15,6 @@ class CampusLoungePreset {
     required this.categoryKey,
     required this.categoryEn,
     required this.categoryZh,
-    this.isDorm = false,
-    this.dormTheme,
-    this.sceneSpec,
   });
 
   final String id;
@@ -24,9 +23,21 @@ class CampusLoungePreset {
   final String categoryKey;
   final String categoryEn;
   final String categoryZh;
-  final bool isDorm;
-  final String? dormTheme;
-  final CampusSceneSpec? sceneSpec;
+}
+
+enum CampusChibiFx {
+  none,
+  smile,
+  exclaim,
+  question,
+  ellipsis,
+  music,
+  sleep,
+  glint,
+  bubbles,
+  steam,
+  motion,
+  leaves,
 }
 
 class CampusLoungeFxOption {
@@ -34,42 +45,37 @@ class CampusLoungeFxOption {
     required this.id,
     required this.labelEn,
     required this.labelZh,
-    this.preset,
-    this.failPreset,
+    required this.chibiFx,
   });
 
   final String id;
   final String labelEn;
   final String labelZh;
-  final CampusFxPreset? preset;
-  final CampusFailFxPreset? failPreset;
+  final CampusChibiFx chibiFx;
 }
 
-const campusLoungeDormPresetIds = <String>{
-  'dorm_auto',
-  'dorm_sunlit',
-  'dorm_bayDusk',
-  'dorm_lateLamp',
-};
+const campusLoungeDefaultSceneId = 'lounge_library';
+const _campusLoungeDormSceneId = 'lounge_dorm';
 
-bool isCampusLoungeDormScene(String? sceneId) =>
-    sceneId == null ||
-    sceneId.isEmpty ||
-    campusLoungeDormPresetIds.contains(sceneId);
+String normalizeCampusLoungeSceneId(String? sceneId) {
+  if (sceneId == null || sceneId.isEmpty) {
+    return campusLoungeDefaultSceneId;
+  }
+  if (sceneId == campusLoungeDefaultSceneId ||
+      sceneId == _campusLoungeDormSceneId ||
+      campusSceneRegistry.containsKey(sceneId)) {
+    return sceneId;
+  }
+  CampusFallbackPolicy.failMissingConfig(
+    'lounge_catalog',
+    'Unknown lounge sceneId "$sceneId".',
+  );
+}
 
-String? dormThemeForLoungeSceneId(String? sceneId) => switch (sceneId) {
-      'dorm_sunlit' => 'sunlit',
-      'dorm_bayDusk' => 'bayDusk',
-      'dorm_lateLamp' => 'lateLamp',
-      _ => null,
-    };
-
-String loungeSceneIdForDormTheme(String? themeOverride) => switch (themeOverride) {
-      'sunlit' => 'dorm_sunlit',
-      'bayDusk' => 'dorm_bayDusk',
-      'lateLamp' => 'dorm_lateLamp',
-      _ => 'dorm_auto',
-    };
+bool campusLoungeHasAmbientActors(String? sceneId, String? activityOverride) =>
+    (activityOverride == null || activityOverride.isEmpty) &&
+    (normalizeCampusLoungeSceneId(sceneId) == campusLoungeDefaultSceneId ||
+        sceneId == _campusLoungeDormSceneId);
 
 /// Known classmates, friends, and professors from the current run,
 /// sorted by familiarity & relationship priority.
@@ -208,7 +214,7 @@ const _settingLabelsZh = <CampusSetting, String>{
   CampusSetting.badmintonHall: '羽毛球馆',
   CampusSetting.dormGaming: '宿舍开黑',
   CampusSetting.groupGaming: '桌游联机室',
-  CampusSetting.dormLounge: '宿舍会客厅',
+  CampusSetting.dormLounge: '宿舍休息区',
   CampusSetting.stadiumStand: '体育场看台',
   CampusSetting.deliveryLocker: '快递柜',
   CampusSetting.parcelDesk: '驿站取件台',
@@ -355,72 +361,73 @@ const campusLoungeFxOptions = <CampusLoungeFxOption>[
     id: 'none',
     labelEn: 'No FX',
     labelZh: '无特效',
+    chibiFx: CampusChibiFx.none,
   ),
   CampusLoungeFxOption(
-    id: 'fx:treeRings',
-    labelEn: 'Tree Rings',
-    labelZh: '年轮光晕',
-    preset: CampusFxPreset.treeRings,
+    id: 'chibi:smile',
+    labelEn: 'Warm Star',
+    labelZh: '暖星闪光',
+    chibiFx: CampusChibiFx.smile,
   ),
   CampusLoungeFxOption(
-    id: 'fx:fireworkBurst',
-    labelEn: 'Firework Burst',
-    labelZh: '烟花绽放',
-    preset: CampusFxPreset.fireworkBurst,
+    id: 'chibi:exclaim',
+    labelEn: 'Exclaim',
+    labelZh: '惊叹气泡',
+    chibiFx: CampusChibiFx.exclaim,
   ),
   CampusLoungeFxOption(
-    id: 'fx:confettiPetals',
-    labelEn: 'Confetti Petals',
-    labelZh: '彩带花瓣',
-    preset: CampusFxPreset.confettiPetals,
+    id: 'chibi:question',
+    labelEn: 'Question',
+    labelZh: '问号气泡',
+    chibiFx: CampusChibiFx.question,
   ),
   CampusLoungeFxOption(
-    id: 'fx:bubblePop',
-    labelEn: 'Bubble Pop',
-    labelZh: '气泡漂浮',
-    preset: CampusFxPreset.bubblePop,
+    id: 'chibi:ellipsis',
+    labelEn: 'Chatting',
+    labelZh: '聊天气泡',
+    chibiFx: CampusChibiFx.ellipsis,
   ),
   CampusLoungeFxOption(
-    id: 'fx:ribbonArcs',
-    labelEn: 'Ribbon Arcs',
-    labelZh: '丝带流光',
-    preset: CampusFxPreset.ribbonArcs,
-  ),
-  CampusLoungeFxOption(
-    id: 'fx:heartsFloat',
-    labelEn: 'Floating Hearts',
-    labelZh: '心动飘心',
-    preset: CampusFxPreset.heartsFloat,
-  ),
-  CampusLoungeFxOption(
-    id: 'fx:musicNotes',
+    id: 'chibi:music',
     labelEn: 'Music Notes',
-    labelZh: '音符跳动',
-    preset: CampusFxPreset.musicNotes,
+    labelZh: '跳动音符',
+    chibiFx: CampusChibiFx.music,
   ),
   CampusLoungeFxOption(
-    id: 'fx:mixedFestival',
-    labelEn: 'Festival Mix',
-    labelZh: '庆典混合',
-    preset: CampusFxPreset.mixedFestival,
+    id: 'chibi:sleep',
+    labelEn: 'Sleepy Zzz',
+    labelZh: '瞌睡 Zzz',
+    chibiFx: CampusChibiFx.sleep,
   ),
   CampusLoungeFxOption(
-    id: 'fail:whiteOutlinedSpirals',
-    labelEn: 'Dizzy Spirals',
-    labelZh: '晕眩圈圈',
-    failPreset: CampusFailFxPreset.whiteOutlinedSpirals,
+    id: 'chibi:glint',
+    labelEn: 'Sparkle',
+    labelZh: '灵感星芒',
+    chibiFx: CampusChibiFx.glint,
   ),
   CampusLoungeFxOption(
-    id: 'fail:gloomZigzags',
-    labelEn: 'Gloom Zigzags',
-    labelZh: '阴沉折线',
-    failPreset: CampusFailFxPreset.gloomZigzags,
+    id: 'chibi:bubbles',
+    labelEn: 'Bubbles',
+    labelZh: '轻盈泡泡',
+    chibiFx: CampusChibiFx.bubbles,
   ),
   CampusLoungeFxOption(
-    id: 'fail:sweatdrops',
-    labelEn: 'Sweatdrops',
-    labelZh: '流汗水滴',
-    failPreset: CampusFailFxPreset.sweatdrops,
+    id: 'chibi:steam',
+    labelEn: 'Warm Steam',
+    labelZh: '热气袅袅',
+    chibiFx: CampusChibiFx.steam,
+  ),
+  CampusLoungeFxOption(
+    id: 'chibi:motion',
+    labelEn: 'Speed Lines',
+    labelZh: '疾风动感',
+    chibiFx: CampusChibiFx.motion,
+  ),
+  CampusLoungeFxOption(
+    id: 'chibi:leaves',
+    labelEn: 'Breeze Leaves',
+    labelZh: '微风落叶',
+    chibiFx: CampusChibiFx.leaves,
   ),
 ];
 
@@ -435,43 +442,20 @@ CampusLoungeFxOption? findCampusLoungeFx(String? fxId) {
 List<CampusLoungePreset> buildCampusLoungePresets() {
   final list = <CampusLoungePreset>[
     const CampusLoungePreset(
-      id: 'dorm_auto',
-      titleEn: 'Dorm · Auto',
-      titleZh: '宿舍会客厅 · 自动',
-      categoryKey: 'dorm',
-      categoryEn: 'Dorm',
-      categoryZh: '宿舍',
-      isDorm: true,
+      id: campusLoungeDefaultSceneId,
+      titleEn: 'Library',
+      titleZh: '图书馆',
+      categoryKey: 'academic',
+      categoryEn: 'Academic',
+      categoryZh: '学业科研',
     ),
     const CampusLoungePreset(
-      id: 'dorm_sunlit',
-      titleEn: 'Dorm · Sunlit',
-      titleZh: '宿舍会客厅 · 暖阳',
+      id: _campusLoungeDormSceneId,
+      titleEn: 'Student Dorm',
+      titleZh: '学生宿舍',
       categoryKey: 'dorm',
       categoryEn: 'Dorm',
       categoryZh: '宿舍',
-      isDorm: true,
-      dormTheme: 'sunlit',
-    ),
-    const CampusLoungePreset(
-      id: 'dorm_bayDusk',
-      titleEn: 'Dorm · Bay Dusk',
-      titleZh: '宿舍会客厅 · 大渔湾晚霞',
-      categoryKey: 'dorm',
-      categoryEn: 'Dorm',
-      categoryZh: '宿舍',
-      isDorm: true,
-      dormTheme: 'bayDusk',
-    ),
-    const CampusLoungePreset(
-      id: 'dorm_lateLamp',
-      titleEn: 'Dorm · Late Lamp',
-      titleZh: '宿舍会客厅 · 深夜台灯',
-      categoryKey: 'dorm',
-      categoryEn: 'Dorm',
-      categoryZh: '宿舍',
-      isDorm: true,
-      dormTheme: 'lateLamp',
     ),
   ];
 
@@ -500,42 +484,58 @@ List<CampusLoungePreset> buildCampusLoungePresets() {
         categoryKey: catKey,
         categoryEn: catEn,
         categoryZh: catZh,
-        sceneSpec: spec,
       ),
     );
   }
   return list;
 }
 
-CampusSceneSpec? resolveCampusLoungeSceneSpec({
+CampusSceneSpec resolveCampusLoungeSceneSpec({
   required String? sceneId,
   required String? settingOverride,
   required String? activityOverride,
   required bool hasPartner,
 }) {
-  final hasCustomOverrides = (settingOverride != null && settingOverride.isNotEmpty) ||
-      (activityOverride != null && activityOverride.isNotEmpty);
-  final baseSpec =
-      sceneId != null && !isCampusLoungeDormScene(sceneId)
-          ? campusSceneRegistry[sceneId]
-          : null;
+  final normalized = normalizeCampusLoungeSceneId(sceneId);
+  final baseId = switch (normalized) {
+    campusLoungeDefaultSceneId => 'homework',
+    _campusLoungeDormSceneId => 'rest',
+    _ => normalized,
+  };
+  final fallback = campusSceneRegistry[baseId]!;
+  final hasSettingOverride =
+      settingOverride != null && settingOverride.isNotEmpty;
+  final hasActivityOverride =
+      activityOverride != null && activityOverride.isNotEmpty;
 
-  if (baseSpec == null && !hasCustomOverrides) {
-    return null;
+  if (!hasSettingOverride && !hasActivityOverride) {
+    return CampusSceneSpec(
+      fallback.setting,
+      fallback.activity,
+      fallback.act,
+      isSolo: !hasPartner,
+      ambientLoop: fallback.ambientLoop,
+      lighting: fallback.lighting,
+      speaker: fallback.speaker,
+      interaction: fallback.interaction,
+      cueMode: fallback.cueMode,
+      posterStyle: fallback.posterStyle,
+      photographyWorkshop: fallback.photographyWorkshop,
+      galleryArtwork: fallback.galleryArtwork,
+      dormLightsOut: fallback.dormLightsOut,
+      convenienceStoreExterior: fallback.convenienceStoreExterior,
+      playback: fallback.playback,
+      matchingUniformShirt: fallback.matchingUniformShirt,
+      drawer: fallback.drawer,
+      visualContactId: null,
+      travelLoop: fallback.travelLoop,
+      loopsOnChoice: fallback.loopsOnChoice,
+      motionMilliseconds: fallback.motionMilliseconds,
+    );
   }
 
-  final fallback = baseSpec ??
-      const CampusSceneSpec(
-        CampusSetting.dormLounge,
-        CampusSceneActivity.write,
-        EventAct.homework,
-        isSolo: true,
-        ambientLoop: CampusAmbientLoop.working,
-        playback: CampusScenePlayback.pingPong,
-      );
-
   var nextSetting = fallback.setting;
-  if (settingOverride != null && settingOverride.isNotEmpty) {
+  if (hasSettingOverride) {
     for (final s in CampusSetting.values) {
       if (s.name == settingOverride) {
         nextSetting = s;
@@ -547,7 +547,7 @@ CampusSceneSpec? resolveCampusLoungeSceneSpec({
   var nextActivity = fallback.activity;
   var nextAct = fallback.act;
   var nextLoop = fallback.ambientLoop;
-  if (activityOverride != null && activityOverride.isNotEmpty) {
+  if (hasActivityOverride) {
     for (final a in CampusSceneActivity.values) {
       if (a.name == activityOverride) {
         nextActivity = a;
@@ -574,21 +574,93 @@ CampusSceneSpec? resolveCampusLoungeSceneSpec({
     nextAct,
     isSolo: !hasPartner,
     ambientLoop: nextLoop,
-    lighting: fallback.lighting,
-    speaker: fallback.speaker,
-    interaction: fallback.interaction,
-    cueMode: fallback.cueMode,
-    posterStyle: fallback.posterStyle,
-    photographyWorkshop: fallback.photographyWorkshop,
-    galleryArtwork: fallback.galleryArtwork,
-    dormLightsOut: fallback.dormLightsOut,
-    convenienceStoreExterior: fallback.convenienceStoreExterior,
-    playback: fallback.playback,
-    matchingUniformShirt: fallback.matchingUniformShirt,
-    drawer: fallback.drawer,
-    visualContactId: fallback.visualContactId,
-    travelLoop: fallback.travelLoop,
-    loopsOnChoice: fallback.loopsOnChoice,
-    motionMilliseconds: fallback.motionMilliseconds,
+    lighting: CampusSceneLighting.daylight,
+    interaction: null,
+    playback: CampusScenePlayback.pingPong,
+    drawer: CampusSceneDrawer.shared,
+    visualContactId: null,
+    travelLoop: null,
   );
 }
+
+Map<String, String> decodeCampusLoungeActorMap(String? raw) {
+  final trimmed = raw?.trim() ?? '';
+  if (trimmed.isEmpty) return {};
+  if (trimmed.startsWith('{')) {
+    final decoded = jsonDecode(trimmed);
+    if (decoded is Map) {
+      final out = <String, String>{};
+      for (final entry in decoded.entries) {
+        final key = entry.key.toString();
+        final value = entry.value?.toString() ?? '';
+        if (key.isNotEmpty && value.isNotEmpty) {
+          out[key] = value;
+        }
+      }
+      return out;
+    }
+  }
+  return {'all': trimmed};
+}
+
+String? encodeCampusLoungeActorMap(Map<String, String> map) {
+  final cleaned = <String, String>{};
+  for (final entry in map.entries) {
+    if (entry.key.isNotEmpty && entry.value.isNotEmpty) {
+      cleaned[entry.key] = entry.value;
+    }
+  }
+  if (cleaned.isEmpty) return null;
+  if (cleaned.length == 1 && cleaned.containsKey('all')) {
+    return cleaned['all'];
+  }
+  return jsonEncode(cleaned);
+}
+
+String? resolveCampusLoungeActorValue(String? raw, String actorId) {
+  final map = decodeCampusLoungeActorMap(raw);
+  final specific = map[actorId];
+  if (specific != null && specific.isNotEmpty) return specific;
+  final global = map['all'];
+  if (global != null && global.isNotEmpty) return global;
+  return null;
+}
+
+List<double> campusLoungeSettingHotspots(CampusSetting setting) => switch (setting) {
+      CampusSetting.library ||
+      CampusSetting.readingWindows ||
+      CampusSetting.readingSteps ||
+      CampusSetting.quietCarrels ||
+      CampusSetting.teamStudy ||
+      CampusSetting.seminarRoom ||
+      CampusSetting.lecture ||
+      CampusSetting.tieredHall ||
+      CampusSetting.computerClass ||
+      CampusSetting.lab ||
+      CampusSetting.teachingLab ||
+      CampusSetting.biologyLab ||
+      CampusSetting.physicsLab ||
+      CampusSetting.materialsLab =>
+        const [0.20, 0.48, 0.78],
+      CampusSetting.dorm ||
+      CampusSetting.rainyDorm ||
+      CampusSetting.dormLounge ||
+      CampusSetting.dormGaming ||
+      CampusSetting.kitchen ||
+      CampusSetting.laundry ||
+      CampusSetting.clubroom ||
+      CampusSetting.pianoRoom =>
+        const [0.22, 0.56, 0.80],
+      CampusSetting.lake ||
+      CampusSetting.garden ||
+      CampusSetting.courtyard ||
+      CampusSetting.treeAvenue ||
+      CampusSetting.roofGarden ||
+      CampusSetting.catLane ||
+      CampusSetting.bayBikePath ||
+      CampusSetting.sportsLawn ||
+      CampusSetting.track =>
+        const [0.18, 0.50, 0.82],
+      _ => const [0.24, 0.52, 0.78],
+    };
+

@@ -41,7 +41,7 @@
     "rarity": "common",
     "isConsumable": false,
     "price": 90,
-    "flavorTextZh": "晚上赶作业懒得出校门，领张券点个饭送到宿舍楼下划算很多",
+    "flavorTextZh": "晚上赶作业不想出校门，用券点外卖送到宿舍楼下能省不少",
     "flavorTextEn": "Handy when you are too busy to leave campus and want dinner delivered downstairs for less.",
     "statModifiers": {
       "shopDiscountPercent": 15,
@@ -58,7 +58,7 @@
     "rarity": "common",
     "isConsumable": false,
     "price": 110,
-    "flavorTextZh": "在图书馆一坐就是三四个小时，背后垫着防止腰酸",
+    "flavorTextZh": "在图书馆一坐就是三四个小时，垫在背后腰没那么容易酸",
     "flavorTextEn": "Sitting in the library for three or four hours straight is much easier with this behind your back.",
     "statModifiers": {
       "energyCostReductionPercent": 12
@@ -107,7 +107,7 @@
     "rarity": "epic",
     "isConsumable": false,
     "price": 460,
-    "flavorTextZh": "盯了一晚上屏幕脖子发僵的时候套上热敷一会儿，整个人跟着放松下来",
+    "flavorTextZh": "盯了一晚上屏幕、脖子发僵时套上热敷一会儿，肩颈没那么紧了",
     "flavorTextEn": "Wrap it around stiff shoulders after a long night at the desk to unwind.",
     "statModifiers": {
       "sparkMultiplierPoints": 35,

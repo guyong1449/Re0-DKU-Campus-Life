@@ -3,6 +3,7 @@ import '../../domain/engine/campus_portrait_reactions.dart' show CampusFaceBeat;
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_copy_config.dart';
+import '../../domain/engine/campus_fallback_policy.dart';
 
 import '../../domain/events/event_registry.dart';
 import '../../domain/models/campus_appearance.dart';
@@ -236,10 +237,16 @@ class _CampusFootprintsState extends State<CampusFootprints> {
             ? null
             : campusContactById(run, 'professor:${instructor.$2}',
                 fallbackName: instructor);
+    final resolvedStyleKey =
+        replay?.styleKey ?? contact?.styleKey ?? spec.visualContactId;
     final speaker = spec.isSolo
         ? null
-        : campusPersonStyle(run, replay?.styleKey ?? contact?.styleKey ?? 'role:${task.id}:partner',
-        );
+        : resolvedStyleKey != null
+            ? campusPersonStyle(run, resolvedStyleKey)
+            : CampusFallbackPolicy.failMissingConfig(
+                'footprints',
+                'Non-solo footprint scene "${task.id}" has no resolved replay/contact/spec cast.',
+              );
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(

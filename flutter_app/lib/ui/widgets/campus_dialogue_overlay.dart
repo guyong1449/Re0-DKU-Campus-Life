@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_dialogue_engine.dart';
+import '../../domain/engine/campus_fallback_policy.dart';
 import '../../domain/engine/campus_stat_preview.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_dialogue.dart';
@@ -16,7 +17,7 @@ import 'campus_dialogue_outcome.dart';
 import 'campus_dialogue_settlement_view_data.dart';
 import 'campus_event_contact.dart';
 import 'campus_event_scene.dart'
-    show CampusContactPortraitView, CampusNpcStyle, campusPersonStyle;
+    show CampusContactPortraitView, CampusNpcStyle;
 import 'campus_role_badge.dart';
 
 export 'campus_dialogue_drop_dialog.dart' show showCampusDroppedItemsDialog;
@@ -106,12 +107,15 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
         choice.requiredStats.keys.every(attributes.contains);
   }
 
-  CampusEventContact? get _resolvedContact => widget.castResolved
-      ? widget.contact
-      : widget.contact ??
-          (widget.scene.isIfScene
-              ? null
-              : campusEventContact(widget.run, widget.scene));
+  CampusEventContact? get _resolvedContact {
+    if (!widget.castResolved) {
+      CampusFallbackPolicy.failMissingConfig(
+        'dialogue_overlay',
+        'CampusDialogueOverlay requires castResolved: true for scene "${widget.scene.sceneId}".',
+      );
+    }
+    return widget.contact;
+  }
 
   void _scheduleInitialUnlockReveal() {
     _entryUnlockTimer?.cancel();
@@ -252,13 +256,7 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
         onContinue: widget.onContinue,
       );
     }
-    final contactStyle = widget.castResolved
-        ? widget.contactStyle
-        : (widget.contactStyle ??
-                (contact == null
-                    ? null
-                    : campusPersonStyle(widget.run, contact.styleKey)))
-            ?.avoidingPlayerLook(widget.appearance.look);
+    final contactStyle = widget.contactStyle;
     final dialogueBody = Column(mainAxisSize: MainAxisSize.min, children: [
       if (showIntro)
         Padding(

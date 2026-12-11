@@ -64,7 +64,7 @@ extension _CampusSceneLiveCues on _EventPainter {
 
     final fromRight = !facingRight;
     final sideGap = smiling ? 13.0 : 16.0;
-    final rise = speaking ? 0.0 : (age / CampusSceneCueTiming.duration) * 6;
+    final rise = speaking ? 0.0 : campusSceneCueRise(age);
     final candidates = <Rect>[
       for (final right in [fromRight, !fromRight])
         for (final lift in [0.0, 9.0])
@@ -81,10 +81,12 @@ extension _CampusSceneLiveCues on _EventPainter {
       if (speaking) {
         _drawActorBubble(canvas, at, actor.center.dx, mark, alpha);
       } else if (smiling) {
-        final shade = CampusScenePalette.warmStar.withValues(alpha: alpha * .90);
-        final towardActor = at.dx < actor.center.dx ? 1.0 : -1.0;
-        _paintSceneGlint(canvas, at.dx + towardActor, at.dy, 4.4, shade);
-        dot(canvas, at.dx - 5.3 * towardActor, at.dy - 3, 1.15, shade);
+        drawCampusSceneSmileCue(
+          canvas,
+          at,
+          towardActor: at.dx < actor.center.dx ? 1 : -1,
+          opacity: alpha,
+        );
       } else {
         final shade = CampusScenePalette.accent(const Color(0xffe9e0d0))
             .withValues(alpha: alpha * .78);
@@ -236,7 +238,7 @@ extension _CampusSceneLiveCues on _EventPainter {
         _queuePropEffect(c, Rect.fromCircle(center: Offset(x, y), radius: 3.2),
             (canvas) {
           if (i.isEven) {
-            _paintSceneGlint(canvas, x, y, 2.3, star);
+            paintCampusSceneGlint(canvas, Offset(x, y), 2.3, star);
           } else {
             dot(canvas, x, y, 1.0, star);
           }

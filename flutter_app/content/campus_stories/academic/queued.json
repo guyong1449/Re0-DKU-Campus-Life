@@ -2024,7 +2024,7 @@
       "choices": [
         {
           "choiceId": "extra_safe:ds_label_leakage",
-          "labelZh": "推倒重理特征清单，彻底隔离标签泄漏",
+          "labelZh": "推倒重理特征清单，把泄漏标签的字段清出去",
           "labelEn": "Rebuild the feature list and isolate the labels completely",
           "requiredContactId": "rival",
           "storyTags": [
@@ -2948,7 +2948,7 @@
     ],
     "opening": [
       "You must have dismissed the alarm in your sleep. It’s 8:25, the quiz started five minutes ago, and there’s another assignment due this afternoon.",
-      "闹钟不知道什么时候被手滑按掉了，猛地睁眼一看手机已经 8:25，早八小测已经开考五分钟，而且下午还有一份作业截止。"
+      "不知道什么时候迷迷糊糊把手边闹钟按掉了，猛地睁眼一看手机已经 8:25，早八小测已经开考五分钟，而且下午还有一份作业截止。"
     ],
     "cast": {
       "kind": "solo"

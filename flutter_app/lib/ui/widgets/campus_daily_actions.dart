@@ -82,7 +82,7 @@ extension _DailyActions on _EventPainter {
         blocking: CampusActorBlocking.fixedMark,
         scale: scale,
         expression: peeking
-            ? CampusSpriteExpression.smirk
+            ? CampusSpriteExpression.calm
             : CampusSpriteExpression.tired,
         frontHand: CampusHandPose.hold,
         rearHand: CampusHandPose.desk);

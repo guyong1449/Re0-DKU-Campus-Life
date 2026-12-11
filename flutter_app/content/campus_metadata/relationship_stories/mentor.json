@@ -15,7 +15,7 @@
     ],
     "success": [
       "Tracing the napkin sketch turned up a redundant file read right away. Back at our mugs, {name} tapped the diagram and smiled: “Much faster than guessing in the dark.” We stayed on to plan the next test run.",
-      "顺着餐巾纸上的草图一查，果然在读取环节重复加载了一遍。端起咖啡杯，教授点点草图笑了：“比闷头瞎猜快多了吧。”我们接着把下一轮测试也定了下来。"
+      "顺着餐巾纸上的草图一查，果然是数据在读取环节被重复加载了一遍。端起咖啡杯，教授点点草图笑了：“比闷头瞎猜快多了吧。”我们接着把下一轮测试也定了下来。"
     ],
     "romantic": false
   },

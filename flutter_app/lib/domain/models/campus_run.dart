@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'campus_run_counters.dart';
 import '../engine/campus_balance_config.dart';
 import '../engine/campus_copy_config.dart';
+import '../engine/campus_fallback_policy.dart';
 import '../engine/campus_item_catalog.dart';
 import '../engine/campus_social.dart'
     show campusMetClassmateIds, campusRecurringContacts;
@@ -57,6 +58,7 @@ class CampusRun {
   static const minEnergy = 4;
   static const maxEnergy = 8;
   static const supportedMajorIds = {
+    'undecided',
     'amcs',
     'ds',
     'comp_design',
@@ -80,8 +82,13 @@ class CampusRun {
   String _majorId = 'amcs';
   String get majorId => _majorId;
   set majorId(String value) {
-    // Unknown major IDs normalize to 'amcs'.
-    _majorId = supportedMajorIds.contains(value) ? value : 'amcs';
+    if (!supportedMajorIds.contains(value)) {
+      CampusFallbackPolicy.failMissingConfig(
+        'run.major',
+        'Unknown majorId "$value"',
+      );
+    }
+    _majorId = value;
   }
 
   List<String> enrolledCourseIds = [];
@@ -404,7 +411,8 @@ class CampusRun {
         (canonical == CampusClassmateRoster.primaryCrushSlot
             ? contactGenders['crush']
             : null);
-    return raw == 'man' || raw == 'woman' ? raw : null;
+    final trimmed = raw?.trim() ?? '';
+    return trimmed.isEmpty ? null : trimmed;
   }
 
   bool? contactGenderOverrideIsWoman(String id) =>
@@ -428,6 +436,9 @@ class CampusRun {
       final rawName = knownProfessors()[profKey]?.name.$1 ?? profKey;
       return builtInFacultyIsWoman(rawName) ?? builtInFacultyIsWoman(profKey);
     }
+    if (!CampusClassmateRoster.isRegisteredSlot(canonical)) {
+      return customLookFor(canonical)?.isWoman;
+    }
     return customLookFor(canonical)?.isWoman ??
         classmateIdentity(canonical).isWoman;
   }
@@ -439,6 +450,9 @@ class CampusRun {
     if (canonical.startsWith('professor:')) {
       final pair = professorDisplayName(canonical);
       return chinese ? pair.$2 : pair.$1;
+    }
+    if (!CampusClassmateRoster.isRegisteredSlot(canonical)) {
+      return canonical;
     }
     final pair = classmateName(canonical);
     return chinese ? pair.$2 : pair.$1;

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../domain/engine/campus_fallback_policy.dart';
+
 // Global warm-paper surface & border palette.
 // All screens and cards should reuse these tokens for consistent visual hierarchy:
 // surfaceCanvas (page) < surfacePanel (section group) < surfaceCard (interactive card).
@@ -102,7 +104,12 @@ Color campusActionAccent(String action, {bool highlight = false}) => highlight
           actionLifeAccent,
         'work' => actionWorkAccent,
         'special' => const Color(0xff6e5d8c),
-        _ => actionStudyAccent,
+        'academic' => actionStudyAccent,
+        'romance' => actionSocialAccent,
+        _ => CampusFallbackPolicy.failMissingConfig(
+          'theme',
+          'Unknown action accent "$action".',
+        ),
       };
 
 Color campusActionInk(String action, {bool highlight = false}) => highlight
@@ -117,7 +124,12 @@ Color campusActionInk(String action, {bool highlight = false}) => highlight
           actionLifeInk,
         'work' => actionWorkInk,
         'special' => const Color(0xff52436c),
-        _ => actionStudyInk,
+        'academic' => actionStudyInk,
+        'romance' => actionSocialInk,
+        _ => CampusFallbackPolicy.failMissingConfig(
+          'theme',
+          'Unknown action ink "$action".',
+        ),
       };
 
 Color campusActionTint(String action, {double strength = 0.14}) =>
@@ -139,7 +151,10 @@ Color campusStatInk(String stat) => switch (stat) {
   'money' => moneyAccent,
   'energy' => energyAccent,
   'spark' => sparkAccent,
-  _ => softInk,
+  _ => CampusFallbackPolicy.failMissingConfig(
+    'theme',
+    'Unknown stat ink "$stat".',
+  ),
 };
 
 Color campusStatFill(String stat) => switch (stat) {
@@ -149,7 +164,10 @@ Color campusStatFill(String stat) => switch (stat) {
   'money' => moneyMist,
   'energy' => energyMist,
   'spark' => sparkMist,
-  _ => panelLift,
+  _ => CampusFallbackPolicy.failMissingConfig(
+    'theme',
+    'Unknown stat fill "$stat".',
+  ),
 };
 
 // Shared semantic tag/pill style tokens reused across settlement tags,

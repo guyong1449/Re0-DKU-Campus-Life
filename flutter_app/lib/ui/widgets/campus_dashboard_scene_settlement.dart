@@ -19,6 +19,7 @@ import '../campus_dashboard_nav_fx.dart';
 import '../campus_dashboard_session.dart';
 import '../language.dart';
 import 'campus_dashboard_scene_presentation.dart';
+import 'campus_dialogue_drop_dialog.dart';
 import 'campus_dialogue_settlement_view_data.dart';
 import 'campus_event_contact.dart';
 import 'campus_weekly_rewards_toast.dart';
@@ -142,19 +143,26 @@ class CampusDashboardSceneSettlement {
     if (!active.canClose) return;
     final after = active.afterEvent;
     final wasWeeklyOpening = active.isWeeklyOpeningScene;
-    if (wasWeeklyOpening &&
-        !_courseSelectionRequired &&
-        _chainNextWeeklyRoutine()) {
-      after?.call();
-      return;
-    }
     _updateDashboard(() {
       _sceneSession.close();
       if (_courseSelectionRequired) {
         _chromeSession.selectedTab = CampusTab.courses;
       }
     });
-    after?.call();
+    unawaited(_finishCloseEvent(after, wasWeeklyOpening: wasWeeklyOpening));
+  }
+
+  Future<void> _finishCloseEvent(
+    Future<void> Function()? after, {
+    required bool wasWeeklyOpening,
+  }) async {
+    await after?.call();
+    if (!context.mounted) return;
+    if (wasWeeklyOpening &&
+        !_courseSelectionRequired &&
+        _chainNextWeeklyRoutine()) {
+      return;
+    }
     if (wasWeeklyOpening) {
       unawaited(_weekNotices.dailyEventsPhase(context, run.totalWeekPlayed));
       _maybeShowFriendExtraEvents?.call();
@@ -324,7 +332,15 @@ class CampusDashboardSceneSettlement {
         }
       }
       _updateDashboard(() {
-        active.finishSettlement(settlement, settled, afterEvent: () {
+        active.finishSettlement(settlement, settled, afterEvent: () async {
+          if (drops.isNotEmpty && context.mounted) {
+            await showCampusDroppedItemsDialog(
+              context,
+              drops,
+              contact: contact,
+            );
+          }
+          if (!context.mounted) return;
           final weekendPending =
               settled.roguelikeCounters['weekendShopPromptPending'] == 1;
           final met = prepared.addedEpisode && prepared.firstMeeting
@@ -332,17 +348,15 @@ class CampusDashboardSceneSettlement {
               : null;
           if (weekendPending) {
             _setJustMet(met);
-          } else if (unlocks.isNotEmpty || drops.isNotEmpty) {
-            unawaited(_weekNotices.achievements(
+          } else if (unlocks.isNotEmpty) {
+            await _weekNotices.achievements(
               context,
               unlocks,
               met: met,
               run: settled,
-              drops: drops,
-              contact: contact,
-            ));
+            );
           } else if (met != null) {
-            unawaited(_weekNotices.meet(context, met));
+            await _weekNotices.meet(context, met);
           }
         });
       });
@@ -417,15 +431,18 @@ class CampusDashboardSceneSettlement {
       );
       CampusAudio.feedbackForChoiceSettlement(affinity: affinityChange);
       _updateDashboard(() {
-        active.finishSettlement(settlement, settled, afterEvent: () {
-          if (unlocks.isNotEmpty || drops.isNotEmpty) {
-            unawaited(_weekNotices.achievements(
+        active.finishSettlement(settlement, settled, afterEvent: () async {
+          if (drops.isNotEmpty && context.mounted) {
+            await showCampusDroppedItemsDialog(context, drops);
+          }
+          if (!context.mounted) return;
+          if (unlocks.isNotEmpty) {
+            await _weekNotices.achievements(
               context,
               unlocks,
               run: settled,
-              drops: drops,
-            ));
-          } else {
+            );
+          } else if (drops.isEmpty) {
             _maybeShowLowEnergyNotice(settled);
           }
         });

@@ -9,6 +9,7 @@ import '../domain/engine/campus_requirements.dart';
 import '../domain/engine/major_catalog.dart';
 import '../domain/models/campus_appearance.dart';
 
+import '../domain/models/campus_relationship.dart';
 import '../domain/models/campus_run.dart';
 import '../domain/services/campus_custom_portrait_service.dart';
 import '../domain/models/major_pack.dart';
@@ -20,6 +21,7 @@ import 'theme.dart';
 import 'widgets/campus_character_studio.dart';
 import 'widgets/campus_course_picker_list.dart';
 import 'widgets/campus_course_toolbar.dart';
+import 'widgets/campus_event_scene.dart';
 import 'widgets/campus_portrait.dart';
 import 'widgets/campus_stat_value.dart';
 import 'widgets/campus_step_progress.dart';
@@ -103,6 +105,7 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
   var _showCourseFilters = false;
   var _prereqTreeOpened = false;
   final _characterFormKey = GlobalKey<FormState>();
+  final _characterEditorKey = GlobalKey<CampusProfileStudioEditorState>();
   final Map<String, ({String? professorName, CampusCustomPortrait? packPortrait})>
       _courseInstructors = {};
   late CampusAppearance _appearance = () {
@@ -244,7 +247,9 @@ class _CampusOnboardingFlowState extends State<CampusOnboardingFlow> {
     if (_submitted || _showingCharacterGreeting) return;
     if (_step < 3) {
       if (_step == 0) {
-        if (!(_characterFormKey.currentState?.validate() ?? true)) {
+        final valid = _characterEditorKey.currentState?.validateAndRevealError() ??
+            (_characterFormKey.currentState?.validate() ?? true);
+        if (!valid) {
           return;
         }
         setState(() => _showingCharacterGreeting = true);

@@ -43,7 +43,6 @@ class CampusHome extends StatefulWidget {
 
 class _CampusHomeState extends State<CampusHome> {
   _CampusMode? _pickedMode;
-  bool _hasPendingLoungeTheme = false;
   bool _hasPendingLoungeResidents = false;
   bool _hasPendingLoungeScene = false;
   bool _hasPendingLoungeSetting = false;
@@ -51,14 +50,12 @@ class _CampusHomeState extends State<CampusHome> {
   bool _hasPendingLoungeExpression = false;
   bool _hasPendingLoungeFx = false;
   bool _flushingLounge = false;
-  bool _loungeThemeDirty = false;
   bool _loungeResidentsDirty = false;
   bool _loungeSceneDirty = false;
   bool _loungeSettingDirty = false;
   bool _loungeActivityDirty = false;
   bool _loungeExpressionDirty = false;
   bool _loungeFxDirty = false;
-  String? _pendingLoungeThemeOverride;
   List<String>? _pendingLoungeResidentIds;
   String? _pendingLoungeSceneId;
   String? _pendingLoungeSettingOverride;
@@ -67,7 +64,6 @@ class _CampusHomeState extends State<CampusHome> {
   String? _pendingLoungeFxOverride;
 
   void _saveLoungePreferences({
-    required String? themeOverride,
     required List<String>? residentIds,
     String? sceneId,
     String? settingOverride,
@@ -75,9 +71,6 @@ class _CampusHomeState extends State<CampusHome> {
     String? expressionOverride,
     String? fxOverride,
   }) {
-    _hasPendingLoungeTheme = true;
-    _pendingLoungeThemeOverride = themeOverride;
-    _loungeThemeDirty = true;
     if (residentIds != null) {
       _hasPendingLoungeResidents = true;
       _pendingLoungeResidentIds = residentIds;
@@ -106,8 +99,7 @@ class _CampusHomeState extends State<CampusHome> {
     _flushingLounge = true;
     var waitCycles = 0;
     try {
-      while ((_loungeThemeDirty ||
-              _loungeResidentsDirty ||
+      while ((_loungeResidentsDirty ||
               _loungeSceneDirty ||
               _loungeSettingDirty ||
               _loungeActivityDirty ||
@@ -115,7 +107,6 @@ class _CampusHomeState extends State<CampusHome> {
               _loungeFxDirty) &&
           waitCycles < 80) {
         if (!mounted) {
-          _loungeThemeDirty = false;
           _loungeResidentsDirty = false;
           _loungeSceneDirty = false;
           _loungeSettingDirty = false;
@@ -130,21 +121,18 @@ class _CampusHomeState extends State<CampusHome> {
           continue;
         }
         waitCycles = 0;
-        final includeTheme = _loungeThemeDirty;
         final includeResidents = _loungeResidentsDirty;
         final includeScene = _loungeSceneDirty;
         final includeSetting = _loungeSettingDirty;
         final includeActivity = _loungeActivityDirty;
         final includeExpression = _loungeExpressionDirty;
         final includeFx = _loungeFxDirty;
-        _loungeThemeDirty = false;
         _loungeResidentsDirty = false;
         _loungeSceneDirty = false;
         _loungeSettingDirty = false;
         _loungeActivityDirty = false;
         _loungeExpressionDirty = false;
         _loungeFxDirty = false;
-        final themeOverride = _pendingLoungeThemeOverride;
         final residentIds = _pendingLoungeResidentIds;
         final sceneId = _pendingLoungeSceneId;
         final settingOverride = _pendingLoungeSettingOverride;
@@ -152,7 +140,6 @@ class _CampusHomeState extends State<CampusHome> {
         final expressionOverride = _pendingLoungeExpressionOverride;
         final fxOverride = _pendingLoungeFxOverride;
         final ok = await controller.dispatch(GameAction.lounge, {
-          if (includeTheme) 'loungeThemeOverride': themeOverride,
           if (includeResidents && residentIds != null)
             'loungeResidentIds': residentIds,
           if (includeScene) 'loungeSceneId': sceneId,
@@ -162,7 +149,6 @@ class _CampusHomeState extends State<CampusHome> {
           if (includeFx) 'loungeFxOverride': fxOverride,
         });
         if (!mounted || !ok) {
-          _loungeThemeDirty = false;
           _loungeResidentsDirty = false;
           _loungeSceneDirty = false;
           _loungeSettingDirty = false;
@@ -174,14 +160,12 @@ class _CampusHomeState extends State<CampusHome> {
       }
     } finally {
       _flushingLounge = false;
-      _loungeThemeDirty = false;
       _loungeResidentsDirty = false;
       _loungeSceneDirty = false;
       _loungeSettingDirty = false;
       _loungeActivityDirty = false;
       _loungeExpressionDirty = false;
       _loungeFxDirty = false;
-      _hasPendingLoungeTheme = false;
       _hasPendingLoungeResidents = false;
       _hasPendingLoungeScene = false;
       _hasPendingLoungeSetting = false;
@@ -330,9 +314,6 @@ class _CampusHomeState extends State<CampusHome> {
         CampusLoungeCard(
           run: run,
           appearance: save.appearance,
-          savedThemeOverride: _hasPendingLoungeTheme
-              ? _pendingLoungeThemeOverride
-              : save.loungeThemeOverride,
           savedResidentIds: _hasPendingLoungeResidents
               ? _pendingLoungeResidentIds
               : save.loungeResidentIds,

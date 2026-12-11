@@ -1,3 +1,5 @@
+import '../engine/campus_fallback_policy.dart';
+
 /// Shared activity vocabulary used by the roguelike dashboard, task board and
 /// event cards.  The legacy action id remains the persistence/dispatch key;
 /// this model is the semantic key used for grouping and matching.
@@ -79,8 +81,10 @@ CampusActivityDomain campusActivityDomainFor(
       source == 'dateMeet' ||
       source == 'club' ||
       source == 'social' ||
+      source == 'friends' ||
       actionId == 'club' ||
-      actionId == 'social') {
+      actionId == 'social' ||
+      actionId == 'friends') {
     return CampusActivityDomain.social;
   }
   return switch (actionId) {
@@ -91,7 +95,10 @@ CampusActivityDomain campusActivityDomainFor(
     'rest' => CampusActivityDomain.rest,
     'life' => CampusActivityDomain.life,
     'meal' => CampusActivityDomain.social,
-    _ => CampusActivityDomain.life,
+    _ => CampusFallbackPolicy.failMissingConfig(
+        'activity.domain',
+        'Unknown actionId "$actionId" (sceneSource: "$sceneSource")',
+      ),
   };
 }
 

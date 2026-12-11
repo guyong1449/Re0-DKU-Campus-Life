@@ -80,6 +80,7 @@ Future<void> showCampusContactEditor(
   required bool isClassmate,
   String initialRole = '',
   CampusPortraitLook? initialLook,
+  String? initialGender,
   CampusNpcStyle? initialNpcStyle,
   CampusContactSpriteOverride? initialSprite,
   CampusCustomPortrait? initialPortrait,
@@ -95,6 +96,7 @@ Future<void> showCampusContactEditor(
           isClassmate: isClassmate,
           initialRole: initialRole,
           initialLook: initialLook ?? CampusPortraitLook.f01,
+          initialGender: initialGender,
           initialNpcStyle: initialNpcStyle,
           initialSprite: initialSprite,
           initialPortrait: initialPortrait,
@@ -343,6 +345,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
           isClassmate: isClassmate && saveCustomize != null,
           initialRole: currentRole ?? '',
           initialLook: currentLook,
+          initialGender: run.contactGenderOverride(id),
           initialNpcStyle: currentNpcStyle,
           initialSprite: currentSprite,
           initialPortrait: currentPortrait,
@@ -355,6 +358,54 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
           },
           onReset: onReset,
         );
+  }
+
+  Future<void> _confirmAddCrush(String id, String name) async {
+    final save = widget.onCustomize;
+    if (_savingRelationship || save == null) return;
+    const limit = CampusNetworkBalance.maxCrushTargets;
+    final isFull = run.crushIds.length >= limit;
+
+    CampusAudio.playSoftTap();
+    setState(() => _savingRelationship = true);
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(isFull
+              ? context.choose('Crush list is full', '心动对象已满')
+              : context.choose('Add a crush', '添加心动对象')),
+          content: Text(isFull
+              ? context.choose(
+                  'You can mark up to $limit people as crushes.',
+                  '最多可添加 $limit 位心动对象。',
+                )
+              : context.choose(
+                  'Add $name as a crush?',
+                  '将 $name 设为心动对象？',
+                )),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(isFull
+                  ? context.choose('OK', '知道了')
+                  : context.choose('Cancel', '取消')),
+            ),
+            if (!isFull)
+              FilledButton(
+                key: const ValueKey('campus-add-crush-confirm'),
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(context.choose('Add', '添加')),
+              ),
+          ],
+        ),
+      );
+      if (confirmed == true && mounted && run.crushIds.length < limit) {
+        await save(id, const CampusContactPatch(isCrush: true));
+      }
+    } finally {
+      if (mounted) setState(() => _savingRelationship = false);
+    }
   }
 
   void _sendInvite(BuildContext context, String id, String name,
@@ -381,8 +432,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
   Widget build(BuildContext context) {
     bool isNamedClassmate(String id) =>
         campusRecurringContacts.containsKey(id) ||
-        (campusPeers.containsKey(id) &&
-            !CampusClassmateRoster.legacyPeerToCore.containsKey(id)) ||
+        campusPeers.containsKey(id) ||
         id == 'crush' ||
         id.startsWith('crush_') ||
         run.crushIds.contains(id);
@@ -390,8 +440,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
       for (final id in {
         ...run.studentHistory.keys.where(isNamedClassmate),
         ...campusRecurringContacts.keys,
-        for (final id in campusPeers.keys)
-          if (!CampusClassmateRoster.legacyPeerToCore.containsKey(id)) id,
+        ...campusPeers.keys,
         ...run.crushIds,
       })
         if (run.hasMetClassmate(id)) id,
@@ -443,8 +492,7 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
       return switch (_classmateTag) {
         'roommate' => id == 'roommate',
         'club' => id == 'mentor_club' ||
-            (campusPeers.containsKey(id) &&
-                !CampusClassmateRoster.legacyPeerToCore.containsKey(id)) ||
+            campusPeers.containsKey(id) ||
             customRole.contains('社') ||
             customRole.contains('club'),
         'dating' => rel == PeerRelationship.dating || person.isCrush,
@@ -456,6 +504,8 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
 
     final selectableIds = widget.selectableContactIds;
     final selecting = selectableIds != null;
+    final crushTargets = run.crushIds.map(CampusRun.canonicalContactId).toSet();
+    final canEditCrush = !selecting && widget.onCustomize != null;
     final filteredPeerIds =
         sortedPeerIds.where(selectableIds?.contains ?? matchesTag).toList();
     final partnerCount = run.romancePartnerIds.length;
@@ -605,8 +655,9 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
               final profile = campusClassmateProfileFor(id);
               final history = run.studentHistory[id] ?? const [];
               final rel = campusPeerRelationship(run, id);
-              final isCrush =
-                  rel == PeerRelationship.dating || run.crushIds.contains(id);
+              final markedCrush =
+                  crushTargets.contains(CampusRun.canonicalContactId(id));
+              final isCrush = rel == PeerRelationship.dating || markedCrush;
               final roleKind = switch (rel) {
                 PeerRelationship.dating => CampusRoleKind.dating,
                 PeerRelationship.friends => CampusRoleKind.friend,
@@ -679,6 +730,10 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                       : null,
                   isCrush: isCrush,
                 ),
+                crushSelected: canEditCrush ? markedCrush : null,
+                onAddCrush: canEditCrush && !markedCrush && !_savingRelationship
+                    ? () => _confirmAddCrush(id, displayName)
+                    : null,
                 invited: _invitedIds.contains(id),
                 onInvite: selecting ? null : () =>
                     _sendInvite(context, id, displayName, isProfessor: false),

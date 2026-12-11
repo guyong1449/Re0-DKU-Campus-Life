@@ -158,7 +158,12 @@ abstract final class CampusActionRules {
       'class' =>
         (heavyActionEnergyCost * classWorkloadEnergyMultiplier(run)).round(),
       'research' || 'work' => heavyActionEnergyCost,
-      _ => lightActionEnergyCost,
+      'social' || 'friends' || 'club' || 'meal' || 'life' =>
+        lightActionEnergyCost,
+      _ => CampusFallbackPolicy.failMissingConfig(
+          'actionRules.energyCost',
+          'Unknown actionId "$actionId"',
+        ),
     };
     final discounted = max(
       CampusBalanceConfig.minActionEnergyCost,

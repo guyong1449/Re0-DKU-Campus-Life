@@ -64,9 +64,11 @@ class CampusDialogueOutcomeSettlement extends StatelessWidget {
       'social' => run.social,
       'money' => run.money,
       'energy' => run.energy,
-      _ => null,
+      _ => CampusFallbackPolicy.failMissingConfig(
+          'dialogue_outcome_settlement',
+          'Unknown stat key "$stat" in _fallbackStatBefore.',
+        ),
     };
-    if (after == null) return null;
     final weekDelta = settlement.weekChanges[stat] ?? 0;
     final milestoneDelta = switch (stat) {
       'money' => settlement.hitMilestones
@@ -75,7 +77,11 @@ class CampusDialogueOutcomeSettlement extends StatelessWidget {
           ? settlement.hitMilestones
               .fold<int>(0, (sum, m) => sum + m.energyGained)
           : 0,
-      _ => 0,
+      'academic' || 'tech' || 'social' => 0,
+      _ => CampusFallbackPolicy.failMissingConfig(
+          'dialogue_outcome_settlement',
+          'Unknown stat key "$stat" in milestoneDelta.',
+        ),
     };
     return after - weekDelta - milestoneDelta - delta;
   }

@@ -80,7 +80,11 @@ class ItemModifierPipeline {
     final key = switch (stat) {
       'money' => 'moneyGainPercent',
       'energy' => 'energyCostReductionPercent',
-      _ => '${stat}Percent',
+      'academic' || 'tech' || 'social' => '${stat}Percent',
+      _ => CampusFallbackPolicy.failMissingConfig(
+          'item.performanceChanceStat',
+          'Unknown stat "$stat"',
+        ),
     };
     return _boundedPercent(key, maximum: CampusModifierCaps.performanceChancePercentCap) /
         CampusModifierCaps.performanceChanceDivisor;

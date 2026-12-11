@@ -203,7 +203,7 @@ extension _ContextualSolo on _EventPainter {
             guide ? _partner : character,
             scale: .85, castFriend: guide, blocking: CampusActorBlocking.fixedMark,
             expression: paused
-                ? (guide ? CampusSpriteExpression.talk : CampusSpriteExpression.smirk)
+                ? (guide ? CampusSpriteExpression.talk : CampusSpriteExpression.smile)
                 : null,
             cameraLift: active && !guide ? walk.cameraLift : null,
             cameraShutter: active && !guide && walk.shutter,
@@ -225,7 +225,7 @@ extension _ContextualSolo on _EventPainter {
       final slow = phase > .39 && phase < .61;
       final stride = active ? walk.stride : 0.0;
       final face = active && slow
-          ? (guide ? CampusSpriteExpression.talk : CampusSpriteExpression.smirk)
+          ? (guide ? CampusSpriteExpression.talk : CampusSpriteExpression.smile)
           : null;
       runner(c, Offset(x, guide ? 132 : 148), guide, true, stride, false,
           guide ? _partner : character, scale: .85,

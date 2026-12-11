@@ -76,48 +76,6 @@ extension _RelationshipStoryProps on _EventPainter {
         frontHand: CampusHandPose.hold);
   }
 
-  // ignore: unused_element
-  void _graduationPhotoGap(Canvas c, double p) {
-    for (var level = 0; level < 3; level++) {
-      box(
-          c,
-          58 - 7.0 * level,
-          112 + 11.0 * level,
-          185 + 14.0 * level,
-          11,
-          .6,
-          [
-            const Color(0xffa5a39a),
-            const Color(0xffb7b2a5),
-            const Color(0xffc5baab)
-          ][level]);
-    }
-    for (final (slot, x) in [89.0, 117.0, 217.0].indexed) {
-      _drawCrowdMember(c, Offset(x, 128), slot,
-          right: x < 160, scale: .65, cheerful: true);
-    }
-    final wave = math.sin(2 * math.pi * p);
-    runner(c, const Offset(180, 132), true, false, 0, false,
-        _partner,
-        scale: .79,
-        blocking: CampusActorBlocking.fixedMark,
-        expression: CampusSpriteExpression.smile,
-        frontHand: CampusHandPose.raise, handMotion: (wave + 1) / 2);
-    final advance = _cue(_highlightProgress(.52), .43, .94);
-    runner(
-        c,
-        Offset(44 + 103 * advance, 153 - 21 * advance),
-        false,
-        true,
-        advance > 0 && advance < 1
-            ? campusActorTravelStride(103 * advance, .79)
-            : 0,
-        false,
-        character,
-        scale: .79,
-        blocking: CampusActorBlocking.fixedMark,
-        expression: CampusSpriteExpression.smile);
-  }
 
   void _clubFolder(Canvas c, double p, {required bool planning}) {
     const paper = Color(0xffede0c7);

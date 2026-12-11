@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_catalog.dart';
+import '../../domain/engine/campus_fallback_policy.dart';
 import '../../domain/engine/campus_if_catalog.dart';
 import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_run.dart';
@@ -80,10 +81,15 @@ class _CampusEndingSceneState extends State<CampusEndingScene> {
     );
     final partners = endingId == 'meeting_you' ? run.romancePartnerIds : const <String>[];
     final partnerId = endingId == 'meeting_you'
-        ? (partners.contains(_selectedPartner) ? _selectedPartner : partners.firstOrNull ?? run.crushIds.firstOrNull ?? 'crush')
+        ? (partners.contains(_selectedPartner)
+            ? _selectedPartner
+            : partners.firstOrNull ?? run.crushIds.firstOrNull)
         : spec.visualContactId;
     if (!spec.isSolo && partnerId == null) {
-      throw StateError('No resolved partner for ending "$endingId"');
+      CampusFallbackPolicy.failMissingConfig(
+        'ending_scene',
+        'No resolved partner for non-solo ending "$endingId".',
+      );
     }
     final npc = partnerId == null
         ? null

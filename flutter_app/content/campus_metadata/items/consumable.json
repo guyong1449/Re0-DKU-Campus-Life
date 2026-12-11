@@ -98,9 +98,9 @@
       "social": 4
     },
     "unlockedChoiceTag": "take_saturday_trip",
-    "choiceLabelZh": "掏出周六高铁早鸟票，顺口约一趟短途出行",
+    "choiceLabelZh": "拿出周六高铁早鸟票，约大家周末出去逛一圈",
     "choiceLabelEn": "Mention the Saturday Rail Ticket and pitch a short day trip",
-    "choiceResultZh": "一说去隔壁城市透口气，大家立马就答应了。几个人凑在一起，很快把车次和想去的店都定了下来。",
+    "choiceResultZh": "一说去隔壁城市透口气，大家很快答应了，几个人当场把车次和想去的店都定了下来。",
     "choiceResultEn": "A quick out-of-town break clicks right away, and you lock in both the train and a stop to visit.",
     "ifAffinityRouteId": null
   },
@@ -295,7 +295,7 @@
     "rarity": "common",
     "isConsumable": true,
     "price": 30,
-    "flavorTextZh": "昆山动不动就下阵雨，包里常备一把，自己的电脑可不能淋湿了",
+    "flavorTextZh": "昆山动不动就下阵雨，包里常备一把，省得电脑淋湿",
     "flavorTextEn": "Handy for sudden Kunshan showers so your bag and notes stay dry.",
     "statModifiers": {
       "energy": 8,

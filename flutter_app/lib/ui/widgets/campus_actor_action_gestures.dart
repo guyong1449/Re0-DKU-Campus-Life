@@ -1,9 +1,7 @@
 import 'dart:math' as math;
 
-import '../../domain/engine/campus_fallback_policy.dart';
 import 'scene/campus_actor_rig.dart' show CampusHandPose;
-import 'scene/campus_scene_spec.dart'
-    show CampusSceneActivity, CampusSurfaceRequirement;
+import 'scene/campus_scene_spec.dart' show CampusSceneActivity;
 
 bool campusSceneUsesAmbientLocomotion(
     {required bool partner,
@@ -17,15 +15,6 @@ bool campusSceneUsesAmbientLocomotion(
 ({CampusHandPose front, CampusHandPose? rear, double motion, double headTilt, double headShift})?
     campusSceneTaskGesture(CampusSceneActivity action, double phase,
         {bool partner = false, required bool hasSurface}) {
-  if (!hasSurface &&
-      action.surfaceRequirement ==
-          CampusSurfaceRequirement.requiredForegroundTable) {
-    CampusFallbackPolicy.failMissingConfig(
-      'scene.gesture',
-      'Activity "${action.name}" requires a foreground table, '
-      'cannot compute task gesture with hasSurface=false.',
-    );
-  }
   final p = (phase + (partner ? .42 : 0)) % 1;
   double pulse(double start, double end) {
     if (p <= start || p >= end) return 0;

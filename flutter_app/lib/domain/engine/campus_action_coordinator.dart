@@ -10,6 +10,7 @@ import '../events/event_registry.dart';
 import 'campus_balance_config.dart';
 import 'campus_dialogue_engine.dart';
 import 'campus_engine.dart';
+import 'campus_fallback_policy.dart';
 import 'campus_if_catalog.dart';
 import 'campus_item_sources.dart';
 import 'campus_social.dart'
@@ -243,12 +244,27 @@ class CampusActionCoordinator {
     if (pendingEventId case final eventId? when eventId != source) {
       draft.markSceneSeen(eventId);
     }
-    if (source.startsWith('peerInvite:')) {
-      draft.addMemory('socialTabDone:$source');
-    } else if (source == 'peerInvite' && pendingTargetContactId != null) {
-      draft.addMemory('socialTabDone:peerInvite:$pendingTargetContactId');
-    } else if (actionId == 'social' && pendingTargetContactId == null) {
-      draft.addMemory('socialTabDone:${pendingEventId ?? source}');
+    if (pendingEventId == null) {
+      draft.roguelikeCounters['weeklyEventDone:$actionId:$source'] =
+          draft.totalWeekPlayed;
+      if (source == 'peerInvite' && pendingTargetContactId != null) {
+        draft.roguelikeCounters[
+                'weeklyEventDone:social:peerInvite:$pendingTargetContactId'] =
+            draft.totalWeekPlayed;
+      }
+      if (approved != null) {
+        final coreSource = switch (actionId) {
+          'class' => 'gcc',
+          'life' => 'baySunset',
+          'club' => 'expo',
+          'social' || 'meal' => 'peerMeal',
+          _ => null,
+        };
+        if (coreSource != null) {
+          draft.roguelikeCounters['weeklyEventDone:$actionId:$coreSource'] =
+              draft.totalWeekPlayed;
+        }
+      }
     }
     if ((pendingTargetContactId != null &&
             pendingTargetContactId.startsWith('professor:')) ||
@@ -647,7 +663,12 @@ RelationshipCopy _encounterActionTitle(String action) => switch (action) {
       'work' => ('Campus shift', '校园兼职'),
       'meal' => ('Meal together', '一起吃饭'),
       'rest' => ('Back at the dorm', '回宿舍休息'),
-      _ => ('Campus encounter', '校园偶遇'),
+      'social' || 'friends' || 'club' || 'life' =>
+        ('Campus encounter', '校园偶遇'),
+      _ => CampusFallbackPolicy.failMissingConfig(
+          'coordinator.encounterAction',
+          'Unknown actionId "$action"',
+        ),
     };
 
 void _recordRoguelikeCareerWeek(
@@ -671,7 +692,12 @@ void _recordRoguelikeCareerWeek(
           'class' => 'academic',
           'research' => 'research',
           'rest' => 'rest',
-          _ => 'life',
+          'social' || 'friends' || 'club' || 'meal' || 'work' || 'life' =>
+            'life',
+          _ => CampusFallbackPolicy.failMissingConfig(
+              'coordinator.careerWeekMetric',
+              'Unknown actionId "$actionId"',
+            ),
         };
   final eventTitle = approved?.title ?? extra?.titleFor(draft);
   final baseTitle = eventTitle ?? _encounterActionTitle(actionId);

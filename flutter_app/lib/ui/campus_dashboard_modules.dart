@@ -176,6 +176,12 @@ final class CampusDashboardModules {
     weekNotices: _weekNotices,
   );
 
+  void openRoommatePicker(
+    Set<String> eligibleIds,
+    ValueChanged<String> onSelected,
+  ) =>
+      _people.openRoommatePicker(eligibleIds, onSelected);
+
   late final CampusDashboardPeople _people = CampusDashboardPeople(
     busy: _readBusy,
     context: _context,
@@ -211,6 +217,8 @@ final class CampusDashboardModules {
     invitePersonDirectly: _people.invitePersonDirectly,
     friendMealContacts: _people.friendMealContacts,
     selectFriendForMeal: _people.selectFriendForMeal,
+    roommatePickContacts: _people.roommatePickContacts,
+    selectRoommateFromCollection: _people.selectRoommateFromCollection,
     renameDispatch: _readRenameDispatch,
     run: _readRun,
     selectTab: _selectTab,
@@ -393,4 +401,8 @@ final class CampusDashboardModules {
     updateDashboard: _updateDashboard,
     shopAction: _shopActions.shopAction,
   );
+
+  void dispose() {
+    _areas.dispose();
+  }
 }

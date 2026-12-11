@@ -63,44 +63,99 @@ class CampusDashboardActivityAreas {
   final ValueChanged<String> _selectActivityArea;
   final ValueGetter<String> _getSelectedActivityArea;
   final _recoveryPanelKey = GlobalKey();
+  final _recoveryShortcutDismissed = ValueNotifier<(int, int)?>(null);
 
   CampusRun get run => _getRun();
   String get _selectedActivityArea => _getSelectedActivityArea();
+
+  void dispose() {
+    _recoveryShortcutDismissed.dispose();
+  }
 
   bool get _mealsExhausted =>
       CampusActionRules.recoveryMealsUsed(run) >=
       CampusActionRules.weeklyRecoveryMeals;
 
   Widget? recoveryShortcut() {
-    if (run.energy > CampusBalanceConfig.mealRecoveryHintThreshold) return null;
+    if (run.energy > CampusBalanceConfig.mealRecoveryHintThreshold) {
+      return null;
+    }
     final mealsExhausted = _mealsExhausted;
+    final turnKey = (run.totalWeekPlayed, run.counters.actionSlot);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: OutlinedButton.icon(
-        key: const ValueKey('activity-low-energy-jump'),
-        onPressed: _openRecoveryArea,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: recoveryOrangeInk,
-          side: BorderSide(
-            color: recoveryOrangeAccent.withValues(alpha: .78),
-            width: 1.35,
+    return ValueListenableBuilder<(int, int)?>(
+      valueListenable: _recoveryShortcutDismissed,
+      builder: (context, dismissedKey, _) {
+        if (dismissedKey == turnKey) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Material(
+            color: Color.lerp(panelInk, recoveryOrangeAccent, .18),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: BorderSide(
+                color: recoveryOrangeAccent.withValues(alpha: .78),
+                width: 1.35,
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    key: const ValueKey('activity-low-energy-jump'),
+                    onTap: _openRecoveryArea,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(36, 10, 8, 10),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            mealsExhausted
+                                ? Icons.bedtime_outlined
+                                : Icons.bolt_rounded,
+                            size: 16,
+                            color: recoveryOrangeInk,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            mealsExhausted
+                                ? context.choose('Rest & Recovery', '去睡觉休整补精力')
+                                : context.choose('Food & Recovery', '去吃饭补精力'),
+                            style: const TextStyle(
+                              color: recoveryOrangeInk,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('activity-low-energy-dismiss'),
+                  onPressed: () {
+                    CampusAudio.feedbackForTabSwitch();
+                    _recoveryShortcutDismissed.value = turnKey;
+                  },
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: 16,
+                    color: recoveryOrangeInk.withValues(alpha: .82),
+                  ),
+                  tooltip: context.choose('Dismiss', '关闭提示'),
+                  visualDensity: VisualDensity.compact,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  constraints:
+                      const BoxConstraints(minWidth: 36, minHeight: 36),
+                ),
+              ],
+            ),
           ),
-          backgroundColor: Color.lerp(panelInk, recoveryOrangeAccent, .18),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-        icon: Icon(
-          mealsExhausted ? Icons.bedtime_outlined : Icons.bolt_rounded,
-          size: 16,
-        ),
-        label: Text(
-          mealsExhausted
-              ? context.choose('Rest & Recovery', '去睡觉休整补精力')
-              : context.choose('Food & Recovery', '去吃饭补精力'),
-          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -155,14 +210,13 @@ class CampusDashboardActivityAreas {
         color: campusActionAccent(CampusActivityTab.study),
         options: itemsFor(CampusActivityTab.study),
       ),
-      if (itemsFor(CampusActivityTab.research).isNotEmpty)
-        (
-          id: CampusActivityTab.research,
-          label: context.choose(CampusTerms.research, '科研'),
-          icon: CampusActionMark.research.icon,
-          color: campusActionAccent(CampusActivityTab.research),
-          options: itemsFor(CampusActivityTab.research),
-        ),
+      (
+        id: CampusActivityTab.research,
+        label: context.choose(CampusTerms.research, '科研'),
+        icon: CampusActionMark.research.icon,
+        color: campusActionAccent(CampusActivityTab.research),
+        options: itemsFor(CampusActivityTab.research),
+      ),
       (
         id: CampusActivityTab.social,
         label: context.choose('Social & Friends', '社交与朋友'),
@@ -191,14 +245,13 @@ class CampusDashboardActivityAreas {
         color: campusActionAccent(CampusActivityTab.work),
         options: itemsFor(CampusActivityTab.work),
       ),
-      if (itemsFor(CampusActivityTab.special).isNotEmpty)
-        (
-          id: CampusActivityTab.special,
-          label: context.choose('Special', '特殊'),
-          icon: Icons.auto_stories_outlined,
-          color: campusActionAccent(CampusActivityTab.special),
-          options: itemsFor(CampusActivityTab.special),
-        ),
+      (
+        id: CampusActivityTab.special,
+        label: context.choose('Special', '特殊'),
+        icon: Icons.auto_stories_outlined,
+        color: campusActionAccent(CampusActivityTab.special),
+        options: itemsFor(CampusActivityTab.special),
+      ),
     ];
 
     final normalizedSelected =
@@ -310,7 +363,8 @@ class CampusDashboardActivityAreas {
         ),
       ),
       if (activeArea.id == CampusActivityTab.social ||
-          activeArea.id == CampusActivityTab.study) ...[
+          activeArea.id == CampusActivityTab.study ||
+          activeArea.id == CampusActivityTab.research) ...[
         _campusPeopleInvitePanel(context, areaId: activeArea.id),
         const SizedBox(height: 8),
       ],
@@ -353,7 +407,7 @@ class CampusDashboardActivityAreas {
             children: [
               for (final option in activeArea.options)
                 Builder(builder: (_) {
-                  final lockInfo = _socialLockState(activeArea.id, option);
+                  final lockInfo = _weeklyLockState(activeArea.id, option);
                   return _actionCard(
                     option,
                     flat: true,
@@ -363,38 +417,65 @@ class CampusDashboardActivityAreas {
                 }),
             ],
           ),
+        )
+      else
+        Container(
+          key: ValueKey('campus-action-group-${activeArea.id}'),
+          padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+          decoration: BoxDecoration(
+            color: panelInk,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: cardLine),
+          ),
+          child: Text(
+            context.choose('No activities available here this week', '本周暂无可用活动'),
+            style: const TextStyle(color: softInk, fontSize: 12.5),
+          ),
         ),
-      if (activeArea.id == CampusActivityTab.research) ...[
-        const SizedBox(height: 10),
-        _campusPeopleInvitePanel(context, areaId: activeArea.id),
-      ] else if (activeArea.id != CampusActivityTab.social &&
-          activeArea.id != CampusActivityTab.study) ...[
+      if (activeArea.id != CampusActivityTab.social &&
+          activeArea.id != CampusActivityTab.study &&
+          activeArea.id != CampusActivityTab.research) ...[
         const SizedBox(height: 10),
         _campusPeopleInvitePanel(context),
       ],
     ];
   }
 
-  ({bool locked, String? label}) _socialLockState(
+  ({bool locked, String? label}) _weeklyLockState(
     String areaId,
     CampusDashboardActionOption option,
   ) {
-    if (areaId != CampusActivityTab.social) {
+    if (option.entryKind != CampusDashboardEntryKind.ordinary) {
       return (locked: false, label: null);
     }
-    if (option.entryKind == CampusDashboardEntryKind.milestone ||
-        option.sceneSource.startsWith('peerInvite:') ||
-        option.sceneSource == 'peerMeal' ||
-        option.sceneSource == 'dateMeet' ||
-        option.sceneSource == 'dormCoop') {
+    final isWeeklyCapped = switch ((areaId, option.actionId, option.sceneSource)) {
+      (CampusActivityTab.study, 'class', 'gcc') => true,
+      (CampusActivityTab.research, 'research', 'offlineDemo') => true,
+      (CampusActivityTab.clubs, _, _) => true,
+      (CampusActivityTab.outings, _, _) => true,
+      (CampusActivityTab.social, _, _) => true,
+      _ => false,
+    };
+    if (!isWeeklyCapped) {
       return (locked: false, label: null);
     }
-    final key = option.eventId ?? option.sceneSource;
-    final done = run.memories.contains('socialTabDone:$key') ||
-        run.sceneSeenCount(key) > 0;
-    return (
-      locked: done,
-      label: done ? context.choose('Done', '已发生') : null,
-    );
+    final doneThisWeek = run.roguelikeCounters[
+            'weeklyEventDone:${option.actionId}:${option.sceneSource}'] ==
+        run.totalWeekPlayed;
+    if (!doneThisWeek) {
+      return (locked: false, label: null);
+    }
+    final label = switch (areaId) {
+      CampusActivityTab.study =>
+        context.choose('Done this week', '本周已学'),
+      CampusActivityTab.research =>
+        context.choose('Done this week', '本周已用'),
+      CampusActivityTab.clubs || CampusActivityTab.outings =>
+        context.choose('Done this week', '本周已参加'),
+      CampusActivityTab.social =>
+        context.choose('Done this week', '本周已约'),
+      _ => context.choose('Done this week', '本周已发生'),
+    };
+    return (locked: true, label: label);
   }
 }

@@ -6,6 +6,7 @@ import '../models/campus_run.dart';
 import '../models/game.dart';
 import 'amcs_courses.dart';
 import 'campus_catalog_content.dart';
+import 'campus_fallback_policy.dart';
 import 'campus_local_outings.dart' show campusFieldTripOutings, campusFixedRouteTaskValues, campusLocalOutings, campusRouteTasks;
 import 'campus_metadata.g.dart';
 import 'campus_seasons.dart' show campusProgrammes, festivalTasks;
@@ -104,8 +105,7 @@ final _relationshipStories = Map<String,
     ),
 });
 
-CampusRelationshipEpisode? _relationshipEpisode(CampusRun run, String id,
-    {RelationshipCopy? savedContact}) {
+CampusRelationshipEpisode? _relationshipEpisode(CampusRun run, String id) {
   final story = _relationshipStories[id];
   final custom = id == 'facultyCustom:${run.relationships.facultyRevision}'
       ? run.relationships.facultyCustom
@@ -145,7 +145,7 @@ CampusRelationshipEpisode? _relationshipEpisode(CampusRun run, String id,
             ),
           _ => (defaultTitle, defaultMessage, defaultAction),
         };
-  final contact = savedContact ?? (bond == CampusBond.mentor ? run.visitingProfessor : run.contact(bond));
+  final contact = bond == CampusBond.mentor ? run.visitingProfessor : run.contact(bond);
   return CampusRelationshipEpisode(
       id: id,
       bond: bond,
@@ -179,8 +179,7 @@ Iterable<CampusRelationshipEpisode> campusSharedEpisodes(
       continue;
     }
     final episode = run.completedCustomInvites[id] ??
-        _relationshipEpisode(run, id,
-            savedContact: run.professorEncounters['legacy/$id']);
+        _relationshipEpisode(run, id);
     if (episode != null && episode.bond == bond) yield episode;
   }
 }
@@ -422,7 +421,18 @@ Iterable<(CampusCopy, CampusTask)> campusActivityIndex() sync* {
   CampusTask entry(String id, CampusCopy title,
           {String metric = 'life', String? source, String? sceneKey,
           CampusCopy? detail}) =>
-      CampusTask(id, title, detail ?? _indexSupplement[sceneKey ?? id] ?? ('', ''), metric, 1, 0,
+      CampusTask(
+          id,
+          title,
+          detail ??
+              _indexSupplement[sceneKey ?? id] ??
+              CampusFallbackPolicy.failMissingConfig(
+                'catalog.activityIndex',
+                'Missing activity index copy for "${sceneKey ?? id}"',
+              ),
+          metric,
+          1,
+          0,
           sceneSource: source, sceneKey: sceneKey);
   for (final (id, title, message, metric) in campusMessageSeeds) {
     yield (offers, entry(id, title, detail: message, metric: metric));

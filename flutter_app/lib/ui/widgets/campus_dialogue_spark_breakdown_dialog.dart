@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_copy_config.dart';
+import '../../domain/engine/campus_fallback_policy.dart';
 import '../../domain/engine/campus_spark_engine.dart';
 import '../../domain/models/campus_spark_context.dart';
 import '../language.dart';
@@ -75,7 +76,11 @@ String _sparkGainStatLabel(BuildContext context, String stat) => switch (stat) {
       'social' => context.choose('Social', '人际'),
       'money' => context.choose('Money', '金钱'),
       'affinity' => context.choose('Affinity', '好感'),
-      _ => stat,
+      'energy' => context.choose('Energy', '精力'),
+      _ => CampusFallbackPolicy.failMissingConfig(
+          'spark_breakdown',
+          'Unknown spark gain stat key "$stat".',
+        ),
     };
 
 String _sparkGainDeltaLabel(String stat, int base, int boosted) {

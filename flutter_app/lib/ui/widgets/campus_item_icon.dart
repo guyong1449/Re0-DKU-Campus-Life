@@ -30,7 +30,6 @@ class CampusItemIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final symbol = switch (item) {
       CampusItemArt.aiMembership => Icons.psychology_alt_outlined,
-      CampusItemArt.aiCodingAssistant => Icons.code_rounded,
       CampusItemArt.annotatedNote => Icons.draw_outlined,
       CampusItemArt.auditoriumPass => Icons.theater_comedy_outlined,
       CampusItemArt.backpack => Icons.backpack_outlined,

@@ -14,7 +14,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "rest",
+    "actionId": "club",
     "sceneSource": "piano_room_open_slot",
     "pool": "opportunity",
     "dialogue": {
@@ -324,7 +324,7 @@
     "cast": {
       "kind": "dialogue"
     },
-    "actionId": "rest",
+    "actionId": "meal",
     "sceneSource": "roommate_late_night_takeout",
     "pool": "pressure",
     "dialogue": {
@@ -549,7 +549,7 @@
     "id": "cat_on_keyboard",
     "title": [
       "A Cat Takes Over Your Keyboard",
-      "全家门口被校猫踩满键盘"
+      "猫猫踩上了我的键盘"
     ],
     "opening": [
       "You’re coding in the afternoon sun on the bench outside FamilyMart. An orange cat strolls onto your lap and marches across your keys, leaving a string of mysterious gibberish.",
@@ -558,7 +558,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "rest",
+    "actionId": "life",
     "sceneSource": "friendPhoto",
     "pool": "turnaround",
     "dialogue": {
@@ -888,7 +888,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "rest",
+    "actionId": "life",
     "sceneSource": "phoneStorageAlbum",
     "pool": "turnaround",
     "anchorRouteIds": [
@@ -1151,7 +1151,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "rest",
+    "actionId": "meal",
     "sceneSource": "noodlePickup",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -1232,7 +1232,7 @@
     "cast": {
       "kind": "solo"
     },
-    "actionId": "rest",
+    "actionId": "life",
     "sceneSource": "ac",
     "pool": "pressure",
     "anchorRouteIds": [
@@ -1279,7 +1279,7 @@
           "contactDelta": 2,
           "riskStat": "energy",
           "riskBaseChance": 0.52,
-          "riskNearTextZh": "吹了半天，正面看着倒是干爽了，后背摸着还有点微潮。看来明天上台讲展示，全程都得尽量别转身了",
+          "riskNearTextZh": "吹了半天，正面看着倒是干爽了，后背摸着还有点微潮。看来明天上台做 pre，全程都得尽量别转身了",
           "riskNearTextEn": "The front dries but the back is still damp. Tomorrow you will have to avoid turning around.",
           "riskMissTextZh": "举着吹风机吹得胳膊都酸了，袖口和下摆摸着还是潮乎乎的。没办法，你只好把吹风机还给小赵，乖乖下楼去排烘干机",
           "riskMissTextEn": "Your arm aches from blow-drying and it’s still damp, so you go downstairs and join the dryer queue.",

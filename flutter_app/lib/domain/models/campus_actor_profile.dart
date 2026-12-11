@@ -214,6 +214,7 @@ class CampusContactSpriteOverride {
     this.shirtColorHex,
     this.collarColorHex,
     this.irisColorHex,
+    this.bagColorHex,
   });
 
   final String? hairStyle;
@@ -228,6 +229,7 @@ class CampusContactSpriteOverride {
   final int? shirtColorHex;
   final int? collarColorHex;
   final int? irisColorHex;
+  final int? bagColorHex;
 
   bool get isEmpty =>
       hairStyle == null &&
@@ -241,7 +243,8 @@ class CampusContactSpriteOverride {
       skinColorHex == null &&
       shirtColorHex == null &&
       collarColorHex == null &&
-      irisColorHex == null;
+      irisColorHex == null &&
+      bagColorHex == null;
 
   CampusContactSpriteOverride copyWith({
     String? hairStyle,
@@ -256,6 +259,7 @@ class CampusContactSpriteOverride {
     int? shirtColorHex,
     int? collarColorHex,
     int? irisColorHex,
+    int? bagColorHex,
     bool clearCustomShirt = false,
   }) =>
       CampusContactSpriteOverride(
@@ -273,6 +277,7 @@ class CampusContactSpriteOverride {
         collarColorHex:
             clearCustomShirt ? null : (collarColorHex ?? this.collarColorHex),
         irisColorHex: irisColorHex ?? this.irisColorHex,
+        bagColorHex: bagColorHex ?? this.bagColorHex,
       );
 
   Map<String, dynamic> toJson() => {
@@ -288,6 +293,7 @@ class CampusContactSpriteOverride {
         if (shirtColorHex != null) 'shirtColorHex': shirtColorHex,
         if (collarColorHex != null) 'collarColorHex': collarColorHex,
         if (irisColorHex != null) 'irisColorHex': irisColorHex,
+        if (bagColorHex != null) 'bagColorHex': bagColorHex,
       };
 
   static CampusContactSpriteOverride? fromJson(Object? raw) {
@@ -312,6 +318,8 @@ class CampusContactSpriteOverride {
           raw['collarColorHex'] is int ? raw['collarColorHex'] as int : null,
       irisColorHex:
           raw['irisColorHex'] is int ? raw['irisColorHex'] as int : null,
+      bagColorHex:
+          raw['bagColorHex'] is int ? raw['bagColorHex'] as int : null,
     );
     return parsed.isEmpty ? null : parsed;
   }
@@ -330,7 +338,8 @@ class CampusContactSpriteOverride {
       other.skinColorHex == skinColorHex &&
       other.shirtColorHex == shirtColorHex &&
       other.collarColorHex == collarColorHex &&
-      other.irisColorHex == irisColorHex;
+      other.irisColorHex == irisColorHex &&
+      other.bagColorHex == bagColorHex;
 
   @override
   int get hashCode => Object.hash(
@@ -346,6 +355,7 @@ class CampusContactSpriteOverride {
         shirtColorHex,
         collarColorHex,
         irisColorHex,
+        bagColorHex,
       );
 }
 
@@ -532,7 +542,22 @@ CampusPortraitLook? campusDefaultPortraitForRole({
     return pool[lookIndex % pool.length];
   }
   if (faculty) {
-    return !isWoman && lookIndex.isOdd ? CampusPortraitLook.m16 : null;
+    const facultyWomen = [
+      CampusPortraitLook.f04,
+      CampusPortraitLook.f06,
+      CampusPortraitLook.f03,
+      CampusPortraitLook.f07,
+      CampusPortraitLook.f01,
+    ];
+    const facultyMen = [
+      CampusPortraitLook.m16,
+      CampusPortraitLook.m15,
+      CampusPortraitLook.m06,
+      CampusPortraitLook.m03,
+      CampusPortraitLook.m05,
+    ];
+    final pool = isWoman ? facultyWomen : facultyMen;
+    return pool[lookIndex % pool.length];
   }
   final pool = isWoman
       ? const [
@@ -593,7 +618,8 @@ String canonicalCampusActorKey(String key) {
 String? classmateSlotIdFromActorKey(String key) {
   if (key.startsWith('peer:')) {
     final normalized = CampusClassmateRoster.normalizeClassmateSlot(key);
-    return CampusClassmateRoster.normalizeCrushId(normalized);
+    final canonical = CampusClassmateRoster.normalizeCrushId(normalized);
+    return CampusClassmateRoster.isRegisteredSlot(canonical) ? canonical : null;
   }
   if (key.startsWith('contact-')) {
     final raw = CampusClassmateRoster.normalizeClassmateSlot(key.substring(8));
@@ -768,13 +794,11 @@ CampusActorProfile resolveCampusActorProfile(
           ),
       };
 
-  final npcAppearance = portraitLook != null
-      ? null
-      : canonicalKey == 'npc:clerk'
-          ? CampusNpcAppearance.shopClerk
-          : canonicalKey == 'professor:mock-interviewer' || resolvedWoman
-              ? CampusNpcAppearance.interviewer
-              : CampusNpcAppearance.facultyMentor;
+  final npcAppearance = switch (canonicalKey) {
+    'professor:mock-interviewer' => CampusNpcAppearance.interviewer,
+    'npc:clerk' => CampusNpcAppearance.shopClerk,
+    _ => null,
+  };
   final palette =
       npcAppearance?.palette ?? campusPortraitPaletteHex(portraitLook!);
   final usesHeritage =

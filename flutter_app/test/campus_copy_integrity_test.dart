@@ -414,8 +414,8 @@ void main() {
 
   test('cat activities stay distinct from dorm sleep/rest', () {
     final catQueued = campusExtraEventsById['cat_on_keyboard']!;
-    expect(catQueued.actionId, 'rest');
-    expect(tabForQueuedEvent(catQueued), CampusActivityTab.rest);
+    expect(catQueued.actionId, 'life');
+    expect(tabForQueuedEvent(catQueued), CampusActivityTab.outings);
     expect(campusSceneRegistry['cat_on_keyboard']?.activity,
         CampusSceneActivity.catMeet);
 

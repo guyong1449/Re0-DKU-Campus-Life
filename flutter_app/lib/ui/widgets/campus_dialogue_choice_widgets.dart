@@ -307,7 +307,7 @@ class CampusDialogueChoiceButton extends StatelessWidget {
   }
 }
 
-Color _riskStatColor(String? stat) => campusStatInk(stat ?? '');
+Color _riskStatColor(String? stat) => stat == null || stat.isEmpty ? softInk : campusStatInk(stat);
 
 CampusStatMark _requireStatMark(String stat, String domain) {
   final mark = CampusStatMark.forKey(stat);

@@ -41,6 +41,7 @@ extension _OnboardingCharacterStep on _CampusOnboardingFlowState {
         return KeyedSubtree(
           key: const ValueKey('onboarding-character-step'),
           child: CampusProfileStudioEditor(
+            key: _characterEditorKey,
             formKey: _characterFormKey,
             nameController: _nameController,
             customPronounController: _pronounController,

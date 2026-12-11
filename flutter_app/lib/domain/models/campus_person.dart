@@ -174,6 +174,9 @@ class CampusPersonRegistry {
     if (canonical.startsWith('professor:')) {
       return _buildProfessor(canonical);
     }
+    if (!CampusClassmateRoster.isRegisteredSlot(canonical)) {
+      return null;
+    }
     return _buildClassmate(canonical);
   }
 
@@ -188,8 +191,7 @@ class CampusPersonRegistry {
   List<CampusPerson> allClassmates() {
     final ids = <String>{
       ...campusRecurringContacts.keys,
-      for (final id in campusPeers.keys)
-        if (!CampusClassmateRoster.legacyPeerToCore.containsKey(id)) id,
+      ...campusPeers.keys,
       for (final id in run.crushIds) CampusRun.canonicalContactId(id),
       for (final id in run.roommateBySession.values)
         CampusRun.canonicalContactId(id),
@@ -197,7 +199,10 @@ class CampusPersonRegistry {
         if (!id.startsWith('professor:')) CampusRun.canonicalContactId(id),
       for (final id in run.studentHistory.keys)
         if (!id.startsWith('professor:')) CampusRun.canonicalContactId(id),
-    }..removeWhere((id) => id.isEmpty || id.startsWith('professor:'));
+    }..removeWhere((id) =>
+        id.isEmpty ||
+        id.startsWith('professor:') ||
+        !CampusClassmateRoster.isRegisteredSlot(id));
     return [for (final id in ids) _buildClassmate(id)];
   }
 
@@ -271,8 +276,9 @@ class CampusPersonRegistry {
       final gender = patch.gender!.trim();
       if (gender.isEmpty) {
         run.contactGenders.remove(targetKey);
-      } else if (gender == 'man' || gender == 'woman') {
-        run.contactGenders[targetKey] = gender;
+      } else {
+        run.contactGenders[targetKey] =
+            gender.length > 16 ? gender.substring(0, 16) : gender;
       }
     }
 

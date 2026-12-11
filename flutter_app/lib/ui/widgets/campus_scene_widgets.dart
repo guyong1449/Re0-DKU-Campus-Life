@@ -31,7 +31,6 @@ CampusCharacter? campusPeerCharacter(String who) {
   return switch (who) {
     'maya' => CampusCharacter.bubblegum,
     'he' => CampusCharacter.tan,
-    'zhou' => CampusCharacter.brunet,
     'yan' => CampusCharacter.black,
     'che' => CampusCharacter.blond,
     _ => null,
@@ -60,7 +59,13 @@ class CampusSceneStill extends StatelessWidget {
     final spec =
         this.spec ?? campusSceneSpec(task, run: run, choiceId: settledChoiceId);
     final speaker = !spec.isSolo
-        ? npc ?? campusPersonStyle(run, 'role:${task.id}:partner')
+        ? (npc ??
+            (spec.visualContactId != null
+                ? campusPersonStyle(run, spec.visualContactId!)
+                : CampusFallbackPolicy.failMissingConfig(
+                    'scene_still',
+                    'Non-solo CampusSceneStill for "${task.id}" requires resolved npc or spec.visualContactId.',
+                  )))
         : null;
     return ExcludeSemantics(
         child: AspectRatio(
@@ -81,6 +86,40 @@ class CampusSceneStill extends StatelessWidget {
               : (id: settledChoiceId!, phase: .52)),
     ));
   }
+}
+
+/// Draws the shared campus setting behind independently animated actors.
+class CampusSceneBackdrop extends StatelessWidget {
+  const CampusSceneBackdrop({super.key, required this.spec});
+
+  final CampusSceneSpec spec;
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+        child: FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(
+            width: 300,
+            height: 128,
+            child: _SceneDrawing(
+              spec: spec,
+              task: const CampusTask(
+                'lounge_backdrop',
+                ('', ''),
+                ('', ''),
+                'academic',
+                0,
+                0,
+              ),
+              appearance: const CampusAppearance(),
+              npc: null,
+              motion: CampusEntrance.leftTogether,
+              progress: 0,
+              settingOnly: true,
+            ),
+          ),
+        ),
+      );
 }
 
 class _SceneDrawing extends StatefulWidget {
@@ -107,6 +146,7 @@ class _SceneDrawing extends StatefulWidget {
       this.orientationTravel,
       this.previewInteraction,
       this.friendlyOpening = false,
+      this.settingOnly = false,
       required this.progress});
   final CampusTask task;
   final CampusAmbientCatCoat? catCoat;
@@ -123,6 +163,7 @@ class _SceneDrawing extends StatefulWidget {
   final double? orientationTravel;
   final CampusScenePreviewInteraction? previewInteraction;
   final bool friendlyOpening;
+  final bool settingOnly;
   final CampusNpcStyle? npc;
   final CampusCharacter? companion;
   final int? scoreChange;
@@ -221,6 +262,7 @@ class _SceneDrawingState extends State<_SceneDrawing> {
         customSprite,
         widget.previewInteraction,
         widget.friendlyOpening,
+        widget.settingOnly,
       ),
     );
   }
@@ -261,7 +303,7 @@ CampusExpression _sceneResultFace(
     _SceneMood.cheerful =>
       variant == 0 ? CampusExpression.happyLaugh : CampusExpression.triumphant,
     _SceneMood.gentle =>
-      variant == 0 ? CampusExpression.smile : CampusExpression.challengingSmile,
+      variant == 0 ? CampusExpression.smile : CampusExpression.happySmile,
   };
 }
 

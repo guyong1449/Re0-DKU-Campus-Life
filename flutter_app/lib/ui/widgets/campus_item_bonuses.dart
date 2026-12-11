@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_copy_config.dart';
+import '../../domain/engine/campus_fallback_policy.dart';
 import '../../domain/engine/campus_shop_engine.dart' show CampusItemSynergy;
 import '../../domain/models/campus_item.dart' as model;
 import '../language.dart';
@@ -617,6 +618,10 @@ Color campusItemAccentColor(model.CampusItem item) {
     'social' => CampusStatMark.social.color,
     'money' => CampusStatMark.money.color,
     'energy' => CampusStatMark.energy.color,
-    _ => CampusStatMark.academic.color,
+    'academic' || 'consumable' => CampusStatMark.academic.color,
+    _ => CampusFallbackPolicy.failMissingConfig(
+      'item_bonuses',
+      'Unknown item category "${item.category}" for "${item.id}".',
+    ),
   };
 }

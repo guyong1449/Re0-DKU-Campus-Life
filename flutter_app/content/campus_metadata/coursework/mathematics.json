@@ -328,7 +328,7 @@
     ],
     "second": [
       "Rewrite a matrix-multiply loop to use FMA cleanly",
-      "改写矩阵乘法循环来更好地利用 FMA"
+      "改写矩阵乘法循环，把 FMA 指令用起来"
     ],
     "classroom": [
       "Running the same numerical solver with two step sizes, the slower group gets to pin the first clean error plot on the wall.",

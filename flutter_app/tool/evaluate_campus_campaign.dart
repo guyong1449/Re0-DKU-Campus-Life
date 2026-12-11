@@ -468,7 +468,7 @@ class Campaign {
   }
 
   Play _next(int turns) {
-    if (autoFestivalForWeek(run) case final festival?) {
+    for (final festival in autoFestivalsForWeek(run)) {
       final play = (
         card: (action: 'life', source: festival.sceneKeyFor(run)),
         scene: festival.dialogueFor(run),

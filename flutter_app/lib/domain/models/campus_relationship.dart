@@ -99,34 +99,14 @@ class CampusRelationshipEpisode {
       return (pair[0] as String, pair[1] as String);
     }
 
-    final id = value['id'] as String;
-    var success = copy('success');
-    // Version 2.1 saved the generated restaurant sentence in the diary.
-    if ((id.startsWith('peerMeal:') && id.endsWith(':goobne') ||
-            id.startsWith('outing:') && id.endsWith(':1')) &&
-        success.$2.startsWith('我们分着吃了一盘烤鸡，盘子都空了')) {
-      success = (
-        success.$1.replaceFirst(
-            'We shared the chicken', 'We shared a plate of fried chicken'),
-        success.$2.replaceFirst('一盘烤鸡', '一盘炸鸡')
-      );
-    }
-    // Named peer records saved before Maya's name was standardized.
-    final oldContact = copy('contact');
-    final maya = oldContact == ('Maya', '玛雅') &&
-        (id.startsWith('meet:') ||
-            id.startsWith('peer') ||
-            id.startsWith('relationship:'));
-    RelationshipCopy display(RelationshipCopy pair) =>
-        maya ? (pair.$1, pair.$2.replaceAll('玛雅', 'Maya')) : pair;
     return CampusRelationshipEpisode(
-        id: id,
+        id: value['id'] as String,
         bond: bond,
-        contact: display(copy('contact')),
-        title: display(copy('title')),
-        message: display(copy('message')),
-        action: display(copy('action')),
-        success: display(success),
+        contact: copy('contact'),
+        title: copy('title'),
+        message: copy('message'),
+        action: copy('action'),
+        success: copy('success'),
         affinity: value['affinity'] as int,
         romanticOutcome: value['romanticOutcome'] as String?);
   }
@@ -156,35 +136,27 @@ class CampusRelationships {
   CampusRelationships();
 
   factory CampusRelationships.fromJson(Object? value) {
+    final json = value as Map;
     final result = CampusRelationships();
-    if (value is! Map) return result;
-    final enabled = value['enabled'];
-    if (enabled is List) {
-      result.enabled = CampusBond.values
-          .where((bond) => enabled.contains(bond.name))
-          .toSet();
-    }
-    final contacts = value['contacts'];
-    final points = value['affinity'];
+    final enabled = json['enabled'] as List;
+    result.enabled = {
+      for (final name in enabled) CampusBond.values.byName(name as String),
+    };
+    final contacts = json['contacts'] as Map;
+    final points = json['affinity'] as Map;
     for (final bond in CampusBond.values) {
-      if (contacts is Map) {
-        final name = relationshipText(contacts[bond.name], 24);
-        if (name != null) result.contacts[bond] = name;
-      }
-      if (points is Map && points[bond.name] is int) {
-        result.affinity[bond] = (points[bond.name] as int).clamp(0, 99);
+      final name = relationshipText(contacts[bond.name], 24);
+      if (name != null) result.contacts[bond] = name;
+      final score = points[bond.name];
+      if (score != null) {
+        result.affinity[bond] = (score as int).clamp(0, 99);
       }
     }
-    result.custom = CustomCampusRelationshipEvent.fromJson(value['custom']);
-    result.customRevision = value['customRevision'] as int? ?? 0;
+    result.custom = CustomCampusRelationshipEvent.fromJson(json['custom']);
+    result.customRevision = json['customRevision'] as int;
     result.facultyCustom =
-        CustomCampusRelationshipEvent.fromJson(value['facultyCustom']);
-    result.facultyRevision = value['facultyRevision'] as int? ?? 0;
-    if (result.custom?.bond == CampusBond.mentor) {
-      result.facultyCustom ??= result.custom;
-      result.facultyRevision = result.customRevision;
-      result.custom = null;
-    }
+        CustomCampusRelationshipEvent.fromJson(json['facultyCustom']);
+    result.facultyRevision = json['facultyRevision'] as int;
     return result;
   }
 

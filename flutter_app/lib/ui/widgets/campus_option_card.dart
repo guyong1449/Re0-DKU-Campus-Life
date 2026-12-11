@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_copy_config.dart';
+import '../../domain/engine/campus_fallback_policy.dart';
 import '../../domain/engine/campus_stat_preview.dart';
 import '../../domain/engine/campus_task_board.dart';
 import '../../domain/models/campus_run.dart';
@@ -161,7 +162,10 @@ class CampusStatDeltaRow extends StatelessWidget {
       final (IconData icon, String tipEn, String tipZh) = switch (kind) {
         'chance' => (CampusStatMark.chance.icon, 'Includes chance check', '含概率选项'),
         _ when mark != null => (mark.icon, mark.en, mark.zh),
-        _ => (Icons.auto_awesome_rounded, suffix, suffix),
+        _ => CampusFallbackPolicy.failMissingConfig(
+            'option_card',
+            'Unknown ICON stat key "$kind" in "${item.label}".',
+          ),
       };
       final tip = context.choose(tipEn, tipZh);
       return Tooltip(

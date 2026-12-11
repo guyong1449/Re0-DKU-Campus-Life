@@ -38,6 +38,7 @@ import 'campus_scene_registry.dart';
 import 'scene/campus_actor_placement.dart';
 import 'scene/campus_scene_spec.dart';
 import 'scene/campus_cue_placement.dart';
+import 'scene/campus_scene_cue_art.dart';
 import 'scene/campus_scene_cue_timing.dart';
 import 'scene/campus_scene_palette.dart';
 import 'scene/campus_scene_wardrobe.dart';

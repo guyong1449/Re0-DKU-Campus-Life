@@ -74,7 +74,8 @@ class CampusCareerWeek {
         ],
       )
         ..interactionId = data['interaction'] as String?
-        ..interactionScore = data['score'] as int? ?? 0
+        ..interactionScore =
+            data['interaction'] == null ? 0 : data['score'] as int
         ..grades = Map<String, int>.from(data['grades'] as Map)
         ..stats = Map<String, int>.from(data['stats'] as Map);
 }
@@ -144,7 +145,7 @@ final class CampusSceneReplay {
         title: (en, zh),
         variant: value['variant'] is String ? value['variant'] as String : null,
         styleKey: value['styleKey'] is String ? value['styleKey'] as String : null,
-        occurrence: value['occurrence'] is int ? value['occurrence'] as int : 1,
+        occurrence: value['occurrence'] as int,
         outcome: CampusReplayOutcome.values
             .where((e) => e.name == value['outcome']).firstOrNull,
         expression: CampusExpression.values

@@ -125,20 +125,50 @@ String formatCourseCredits(num credits) => credits == credits.roundToDouble()
 
 int courseWorkload(String id) => _requireCourse(id).workload;
 
-final Set<String> _campusRuleCourseIds = {
-  for (final entry in campusRules.entries) ...[
-    entry.key,
-    ...entry.value.excludes,
-    for (final group in entry.value.before) ...group,
-    for (final group in entry.value.withCourse) ...group,
-  ],
+const _prerequisiteRuleCourseCodes = <String, String>{
+  'CS301': 'COMPSCI 301',
+  'CS303': 'COMPSCI 303',
+  'CS307': 'COMPSCI 307',
+  'CS320': 'COMPSCI 320',
+  'CS403': 'COMPSCI 403',
+  'CS404': 'COMPSCI 404',
+  'CS405': 'COMPSCI 405',
+  'CS406': 'COMPSCI 406',
+  'INFOSCI201': 'INFOSCI 201',
+  'IS205': 'INTGSCI 205',
+  'MATH101': 'MATH 101',
+  'MATH101A': 'MATH 101A',
+  'MATH101B': 'MATH 101B',
+  'MATH203': 'MATH 203',
+  'MATH205': 'MATH 205',
+  'MATH301': 'MATH 301',
+  'MATH302': 'MATH 302',
+  'MATH303': 'MATH 303',
+  'MATH304': 'MATH 304',
+  'MATH306': 'MATH 306',
+  'MATH307': 'MATH 307',
+  'MATH308': 'MATH 308',
+  'MATH401': 'MATH 401',
+  'MATH403': 'MATH 403',
+  'MATH404': 'MATH 404',
+  'MATH406': 'MATH 406',
+  'MATH407': 'MATH 407',
+  'MATH408': 'MATH 408',
+  'MATH409': 'MATH 409',
+  'MATH411': 'MATH 411',
+  'MATH412': 'MATH 412',
+  'MATH413': 'MATH 413',
+  'MATH414': 'MATH 414',
+  'MATH450': 'MATH 450',
+  'STAT211': 'STATS 211',
+  'STAT301': 'STATS 301',
 };
 
 String courseCode(String id) {
   final metadata = campusCourseCatalog[id];
   if (metadata != null) return metadata.code;
-  // FALLBACK_POLICY[course-rule-alias]: prerequisite/exclusion rules in campus_requirements.dart reference legacy course aliases (e.g. MATH101B, INFOSCI201) outside campusCourseCatalog.
-  if (_campusRuleCourseIds.contains(id)) return id;
+  final ruleCode = _prerequisiteRuleCourseCodes[id];
+  if (ruleCode != null) return ruleCode;
   return _requireCourse(id).code;
 }
 
@@ -272,7 +302,9 @@ bool isValidCourseSelection(
   final credits = selectedCourseCredits(selected);
   final gateRun = progress ?? (CampusRun.fresh(0)..majorId = majorId);
   return selected.every(available.contains) &&
-      selected.every((courseId) => campusGates(
+      selected.every((courseId) =>
+          !campusPassed(gateRun, courseId) &&
+          campusGates(
             gateRun,
             courseId,
             selected.where((other) => other != courseId),

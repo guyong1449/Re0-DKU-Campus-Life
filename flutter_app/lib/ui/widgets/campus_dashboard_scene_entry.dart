@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_catalog_content.dart' show CampusTask;
 import '../../domain/engine/campus_dialogue_engine.dart';
+import '../../domain/engine/campus_fallback_policy.dart';
 import '../../domain/engine/campus_local_outings.dart' show campusRouteTasks;
 import '../../domain/events/event_registry.dart';
 import '../../domain/models/campus_run.dart';
@@ -285,7 +286,23 @@ class CampusDashboardSceneEntry {
           switch (selected.actionId) {
             'class' => 'academic',
             'research' => 'research',
-            _ => 'life',
+            'study' => 'academic',
+            'social' ||
+            'friends' ||
+            'meal' ||
+            'food' ||
+            'rest' ||
+            'life' ||
+            'club' ||
+            'clubs' ||
+            'work' ||
+            'outings' ||
+            'special' =>
+              'life',
+            _ => CampusFallbackPolicy.failMissingConfig(
+              'dashboard_scene_entry',
+              'Unknown actionId "${selected.actionId}".',
+            ),
           },
           1,
           1,

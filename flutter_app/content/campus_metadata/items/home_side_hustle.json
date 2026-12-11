@@ -16,7 +16,7 @@
     "unlockedChoiceTag": "join_stream_chat",
     "choiceLabelZh": "亮出直播间粉丝牌，顺着弹幕节奏破个冰",
     "choiceLabelEn": "Flash the Livestream Fan Badge to break the ice",
-    "choiceResultZh": "一个共同的冷门梗刚抛出来，弹幕和群聊一下子就热闹了。几句接梗下来，原本生分的几个人立马熟了起来",
+    "choiceResultZh": "一个共同的冷门梗刚抛出来，弹幕和群聊就接上了，几句下来大家话明显多了不少。",
     "choiceResultEn": "A shared inside joke breaks the ice immediately and warms up the whole conversation.",
     "ifAffinityRouteId": "galaxy_railway"
   },
@@ -28,7 +28,7 @@
     "rarity": "rare",
     "isConsumable": false,
     "price": 220,
-    "flavorTextZh": "外设趁手、延迟也稳，晚上和室友开黑、自己剪集锦都痛快很多",
+    "flavorTextZh": "外设趁手，打游戏延迟也稳，晚上和室友开黑或剪集锦都顺手多了",
     "flavorTextEn": "With ping finally steady, late-night games with roommates and editing highlight clips both feel way smoother.",
     "statModifiers": {
       "moneyGainPercent": 40,

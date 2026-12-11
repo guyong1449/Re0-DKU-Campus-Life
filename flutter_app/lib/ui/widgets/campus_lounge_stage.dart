@@ -4,33 +4,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../domain/engine/campus_catalog.dart' show CampusTask;
-import '../../domain/engine/campus_item_catalog.dart';
 import '../../domain/models/campus_appearance.dart';
-import '../../domain/models/campus_item.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../../domain/models/campus_run.dart';
 import '../language.dart';
 import '../theme.dart';
-import 'campus_character_fx_bursts.dart' show drawCampusFxPresetBurst;
-import 'campus_character_fx_settlement_failure.dart'
-    show drawCampusSettlementFailureMood;
 import 'campus_event_scene.dart'
     show
+        CampusAmbientCatCoat,
+        CampusAmbientCatSprite,
         CampusContactAvatar,
         CampusHandPose,
         CampusLiveEventViewport,
         CampusNpcStyle,
         CampusPlayerSpritePreview,
+        CampusSceneBackdrop,
         CampusSpriteExpression,
         campusPersonStyle;
-import 'campus_item_icon.dart' show CampusProductIcon;
 import 'campus_lounge_catalog.dart';
 import 'campus_lounge_studio_page.dart';
+import 'scene/campus_scene_cue_art.dart';
+import 'scene/campus_scene_cue_timing.dart';
+import 'scene/campus_scene_palette.dart';
 import 'scene/campus_scene_spec.dart';
 
-enum _LoungeTheme { sunlit, bayDusk, lateLamp }
-
-enum _LoungeActorMode { walking, resting, greeting, celebrating }
+enum _LoungeActorMode { walking, resting, greeting }
 
 class _LoungeActorState {
   _LoungeActorState({
@@ -42,7 +40,6 @@ class _LoungeActorState {
     required this.facingRight,
     required this.phaseOffset,
     required this.speed,
-    required this.modeTimer,
     this.person,
     this.npcStyle,
   });
@@ -52,38 +49,46 @@ class _LoungeActorState {
   CampusPerson? person;
   CampusNpcStyle? npcStyle;
 
-  double x; // normalized [0.12 .. 0.88]
-  double depth; // normalized [0.0 .. 1.0] vertical floor band
+  double x; // normalized [0.10 .. 0.88]
+  final double depth; // normalized [0.0 .. 1.0] vertical floor band
   double targetX;
   bool facingRight;
-  double phaseOffset;
-  double speed;
+  final double phaseOffset;
+  final double speed;
   double stride = 0;
   double walkPhase = 0;
-  double modeTimer;
-  double greetCooldown = 0;
-  int lineCursor = 0;
-  _LoungeActorMode mode = _LoungeActorMode.resting;
+  double modeTimer = 0;
+  _LoungeActorMode mode = _LoungeActorMode.walking;
+  CampusSpriteExpression? greetingExpression;
+
+  double pokeTimer = 0;
+  int pokeCount = 0;
+  double lastPokeElapsed = -10;
+  bool isComboPoke = false;
+  bool isDragging = false;
 }
 
-class _LoungeBubble {
-  const _LoungeBubble({
-    required this.actorId,
-    required this.text,
-    required this.remainingSeconds,
+class _LoungeCatState {
+  _LoungeCatState({
+    required this.coat,
+    required this.x,
+    required this.targetX,
+    required this.facingLeft,
+    required this.modeTimer,
   });
 
-  final String actorId;
-  final String text;
-  final double remainingSeconds;
+  final CampusAmbientCatCoat coat;
+  double x;
+  double targetX;
+  bool facingLeft;
+  bool isWalking = false;
+  double modeTimer;
+  bool isDragging = false;
+  double dragYOffset = 0;
+  double pokeTimer = 0;
 }
 
-/// Compact Arknights-style DKU dorm lounge MVP shown on the home screen.
-///
-/// Reuses [CampusPlayerSpritePreview] and [CampusContactAvatar] so player and
-/// NPC/professor sprites stay 100% consistent with the main campus scene rig.
 typedef CampusLoungeChanged = void Function({
-  required String? themeOverride,
   required List<String>? residentIds,
   String? sceneId,
   String? settingOverride,
@@ -99,7 +104,6 @@ class CampusLoungeCard extends StatelessWidget {
     super.key,
     required this.run,
     required this.appearance,
-    this.savedThemeOverride,
     this.savedResidentIds,
     this.savedSceneId,
     this.savedSettingOverride,
@@ -111,7 +115,6 @@ class CampusLoungeCard extends StatelessWidget {
 
   final CampusRun run;
   final CampusAppearance appearance;
-  final String? savedThemeOverride;
   final List<String>? savedResidentIds;
   final String? savedSceneId;
   final String? savedSettingOverride;
@@ -126,7 +129,6 @@ class CampusLoungeCard extends StatelessWidget {
         builder: (_) => CampusLoungeStudioPage(
           run: run,
           appearance: appearance,
-          initialThemeOverride: savedThemeOverride,
           initialResidentIds: savedResidentIds,
           initialSceneId: savedSceneId,
           initialSettingOverride: savedSettingOverride,
@@ -134,7 +136,6 @@ class CampusLoungeCard extends StatelessWidget {
           initialExpressionOverride: savedExpressionOverride,
           initialFxOverride: savedFxOverride,
           onChanged: ({
-            required String? themeOverride,
             required List<String>? residentIds,
             String? sceneId,
             String? settingOverride,
@@ -143,7 +144,6 @@ class CampusLoungeCard extends StatelessWidget {
             String? fxOverride,
           }) {
             onLoungeChanged?.call(
-              themeOverride: themeOverride,
               residentIds: residentIds,
               sceneId: sceneId,
               settingOverride: settingOverride,
@@ -159,7 +159,12 @@ class CampusLoungeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isZh = context.isChinese;
+    final setting = resolveCampusLoungeSceneSpec(
+      sceneId: savedSceneId,
+      settingOverride: savedSettingOverride,
+      activityOverride: savedActivityOverride,
+      hasPartner: false,
+    ).setting;
 
     return Container(
       key: const ValueKey('campus-lounge-card'),
@@ -192,7 +197,7 @@ class CampusLoungeCard extends StatelessWidget {
                   const SizedBox(width: 7),
                   Expanded(
                     child: Text(
-                      isZh ? '宿舍会客厅' : 'Dorm Lounge',
+                      loungeSettingLabel(setting, isZh: context.isChinese),
                       style: const TextStyle(
                         color: gameInk,
                         fontSize: 13.5,
@@ -214,7 +219,6 @@ class CampusLoungeCard extends StatelessWidget {
           CampusLoungeStagePreview(
             run: run,
             appearance: appearance,
-            themeOverride: savedThemeOverride,
             residentIds: savedResidentIds,
             sceneId: savedSceneId,
             settingOverride: savedSettingOverride,
@@ -222,7 +226,6 @@ class CampusLoungeCard extends StatelessWidget {
             expressionOverride: savedExpressionOverride,
             fxOverride: savedFxOverride,
             height: 166.0,
-            interactive: true,
             onBackdropTap: () => _openStudio(context),
           ),
         ],
@@ -236,29 +239,29 @@ class CampusLoungeStagePreview extends StatefulWidget {
     super.key,
     required this.run,
     required this.appearance,
-    this.themeOverride,
     this.residentIds,
     this.sceneId,
     this.settingOverride,
     this.activityOverride,
     this.expressionOverride,
     this.fxOverride,
+    this.selectedActorId,
+    this.onActorSelected,
     this.height = 166.0,
-    this.interactive = true,
     this.onBackdropTap,
   });
 
   final CampusRun run;
   final CampusAppearance appearance;
-  final String? themeOverride;
   final List<String>? residentIds;
   final String? sceneId;
   final String? settingOverride;
   final String? activityOverride;
   final String? expressionOverride;
   final String? fxOverride;
+  final String? selectedActorId;
+  final ValueChanged<String>? onActorSelected;
   final double height;
-  final bool interactive;
   final VoidCallback? onBackdropTap;
 
   @override
@@ -269,6 +272,7 @@ class CampusLoungeStagePreview extends StatefulWidget {
 class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
     with SingleTickerProviderStateMixin {
   static const double _actorSpriteSize = 64.0;
+  static const int _maxPartners = 3;
 
   late final Ticker _ticker;
   final ValueNotifier<int> _frameTick = ValueNotifier<int>(0);
@@ -279,36 +283,29 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
   List<CampusPerson> _roster = const [];
   final List<String> _stationedIds = [];
   final List<_LoungeActorState> _actors = [];
-  _LoungeBubble? _bubble;
+  _LoungeCatState? _cat;
 
-  String? get _effectiveDormTheme =>
-      dormThemeForLoungeSceneId(widget.sceneId) ?? widget.themeOverride;
+  final Map<String, double> _encounterCooldowns = {};
+  ({String aId, String bId, double age, bool isWarm})? _activeEncounter;
 
-  static _LoungeTheme? _parseTheme(String? key) => switch (key) {
-        'sunlit' => _LoungeTheme.sunlit,
-        'bayDusk' => _LoungeTheme.bayDusk,
-        'lateLamp' => _LoungeTheme.lateLamp,
-        _ => null,
-      };
+  _LoungeActorState? get _primaryPartner =>
+      _actors.where((a) => !a.isPlayer).firstOrNull;
 
-  static _LoungeTheme _autoThemeFor(CampusRun run) {
-    final slot = run.counters.actionSlot;
-    if (slot <= 2) return _LoungeTheme.sunlit;
-    if (slot <= 4) return _LoungeTheme.bayDusk;
-    return _LoungeTheme.lateLamp;
-  }
+  bool get _usesAmbientActors =>
+      campusLoungeHasAmbientActors(widget.sceneId, widget.activityOverride);
 
-  _LoungeTheme get _theme =>
-      _parseTheme(_effectiveDormTheme) ?? _autoThemeFor(widget.run);
-
-  CampusSpriteExpression? get _overrideSpriteExpression {
-    final raw = widget.expressionOverride;
+  static CampusSpriteExpression? _spriteExpressionFromName(String? raw) {
     if (raw == null || raw.isEmpty) return null;
     for (final exp in CampusSpriteExpression.values) {
       if (exp.name == raw) return exp;
     }
     return null;
   }
+
+  CampusSpriteExpression? _overrideSpriteExpressionFor(String actorId) =>
+      _spriteExpressionFromName(
+        resolveCampusLoungeActorValue(widget.expressionOverride, actorId),
+      );
 
   static bool _stringListsEqual(List<String>? a, List<String>? b) {
     if (identical(a, b)) return true;
@@ -325,13 +322,28 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
     _ticker = createTicker(_onTick);
     _applyResidentSelection();
     _syncRosterAndActors(resetDefaultSelection: widget.residentIds == null);
+    _cat = _spawnRandomCat();
+  }
+
+  _LoungeCatState _spawnRandomCat() {
+    const coats = CampusAmbientCatCoat.values;
+    final coat = coats[_rng.nextInt(coats.length)];
+    final x = 0.16 + _rng.nextDouble() * 0.68;
+    final facingLeft = _rng.nextBool();
+    return _LoungeCatState(
+      coat: coat,
+      x: x,
+      targetX: x,
+      facingLeft: facingLeft,
+      modeTimer: 2.2 + _rng.nextDouble() * 2.5,
+    );
   }
 
   void _applyResidentSelection() {
     _stationedIds.clear();
     final ids = widget.residentIds;
     if (ids != null && ids.isNotEmpty) {
-      _stationedIds.add(ids.first);
+      _stationedIds.addAll(ids.take(_maxPartners));
     }
   }
 
@@ -354,14 +366,23 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
       resetDefaultSelection:
           widget.residentIds == null && (runSwitched || residentsChanged),
     );
-    if (oldWidget.themeOverride != widget.themeOverride ||
-        oldWidget.sceneId != widget.sceneId ||
-        oldWidget.settingOverride != widget.settingOverride ||
-        oldWidget.activityOverride != widget.activityOverride ||
-        oldWidget.expressionOverride != widget.expressionOverride ||
-        oldWidget.fxOverride != widget.fxOverride ||
-        runSwitched) {
-      _frameTick.value++;
+    if (runSwitched) {
+      _cat = _spawnRandomCat();
+    }
+    if (residentsChanged ||
+        runSwitched ||
+        !campusLoungeHasAmbientActors(
+            oldWidget.sceneId, oldWidget.activityOverride)) {
+      _activeEncounter = null;
+      _encounterCooldowns.clear();
+      for (final actor in _actors) {
+        if (actor.mode == _LoungeActorMode.greeting) {
+          actor
+            ..mode = _LoungeActorMode.resting
+            ..greetingExpression = null
+            ..modeTimer = 0;
+        }
+      }
     }
     _syncTicker();
   }
@@ -374,7 +395,7 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
   }
 
   void _syncTicker() {
-    final active = TickerMode.of(context);
+    final active = TickerMode.of(context) && _usesAmbientActors;
     if (active && !_ticker.isActive) {
       _lastElapsed = Duration.zero;
       _ticker.start();
@@ -394,8 +415,8 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
         _roster.isNotEmpty) {
       _stationedIds.add(_roster.first.id);
     }
-    if (_stationedIds.length > 1) {
-      _stationedIds.removeRange(1, _stationedIds.length);
+    if (_stationedIds.length > _maxPartners) {
+      _stationedIds.removeRange(_maxPartners, _stationedIds.length);
     }
     _rebuildActors();
   }
@@ -412,57 +433,55 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
           _LoungeActorState(
             id: 'player',
             isPlayer: true,
-            x: 0.36,
-            depth: 0.55,
-            targetX: 0.58,
+            x: 0.34,
+            depth: 0.56,
+            targetX: 0.56,
             facingRight: true,
             phaseOffset: 0.0,
             speed: 0.085,
-            modeTimer: 1.4,
           ),
     );
 
-    if (_stationedIds.isNotEmpty) {
-      final id = _stationedIds.first;
+    const partnerSeeds = [
+      (x: 0.72, depth: 0.34, targetX: 0.42, facingRight: false, phase: 0.9, speed: 0.068),
+      (x: 0.20, depth: 0.72, targetX: 0.48, facingRight: true, phase: 1.8, speed: 0.074),
+      (x: 0.82, depth: 0.18, targetX: 0.60, facingRight: false, phase: 2.7, speed: 0.063),
+    ];
+
+    for (var i = 0; i < _stationedIds.length && i < _maxPartners; i++) {
+      final id = _stationedIds[i];
       final person = rosterById[id];
-      if (person != null) {
-        final style = campusPersonStyle(widget.run, person.styleKey);
-        final existing = existingById[id];
-        if (existing != null) {
-          existing
-            ..person = person
-            ..npcStyle = style
-            ..depth = 0.36;
-          nextActors.add(existing);
-        } else {
-          final targetX = _staggeredWaypoint(0.72, nextActors);
-          nextActors.add(
-            _LoungeActorState(
-              id: id,
-              isPlayer: false,
-              person: person,
-              npcStyle: style,
-              x: 0.72,
-              depth: 0.36,
-              targetX: targetX,
-              facingRight: targetX >= 0.72,
-              phaseOffset: 0.9,
-              speed: 0.068,
-              modeTimer: 1.4,
-            ),
-          );
-        }
+      if (person == null) continue;
+      final style = campusPersonStyle(widget.run, person.styleKey);
+      final existing = existingById[id];
+      if (existing != null) {
+        existing
+          ..person = person
+          ..npcStyle = style;
+        nextActors.add(existing);
+      } else {
+        final seed = partnerSeeds[i];
+        nextActors.add(
+          _LoungeActorState(
+            id: id,
+            isPlayer: false,
+            person: person,
+            npcStyle: style,
+            x: seed.x,
+            depth: seed.depth,
+            targetX: seed.targetX,
+            facingRight: seed.facingRight,
+            phaseOffset: seed.phase,
+            speed: seed.speed,
+          ),
+        );
       }
     }
 
+    nextActors.sort((a, b) => a.depth.compareTo(b.depth));
     _actors
       ..clear()
       ..addAll(nextActors);
-
-    if (_bubble != null &&
-        !_actors.any((actor) => actor.id == _bubble!.actorId)) {
-      _bubble = null;
-    }
   }
 
   void _onTick(Duration elapsed) {
@@ -477,23 +496,12 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
 
     _elapsedSeconds += dt;
 
-    // Update speech bubble lifetime.
-    if (_bubble != null) {
-      final nextRemaining = _bubble!.remainingSeconds - dt;
-      _bubble = nextRemaining <= 0
-          ? null
-          : _LoungeBubble(
-              actorId: _bubble!.actorId,
-              text: _bubble!.text,
-              remainingSeconds: nextRemaining,
-            );
-    }
-
-    // Step each actor's autonomous state machine.
     for (final actor in _actors) {
-      if (actor.greetCooldown > 0) {
-        actor.greetCooldown = math.max(0, actor.greetCooldown - dt);
+      if (actor.pokeTimer > 0) {
+        actor.pokeTimer = math.max(0.0, actor.pokeTimer - dt);
       }
+      if (actor.isDragging) continue;
+
       switch (actor.mode) {
         case _LoungeActorMode.walking:
           final dx = actor.targetX - actor.x;
@@ -513,61 +521,146 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
           actor.stride *= 0.82;
           actor.modeTimer -= dt;
           if (actor.modeTimer <= 0) {
-            actor.targetX = _staggeredWaypoint(actor.x, _actors, selfId: actor.id);
+            actor.targetX =
+                _staggeredWaypoint(actor.x, _actors, selfId: actor.id);
             actor.facingRight = actor.targetX >= actor.x;
             actor.mode = _LoungeActorMode.walking;
           }
         case _LoungeActorMode.greeting:
-        case _LoungeActorMode.celebrating:
           actor.stride *= 0.78;
           actor.modeTimer -= dt;
           if (actor.modeTimer <= 0) {
+            actor.greetingExpression = null;
             actor.mode = _LoungeActorMode.resting;
             actor.modeTimer = 1.4 + _rng.nextDouble() * 1.6;
           }
       }
     }
 
-    // Proximity encounter: when two actors come close, face each other and wave.
-    for (var i = 0; i < _actors.length; i++) {
-      final a = _actors[i];
-      if (a.mode == _LoungeActorMode.greeting ||
-          a.mode == _LoungeActorMode.celebrating ||
-          a.greetCooldown > 0) {
-        continue;
+    _updateCat(dt);
+    _updateEncounter(dt);
+    _frameTick.value++;
+  }
+
+  void _updateCat(double dt) {
+    final cat = _cat;
+    if (cat == null) return;
+    if (cat.pokeTimer > 0) {
+      cat.pokeTimer = math.max(0.0, cat.pokeTimer - dt);
+    }
+    if (cat.isDragging) return;
+
+    if (cat.isWalking) {
+      final dx = cat.targetX - cat.x;
+      final step = 0.042 * dt;
+      if (dx.abs() <= step) {
+        cat.x = cat.targetX;
+        cat.isWalking = false;
+        cat.modeTimer = 2.8 + _rng.nextDouble() * 3.0;
+      } else {
+        cat.facingLeft = dx < 0;
+        cat.x += dx.sign * step;
       }
-      for (var j = i + 1; j < _actors.length; j++) {
-        final b = _actors[j];
-        if (b.mode == _LoungeActorMode.greeting ||
-            b.mode == _LoungeActorMode.celebrating ||
-            b.greetCooldown > 0) {
-          continue;
+    } else {
+      cat.modeTimer -= dt;
+      if (cat.modeTimer <= 0) {
+        final nextX = 0.14 + _rng.nextDouble() * 0.72;
+        if ((nextX - cat.x).abs() > 0.10) {
+          cat.targetX = nextX;
+          cat.facingLeft = nextX < cat.x;
+          cat.isWalking = true;
+        } else {
+          cat.modeTimer = 2.0 + _rng.nextDouble() * 2.0;
         }
-        if ((a.x - b.x).abs() < 0.145) {
-          a
-            ..mode = _LoungeActorMode.greeting
-            ..modeTimer = 2.1
-            ..greetCooldown = 9.0
-            ..facingRight = b.x >= a.x;
-          b
-            ..mode = _LoungeActorMode.greeting
-            ..modeTimer = 2.1
-            ..greetCooldown = 9.0
-            ..facingRight = a.x >= b.x;
-          if (_bubble == null && mounted) {
-            final speaker = b.isPlayer ? a : b;
-            _bubble = _LoungeBubble(
-              actorId: speaker.id,
-              text: _nextEncounterLine(speaker, isZh: context.isChinese),
-              remainingSeconds: 2.5,
-            );
-          }
-          break;
+      }
+    }
+  }
+
+  void _updateEncounter(double dt) {
+    if (_encounterCooldowns.isNotEmpty) {
+      final keys = _encounterCooldowns.keys.toList();
+      for (final key in keys) {
+        final remaining = _encounterCooldowns[key]! - dt;
+        if (remaining <= 0) {
+          _encounterCooldowns.remove(key);
+        } else {
+          _encounterCooldowns[key] = remaining;
         }
       }
     }
 
-    _frameTick.value++;
+    final current = _activeEncounter;
+    if (current != null) {
+      final nextAge = current.age + dt;
+      if (nextAge < CampusSceneCueTiming.duration) {
+        _activeEncounter = (
+          aId: current.aId,
+          bId: current.bId,
+          age: nextAge,
+          isWarm: current.isWarm,
+        );
+      } else {
+        _activeEncounter = null;
+      }
+      return;
+    }
+
+    if (_actors.length < 2) return;
+
+    for (var i = 0; i < _actors.length; i++) {
+      final a = _actors[i];
+      if (a.isDragging ||
+          a.pokeTimer > 0 ||
+          a.mode == _LoungeActorMode.greeting) {
+        continue;
+      }
+      for (var j = i + 1; j < _actors.length; j++) {
+        final b = _actors[j];
+        if (b.isDragging ||
+            b.pokeTimer > 0 ||
+            b.mode == _LoungeActorMode.greeting) {
+          continue;
+        }
+        if ((a.x - b.x).abs() >= 0.13) continue;
+
+        final pairKey = a.id.compareTo(b.id) <= 0
+            ? '${a.id}|${b.id}'
+            : '${b.id}|${a.id}';
+        if (_encounterCooldowns.containsKey(pairKey)) continue;
+
+        _encounterCooldowns[pairKey] = 10.0;
+        final person =
+            a.isPlayer ? b.person : (b.isPlayer ? a.person : (a.person ?? b.person));
+        final isWarm = person?.isDating == true || person?.isCrush == true;
+        final isMentor =
+            person?.isProfessor == true || person?.isResearchMentor == true;
+        final exp = isWarm
+            ? CampusSpriteExpression.squeeze
+            : isMentor
+                ? CampusSpriteExpression.talk
+                : CampusSpriteExpression.grin;
+
+        a
+          ..mode = _LoungeActorMode.greeting
+          ..modeTimer = CampusSceneCueTiming.duration
+          ..greetingExpression = exp
+          ..stride = 0
+          ..facingRight = b.x >= a.x;
+        b
+          ..mode = _LoungeActorMode.greeting
+          ..modeTimer = CampusSceneCueTiming.duration
+          ..greetingExpression = exp
+          ..stride = 0
+          ..facingRight = a.x > b.x;
+        _activeEncounter = (
+          aId: a.id,
+          bId: b.id,
+          age: 0.0,
+          isWarm: isWarm,
+        );
+        return;
+      }
+    }
   }
 
   double _staggeredWaypoint(
@@ -579,7 +672,6 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
     final candidates =
         waypoints.where((w) => (w - currentX).abs() > 0.13).toList();
     if (candidates.isEmpty) return 0.50;
-    // Prefer less crowded waypoints so larger groups spread naturally across the floor.
     candidates.sort((a, b) {
       double minDist(double w) {
         var best = 1.0;
@@ -597,211 +689,81 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
     return candidates[_rng.nextInt(topCount)];
   }
 
-  void _onActorTap(_LoungeActorState actor, {required bool isZh}) {
-    actor
-      ..mode = _LoungeActorMode.celebrating
-      ..modeTimer = 1.65
-      ..stride = 0;
-    _bubble = _LoungeBubble(
-      actorId: actor.id,
-      text: _nextTapLine(actor, isZh: isZh),
-      remainingSeconds: 3.6,
-    );
-    _frameTick.value++;
-  }
-
-  String _nextTapLine(_LoungeActorState actor, {required bool isZh}) {
-    final pool = _tapLinePool(actor, isZh: isZh);
-    final line = pool[actor.lineCursor % pool.length];
-    actor.lineCursor++;
-    return line;
-  }
-
-  String _nextEncounterLine(_LoungeActorState actor, {required bool isZh}) {
-    final pool = _encounterLinePool(actor, isZh: isZh);
-    final idx = (actor.lineCursor + widget.run.totalWeekPlayed) % pool.length;
-    actor.lineCursor++;
-    return pool[idx];
-  }
-
-  List<String> _tapLinePool(_LoungeActorState actor, {required bool isZh}) {
-    if (actor.isPlayer) {
-      return isZh
-          ? const [
-              '这周 DDL 排得比 AB 电梯还满。',
-              '刚从 IB 出来，回宿舍喘口气再写代码。',
-              '晚上去大渔湾吹吹风吧，脑子快冒烟了。',
-              '食堂二楼今天的奶茶还行，明天再去。',
-              '先歇十分钟，等会继续啃这周的 reading。',
-            ]
-          : const [
-              'This week\'s DDLs are tighter than the AB elevator.',
-              'Just got back from IB. Need five minutes before coding.',
-              'Might walk over to Dayu Bay tonight to clear my head.',
-              'Milk tea from the canteen actually hit the spot today.',
-              'Short break first, then back to this week\'s readings.',
-            ];
-    }
-    final person = actor.person;
-    if (person != null && person.isProfessor) {
-      return isZh
-          ? const [
-              '这周 office hour 还有空位，卡壳了直接过来。',
-              '论文不用一口气读完，先把实验图看明白。',
-              '刚才在 IB 走廊看到你们组讨论，进度挺好。',
-              '写完 lab 记得早点休息，别在机房熬通宵。',
-              '下周 presentation 的思路挺清楚，再收一下结尾就行。',
-            ]
-          : const [
-              'Office hours still have open slots if you get stuck.',
-              'No need to rush the whole paper—start with the main figures.',
-              'Saw your group in the IB hallway earlier. Solid progress.',
-              'Wrap up the lab early tonight and get some actual sleep.',
-              'Your presentation flow is clear; just tighten the ending.',
-            ];
-    }
-    if (person != null && (person.isDating || person.isCrush)) {
-      return isZh
-          ? const [
-              '晚饭后去大渔湾走一圈？今天风挺舒服。',
-              '你那份 presentation 改完没，我帮你顺一遍。',
-              '刚路过食堂买了热饮，给你留了一杯。',
-              '这周忙完咱们出去吃顿好的，别老点外卖了。',
-            ]
-          : const [
-              'Walk by Dayu Bay after dinner? The breeze feels nice.',
-              'Finished your slides yet? I can run through them with you.',
-              'Grabbed warm drinks from the canteen—saved one for you.',
-              'Once this week wraps up, let\'s eat out properly.',
-            ];
-    }
-    return isZh
-        ? const [
-            'Library 三楼靠窗位今天好抢，明天早点去占？',
-            '刚从 IB 出来，感觉这周 Session 过得飞快。',
-            '大渔湾那边傍晚光线不错，晚点一起去溜达？',
-            'CCTW 门口那只猫又在晒太阳，摸不得只能看看。',
-            '你写完这周作业没？待会一起去食堂吃夜宵。',
-          ]
-        : const [
-            'Window seats on Library 3F filled up fast today.',
-            'Just walked out of IB—this Session is flying by.',
-            'Light at Dayu Bay looks great around sunset. Wanna stroll?',
-            'Spotted the campus cat sunbathing outside CCTW again.',
-            'Done with this week\'s problem set? Late-night canteen run?',
-          ];
-  }
-
-  List<String> _encounterLinePool(
-    _LoungeActorState actor, {
-    required bool isZh,
-  }) {
-    final person = actor.person;
-    if (person != null && person.isProfessor) {
-      return isZh
-          ? const [
-              '这周课业跟得上吗？',
-              '刚路过宿舍区，顺路打个招呼。',
-              '实验跑通了吗？',
-            ]
-          : const [
-              'Keeping up with this week\'s coursework?',
-              'Passing by the dorms—good to see you.',
-              'Did the experiment run cleanly?',
-            ];
-    }
-    return isZh
-        ? const [
-            '刚下课？',
-            '晚上去大渔湾吗？',
-            '这周 DDL 还行吧？',
-            '待会去不去食堂？',
-          ]
-        : const [
-            'Just got out of class?',
-            'Dayu Bay later?',
-            'Surviving this week\'s DDLs?',
-            'Canteen run soon?',
-          ];
-  }
-
-  List<CampusItem> _shelfItems() {
-    final orderedIds = <String>[
-      ...widget.run.equippedItemIds,
-      ...widget.run.ownedItemIds,
-    ];
-    final seen = <String>{};
-    final result = <CampusItem>[];
-    for (final id in orderedIds) {
-      if (seen.add(id)) {
-        final item = campusItemsById[id];
-        if (item != null) {
-          result.add(item);
-          if (result.length >= 4) break;
-        }
-      }
-    }
-    return result;
-  }
-
   bool _isBlinking(_LoungeActorState actor) {
     final t = (_elapsedSeconds + actor.phaseOffset) % 3.8;
     return t >= 2.15 && t < 2.28;
   }
 
   CampusSpriteExpression _expressionFor(_LoungeActorState actor) {
-    final manual = _overrideSpriteExpression;
+    final manual = _overrideSpriteExpressionFor(actor.id);
     if (manual != null) return manual;
+    if (actor.pokeTimer > 0) {
+      return actor.isComboPoke
+          ? CampusSpriteExpression.bright
+          : CampusSpriteExpression.surprise;
+    }
     return switch (actor.mode) {
-      _LoungeActorMode.celebrating => CampusSpriteExpression.bright,
-      _LoungeActorMode.greeting => CampusSpriteExpression.grin,
+      _LoungeActorMode.greeting =>
+        actor.greetingExpression ?? CampusSpriteExpression.grin,
       _LoungeActorMode.walking => CampusSpriteExpression.smile,
       _LoungeActorMode.resting => CampusSpriteExpression.calm,
     };
   }
 
-  double _jumpFor(_LoungeActorState actor) {
-    if (actor.mode != _LoungeActorMode.celebrating) return 0;
-    final u = (1.65 - actor.modeTimer).clamp(0.0, 0.55) / 0.55;
-    return math.sin(u * math.pi) * 4.5;
-  }
+  double _handMotionFor(_LoungeActorState actor) =>
+      (actor.mode == _LoungeActorMode.greeting ||
+              actor.pokeTimer > 0 ||
+              actor.isDragging)
+          ? 0.5 + 0.5 * math.sin(_elapsedSeconds * 11.5 + actor.phaseOffset)
+          : 0;
 
-  CampusHandPose? _handPoseFor(_LoungeActorState actor) =>
-      actor.mode == _LoungeActorMode.greeting ||
-              actor.mode == _LoungeActorMode.celebrating
-          ? CampusHandPose.raise
-          : null;
-
-  double _handMotionFor(_LoungeActorState actor) {
-    if (actor.mode != _LoungeActorMode.greeting &&
-        actor.mode != _LoungeActorMode.celebrating) {
-      return 0;
-    }
-    return 0.5 + 0.5 * math.sin(_elapsedSeconds * 11.5 + actor.phaseOffset);
-  }
-
-  double _headTiltFor(_LoungeActorState actor) {
-    if (actor.mode == _LoungeActorMode.greeting ||
-        actor.mode == _LoungeActorMode.celebrating) {
+  double _headTiltFor(_LoungeActorState actor, List<double> hotspots) {
+    if (actor.isDragging) return 0.08;
+    if (actor.mode == _LoungeActorMode.greeting) {
       return math.sin(_elapsedSeconds * 6.0 + actor.phaseOffset) * 0.06;
+    }
+    if (actor.mode == _LoungeActorMode.resting) {
+      for (final h in hotspots) {
+        if ((actor.x - h).abs() < 0.08) {
+          return math.sin(_elapsedSeconds * 2.2 + actor.phaseOffset) * 0.04;
+        }
+      }
     }
     return 0;
   }
 
+  double _pokeJumpFor(_LoungeActorState actor) {
+    if (actor.pokeTimer <= 0) return 0;
+    final age = CampusSceneCueTiming.duration - actor.pokeTimer;
+    if (age < 0 || age >= 0.45) return 0;
+    return math.sin(age / 0.45 * math.pi) * (actor.isComboPoke ? 10.0 : 6.0);
+  }
+
+  void _handleActorPoke(_LoungeActorState actor) {
+    widget.onActorSelected?.call(actor.id);
+    if (_elapsedSeconds - actor.lastPokeElapsed <= 1.6) {
+      actor.pokeCount++;
+    } else {
+      actor.pokeCount = 1;
+    }
+    actor.lastPokeElapsed = _elapsedSeconds;
+    actor.isComboPoke = actor.pokeCount >= 3;
+    actor.pokeTimer = CampusSceneCueTiming.duration;
+    actor.mode = _LoungeActorMode.resting;
+    actor.modeTimer = math.max(actor.modeTimer, 1.4);
+    actor.stride = 0;
+    _frameTick.value++;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isZh = context.isChinese;
-    final partner = _actors
-        .where((a) => !a.isPlayer)
-        .cast<_LoungeActorState?>()
-        .firstWhere((_) => true, orElse: () => null);
-    final customSpec = resolveCampusLoungeSceneSpec(
+    final partner = _primaryPartner;
+    final spec = resolveCampusLoungeSceneSpec(
       sceneId: widget.sceneId,
       settingOverride: widget.settingOverride,
       activityOverride: widget.activityOverride,
       hasPartner: partner != null,
     );
-    final fxOption = findCampusLoungeFx(widget.fxOverride);
 
     return RepaintBoundary(
       child: ClipRRect(
@@ -813,23 +775,12 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
             border: Border.all(color: borderSubtle, width: 0.8),
             borderRadius: BorderRadius.circular(11),
           ),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (customSpec != null)
-                _buildCampusSceneStage(customSpec, partner)
-              else
-                _buildDormLoungeStage(isZh),
-              if (fxOption != null)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: CampusLoungeFxOverlay(
-                      fxOption: fxOption,
-                      appearance: widget.appearance,
-                    ),
-                  ),
-                ),
-            ],
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onBackdropTap,
+            child: _usesAmbientActors
+                ? _buildAmbientStage(spec)
+                : _buildCampusSceneStage(spec, partner),
           ),
         ),
       ),
@@ -840,91 +791,162 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
     CampusSceneSpec spec,
     _LoungeActorState? partner,
   ) {
-    final expOverride = _overrideSpriteExpression;
-    final viewport = SizedBox.expand(
-      child: FittedBox(
-        fit: BoxFit.cover,
-        child: SizedBox(
-          width: 300,
-          height: 166,
-          child: CampusLiveEventViewport(
-            key: ValueKey((
-              spec,
-              partner?.id,
-              expOverride,
-              widget.appearance.look,
-            )),
-            task: const CampusTask(
-              'lounge_studio',
-              ('Lounge Studio', '场景工坊'),
-              ('', ''),
-              'academic',
-              0,
-              0,
-            ),
-            appearance: widget.appearance,
-            npc: partner?.npcStyle,
-            solo: partner == null,
-            spec: spec,
-            run: widget.run,
-            resultExpression: expOverride != null
-                ? campusExpressionFromSprite(expOverride)
-                : null,
-          ),
-        ),
-      ),
+    final expOverride = _overrideSpriteExpressionFor('player');
+    final playerFx = findCampusLoungeFx(
+      resolveCampusLoungeActorValue(widget.fxOverride, 'player'),
     );
-    if (widget.onBackdropTap == null) return viewport;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: widget.onBackdropTap,
-      child: viewport,
-    );
-  }
+    final partnerFx = partner != null
+        ? findCampusLoungeFx(
+            resolveCampusLoungeActorValue(widget.fxOverride, partner.id),
+          )
+        : null;
 
-  Widget _buildDormLoungeStage(bool isZh) {
-    final shelfItems = _shelfItems();
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        return ValueListenableBuilder<int>(
-          valueListenable: _frameTick,
-          builder: (context, _, __) {
-            final sortedActors = [..._actors]
-              ..sort((a, b) => a.depth.compareTo(b.depth));
+        final height = constraints.maxHeight;
+        final fxTop =
+            (height * 0.22).clamp(8.0, math.max(8.0, height - 44.0)).toDouble();
 
-            return Stack(
-              clipBehavior: Clip.hardEdge,
-              children: [
-                Positioned.fill(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: widget.onBackdropTap,
-                    child: CustomPaint(
-                      painter: _DormLoungeBackdropPainter(
-                        theme: _theme,
-                        elapsed: _elapsedSeconds,
-                        hasShelfItems: shelfItems.isNotEmpty,
-                      ),
-                    ),
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: 300,
+                height: 166,
+                child: CampusLiveEventViewport(
+                  key: ValueKey((
+                    spec,
+                    partner?.id,
+                    expOverride,
+                    widget.appearance.look,
+                  )),
+                  task: const CampusTask(
+                    'lounge_studio',
+                    ('Lounge Studio', '场景工坊'),
+                    ('', ''),
+                    'academic',
+                    0,
+                    0,
+                  ),
+                  appearance: widget.appearance,
+                  npc: partner?.npcStyle,
+                  solo: partner == null,
+                  spec: spec,
+                  run: widget.run,
+                  resultExpression: expOverride != null
+                      ? campusExpressionFromSprite(expOverride)
+                      : null,
+                ),
+              ),
+            ),
+            if (playerFx != null)
+              Positioned(
+                left: (partner != null ? width * 0.38 : width * 0.54)
+                    .clamp(4.0, math.max(4.0, width - 46.0)),
+                top: fxTop,
+                width: 42,
+                height: 36,
+                child: IgnorePointer(
+                  child: CampusLoungeFxOverlay(
+                    fxOption: playerFx,
+                    size: 42,
                   ),
                 ),
-                if (shelfItems.isNotEmpty)
-                  Positioned(
-                    top: 22,
-                    right: 16,
-                    child: _SouvenirShelfRow(
-                      items: shelfItems,
-                      theme: _theme,
-                      isZh: isZh,
-                    ),
+              ),
+            if (partner != null && partnerFx != null)
+              Positioned(
+                left: (width * 0.62).clamp(4.0, math.max(4.0, width - 46.0)),
+                top: fxTop,
+                width: 42,
+                height: 36,
+                child: IgnorePointer(
+                  child: CampusLoungeFxOverlay(
+                    fxOption: partnerFx,
+                    size: 42,
                   ),
-                for (final actor in sortedActors)
-                  _buildActorWidget(actor, width, isZh),
-                if (_bubble != null) _buildBubbleOverlay(_bubble!, width),
-              ],
-            );
-          },
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildAmbientStage(CampusSceneSpec spec) {
+    final hotspots = campusLoungeSettingHotspots(spec.setting);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            RepaintBoundary(child: CampusSceneBackdrop(spec: spec)),
+            ValueListenableBuilder<int>(
+              valueListenable: _frameTick,
+              builder: (context, _, __) {
+                final enc = _activeEncounter;
+                _LoungeActorState? encA;
+                _LoungeActorState? encB;
+                if (enc != null) {
+                  for (final actor in _actors) {
+                    if (actor.id == enc.aId) encA = actor;
+                    if (actor.id == enc.bId) encB = actor;
+                  }
+                }
+                final cat = _cat;
+
+                return Stack(
+                  children: [
+                    for (final actor in _actors) ...[
+                      _buildActorWidget(actor, width, hotspots),
+                      if (findCampusLoungeFx(
+                        resolveCampusLoungeActorValue(
+                          widget.fxOverride,
+                          actor.id,
+                        ),
+                      )
+                          case final actorFx?)
+                        Positioned(
+                          left: actor.x * width + 10,
+                          bottom: (10.0 +
+                                  (1.0 - actor.depth) * 24.0 +
+                                  (actor.isDragging ? 6.0 : 0.0)) +
+                              _actorSpriteSize -
+                              10,
+                          width: 42,
+                          height: 36,
+                          child: IgnorePointer(
+                            child: CampusLoungeFxOverlay(
+                              fxOption: actorFx,
+                              size: 42,
+                            ),
+                          ),
+                        ),
+                    ],
+                    if (cat != null) _buildCatWidget(cat, width),
+                    if (enc != null && encA != null && encB != null)
+                      Positioned(
+                        key: const ValueKey('campus-lounge-encounter'),
+                        left: (encA.x + encB.x) * width / 2 - 16,
+                        bottom: _actorSpriteSize + 16,
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            size: const Size(32, 24),
+                            painter: _LoungeCuePainter(
+                              age: enc.age,
+                              isWarm: enc.isWarm,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
         );
       },
     );
@@ -933,16 +955,19 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
   Widget _buildActorWidget(
     _LoungeActorState actor,
     double stageWidth,
-    bool isZh,
+    List<double> hotspots,
   ) {
     final centerX = actor.x * stageWidth;
-    final bottomOffset = 10.0 + (1.0 - actor.depth) * 24.0;
-    final shadowColor = _theme == _LoungeTheme.lateLamp
-        ? const Color(0x45161310)
-        : const Color(0x2878634B);
-    final isGreetingOrTapped = actor.mode == _LoungeActorMode.greeting ||
-        actor.mode == _LoungeActorMode.celebrating;
-
+    final bottomOffset =
+        10.0 + (1.0 - actor.depth) * 24.0 + (actor.isDragging ? 6.0 : 0.0);
+    final isSelected = widget.selectedActorId == actor.id;
+    final handPose = (actor.mode == _LoungeActorMode.greeting ||
+            actor.pokeTimer > 0 ||
+            actor.isDragging)
+        ? CampusHandPose.raise
+        : null;
+    final jump = _pokeJumpFor(actor);
+    final headTilt = _headTiltFor(actor, hotspots);
     final Widget sprite = actor.isPlayer
         ? CampusPlayerSpritePreview(
             appearance: widget.appearance,
@@ -950,10 +975,10 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
             facingLeft: !actor.facingRight,
             expression: _expressionFor(actor),
             stride: actor.stride,
-            jump: _jumpFor(actor),
-            headTilt: _headTiltFor(actor),
+            jump: jump,
+            headTilt: headTilt,
             isBlinking: _isBlinking(actor),
-            frontHand: _handPoseFor(actor),
+            frontHand: handPose,
             handMotion: _handMotionFor(actor),
             showBag: false,
             paintGroundShadow: false,
@@ -970,58 +995,84 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
             facingLeft: !actor.facingRight,
             expression: _expressionFor(actor),
             stride: actor.stride,
-            jump: _jumpFor(actor),
-            headTilt: _headTiltFor(actor),
+            jump: jump,
+            headTilt: headTilt,
             isBlinking: _isBlinking(actor),
-            frontHand: _handPoseFor(actor),
+            frontHand: handPose,
             handMotion: _handMotionFor(actor),
             showBag: false,
             paintGroundShadow: false,
           );
 
     return Positioned(
+      key: ValueKey('campus-lounge-actor-${actor.id}'),
       left: centerX - _actorSpriteSize / 2,
       bottom: bottomOffset,
       child: GestureDetector(
-        key: ValueKey('campus-lounge-actor-${actor.id}'),
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.interactive
-            ? () => _onActorTap(actor, isZh: isZh)
-            : widget.onBackdropTap,
+        behavior: HitTestBehavior.translucent,
+        onTap: () => _handleActorPoke(actor),
+        onHorizontalDragStart: (_) {
+          actor.isDragging = true;
+          actor.stride = 0;
+          widget.onActorSelected?.call(actor.id);
+          _frameTick.value++;
+        },
+        onHorizontalDragUpdate: (details) {
+          if (stageWidth <= 0) return;
+          actor.x = (actor.x + details.delta.dx / stageWidth).clamp(0.10, 0.88);
+          if (details.delta.dx.abs() > 0.2) {
+            actor.facingRight = details.delta.dx > 0;
+          }
+          _frameTick.value++;
+        },
+        onHorizontalDragEnd: (_) {
+          actor.isDragging = false;
+          actor.mode = _LoungeActorMode.resting;
+          actor.modeTimer = 1.6 + _rng.nextDouble() * 1.4;
+          _frameTick.value++;
+        },
         child: SizedBox(
           width: _actorSpriteSize,
-          height: _actorSpriteSize + 10,
+          height: _actorSpriteSize + 24,
           child: Stack(
-            alignment: Alignment.bottomCenter,
             clipBehavior: Clip.none,
+            alignment: Alignment.bottomCenter,
             children: [
-              // Soft floor shadow
               Positioned(
                 bottom: 5,
                 child: Container(
                   width: 30,
                   height: 6,
                   decoration: BoxDecoration(
-                    color: shadowColor,
+                    color: const Color(0x2878634B),
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
               ),
-              // Existing sprite renderer
+              if (isSelected)
+                Positioned(
+                  bottom: 3.5,
+                  child: Container(
+                    width: 34,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: seafoam, width: 1.2),
+                    ),
+                  ),
+                ),
               Positioned(bottom: 2, child: sprite),
-              // Subtle greeting sparkle dot when waving
-              if (isGreetingOrTapped)
+              if (actor.pokeTimer > 0)
                 Positioned(
                   top: 0,
-                  right: 10,
-                  child: Icon(
-                    actor.mode == _LoungeActorMode.celebrating
-                        ? Icons.auto_awesome_rounded
-                        : Icons.waving_hand_rounded,
-                    size: 11,
-                    color: _theme == _LoungeTheme.lateLamp
-                        ? const Color(0xFFF0CB80)
-                        : seafoam,
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      size: const Size(36, 24),
+                      painter: _LoungeCuePainter(
+                        age: CampusSceneCueTiming.duration - actor.pokeTimer,
+                        isWarm: actor.isComboPoke,
+                      ),
+                    ),
                   ),
                 ),
             ],
@@ -1031,49 +1082,79 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
     );
   }
 
-  Widget _buildBubbleOverlay(_LoungeBubble bubble, double stageWidth) {
-    final actor = _actors.cast<_LoungeActorState?>().firstWhere(
-          (a) => a?.id == bubble.actorId,
-          orElse: () => null,
-        );
-    if (actor == null) return const SizedBox.shrink();
-
-    final maxBubbleWidth = math.min(208.0, stageWidth - 20.0);
-    final anchorX = actor.x * stageWidth;
-    final left = (anchorX - maxBubbleWidth / 2)
-        .clamp(8.0, math.max(8.0, stageWidth - maxBubbleWidth - 8.0));
-    final bottomOffset = 10.0 + (1.0 - actor.depth) * 24.0 + _actorSpriteSize + 4;
-    final clampedBottom = bottomOffset.clamp(68.0, widget.height - 44.0);
-
-    final isNight = _theme == _LoungeTheme.lateLamp;
-    final fill = isNight ? const Color(0xF5FFF9EE) : surfaceCard;
-    final border = isNight ? const Color(0xFFD8BE8F) : borderDefault;
+  Widget _buildCatWidget(_LoungeCatState cat, double stageWidth) {
+    final centerX = cat.x * stageWidth;
+    final bottomOffset = 10.0 + cat.dragYOffset;
+    final tailBeat = math.sin(_elapsedSeconds * 3.0);
+    final isBlinking = (_elapsedSeconds % 4.6) > 4.45;
+    final headTilt =
+        cat.pokeTimer > 0 ? 0.14 : (cat.isDragging ? -0.10 : 0.0);
 
     return Positioned(
-      left: left.toDouble(),
-      bottom: clampedBottom,
-      child: IgnorePointer(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxBubbleWidth),
-          child: Container(
-            key: const ValueKey('campus-lounge-bubble'),
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-            decoration: BoxDecoration(
-              color: fill,
-              borderRadius: BorderRadius.circular(9),
-              border: Border.all(color: border, width: 0.9),
-            ),
-            child: Text(
-              bubble.text,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: gameInk,
-                fontSize: 11,
-                fontWeight: FontWeight.w400,
-                height: 1.32,
+      key: const ValueKey('campus-lounge-cat'),
+      left: centerX - 22,
+      bottom: bottomOffset,
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () {
+          cat.pokeTimer = CampusSceneCueTiming.duration;
+          _frameTick.value++;
+        },
+        onPanStart: (_) {
+          cat.isDragging = true;
+          cat.isWalking = false;
+          _frameTick.value++;
+        },
+        onPanUpdate: (details) {
+          if (stageWidth <= 0) return;
+          cat.x = (cat.x + details.delta.dx / stageWidth).clamp(0.10, 0.88);
+          cat.dragYOffset =
+              (cat.dragYOffset - details.delta.dy).clamp(0.0, 44.0);
+          if (details.delta.dx.abs() > 0.2) {
+            cat.facingLeft = details.delta.dx < 0;
+          }
+          _frameTick.value++;
+        },
+        onPanEnd: (_) {
+          cat.isDragging = false;
+          cat.dragYOffset = 0;
+          cat.pokeTimer = CampusSceneCueTiming.duration;
+          cat.modeTimer = 2.0 + _rng.nextDouble() * 2.0;
+          _frameTick.value++;
+        },
+        child: SizedBox(
+          width: 44,
+          height: 46,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.bottomCenter,
+            children: [
+              Positioned(
+                bottom: 0,
+                child: CampusAmbientCatSprite(
+                  coat: cat.coat,
+                  size: 38,
+                  facingLeft: cat.facingLeft,
+                  tailBeat: tailBeat,
+                  headTilt: headTilt,
+                  isBlinking: isBlinking,
+                  paintGroundShadow: !cat.isDragging,
+                ),
               ),
-            ),
+              if (cat.pokeTimer > 0)
+                Positioned(
+                  top: 0,
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      size: const Size(32, 22),
+                      painter: _LoungeCuePainter(
+                        age: CampusSceneCueTiming.duration - cat.pokeTimer,
+                        isWarm: true,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
@@ -1081,15 +1162,48 @@ class _CampusLoungeStagePreviewState extends State<CampusLoungeStagePreview>
   }
 }
 
+class _LoungeCuePainter extends CustomPainter {
+  const _LoungeCuePainter({required this.age, this.isWarm = false});
+
+  final double age;
+  final bool isWarm;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final opacity = CampusSceneCueTiming.opacity(age);
+    if (opacity <= 0) return;
+    final rise = campusSceneCueRise(age);
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(1.28);
+    drawCampusSceneSmileCue(
+      canvas,
+      Offset(0, -rise),
+      towardActor: 1,
+      opacity: opacity,
+    );
+    if (isWarm) {
+      final tint = CampusScenePalette.warmStar.withValues(alpha: opacity * 0.85);
+      paintCampusSceneGlint(canvas, Offset(-8, -rise - 3), 2.8, tint);
+      paintCampusSceneGlint(canvas, Offset(8, -rise - 4), 2.4, tint);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_LoungeCuePainter old) =>
+      old.age != age || old.isWarm != isWarm;
+}
+
 class CampusLoungeFxOverlay extends StatefulWidget {
   const CampusLoungeFxOverlay({
     super.key,
     required this.fxOption,
-    required this.appearance,
+    this.size = 44,
   });
 
   final CampusLoungeFxOption fxOption;
-  final CampusAppearance appearance;
+  final double size;
 
   @override
   State<CampusLoungeFxOverlay> createState() => _CampusLoungeFxOverlayState();
@@ -1104,7 +1218,7 @@ class _CampusLoungeFxOverlayState extends State<CampusLoungeFxOverlay>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2800),
+      duration: const Duration(milliseconds: 2200),
     )..repeat();
   }
 
@@ -1116,491 +1230,348 @@ class _CampusLoungeFxOverlayState extends State<CampusLoungeFxOverlay>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        return CustomPaint(
-          painter: _LoungeFxPainter(
-            fxOption: widget.fxOption,
-            appearance: widget.appearance,
-            t: _controller.value,
-          ),
-        );
-      },
+    if (widget.fxOption.chibiFx == CampusChibiFx.none) {
+      return const SizedBox.shrink();
+    }
+    return SizedBox(
+      width: widget.size,
+      height: widget.size * 36 / 42,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          return CustomPaint(
+            painter: _ChibiFxPainter(
+              fx: widget.fxOption.chibiFx,
+              t: _controller.value,
+            ),
+          );
+        },
+      ),
     );
   }
 }
 
-class _LoungeFxPainter extends CustomPainter {
-  _LoungeFxPainter({
-    required this.fxOption,
-    required this.appearance,
+class _ChibiFxPainter extends CustomPainter {
+  const _ChibiFxPainter({
+    required this.fx,
     required this.t,
   });
 
-  final CampusLoungeFxOption fxOption;
-  final CampusAppearance appearance;
+  final CampusChibiFx fx;
   final double t;
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final preset = fxOption.preset;
-    if (preset != null) {
-      drawCampusFxPresetBurst(
-        canvas,
-        size,
-        look: appearance.look,
-        appearance: appearance,
-        preset: preset,
-        t: t,
-        seed: 306,
-        foreground: false,
-      );
-      drawCampusFxPresetBurst(
-        canvas,
-        size,
-        look: appearance.look,
-        appearance: appearance,
-        preset: preset,
-        t: t,
-        seed: 306,
-        foreground: true,
-      );
-      return;
-    }
-    final failPreset = fxOption.failPreset;
-    if (failPreset != null) {
-      final unit = math.min(size.width, size.height);
-      drawCampusSettlementFailureMood(
-        canvas,
-        size,
-        t * 2.4,
-        unit,
-        failPreset,
-      );
-    }
+  static double _envelope(double u) {
+    if (u < 0.14) return Curves.easeOut.transform(u / 0.14);
+    if (u < 0.68) return 1.0;
+    return 1.0 - Curves.easeInOut.transform((u - 0.68) / 0.32);
   }
 
-  @override
-  bool shouldRepaint(_LoungeFxPainter old) =>
-      old.fxOption.id != fxOption.id ||
-      old.appearance.look != appearance.look ||
-      old.t != t;
-}
-
-class _SouvenirShelfRow extends StatelessWidget {
-  const _SouvenirShelfRow({
-    required this.items,
-    required this.theme,
-    required this.isZh,
-  });
-
-  final List<CampusItem> items;
-  final _LoungeTheme theme;
-  final bool isZh;
-
-  @override
-  Widget build(BuildContext context) {
-    final isNight = theme == _LoungeTheme.lateLamp;
-    final slotFill =
-        isNight ? const Color(0x30FFF5DF) : surfaceCard.withValues(alpha: 0.78);
-    final slotBorder = isNight
-        ? const Color(0x45E9C988)
-        : borderDefault.withValues(alpha: 0.65);
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < items.length; i++) ...[
-          if (i > 0) const SizedBox(width: 5),
-          Tooltip(
-            message: isZh ? items[i].nameZh : items[i].nameEn,
-            child: Container(
-              width: 24,
-              height: 24,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: slotFill,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: slotBorder, width: 0.7),
-              ),
-              child: CampusProductIcon(
-                item: items[i],
-                size: 20,
-              ),
-            ),
-          ),
-        ],
-      ],
+  static void _stroke(Canvas canvas, Path path, Color color, double width) {
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
     );
   }
-}
 
-class _DormLoungeBackdropPainter extends CustomPainter {
-  _DormLoungeBackdropPainter({
-    required this.theme,
-    required this.elapsed,
-    required this.hasShelfItems,
-  });
-
-  final _LoungeTheme theme;
-  final double elapsed;
-  final bool hasShelfItems;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final floorY = h * 0.66;
-    final pulse = 0.5 + 0.5 * math.sin(elapsed * 2 * math.pi / 6.0);
-
-    final (
-      wallColor,
-      wainscotColor,
-      trimColor,
-      floorColor,
-      plankColor,
-      woodColor,
-      woodShadow,
-    ) = switch (theme) {
-      _LoungeTheme.sunlit => (
-          const Color(0xFFFBF3E6),
-          const Color(0xFFF3E6D2),
-          const Color(0xFFE2CEB2),
-          const Color(0xFFE7D3B6),
-          const Color(0xFFD6BC9A),
-          const Color(0xFFCFA981),
-          const Color(0xFFB58E67),
-        ),
-      _LoungeTheme.bayDusk => (
-          const Color(0xFFFAECE0),
-          const Color(0xFFEED9C6),
-          const Color(0xFFDEC1A8),
-          const Color(0xFFDFC1A6),
-          const Color(0xFFCBA789),
-          const Color(0xFFC19776),
-          const Color(0xFFA77E5E),
-        ),
-      _LoungeTheme.lateLamp => (
-          const Color(0xFF31393D),
-          const Color(0xFF293034),
-          const Color(0xFF3E474C),
-          const Color(0xFF473D35),
-          const Color(0xFF3A312A),
-          const Color(0xFF665243),
-          const Color(0xFF514034),
-        ),
-    };
-
-    final fillPaint = Paint()..style = PaintingStyle.fill;
-    final strokePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
-
-    // 1. Wall & lower wainscot
-    fillPaint.color = wallColor;
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, floorY), fillPaint);
-
-    fillPaint.color = wainscotColor;
-    canvas.drawRect(
-      Rect.fromLTWH(0, floorY - 22, w, 22),
-      fillPaint,
-    );
-
-    strokePaint.color = trimColor;
-    canvas.drawLine(Offset(0, floorY - 22), Offset(w, floorY - 22), strokePaint);
-    canvas.drawLine(Offset(0, floorY), Offset(w, floorY), strokePaint);
-
-    // 2. Wooden floor & quiet plank lines
-    fillPaint.color = floorColor;
-    canvas.drawRect(Rect.fromLTWH(0, floorY, w, h - floorY), fillPaint);
-
-    strokePaint
-      ..color = plankColor.withValues(alpha: 0.55)
-      ..strokeWidth = 0.8;
-    for (final ratio in const [0.76, 0.87]) {
-      final y = h * ratio;
-      canvas.drawLine(Offset(0, y), Offset(w, y), strokePaint);
-    }
-
-    // Center soft dorm rug
-    final rugRect = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(w * 0.48, floorY + (h - floorY) * 0.52),
-        width: w * 0.44,
-        height: 22,
-      ),
-      const Radius.circular(8),
-    );
-    fillPaint.color = switch (theme) {
-      _LoungeTheme.sunlit => const Color(0xFFD9E3D8),
-      _LoungeTheme.bayDusk => const Color(0xFFE7CFC0),
-      _LoungeTheme.lateLamp => const Color(0xFF574C44),
-    };
-    canvas.drawRRect(rugRect, fillPaint);
-
-    // 3. Large dorm window (left-center)
-    final winRect = Rect.fromLTWH(18, 16, math.min(118, w * 0.36), 66);
-    _paintWindow(canvas, winRect, pulse);
-
-    // 4. Wall display shelf (upper right)
-    final shelfLeft = w - 128;
-    const shelfY = 48.0;
-    fillPaint.color = woodColor;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(shelfLeft, shelfY, 114, 5),
-        const Radius.circular(2),
-      ),
-      fillPaint,
-    );
-    fillPaint.color = woodShadow;
-    canvas.drawRect(Rect.fromLTWH(shelfLeft + 14, shelfY + 5, 4, 6), fillPaint);
-    canvas.drawRect(Rect.fromLTWH(shelfLeft + 96, shelfY + 5, 4, 6), fillPaint);
-
-    if (!hasShelfItems) {
-      // Quiet decorative books & small potted plant when inventory is empty
-      fillPaint.color = theme == _LoungeTheme.lateLamp
-          ? const Color(0xFF5A7569)
-          : const Color(0xFF7B9E89);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(shelfLeft + 14, shelfY - 14, 7, 14),
-          const Radius.circular(1.5),
-        ),
-        fillPaint,
-      );
-      fillPaint.color = theme == _LoungeTheme.lateLamp
-          ? const Color(0xFF9C7B5C)
-          : const Color(0xFFC58C68);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(shelfLeft + 23, shelfY - 11, 6, 11),
-          const Radius.circular(1.5),
-        ),
-        fillPaint,
-      );
-      // Small ceramic pot + leaf
-      fillPaint.color = theme == _LoungeTheme.lateLamp
-          ? const Color(0xFF8B7A69)
-          : const Color(0xFFD5BE9E);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(shelfLeft + 84, shelfY - 8, 10, 8),
-          const Radius.circular(2),
-        ),
-        fillPaint,
-      );
-      fillPaint.color = theme == _LoungeTheme.lateLamp
-          ? const Color(0xFF567A63)
-          : const Color(0xFF648D73);
-      canvas.drawCircle(Offset(shelfLeft + 89, shelfY - 11), 4.5, fillPaint);
-    }
-
-    // 5. Study desk + desk lamp on the right side
-    final deskW = math.min(82.0, w * 0.25);
-    final deskLeft = w - deskW - 14;
-    final deskTop = floorY - 26;
-    fillPaint.color = woodColor;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(deskLeft, deskTop, deskW, 6),
-        const Radius.circular(2),
-      ),
-      fillPaint,
-    );
-    fillPaint.color = woodShadow;
-    canvas.drawRect(Rect.fromLTWH(deskLeft + 6, deskTop + 6, 5, 22), fillPaint);
-    canvas.drawRect(
-      Rect.fromLTWH(deskLeft + deskW - 11, deskTop + 6, 5, 22),
-      fillPaint,
-    );
-
-    // Small open notebook on desk
-    fillPaint.color = theme == _LoungeTheme.lateLamp
-        ? const Color(0xFFE6DCC8)
-        : const Color(0xFFFFFDF8);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(deskLeft + 12, deskTop - 3, 20, 3),
-        const Radius.circular(1),
-      ),
-      fillPaint,
-    );
-
-    // Desk lamp
-    final lampBaseX = deskLeft + deskW - 18;
-    strokePaint
-      ..color = theme == _LoungeTheme.lateLamp
-          ? const Color(0xFFBBA98B)
-          : const Color(0xFF7B6B5C)
-      ..strokeWidth = 1.6;
+  static void _line(
+    Canvas canvas,
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    Color color,
+    double width,
+  ) {
     canvas.drawLine(
-      Offset(lampBaseX, deskTop),
-      Offset(lampBaseX + 3, deskTop - 16),
-      strokePaint,
+      Offset(x1, y1),
+      Offset(x2, y2),
+      Paint()
+        ..color = color
+        ..strokeWidth = width
+        ..strokeCap = StrokeCap.round,
     );
-    canvas.drawLine(
-      Offset(lampBaseX + 3, deskTop - 16),
-      Offset(lampBaseX - 5, deskTop - 20),
-      strokePaint,
-    );
-    fillPaint.color = theme == _LoungeTheme.lateLamp
-        ? const Color(0xFFEDC97D)
-        : const Color(0xFFE6D8BE);
-    final shade = Path()
-      ..moveTo(lampBaseX - 11, deskTop - 16)
-      ..lineTo(lampBaseX - 2, deskTop - 22)
-      ..lineTo(lampBaseX + 1, deskTop - 14)
-      ..close();
-    canvas.drawPath(shade, fillPaint);
-
-    // Ambient lighting overlay (sunlight slant / sunset wash / warm night lamp cone)
-    if (theme == _LoungeTheme.sunlit) {
-      final beam = Path()
-        ..moveTo(winRect.left + 8, winRect.bottom)
-        ..lineTo(winRect.right, winRect.bottom)
-        ..lineTo(winRect.right + 44, h)
-        ..lineTo(winRect.left + 32, h)
-        ..close();
-      fillPaint.color = const Color(0xFFFFF8E4)
-          .withValues(alpha: 0.24 + 0.08 * pulse);
-      canvas.drawPath(beam, fillPaint);
-    } else if (theme == _LoungeTheme.bayDusk) {
-      final beam = Path()
-        ..moveTo(winRect.left + 6, winRect.bottom)
-        ..lineTo(winRect.right, winRect.bottom)
-        ..lineTo(winRect.right + 52, h)
-        ..lineTo(winRect.left + 36, h)
-        ..close();
-      fillPaint.color = const Color(0xFFF7CFA0)
-          .withValues(alpha: 0.20 + 0.07 * pulse);
-      canvas.drawPath(beam, fillPaint);
-    } else {
-      final cone = Path()
-        ..moveTo(lampBaseX - 10, deskTop - 15)
-        ..lineTo(lampBaseX, deskTop - 15)
-        ..lineTo(lampBaseX + 24, floorY + 26)
-        ..lineTo(lampBaseX - 52, floorY + 26)
-        ..close();
-      fillPaint.color = const Color(0xFFF5CC7A)
-          .withValues(alpha: 0.14 + 0.06 * pulse);
-      canvas.drawPath(cone, fillPaint);
-    }
   }
 
-  void _paintWindow(Canvas canvas, Rect rect, double pulse) {
-    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(6));
+  void _drawSpeechBubble(Canvas canvas, String mark, double u) {
+    final alpha = _envelope(u);
+    if (alpha <= 0.01) return;
+    final pop = u < 0.16
+        ? 0.84 + 0.16 * Curves.easeOutBack.transform((u / 0.16).clamp(0.0, 1.0))
+        : 1.0;
+    final bob = -1.8 * math.sin(u * math.pi);
+    final border =
+        CampusScenePalette.bubbleOutline.withValues(alpha: alpha * 0.92);
+    final ink = const Color(0xff485863).withValues(alpha: alpha);
+
     canvas.save();
-    canvas.clipRRect(rrect);
+    canvas.translate(21, 18 + bob);
+    canvas.scale(pop * 1.15);
 
-    final paint = Paint()..style = PaintingStyle.fill;
+    canvas.save();
+    canvas.scale(-1, 1);
+    const round = Rect.fromLTWH(-10, -10, 20, 20);
+    final shape = Path()
+      ..arcTo(round, 1.25, 2 * math.pi - 0.55, true)
+      ..quadraticBezierTo(8, 9.5, 8.5, 12)
+      ..quadraticBezierTo(
+          5.7, 11.5, 10 * math.cos(1.25), 10 * math.sin(1.25))
+      ..close();
+    canvas.drawPath(shape, Paint()..color = Colors.white.withValues(alpha: alpha));
+    _stroke(canvas, shape, border, 0.72);
+    canvas.restore();
 
-    switch (theme) {
-      case _LoungeTheme.sunlit:
-        paint.color = const Color(0xFFDCEBE4);
-        canvas.drawRect(rect, paint);
-        // Distant sunlit courtyard tree canopy
-        paint.color = const Color(0xFFA2BDA6);
-        canvas.drawCircle(Offset(rect.left + 26, rect.bottom - 6), 22, paint);
-        paint.color = const Color(0xFF83A48B);
-        canvas.drawCircle(Offset(rect.right - 24, rect.bottom - 2), 26, paint);
-        // Quiet cloud drift
-        paint.color = const Color(0xCCFFFDF8);
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(rect.left + 16 + pulse * 4, rect.top + 13, 30, 8),
-            const Radius.circular(4),
-          ),
-          paint,
+    switch (mark) {
+      case '!':
+        _line(canvas, 0, -4.9, 0, 1.5, ink, 1.55);
+        canvas.drawCircle(const Offset(0, 4.0), 0.95, Paint()..color = ink);
+      case '?':
+        _stroke(
+          canvas,
+          Path()
+            ..moveTo(-2.7, -2.1)
+            ..cubicTo(-2.8, -6.0, 3.7, -6.0, 2.5, -2.0)
+            ..quadraticBezierTo(1.8, -0.5, 0, 0.3)
+            ..lineTo(0, 1.65),
+          ink,
+          1.4,
         );
-      case _LoungeTheme.bayDusk:
-        paint.shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFE2A681), Color(0xFFF5D0A9)],
-        ).createShader(rect);
-        canvas.drawRect(rect, paint);
-        paint.shader = null;
-        // Sunset sun over Dayu Bay
-        paint.color = const Color(0xFFFCE2B0);
-        canvas.drawCircle(
-          Offset(rect.center.dx + 12, rect.bottom - 20),
-          11,
-          paint,
-        );
-        // Dayu Bay water horizon + shimmer
-        paint.color = const Color(0xFFB59A92);
-        canvas.drawRect(
-          Rect.fromLTWH(rect.left, rect.bottom - 18, rect.width, 18),
-          paint,
-        );
-        paint.color = const Color(0xFFFCE1B0)
-            .withValues(alpha: 0.55 + 0.10 * pulse);
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(rect.center.dx - 4, rect.bottom - 12, 30, 2.5),
-            const Radius.circular(2),
-          ),
-          paint,
-        );
-      case _LoungeTheme.lateLamp:
-        paint.color = const Color(0xFF212B34);
-        canvas.drawRect(rect, paint);
-        // Crescent moon
-        final moonCenter = Offset(rect.right - 24, rect.top + 18);
-        paint.color = const Color(0xFFF2DFB4);
-        canvas.drawCircle(moonCenter, 7, paint);
-        paint.color = const Color(0xFF212B34);
-        canvas.drawCircle(moonCenter + const Offset(3, -1.5), 6, paint);
-        // Subtle stars
-        const stars = [
-          Offset(0.18, 0.25),
-          Offset(0.36, 0.42),
-          Offset(0.55, 0.22),
-          Offset(0.28, 0.68),
-          Offset(0.68, 0.56),
-        ];
-        for (var i = 0; i < stars.length; i++) {
-          final alpha = 0.42 + 0.12 * (i.isEven ? pulse : (1 - pulse));
-          paint.color = const Color(0xFFF5E6C4).withValues(alpha: alpha);
+        canvas.drawCircle(const Offset(0, 4.0), 0.95, Paint()..color = ink);
+      case '…':
+        for (var i = 0; i < 3; i++) {
+          final dx = -3.8 + i * 3.8;
+          final bounce = -0.9 *
+              math.max(0.0, math.sin((u * 2.5 - i * 0.22) * math.pi));
           canvas.drawCircle(
-            Offset(
-              rect.left + rect.width * stars[i].dx,
-              rect.top + rect.height * stars[i].dy,
-            ),
-            1.2,
-            paint,
+            Offset(dx, 0.65 + bounce),
+            1.1,
+            Paint()..color = ink,
           );
+        }
+    }
+    canvas.restore();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (fx == CampusChibiFx.none) return;
+    final scale = math.min(size.width / 42.0, size.height / 36.0);
+    canvas.save();
+    canvas.translate(
+      (size.width - 42.0 * scale) / 2,
+      (size.height - 36.0 * scale) / 2,
+    );
+    canvas.scale(scale);
+
+    switch (fx) {
+      case CampusChibiFx.none:
+        break;
+      case CampusChibiFx.smile:
+        final alpha = _envelope(t);
+        if (alpha > 0.01) {
+          final rise = t * 6.0;
+          canvas.save();
+          canvas.translate(18, 22 - rise);
+          canvas.scale(1.38);
+          drawCampusSceneSmileCue(
+            canvas,
+            Offset.zero,
+            towardActor: -1,
+            opacity: alpha,
+          );
+          canvas.restore();
+        }
+        final u2 = (t + 0.42) % 1.0;
+        final a2 = _envelope(u2);
+        if (a2 > 0.01) {
+          paintCampusSceneGlint(
+            canvas,
+            Offset(30, 16 - u2 * 5.0),
+            3.2,
+            CampusScenePalette.warmStar.withValues(alpha: a2 * 0.85),
+          );
+        }
+      case CampusChibiFx.exclaim:
+        _drawSpeechBubble(canvas, '!', t);
+      case CampusChibiFx.question:
+        _drawSpeechBubble(canvas, '?', t);
+      case CampusChibiFx.ellipsis:
+        _drawSpeechBubble(canvas, '…', t);
+      case CampusChibiFx.music:
+        for (var i = 0; i < 2; i++) {
+          final q = (t + i * 0.48) % 1.0;
+          final alpha = _envelope(q);
+          if (alpha <= 0.01) continue;
+          final x = 12.0 + i * 13.0 + 4.5 * q;
+          final y = 27.0 - 15.0 * q;
+          final ink = CampusScenePalette.accent(
+            i.isEven ? const Color(0xffc9811c) : const Color(0xff357fac),
+          ).withValues(alpha: alpha * 0.94);
+          canvas.drawOval(
+            Rect.fromCenter(center: Offset(x, y), width: 6.0, height: 4.3),
+            Paint()..color = ink,
+          );
+          _line(canvas, x + 2.4, y, x + 2.4, y - 10.5, ink, 1.45);
+          _stroke(
+            canvas,
+            Path()
+              ..moveTo(x + 2.4, y - 10.5)
+              ..quadraticBezierTo(x + 7.2, y - 10.2, x + 8.4, y - 5.8),
+            ink,
+            1.45,
+          );
+        }
+      case CampusChibiFx.sleep:
+        for (var i = 0; i < 2; i++) {
+          final q = (t + i * 0.48) % 1.0;
+          final alpha = _envelope(q);
+          if (alpha <= 0.01) continue;
+          final zx = 11.0 + q * 16.0;
+          final zy = 27.0 - q * 17.0;
+          final s = 2.6 + q * 2.1;
+          final ink = CampusScenePalette.accent(const Color(0xff7d95a6))
+              .withValues(alpha: alpha * 0.88);
+          _stroke(
+            canvas,
+            Path()
+              ..moveTo(zx - s, zy - s * 0.9)
+              ..lineTo(zx + s, zy - s * 0.9)
+              ..lineTo(zx - s, zy + s * 0.9)
+              ..lineTo(zx + s, zy + s * 0.9),
+            ink,
+            1.45,
+          );
+        }
+      case CampusChibiFx.glint:
+        final q1 = t;
+        final a1 = _envelope(q1);
+        if (a1 > 0.01) {
+          final amber = CampusScenePalette.accent(const Color(0xffc18b39))
+              .withValues(alpha: a1 * 0.92);
+          paintCampusSceneGlint(
+            canvas,
+            Offset(15 + 5 * q1, 21 - 8 * q1),
+            5.4 + 1.1 * math.sin(q1 * math.pi),
+            amber,
+          );
+        }
+        final q2 = (t + 0.36) % 1.0;
+        final a2 = _envelope(q2);
+        if (a2 > 0.01) {
+          final teal = CampusScenePalette.accent(const Color(0xff679ba3))
+              .withValues(alpha: a2 * 0.88);
+          paintCampusSceneGlint(
+            canvas,
+            Offset(29 - 3 * q2, 16 - 7 * q2),
+            3.8,
+            teal,
+          );
+          canvas.drawCircle(
+            Offset(23, 25 - 6 * q2),
+            1.3,
+            Paint()
+              ..color = CampusScenePalette.warmStar
+                  .withValues(alpha: a2 * 0.9),
+          );
+        }
+      case CampusChibiFx.bubbles:
+        for (var i = 0; i < 3; i++) {
+          final q = (t + i * 0.33) % 1.0;
+          final alpha = _envelope(q);
+          if (alpha <= 0.01) continue;
+          final bx = 12.0 + i * 9.0 + math.sin(q * math.pi * 2 + i) * 2.4;
+          final by = 28.0 - q * 19.0;
+          final r = 2.6 + (i % 2) * 1.1;
+          final ring = CampusScenePalette.accent(const Color(0xff65b8ef))
+              .withValues(alpha: alpha * 0.85);
+          final fillTint = const Color(0xffd7edf0).withValues(alpha: alpha * 0.35);
+          canvas.drawCircle(Offset(bx, by), r, Paint()..color = fillTint);
+          _stroke(
+            canvas,
+            Path()..addOval(Rect.fromCircle(center: Offset(bx, by), radius: r)),
+            ring,
+            1.15,
+          );
+          canvas.drawCircle(
+            Offset(bx - r * 0.35, by - r * 0.35),
+            0.85,
+            Paint()
+              ..color = const Color(0xfffcf1cc).withValues(alpha: alpha * 0.92),
+          );
+        }
+      case CampusChibiFx.steam:
+        for (var i = 0; i < 2; i++) {
+          final q = (t + i * 0.45) % 1.0;
+          final alpha = _envelope(q);
+          if (alpha <= 0.01) continue;
+          final x = 15.0 + i * 11.0;
+          final y = 25.0 - q * 11.0;
+          final bend = 3.6 * math.sin(q * math.pi * 2 + i);
+          final color = CampusScenePalette.accent(const Color(0xffefd9a8))
+              .withValues(alpha: alpha * 0.92);
+          _stroke(
+            canvas,
+            Path()
+              ..moveTo(x, y + 6.5)
+              ..cubicTo(x + bend, y + 1.5, x - bend, y - 2.0, x - 0.8, y - 6.5),
+            color,
+            1.8,
+          );
+        }
+      case CampusChibiFx.motion:
+        final alpha = _envelope(t);
+        if (alpha > 0.01) {
+          final shift = t * 8.0;
+          final amber = CampusScenePalette.accent(const Color(0xffc18b39))
+              .withValues(alpha: alpha * 0.88);
+          final slate = CampusScenePalette.accent(const Color(0xff7d95a6))
+              .withValues(alpha: alpha * 0.78);
+          _line(canvas, 8 + shift, 12, 22 + shift, 10.5, amber, 1.5);
+          _line(canvas, 12 + shift, 18, 29 + shift, 16.5, slate, 1.5);
+          _line(canvas, 9 + shift, 24, 21 + shift, 23.0, amber, 1.35);
+          canvas.drawCircle(
+            Offset(6 + shift * 0.6, 18.5),
+            1.5,
+            Paint()..color = amber.withValues(alpha: alpha * 0.7),
+          );
+        }
+      case CampusChibiFx.leaves:
+        for (var i = 0; i < 2; i++) {
+          final q = (t + i * 0.5) % 1.0;
+          final alpha = _envelope(q);
+          if (alpha <= 0.01) continue;
+          final lx = 10.0 + i * 8.0 + q * 16.0;
+          final ly = 10.0 + q * 17.0 + math.sin(q * math.pi * 2.5 + i) * 3.0;
+          final leafColor = CampusScenePalette.accent(
+            i.isEven ? const Color(0xff9dc18c) : const Color(0xffe6bc7a),
+          ).withValues(alpha: alpha * 0.90);
+          canvas.save();
+          canvas.translate(lx, ly);
+          canvas.rotate(math.sin(q * math.pi * 3 + i) * 0.65 - 0.3);
+          canvas.drawOval(
+            Rect.fromCenter(center: Offset.zero, width: 8.4, height: 4.4),
+            Paint()..color = leafColor,
+          );
+          _line(
+            canvas,
+            -3.0,
+            0,
+            3.0,
+            0,
+            CampusScenePalette.cuePaper.withValues(alpha: alpha * 0.7),
+            0.7,
+          );
+          canvas.restore();
         }
     }
 
     canvas.restore();
-
-    // Window frame & mullions
-    final framePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0
-      ..color = theme == _LoungeTheme.lateLamp
-          ? const Color(0xFF535D63)
-          : const Color(0xFFD8C2A6);
-    canvas.drawRRect(rrect, framePaint);
-    framePaint.strokeWidth = 1.2;
-    canvas.drawLine(
-      Offset(rect.center.dx, rect.top),
-      Offset(rect.center.dx, rect.bottom),
-      framePaint,
-    );
-    canvas.drawLine(
-      Offset(rect.left, rect.bottom - 18),
-      Offset(rect.right, rect.bottom - 18),
-      framePaint,
-    );
   }
 
   @override
-  bool shouldRepaint(_DormLoungeBackdropPainter old) =>
-      old.theme != theme ||
-      old.hasShelfItems != hasShelfItems ||
-      (old.elapsed - elapsed).abs() > 0.04;
+  bool shouldRepaint(_ChibiFxPainter old) => old.fx != fx || old.t != t;
 }

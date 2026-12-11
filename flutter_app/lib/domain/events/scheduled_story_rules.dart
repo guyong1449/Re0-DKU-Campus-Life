@@ -318,7 +318,8 @@ ScheduledCampusStory? selectApprovedCampusEvent(CampusRun run, String actionId,
           run.roguelikeCounters['approvedOpenedWeek:$id'] !=
           run.totalWeekPlayed)
       .toList();
-  final pool = freshThisWeek.isNotEmpty ? freshThisWeek : candidates;
+  if (freshThisWeek.isEmpty) return null;
+  final pool = freshThisWeek;
   final ordinal = run.roguelikeCounters['approvedCoreStarts:$family'] ?? 0;
   final offset = (run.seed + run.totalWeekPlayed * 3 + ordinal) % pool.length;
   final rotated = [...pool.skip(offset), ...pool.take(offset)];

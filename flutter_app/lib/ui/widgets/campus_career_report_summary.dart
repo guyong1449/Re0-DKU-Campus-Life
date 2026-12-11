@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/campus_catalog.dart';
+import '../../domain/engine/campus_fallback_policy.dart';
 import '../../domain/engine/campus_requirements.dart';
 import '../../domain/engine/major_catalog.dart';
 import '../../domain/models/campus_career.dart';
@@ -37,15 +38,20 @@ extension CampusCareerReportSummary on CampusCareerReportData {
       for (final w in weeks) w.round: w,
     };
 
-    final focus = run.goal == 'open'
-        ? switch (ending) {
-            CampusEnding.academic => 'gpa',
-            CampusEnding.research => 'research',
-            CampusEnding.romance => 'romance',
-            CampusEnding.life => 'life',
-            _ => 'balanced',
-          }
-        : run.goal;
+    final focus = switch (run.goal) {
+      'open' => switch (ending) {
+          CampusEnding.academic => 'gpa',
+          CampusEnding.research => 'research',
+          CampusEnding.romance => 'romance',
+          CampusEnding.life => 'life',
+          CampusEnding.balanced || CampusEnding.open => 'balanced',
+        },
+      'gpa' || 'research' || 'romance' || 'life' || 'balanced' => run.goal,
+      final unknown => CampusFallbackPolicy.failMissingConfig(
+          'career_report_summary',
+          'Unknown run.goal "$unknown".',
+        ),
+    };
 
     final history = collectWeekHistory(context, weeks);
     final transcript = collectReportTranscript(history, currentEnding);
@@ -66,7 +72,7 @@ extension CampusCareerReportSummary on CampusCareerReportData {
       CampusEnding.research => 'pilot',
       CampusEnding.academic => 'homework',
       CampusEnding.life => 'club',
-      _ => 'lakeWalk',
+      CampusEnding.balanced || CampusEnding.open => 'lakeWalk',
     };
     final coverTask = coverAction == null
         ? CampusTask(fallbackSceneId, ('', ''), ('', ''), routeMetric, 0, 0)

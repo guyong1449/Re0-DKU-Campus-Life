@@ -267,7 +267,6 @@ extension CampusCareerReportCards on CampusCareerReportData {
     BuildContext context, {
     required List<MapEntry<String, List<CampusRelationshipEpisode>>> peers,
     required Map<RelationshipCopy, int> allProfessors,
-    required List<RelationshipCopy> undatedProfessors,
   }) {
     final tr = context.choose;
     String label(CampusCopy copy) => tr(copy.$1, copy.$2);

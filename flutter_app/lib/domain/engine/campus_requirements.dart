@@ -7,7 +7,7 @@ import '../models/game.dart';
 import 'campus_catalog.dart';
 import 'campus_fallback_policy.dart';
 import 'campus_balance_config.dart';
-import 'campus_copy_config.dart' show CampusClassmateRoster;
+
 import 'campus_if_catalog.dart';
 
 part 'campus_r101_endings.dart';
@@ -583,12 +583,11 @@ bool isCampusResearchUnlocked(CampusRun run) =>
     run.totalWeekPlayed >= CampusSparkAndTaskBalance.researchTaskUnlockWeek;
 
 /// Canonical IDs of classmates the player has already met across the recurring
-/// roster, campus peers (excluding legacy aliases), and crushes.
+/// roster, campus peers, and crushes.
 List<String> campusUnlockedClassmateIds(CampusRun run) {
   final candidates = <String>{
     ...campusRecurringContacts.keys,
-    for (final id in campusPeers.keys)
-      if (!CampusClassmateRoster.legacyPeerToCore.containsKey(id)) id,
+    ...campusPeers.keys,
     ...run.crushIds,
   };
   return List<String>.unmodifiable([
@@ -847,7 +846,7 @@ CampusEndingProgress campusRegularEndingProgress(
             run.tech < techPeak &&
             run.social < socialPeak,
       ),
-    _ => CampusEndingProgress(
+    'college_daily_life' => CampusEndingProgress(
         metrics: [
           CampusEndingProgressMetric(
             kind: CampusEndingMetricKind.week,
@@ -857,6 +856,7 @@ CampusEndingProgress campusRegularEndingProgress(
         ],
         active: false,
       ),
+    _ => CampusFallbackPolicy.failMissingConfig('requirements.endingProgress', 'Unknown regular ending "$endingId"'),
   };
 }
 

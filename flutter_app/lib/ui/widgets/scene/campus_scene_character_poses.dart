@@ -112,7 +112,7 @@ CampusSpriteExpression campusLiveSceneFace(
         0 => CampusSpriteExpression.smile,
         1 => cycle.isEven
             ? CampusSpriteExpression.surprise
-            : CampusSpriteExpression.smirk,
+            : CampusSpriteExpression.smile,
         _ => CampusSpriteExpression.bright,
       },
     CampusSceneActivity.ask ||
@@ -128,7 +128,7 @@ CampusSpriteExpression campusLiveSceneFace(
               0 => CampusSpriteExpression.talk,
               1 => CampusSpriteExpression.bright,
               _ => variant.isOdd
-                  ? CampusSpriteExpression.smirk
+                  ? CampusSpriteExpression.bright
                   : CampusSpriteExpression.smile,
             }
           : switch (slot) {
@@ -264,7 +264,7 @@ CampusSpriteExpression campusLiveSceneFace(
         1 => CampusSpriteExpression.bright,
         _ => cycle.isEven
             ? CampusSpriteExpression.talk
-            : CampusSpriteExpression.smirk,
+            : CampusSpriteExpression.smile,
       },
   };
 }

@@ -49,7 +49,7 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "趁热咬开两个皮薄馅足的肉包，再配上一杯暖手的豆浆，胃里瞬间踏实下来。慢悠悠晃进教室时离打铃还有好几分钟，甚至顺手抢到了后排靠窗的好座。",
+      "resultTextZh": "趁热咬开两个皮薄馅足的肉包，再配上一杯暖手的豆浆，胃里一下暖和起来。慢悠悠晃进教室时离打铃还有好几分钟，甚至占到了后排靠窗的好座。",
       "resultTextEn": "Two piping-hot steamed buns and a cup of warm soy milk settle your stomach right away. You stroll into the classroom with minutes to spare and even snag a window seat."
     },
     {
@@ -126,7 +126,7 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你刚举起相机，黑猫居然配合地歪了下脑袋，琥珀色眼睛正好迎着晚霞反出一圈金边。连拍好几张张张出片，走回校门的路上你忍不住翻着相册傻笑了半天。",
+      "resultTextZh": "你刚举起相机，黑猫居然配合地歪了下脑袋，琥珀色眼睛正好迎着晚霞反出一圈金边。连拍好几张张张出片，走回校门的路上你翻着相册傻笑了半天。",
       "resultTextEn": "Right as you raise the camera, the black cat obligingly tilts its head, its amber eyes catching a gold rim of sunset light. Every shot is a keeper, and you catch yourself grinning at your screen all the way back."
     },
     {
@@ -194,7 +194,7 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "洗完热水澡钻进晒过的被窝，你顺手把明早的闹钟全拨成了灰色。脑袋刚沾枕头就沉沉睡去，醒来时窗外太阳都已经老高了。",
+      "resultTextZh": "洗完热水澡钻进晒过的被窝，你直接把明早的闹钟全拨成了灰色。脑袋刚沾枕头就沉沉睡去，醒来时窗外太阳都已经老高了。",
       "resultTextEn": "You climb under a fresh blanket after a hot shower and toggle every morning alarm off. You are out the second your head hits the pillow, waking up only when sunlight fills the room."
     },
     {
@@ -211,7 +211,7 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "放着歌把下周的 Canvas 截止日期和零散笔记归好类，桌面一下子清爽不少。心里的石头落了地，再往床上一倒格外踏实。",
+      "resultTextZh": "放着歌把下周的 Canvas DDL 标好，顺便把零散笔记归进文件夹，桌面一下子清爽不少。心里的石头落了地，往床上一倒整个人都松了。",
       "resultTextEn": "With music playing, you line up next week’s Canvas deadlines and tidy your loose notes. Once the desk is clear, collapsing into bed feels twice as good."
     },
     {

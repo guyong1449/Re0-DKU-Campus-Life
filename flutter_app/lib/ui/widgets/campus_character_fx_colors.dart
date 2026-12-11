@@ -82,10 +82,6 @@ List<Color> campusAppearanceFxTriad(CampusAppearance appearance) {
   return campusCharacterFxTriad(appearance.look);
 }
 
-/// Primary hue shade for legacy callers.
-HSLColor campusCharacterFxShade(CampusPortraitLook look) =>
-    HSLColor.fromColor(campusCharacterFxTriad(look).first);
-
 const _fxToneShifts = <(double, double)>[(0.0, 0.0), (-24.0, -0.04), (26.0, 0.09), (14.0, 0.04)];
 
 /// Analogous neighboring-hue tone with crisp visibility for layered anime bursts.

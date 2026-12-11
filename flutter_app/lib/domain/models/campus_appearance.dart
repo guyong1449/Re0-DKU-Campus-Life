@@ -253,6 +253,7 @@ class CampusSpriteCustomization {
     this.shirtColorHex,
     this.collarColorHex,
     this.bag,
+    this.bagColorHex,
     this.glasses,
     this.glassesShape,
     this.facialHair,
@@ -267,6 +268,7 @@ class CampusSpriteCustomization {
   final int? shirtColorHex;
   final int? collarColorHex;
   final String? bag;
+  final int? bagColorHex;
   final bool? glasses;
   final CampusGlassesShape? glassesShape;
   final CampusFacialHair? facialHair;
@@ -281,6 +283,7 @@ class CampusSpriteCustomization {
       shirtColorHex == null &&
       collarColorHex == null &&
       bag == null &&
+      bagColorHex == null &&
       glasses == null &&
       glassesShape == null &&
       facialHair == null &&
@@ -295,6 +298,7 @@ class CampusSpriteCustomization {
     int? shirtColorHex,
     int? collarColorHex,
     String? bag,
+    int? bagColorHex,
     bool? glasses,
     CampusGlassesShape? glassesShape,
     CampusFacialHair? facialHair,
@@ -309,6 +313,7 @@ class CampusSpriteCustomization {
         shirtColorHex: shirtColorHex ?? this.shirtColorHex,
         collarColorHex: collarColorHex ?? this.collarColorHex,
         bag: bag ?? this.bag,
+        bagColorHex: bagColorHex ?? this.bagColorHex,
         glasses: glasses ?? this.glasses,
         glassesShape: glassesShape ?? this.glassesShape,
         facialHair: facialHair ?? this.facialHair,
@@ -330,6 +335,7 @@ class CampusSpriteCustomization {
       shirtColorHex: _intField(value['shirtColorHex']),
       collarColorHex: _intField(value['collarColorHex']),
       bag: value['bag'] is String ? value['bag'] as String : null,
+      bagColorHex: _intField(value['bagColorHex']),
       glasses: value['glasses'] is bool ? value['glasses'] as bool : null,
       glassesShape:
           CampusGlassesShape.values.asNameMap()[value['glassesShape']],
@@ -348,6 +354,7 @@ class CampusSpriteCustomization {
         if (shirtColorHex != null) 'shirtColorHex': shirtColorHex,
         if (collarColorHex != null) 'collarColorHex': collarColorHex,
         if (bag != null) 'bag': bag,
+        if (bagColorHex != null) 'bagColorHex': bagColorHex,
         if (glasses != null) 'glasses': glasses,
         if (glassesShape != null) 'glassesShape': glassesShape!.name,
         if (facialHair != null) 'facialHair': facialHair!.name,
@@ -365,6 +372,7 @@ class CampusSpriteCustomization {
       other.shirtColorHex == shirtColorHex &&
       other.collarColorHex == collarColorHex &&
       other.bag == bag &&
+      other.bagColorHex == bagColorHex &&
       other.glasses == glasses &&
       other.glassesShape == glassesShape &&
       other.facialHair == facialHair &&
@@ -380,6 +388,7 @@ class CampusSpriteCustomization {
         shirtColorHex,
         collarColorHex,
         bag,
+        bagColorHex,
         glasses,
         glassesShape,
         facialHair,
@@ -441,41 +450,23 @@ class CampusCustomPortrait {
       );
 
   factory CampusCustomPortrait.fromJson(Object? value) {
-    if (value is! Map) {
-      return const CampusCustomPortrait(
-        avatarPath: '',
-        bustPath: '',
-        sourcePath: '',
-        paletteColors: [],
-      );
-    }
-    final rawPalette = value['paletteColors'];
+    final json = value as Map;
     final palette = <int>[
-      if (rawPalette is List)
-        for (final item in rawPalette)
-          if (item is int) item else if (item is num) item.toInt(),
+      for (final item in json['paletteColors'] as List) (item as num).toInt(),
     ];
     return CampusCustomPortrait(
-      avatarPath:
-          value['avatarPath'] is String ? value['avatarPath'] as String : '',
-      bustPath: value['bustPath'] is String ? value['bustPath'] as String : '',
-      sourcePath:
-          value['sourcePath'] is String ? value['sourcePath'] as String : '',
+      avatarPath: json['avatarPath'] as String,
+      bustPath: json['bustPath'] as String,
+      sourcePath: json['sourcePath'] as String,
       paletteColors: List.unmodifiable(palette),
       generatedSprite:
-          CampusSpriteCustomization.tryFromJson(value['generatedSprite']),
-      preferDefaultSprite: value['preferDefaultSprite'] == true,
-      label: value['label'] is String ? value['label'] as String : null,
-      packName:
-          value['packName'] is String ? value['packName'] as String : null,
-      packEntryKey: value['packEntryKey'] is String
-          ? value['packEntryKey'] as String
-          : null,
-      sourceDigest: value['sourceDigest'] is String
-          ? value['sourceDigest'] as String
-          : null,
-      packRevision:
-          value['packRevision'] is int ? value['packRevision'] as int : 1,
+          CampusSpriteCustomization.tryFromJson(json['generatedSprite']),
+      preferDefaultSprite: json['preferDefaultSprite'] == true,
+      label: json['label'] as String?,
+      packName: json['packName'] as String?,
+      packEntryKey: json['packEntryKey'] as String?,
+      sourceDigest: json['sourceDigest'] as String?,
+      packRevision: json['packRevision'] as int? ?? 1,
     );
   }
 
@@ -783,16 +774,13 @@ class CampusAppearance {
   CampusAppearance clearCustomPortrait() => withCustomPortrait(null);
 
   factory CampusAppearance.fromJson(Object? value) {
-    if (value is! Map) return const CampusAppearance();
+    final json = value as Map;
     final parsedCustom =
-        CampusCustomPortrait.tryFromJson(value['customPortrait']);
-    final parsedMode =
-        CampusPlayerSpriteMode.values.asNameMap()[value['spriteMode']] ??
-            (parsedCustom?.generatedSprite != null &&
-                    !parsedCustom!.preferDefaultSprite
-                ? CampusPlayerSpriteMode.fromPortrait
-                : CampusPlayerSpriteMode.defaultLook);
-    final rawByLook = value['customSpritesByLook'];
+        CampusCustomPortrait.tryFromJson(json['customPortrait']);
+    final parsedMode = json['spriteMode'] == null
+        ? CampusPlayerSpriteMode.defaultLook
+        : CampusPlayerSpriteMode.values.byName(json['spriteMode'] as String);
+    final rawByLook = json['customSpritesByLook'];
     final parsedByLook = <String, CampusSpriteCustomization>{};
     if (rawByLook is Map) {
       for (final entry in rawByLook.entries) {
@@ -803,30 +791,33 @@ class CampusAppearance {
         }
       }
     }
+    final portraitLook = json['portraitLook'] == null
+        ? null
+        : CampusPortraitLook.values.byName(json['portraitLook'] as String);
     return CampusAppearance(
-      character: CampusCharacter.values.asNameMap()[value['character']] ??
-          CampusCharacter.brunet,
-      hoodie: CampusHoodie.values.asNameMap()[value['hoodie']] ??
-          CampusHoodie.cocoa,
-      scarf: CampusScarf.values.asNameMap()[value['scarf']] ?? CampusScarf.none,
-      hair: CampusHair.values.asNameMap()[value['hair']] ?? CampusHair.original,
-      outerwear: CampusOuterwear.values.asNameMap()[value['outerwear']] ??
-          CampusOuterwear.none,
-      restingFace: CampusExpression.values.asNameMap()[value['restingFace']] ??
-          CampusExpression.smile,
-      portraitLook:
-          CampusPortraitLook.values.asNameMap()[value['portraitLook']],
-      idleFaceFrame:
-          CampusPortraitFrame.values.asNameMap()[value['idleFaceFrame']],
-      portraitFrame: CampusPortraitLook.values
-              .asNameMap()
-              .containsKey(value['portraitLook'])
-          ? CampusPortraitFrame.values.asNameMap()[value['portraitFrame']]
+      character: CampusCharacter.values.byName(json['character'] as String),
+      hoodie: CampusHoodie.values.byName(json['hoodie'] as String),
+      scarf: CampusScarf.values.byName(json['scarf'] as String),
+      hair: json['hair'] == null
+          ? CampusHair.original
+          : CampusHair.values.byName(json['hair'] as String),
+      outerwear: json['outerwear'] == null
+          ? CampusOuterwear.none
+          : CampusOuterwear.values.byName(json['outerwear'] as String),
+      restingFace: json['restingFace'] == null
+          ? CampusExpression.smile
+          : CampusExpression.values.byName(json['restingFace'] as String),
+      portraitLook: portraitLook,
+      idleFaceFrame: json['idleFaceFrame'] == null
+          ? null
+          : CampusPortraitFrame.values.byName(json['idleFaceFrame'] as String),
+      portraitFrame: portraitLook != null && json['portraitFrame'] != null
+          ? CampusPortraitFrame.values.byName(json['portraitFrame'] as String)
           : null,
       customPortrait: parsedCustom,
       spriteMode: parsedMode,
       customSprite:
-          CampusSpriteCustomization.tryFromJson(value['customSprite']),
+          CampusSpriteCustomization.tryFromJson(json['customSprite']),
       customSpritesByLook:
           parsedByLook.isEmpty ? const {} : Map.unmodifiable(parsedByLook),
     );

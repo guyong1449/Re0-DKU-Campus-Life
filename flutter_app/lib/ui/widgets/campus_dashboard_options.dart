@@ -4,6 +4,7 @@ import '../../domain/engine/campus_activity_tab_map.dart'
     show parseIfRouteSceneSource;
 import '../../domain/engine/campus_catalog_content.dart' show CampusCopy;
 import '../../domain/engine/campus_dialogue_engine.dart';
+import '../../domain/engine/campus_fallback_policy.dart';
 import '../../domain/engine/campus_gameplay_models.dart'
     show CampusRecoveryMeal;
 import '../../domain/engine/campus_stat_preview.dart';
@@ -321,7 +322,15 @@ class CampusDashboardOptions {
                 'life' => CampusActionMark.life.icon,
                 'club' => Icons.groups_2_outlined,
                 'work' => CampusStatMark.money.icon,
-                _ => Icons.event_note_outlined,
+                'study' => CampusStatMark.academic.icon,
+                'food' => Icons.ramen_dining_outlined,
+                'outings' => CampusActionMark.life.icon,
+                'clubs' => Icons.groups_2_outlined,
+                'special' => Icons.event_note_outlined,
+                _ => CampusFallbackPolicy.failMissingConfig(
+                  'dashboard_options',
+                  'Unknown queued actionId "${extra.actionId}".',
+                ),
               },
         sceneSource: extra.sceneSource,
         color: actionColor(extra.actionId),

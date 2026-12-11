@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/engine/campus_fallback_policy.dart';
 import '../theme.dart';
 
 enum CampusItemArt {
   aiMembership,
-  aiCodingAssistant,
   annotatedNote,
   auditoriumPass,
   backpack,
@@ -117,7 +117,13 @@ enum CampusItemArt {
       'portfolio' ||
       'project' =>
         notebook,
-      _ => food(id) ?? gift,
+      'mentor' => facultyCoffeeInvite,
+      'washerUnion' => backpack,
+      _ => food(id) ??
+          CampusFallbackPolicy.failMissingConfig(
+            'item_art',
+            'Unknown keepsake id "$id".',
+          ),
     };
   }
 
@@ -128,13 +134,27 @@ enum CampusItemArt {
       'gpa' || 'target' => degree,
       'fullRun' || 'showcase' => chart,
       'topic' => notebook,
-      _ => medal,
+      'paperDraft' ||
+      'paperSubmit' ||
+      'paperReply' ||
+      'paperDecision' ||
+      'conference' ||
+      'mentorJunior' =>
+        notebook,
+      'dateMeet' || 'dateInvite' || 'dateWalk' || 'dateTogether' =>
+        galgameGuide,
+      'balance' || 'lifeScore' || 'stories' || 'followUp' => medal,
+      _ => id.startsWith('relationship:')
+          ? galgameGuide
+          : CampusFallbackPolicy.failMissingConfig(
+              'item_art',
+              'Unknown milestone id "$id".',
+            ),
     };
   }
 
   static CampusItemArt product(String id) => switch (id) {
         'ai_membership' => aiMembership,
-        'ai_coding_assistant' => aiCodingAssistant,
         'literature_manager' => literatureManager,
         'latex_notion_library' => latexLibrary,
         'cross_major_timetable' => pourOverKit,
@@ -191,12 +211,19 @@ enum CampusItemArt {
         'lab_overnight_pass' => labOvernightPass,
         'auditorium_vip_pass' => auditoriumPass,
         'dean_coffee_invite' => facultyCoffeeInvite,
-        _ => gift,
+        'campus_radar_pass' => timetable,
+        'pomodoro_timer' => timetable,
+        'neck_massager' => eyeMask,
+        'gan_fast_charger' => powerBank,
+        _ => CampusFallbackPolicy.failMissingConfig(
+          'item_art',
+          'Unknown product id "$id".',
+        ),
       };
 
   static Color productColor(String id) => switch (id) {
         'ai_membership' || 'local_open_model' => const Color(0xff536fa3),
-        'ai_coding_assistant' || 'cloud_gpu_pack' => const Color(0xff557c8c),
+        'cloud_gpu_pack' => const Color(0xff557c8c),
         'literature_manager' ||
         'latex_notion_library' =>
           const Color(0xff7a5f91),
@@ -243,6 +270,22 @@ enum CampusItemArt {
         'handheld_gimbal' || 'duo_show_ticket' => const Color(0xff4f7696),
         'niche_fragrance' || 'galgame_guide' => const Color(0xff9a668d),
         'senior_usb_drive' || 'stream_fan_badge' => const Color(0xff6c6b9a),
-        _ => softInk,
+        'campus_radar_pass' ||
+        'pomodoro_timer' ||
+        'campus_shuttle_voucher' =>
+          const Color(0xff39737b),
+        'neck_massager' => const Color(0xff6c6b9a),
+        'gan_fast_charger' => const Color(0xff557345),
+        'top_student_notes' ||
+        'lab_sticky_notes' ||
+        'past_exam_pack' =>
+          const Color(0xff7a5f91),
+        'lab_overnight_pass' => const Color(0xff557c8c),
+        'auditorium_vip_pass' => const Color(0xffa45f72),
+        'dean_coffee_invite' => const Color(0xff895b36),
+        _ => CampusFallbackPolicy.failMissingConfig(
+          'item_art',
+          'Unknown productColor id "$id".',
+        ),
       };
 }

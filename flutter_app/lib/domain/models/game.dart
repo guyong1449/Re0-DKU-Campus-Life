@@ -19,7 +19,7 @@ class CourseDefinition {
       : id = data['id'] as String,
         code = data['code'] as String,
         name = data['name'] as String,
-        nameEn = (data['nameEn'] ?? data['code']) as String,
+        nameEn = data['nameEn'] as String,
         credits = data['credits'] as int,
         workload = data['w'] as int,
         difficulty = data['diff'] as int,
@@ -151,9 +151,6 @@ class GameSave {
   Map<String, CampusRun> campusSlots = {};
   Map<String, String> campusSlotNames = {};
   List<String> campusSlotOrder = [];
-  static const loungeThemeKeys = {'sunlit', 'bayDusk', 'lateLamp'};
-  static String? validLoungeThemeOverride(Object? value) =>
-      value is String && loungeThemeKeys.contains(value) ? value : null;
   static String? validLoungeKey(Object? value) {
     if (value is! String) return null;
     final trimmed = value.trim();
@@ -169,7 +166,6 @@ class GameSave {
     ];
   }
 
-  String? loungeThemeOverride;
   List<String>? loungeResidentIds;
   String? loungeSceneId;
   String? loungeSettingOverride;
@@ -200,12 +196,10 @@ class GameSave {
   GameSave();
 
   GameSave.fromJson(Json json)
-      : language = json['language'] == 'en' ? 'en' : defaultLanguage,
+      : language = json['language'] as String,
         appearance = CampusAppearance.fromJson(json['appearance']),
         _studentName = CampusRun.validStudentName(json['studentName']) ?? '',
-        seenAiNotice = json['seenAiNotice'] as bool? ?? false,
-        loungeThemeOverride =
-            validLoungeThemeOverride(json['loungeThemeOverride']),
+        seenAiNotice = json['seenAiNotice'] as bool,
         loungeResidentIds = validLoungeResidentIds(json['loungeResidentIds']),
         loungeSceneId = validLoungeKey(json['loungeSceneId']),
         loungeSettingOverride = validLoungeKey(json['loungeSettingOverride']),
@@ -213,34 +207,27 @@ class GameSave {
         loungeExpressionOverride =
             validLoungeKey(json['loungeExpressionOverride']),
         loungeFxOverride = validLoungeKey(json['loungeFxOverride']),
-        campusAchievementState = Map<String, dynamic>.from(
-          json['campusAchievementState'] as Map? ?? const {},
-        ),
+        campusAchievementState = json['campusAchievementState'] == null
+            ? {}
+            : Map<String, dynamic>.from(json['campusAchievementState'] as Map),
         campus = json['campus'] == null
             ? null
             : CampusRun.fromJson(json['campus'] as Json),
-        activeCampusSlot =
-            isValidCampusSlotId(json['activeCampusSlot'])
-                ? json['activeCampusSlot'] as String
-                : campusSlotIds.first,
+        activeCampusSlot = json['activeCampusSlot'] as String,
         campusSlots = {
-          for (final entry
-              in (json['campusSlots'] as Map? ?? const {}).entries)
-            if (isValidCampusSlotId(entry.key) && entry.value is Map)
+          if (json['campusSlots'] case final Map slots)
+            for (final entry in slots.entries)
               entry.key as String:
                   CampusRun.fromJson(Map<String, dynamic>.from(entry.value as Map)),
         },
         campusSlotNames = {
-          for (final entry
-              in (json['campusSlotNames'] as Map? ?? const {}).entries)
-            if (isValidCampusSlotId(entry.key) &&
-                entry.value is String &&
-                (entry.value as String).trim().isNotEmpty)
+          if (json['campusSlotNames'] case final Map names)
+            for (final entry in names.entries)
               entry.key as String: (entry.value as String).trim(),
         },
         campusSlotOrder = [
-          for (final raw in (json['campusSlotOrder'] as List? ?? const []))
-            if (isValidCampusSlotId(raw)) raw as String,
+          if (json['campusSlotOrder'] case final List order)
+            for (final raw in order) raw as String,
         ],
         campusDemo = json['campusDemo'] == null
             ? null
@@ -256,8 +243,6 @@ class GameSave {
       'appearance': appearance.toJson(),
       if (_studentName.isNotEmpty) 'studentName': _studentName,
       'seenAiNotice': seenAiNotice,
-      if (loungeThemeOverride != null)
-        'loungeThemeOverride': loungeThemeOverride,
       if (loungeResidentIds != null)
         'loungeResidentIds': loungeResidentIds,
       if (loungeSceneId != null) 'loungeSceneId': loungeSceneId,

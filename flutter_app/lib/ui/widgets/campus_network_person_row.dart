@@ -12,6 +12,8 @@ class _PersonRow extends StatelessWidget {
     this.roleIcon,
     this.relationshipChoice,
     this.isWoman,
+    this.crushSelected,
+    this.onAddCrush,
     this.onEdit,
     this.onInvite,
     this.onSelect,
@@ -35,6 +37,8 @@ class _PersonRow extends StatelessWidget {
   final IconData? roleIcon;
   final Widget? relationshipChoice;
   final bool? isWoman;
+  final bool? crushSelected;
+  final VoidCallback? onAddCrush;
   final VoidCallback? onEdit;
   final VoidCallback? onInvite;
   final VoidCallback? onSelect;
@@ -95,6 +99,8 @@ class _PersonRow extends StatelessWidget {
     final actionAccent = classmate ? seafoam : sky;
     final showInviteAction = onInvite != null || inviteLocked;
     final trailingActions = <Widget>[
+      if (crushSelected case final selected?)
+        _buildCrushButton(context, selected),
       if (onEdit != null) _buildEditButton(context),
       if (showInviteAction) _buildInviteButton(context, actionAccent),
     ];
@@ -256,15 +262,17 @@ class _PersonRow extends StatelessWidget {
                         color: passiveActive ? seafoam : softInk,
                       ),
                       const SizedBox(width: 3),
-                      Text(
-                        passiveActive
-                            ? passive.label(isZh: context.isChinese)
-                            : 'Lv.${CampusNetworkBalance.passiveBuffMinLevel}: ${passive.label(isZh: context.isChinese)}',
-                        style: TextStyle(
-                          color: passiveActive ? seafoam : softInk,
-                          fontSize: 10.5,
-                          fontWeight:
-                              passiveActive ? FontWeight.w600 : FontWeight.w400,
+                      Flexible(
+                        child: Text(
+                          passiveActive
+                              ? passive.label(isZh: context.isChinese)
+                              : 'Lv.${CampusNetworkBalance.passiveBuffMinLevel}: ${passive.label(isZh: context.isChinese)}',
+                          style: TextStyle(
+                            color: passiveActive ? seafoam : softInk,
+                            fontSize: 10.5,
+                            fontWeight:
+                                passiveActive ? FontWeight.w600 : FontWeight.w400,
+                          ),
                         ),
                       ),
                     ],
@@ -441,6 +449,26 @@ class _PersonRow extends StatelessWidget {
       child: content,
     );
   }
+
+  Widget _buildCrushButton(BuildContext context, bool selected) => IconButton(
+        key: ValueKey('campus-crush-$id'),
+        tooltip: selected
+            ? context.choose('Marked as a crush', '已设为心动对象')
+            : context.choose('Add a crush', '添加心动对象'),
+        onPressed: onAddCrush,
+        color: alert,
+        disabledColor: selected ? alert : softInk,
+        constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+        padding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
+        style: IconButton.styleFrom(
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        icon: Icon(
+          selected ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+          size: 18,
+        ),
+      );
 
   Widget _buildEditButton(BuildContext context) => IconButton(
         key: ValueKey('campus-rename-$id'),

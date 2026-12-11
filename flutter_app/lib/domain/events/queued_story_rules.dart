@@ -1,5 +1,6 @@
 import 'dart:math';
 import '../engine/campus_catalog.dart';
+import '../engine/campus_fallback_policy.dart';
 import '../engine/campus_shop_engine.dart';
 import '../models/campus_run.dart';
 import 'campus_story_event.dart';
@@ -553,7 +554,11 @@ QueuedCampusStory _drawEvent(
 String _primaryStat(String actionId) => switch (actionId) {
       'class' => 'academic',
       'research' => 'tech',
-      'club' || 'meal' || 'friends' => 'social',
+      'club' || 'meal' || 'friends' || 'social' => 'social',
       'work' => 'money',
-      _ => 'energy',
+      'rest' || 'life' => 'energy',
+      _ => CampusFallbackPolicy.failMissingConfig(
+          'story.primary_stat',
+          'Unknown actionId "$actionId"',
+        ),
     };

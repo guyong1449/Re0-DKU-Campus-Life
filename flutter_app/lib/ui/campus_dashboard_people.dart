@@ -185,6 +185,38 @@ class CampusDashboardPeople {
     return {for (final friend in _mealFriends()) friend.id};
   }
 
+  void openRoommatePicker(
+    Set<String> eligibleIds,
+    ValueChanged<String> onSelected,
+  ) {
+    if (_busy || _weekSession.weekendPromptScheduled) return;
+    _updateDashboard(() {
+      _chromeSession.friendMeal = null;
+      _chromeSession.roommatePick = (
+        eligibleIds: eligibleIds,
+        onSelected: onSelected,
+      );
+      _chromeSession.peopleOpenRequest++;
+    });
+    _selectTab(CampusTab.collection.index);
+  }
+
+  Set<String>? roommatePickContacts() =>
+      _chromeSession.roommatePick?.eligibleIds;
+
+  void selectRoommateFromCollection(String contactId) {
+    final request = _chromeSession.roommatePick;
+    if (_busy ||
+        _weekSession.weekendPromptScheduled ||
+        request == null ||
+        !request.eligibleIds.contains(contactId)) {
+      return;
+    }
+    _updateDashboard(() => _chromeSession.roommatePick = null);
+    request.onSelected(contactId);
+    _selectTab(CampusTab.courses.index);
+  }
+
   void selectFriendForMeal(String contactId) {
     final request = _chromeSession.friendMeal;
     if (_busy ||

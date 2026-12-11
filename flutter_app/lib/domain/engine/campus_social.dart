@@ -66,17 +66,11 @@ String? campusRelationshipContactId(CampusRun run, String? id) {
   if (id == 'crush') return run.activeCrushId;
   if (id != null && id.startsWith('peer:')) {
     final peer = id.substring(5);
-    if (CampusClassmateRoster.legacyPeerToCore[peer] case final core?) {
-      return core;
-    }
     if (campusPeers.containsKey(peer)) return peer;
     CampusFallbackPolicy.failMissingConfig(
       'social.peerContact',
       'Unknown peer contact "$id".',
     );
-  }
-  if (id != null) {
-    return CampusClassmateRoster.legacyPeerToCore[id] ?? id;
   }
   return id;
 }
@@ -141,8 +135,7 @@ const _nonStudentRoleTokens = <String>{
 
 Set<String> campusCanonicalClassmateIds(CampusRun run) => <String>{
       ...campusRecurringContacts.keys,
-      for (final id in campusPeers.keys)
-        if (!CampusClassmateRoster.legacyPeerToCore.containsKey(id)) id,
+      ...campusPeers.keys,
       ...CampusClassmateRoster.crushSlots,
       ...run.crushIds,
       ...run.roommateBySession.values,
@@ -715,9 +708,7 @@ Iterable<CampusTask> campusPeerPlans(CampusRun run) sync* {
   if (run.demo || run.studentHistory.isEmpty) return;
   bool available(String _) => run.relationships.enabled.contains(CampusBond.club);
   final known = run.studentHistory.keys
-      .where((id) =>
-          campusPeers.containsKey(id) &&
-          !CampusClassmateRoster.legacyPeerToCore.containsKey(id))
+      .where(campusPeers.containsKey)
       .toList();
   for (final who in known) {
     final name = campusPeerName(run, who);
@@ -802,7 +793,12 @@ Iterable<CampusTask> campusPeerPlans(CampusRun run) sync* {
 }
 
 CampusCopy campusDinnerMemory(String venue, int count, CampusCopy name) {
-  final usual = campusDinnerPlaces[venue]!.$2;
+  final place = campusDinnerPlaces[venue] ??
+      CampusFallbackPolicy.failMissingConfig(
+        'social.dinnerVenue',
+        'Unknown dinner venue "$venue"',
+      );
+  final usual = place.$2;
   if (count.isEven) return usual;
   return switch (venue) {
     'mammamia' => (
@@ -813,9 +809,13 @@ CampusCopy campusDinnerMemory(String venue, int count, CampusCopy name) {
         'Back at Goobne, ${name.$1} picked the fried chicken. We picked up our conversation over the first few bites.',
         '又坐回 Goobne 那张桌子。这回${name.$2}点炸鸡。吃了两口，我们就接上了上次的话题。'
       ),
-    _ => (
+    'stalls' => (
         "That little stall was still in the same spot, so after buying some food we walked over to the lake and sat there for a while.",
         "那家小摊还在老地方，我们买好东西就顺路去湖边坐了一会儿。"
+      ),
+    _ => CampusFallbackPolicy.failMissingConfig(
+        'social.dinnerVenue',
+        'Unknown dinner venue "$venue"',
       ),
   };
 }
@@ -847,10 +847,14 @@ void recordPeerPlan(CampusRun run, CampusTask task) {
               "My friend grabbed me and clapped hard through the curtain call, and once we got outside we found out we both had the exact same favorite song.",
               "谢幕那会儿朋友拉着我使劲鼓掌，出来一聊才发现，我俩最喜欢的居然是同一首歌。"
             ),
-          _ => (
+          'stalls' => (
               "We picked two skewers fresh off the grill, found a spot by the water, and split them bite by bite.",
               "刚烤好的串儿我们挑了俩，走到水边找块地方坐下，一口一口分着吃。"
-            )
+            ),
+          _ => CampusFallbackPolicy.failMissingConfig(
+              'social.peerInviteVenue',
+              'Unknown peer invite venue "${parts.last}"',
+            ),
         }
       : dinner
           ? campusDinnerMemory(

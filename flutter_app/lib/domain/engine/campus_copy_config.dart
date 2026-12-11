@@ -17,7 +17,7 @@ part 'campus_milestone_copy.dart';
 /// Single source of truth for core UI terms reused across engine copy and widgets.
 class CampusTerms {
   static const lowEnergyWeekEnded =
-      ('Low energy · Week ended', 'Low energy · 本周已结束');
+      ('Low energy · Week ended', '精力耗尽 · 本周已结束');
 
   const CampusTerms._();
 
@@ -96,7 +96,7 @@ class CampusSparkCopy {
   static String introSummary({required bool isZh}) {
     const hardPity = CampusSparkAndTaskBalance.sparkHardPityStreak;
     return isZh
-        ? '行动概率触发 ${CampusTerms.spark}（灵感暴击），放大正向收益并必掉 1 件道具，连空 $hardPity 次保底必亮；连做任务板可叠 ${CampusTerms.hit}（任务连击）。'
+        ? '每次行动都有概率触发 ${CampusTerms.spark}（灵感暴击），放大正向收益并必掉 1 件道具，连空 $hardPity 次保底触发；连续完成任务板行动可叠 ${CampusTerms.hit}（任务连击）。'
         : 'Actions roll for ${CampusTerms.spark} to boost positive gains & guarantee 1 item drop (guaranteed after $hardPity misses). Chain Task Board tasks to build ${CampusTerms.hit}.';
   }
 
@@ -129,14 +129,14 @@ class CampusSparkCopy {
       (
         badge: isZh ? '${CampusTerms.spark}（灵感暴击）' : CampusTerms.spark,
         text: isZh
-            ? '行动概率触发，放大正向收益（学业/技能/人际/金钱/好感）并必掉 1 件道具；每空 1 次 +$missPct%，连空 $hardPity 次保底必亮。'
+            ? '每次行动都有概率触发，放大正向收益（学业/技能/人际/金钱/好感）并必掉 1 件道具；每空 1 次 +$missPct%，连空 $hardPity 次保底触发。'
             : 'Actions roll to boost positive gains (Academic/Skill/Social/Money/Affinity) & guarantee 1 item drop; +$missPct% per miss, guaranteed after $hardPity.',
       ),
       (
         badge:
             isZh ? '越困越醒' : CampusTerms.bounceBack,
         text: isZh
-            ? '精力低于 $clutchThreshold 时触发，${CampusTerms.spark} 概率 +$clutchPct%，触发额外回 +$clutchEnergy 精力。'
+            ? '精力低于 $clutchThreshold 时生效，${CampusTerms.spark} 概率 +$clutchPct%，触发时额外恢复 $clutchEnergy 点精力。'
             : 'Active below $clutchThreshold ${CampusTerms.energy}: +$clutchPct% ${CampusTerms.spark} chance and +$clutchEnergy extra ${CampusTerms.energy} refund on trigger.',
       ),
       (
@@ -144,7 +144,7 @@ class CampusSparkCopy {
             ? '${CampusTerms.hit}（任务连击）& 溢出'
             : '${CampusTerms.hit} & Overflow',
         text: isZh
-            ? '连做任务板行动叠 ${CampusTerms.hit}（每层 +$comboPct% 概率，$boostMin 层起加倍率与回精力，$m1/$m2 层发里程碑奖）；概率超 100% 按 1:$overflowRatio 转倍率。'
+            ? '连续完成任务板行动可叠 ${CampusTerms.hit}（每层 +$comboPct% 概率，$boostMin 层起加倍率与回精力，$m1/$m2 层有阶段奖励）；概率超 100% 按 1:$overflowRatio 转为倍率。'
             : 'Chain Task Board actions to stack ${CampusTerms.hit} (+$comboPct% chance/stack, bonus multiplier & ${CampusTerms.energy} refund from stack $boostMin, milestones at $m1/$m2); chance over 100% converts 1:$overflowRatio to multiplier.',
       ),
     ];

@@ -5,7 +5,6 @@ import '../../domain/models/campus_career.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../language.dart';
 import 'campus_career_report_cards.dart';
-import 'campus_career_report_highlights.dart';
 import 'campus_career_report_labels.dart';
 import 'campus_career_report_models.dart';
 import 'campus_career_report_sections.dart';
@@ -142,40 +141,6 @@ extension CampusCareerReportSummaryChronicle on CampusCareerReportData {
             ),
           ],
 
-          // ── 4. UNDATED ARCHIVE (Legacy save only) ──
-          if (transcript.undatedTranscript.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            KeyedSubtree(
-              key: const ValueKey('report-section-undated'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  sectionBanner(
-                    tr('Other courses', '其他课程成绩'),
-                    null,
-                    nextChapter(),
-                  ),
-                  for (final record in transcript.undatedTranscript)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: buildTimelineRow(
-                        context,
-                        buildGradeEntry(
-                          context,
-                          record.courseId,
-                          record.score,
-                          isBest: transcript.bestScoreValue != null &&
-                              record.score == transcript.bestScoreValue,
-                          isTarget: run.goal == 'gpa' &&
-                              record.courseId == summary.targetCourse,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-
           // ── 5. TIME ALLOCATION ──
           if (statistics.totalSlots > 0 ||
               statistics.frequentActions.isNotEmpty) ...[
@@ -230,7 +195,6 @@ extension CampusCareerReportSummaryChronicle on CampusCareerReportData {
                     context,
                     peers: weekTimeline.peers,
                     allProfessors: allProfessors,
-                    undatedProfessors: weekTimeline.undatedProfessors,
                   ),
                 ],
               ),

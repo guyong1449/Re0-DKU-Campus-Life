@@ -55,6 +55,7 @@ Widget buildCampusDashboardView(
     String? roommateId,
     bool randomNewRoommate,
   }) onSaveCourses,
+  void Function(Set<String> eligibleIds, ValueChanged<String> onSelected)? onPickRoommateInCollection,
   Future<bool> Function(
     String courseId,
     String? professorName, {
@@ -122,6 +123,7 @@ Widget buildCampusDashboardView(
                               onToggleEdit: onToggleCourseEdit,
                               onSave: (ids) => onSaveCourses(ids),
                               onSaveWithRoommate: onSaveCourses,
+                              onPickRoommateInCollection: onPickRoommateInCollection,
                               onAssignInstructor: onAssignCourseInstructor,
                               prereqTreeOpened: chromeSession.prereqTreeOpened,
                               onPrereqTreeOpened: () =>

@@ -1,7 +1,7 @@
 {
   "story": {
     "pride": {
-      "nameEn": "Pride IF",
+      "nameEn": "One-Person Army",
       "stage1Zh": "课堂 presentation 刚讲完，底下掌声稀稀拉拉，也没人举手提问。你把 PPT 翻回第七页，盯着自己昨晚硬推出来的那步公式。",
       "stage1En": "After the class presentation, the applause dies down and nobody raises a hand for Q&A. You flip back to slide seven and stare at the derivation you pushed through alone last night.",
       "stage2Zh": "Canvas 截稿前夜队友全装死，你干脆删掉半成品自己重写。第三节改完又把整份 PPT 排版也重拉了一遍，点保存时已经凌晨两点。",
@@ -16,14 +16,14 @@
       "declineEn": "Stop and wait",
       "enterResultZh": "你收回视线，转身快步离开。没等绿灯亮起，后面的声音就落在了路口那头。",
       "enterResultEn": "You turn away and quicken your pace. Their voices remain on the far side of the crossing.",
-      "declineResultZh": "你停在原地，觉得自己好像很久没做过这种事了。组里的朋友跑上来拍了拍你的肩，嬉笑着说：“你可是大功臣啊，今晚我们请你吃饭。”",
+      "declineResultZh": "你停在原地，觉得自己好像很久没做过这种事了。组里的朋友跑上来拍了拍你的肩，笑着说：“你可是大功臣啊，今晚我们请你吃饭。”",
       "declineResultEn": "You wait. Your teammates catch up, pat your shoulder, and insist that tonight's dinner is on them."
     },
     "greed": {
-      "nameEn": "Greed IF",
+      "nameEn": "The Long Night",
       "stage1Zh": "这周的实验报告刚点完提交，其实已经够拿高分了。你却没合上电脑，直接把下周要讲的三篇拓展论文和复现代码全拖进了今晚的文件夹。",
       "stage1En": "This week's lab report is submitted and already strong enough for an A. Still, you leave the laptop open and drag next week's three extra papers and code repos into tonight's folder.",
-      "stage2Zh": "日历被色块塞得密不透风，连午休都拆成了两段。下午实验提前结束意外空出一个钟头，你在桌前坐了五分钟浑身不自在，还是翻出近三年的往年题把每一种解法都摊开来对比。",
+      "stage2Zh": "日历被色块塞得密不透风，连午休都拆成了两段。下午实验提前结束意外空出一个钟头，你在桌前坐了五分钟浑身不自在，还是翻出近三年的真题把每一种解法都摊开来对比。",
       "stage2En": "Your calendar is packed solid, even lunch split in two. When lab ends an hour early, five idle minutes make you restless, so you pull out three years of past exams and compare every solution path.",
       "stage3Zh": "深夜的图书馆只剩你这一格屏幕还亮着。这组实验其实第三版参数就已经达标了，你还是把剩下十几种组合全跑了一遍，生怕漏掉哪怕半个百分点的提升。摘下眼镜抬头看去，窗外天色已经泛灰，整层自习区早空了。",
       "stage3En": "Only your screen stays lit in the late-night library. The third parameter set already passed the bar, yet you run a dozen more combinations rather than miss a fraction of a percent. Looking up without your glasses, the bright hallway outside and your dim desk feel like two separate worlds.",
@@ -33,16 +33,16 @@
       "enterEn": "I never stopped. I kept running",
       "declineZh": "今晚先停在这里",
       "declineEn": "Stop here for tonight",
-      "enterResultZh": "你把眼镜架回鼻梁，重新拉开刚标好页码的文献，手指敲在键盘上一直没再停过。",
+      "enterResultZh": "你把眼镜架回鼻梁，重新点开刚标好页码的文献，手指敲在键盘上一直没再停过。",
       "enterResultEn": "You slide your glasses back on, pull up the flagged paper, and keep typing long after the floor goes quiet.",
       "declineResultZh": "你合上电脑把充电器卷进包里，推开图书馆的玻璃门，迎面吹进来的晚风总算让你松了口气。",
       "declineResultEn": "You close the laptop, pack the charger, and step through the library glass doors into the cool night air."
     },
     "sloth": {
-      "nameEn": "Sloth IF",
-      "stage1Zh": "录播课转圈加载半天不动，你顺手切出去摸了会儿鱼，结果刷着刷着彻底进了舒适区。等再想起切回浏览器，窗外已经暗下来了，讲义还乖乖停在第一页。",
+      "nameEn": "Rainy-Day Blanket",
+      "stage1Zh": "录播课转圈加载半天不动，你干脆切出去摸了会儿鱼，结果刷着刷着彻底进了舒适区。等再想起切回浏览器，窗外已经暗下来了，讲义还乖乖停在第一页。",
       "stage1En": "The recorded lecture stalls on a loading ring, so you tab out for a quick breather and immediately sink into comfort mode. By the time you remember the browser tab, dusk has settled outside and the slides are still on page one.",
-      "stage2Zh": "午后窗外下起淅淅沥沥的大雨，小组群里正热火朝天地约晚上去教学楼讨论。你盯着屏幕上的未读小红点看了两秒，顺手点了免打扰，听着雨打玻璃的声音翻身窝回被窝里。",
+      "stage2Zh": "午后窗外下起淅淅沥沥的大雨，小组群里正热火朝天地约晚上去教学楼讨论。你盯着屏幕上的未读小红点看了两秒，直接点了免打扰，听着雨打玻璃的声音翻身窝回被窝里。",
       "stage2En": "Steady rain starts drumming on the window in the afternoon while your group chat tries to book a late study room. You glance at the unread pings for two seconds, mute the thread, and curl back under the blanket to listen to the rain.",
       "stage3Zh": "早八闹钟兢兢业业响了三轮，最后自己识趣地安静了下来。锁屏上堆着作业截止提醒和小赵问你起没起的消息，床帘里面却暖和得像个结界，你翻了个身，把被角又往肩上拉了拉。",
       "stage3En": "Your 8 a.m. alarm rings three honest rounds before giving up on its own. Deadline pings and texts from Xiao Zhao stack up on the lock screen, while inside your drawn bed curtain it feels like a warm little sanctuary—you roll over and tug the blanket higher.",
@@ -54,11 +54,11 @@
       "declineEn": "No—pull back the curtain and get some fresh air",
       "enterResultZh": "你把被子舒舒服服拉到下巴，听着走廊里赶早八的脚步声一阵阵远去。外头忙成一团，床帘里却安静得正好再补个回笼觉。",
       "enterResultEn": "You pull the blanket up to your chin and listen to the 8 a.m. footsteps fade down the hall. The whole campus rushes past outside while your curtained bunk stays quiet enough for a second sleep.",
-      "declineResultZh": "你深吸一口气掀开床帘去洗了把冷水脸，整个人瞬间清醒过来。推开宿舍门时清凉的空气扑面而来，至少今天还来得及抢救。",
+      "declineResultZh": "你深吸一口气掀开床帘去洗了把冷水脸，人一下子清醒过来。推开宿舍门时清凉的空气扑面而来，至少今天还来得及抢救。",
       "declineResultEn": "You pull back the curtain, splash cold water on your face, and feel the fog clear immediately. Cool air greets you at the dorm door—today is still worth saving."
     },
     "vainglory": {
-      "nameEn": "Vainglory IF",
+      "nameEn": "A Single Bill",
       "stage1Zh": "演唱会前排票在二手平台上翻了一倍，咬咬牙还是先垫钱拍下。动态发出去没多久，点赞和评论就刷了一排。",
       "stage1En": "The front-row ticket costs twice face value. You bite the bullet and pay up front, and reactions start piling up as soon as you post.",
       "stage2Zh": "上个月垫的账还没平，这周聚餐你还是先一步扫了码。回寝路上打开账单算了一遍下周的伙食费，很快又按黑了屏幕。",
@@ -77,7 +77,7 @@
       "declineResultEn": "For once, you say the budget is too tight. The group picks a cheaper place, and nobody leaves."
     },
     "gluttony": {
-      "nameEn": "Gluttony IF",
+      "nameEn": "Legacy Notes",
       "stage1Zh": "翻完学长分享的笔记，你停在其中一页看了很久。自己磨了三天没解出来的难题，对方只用了几行就干净利落地收了尾。那晚睡前，你照着他提过的作息，把闹钟往前拨了两个钟头。",
       "stage1En": "Reading through the senior's shared notes, a problem that stumped you for three days ends in a few clean lines. That night, you copy their routine and move your alarm two hours earlier.",
       "stage2Zh": "你照着学长给的选课清单报了同一批硬课，连文件夹编号和代码注释习惯都原样复刻。下午在图书馆点开刚出的作业批改，助教在评语栏里随口留了一句“这版推导的写法跟之前那位学长真像”，你盯着屏幕揉了揉发酸的太阳穴，一时分不清这是夸奖还是提醒。",
@@ -90,13 +90,13 @@
       "enterEn": "I still want to follow a little closer",
       "declineZh": "把这份记录关掉",
       "declineEn": "Close the record",
-      "enterResultZh": "你把那份笔记窗口留在屏幕一侧，照着最后一页的标记选下课程。屏幕映出的动作越来越熟悉。",
+      "enterResultZh": "你把那份笔记窗口留在屏幕一侧，照着最后一页的标记选下课程。屏幕反光里自己的动作看起来越来越眼熟。",
       "enterResultEn": "You keep the notes open beside the enrollment tab and choose the course marked on its last page. The reflected gesture feels increasingly familiar.",
-      "declineResultZh": "你关掉那份参考笔记，第一次按自己的想法和兴趣重排课表。空白页终于开始像你的。",
+      "declineResultZh": "你关掉那份参考笔记，第一次按自己的想法和兴趣重排课表。这张空白课表终于算你自己的了。",
       "declineResultEn": "You close the reference notes and rebuild the schedule around your own doubts and interests. The blank page finally begins to look like yours."
     },
     "wrath": {
-      "nameEn": "Wrath IF",
+      "nameEn": "Open Confrontation",
       "stage1Zh": "小组作业临交稿又有人开始装死，把最难的实验代码全甩给了你。旁边有组员小声劝算了，你没理会，直接把分工记录和提交历史截进了大群。",
       "stage1En": "Right before the deadline, a teammate goes silent and leaves the hardest code to you. Someone whispers to let it slide; instead, you drop the task log and commit history straight into the group chat.",
       "stage2Zh": "社团排班把最累的夜班收尾全塞给了新人，你在例会上当场把排班表摊开重算，弄得场面僵得下不来台。散会后走廊里全是不满的冷眼，只有拐角一个不太熟的同学凑过来塞给你一罐冰美式：“刚才那话我憋了两周了。”",
@@ -115,7 +115,7 @@
       "declineResultEn": "You close the screenshots and lock your phone without a word. The class ends quietly, and no iced Americano waits in the hallway afterward."
     },
     "envy": {
-      "nameEn": "Envy IF",
+      "nameEn": "By the Microwave",
       "stage1Zh": "傍晚下完课，你在连廊撞见刚因为论文被拒、又和队友闹僵的朋友。对方红着眼想开口，你急着赶下一场讨论，只匆匆扔了句“回头再聊”就走了。结果那晚一错过，小群从此彻底冷了下来。",
       "stage1En": "After class in the covered walk, you run into your friend right after a paper rejection and a fight with their team. They look ready to talk, but you rush off to your next meeting with a quick “later,” and after that night, the group chat goes dead cold.",
       "stage2Zh": "深夜你端着凉透的晚饭去食堂微波炉加热，转盘嗡嗡响着，脑子里还在回放连廊里那一幕。“叮”的一声响起，顶灯闪了一下，手机锁屏上的日期竟然往回跳了一周。这一次，你能赶在闹僵前重选了。",
@@ -135,7 +135,7 @@
     },
     "advent": {
       "nameEn": "Advent",
-      "stage1Zh": "凌晨一点，你在屏幕前对着一道题推不下去了。它给出的解法干净得不像人会走的弯路，末尾还多了一行字，正好点中你刚才想不通的地方。窗外起雾了，你盯着那行字，后背微微发凉。",
+      "stage1Zh": "凌晨一点，你在屏幕前对着一道题推不下去了。它给出的解法利落得完全不像人会写的思路，末尾还多了一行字，正好点中你刚才想不通的地方。窗外起雾了，你盯着那行字，后背微微发凉。",
       "stage1En": "At 1 a.m., it solves the problem without a human detour, then adds one extra line that nails where you got stuck. Fog gathers outside as a chill moves down your back.",
       "stage2Zh": "开源社区和群聊里这阵子全在刷 AGI 和 RSI 的曲线，有人兴奋，有人失语。你把半成型的想法丢进对话框，它每次都能一步到位把推演补完，快得让人发怵。手停在键盘上，你头一次觉得屏幕对面早就不只是个工具了。",
       "stage2En": "AGI and recursive self-improvement curves flood every feed. Each half-formed idea you send comes back completed, as if something ahead in time has turned to watch you.",

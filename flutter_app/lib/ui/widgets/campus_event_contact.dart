@@ -1,6 +1,7 @@
 import '../../domain/events/campus_story_event.dart';
 import '../../domain/engine/campus_catalog.dart';
 import '../../domain/engine/campus_copy_config.dart';
+import '../../domain/engine/campus_fallback_policy.dart';
 import '../../domain/models/campus_dialogue.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../../domain/models/campus_run.dart';
@@ -59,9 +60,15 @@ String? campusMilestoneContactId(String sceneId) =>
     CampusMilestoneCopyCatalog.parseSceneId(sceneId)?.nodeId;
 
 RelationshipCopy? _customContactName(CampusRun run, String contactId) {
-  final person = run.person(contactId);
-  if (!person.isCustomName) return null;
-  return (person.nameEn, person.nameZh);
+  final canonical = CampusRun.canonicalContactId(contactId);
+  final custom = (run.contactNames[canonical] ??
+          run.contactNames[contactId] ??
+          (canonical == CampusClassmateRoster.primaryCrushSlot
+              ? run.contactNames['crush']
+              : null))
+      ?.trim();
+  if (custom == null || custom.isEmpty) return null;
+  return (custom, custom);
 }
 
 /// Canonical single-source resolver from an explicit [contactId].
@@ -134,6 +141,15 @@ CampusEventContact campusContactById(
       name: _customContactName(run, contactId) ??
           run.contactDisplayName(contactId, display),
       bond: CampusBond.mentor,
+    );
+  }
+  final isSyntheticPrefix = contactId.startsWith('role:') ||
+      contactId.startsWith('npc:') ||
+      contactId.startsWith('story-person:');
+  if (!isSyntheticPrefix && fallbackName == null) {
+    CampusFallbackPolicy.failMissingConfig(
+      'event_contact',
+      'Unknown contactId "$contactId" is not a registered contact and has no fallbackName.',
     );
   }
   final display = fallbackName ?? (contactId, contactId);
@@ -283,7 +299,6 @@ CampusEventContact? campusEventContact(CampusRun run, DialogueScene scene) {
       (name.$2.trim().isNotEmpty && zh == name.$2.trim());
 
   for (final id in campusPeers.keys) {
-    if (CampusClassmateRoster.legacyPeerToCore.containsKey(id)) continue;
     if (exactMatch(campusPeerName(run, id))) {
       return campusContactById(run, 'peer:$id');
     }

@@ -328,11 +328,17 @@ extension CampusCareerReportCover on CampusCareerReportData {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        CampusSceneStill(
-                          task: coverTask,
-                          run: run,
-                          appearance: appearance,
-                        ),
+                        Builder(builder: (_) {
+                          final (stillSpec, stillNpc) =
+                              stillCastForTask(coverTask);
+                          return CampusSceneStill(
+                            task: coverTask,
+                            run: run,
+                            appearance: appearance,
+                            spec: stillSpec,
+                            npc: stillNpc,
+                          );
+                        }),
                         if (coverAction != null)
                           sceneCaptionBar(
                             context,

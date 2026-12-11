@@ -101,23 +101,10 @@ extension _SceneAccentShapes on _CampusBrushes {
     final painter = this;
     if (painter is _EventPainter) {
       painter._queuePropEffect(c, Rect.fromCircle(center: Offset(x, y), radius: r),
-          (canvas) => _paintSceneGlint(canvas, x, y, r, shade), canFloat: true);
+          (canvas) => paintCampusSceneGlint(canvas, Offset(x, y), r, shade), canFloat: true);
     } else {
-      _paintSceneGlint(c, x, y, r, shade);
+      paintCampusSceneGlint(c, Offset(x, y), r, shade);
     }
-  }
-
-  void _paintSceneGlint(Canvas c, double x, double y, double r, Color shade) {
-    shade = CampusScenePalette.accent(shade);
-    fill(
-        c,
-        Path()
-          ..moveTo(x, y - r)
-          ..lineTo(x + r * .65, y)
-          ..lineTo(x, y + r)
-          ..lineTo(x - r * .65, y)
-          ..close(),
-        shade);
   }
 
   void _drawScenePuff(Canvas c, double x, double y, double r, Color shade) {

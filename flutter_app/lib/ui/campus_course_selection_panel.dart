@@ -220,6 +220,7 @@ class CampusCourseSelectionPanel extends StatefulWidget {
     required this.initialCourseIds,
     required this.onComplete,
     this.onCompleteWithRoommate,
+    this.onPickRoommateInCollection,
     this.allowEdits = false,
     this.prereqTreeOpened,
     this.onPrereqTreeOpened,
@@ -237,6 +238,8 @@ class CampusCourseSelectionPanel extends StatefulWidget {
     String? roommateId,
     bool randomNewRoommate,
   })? onCompleteWithRoommate;
+  final void Function(Set<String> eligibleIds, ValueChanged<String> onSelected)?
+      onPickRoommateInCollection;
   final bool? prereqTreeOpened;
   final VoidCallback? onPrereqTreeOpened;
   final Future<bool> Function(
@@ -254,7 +257,7 @@ class _CampusCourseSelectionPanelState
     extends State<CampusCourseSelectionPanel> {
   static const _randomRoommateChoice = '__random__';
 
-  late final Set<String> _selected = widget.initialCourseIds.toSet();
+  late final Set<String> _selected = _initialSelection();
   late String _selectedRoommateChoice = _defaultRoommateChoice();
   var _busy = false;
   var _query = '';
@@ -275,6 +278,12 @@ class _CampusCourseSelectionPanelState
     return _randomRoommateChoice;
   }
 
+  Set<String> _initialSelection() => {
+        for (final id in widget.initialCourseIds)
+          if (!widget.run.courseSelectionOpen || !campusPassed(widget.run, id))
+            id,
+      };
+
   bool _sameSelection(List<String> ids) =>
       _selected.length == ids.length && ids.every(_selected.contains);
 
@@ -287,7 +296,7 @@ class _CampusCourseSelectionPanelState
         (!_editable && !_sameSelection(widget.initialCourseIds))) {
       _selected
         ..clear()
-        ..addAll(widget.initialCourseIds);
+        ..addAll(_initialSelection());
       _query = '';
       _filter = 'all';
       _showFilters = false;
@@ -326,7 +335,8 @@ class _CampusCourseSelectionPanelState
     final completedThisSession = widget.run.enrolledCourseIds.toSet();
     return {
       for (final id in majorPack(widget.majorId).coreCourseIds)
-        if (campusGates(widget.run, id).isEmpty &&
+        if (!campusPassed(widget.run, id) &&
+            campusGates(widget.run, id).isEmpty &&
             _dependsOnAny(id, completedThisSession))
           id,
     };
@@ -389,75 +399,189 @@ class _CampusCourseSelectionPanelState
     ));
   }
 
-  Widget _buildRoommateSelectorCard(BuildContext context) {
+  Future<({String? roommateId, bool randomNewRoommate})?> _showRoommateDialog(
+    BuildContext context,
+  ) {
     final friends = _eligibleRoommateFriends;
-    final selectedId = _selectedRoommateChoice;
-    return Container(
-      key: const ValueKey('session-roommate-selector'),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: panelInk,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: cardLine),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.bedroom_child_outlined,
-                  size: 18, color: seafoam),
-              const SizedBox(width: 6),
-              Text(
-                context.choose('New Term Roommate', '新学期舍友'),
-                style: campusHeading.copyWith(fontSize: 15),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            context.choose(
-              'Pick a same-gender friend you know or assign a random new same-gender roommate for Session ${widget.sessionIndex}.',
-              '为第 ${widget.sessionIndex} 学段选择一位已认识的同性朋友当舍友，或随机分配新同性舍友。',
+    var selectedId = _selectedRoommateChoice;
+    return showDialog<({String? roommateId, bool randomNewRoommate})>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          final isRandom = selectedId == _randomRoommateChoice;
+          final selectedName = isRandom
+              ? dialogContext.choose('Random new roommate', '随机分配新舍友')
+              : () {
+                  final name = widget.run.classmateName(selectedId);
+                  final display = dialogContext.choose(name.$1, name.$2);
+                  return widget.run.isCurrentRoommate(selectedId)
+                      ? '$display · ${dialogContext.choose('Current', '当前舍友')}'
+                      : display;
+                }();
+          final npcStyle = isRandom
+              ? null
+              : campusPersonStyle(
+                  widget.run,
+                  widget.run.person(selectedId).styleKey,
+                );
+          return AlertDialog(
+            key: const ValueKey('session-roommate-dialog'),
+            backgroundColor: panelInk,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: const BorderSide(color: cardLine),
             ),
-            style: const TextStyle(fontSize: 12, color: softInk),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final id in friends)
-                ChoiceChip(
-                  key: ValueKey('session-roommate-option-$id'),
-                  selected: selectedId == id,
-                  onSelected: _busy
-                      ? null
-                      : (_) => setState(() => _selectedRoommateChoice = id),
-                  label: Text(() {
-                    final name = widget.run.classmateName(id);
-                    final display = context.choose(name.$1, name.$2);
-                    return widget.run.isCurrentRoommate(id)
-                        ? '$display · ${context.choose('Current', '当前舍友')}'
-                        : display;
-                  }()),
+            title: Row(
+              children: [
+                const Icon(Icons.bedroom_child_outlined,
+                    size: 19, color: seafoam),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    dialogContext.choose(
+                      'Session ${widget.sessionIndex} Roommate',
+                      'Session ${widget.sessionIndex} 舍友',
+                    ),
+                    style: campusHeading.copyWith(fontSize: 16),
+                  ),
                 ),
-              ChoiceChip(
-                key: const ValueKey('session-roommate-option-random'),
-                selected: selectedId == _randomRoommateChoice,
-                onSelected: _busy
-                    ? null
-                    : (_) => setState(
-                          () => _selectedRoommateChoice = _randomRoommateChoice,
+              ],
+            ),
+            content: Column(
+              key: const ValueKey('session-roommate-selector'),
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  dialogContext.choose(
+                    'Pick a same-gender friend you know or assign a random new same-gender roommate for Session ${widget.sessionIndex}.',
+                    '为第 ${widget.sessionIndex} 个 Session 选择一位已认识的同性朋友当舍友，或随机分配新同性舍友。',
+                  ),
+                  style: const TextStyle(fontSize: 12.5, color: softInk),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: panelLift,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: cardLine),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: panelInk,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: cardLine),
                         ),
-                avatar: const Icon(Icons.shuffle_rounded, size: 16),
-                label: Text(
-                  context.choose('Random new roommate', '随机分配新舍友'),
+                        alignment: Alignment.center,
+                        child: isRandom
+                            ? const Icon(
+                                Icons.shuffle_rounded,
+                                size: 24,
+                                color: seafoam,
+                              )
+                            : CampusContactPortraitView(
+                                CampusBond.friendship,
+                                size: 50,
+                                borderRadius: 8,
+                                npc: npcStyle,
+                                character: campusPeerCharacter(selectedId),
+                              ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          selectedName,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: campusHeading.copyWith(fontSize: 15),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    if (friends.isNotEmpty &&
+                        widget.onPickRoommateInCollection != null)
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const ValueKey(
+                            'session-roommate-pick-collection',
+                          ),
+                          onPressed: () {
+                            Navigator.of(dialogContext).pop();
+                            widget.onPickRoommateInCollection!(
+                              friends.toSet(),
+                              (pickedId) {
+                                if (!mounted) return;
+                                setState(
+                                  () => _selectedRoommateChoice = pickedId,
+                                );
+                              },
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.people_outline_rounded,
+                            size: 16,
+                          ),
+                          label: Text(
+                            dialogContext.choose(
+                              'Pick in Collection',
+                              '去 Collection 选人',
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (!isRandom) ...[
+                      if (friends.isNotEmpty &&
+                          widget.onPickRoommateInCollection != null)
+                        const SizedBox(width: 8),
+                      TextButton.icon(
+                        key: const ValueKey('session-roommate-option-random'),
+                        onPressed: () => setDialogState(
+                          () => selectedId = _randomRoommateChoice,
+                        ),
+                        icon: const Icon(Icons.shuffle_rounded, size: 16),
+                        label: Text(
+                          dialogContext.choose('Random', '随机新舍友'),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                key: const ValueKey('session-roommate-cancel'),
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(dialogContext.choose('Back to courses', '返回改课')),
+              ),
+              FilledButton(
+                key: const ValueKey('session-roommate-confirm'),
+                onPressed: () {
+                  _selectedRoommateChoice = selectedId;
+                  final useRandom = selectedId == _randomRoommateChoice;
+                  Navigator.of(dialogContext).pop((
+                    roommateId: useRandom ? null : selectedId,
+                    randomNewRoommate: useRandom,
+                  ));
+                },
+                child: Text(
+                  dialogContext.choose('Start session', '开始当前 Session'),
                 ),
               ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -478,7 +602,7 @@ class _CampusCourseSelectionPanelState
                   children: [
                     Text(
                         context.choose('Session ${widget.sessionIndex} courses',
-                            '第 ${widget.sessionIndex} 学段课程'),
+                            'Session ${widget.sessionIndex} 课程'),
                         style: campusHeading),
                     Text(
                       '${formatCourseCredits(_credits)} / '
@@ -496,10 +620,6 @@ class _CampusCourseSelectionPanelState
                   Text(_selected.map(courseCode).join(' · '),
                       key: const ValueKey('session-selected-course-list')),
                   const SizedBox(height: 9),
-                ],
-                if (_showRoommateSelector) ...[
-                  _buildRoommateSelectorCard(context),
-                  const SizedBox(height: 12),
                 ],
                 CampusCourseToolbar(
                   treeButtonKey: const ValueKey('session-course-tree'),
@@ -519,6 +639,7 @@ class _CampusCourseSelectionPanelState
                   visibleCourses: _visibleCourses,
                   selectedCourses: _selected,
                   gatesForCourse: _courseGates,
+                  isCourseCompleted: (id) => campusPassed(widget.run, id),
                   showFilters: _showFilters,
                   selectedFilter: _filter,
                   query: _query,
@@ -565,35 +686,36 @@ class _CampusCourseSelectionPanelState
                   onPressed: !_valid || _busy
                       ? null
                       : () async {
-                          setState(() => _busy = true);
-                          try {
-                            final saveWithRoommate =
-                                widget.onCompleteWithRoommate;
-                            if (saveWithRoommate != null) {
-                              final useRandom = _showRoommateSelector &&
-                                  _selectedRoommateChoice ==
-                                      _randomRoommateChoice;
-                              final selectedFriend =
-                                  _showRoommateSelector && !useRandom
-                                      ? _selectedRoommateChoice
-                                      : null;
+                          final saveWithRoommate =
+                              widget.onCompleteWithRoommate;
+                          if (saveWithRoommate != null &&
+                              _showRoommateSelector) {
+                            final choice = await _showRoommateDialog(context);
+                            if (choice == null || !mounted) return;
+                            setState(() => _busy = true);
+                            try {
                               await saveWithRoommate(
                                 List.unmodifiable(_selected),
-                                roommateId: selectedFriend,
-                                randomNewRoommate: useRandom,
+                                roommateId: choice.roommateId,
+                                randomNewRoommate: choice.randomNewRoommate,
                               );
-                            } else {
-                              await widget.onComplete(
-                                List.unmodifiable(_selected),
-                              );
+                            } finally {
+                              if (mounted) setState(() => _busy = false);
                             }
+                            return;
+                          }
+                          setState(() => _busy = true);
+                          try {
+                            await widget.onComplete(
+                              List.unmodifiable(_selected),
+                            );
                           } finally {
                             if (mounted) setState(() => _busy = false);
                           }
                         },
                   child: Text(widget.allowEdits && !widget.run.courseSelectionOpen
                       ? context.choose('Save courses', '保存选课')
-                      : context.choose('Start session', '开始本阶段')),
+                      : context.choose('Start session', '开始当前 Session')),
                 ),
               ),
             ),

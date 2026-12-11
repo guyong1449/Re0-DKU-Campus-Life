@@ -39,10 +39,6 @@ class GameEngine {
         }
         save.studentName = name;
       case GameAction.lounge:
-        if (args.containsKey('loungeThemeOverride')) {
-          save.loungeThemeOverride =
-              GameSave.validLoungeThemeOverride(args['loungeThemeOverride']);
-        }
         if (args.containsKey('loungeResidentIds')) {
           save.loungeResidentIds =
               GameSave.validLoungeResidentIds(args['loungeResidentIds']);

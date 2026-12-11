@@ -148,26 +148,34 @@ DialogueScene _milestoneScene(CampusRun run, String nodeId, int level) {
 }
 
 String _networkDisplayName(CampusRun run, String id, {required bool chinese}) {
-  final role = CampusMilestoneCopyCatalog.roleForNode(id) ?? id;
-  final name = run.classmateName(id);
+  final canonical = CampusRun.canonicalContactId(id);
+  if (canonical.isEmpty || canonical.startsWith('professor:')) {
+    CampusFallbackPolicy.failMissingConfig(
+      'dialogue.contact_role',
+      'Unknown classmate contactId "$id"',
+    );
+  }
+  final role = CampusMilestoneCopyCatalog.roleForNode(canonical) ?? canonical;
+  final name = run.classmateName(canonical);
   final person = chinese ? name.$2 : name.$1;
-  final label = run.isCurrentRoommate(id)
+  final label = run.isCurrentRoommate(canonical)
       ? (chinese ? '室友' : 'Roommate')
       : switch (role) {
           'roommate' => chinese ? '前室友' : 'Former roommate',
-    'study_partner' => '',
-    'crush' => chinese ? '心动对象' : 'Someone special',
-    'senior' => chinese
-        ? (run.contactIsWoman('senior') == true ? '学姐' : '学长')
-        : 'Senior',
-    'rival' => '',
-    'mentor_club' => chinese ? '社团朋友' : 'Club friend',
-    _ => null,
-  };
-  // FALLBACK_POLICY[optional-contact-role]: peers outside the core milestone roles have no fixed role prefix and display as generic campus friend.
-  return label == null
-      ? (chinese ? '校园朋友' : 'Campus friend')
-      : (label.isEmpty ? person : '$label · $person');
+          _ when CampusClassmateRoster.isDynamicRoommateSlot(role) =>
+            chinese ? '前室友' : 'Former roommate',
+          'study_partner' || 'rival' || 'che' || 'maya' || 'he' || 'yan' => '',
+          'crush' => chinese ? '心动对象' : 'Someone special',
+          'senior' => chinese
+              ? (run.contactIsWoman('senior') == true ? '学姐' : '学长')
+              : 'Senior',
+          'mentor_club' => chinese ? '社团朋友' : 'Club friend',
+          _ => CampusFallbackPolicy.failMissingConfig(
+              'dialogue.contact_role',
+              'Unknown contact role "$role" for contactId "$id"',
+            ),
+        };
+  return label.isEmpty ? person : '$label · $person';
 }
 
 String _networkName(CampusRun run, String id) =>

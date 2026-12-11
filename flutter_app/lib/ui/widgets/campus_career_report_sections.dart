@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/campus_balance_config.dart';
 import '../../domain/engine/campus_catalog.dart';
 import '../../domain/engine/campus_copy_config.dart';
-import '../../domain/engine/campus_gameplay.dart';
+import '../../domain/engine/campus_fallback_policy.dart';
 import '../../domain/engine/campus_requirements.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../language.dart';
@@ -53,7 +53,6 @@ extension CampusCareerReportSections on CampusCareerReportData {
     BuildContext context, {
     required List<MapEntry<String, List<CampusRelationshipEpisode>>> peers,
     required Map<RelationshipCopy, int> allProfessors,
-    required List<RelationshipCopy> undatedProfessors,
   }) {
     final peerMap = <String, List<CampusRelationshipEpisode>>{
       for (final entry in peers) entry.key: entry.value,
@@ -62,8 +61,7 @@ extension CampusCareerReportSections on CampusCareerReportData {
     bool isClassmateId(String id) =>
         !id.startsWith('professor:') &&
         (campusRecurringContacts.containsKey(id) ||
-            (campusPeers.containsKey(id) &&
-                !CampusClassmateRoster.legacyPeerToCore.containsKey(id)) ||
+            campusPeers.containsKey(id) ||
             id == 'crush' ||
             id.startsWith('crush_') ||
             run.crushIds.contains(id));
@@ -301,9 +299,13 @@ extension CampusCareerReportSections on CampusCareerReportData {
       if (entry.value.stage <= 0) continue;
       final ending = roguelikeEndingCatalog['if_${entry.key}'] ??
           roguelikeEndingCatalog[entry.key];
-      final title = ending == null
-          ? entry.key
-          : tr(ending.titleEn, ending.titleZh);
+      if (ending == null) {
+        CampusFallbackPolicy.failMissingConfig(
+          'career_report',
+          'IF route "${entry.key}" is missing from roguelikeEndingCatalog.',
+        );
+      }
+      final title = tr(ending.titleEn, ending.titleZh);
       entries.add(CareerReportTimelineEntry(
         kind: CareerReportEntryKind.event,
         title: title,
@@ -454,14 +456,6 @@ extension CampusCareerReportSections on CampusCareerReportData {
             spacing: 12,
             runSpacing: 10,
             children: [
-              statTile(
-                currentRun
-                    ? CampusRoguelikeEngine.gpaForAcademic(run.academic)
-                        .toStringAsFixed(2)
-                    : summary.gpa?.toStringAsFixed(2) ?? '—',
-                currentRun ? tr('Estimated GPA', '折算 GPA') : 'GPA',
-                accent: careerReportInk,
-              ),
               statTile(
                 '$earnedCredits',
                 tr('Credits', '已修学分'),

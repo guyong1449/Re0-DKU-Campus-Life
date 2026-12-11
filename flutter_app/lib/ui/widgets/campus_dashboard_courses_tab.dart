@@ -17,6 +17,7 @@ class CampusDashboardCoursesTab extends StatefulWidget {
     required this.onToggleEdit,
     required this.onSave,
     this.onSaveWithRoommate,
+    this.onPickRoommateInCollection,
     this.onAssignInstructor,
     this.prereqTreeOpened = false,
     this.onPrereqTreeOpened,
@@ -31,6 +32,7 @@ class CampusDashboardCoursesTab extends StatefulWidget {
     String? roommateId,
     bool randomNewRoommate,
   })? onSaveWithRoommate;
+  final void Function(Set<String> eligibleIds, ValueChanged<String> onSelected)? onPickRoommateInCollection;
   final Future<bool> Function(
     String courseId,
     String? professorName, {
@@ -124,6 +126,7 @@ class _CampusDashboardCoursesTabState extends State<CampusDashboardCoursesTab> {
       onAssignInstructor: widget.onAssignInstructor,
       onComplete: _saveCourses,
       onCompleteWithRoommate: _saveCourses,
+      onPickRoommateInCollection: widget.onPickRoommateInCollection,
     );
   }
 }

@@ -35,7 +35,7 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你替大家把乱成一团的演示顺序重新顺了一遍，顺手把最容易现场翻车的按钮藏进了演示脚本里。散场时几个人互加了 GitHub，还开玩笑说明天上台谁要是忘词，台下就负责疯狂鼓掌救场。",
+      "resultTextZh": "你替大家把乱成一团的演示顺序重新顺了一遍，还把最容易现场翻车的按钮藏进了演示脚本里。散场时几个人互加了 GitHub，还开玩笑说明天上台谁要是忘词，台下就负责疯狂鼓掌救场。",
       "resultTextEn": "You untangle the chaotic demo flow and quietly tuck the most crash-prone button safely behind a scripted path. Before heading out, everyone swaps GitHub handles and jokes that if anyone freezes onstage tomorrow, the rest will clap loudly to buy time."
     }
   ],
@@ -195,7 +195,7 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "自由辩论几轮交锋下来你越说越顺，顺手抓到对面一个逻辑漏洞反将一军，惹得全场忍不住拍桌叫好。散场时刚才在台上针锋相对的反方一辩还笑嘻嘻过来加了你微信，说下次想跟你一队。",
+      "resultTextZh": "自由辩论几轮交锋下来你越说越顺，抓到对面一个逻辑漏洞反将一军，惹得全场拍桌叫好。散场时刚才在台上针锋相对的反方一辩还笑嘻嘻过来加了你微信，说下次想跟你一队。",
       "resultTextEn": "Once the rebuttal rounds pick up speed, you spot a gap in the other side's logic and turn it right back on them, drawing a round of table-slaps. Afterward, the opposing first speaker grins, adds you on WeChat, and asks to be on your team next time."
     }
   ]

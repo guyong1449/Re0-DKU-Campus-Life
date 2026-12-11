@@ -7,7 +7,7 @@
     "rarity": "rare",
     "isConsumable": false,
     "price": 220,
-    "flavorTextZh": "在图书馆戴上之后，周围翻书和挪椅子的动静一下子就远了",
+    "flavorTextZh": "在图书馆戴上之后，周围翻书和挪椅子的声音立刻小了不少",
     "flavorTextEn": "Put these on in the library and the shuffling chairs and chatter fade right out.",
     "statModifiers": {
       "energyCostReductionPercent": 18
@@ -63,7 +63,7 @@
     "unlockedChoiceTag": "run_large_model",
     "choiceLabelZh": "切到云端 GPU 算力包直接跑一轮验证",
     "choiceLabelEn": "Spin up a quick verification run on Cloud GPU Compute Pack",
-    "choiceResultZh": "云端显卡没几分钟就跑完了整组对照实验。结果一出来，大家看着数据心里都有了底。",
+    "choiceResultZh": "云端显卡没几分钟就跑完了整组对照实验。结果一出来，大家看着数据当场对上了下一轮参数。",
     "choiceResultEn": "The cloud GPUs finish a full comparison in minutes, giving you hard numbers on the spot.",
     "ifAffinityRouteId": "advent"
   },
@@ -83,7 +83,7 @@
     "unlockedChoiceTag": "offline_ai_demo",
     "choiceLabelZh": "用闲置显卡配额跑起离线模型现场演示",
     "choiceLabelEn": "Run an offline demo using Idle Lab GPU Quota",
-    "choiceResultZh": "离线脚本顺利跑通，不连外网就把核心效果完整演示了一遍。不用担心现场断网，大家看得也更专注",
+    "choiceResultZh": "离线脚本不连外网就跑通了，核心效果演示了一遍，现场也没受断网影响。",
     "choiceResultEn": "The offline script runs cleanly without campus Wi-Fi, demonstrating the core result end to end.",
     "ifAffinityRouteId": null
   },

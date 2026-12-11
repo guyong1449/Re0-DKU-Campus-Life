@@ -9,6 +9,7 @@ import '../domain/engine/campus_task_board.dart';
 import '../domain/engine/campus_weekly_class.dart';
 import '../domain/engine/campus_weekly_rewards.dart';
 import '../domain/engine/handlers/campus_meta_handler.dart';
+import '../domain/engine/major_catalog.dart' show isValidCourseSelection;
 import '../domain/events/event_registry.dart';
 import '../domain/models/campus_appearance.dart';
 import '../domain/models/campus_dialogue.dart';
@@ -109,6 +110,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
   void dispose() {
     CampusAudio.setScene(CampusBgmScene.daily);
 
+    _modulesInstance?.dispose();
     _weekNotices.dispose();
     super.dispose();
   }
@@ -165,7 +167,8 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
       ..armedBackpackItemId = null
       ..editingCourses = false
       ..showNextWeekInShop = false
-      ..friendMeal = null;
+      ..friendMeal = null
+      ..roommatePick = null;
   }
 
   void _resetTransientWeekState() {
@@ -260,7 +263,10 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         _chromeSession.backpackOpen = false;
         _chromeSession.armedBackpackItemId = null;
       }
-      if (tab != CampusTab.collection) _chromeSession.friendMeal = null;
+      if (tab != CampusTab.collection) {
+        _chromeSession.friendMeal = null;
+        _chromeSession.roommatePick = null;
+      }
       if (welcome != null) _weekSession.weekToWelcome = null;
     });
     if (welcome != null) {
@@ -335,6 +341,7 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         onEnergyGuide: _modules.recovery.showEnergyRulesDialog,
         onToggleCourseEdit: _toggleCourseEdit,
         onSaveCourses: _saveCourses,
+        onPickRoommateInCollection: _modules.openRoommatePicker,
         onAssignCourseInstructor: widget.onSocialAction == null
             ? null
             : (courseId, professorName, {packPortrait}) =>
@@ -387,7 +394,9 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
         () => _chromeSession.editingCourses = !_chromeSession.editingCourses,
       );
 
-  late final _modules = CampusDashboardModules(
+  CampusDashboardModules? _modulesInstance;
+  CampusDashboardModules get _modules =>
+      _modulesInstance ??= CampusDashboardModules(
     context: context,
     sceneSession: _sceneSession,
     chromeSession: _chromeSession,
@@ -507,6 +516,14 @@ class _CampusRoguelikeDashboardState extends State<CampusRoguelikeDashboard> {
     final saveWithRoommate = widget.onSaveCoursesAndRoommate;
     final save = widget.onCourses;
     if (saveWithRoommate == null && save == null) {
+      if (!isValidCourseSelection(
+        run.majorId,
+        courseIds,
+        sessionIndex: run.sessionIndex,
+        progress: run,
+      )) {
+        return;
+      }
       _updateDashboard(() {
         if (requiredSelection) {
           run.bindRoommateForSession(

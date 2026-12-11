@@ -15,7 +15,7 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "教授边喝咖啡边帮你理了理下学期的选课顺序，还顺手推荐了两门值得旁听的课。",
+      "resultTextZh": "教授边喝咖啡边帮你理了理下学期的选课顺序，还推荐了两门值得旁听的课。",
       "resultTextEn": "Over coffee, the professor maps out a cleaner course sequence for next term and names two seminars worth sitting in on."
     },
     {
@@ -197,7 +197,7 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你揣着活动日程在中庭慢悠悠逛了一圈，顺手白嫖了两张好看的社团贴纸，还站在旁边听完半首吉他弹唱。临走前跟隔壁摊位聊得投机的同学互换了微信，感觉校园一下子又热闹了不少。",
+      "resultTextZh": "你揣着活动日程在中庭慢悠悠逛了一圈，拿了两张好看的社团贴纸，还站在旁边听完半首吉他弹唱。临走前跟隔壁摊位聊得投机的同学互换了微信，感觉校园一下子又热闹了不少。",
       "resultTextEn": "Schedule in hand, you meander through the atrium, pocket two great club stickers, and linger for half an acoustic set. Before heading out, you swap WeChat with a friendly student at the next table."
     }
   ],
@@ -214,7 +214,7 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "你干脆多留了一会儿，把桌上散落的资料分门别类装进文件夹贴好标签。负责人路过看到干干净净的桌面直夸靠谱，顺手把这段加班工时爽快地补进了工资单。",
+      "resultTextZh": "你干脆多留了一会儿，把桌上散落的资料分门别类装进文件夹贴好标签。负责人路过看到干干净净的桌面直夸靠谱，爽快地把这段加班工时补进了工资单。",
       "resultTextEn": "You stay a few extra minutes to sort, folder, and label every last sheet on the counter. The supervisor spots the spotless desk, grins, and gladly adds the extra time to your timesheet."
     },
     {
@@ -271,7 +271,7 @@
       "grantItemId": null,
       "advanceIfRouteId": null,
       "isIfHook": false,
-      "resultTextZh": "本来只打算坐十分钟，结果从通识课的避雷指南一路聊到各自踩过的社团趣事，冰块都化完了俩人还没说完。起身收拾杯子时顺理成章约好下回再拼桌。",
+      "resultTextZh": "本来只打算坐十分钟，结果从通识课的避雷指南一路聊到各自遇上的社团趣事，冰块都化完了俩人还没说完。起身收拾杯子时，俩人约好下回再拼桌。",
       "resultTextEn": "What starts as a ten-minute break turns into a lively detour from course tips to club stories until all the ice has melted. Packing up your cups, you naturally plan to share a table again soon."
     }
   ]

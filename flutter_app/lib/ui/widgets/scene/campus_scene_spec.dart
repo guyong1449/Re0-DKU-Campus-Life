@@ -375,70 +375,6 @@ extension CampusSettingStage on CampusSetting {
     CampusSetting.arcade: Rect.fromLTRB(120, 114, 180, 128),
   };
 
-  /// Settings where a styled foreground action table/desk/island/booth can be
-  /// placed on the foreground action plane.
-  static const _foregroundTableSettings = <CampusSetting>{
-    CampusSetting.library,
-    CampusSetting.pizzeria,
-    CampusSetting.chicken,
-    CampusSetting.foodCart,
-    CampusSetting.lab,
-    CampusSetting.hackathon,
-    CampusSetting.lecture,
-    CampusSetting.cafe,
-    CampusSetting.dining,
-    CampusSetting.trayReturn,
-    CampusSetting.dorm,
-    CampusSetting.rainyDorm,
-    CampusSetting.kitchen,
-    CampusSetting.tieredHall,
-    CampusSetting.seminarRoom,
-    CampusSetting.facultyOffice,
-    CampusSetting.facultyMapOffice,
-    CampusSetting.cubicles,
-    CampusSetting.readingWindows,
-    CampusSetting.readingSteps,
-    CampusSetting.teamStudy,
-    CampusSetting.digitalHub,
-    CampusSetting.printCorner,
-    CampusSetting.mediaBooth,
-    CampusSetting.innovationStudio,
-    CampusSetting.teaRoom,
-    CampusSetting.computerClass,
-    CampusSetting.hybridForum,
-    CampusSetting.mediaClass,
-    CampusSetting.teachingLab,
-    CampusSetting.biologyLab,
-    CampusSetting.physicsLab,
-    CampusSetting.materialsLab,
-    CampusSetting.dormGaming,
-    CampusSetting.groupGaming,
-    CampusSetting.dormLounge,
-    CampusSetting.deliveryLocker,
-    CampusSetting.parcelDesk,
-    CampusSetting.quietCarrels,
-    CampusSetting.avLounge,
-    CampusSetting.bayBistro,
-    CampusSetting.bayRoundRoom,
-    CampusSetting.projectionStudio,
-    CampusSetting.convenienceStore,
-    CampusSetting.corporateOffice,
-    CampusSetting.atrium,
-    CampusSetting.market,
-    CampusSetting.posterHall,
-    CampusSetting.courtyard,
-    CampusSetting.garden,
-    CampusSetting.clubroom,
-    CampusSetting.workshop,
-    CampusSetting.theatre,
-    CampusSetting.railStation,
-    CampusSetting.treeAvenue,
-    CampusSetting.gallery,
-    CampusSetting.fieldwork,
-    CampusSetting.nyuQiantan,
-    CampusSetting.coveredWalk,
-  };
-
   CampusForegroundTableStyle get foregroundTableStyle => switch (this) {
         CampusSetting.kitchen => CampusForegroundTableStyle.kitchenPrepIsland,
         CampusSetting.dining ||
@@ -537,16 +473,14 @@ extension CampusSettingStage on CampusSetting {
   CampusStageAnchors get stageAnchors {
     final backdropFurniture = _backdropFurnitureSettings.contains(this);
     final builtInForeground = _builtInForegroundSurfaces[this];
-    final allowForeground =
-        builtInForeground == null && _foregroundTableSettings.contains(this);
-    final hasSurfaceOption = builtInForeground != null || allowForeground;
+    final allowForeground = builtInForeground == null;
     return CampusStageAnchors(
       hasBackdropFurniture: backdropFurniture,
       builtInForegroundSurface: builtInForeground,
       allowForegroundTable: allowForeground,
       foregroundTableStyle: foregroundTableStyle,
-      leftAnchorX: hasSurfaceOption ? 108 : 119,
-      rightAnchorX: hasSurfaceOption ? 192 : 181,
+      leftAnchorX: 108,
+      rightAnchorX: 192,
     );
   }
 }

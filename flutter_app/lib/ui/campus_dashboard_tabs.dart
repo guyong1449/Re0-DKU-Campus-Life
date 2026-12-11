@@ -42,6 +42,8 @@ class CampusDashboardTabs {
         invitePersonDirectly,
     required Set<String>? Function() friendMealContacts,
     required ValueChanged<String> selectFriendForMeal,
+    required Set<String>? Function() roommatePickContacts,
+    required ValueChanged<String> selectRoommateFromCollection,
     required ValueGetter<Future<bool> Function(String, String)?> renameDispatch,
     required ValueGetter<CampusRun> run,
     required ValueChanged<int> selectTab,
@@ -61,6 +63,8 @@ class CampusDashboardTabs {
         _invitePersonDirectly = invitePersonDirectly,
         _friendMealContacts = friendMealContacts,
         _selectFriendForMeal = selectFriendForMeal,
+        _roommatePickContacts = roommatePickContacts,
+        _selectRoommateFromCollection = selectRoommateFromCollection,
         _getRenameDispatch = renameDispatch,
         _getRun = run,
         _selectTab = selectTab,
@@ -89,6 +93,8 @@ class CampusDashboardTabs {
       required bool isCrush}) _invitePersonDirectly;
   final Set<String>? Function() _friendMealContacts;
   final ValueChanged<String> _selectFriendForMeal;
+  final Set<String>? Function() _roommatePickContacts;
+  final ValueChanged<String> _selectRoommateFromCollection;
   final ValueGetter<Future<bool> Function(String, String)?> _getRenameDispatch;
   final ValueGetter<CampusRun> _getRun;
   final ValueChanged<int> _selectTab;
@@ -114,8 +120,11 @@ class CampusDashboardTabs {
         run: run,
         achievementState: _achievementState,
         peopleOpenRequest: _chromeSession.peopleOpenRequest,
-        selectableContactIds: _friendMealContacts(),
-        onSelectContact: _selectFriendForMeal,
+        selectableContactIds: _friendMealContacts() ?? _roommatePickContacts(),
+        onSelectContact: _friendMealContacts() != null
+            ? _selectFriendForMeal
+            : _selectRoommateFromCollection,
+
         onInviteContact: (targetId, displayName, isProfessor) {
           if (_busy ||
               _weekSession.weekendPromptScheduled ||
@@ -128,7 +137,6 @@ class CampusDashboardTabs {
             return;
           }
           CampusAudio.feedbackForTabSwitch();
-          _selectTab(CampusTab.campus.index);
           final isCrush = !isProfessor && run.person(targetId).isCrush;
           _invitePersonDirectly(
             targetId: targetId,
