@@ -16,16 +16,24 @@ class CampusSpriteColorsTab extends StatelessWidget {
     required this.colorForRegion,
     required this.onColorChanged,
     this.onColorReset,
+    this.themePaletteColors,
+    this.onThemeColorChanged,
+    this.onThemeColorReset,
     this.enabled = true,
   });
 
   final int Function(CampusSpriteColorRegion region) colorForRegion;
   final void Function(CampusSpriteColorRegion region, int hex) onColorChanged;
   final void Function(CampusSpriteColorRegion region)? onColorReset;
+  final List<int>? themePaletteColors;
+  final void Function(int index, int hex)? onThemeColorChanged;
+  final VoidCallback? onThemeColorReset;
   final bool enabled;
 
   @override
   Widget build(BuildContext context) {
+    final palette = themePaletteColors;
+    final onTheme = onThemeColorChanged;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
@@ -35,6 +43,21 @@ class CampusSpriteColorsTab extends StatelessWidget {
           onColorReset: onColorReset,
           enabled: enabled,
         ),
+        if (palette != null && palette.length >= 3 && onTheme != null) ...[
+          const SizedBox(height: 12),
+          CampusCollapsibleSection(
+            title: context.choose('Theme Palette', '主题主辅色'),
+            initiallyExpanded: true,
+            child: CampusThemePaletteColorEditor(
+              paletteColors: palette,
+              onColorChanged: onTheme,
+              onReset: onThemeColorReset,
+              swatchesInitiallyExpanded: true,
+              wheelInitiallyExpanded: false,
+              enabled: enabled,
+            ),
+          ),
+        ],
       ],
     );
   }

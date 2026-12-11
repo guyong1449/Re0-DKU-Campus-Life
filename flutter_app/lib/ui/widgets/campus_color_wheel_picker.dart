@@ -68,6 +68,21 @@ const campusSpriteCollarColorHexes = <int>[
   0xff263b54,
 ];
 
+const campusEditorialThemeColorHexes = <int>[
+  0xffe06db8,
+  0xff9b72e8,
+  0xffd97062,
+  0xfff2a65a,
+  0xff429dff,
+  0xff2ec4b6,
+  0xff38c985,
+  0xff36b9d8,
+  0xff6f68ff,
+  0xffffa62b,
+  0xffff755c,
+  0xffffd166,
+];
+
 const campusSpriteBagColorHexes = <int>[
   0xff64736b,
   0xff7a6a5e,
@@ -714,7 +729,7 @@ class _CampusSpriteRegionColorEditorState
           runSpacing: 6,
           children: [
             for (final region in widget.regions)
-              _RegionPill(
+              CampusColorRegionPill(
                 key: ValueKey('sprite-region-${region.name}'),
                 label: isZh ? region.chinese : region.english,
                 color: Color(widget.colorForRegion(region)),
@@ -782,8 +797,8 @@ class CampusColorDot extends StatelessWidget {
   }
 }
 
-class _RegionPill extends StatelessWidget {
-  const _RegionPill({
+class CampusColorRegionPill extends StatelessWidget {
+  const CampusColorRegionPill({
     super.key,
     required this.label,
     required this.color,
@@ -836,6 +851,104 @@ class _RegionPill extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Shared 3-slot editorial theme palette editor (Primary / Accent / Glow).
+class CampusThemePaletteColorEditor extends StatefulWidget {
+  const CampusThemePaletteColorEditor({
+    super.key,
+    required this.paletteColors,
+    required this.onColorChanged,
+    this.onReset,
+    this.swatchesInitiallyExpanded = false,
+    this.wheelInitiallyExpanded = false,
+    this.enabled = true,
+  });
+
+  final List<int> paletteColors;
+  final void Function(int index, int hex) onColorChanged;
+  final VoidCallback? onReset;
+  final bool swatchesInitiallyExpanded;
+  final bool wheelInitiallyExpanded;
+  final bool enabled;
+
+  @override
+  State<CampusThemePaletteColorEditor> createState() =>
+      _CampusThemePaletteColorEditorState();
+}
+
+class _CampusThemePaletteColorEditorState
+    extends State<CampusThemePaletteColorEditor> {
+  int _activeIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final slots = [
+      (0, 'Primary', '主色'),
+      (1, 'Accent', '辅色'),
+      (2, 'Glow', '高光'),
+    ];
+    final safeIndex = _activeIndex.clamp(0, 2);
+    final currentHex = safeIndex < widget.paletteColors.length
+        ? widget.paletteColors[safeIndex]
+        : campusEditorialThemeColorHexes[safeIndex];
+    final currentColor = Color(currentHex);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          key: const ValueKey('theme-palette-slot-tabs'),
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final (idx, en, zh) in slots)
+              CampusColorRegionPill(
+                key: ValueKey('theme-palette-slot-$idx'),
+                label: context.choose(en, zh),
+                color: Color(
+                  idx < widget.paletteColors.length
+                      ? widget.paletteColors[idx]
+                      : campusEditorialThemeColorHexes[idx],
+                ),
+                selected: safeIndex == idx,
+                onTap: () {
+                  CampusAudio.playSoftTap();
+                  setState(() => _activeIndex = idx);
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        CampusCollapsibleSection(
+          title: context.choose('Swatches', '预设色板'),
+          initiallyExpanded: widget.swatchesInitiallyExpanded,
+          trailing: CampusColorDot(color: currentColor),
+          child: CampusCircularColorSwatches(
+            colors: campusEditorialThemeColorHexes,
+            selectedHex: currentHex,
+            onSelected: widget.enabled
+                ? (hex) => widget.onColorChanged(safeIndex, hex)
+                : null,
+          ),
+        ),
+        const SizedBox(height: 10),
+        CampusCollapsibleSection(
+          title: context.choose('Color Wheel', '调色盘'),
+          initiallyExpanded: widget.wheelInitiallyExpanded,
+          trailing: CampusColorDot(color: currentColor),
+          child: CampusPsColorWheel(
+            color: currentColor,
+            onChanged: widget.enabled
+                ? (color) =>
+                    widget.onColorChanged(safeIndex, color.toARGB32())
+                : null,
+            onReset: widget.enabled ? widget.onReset : null,
+          ),
+        ),
+      ],
     );
   }
 }

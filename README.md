@@ -7,13 +7,11 @@
 <a id="中文"></a>
 ## 中文
 
-你说的对，但是《从零开始的 DKU 生活》是连续熬穿了一周做出来的 CS-306 Final Project，一款使用 Flutter 开发的离线校园模拟游戏。
+你说的对，但是《从零开始的 DKU 生活》是一款连续熬穿好几个夜做出来的 CS-306 Operating Systems Final Project，用 Flutter 写成的离线校园模拟游戏。
 
-你将扮演一位「大一新生」，从迎新周开始自己的 DKU 生活。在接下来的 7 周快局或 24 周完整流程里，你可以自定义主角名字、性别与代词，邂逅性格各异、自带被动能力的同学和教授，跟他们一起干饭、卷 GPA、跑多教授科研、打电竞、当主播，甚至靠装备把精力条玩成电表倒转，谁不想酣畅淋漓地活成一场卫戌协议！
+你将扮演一位大一新生，从迎新周踏入昆山杜克校园。在 7 周快局或 24 周完整历程里，你可以捏出自己想要的主角、导入真人或二次元立绘、定制教授和同学的外观，跟他们一起大渔湾干饭、抢课、刷 GPA、跑多教授科研、打电竞、当主播，甚至靠装备与羁绊把精力条玩成电表倒转。谁不想把校园日常活成一场酣畅淋漓的卫戌协议呢？
 
-除此之外，你的日常选择还会悄悄推开七条神秘 IF 线的大门：傲慢、强欲、怠惰、虚饰、暴食、愤怒和嫉妒。借鉴了一点《Re:从零开始的异世界生活》的 IF 线概念，不过这次没有异世界，只有 DKU，以及一些可能比小说里还复杂的选择。
-
-美术素材非常丰富，内含 100+ 事件、80+ 动画，可以从立绘触发各种小表情，剧情里也不要错过各种小人的互动呀！
+与此同时，你的每一次选择也在悄悄推开七条隐藏 IF 线的大门：傲慢、强欲、怠惰、虚饰、暴食、愤怒与嫉妒。灵感借鉴了《Re:从零开始的异世界生活》的 IF 线设定，只是这次没有异世界，只有 DKU，以及一些比期末周 DDL 还要让人纠结的抉择。
 
 ### 获取与运行
 
@@ -25,58 +23,51 @@ flutter pub get
 flutter run
 ```
 
-### 玩法一览
+### 核心玩法与新特性
 
-一句话概括：**模拟人生 + 轻量肉鸽装备构筑 + 校园剧情 + 多结局。**
+一句话概括：**校园模拟人生 + 轻量肉鸽装备构筑 + 真人/立绘识别捏人 + 多结局剧情。**
 
-**1. 7 周快局与 24 周完整流程**
+**1. 7 周快局与 24 周完整学程**
 
-想快速体验可以选择 7 周模式，一学期很快就能打完；如果想从大一一路玩到大三上，则可以选择 24 周模式，覆盖十个 Session。
+想快速打一轮可以选择 7 周模式；想从大一迎新一路体验到大三上（横跨十个 Session、多门真实专业课表与学分要求），就开 24 周完整模式。7 周通关后的存档还能直接顺延进 24 周，不用推倒重来。
 
-另外，7 周模式结束后的存档可以继续顺延到 24 周，不需要重新开档。毕竟有些事情，七周可能真的不够。
+**2. 21 位内置角色、真人照智能识别与统一捏人工作室**
 
-**2. 21 个内置角色、真人照片导入与小人定制**
+游戏内置 21 个独立可选立绘（黑发与白发浴衣男生、女生各自独立成角），覆盖日常便服、学院制服、正装、病号服与和风浴衣。
 
-目前内置了 21 个独立可选人物立绘（黑发与白发浴衣男生、女生各自独立成角），涵盖现代便服、校园制服、正式服装、病号服和和风、浴衣等造型。
+更进一步，开局和游玩途中都能随时打开**人物与教授/同学定制工作室**（`立绘 | 调色 | 发型 | 穿搭 | 配饰 | 资料` 六大标签页）：
 
-开局和游玩途中都可以随时换人，并支持**导入个人照片或立绘**（自动人脸框选、白平衡矫正与肤色吸附），自动生成对应的小人。小人还支持自定义发型、胡须、眼镜、肤色、卫衣、外套和围巾；人物簿里的同学和教授也支持改名、换装与导入，还能通过 `.campuspack` 打包分享。
+- **智能人脸识别与小人生成**：不管是给主角换脸，还是在人物簿里识别并定制**教授与同学**，导入任意真人照片或立绘后，系统都会自动框选 `1:1` 头像与 `3:4` 半身裁切区，提取肤色、发色、瞳色、衣着、眼镜与胡须特征，一键生成配套的像素小人。
+- **照片级校色与主题三色板**：针对真人照片提供**自动白平衡**、**吸管选灰白参考点**与**曝光亮度微调**；同时自动提取「主色 / 辅色 / 高光」三色主题，直接驱动人物卡片、星芒背景与界面高亮，也能在裁切页或「调色」页用 360° 色环和预设色板随时手动微调。
+- **6 部位全自由调色与换装**：支持发色、肤色、眼睛、上衣、领口、书包 6 个区域独立调色，搭配多种发型、胡须、眼镜框、服装与背包；卡片顶部直接复用主界面动态预览（左栏点名字和性别/自定义称呼，右侧半身立绘点击触发互动特效，旁侧还有小人实时漫步）。
+- **教授映射与 `.campuspack` 分享**：人物簿支持按专业包一键映射教授槽位，也能把定制好的整套同学与教授外观打包成 `.campuspack` 文件分享给朋友。
 
-**3. 50+ 校园场景与实时动画**
+**3. 50+ 校园舞台、80+ 动画与自由摄影棚（Lounge Studio）**
 
-从上课、大渔湾干饭、夜跑、琴房、社团排练，到在办公室当 Student Worker，目前已经设计了 50 多个校园舞台与 80+ 动画！我是说这个真的可爱，不觉得吗！
+从 IB、AB、图书馆、CCTE/CCTW、教授办公室、体育馆到大渔湾与宿舍客厅，游戏实装了 50 多个校园舞台与 80+ 角色动画，附带抢课、寻物、试音、实验室核对等场景小互动。
 
-不同事件会通过小人动画实时演出，针对不同场景也设计了抢课、寻物、试音、实验室核对等等各种小互动。
+在休息厅摄影棚里，**场景、人物（最多 3 人 + 校园小猫）、动作、表情与特效 5 个维度完全解耦**，想把哪位教授和同学拉进哪个场景、摆什么表情和特效都能自由编排。
 
-**4. 每周商店、Combo、Spark 与电表倒转**
+**4. 每周商店、Combo 连击、Spark 暴击与电表倒转**
 
-每周都会有商店，可以购买装备、锁定商品留到下周，还可以通过装备组合和道具触发不同羁绊。
+每周商店支持购买装备、锁定商品留到下周，还能凑出不同道具羁绊。连续完成任务板行动会叠加 **`Combo`（任务连击）**，提升触发率、倍率与精力返还；**`Spark`（灵感暴击）** 自带连空保底与低精力“越困越醒”加成，触发即放大收益并必掉道具。当 `Spark` 概率突破 100%，超出部分按 `1:1` 转为额外倍率，中后期合理构筑就能跑出“单次返还精力大于消耗”的电表倒转循环。
 
-任务板上的连续行动可以积累 **`Combo`（任务连击）**，叠层后提升触发概率、倍率与精力返还，并设有阶段里程碑奖励。另外还有 **`Spark`（灵感暴击）** 系统（含连空保底与低精力“越困越醒”加成），触发后放大正向收益并必掉 1 件道具。
+**5. 20+ 结局、七条隐藏 IF 线与 4-Isolate OS 架构**
 
-`Spark` 概率超过 100% 后，还会按照 `1:1` 转换成额外倍率。到了中后期，合理搭配装备、朋友被动、成就和道具，就有机会实现单次返还精力超过消耗的效果，简单来说就是电表倒转！
+除了 GPA、多教授科研、社交、兼职与恋爱线，你还能解锁七条隐藏 IF 线以及电竞、直播、旅行、AI 等彩蛋结局。每轮结束可生成带表情切换的结局海报与详细生涯报告，并支持本地自动存档与 Android 备份导入导出。
 
-**5. 20+ 结局、七条隐藏 IF 线与存档备份**
-
-除了常规的校园生活结局，还有 GPA、多教授科研、社交、兼职、校园恋爱等不同发展方向，每位朋友也都有自己的被动加成与专属邀约剧情。
-
-此外你将逐步发掘「傲慢、强欲、怠惰、虚饰、暴食、愤怒、嫉妒」七条神秘 IF 线的真相，还有一些致敬别的作品的特殊结局，总感觉现实里的选择比小说里充满戏剧化的抉择还要困难呢！
-
-每次结束游戏后，都可以导出生成对应的结局海报和生涯报告，记录这一轮的经历；游戏同时支持本地自动存档与 Android 端存档备份导入导出。
+作为 CS-306 操作系统课程项目，应用底层采用 **4-Isolate 并发架构**（`Root` UI 渲染、`SchedulerWorker` 回合调度、`StorageWorker` 持久化读写、`ClockIrqIsolate` 独立时钟中断驱动游玩计时），并在游戏内提供实时 Isolate 状态监视器。
 
 ---
 
 <a id="english"></a>
 ## English
 
-You're right, but *DKU Life from Zero* is actually my CS-306 Final Project, built over one rather sleep-deprived week. It's an offline campus life simulation game developed with Flutter.
+You're right, but *DKU Life from Zero* is a CS-306 Operating Systems Final Project built over several sleep-deprived nights with Flutter—an offline campus life simulation game set at Duke Kunshan University.
 
-You play as a freshman starting from Orientation Week. Over a 7-week sprint or a 24-week campaign, you can customize your name, gender, and pronouns, meet classmates and professors with distinct passives and personalities, grab meals at Dayu Bay, chase GPA, join multi-professor research, play esports, start streaming, and get involved in all sorts of campus activities.
+Starting from Orientation Week as a freshman, you can play a brisk 7-week sprint or a full 24-week campaign across ten academic sessions. Customize your character, import real photos or illustrations for yourself, classmates, and professors, grab meals at Dayu Bay, race for courses, chase GPA, join multi-professor research, play esports, start streaming, or build equipment synergies until your Energy bar literally runs backward.
 
-And of course, college life isn't just about studying. You can buy equipment from the weekly shop, build synergies, use items, and chain actions together until your energy system starts behaving in rather questionable ways. By the late game, you might even find builds that give back more energy than they cost.
-
-Who wouldn't want to turn their campus life into a full-blown Garrison Protocol?
-
-Your everyday decisions also gradually unlock seven hidden IF routes: Pride, Greed, Sloth, Vainglory, Gluttony, Wrath, and Envy. They're inspired by the IF routes of *Re:ZERO*, except this time there's no other world to escape to. Just DKU, and some surprisingly complicated college life decisions.
+At the same time, your everyday choices quietly unlock seven hidden IF routes—Pride, Greed, Sloth, Vainglory, Gluttony, Wrath, and Envy—inspired by *Re:ZERO*, except there is no other world to escape to, only DKU and choices harder than finals week.
 
 ### Download & Setup
 
@@ -90,44 +81,34 @@ flutter run
 
 ### What's Inside
 
-In short: **campus life simulation + roguelike equipment builds + branching stories and multiple endings.**
+In short: **campus life simulation + roguelike equipment builds + smart portrait/photo recognition + branching endings.**
 
-**1. Two Game Modes: 7 Weeks or 24 Weeks**
+**1. 7-Week Sprint & 24-Week Full Campaign**
 
-Choose a quick 7-week run or a longer 24-week campaign covering ten academic sessions, from Freshman year to Junior Fall.
+Play a quick 7-week semester or a 24-week journey from Freshman Orientation to Junior Fall across 10 sessions and authentic DKU degree tracks. Finished 7-week saves can continue seamlessly into 24-week mode without restarting.
 
-Finished 7-week saves can also be continued into the 24-week mode, so there's no need to start over.
+**2. 21 Built-In Looks, Smart Photo Recognition & Unified Character Studio**
 
-**2. 21 Built-In Characters, Custom Photo Import & Chibi Editor**
+Choose from 21 built-in character looks (with separate dark-haired and white-haired yukata characters) spanning casual wear, uniforms, formal attire, hospital gowns, and traditional outfits.
 
-There are 21 independent built-in character options (including separate dark-haired and white-haired yukata characters), spanning casual outfits, campus uniforms, formal clothing, hospital wear, and traditional Japanese outfits.
+Both the protagonist and **every classmate and professor in the directory** share a unified 6-tab **Character & Faculty Studio** (`Portrait | Colors | Hair | Outfit | Gear | Info`):
 
-You can switch characters mid-run, tap the large portrait for dynamic expressions, or **import your own photos and portraits** (with automatic face detection, white balance, and skin-tone snapping) to generate matching chibi sprites. You can also customize hair, facial hair, glasses, skin tone, hoodies, coats, and scarves, rename or restyle classmates and professors in the directory, and share sets as `.campuspack` files.
+- **Face Detection & Auto Chibi Generation**: Import any photo or portrait and the local detector automatically frames `1:1` avatar and `3:4` bust crops, extracts skin tone, hair, eyes, outfit color, glasses, and facial hair, and generates a matching chibi sprite.
+- **Photo Calibration & Editable 3-Color Theme**: Real photos get **Auto White Balance**, a **Gray/White Reference Eyedropper**, and **Exposure (EV)** tuning. The cropper extracts a **Primary / Accent / Glow** palette that powers card backdrops and burst FX, and you can fine-tune all three colors anytime with the 360° color wheel or swatches in either the cropper or the `Colors` tab.
+- **6-Region Coloring & Live Home-Style Preview**: Customize hair, skin, eyes, top, collar, and bag colors independently alongside hairstyles, facial hair, glasses, outfits, and bags. The pinned preview card reuses the home profile layout—tap the name or gender/pronoun pills on the left, tap the interactive half-portrait on the right for FX, and watch the chibi roam beside it.
+- **Professor Mapping & `.campuspack` Sharing**: Map professor slots from major packs in one tap, or export and share custom classmate and professor rosters as `.campuspack` bundles.
 
-**3. 50+ Animated Campus Scenes**
+**3. 50+ Animated Campus Stages & Decoupled Lounge Studio**
 
-From classes, Dayu Bay dinners, and night runs to music rooms, club rehearsals, and Student Worker shifts, the game features more than 50 campus stages and 80+ animations.
-
-Events play out through animated chibi characters, with inline micro-interactions such as course registration, item searches, and music auditions.
+Explore IB, AB, Library, CCTE/CCTW, faculty offices, the gym, dorm lounges, and Dayu Bay across 50+ stages and 80+ animations, complete with inline mini-interactions like course registration, item hunts, auditions, and lab checks. In the Lounge Studio, **Scenes, Cast (up to 3 characters + campus cats), Actions, Moods, and FX** are fully decoupled for free-form staging.
 
 **4. Weekly Shop, Combo, Spark & Energy Loops**
 
-Every week comes with a shop where you can purchase equipment, lock items for the following week, and combine different gear and items to trigger synergies.
+Buy gear in the weekly shop, lock offers for next week, and trigger synergies. Chaining Task Board actions builds **`Combo`**, boosting trigger odds, multipliers, and Energy refunds. **`Spark`** (with miss-streak pity and low-Energy `Bounce Back`) amplifies positive gains and guarantees an item drop; Spark chance above `100%` converts `1:1` into extra multiplier, enabling late-game builds that refund more Energy than they spend.
 
-Chaining Task Board actions builds **`Combo`**, increasing trigger chance, multiplier, Energy refunds, and milestone rewards. The **`Spark`** system (including miss-streak pity and low-Energy `Bounce Back`) multiplies positive gains and guarantees an item drop.
+**5. 20+ Endings, Seven IF Routes & 4-Isolate OS Architecture**
 
-Spark chance above 100% converts at a `1:1` ratio into additional multiplier. With the right late-game combinations of gear, friend passives, and items, you can build setups that refund more Energy than they consume.
-
-**5. 20+ Endings, Seven Hidden IF Routes & Save Backup**
-
-There are multiple ways to shape your college life, including GPA, multi-professor research, social life, friend passives, part-time jobs, and campus relationships, alongside seven hidden IF routes and several special endings:
-
-- Esports: *Queue Up*
-- Streaming: *Galaxy Railway*
-- Travel: *Wander*
-- AI: *Advent*
-
-At the end of each run, the game generates an illustrated ending poster and a career report summarizing your journey, with local auto-save and Android save backup import/export.
+Pursue GPA, multi-professor research, social bonds, part-time work, romance, seven hidden IF routes, and special endings (*Queue Up*, *Galaxy Railway*, *Wander*, *Advent*), complete with expression-switchable ending posters, career reports, and Android save backup. Under the hood, the app runs on a **4-Isolate OS architecture** (`Root`, `SchedulerWorker`, `StorageWorker`, and `ClockIrqIsolate`) observable in the in-game Live Isolate Monitor.
 
 ---
 

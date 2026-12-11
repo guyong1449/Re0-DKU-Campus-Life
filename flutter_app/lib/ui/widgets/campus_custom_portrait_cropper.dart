@@ -11,6 +11,7 @@ import '../../domain/services/campus_portrait_pack.dart';
 import '../campus_audio.dart';
 import '../language.dart';
 import '../theme.dart';
+import 'campus_color_wheel_picker.dart';
 import 'campus_event_scene.dart' show CampusPlayerSpritePreview;
 import 'campus_player_sprite_editor.dart';
 
@@ -540,6 +541,7 @@ class _CampusCustomPortraitCropperPageState
   (Rect, Rect)? _initialCrops;
   List<int> _paletteColors =
       CampusCustomPortraitService.defaultEditorialPalette;
+  bool _paletteEditedManually = false;
   CampusSpriteCustomization? _generatedSprite;
   bool _useGeneratedSprite = true;
   bool _photoMode = false;
@@ -627,6 +629,7 @@ class _CampusCustomPortraitCropperPageState
         _bustCrop = bust;
         _initialCrops = initialCrops;
         _paletteColors = palette;
+        _paletteEditedManually = false;
         _generatedSprite = sprite;
         _photoMode = likelyPhoto;
         _whiteBalanceEnabled = true;
@@ -699,8 +702,22 @@ class _CampusCustomPortraitCropperPageState
     if (!mounted || revision != _sampleRevision) return;
     setState(() {
       _paletteColors = palette;
+      _paletteEditedManually = false;
       _generatedSprite = sprite;
       _whiteBalance = balance;
+    });
+  }
+
+  void _setPaletteColor(int index, int hex) {
+    final next = List<int>.from(_paletteColors);
+    while (next.length <= index) {
+      next.add(CampusCustomPortraitService.defaultEditorialPalette[
+          next.length % CampusCustomPortraitService.defaultEditorialPalette.length]);
+    }
+    next[index] = hex;
+    setState(() {
+      _paletteColors = next;
+      _paletteEditedManually = true;
     });
   }
 
@@ -906,11 +923,13 @@ class _CampusCustomPortraitCropperPageState
       final avatarRect = avatar.srcRect(img);
       final bustRect = bust.srcRect(img);
       final balance = await _balanceForCrop(img, bustRect, avatarRect);
-      final palette = await CampusCustomPortraitService.extractEditorialPalette(
-        img,
-        focusRect: bustRect,
-        whiteBalance: balance,
-      );
+      final palette = _paletteEditedManually
+          ? _paletteColors
+          : await CampusCustomPortraitService.extractEditorialPalette(
+              img,
+              focusRect: bustRect,
+              whiteBalance: balance,
+            );
       final sprite = await CampusCustomPortraitService.generateSpriteFromImage(
         img,
         avatarRect: avatarRect,
@@ -1229,6 +1248,8 @@ class _CampusCustomPortraitCropperPageState
                         primary: primary,
                         secondary: secondary,
                         highlight: highlight,
+                        paletteColors: _paletteColors,
+                        onPaletteColorChanged: _setPaletteColor,
                         onResample: _resamplePaletteFromBust,
                       ),
                     ],
@@ -1377,6 +1398,8 @@ class _EditorialThemePreviewCard extends StatelessWidget {
     required this.primary,
     required this.secondary,
     required this.highlight,
+    required this.paletteColors,
+    required this.onPaletteColorChanged,
     required this.onResample,
   });
 
@@ -1398,7 +1421,64 @@ class _EditorialThemePreviewCard extends StatelessWidget {
   final Color primary;
   final Color secondary;
   final Color highlight;
+  final List<int> paletteColors;
+  final void Function(int index, int hex) onPaletteColorChanged;
   final VoidCallback onResample;
+
+  Widget _photoToolPill({
+    Key? key,
+    required IconData icon,
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+  }) =>
+      Material(
+        color: active
+            ? Color.lerp(surfaceCard, primary, 0.16)!
+            : surfaceCard,
+        borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          key: key,
+          borderRadius: BorderRadius.circular(8),
+          onTap: () {
+            CampusAudio.playSoftTap();
+            onTap();
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: active
+                    ? primary.withValues(alpha: 0.56)
+                    : borderSubtle,
+                width: active ? 1.2 : 0.9,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 16,
+                  color: active ? Color.lerp(primary, gameInk, 0.25) : softInk,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: active
+                        ? Color.lerp(primary, gameInk, 0.25)
+                        : gameInk,
+                    fontSize: 12,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 
   Widget _miniToggle(String label, bool selected, VoidCallback onTap) =>
       Expanded(
@@ -1465,31 +1545,14 @@ class _EditorialThemePreviewCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   context.choose(
-                    'Preview & Auto Palette',
-                    '预览与自动配色',
+                    'Preview & Theme Palette',
+                    '预览与主题配色',
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: deepAccent,
                     fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              TextButton.icon(
-                style: TextButton.styleFrom(
-                  foregroundColor: deepAccent,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  minimumSize: const Size(0, 28),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                onPressed: onResample,
-                icon: const Icon(Icons.palette_outlined, size: 14),
-                label: Text(
-                  context.choose('Re-sample', '重取色'),
-                  style: const TextStyle(
-                    fontSize: 11.5,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -1587,29 +1650,12 @@ class _EditorialThemePreviewCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _SwatchPill(
-                  color: primary,
-                  label: context.choose('Primary', '主色'),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _SwatchPill(
-                  color: secondary,
-                  label: context.choose('Accent', '辅色'),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _SwatchPill(
-                  color: highlight,
-                  label: context.choose('Glow', '高光'),
-                ),
-              ),
-            ],
+          CampusThemePaletteColorEditor(
+            paletteColors: paletteColors,
+            onColorChanged: onPaletteColorChanged,
+            onReset: onResample,
+            swatchesInitiallyExpanded: false,
+            wheelInitiallyExpanded: false,
           ),
           const SizedBox(height: 8),
           Row(
@@ -1652,31 +1698,47 @@ class _EditorialThemePreviewCard extends StatelessWidget {
             ],
           ),
           if (photoMode) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                _photoToolPill(
+                  key: const ValueKey('portrait-white-balance'),
+                  icon: whiteBalanceEnabled
+                      ? Icons.auto_fix_high_outlined
+                      : Icons.auto_fix_normal_outlined,
+                  label: context.choose('White balance', '自动白平衡'),
+                  active: whiteBalanceEnabled,
+                  onTap: () => onWhiteBalanceChanged(!whiteBalanceEnabled),
+                ),
+                _photoToolPill(
+                  key: const ValueKey('portrait-neutral-reference'),
+                  icon: Icons.colorize_outlined,
+                  label: hasNeutralReference
+                      ? context.choose('Change gray ref', '更换灰白参考')
+                      : context.choose('Pick gray ref', '选灰白参考'),
+                  active: hasNeutralReference,
+                  onTap: onChooseNeutralReference,
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
             Row(
               children: [
-                IconButton(
-                  key: const ValueKey('portrait-white-balance'),
-                  tooltip: context.choose('White balance', '白平衡'),
-                  isSelected: whiteBalanceEnabled,
-                  icon: const Icon(Icons.auto_fix_normal_outlined, size: 20),
-                  selectedIcon: Icon(Icons.auto_fix_high_outlined,
-                      size: 20, color: primary),
-                  onPressed: () => onWhiteBalanceChanged(!whiteBalanceEnabled),
+                const Icon(
+                  Icons.exposure_outlined,
+                  size: 17,
+                  color: softInk,
                 ),
-                IconButton(
-                  key: const ValueKey('portrait-neutral-reference'),
-                  tooltip: hasNeutralReference
-                      ? context.choose('Change gray reference', '更换灰白参考')
-                      : context.choose('Pick gray reference', '选灰白参考'),
-                  onPressed: onChooseNeutralReference,
-                  icon: Icon(Icons.colorize_outlined,
-                      size: 19, color: hasNeutralReference ? primary : softInk),
-                ),
-                const SizedBox(width: 4),
-                Tooltip(
-                  message: context.choose('Exposure', '曝光亮度'),
-                  child: const Icon(Icons.exposure_outlined,
-                      size: 19, color: softInk),
+                const SizedBox(width: 5),
+                Text(
+                  context.choose('Exposure', '曝光亮度'),
+                  style: const TextStyle(
+                    color: softInk,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
                 Expanded(
                   child: Slider(
@@ -1692,6 +1754,18 @@ class _EditorialThemePreviewCard extends StatelessWidget {
                     ),
                     onChanged: onExposureChanged,
                     onChangeEnd: (_) => onResample(),
+                  ),
+                ),
+                SizedBox(
+                  width: 42,
+                  child: Text(
+                    '${exposureStops >= 0 ? '+' : ''}${exposureStops.toStringAsFixed(2)}',
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(
+                      color: gameInk,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
@@ -1736,55 +1810,6 @@ class _EditorialThemePreviewCard extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SwatchPill extends StatelessWidget {
-  const _SwatchPill({required this.color, required this.label});
-
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      decoration: BoxDecoration(
-        color: surfaceCard,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: borderSubtle),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 11,
-            height: 11,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: gameInk.withValues(alpha: 0.14),
-                width: 0.8,
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: gameInk,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
           ),
         ],
       ),

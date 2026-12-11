@@ -13,9 +13,11 @@ import '../theme.dart';
 import 'campus_career_report_colors.dart' show careerReportPaper;
 import 'campus_career_report_style.dart'
     show careerReportRule, careerReportRuleStrong, careerReportTitleStyle;
+import 'campus_character_fx_palette.dart';
 import 'campus_custom_portrait_cropper.dart';
 import 'campus_event_scene.dart'
-    show CampusContactAvatar, CampusPlayerSpritePreview;
+    show CampusContactAvatar, CampusMiniWalk, CampusPlayerSpritePreview;
+import 'campus_home_profile.dart' show CampusEditorialBackdrop;
 import 'campus_color_wheel_picker.dart';
 import 'campus_sprite_editor_tabs.dart';
 import 'campus_idle_face_picker.dart';
@@ -97,205 +99,238 @@ class CampusStudioScaffold extends StatelessWidget {
   }
 }
 
-/// Live preview and fast adjustments for the colours used by the scene sprite.
-class CampusStudioPreviewCard extends StatefulWidget {
+/// Live preview card reusing the home profile editorial layout.
+class CampusStudioPreviewCard extends StatelessWidget {
   const CampusStudioPreviewCard({
     super.key,
     required this.appearance,
     required this.displayName,
-    this.subtitle,
+    required this.pronounChoice,
+    this.customPronoun,
+    this.onEditName,
+    this.onPronounChoiceChanged,
+    this.onEditCustomPronoun,
     this.previewKey,
-    this.showWardrobeTags = true,
-    this.identityEditor,
-    this.onAppearanceChanged,
   });
 
   final CampusAppearance appearance;
   final String displayName;
-  final String? subtitle;
+  final String pronounChoice;
+  final String? customPronoun;
+  final VoidCallback? onEditName;
+  final ValueChanged<String>? onPronounChoiceChanged;
+  final VoidCallback? onEditCustomPronoun;
   final Key? previewKey;
-  final bool showWardrobeTags;
-  final Widget? identityEditor;
-  final ValueChanged<CampusAppearance>? onAppearanceChanged;
-
-  @override
-  State<CampusStudioPreviewCard> createState() =>
-      _CampusStudioPreviewCardState();
-}
-
-class _CampusStudioPreviewCardState extends State<CampusStudioPreviewCard> {
-  var _darkBackdrop = false;
 
   @override
   Widget build(BuildContext context) {
-    final appearance = widget.appearance;
-    final subtitle = widget.subtitle;
-    final isZh = context.isChinese;
-    final tags = <String>[
-      if (!appearance.hasCustomPortrait)
-        isZh ? appearance.character.chinese : appearance.character.english,
-      if (appearance.hair != CampusHair.original)
-        isZh ? appearance.hair.chinese : appearance.hair.english,
-      if (appearance.hoodie != CampusHoodie.cocoa)
-        isZh ? appearance.hoodie.chinese : appearance.hoodie.english,
-      if (appearance.outerwear != CampusOuterwear.none)
-        isZh ? appearance.outerwear.chinese : appearance.outerwear.english,
-      if (appearance.scarf != CampusScarf.none)
-        isZh ? appearance.scarf.chinese : appearance.scarf.english,
-    ];
-    final background = _darkBackdrop ? const Color(0xff303940) : surfaceCard;
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(
-        color: careerReportPaper,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: careerReportRuleStrong),
+    final triad = campusAppearanceFxTriad(appearance);
+    final charColor = triad.first;
+    final charSecondary = triad[1];
+    final charTertiary = triad.length > 2 ? triad[2] : charSecondary;
+    final charHighlight = triad.length > 3 ? triad[3] : charSecondary;
+    final charAccent = Color.lerp(charColor, gameInk, 0.22)!;
+    final customText = customPronoun?.trim() ?? '';
+    final choices = [
+      ('he', 'he', '男 · he', Icons.male_rounded),
+      ('she', 'she', '女 · she', Icons.female_rounded),
+      (
+        'custom',
+        customText.isEmpty ? 'Custom' : customText,
+        customText.isEmpty ? '自定义' : customText,
+        Icons.edit_note_rounded,
       ),
+    ];
+
+    return CampusAccentCard(
+      key: const ValueKey('studio-preview-backdrop'),
+      accent: charColor,
+      fill: surfacePanel,
+      borderColor: Color.lerp(cardLine, charColor, 0.32)!,
+      radius: 14,
+      padding: EdgeInsets.zero,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final compact = constraints.maxWidth < 290 ||
-              MediaQuery.textScalerOf(context).scale(1) > 1.15;
-          final previewBox = Container(
-            key: const ValueKey('studio-preview-backdrop'),
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: background,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: borderDefault),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(7),
-                  child: CampusHalfPortrait(
-                    key: widget.previewKey,
-                    size: 86,
-                    appearance: appearance,
-                    headshot: true,
-                    interactive: false,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                CampusPlayerSpritePreview(
-                  appearance: appearance,
-                  size: 62,
-                ),
-              ],
-            ),
-          );
-          final infoColumn = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+          final portraitSize = (constraints.maxWidth * .31).clamp(90.0, 120.0);
+          return Stack(
+            clipBehavior: Clip.none,
             children: [
-              if (widget.identityEditor case final editor?)
-                editor
-              else ...[
-                Text(
-                  widget.displayName.trim().isEmpty
-                      ? context.choose('Unnamed', '未命名')
-                      : widget.displayName.trim(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: gameInk,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (subtitle != null && subtitle.trim().isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle.trim(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: softInk,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: CampusEditorialBackdrop(
+                      primary: charColor,
+                      secondary: charSecondary,
+                      tertiary: charTertiary,
+                      highlight: charHighlight,
                     ),
                   ),
-                ],
-              ],
-              if (widget.showWardrobeTags && tags.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 5,
-                  runSpacing: 5,
-                  children: [
-                    for (final tag in tags)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: surfaceCardMuted,
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: Text(
-                          tag,
-                          style: const TextStyle(
-                            color: softInk,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-                      ),
-                  ],
                 ),
-              ],
-              const SizedBox(height: 6),
+              ),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  for (final dark in [false, true])
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: IconButton(
-                        key: ValueKey(
-                          'studio-background-${dark ? "dark" : "light"}',
-                        ),
-                        tooltip: dark
-                            ? context.choose('Dark background', '深色背景')
-                            : context.choose('Light background', '浅色背景'),
-                        isSelected: _darkBackdrop == dark,
-                        style: campusPaperToolStyle(
-                          selected: _darkBackdrop == dark,
-                        ),
-                        onPressed: () => setState(() => _darkBackdrop = dark),
-                        icon: Icon(
-                          dark
-                              ? Icons.dark_mode_outlined
-                              : Icons.light_mode_outlined,
-                          size: 16,
-                        ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          InkWell(
+                            key: const ValueKey('studio-preview-edit-name'),
+                            borderRadius: BorderRadius.circular(6),
+                            onTap: onEditName,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      displayName.trim().isEmpty
+                                          ? context.choose('Unnamed', '未命名')
+                                          : displayName.trim(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style:
+                                          campusHeading.copyWith(fontSize: 19),
+                                    ),
+                                  ),
+                                  if (onEditName != null) ...[
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      Icons.edit_outlined,
+                                      size: 15,
+                                      color: charAccent,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                          Container(
+                            width: 72,
+                            height: 1.5,
+                            margin: const EdgeInsets.only(top: 2, bottom: 8),
+                            decoration: BoxDecoration(
+                              color: charColor.withValues(alpha: 0.36),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final (choice, en, zh, icon) in choices)
+                                _StudioIdentityPill(
+                                  key: ValueKey(
+                                      'studio-preview-pronoun-$choice'),
+                                  label: context.choose(en, zh),
+                                  icon: icon,
+                                  selected: pronounChoice == choice,
+                                  accent: charColor,
+                                  accentInk: charAccent,
+                                  onTap: () {
+                                    CampusAudio.playSoftTap();
+                                    onPronounChoiceChanged?.call(choice);
+                                    if (choice == 'custom') {
+                                      onEditCustomPronoun?.call();
+                                    }
+                                  },
+                                ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: CampusHalfPortrait(
+                      key: previewKey,
+                      size: portraitSize,
+                      appearance: appearance,
+                    ),
+                  ),
                 ],
+              ),
+              PositionedDirectional(
+                end: portraitSize - 6,
+                bottom: 2,
+                child: IgnorePointer(
+                  child: CampusMiniWalk(
+                    key: const ValueKey('studio-preview-mini-walk'),
+                    appearance: appearance,
+                    cue: 1,
+                    portraitMode: true,
+                    triangularRoam: true,
+                    roamWidth: 52,
+                  ),
+                ),
               ),
             ],
           );
-          if (compact) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Center(child: previewBox),
-                const SizedBox(height: 10),
-                infoColumn,
-              ],
-            );
-          }
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              previewBox,
-              const SizedBox(width: 12),
-              Expanded(child: infoColumn),
-            ],
-          );
         },
+      ),
+    );
+  }
+}
+
+class _StudioIdentityPill extends StatelessWidget {
+  const _StudioIdentityPill({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.accent,
+    required this.accentInk,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final Color accent;
+  final Color accentInk;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(7),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: selected
+              ? accent.withValues(alpha: 0.14)
+              : surfaceCard.withValues(alpha: 0.88),
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(
+            color: selected ? accent.withValues(alpha: 0.55) : borderDefault,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13.5, color: selected ? accentInk : softInk),
+            const SizedBox(width: 4),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 96),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                  color: selected ? accentInk : gameInk,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -464,6 +499,8 @@ class CampusProfileStudioEditor extends StatefulWidget {
 
 class CampusProfileStudioEditorState extends State<CampusProfileStudioEditor> {
   late final PageController _pageController;
+  final _nameFocusNode = FocusNode();
+  final _customPronounFocusNode = FocusNode();
   int _tabIndex = 0;
 
   bool validateAndRevealError() {
@@ -491,8 +528,17 @@ class CampusProfileStudioEditorState extends State<CampusProfileStudioEditor> {
 
   @override
   void dispose() {
+    _nameFocusNode.dispose();
+    _customPronounFocusNode.dispose();
     _pageController.dispose();
     super.dispose();
+  }
+
+  void _focusInfoField(FocusNode node) {
+    _selectTab(5);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) node.requestFocus();
+    });
   }
 
   void _selectTab(int index) {
@@ -545,6 +591,36 @@ class CampusProfileStudioEditorState extends State<CampusProfileStudioEditor> {
     );
   }
 
+  void _setThemeColor(int index, int hex) {
+    final custom = widget.appearance.customPortrait;
+    if (custom == null) return;
+    final next = List<int>.from(custom.paletteColors);
+    while (next.length <= index) {
+      next.add(campusEditorialThemeColorHexes[
+          next.length % campusEditorialThemeColorHexes.length]);
+    }
+    next[index] = hex;
+    widget.onAppearanceChanged(
+      widget.appearance.withCustomPortrait(
+        custom.copyWith(paletteColors: List.unmodifiable(next)),
+        autoApplyGeneratedSprite: false,
+      ),
+    );
+  }
+
+  void _resetThemePalette() {
+    final custom = widget.appearance.customPortrait;
+    if (custom == null) return;
+    widget.onAppearanceChanged(
+      widget.appearance.withCustomPortrait(
+        custom.copyWith(
+          paletteColors: CampusCustomPortraitService.defaultEditorialPalette,
+        ),
+        autoApplyGeneratedSprite: false,
+      ),
+    );
+  }
+
   void _resetRegionColor(CampusSpriteColorRegion region) {
     final palette = widget.appearance.look.spritePalette;
     final fallback = switch (region) {
@@ -578,6 +654,7 @@ class CampusProfileStudioEditorState extends State<CampusProfileStudioEditor> {
           child: TextFormField(
             key: const ValueKey('campus-profile-name'),
             controller: widget.nameController,
+            focusNode: _nameFocusNode,
             maxLength: 24,
             textInputAction: TextInputAction.done,
             onChanged: (_) => setState(() {}),
@@ -618,6 +695,8 @@ class CampusProfileStudioEditorState extends State<CampusProfileStudioEditor> {
           TextField(
             key: const ValueKey('campus-profile-pronoun-custom-input'),
             controller: widget.customPronounController,
+            focusNode: _customPronounFocusNode,
+            onChanged: (_) => setState(() {}),
             maxLength: 20,
             textInputAction: TextInputAction.done,
             decoration: InputDecoration(
@@ -689,10 +768,12 @@ class CampusProfileStudioEditorState extends State<CampusProfileStudioEditor> {
             child: CampusStudioPreviewCard(
               appearance: widget.appearance,
               displayName: widget.nameController.text,
-              subtitle: widget.pronounChoice == 'custom'
-                  ? widget.customPronounController.text
-                  : widget.pronounChoice,
-              showWardrobeTags: false,
+              pronounChoice: widget.pronounChoice,
+              customPronoun: widget.customPronounController.text,
+              onEditName: () => _focusInfoField(_nameFocusNode),
+              onPronounChoiceChanged: widget.onPronounChoiceChanged,
+              onEditCustomPronoun: () =>
+                  _focusInfoField(_customPronounFocusNode),
               previewKey: const ValueKey('campus-profile-face-preview'),
             ),
           ),
@@ -749,6 +830,10 @@ class CampusProfileStudioEditorState extends State<CampusProfileStudioEditor> {
                   colorForRegion: _regionColorHex,
                   onColorChanged: _setRegionColor,
                   onColorReset: _resetRegionColor,
+                  themePaletteColors:
+                      widget.appearance.customPortrait?.paletteColors,
+                  onThemeColorChanged: _setThemeColor,
+                  onThemeColorReset: _resetThemePalette,
                 ),
                 CampusSpriteHairTab(
                   hairStyle: sprite.hairStyle,
