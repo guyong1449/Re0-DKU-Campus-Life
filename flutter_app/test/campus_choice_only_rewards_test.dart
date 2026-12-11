@@ -1,12 +1,16 @@
 import 'dart:math';
 
 import 'package:dku_amcs_os_simulator/domain/engine/campus_action_coordinator.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_copy_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_catalog.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_payout.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_rules.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_settlement.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_models.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_shop_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_stat_preview.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_weekly_class.dart';
 import 'package:dku_amcs_os_simulator/domain/events/event_registry.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_item.dart';
@@ -358,5 +362,119 @@ void main() {
     );
     final restored = DialogueChoice.fromJson(choice.toJson());
     expect(restored.choiceOnlyRewards, isTrue);
+  });
+
+  test('study notes charge is not consumed when base reward is unchanged or suppressed', () {
+    // 1. Rounding tie on standard 24w study action (baseStudyGain=1, 1*1.15 -> 1):
+    //    boosted == unboosted, so notes charge must NOT be consumed.
+    final standardRun = _runWithBoard()
+      ..traitId = 'default'
+      ..roguelikeCounters[WeeklyClassBuff.notes.key] = WeeklyClassBuff.notes.uses;
+    final resolvedTie = resolveBaseCampusActionPayout(
+      standardRun,
+      'class',
+      energyBeforeAction: standardRun.energy,
+      mealPrice: 0,
+      meal: CampusRecoveryMeal.other,
+      approved: false,
+      pipeline: ItemModifierPipeline.forRun(standardRun),
+    );
+    expect(resolvedTie.notesBoosted, isFalse);
+    final tiePreview = CampusStatPreviewEngine.previewBaseActionDeltas(
+      standardRun,
+      'class',
+    );
+    final tieOutcome = performCampusAction(
+      standardRun,
+      'class',
+      rng: _NoSparkRoll(),
+    );
+    expect(tieOutcome.metrics.actionGain, tiePreview['academic']);
+    expect(WeeklyClassBuff.notes.remaining(standardRun), WeeklyClassBuff.notes.uses);
+
+    // 2. Approved / story-only study action never consumes notes.
+    final approvedRun = _runWithBoard()
+      ..campaignWeeks = 7
+      ..traitId = 'perfect_gpa'
+      ..roguelikeCounters[WeeklyClassBuff.notes.key] = WeeklyClassBuff.notes.uses;
+    final approvedOutcome = performCampusAction(
+      approvedRun,
+      'class',
+      settlement: const CampusActionSettlement(approvedChoiceApplied: true),
+      rng: _NoSparkRoll(),
+    );
+    expect(approvedOutcome.metrics.actionGain, 0);
+    expect(WeeklyClassBuff.notes.remaining(approvedRun), WeeklyClassBuff.notes.uses);
+
+    // 3. Choice-only research event never consumes notes.
+    final choiceOnlyRun = _runWithBoard()
+      ..campaignWeeks = 7
+      ..traitId = 'tech_lover'
+      ..roguelikeCounters[WeeklyClassBuff.notes.key] = WeeklyClassBuff.notes.uses;
+    final choiceOnlyOutcome = performCampusAction(
+      choiceOnlyRun,
+      'research',
+      settlement: const CampusActionSettlement(choiceOnlyRewards: true),
+      rng: _NoSparkRoll(),
+    );
+    expect(choiceOnlyOutcome.metrics.actionGain, 0);
+    expect(
+      WeeklyClassBuff.notes.remaining(choiceOnlyRun),
+      WeeklyClassBuff.notes.uses,
+    );
+  });
+
+  test('study notes charge is consumed when it strictly boosts base reward and matches preview', () {
+    // Sprint 7w + perfect_gpa (1.15x): unboosted 3*1.15=3.45 -> 3;
+    // boosted 3*1.15*1.15=3.9675 -> 4 (strictly greater).
+    final boostedRun = _runWithBoard()
+      ..campaignWeeks = 7
+      ..traitId = 'perfect_gpa'
+      ..taskBoard = []
+      ..roguelikeCounters[WeeklyClassBuff.notes.key] = WeeklyClassBuff.notes.uses;
+    final resolved = resolveBaseCampusActionPayout(
+      boostedRun,
+      'class',
+      energyBeforeAction: boostedRun.energy,
+      mealPrice: 0,
+      meal: CampusRecoveryMeal.other,
+      approved: false,
+      pipeline: ItemModifierPipeline.forRun(boostedRun),
+    );
+    expect(resolved.notesBoosted, isTrue);
+    expect(resolved.payout, 4);
+
+    final preview = CampusStatPreviewEngine.previewBaseActionDeltas(
+      boostedRun,
+      'class',
+    );
+    expect(preview['academic'], resolved.payout);
+
+    final academicBefore = boostedRun.academic;
+    final outcome = performCampusAction(
+      boostedRun,
+      'class',
+      rng: _NoSparkRoll(),
+    );
+    expect(outcome.metrics.actionGain, preview['academic']);
+    expect(boostedRun.academic - academicBefore, preview['academic']);
+    expect(
+      WeeklyClassBuff.notes.remaining(boostedRun),
+      WeeklyClassBuff.notes.uses - 1,
+    );
+  });
+
+  test('engine terms and spark copy unify Hit to Combo', () {
+    expect(CampusTerms.hit, 'Combo');
+    expect(CampusTerms.hitProgress(2), startsWith('Combo 2/'));
+    for (final isZh in const [true, false]) {
+      final summary = CampusSparkCopy.introSummary(isZh: isZh);
+      expect(summary, contains('Combo'));
+      expect(summary, isNot(contains('Hit')));
+      for (final line in CampusSparkCopy.rulesLines(isZh: isZh)) {
+        expect(line.badge, isNot(contains('Hit')));
+        expect(line.text, isNot(contains('Hit')));
+      }
+    }
   });
 }

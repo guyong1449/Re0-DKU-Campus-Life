@@ -82,28 +82,29 @@ RoguelikeAdvanceResult performCampusAction(
           exceptionalChance: 0,
         );
   final sparkMultiplier = performance.gainMultiplier;
-  final notesBoosted = !approved &&
-      !choiceOnlyRewards &&
-      CampusActionRules.usesNotesBoost(run, actionId);
   run.roguelikeCounters.update(
     'performance${performance.tier.name}',
     (value) => value + 1,
     ifAbsent: () => 1,
   );
-  final actionGain = choiceOnlyRewards ? 0 : applyCampusActionPayout(
-    run,
-    actionId,
-    energyBeforeAction: energyBeforeAction,
-    statsBeforeAction: settlement.statsBeforeChoice,
-    mealPrice: mealPrice,
-    meal: meal,
-    approved: approved,
-    pipeline: pipeline,
-    rng: actionRandom,
-    sparkMultiplier: sparkMultiplier,
-    sparkContext: performance.sparkContext,
-  );
-  // Spark recovery uses the Hit count before task completion changes it.
+  final payoutResult = choiceOnlyRewards
+      ? (actionGain: 0, notesBoosted: false)
+      : applyCampusActionPayout(
+          run,
+          actionId,
+          energyBeforeAction: energyBeforeAction,
+          statsBeforeAction: settlement.statsBeforeChoice,
+          mealPrice: mealPrice,
+          meal: meal,
+          approved: approved,
+          pipeline: pipeline,
+          rng: actionRandom,
+          sparkMultiplier: sparkMultiplier,
+          sparkContext: performance.sparkContext,
+        );
+  final actionGain = payoutResult.actionGain;
+  final notesBoosted = payoutResult.notesBoosted;
+  // Spark recovery uses the Combo count before task completion changes it.
   final sparkEnergy = CampusSparkEngine.sparkEnergyRecoveryForRun(
     run,
     pipeline: pipeline,
@@ -147,16 +148,11 @@ RoguelikeAdvanceResult performCampusAction(
 
   if (forcedExhaustion || run.energy <= 0) {
     run.energy = 0;
-
-
-
-
     return CampusWeekSettlement.settle(
       run,
       exhausted: true,
       additionalCompletedActions: energyBeforeAction >= actionCost ? 1 : 0,
     ).withMetrics(metrics);
-
   }
   run.counters.actionSlot = slot + 1;
   return RoguelikeAdvanceResult(

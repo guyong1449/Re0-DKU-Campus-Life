@@ -81,7 +81,7 @@ class CampusTerms {
   }
 }
 
-/// Single source of truth for Spark / Bounce Back / Hit explanatory copy.
+/// Single source of truth for Spark / Bounce Back / Combo explanatory copy.
 class CampusSparkCopy {
   const CampusSparkCopy._();
 

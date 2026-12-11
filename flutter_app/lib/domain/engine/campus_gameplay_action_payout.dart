@@ -10,7 +10,15 @@ import 'campus_shop_engine.dart';
 import 'campus_spark_engine.dart';
 import 'campus_weekly_class.dart';
 
-int baseCampusActionPayout(
+String? campusActionPayoutStat(String actionId) => switch (actionId) {
+      'class' => 'academic',
+      'research' => 'tech',
+      'work' => 'money',
+      'club' || 'social' || 'life' || 'meal' => 'social',
+      _ => null,
+    };
+
+({int payout, bool notesBoosted}) resolveBaseCampusActionPayout(
   CampusRun run,
   String actionId, {
   required int energyBeforeAction,
@@ -21,53 +29,80 @@ int baseCampusActionPayout(
   Random? rng,
   RoguelikeStats? statsBeforeAction,
 }) {
+  if (approved) return (payout: 0, notesBoosted: false);
   final sprint = run.campaignWeeks == CampusBalanceConfig.sprintCampaignWeeks;
   final performance = CampusActionRules.sprintTransitionGainMultiplier(run);
-  if (approved) return 0;
   if (actionId == 'work') {
-    return (pipeline.moneyGain(
+    final payout = (pipeline.moneyGain(
               baseGain: CampusBalanceConfig.baseWorkMoney(sprint: sprint),
               traitId: run.traitId,
               currentSeasonPlan: run.currentSeasonPlan,
             ) *
             performance)
         .round();
+    return (payout: payout, notesBoosted: false);
   }
-  // Approved events return 0 above before action-specific payouts.
-  final subject = switch (actionId) {
-    'class' => 'academic',
-    'research' => 'tech',
-    'club' || 'social' || 'life' || 'meal' => 'social',
-    _ => null,
-  };
+  final subject = campusActionPayoutStat(actionId);
   if (subject == null ||
       CampusActionRules.isSimplePaidMeal(actionId, mealPrice, meal)) {
-    return 0;
+    return (payout: 0, notesBoosted: false);
   }
   final academic = CampusActionRules.isAcademicAction(actionId);
-  final multiplier = performance *
-      (CampusActionRules.usesNotesBoost(run, actionId)
-          ? WeeklyClassBuff.notesMultiplier
-          : 1.0);
-  return pipeline.positiveStatGain(
-    stat: subject,
-    baseGain: academic
-        ? CampusBalanceConfig.baseStudyGain(sprint: sprint)
-        : CampusBalanceConfig.baseSocialGain(sprint: sprint),
-    currentValue: switch (subject) {
-      'academic' => statsBeforeAction?.academic ?? run.academic,
-      'tech' => statsBeforeAction?.tech ?? run.tech,
-      _ => statsBeforeAction?.social ?? run.social,
-    },
-    energyBeforeAction: energyBeforeAction,
-    traitId: run.traitId,
-    currentSeasonPlan: run.currentSeasonPlan,
-    performanceMultiplier: multiplier,
-    rng: rng,
-  );
+  final baseGain = academic
+      ? CampusBalanceConfig.baseStudyGain(sprint: sprint)
+      : CampusBalanceConfig.baseSocialGain(sprint: sprint);
+  final currentValue = switch (subject) {
+    'academic' => statsBeforeAction?.academic ?? run.academic,
+    'tech' => statsBeforeAction?.tech ?? run.tech,
+    _ => statsBeforeAction?.social ?? run.social,
+  };
+  int compute(double multiplier) => pipeline.positiveStatGain(
+        stat: subject,
+        baseGain: baseGain,
+        currentValue: currentValue,
+        energyBeforeAction: energyBeforeAction,
+        traitId: run.traitId,
+        currentSeasonPlan: run.currentSeasonPlan,
+        performanceMultiplier: multiplier,
+        rng: rng,
+      );
+
+  final unboosted = compute(performance);
+  if (!CampusActionRules.usesNotesBoost(run, actionId)) {
+    return (payout: unboosted, notesBoosted: false);
+  }
+  final boosted = compute(performance * WeeklyClassBuff.notesMultiplier);
+  return (payout: boosted, notesBoosted: boosted > unboosted);
 }
 
-int applyCampusActionPayout(
+int baseCampusActionPayout(
+  CampusRun run,
+  String actionId, {
+  required int energyBeforeAction,
+  required int mealPrice,
+  required CampusRecoveryMeal meal,
+  required bool approved,
+  required ItemModifierPipeline pipeline,
+  Random? rng,
+  RoguelikeStats? statsBeforeAction,
+}) =>
+    resolveBaseCampusActionPayout(
+      run,
+      actionId,
+      energyBeforeAction: energyBeforeAction,
+      mealPrice: mealPrice,
+      meal: meal,
+      approved: approved,
+      pipeline: pipeline,
+      rng: rng,
+      statsBeforeAction: statsBeforeAction,
+    ).payout;
+
+void _incrementCounter(CampusRun run, String key) {
+  run.roguelikeCounters.update(key, (value) => value + 1, ifAbsent: () => 1);
+}
+
+({int actionGain, bool notesBoosted}) applyCampusActionPayout(
   CampusRun run,
   String actionId, {
   required int energyBeforeAction,
@@ -80,7 +115,7 @@ int applyCampusActionPayout(
   required CampusSparkContext? sparkContext,
   RoguelikeStats? statsBeforeAction,
 }) {
-  final basePayout = baseCampusActionPayout(
+  final resolved = resolveBaseCampusActionPayout(
     run,
     actionId,
     energyBeforeAction: energyBeforeAction,
@@ -91,6 +126,7 @@ int applyCampusActionPayout(
     pipeline: pipeline,
     rng: rng,
   );
+  final basePayout = resolved.payout;
   int applySpark(String stat) => CampusSparkEngine.boostPositiveReward(
         run,
         stat,
@@ -114,17 +150,9 @@ int applyCampusActionPayout(
         actionGain = applySpark('tech');
         run.tech += actionGain;
       }
-      run.roguelikeCounters.update(
-        'researchPosterCoreEvents',
-        (value) => value + 1,
-        ifAbsent: () => 1,
-      );
+      _incrementCounter(run, 'researchPosterCoreEvents');
       run.counters.researchActionCount++;
-      run.roguelikeCounters.update(
-        'researchActionsThisWeek',
-        (value) => value + 1,
-        ifAbsent: () => 1,
-      );
+      _incrementCounter(run, 'researchActionsThisWeek');
     case 'club' || 'social' || 'life' || 'meal':
       if (!CampusActionRules.isSimplePaidMeal(actionId, mealPrice, meal)) {
         if (!approved) {
@@ -133,11 +161,7 @@ int applyCampusActionPayout(
         }
         run.counters.socialActionCount++;
         if (!approved && actionId != 'meal') {
-          run.roguelikeCounters.update(
-          'lifeTravelClubActions',
-          (value) => value + 1,
-          ifAbsent: () => 1,
-        );
+          _incrementCounter(run, 'lifeTravelClubActions');
         }
         run.counters.campusLifeActionCount++;
       }
@@ -151,11 +175,7 @@ int applyCampusActionPayout(
         );
         CampusActionRules.applyMoneyDelta(run, actionGain);
       }
-      run.roguelikeCounters.update(
-        'workActionCount',
-        (value) => value + 1,
-        ifAbsent: () => 1,
-      );
+      _incrementCounter(run, 'workActionCount');
   }
-  return actionGain;
+  return (actionGain: actionGain, notesBoosted: resolved.notesBoosted);
 }

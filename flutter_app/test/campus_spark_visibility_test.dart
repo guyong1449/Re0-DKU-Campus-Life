@@ -116,7 +116,7 @@ void main() {
   });
 
   testWidgets(
-      'HUD Hit capsule activates CampusSyncGlowPulse when next task triggers milestone payout',
+      'HUD Combo capsule activates CampusSyncGlowPulse when next task triggers milestone payout',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 780));
     addTearDown(() => tester.binding.setSurfaceSize(null));

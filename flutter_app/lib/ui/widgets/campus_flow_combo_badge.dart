@@ -1,6 +1,6 @@
 part of 'campus_task_board.dart';
 
-/// Shared flame Hit pill reused across the HUD, Task Board, and Spark help dialog.
+/// Shared flame Combo pill reused across the HUD, Task Board, and Spark help dialog.
 class CampusFlowComboBadge extends StatelessWidget {
   const CampusFlowComboBadge({
     super.key,
@@ -88,7 +88,7 @@ class CampusFlowComboBadge extends StatelessWidget {
                   const SizedBox(width: 4)
                 else if (i > 0)
                   const SizedBox(width: 2),
-                _HitProgressNode(
+                _ComboProgressNode(
                   key: ValueKey('campus-hit-seg-${i + 1}'),
                   filled: i < clamped,
                   milestoneTier: i == totalSegments - 1
@@ -579,8 +579,8 @@ Future<void> showCampusSparkHelp(BuildContext context, CampusRun run) {
   );
 }
 
-class _HitProgressNode extends StatelessWidget {
-  const _HitProgressNode({
+class _ComboProgressNode extends StatelessWidget {
+  const _ComboProgressNode({
     super.key,
     required this.filled,
     required this.milestoneTier,

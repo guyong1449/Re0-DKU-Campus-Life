@@ -206,7 +206,6 @@ void main() {
           final options = _dashboardOptions(context, run);
           late final CampusDashboardSceneEntry entry;
           final people = CampusDashboardPeople(
-            appearance: () => const CampusAppearance(),
             busy: () => busy,
             chromeSession: chrome,
             selectTab: (index) => update(() => chrome.selectedTab = CampusTab.values[index]),

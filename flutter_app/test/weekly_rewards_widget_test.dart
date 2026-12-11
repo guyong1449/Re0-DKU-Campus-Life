@@ -530,7 +530,7 @@ void main() {
   });
 
   testWidgets(
-      'weekly recap hides missed deadline, keeps exhaustion pill energy-styled, and shows Hit before->after',
+      'weekly recap hides missed deadline, keeps exhaustion pill energy-styled, and shows Combo before->after',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 780));
     addTearDown(() => tester.binding.setSurfaceSize(null));

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_run.dart';
 import '../language.dart';
 import '../theme.dart';
@@ -12,7 +11,6 @@ Future<String?> showCampusCrushInvitePicker(
   BuildContext context, {
   required List<String> candidateIds,
   required ValueGetter<CampusRun> readRun,
-  required ValueGetter<CampusAppearance> readAppearance,
   required bool Function(String) isCrushContact,
 }) {
   return showModalBottomSheet<String>(
@@ -31,12 +29,16 @@ Future<String?> showCampusCrushInvitePicker(
             const SizedBox(height: 10),
             for (final id in candidateIds)
               Builder(builder: (context) {
-                final contact = campusContactById(readRun(), id);
-                final displayName = campusContactDisplayName(
-                    contact.name, sheetContext.isChinese);
-                final isCrush = isCrushContact(id);
-                final pts = readRun().socialNetwork[id]?.familiarityPoints ?? 0;
-                final style = campusPersonStyle(readRun(), contact.styleKey,
+                final run = readRun();
+                final person = run.person(id);
+                final contact = campusContactById(run, id);
+                final displayName =
+                    person.displayName(chinese: sheetContext.isChinese);
+                final isCrush = person.isCrush || isCrushContact(id);
+                final pts = person.familiarityPoints;
+                final style = campusPersonStyle(
+                  run,
+                  person.styleKey,
                 );
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 7),
@@ -87,7 +89,7 @@ Future<String?> showCampusCrushInvitePicker(
                                       CampusRoleBadge.classmate(
                                         id: id,
                                         isCrush: isCrush,
-                                        customRole: readRun().contactRoles[id],
+                                        customRole: person.customRole,
                                       ),
                                       CampusAffinityBadge(points: pts),
                                     ],

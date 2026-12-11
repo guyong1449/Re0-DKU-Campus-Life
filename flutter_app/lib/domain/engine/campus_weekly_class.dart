@@ -327,27 +327,26 @@ class CampusWeeklyClassEngine {
     return week == 4 || week == 6 || week == 7;
   }
 
-  static int energyCost(CampusRun run, WeeklyClassBuff buff) => switch (buff) {
-        WeeklyClassBuff.skip => 0,
-        WeeklyClassBuff.skipWork => CampusActionRules.discountedEnergyCost(
-              run,
-              CampusBalanceConfig.weeklyClassSkipWorkEnergyCost,
-            ).clamp(0, run.energy),
-        WeeklyClassBuff.skipSocial => CampusActionRules.discountedEnergyCost(
-              run,
-              CampusBalanceConfig.weeklyClassSkipSocialEnergyCost,
-            ).clamp(0, run.energy),
-        _ => CampusActionRules.discountedEnergyCost(
-              run,
-              run.energy < CampusBalanceConfig.weeklyClassLowEnergyThreshold
-                  ? (buff == WeeklyClassBuff.ask
-                      ? CampusBalanceConfig.weeklyClassAskLowEnergyCost
-                      : CampusBalanceConfig.weeklyClassLowEnergyCost)
-                  : (buff == WeeklyClassBuff.ask
-                      ? CampusBalanceConfig.weeklyClassAskEnergyCost
-                      : CampusBalanceConfig.weeklyClassEnergyCost),
-            ).clamp(0, run.energy),
-      };
+  static int energyCost(CampusRun run, WeeklyClassBuff buff) {
+    final baseCost = switch (buff) {
+      WeeklyClassBuff.skip => 0,
+      WeeklyClassBuff.skipWork =>
+        CampusBalanceConfig.weeklyClassSkipWorkEnergyCost,
+      WeeklyClassBuff.skipSocial =>
+        CampusBalanceConfig.weeklyClassSkipSocialEnergyCost,
+      _ => run.energy < CampusBalanceConfig.weeklyClassLowEnergyThreshold
+          ? (buff == WeeklyClassBuff.ask
+              ? CampusBalanceConfig.weeklyClassAskLowEnergyCost
+              : CampusBalanceConfig.weeklyClassLowEnergyCost)
+          : (buff == WeeklyClassBuff.ask
+              ? CampusBalanceConfig.weeklyClassAskEnergyCost
+              : CampusBalanceConfig.weeklyClassEnergyCost),
+    };
+    return baseCost == 0
+        ? 0
+        : CampusActionRules.discountedEnergyCost(run, baseCost)
+            .clamp(0, run.energy);
+  }
 
   static Map<String, int> _gains(CampusRun run, WeeklyClassBuff buff) {
     final sprint =
@@ -527,11 +526,8 @@ class CampusWeeklyClassEngine {
     counters
       ..[doneKey] = run.totalWeekPlayed
       ..[doneCountKey] = slot + 1
-
-
       ..[attendanceCountKey] = attendedCount(run) + 1
       ..[studyActivityKey] = 1
-
       ..[buff.key] = buff.uses;
 
     counters.update('studyActionCount', (n) => n + 1, ifAbsent: () => 1);

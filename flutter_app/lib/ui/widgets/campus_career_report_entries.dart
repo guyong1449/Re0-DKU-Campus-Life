@@ -76,10 +76,11 @@ extension CampusCareerReportEntries on CampusCareerReportData {
     final profKey = contact.$2.trim();
     if (profKey.isNotEmpty) {
       final profId = 'professor:$profKey';
-      if (run.contactNames.containsKey(profId) ||
-          run.knownProfessors().containsKey(profKey)) {
-        final resolved =
-            run.displayNameFor(profId, chinese: context.isChinese).trim();
+      final prof = run.person(profId);
+      if (prof.isCustomName ||
+          prof.courses.isNotEmpty ||
+          prof.isResearchMentor) {
+        final resolved = prof.displayName(chinese: context.isChinese).trim();
         if (resolved.isNotEmpty) return resolved;
       }
     }

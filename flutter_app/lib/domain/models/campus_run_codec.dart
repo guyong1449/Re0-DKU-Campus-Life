@@ -1,13 +1,9 @@
 part of 'campus_run.dart';
 
-const _legacyAiCodingAssistantId = 'ai_coding_assistant';
-const _aiMembershipId = 'ai_membership';
-
 CampusRun _campusRunFromJson(Map<String, dynamic> json) {
   final run = CampusRun(
       json['seed'] as int,
       demo: json['demo'] == true,
-      // FALLBACK_POLICY[legacy-save]: older saves predate sprint mode and omit campaignWeeks.
       campaignWeeks:
           json['campaignWeeks'] as int? ?? CampusBalanceConfig.fullCampaignWeeks)
     ..majorId = _restoredMajorId(json['majorId'])
@@ -17,7 +13,6 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) {
     ..sessionIndex = (json['sessionIndex'] as int? ?? 1).clamp(1, 10)
     ..weekInSession = json['weekInSession'] as int? ?? 1
     ..totalWeekPlayed = json['totalWeekPlayed'] as int? ?? 1
-    // FALLBACK_POLICY[legacy-save]: older saves may omit roguelike core stats, earned money, traitId, or seasonPlan.
     ..academic = (json['academic'] as int? ?? CampusBalanceConfig.defaultStartingAcademic).clamp(0, CampusBalanceConfig.maxCoreStat)
     ..tech = (json['tech'] as int? ?? CampusBalanceConfig.defaultStartingTech).clamp(0, CampusBalanceConfig.maxCoreStat)
     ..social = (json['social'] as int? ?? CampusBalanceConfig.defaultStartingSocial).clamp(0, CampusBalanceConfig.maxCoreStat)
@@ -26,14 +21,13 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) {
     ..totalMoneyEarned = json['totalMoneyEarned'] as int? ?? 0
     ..traitId = _restoredTraitId(json['traitId'])
     ..currentSeasonPlan = _restoredSeasonPlan(json['currentSeasonPlan'])
-    ..equippedItemIds = _restoredItemIds(json['equippedItemIds'])
+    ..equippedItemIds = _restoredStringList(json['equippedItemIds'])
         .where((id) => campusItemsById[id]?.isConsumable == false)
         .toSet()
-    ..ownedItemIds = _restoredItemIds(json['ownedItemIds'])
+    ..ownedItemIds = _restoredStringList(json['ownedItemIds'])
     ..consumables = (_restoredStringIntMap(json['consumables'])
       ..removeWhere((_, count) => count <= 0))
-    ..weeklyShopOfferIds = _restoredItemIds(json['weeklyShopOfferIds'])
-    // FALLBACK_POLICY[legacy-save]: drop persisted task cards whose templateId was retired or removed.
+    ..weeklyShopOfferIds = _restoredStringList(json['weeklyShopOfferIds'])
     ..taskBoard = [
       if (json['taskBoard'] is List)
         for (final value in json['taskBoard'] as List)
@@ -51,7 +45,6 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) {
     ..lastDailyDropItemId = json['lastDailyDropItemId'] as String?
     ..lastDailyDropGuaranteed = json['lastDailyDropGuaranteed'] == true
     ..lastSurpriseDropItemId = json['lastSurpriseDropItemId'] as String?
-    // FALLBACK_POLICY[legacy-save]: older saves predate weekly random-event scheduling.
     ..scheduledRandomEventWeek =
         (json['scheduledRandomEventWeek'] as int? ?? 0)
             .clamp(0, CampusBalanceConfig.fullCampaignWeeks)
@@ -65,9 +58,9 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) {
     ]
     ..recentRandomEventIds = _restoredStringList(json['recentRandomEventIds'])
     ..randomEventPity = _restoredStringIntMap(json['randomEventPity'])
-    ..ifProgress = _restoredIfProgress(json['ifProgress'])
+    ..ifProgress = _restoredStringMap(json['ifProgress'], IfRouteProgress.fromJson)
     ..lockedIfRouteId = json['lockedIfRouteId'] as String?
-    ..socialNetwork = _restoredNetworkNodes(json['socialNetwork'])
+    ..socialNetwork = _restoredStringMap(json['socialNetwork'], CampusNetworkNode.fromJson)
     ..crushIds = _restoredStringList(json['crushIds']).toSet()
     ..romancePartnerLimit = (json['romancePartnerLimit'] is int
             ? json['romancePartnerLimit'] as int
@@ -100,42 +93,29 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) {
           ).$2,
     })
     ..relationships = CampusRelationships.fromJson(json['relationships'])
-    ..contactNames.addAll({
-      if (json['contactNames'] case final Map names)
-        for (final entry in names.entries)
-          if (entry.key is String)
-            if (relationshipText(entry.value, 24) case final name?)
-              CampusRun.canonicalContactId(entry.key as String): name,
-    })
-    ..contactRoles.addAll({
-      if (json['contactRoles'] case final Map roles)
-        for (final entry in roles.entries)
-          if (entry.key is String)
-            if (relationshipText(entry.value, 24) case final role?)
-              CampusRun.canonicalContactId(entry.key as String): role,
-    })
-    ..contactLooks.addAll({
-      if (json['contactLooks'] case final Map looks)
-        for (final entry in looks.entries)
-          if (entry.key is String && entry.value is String)
-            entry.key as String: entry.value as String,
-    })
-    ..contactGenders.addAll({
-      if (json['contactGenders'] case final Map genders)
-        for (final entry in genders.entries)
-          if (entry.key is String &&
-              (entry.value == 'man' || entry.value == 'woman'))
-            CampusRun.canonicalContactId(entry.key as String):
-                entry.value as String,
-    })
-    ..contactSprites.addAll({
-      if (json['contactSprites'] case final Map sprites)
-        for (final entry in sprites.entries)
-          if (entry.key is String)
-            if (CampusContactSpriteOverride.fromJson(entry.value)
-                case final sprite?)
-              entry.key as String: sprite,
-    })
+    ..contactNames.addAll(_restoredStringMap(
+      json['contactNames'],
+      (value) => relationshipText(value, 24),
+      mapKey: CampusRun.canonicalContactId,
+    ))
+    ..contactRoles.addAll(_restoredStringMap(
+      json['contactRoles'],
+      (value) => relationshipText(value, 24),
+      mapKey: CampusRun.canonicalContactId,
+    ))
+    ..contactLooks.addAll(_restoredStringMap(
+      json['contactLooks'],
+      (value) => value is String ? value : null,
+    ))
+    ..contactGenders.addAll(_restoredStringMap(
+      json['contactGenders'],
+      (value) => value == 'man' || value == 'woman' ? value as String : null,
+      mapKey: CampusRun.canonicalContactId,
+    ))
+    ..contactSprites.addAll(_restoredStringMap(
+      json['contactSprites'],
+      CampusContactSpriteOverride.fromJson,
+    ))
     ..studentHistory = {
       for (final entry in (json['studentHistory'] as Map? ?? {}).entries)
         if (entry.value is List)
@@ -156,7 +136,6 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) {
     ..phase = CampusPhase.values.byName(json['phase'] as String)
     ..track = json['track'] as String?
     ..targetCourse = json['targetCourse'] as String?
-    // FALLBACK_POLICY[legacy-save]: pre-roguelike saves may omit goal, grading, energy, sanity, or study.
     ..goal = json['goal'] as String? ?? 'balanced'
     ..grading = json['grading'] as String? ?? 'balanced'
     ..energy = json['energy'] as int? ?? 80
@@ -187,36 +166,30 @@ CampusRun _campusRunFromJson(Map<String, dynamic> json) {
     ..transcript = Map<String, int>.from(json['transcript'] as Map)
     ..memories = _restoredStringList(json['memories'])
     .._restoreProfessors(json)
-    .._seedResearchMentorKeys()
-    .._migrateLegacyPeerSlots();
-  // FALLBACK_POLICY[legacy-save]: retain paid shop locks on the merged item.
-  if (run.roguelikeCounters.remove('lockedShopOffer:$_legacyAiCodingAssistantId') ==
-      1) {
-    run.roguelikeCounters['lockedShopOffer:$_aiMembershipId'] = 1;
-  }
-  // FALLBACK_POLICY[legacy-save]: retained equipment implies ownership.
+    .._seedResearchMentorKeys();
+  // Retained equipment implies ownership.
   run.ownedItemIds.addAll(
     run.equippedItemIds.where((id) => !run.ownedItemIds.contains(id)),
   );
   return run;
 }
 
-// FALLBACK_POLICY[legacy-save]: legacy saves without majorId or with retired major IDs restore to 'amcs'.
 String _restoredMajorId(Object? value) =>
-      value is String && CampusRun.supportedMajorIds.contains(value) ? value : 'amcs';
+    value is String && CampusRun.supportedMajorIds.contains(value)
+        ? value
+        : 'amcs';
 
-// FALLBACK_POLICY[legacy-save]: legacy saves with missing or retired traitId restore to 'perfect_gpa'.
 String _restoredTraitId(Object? value) => value is String &&
         (campusTraitConfigs.containsKey(value) ||
             value == campusDefaultTraitConfig.id)
     ? value
     : 'perfect_gpa';
 
-// FALLBACK_POLICY[legacy-save]: legacy saves with retired or unknown season plan IDs clear to null.
 String? _restoredSeasonPlan(Object? value) =>
-    value is String && campusSeasonPlanConfigs.containsKey(value) ? value : null;
+    value is String && campusSeasonPlanConfigs.containsKey(value)
+        ? value
+        : null;
 
-// FALLBACK_POLICY[legacy-save]: drop persisted task cards referencing unknown or retired templateIds.
 CampusTaskCard? _restoredTaskCard(Object? value) {
   if (value is! Map) return null;
   final card = CampusTaskCard.fromJson(value);
@@ -224,60 +197,39 @@ CampusTaskCard? _restoredTaskCard(Object? value) {
 }
 
 List<String> _restoredEnteredIfRouteIds(
-    Object? listValue,
-    String? legacySingle,
-  ) {
-    final restored = _restoredStringList(listValue);
-    if (legacySingle != null && !restored.contains(legacySingle)) {
-      restored.add(legacySingle);
-    }
-    return restored;
-  }
-
-List<String> _restoredStringList(Object? value) => [
-        if (value is List)
-          for (final item in value)
-            if (item is String) item,
-      ];
-
-// FALLBACK_POLICY[legacy-save]: AI Coding Assistant merged into AI Membership.
-List<String> _restoredItemIds(Object? value) {
-  final restored = <String>[];
-  var hasMembership = false;
-  for (final id in _restoredStringList(value)) {
-    if (id == _legacyAiCodingAssistantId || id == _aiMembershipId) {
-      if (hasMembership) continue;
-      restored.add(_aiMembershipId);
-      hasMembership = true;
-    } else {
-      restored.add(id);
-    }
+  Object? listValue,
+  String? enteredSingle,
+) {
+  final restored = _restoredStringList(listValue);
+  if (enteredSingle != null && !restored.contains(enteredSingle)) {
+    restored.add(enteredSingle);
   }
   return restored;
 }
 
-Map<String, int> _restoredStringIntMap(Object? value) => {
-        if (value is Map)
-          for (final entry in value.entries)
-            if (entry.key is String && entry.value is int)
-              entry.key as String: entry.value as int,
-      };
+List<String> _restoredStringList(Object? value) => [
+      if (value is List)
+        for (final item in value)
+          if (item is String) item,
+    ];
 
-Map<String, IfRouteProgress> _restoredIfProgress(Object? value) => {
-        if (value is Map)
-          for (final entry in value.entries)
-            if (entry.key is String)
-              entry.key as String: IfRouteProgress.fromJson(entry.value),
-      };
+Map<String, V> _restoredStringMap<V>(
+  Object? value,
+  V? Function(Object? raw) parse, {
+  String Function(String key)? mapKey,
+}) =>
+    {
+      if (value is Map)
+        for (final entry in value.entries)
+          if (entry.key is String)
+            if (parse(entry.value) case final parsed?)
+              (mapKey != null
+                  ? mapKey(entry.key as String)
+                  : entry.key as String): parsed,
+    };
 
-Map<String, CampusNetworkNode> _restoredNetworkNodes(Object? value) =>
-      {
-        if (value is Map)
-          for (final entry in value.entries)
-            if (entry.key is String)
-              entry.key as String: CampusNetworkNode.fromJson(entry.value),
-      };
-
+Map<String, int> _restoredStringIntMap(Object? value) =>
+    _restoredStringMap(value, (raw) => raw is int ? raw : null);
 
 extension _CampusRunCodec on CampusRun {
   void _seedResearchMentorKeys() {
@@ -287,78 +239,6 @@ extension _CampusRunCodec on CampusRun {
       final normalized = CampusFacultyRoster.bilingualName(key.trim()).$2;
       if (!researchMentorKeys.contains(normalized)) {
         researchMentorKeys.add(normalized);
-      }
-    }
-  }
-
-  /// Consolidates legacy `campusPeers` (`che`/`maya`/`he`/`yan`/`zhou`) keys
-  /// from older saves into the 5 canonical core classmate slots.
-  void _migrateLegacyPeerSlots() {
-    for (final entry in CampusClassmateRoster.legacyPeerToCore.entries) {
-      final legacyId = entry.key;
-      final coreId = entry.value;
-
-      final legacyNode = socialNetwork.remove(legacyId);
-      if (legacyNode != null) {
-        final existing = socialNetwork[coreId];
-        if (existing == null) {
-          socialNetwork[coreId] = legacyNode;
-        } else {
-          final mergedPoints =
-              existing.familiarityPoints + legacyNode.familiarityPoints;
-          final mergedRecent = <String>[
-            ...existing.recentInteractions,
-            ...legacyNode.recentInteractions,
-          ];
-          final trimmedRecent = mergedRecent.length > 6
-              ? mergedRecent.sublist(mergedRecent.length - 6)
-              : mergedRecent;
-          final mergedMilestones = <int>{
-            ...existing.pendingMilestoneLevels,
-            ...legacyNode.pendingMilestoneLevels,
-          }.toList()
-            ..sort();
-          socialNetwork[coreId] = CampusNetworkNode(
-            level: math.max(existing.level, legacyNode.level),
-            familiarityPoints: mergedPoints,
-            recentInteractions: trimmedRecent,
-            pendingMilestoneLevels: mergedMilestones,
-          );
-        }
-      }
-
-      final legacyHistory = studentHistory.remove(legacyId);
-      if (legacyHistory != null && legacyHistory.isNotEmpty) {
-        final target = studentHistory.putIfAbsent(coreId, () => []);
-        final seenIds = target.map((e) => e.id).toSet();
-        for (final ep in legacyHistory) {
-          if (seenIds.add(ep.id)) target.add(ep);
-        }
-      }
-
-      if (crushIds.remove(legacyId)) {
-        crushIds.add(coreId);
-      }
-
-      final legacyName = contactNames.remove(legacyId);
-      if (legacyName != null && !contactNames.containsKey(coreId)) {
-        contactNames[coreId] = legacyName;
-      }
-      final legacyRole = contactRoles.remove(legacyId);
-      if (legacyRole != null && !contactRoles.containsKey(coreId)) {
-        contactRoles[coreId] = legacyRole;
-      }
-      final legacyLook = contactLooks.remove(legacyId);
-      if (legacyLook != null && !contactLooks.containsKey(coreId)) {
-        contactLooks[coreId] = legacyLook;
-      }
-      final legacyGender = contactGenders.remove(legacyId);
-      if (legacyGender != null && !contactGenders.containsKey(coreId)) {
-        contactGenders[coreId] = legacyGender;
-      }
-      final legacySprite = contactSprites.remove(legacyId);
-      if (legacySprite != null && !contactSprites.containsKey(coreId)) {
-        contactSprites[coreId] = legacySprite;
       }
     }
   }
@@ -485,8 +365,6 @@ extension _CampusRunCodec on CampusRun {
                 'showcase': s.value.showcase
               }
           ],
-        'labRouteVersion': 1,
-        'experimentVersion': 1,
         'memories': memories,
       };
 }

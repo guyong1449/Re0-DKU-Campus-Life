@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/engine/major_catalog.dart';
-import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../../domain/models/campus_run.dart';
 import '../campus_dashboard_action_option.dart';
 import '../language.dart';
 import '../theme.dart';
-import 'campus_event_contact.dart';
 import 'campus_event_scene.dart';
 import 'campus_role_badge.dart';
 
@@ -242,8 +240,6 @@ Future<CampusDashboardActionOption?> showCampusFriendActivityPicker(
 Future<String?> showCampusBringFriendPicker(
   BuildContext context, {
   required CampusRun run,
-  required CampusAppearance appearance,
-  required String activityTitle,
   required List<({String id, String name, bool isCrush})> friends,
 }) {
   return showModalBottomSheet<String>(
@@ -271,10 +267,10 @@ Future<String?> showCampusBringFriendPicker(
                 const SizedBox(height: 10),
                 for (final friend in friends)
                   Builder(builder: (_) {
-                    final contact = campusContactById(run, friend.id);
+                    final styleKey = run.person(friend.id).styleKey;
                     final style = campusPersonStyle(
                       run,
-                      contact.styleKey,
+                      styleKey,
                     );
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 7),

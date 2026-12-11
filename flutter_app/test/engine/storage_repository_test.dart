@@ -227,15 +227,14 @@ void main() {
   });
 
   for (final schema in [2, 3]) {
-    test('loads, imports and upgrades a schema $schema campus save', () async {
+    test('rejects legacy schema $schema saves without deleting files on disk',
+        () async {
       final directory = await Directory.systemTemp.createTemp('cs306-legacy-');
       addTearDown(() => directory.delete(recursive: true));
       final path = '${directory.path}/amcs-save.json';
       final run = CampusRun.fresh(57, campaignWeeks: 7)
         ..studentName = '旧档'
-        ..totalWeekPlayed = 3
-        ..money = 123
-        ..consumables = {'energy_drink': 2};
+        ..totalWeekPlayed = 3;
       final old = GameSave()
         ..language = 'en'
         ..activeCampusSlot = 'slot_2'
@@ -252,22 +251,20 @@ void main() {
       });
       await File(path).writeAsString(raw);
 
-      final loaded = await StorageWorker.load(path);
-      final imported = await StorageWorker.readBackup(utf8.encode(raw));
-      expect(imported.toJson(), loaded.toJson());
-      expect(loaded.activeCampusSlot, schema == 2 ? 'slot_1' : 'slot_2');
-      expect(loaded.language, 'en');
-      expect(loaded.studentName, '旧档');
-      expect(loaded.campus!.totalWeekPlayed, 3);
-      expect(loaded.campus!.phase, CampusPhase.plan);
-      expect(loaded.campus!.money, 123);
-      expect(loaded.campus!.consumables['energy_drink'], 2);
+      await expectLater(StorageWorker.load(path), throwsFormatException);
+      await expectLater(
+        StorageWorker.readBackup(utf8.encode(raw)),
+        throwsFormatException,
+      );
+      expect(await File(path).exists(), isTrue);
+      expect(await File(path).readAsString(), raw);
 
-      await StorageWorker.write(path, loaded);
-      final saved = jsonDecode(await File(path).readAsString()) as Json;
-      expect(saved['schemaVersion'], StorageWorker.schemaVersion);
-      expect(await File('$path.bak').readAsString(), raw);
-      expect((await StorageWorker.load(path)).studentName, '旧档');
+      final fallback = GameSave()..studentName = 'Schema 5 backup';
+      final backupBytes = await StorageWorker.exportBackup(fallback);
+      await File('$path.bak').writeAsBytes(backupBytes);
+      final recovered = await StorageWorker.load(path);
+      expect(recovered.studentName, 'Schema 5 backup');
+      expect(await File(path).readAsString(), raw);
     });
   }
 

@@ -177,7 +177,6 @@ final class CampusDashboardModules {
   );
 
   late final CampusDashboardPeople _people = CampusDashboardPeople(
-    appearance: _readAppearance,
     busy: _readBusy,
     context: _context,
     customizeDispatch: _readCustomizeDispatch,

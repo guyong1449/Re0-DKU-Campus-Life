@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../domain/engine/campus_achievement_engine.dart';
-import '../domain/engine/campus_copy_config.dart' show CampusClassmateRoster;
 import '../domain/engine/campus_weekly_rewards.dart';
 import '../domain/models/campus_appearance.dart';
 import '../domain/models/campus_run.dart';
@@ -125,9 +124,7 @@ class CampusDashboardTabs {
           }
           CampusAudio.feedbackForTabSwitch();
           _selectTab(CampusTab.campus.index);
-          final isCrush = !isProfessor &&
-              (run.crushIds.contains(targetId) ||
-                  CampusClassmateRoster.crushSlots.contains(targetId));
+          final isCrush = !isProfessor && run.person(targetId).isCrush;
           _invitePersonDirectly(
             targetId: targetId,
             displayName: displayName,
@@ -159,7 +156,9 @@ class CampusDashboardTabs {
           final changed = persist == null || await persist(id, name);
           if (context.mounted && changed) {
             _updateDashboard(() {
-              if (persist == null) run.contactNames[id] = name;
+              if (persist == null) {
+                run.people.patch(id, CampusContactPatch(name: name));
+              }
             });
           }
           return changed;

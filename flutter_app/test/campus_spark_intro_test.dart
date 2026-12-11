@@ -50,7 +50,7 @@ void main() {
   });
 
   testWidgets(
-      'CampusWeeklyRoutineIntroCard shows Spark & Hit quick guide only on week 1',
+      'CampusWeeklyRoutineIntroCard shows Spark & Combo quick guide only on week 1',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 780));
     addTearDown(() => tester.binding.setSurfaceSize(null));

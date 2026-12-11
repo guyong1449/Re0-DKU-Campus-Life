@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_run.dart';
 import '../language.dart';
 import '../theme.dart';
@@ -11,7 +10,6 @@ Future<void> showCampusPeopleInviteSheet(
   required List<CampusInviteClassmate> Function(BuildContext) readClassmates,
   required List<CampusInviteProfessor> Function(BuildContext) readProfessors,
   required ValueGetter<CampusRun> readRun,
-  required ValueGetter<CampusAppearance> readAppearance,
   required void Function({
     required String targetId,
     required String displayName,
@@ -57,7 +55,6 @@ Future<void> showCampusPeopleInviteSheet(
                           sheetContext,
                           person: person,
                           readRun: readRun,
-                          readAppearance: readAppearance,
                           onInvite: () {
                             Navigator.of(sheetContext).pop();
                             onInvite(

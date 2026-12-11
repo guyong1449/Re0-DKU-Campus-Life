@@ -111,28 +111,23 @@ abstract final class CampusActionRules {
 
   /// High academic/tech mastery lowers the energy cost of matching heavy actions.
   static int masteryEnergyDiscount(CampusRun run, String actionId) {
+    final stat = switch (actionId) {
+      'class' => run.academic,
+      'research' => run.tech,
+      'work' => max(run.academic, run.tech),
+      _ => -1,
+    };
+    if (stat < 0) return 0;
     final isSprint =
         run.campaignWeeks <= CampusBalanceConfig.sprintCampaignWeeks;
-    final tier1 = CampusBalanceConfig.masteryTier1ThresholdFor(sprint: isSprint);
     final tier2 = CampusBalanceConfig.masteryTier2ThresholdFor(sprint: isSprint);
-    return switch (actionId) {
-      'class' => run.academic >= tier2
-          ? CampusBalanceConfig.masteryAcademicResearchTier2Discount
-          : run.academic >= tier1
-              ? CampusBalanceConfig.masteryTier1Discount
-              : 0,
-      'research' => run.tech >= tier2
-          ? CampusBalanceConfig.masteryAcademicResearchTier2Discount
-          : run.tech >= tier1
-              ? CampusBalanceConfig.masteryTier1Discount
-              : 0,
-      'work' => max(run.academic, run.tech) >= tier2
+    if (stat >= tier2) {
+      return actionId == 'work'
           ? CampusBalanceConfig.masteryWorkTier2Discount
-          : max(run.academic, run.tech) >= tier1
-              ? CampusBalanceConfig.masteryTier1Discount
-              : 0,
-      _ => 0,
-    };
+          : CampusBalanceConfig.masteryAcademicResearchTier2Discount;
+    }
+    final tier1 = CampusBalanceConfig.masteryTier1ThresholdFor(sprint: isSprint);
+    return stat >= tier1 ? CampusBalanceConfig.masteryTier1Discount : 0;
   }
 
   /// Progressive energy surcharge once a single week exceeds the soft action

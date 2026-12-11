@@ -13,10 +13,6 @@ class SaveFromNewerVersionError extends UnsupportedError {
 
 class StorageWorker {
   static const schemaVersion = 5;
-  static const _legacyCampusVersions = {2, 3};
-  static const _legacyPlanningPhases = {
-    'enroll', 'message', 'receipt', 'sessionEnd', 'track', 'summer',
-  };
 
   static String _encode(GameSave save) {
     // toJson synchronizes the active slot and would replace an invalid ID.
@@ -31,15 +27,19 @@ class StorageWorker {
 
   static Future<GameSave> readBackup(Uint8List bytes) => Isolate.run(() {
         try {
-          final save = _decode(utf8.decode(bytes), importing: true);
-          _scheduleMissingEvents(save);
-          return save;
+          return _decodeAndPrepare(utf8.decode(bytes), importing: true);
         } on TypeError {
           throw const FormatException('Invalid save contents.');
         } on ArgumentError {
           throw const FormatException('Invalid save values.');
         }
       }, debugName: 'Import save');
+
+  static GameSave _decodeAndPrepare(String raw, {bool importing = false}) {
+    final save = _decode(raw, importing: importing);
+    _scheduleMissingEvents(save);
+    return save;
+  }
 
   static void _scheduleMissingEvents(GameSave save) {
     for (final run in {
@@ -63,9 +63,7 @@ class StorageWorker {
         for (final candidate in [file, backup]) {
           if (!candidate.existsSync()) continue;
           try {
-            final save = _decode(candidate.readAsStringSync());
-            _scheduleMissingEvents(save);
-            return save;
+            return _decodeAndPrepare(candidate.readAsStringSync());
           } on UnsupportedError {
             rethrow;
           } catch (e) {
@@ -109,20 +107,10 @@ class StorageWorker {
     if (version is int && version > schemaVersion) {
       throw SaveFromNewerVersionError();
     }
-    final legacyCampus = _legacyCampusVersions.contains(version);
-    if (!legacyCampus && version != schemaVersion) {
+    if (version != schemaVersion) {
       throw const FormatException('Unsupported save schema.');
     }
     final payload = data['payload'] as Json;
-    if (legacyCampus &&
-        (!payload.containsKey('memory') || !payload.containsKey('run'))) {
-      throw const FormatException('Invalid legacy campus save.');
-    }
-    // These versions wrap the same campus snapshots in the older game model.
-    // GameSave and CampusRun decode those fields and fill newer defaults.
-    if (legacyCampus) {
-      _migrateLegacyCampusPayload(payload);
-    }
     _validateSlotStructure(payload);
     if (importing) {
       // Imported files may contain private paths from another installation.
@@ -166,28 +154,6 @@ class StorageWorker {
     if (order != null &&
         (order is! List || !order.every(GameSave.isValidCampusSlotId))) {
       throw const FormatException('Invalid save slot order.');
-    }
-  }
-
-  static void _migrateLegacyCampusPayload(Json payload) {
-    payload.putIfAbsent('activeCampusSlot', () => GameSave.campusSlotIds.first);
-    final slots = payload['campusSlots'];
-    for (final raw in [
-      payload['campus'],
-      payload['campusDemo'],
-      if (slots is Map) ...slots.values,
-    ]) {
-      if (raw is! Json) continue;
-      if (_legacyPlanningPhases.contains(raw['phase'])) {
-        raw['phase'] = CampusPhase.plan.name;
-      }
-      if (raw['crushTargets'] case final Json targets when !raw.containsKey('crushIds')) {
-        raw['crushIds'] = targets.keys.toList();
-        raw['socialNetwork'] = {
-          if (raw['socialNetwork'] case final Json network) ...network,
-          ...targets,
-        };
-      }
     }
   }
 }

@@ -193,31 +193,29 @@ class CampusStatPreviewEngine {
     if (choiceOnlyRewards) return _orderedMap(totals);
 
     final base = baseCampusActionPayout(
-      run, actionId,
+      run,
+      actionId,
       energyBeforeAction: run.energy,
       mealPrice: mealPrice,
       meal: meal,
       approved: false,
       pipeline: pipeline,
     );
-    final stat = switch (actionId) {
-      'class' => 'academic',
-      'research' => 'tech',
-      'work' => 'money',
-      _ => 'social',
-    };
-    _add(
-      totals,
-      stat,
-      actionId == 'work'
-          ? AchievementBonusSnapshot.enhancedPayout(
-              run,
-              base,
-              source: 'work:money',
-              previewCarry: previewCarry ?? <String, int>{},
-            )
-          : base,
-    );
+    final stat = campusActionPayoutStat(actionId);
+    if (stat != null) {
+      _add(
+        totals,
+        stat,
+        actionId == 'work'
+            ? AchievementBonusSnapshot.enhancedPayout(
+                run,
+                base,
+                source: 'work:money',
+                previewCarry: previewCarry ?? <String, int>{},
+              )
+            : base,
+      );
+    }
 
     return _orderedMap(totals);
   }
@@ -466,16 +464,14 @@ class CampusStatPreviewEngine {
       choice,
       actorId: actorContactId,
     );
-    if (affinityTarget.regularNetworkContactId != null) {
-      final networkNodeId = affinityTarget.regularNetworkContactId;
-      // Regular network interaction node resolved via affinityTarget.
-      // contactId normalized by campusResolveChoiceAffinityTarget.
-      if (networkNodeId != null) {
-        final netPoints =
-            campusNetworkInteractionPoints(networkNodeId);
-        _add(choice.isRisky ? onSuccess : guaranteed, 'affinity', netPoints);
-        _add(choice.isRisky ? onSuccessAffinity : guaranteedAffinity, networkNodeId, netPoints);
-      }
+    if (affinityTarget.regularNetworkContactId case final networkNodeId?) {
+      final netPoints = campusNetworkInteractionPoints(networkNodeId);
+      _add(choice.isRisky ? onSuccess : guaranteed, 'affinity', netPoints);
+      _add(
+        choice.isRisky ? onSuccessAffinity : guaranteedAffinity,
+        networkNodeId,
+        netPoints,
+      );
     }
 
     if (choice.contactDelta > 0 &&
@@ -490,6 +486,18 @@ class CampusStatPreviewEngine {
         affinityTarget.choiceContactId!,
         affinityGain,
       );
+    }
+
+    int settleActionEnergy(int energy, {int taskEnergy = 0}) {
+      if (!includeBaseAction || actionId == null || actionId == 'rest') {
+        return energy;
+      }
+      var result = taskEnergy > 0 ? applyPositiveEnergy(energy, taskEnergy) : energy;
+      result = max(0, result - actionCost);
+      if (mealPrice > 0) {
+        result = applyPositiveEnergy(result, CampusBalanceConfig.mealRecoveryEnergy);
+      }
+      return forcedExhaustion ? 0 : result;
     }
 
     final notes = <(String, String)>[];
@@ -535,43 +543,17 @@ class CampusStatPreviewEngine {
       // performCampusAction (_completeActionTasks runs before deducting
       // actionCost). Task rewards are forfeited on risky miss, so only the
       // non-risky guaranteed path and risky onSuccess path receive taskEnergy.
-      var finalGuaranteedEnergy = simGuaranteedEnergy;
-      if (includeBaseAction && actionId != null) {
-        if (!choice.isRisky && taskEnergy > 0) {
-          finalGuaranteedEnergy =
-              applyPositiveEnergy(finalGuaranteedEnergy, taskEnergy);
-        }
-        finalGuaranteedEnergy = max(0, finalGuaranteedEnergy - actionCost);
-        if (mealPrice > 0) {
-          finalGuaranteedEnergy = applyPositiveEnergy(
-            max(0, finalGuaranteedEnergy),
-            CampusBalanceConfig.mealRecoveryEnergy,
-          );
-        }
-        if (forcedExhaustion) {
-          finalGuaranteedEnergy = 0;
-        }
-      }
+      final finalGuaranteedEnergy = settleActionEnergy(
+        simGuaranteedEnergy,
+        taskEnergy: choice.isRisky ? 0 : taskEnergy,
+      );
       final netEnergy = finalGuaranteedEnergy - run.energy;
       if (netEnergy != 0) _add(guaranteed, 'energy', netEnergy);
-      var finalSuccessEnergy = simSuccessEnergy;
-      if (finalSuccessEnergy != null) {
-        if (includeBaseAction && actionId != null) {
-          if (taskEnergy > 0) {
-            finalSuccessEnergy =
-                applyPositiveEnergy(finalSuccessEnergy, taskEnergy);
-          }
-          finalSuccessEnergy = max(0, finalSuccessEnergy - actionCost);
-          if (mealPrice > 0) {
-            finalSuccessEnergy = applyPositiveEnergy(
-              max(0, finalSuccessEnergy),
-              CampusBalanceConfig.mealRecoveryEnergy,
-            );
-          }
-          if (forcedExhaustion) {
-            finalSuccessEnergy = 0;
-          }
-        }
+      if (simSuccessEnergy != null) {
+        final finalSuccessEnergy = settleActionEnergy(
+          simSuccessEnergy,
+          taskEnergy: taskEnergy,
+        );
         if (finalSuccessEnergy != finalGuaranteedEnergy) {
           _add(onSuccess, 'energy', finalSuccessEnergy - finalGuaranteedEnergy);
         }
@@ -612,19 +594,7 @@ class CampusStatPreviewEngine {
         simMissEnergy =
             max(0, simMissEnergy + CampusBalanceConfig.riskMissEnergyPenalty);
       }
-      var finalMissEnergy = simMissEnergy;
-      if (includeBaseAction && actionId != null && actionId != 'rest') {
-        finalMissEnergy = max(0, finalMissEnergy - actionCost);
-        if (mealPrice > 0) {
-          finalMissEnergy = applyPositiveEnergy(
-            finalMissEnergy,
-            CampusBalanceConfig.mealRecoveryEnergy,
-          );
-        }
-        if (forcedExhaustion) {
-          finalMissEnergy = 0;
-        }
-      }
+      final finalMissEnergy = settleActionEnergy(simMissEnergy);
       final baseFinalEnergy = run.energy + (guaranteed['energy'] ?? 0);
       final missEnergyDelta = finalMissEnergy - baseFinalEnergy;
       if (missEnergyDelta != 0) _add(onMiss, 'energy', missEnergyDelta);

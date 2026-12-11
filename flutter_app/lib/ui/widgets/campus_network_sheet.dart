@@ -226,9 +226,13 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
         if (aMentor != bMentor) return aMentor ? -1 : 1;
         return 0;
       });
-    String displayContact(String id, RelationshipCopy name) =>
-        run.contactNames[id] ??
-        campusContactDisplayName(name, context.isChinese);
+    String displayContact(String id, RelationshipCopy name) {
+      final person = run.person(id);
+      if (person.isCustomName) {
+        return person.displayName(chinese: context.isChinese);
+      }
+      return campusContactDisplayName(name, context.isChinese);
+    }
 
     int peerScore(String id) {
       final hist = run.studentHistory[id] ?? const [];
@@ -250,8 +254,9 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
 
     bool matchesTag(String id) {
       if (_classmateTag == 'all') return true;
+      final person = run.person(id);
       final rel = campusPeerRelationship(run, id);
-      final customRole = (run.contactRoles[id] ?? '').toLowerCase();
+      final customRole = (person.customRole ?? '').toLowerCase();
       return switch (_classmateTag) {
         'roommate' => id == 'roommate',
         'club' => id == 'mentor_club' ||
@@ -259,11 +264,9 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
                 !CampusClassmateRoster.legacyPeerToCore.containsKey(id)) ||
             customRole.contains('社') ||
             customRole.contains('club'),
-        'dating' =>
-          rel == PeerRelationship.dating || run.crushIds.contains(id),
-        'classmate' => id != 'roommate' &&
-            rel != PeerRelationship.dating &&
-            !run.crushIds.contains(id),
+        'dating' => rel == PeerRelationship.dating || person.isCrush,
+        'classmate' =>
+          id != 'roommate' && rel != PeerRelationship.dating && !person.isCrush,
         _ => true,
       };
     }
@@ -431,18 +434,11 @@ class _CampusNetworkSheetState extends State<CampusNetworkSheet> {
               final subtitleDetail = attr.isEmpty ? count : '$attr · $count';
               final avatarBg = campusAvatarPastels[
                   (id.hashCode.abs() + idx) % campusAvatarPastels.length];
-              final npcStyle = campusPersonStyle(
-                run,
-                CampusMilestoneCopyCatalog.roleForNode(id) == 'crush'
-                    ? 'contact-$id'
-                    : campusRecurringContacts.containsKey(id)
-                        ? 'contact-$id'
-                        : 'peer:$id',
-              );
-              final customRole = run.contactRoles[id];
-              final hasCustomRole =
-                  customRole != null && customRole.trim().isNotEmpty;
-              final shownRole = hasCustomRole ? customRole.trim() : roleBadge;
+              final person = run.person(id);
+              final npcStyle = campusPersonStyle(run, person.styleKey);
+              final customRole = person.customRole;
+              final hasCustomRole = customRole != null;
+              final shownRole = hasCustomRole ? customRole : roleBadge;
               return _PersonRow(
                 key: ValueKey('campus-classmate-$id'),
                 id: id,

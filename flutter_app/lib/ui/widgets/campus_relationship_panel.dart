@@ -183,53 +183,53 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
                           run.crushIds.contains(student.key)))
                     SizedBox(
                         width: width,
-                        child: _tile(
-                            context,
-                            campusPeerRelationship(run, student.key) ==
-                                    PeerRelationship.dating
-                                ? CampusBond.romance
-                                : CampusBond.club,
-                            campusPeers.containsKey(student.key) ||
-                                    campusRecurringContacts.containsKey(student.key) ||
-                                    CampusClassmateRoster.isCrushSlot(student.key)
-                                ? run.classmateName(student.key)
-                                : student.value.first.contact,
-                            switch (campusPeerRelationship(run, student.key)) {
-                              PeerRelationship.dating =>
-                                CampusRoleKind.dating.defaultLabel,
-                              PeerRelationship.friends =>
-                                CampusRoleKind.friend.defaultLabel,
-                              _ => (run.contactRoles[student.key]?.trim() ?? '')
-                                      .isNotEmpty
-                                  ? run.contactRoles[student.key]!.trim()
-                                  : CampusClassmateRoster.isCrushSlot(
-                                              student.key) ||
-                                          run.crushIds.contains(student.key)
-                                      ? CampusRoleKind.crush.defaultLabel
-                                      : student.key == 'roommate'
-                                          ? CampusRoleKind.roommate.defaultLabel
-                                          : CampusRoleKind
-                                              .classmate.defaultLabel,
-                            },
-                            student.value
-                                .fold<int>(0, (sum, e) => sum + e.affinity),
-                            student.value.reversed.toList(),
-                            CampusClassmateRoster.isCrushSlot(student.key) ||
-                                    campusRecurringContacts.containsKey(student.key)
-                                ? 'contact-${student.key}'
-                                : 'peer:${student.key}',
-                            roleKind: switch (
-                                campusPeerRelationship(run, student.key)) {
-                              PeerRelationship.dating => CampusRoleKind.dating,
-                              PeerRelationship.friends => CampusRoleKind.friend,
-                              _ => CampusClassmateRoster.isCrushSlot(
-                                          student.key) ||
-                                      run.crushIds.contains(student.key)
-                                  ? CampusRoleKind.crush
-                                  : student.key == 'roommate'
-                                      ? CampusRoleKind.roommate
-                                      : CampusRoleKind.classmate,
-                            })),
+                        child: Builder(builder: (context) {
+                          final person = run.person(student.key);
+                          final rel = campusPeerRelationship(run, student.key);
+                          final isCrush = person.isCrush;
+                          return _tile(
+                              context,
+                              rel == PeerRelationship.dating
+                                  ? CampusBond.romance
+                                  : CampusBond.club,
+                              (person.isCustomName ||
+                                      campusPeers.containsKey(student.key) ||
+                                      campusRecurringContacts
+                                          .containsKey(student.key) ||
+                                      CampusClassmateRoster.isCrushSlot(
+                                          student.key))
+                                  ? (person.nameEn, person.nameZh)
+                                  : student.value.first.contact,
+                              switch (rel) {
+                                PeerRelationship.dating =>
+                                  CampusRoleKind.dating.defaultLabel,
+                                PeerRelationship.friends =>
+                                  CampusRoleKind.friend.defaultLabel,
+                                _ => person.customRole ??
+                                    (isCrush
+                                        ? CampusRoleKind.crush.defaultLabel
+                                        : student.key == 'roommate'
+                                            ? CampusRoleKind
+                                                .roommate.defaultLabel
+                                            : CampusRoleKind
+                                                .classmate.defaultLabel),
+                              },
+                              student.value
+                                  .fold<int>(0, (sum, e) => sum + e.affinity),
+                              student.value.reversed.toList(),
+                              person.styleKey,
+                              roleKind: switch (rel) {
+                                PeerRelationship.dating =>
+                                  CampusRoleKind.dating,
+                                PeerRelationship.friends =>
+                                  CampusRoleKind.friend,
+                                _ => isCrush
+                                    ? CampusRoleKind.crush
+                                    : student.key == 'roommate'
+                                        ? CampusRoleKind.roommate
+                                        : CampusRoleKind.classmate,
+                              });
+                        })),
               if (!faculty)
                 for (final bond in bonds)
                   SizedBox(
@@ -322,7 +322,7 @@ class _DirectoryState extends State<CampusRelationshipPanel> {
   }
 
   void _visitClass(BuildContext context, String course) {
-    final instructor = run.instructor(course);
+    final instructor = run.instructorDisplayName(course);
     final title = context.choose('$course with ${instructor.$1}', '$course · ${instructor.$2}上课');
     final task = campusClassTask(course);
     final previews = _classPreviews.update(course, (count) => count + 1, ifAbsent: () => 1);

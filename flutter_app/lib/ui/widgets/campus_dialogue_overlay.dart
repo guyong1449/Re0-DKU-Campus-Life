@@ -250,12 +250,11 @@ class _CampusDialogueOverlayState extends State<CampusDialogueOverlay> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Builder(builder: (context) {
-                      final customRole = widget.run.contactRoles[contact.id];
-                      final hasCustomRole =
-                          customRole != null && customRole.trim().isNotEmpty;
+                      final person = widget.run.person(contact.id);
+                      final customRole = person.customRole;
+                      final hasCustomRole = customRole != null;
                       final isCrush =
-                          widget.run.crushIds.contains(contact.id) ||
-                              contact.bond == CampusBond.romance;
+                          person.isCrush || contact.bond == CampusBond.romance;
                       final roleKind = switch (contact.bond) {
                         CampusBond.romance => CampusRoleKind.crush,
                         CampusBond.mentor => CampusRoleKind.mentor,

@@ -7,7 +7,6 @@ import '../domain/engine/campus_activity_tab_map.dart';
 import '../domain/engine/campus_catalog.dart';
 import '../domain/engine/campus_copy_config.dart' show CampusClassmateRoster;
 import '../domain/engine/major_catalog.dart';
-import '../domain/models/campus_appearance.dart';
 import '../domain/models/campus_run.dart';
 import 'campus_audio.dart';
 import 'campus_dashboard_action_option.dart';
@@ -20,12 +19,10 @@ import 'widgets/campus_friend_activity_picker.dart';
 import 'widgets/campus_dashboard_people_invite_sheet.dart';
 import 'widgets/campus_dashboard_people_invite_rows.dart'
     show CampusInviteClassmate, CampusInviteProfessor;
-import 'widgets/campus_event_contact.dart';
 import 'widgets/campus_role_badge.dart' show CampusInviteBadge;
 
 class CampusDashboardPeople {
   const CampusDashboardPeople({
-    required ValueGetter<CampusAppearance> appearance,
     required ValueGetter<bool> busy,
     required CampusDashboardChromeSession chromeSession,
     required ValueChanged<int> selectTab,
@@ -37,8 +34,7 @@ class CampusDashboardPeople {
         startAction,
     required void Function(VoidCallback) updateDashboard,
     required CampusDashboardWeekSession weekSession,
-  })  : _getAppearance = appearance,
-        _getBusy = busy,
+  })  : _getBusy = busy,
         _chromeSession = chromeSession,
         _selectTab = selectTab,
         _getCustomizeDispatch = customizeDispatch,
@@ -47,7 +43,6 @@ class CampusDashboardPeople {
         _updateDashboard = updateDashboard,
         _weekSession = weekSession;
 
-  final ValueGetter<CampusAppearance> _getAppearance;
   final ValueGetter<bool> _getBusy;
   final BuildContext context;
   final CampusDashboardChromeSession _chromeSession;
@@ -156,8 +151,6 @@ class CampusDashboardPeople {
     final pickedId = await showCampusBringFriendPicker(
       context,
       run: run,
-      appearance: _getAppearance(),
-      activityTitle: option.title,
       friends: [
         for (final c in classmates) (id: c.id, name: c.name, isCrush: c.isCrush),
       ],
@@ -277,7 +270,6 @@ class CampusDashboardPeople {
       readClassmates: _unlockedClassmates,
       readProfessors: _unlockedProfessors,
       readRun: _getRun,
-      readAppearance: _getAppearance,
       onInvite: invitePersonDirectly,
       onCustomize: customizeContact,
       title: title,
@@ -438,7 +430,6 @@ class CampusDashboardPeople {
       context,
       candidateIds: candidateIds,
       readRun: _getRun,
-      readAppearance: _getAppearance,
       isCrushContact: _isCrushContact,
     );
     if (!context.mounted ||
@@ -447,9 +438,8 @@ class CampusDashboardPeople {
         _weekSession.weekendPromptScheduled) {
       return;
     }
-    final contact = campusContactById(run, selectedId);
     final displayName =
-        campusContactDisplayName(contact.name, context.isChinese);
+        run.displayNameFor(selectedId, chinese: context.isChinese);
     await _startAction(
       (
         actionId: option.actionId,
@@ -465,9 +455,7 @@ class CampusDashboardPeople {
     );
   }
 
-  bool _isCrushContact(String id) =>
-      run.crushIds.contains(id) ||
-      CampusClassmateRoster.crushSlots.contains(id);
+  bool _isCrushContact(String id) => run.person(id).isCrush;
 
   List<({String id, String name, String role, bool isCrush, bool hasInvite})>
       _unlockedClassmates(BuildContext context) {
@@ -486,22 +474,19 @@ class CampusDashboardPeople {
     })>[];
     for (final id in peerIds) {
       if (!run.hasMetClassmate(id)) continue;
-      final pair = run.classmateName(id);
-      final customRole = run.contactRoles[id];
-      final isCrush = _isCrushContact(id);
-      final node = run.socialNetwork[id];
+      final person = run.person(id);
+      final node = run.socialNetwork[person.id];
       final hasInvite = (node?.pendingMilestoneLevels.isNotEmpty ?? false);
       result.add((
-        id: id,
-        name: campusContactDisplayName(pair, context.isChinese),
-        role: (customRole != null && customRole.trim().isNotEmpty)
-            ? customRole.trim()
-            : isCrush
+        id: person.id,
+        name: person.displayName(chinese: context.isChinese),
+        role: person.customRole ??
+            (person.isCrush
                 ? 'Crush'
-                : id == 'roommate'
+                : person.id == 'roommate'
                     ? 'Roommate'
-                    : 'Classmate',
-        isCrush: isCrush,
+                    : 'Classmate'),
+        isCrush: person.isCrush,
         hasInvite: hasInvite,
       ));
     }
@@ -529,17 +514,20 @@ class CampusDashboardPeople {
       });
     return [
       for (final entry in entries)
-        (
-          id: entry.key,
-          name: run.contactNames['professor:${entry.key}'] ??
-              campusContactDisplayName(entry.value.name, context.isChinese),
-          role: run.isResearchMentor(entry.key)
-              ? 'Mentor'
-              : entry.value.courses.isNotEmpty
-                  ? courseCode(entry.value.courses.first)
-                  : 'Professor',
-          canEmail: run.canEmailProfessor(entry.key),
-        ),
+        () {
+          final person = run.person('professor:${entry.key}');
+          return (
+            id: entry.key,
+            name: person.displayName(chinese: context.isChinese),
+            role: person.customRole ??
+                (person.isResearchMentor
+                    ? 'Mentor'
+                    : entry.value.courses.isNotEmpty
+                        ? courseCode(entry.value.courses.first)
+                        : 'Professor'),
+            canEmail: run.canEmailProfessor(entry.key),
+          );
+        }(),
     ];
   }
 }

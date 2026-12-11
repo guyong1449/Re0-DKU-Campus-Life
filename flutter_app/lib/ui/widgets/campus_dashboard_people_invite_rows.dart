@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../domain/models/campus_appearance.dart';
 import '../../domain/models/campus_relationship.dart';
 import '../../domain/models/campus_run.dart';
 import '../language.dart';
 import '../theme.dart';
-import 'campus_event_contact.dart';
 import 'campus_event_scene.dart';
 import 'campus_network_sheet.dart' show showCampusContactEditor;
 import 'campus_role_badge.dart';
@@ -31,22 +29,23 @@ Widget buildCampusClassmateInviteRow(
   BuildContext sheetContext, {
   required CampusInviteClassmate person,
   required ValueGetter<CampusRun> readRun,
-  required ValueGetter<CampusAppearance> readAppearance,
   required VoidCallback onInvite,
   required CampusInviteCustomization onCustomize,
   required VoidCallback onContactChanged,
 }) {
-  final contact = campusContactById(readRun(), person.id);
-  final pts = readRun().socialNetwork[person.id]?.familiarityPoints ?? 0;
-  final style = campusPersonStyle(readRun(), contact.styleKey);
+  final run = readRun();
+  final profile = run.person(person.id);
+  final styleKey = profile.styleKey;
+  final pts = profile.familiarityPoints;
+  final style = campusPersonStyle(run, styleKey);
   Future<void> edit() => showCampusContactEditor(
         sheetContext,
         name: person.name,
         isClassmate: true,
-        initialRole: readRun().contactRoles[person.id] ?? '',
+        initialRole: readRun().person(person.id).customRole ?? '',
         initialLook: style.namedPortrait,
         initialNpcStyle: style,
-        initialSprite: readRun().customSpriteFor(person.id),
+        initialSprite: readRun().person(person.id).customSprite,
         initialIsCrush: person.isCrush,
         onSave: (patch) async {
           final changed = await onCustomize(person.id, patch);
@@ -118,7 +117,7 @@ Widget buildCampusClassmateInviteRow(
                         CampusRoleBadge.classmate(
                           id: person.id,
                           isCrush: person.isCrush,
-                          customRole: readRun().contactRoles[person.id],
+                          customRole: profile.customRole,
                         ),
                         CampusAffinityBadge(points: pts),
                       ],

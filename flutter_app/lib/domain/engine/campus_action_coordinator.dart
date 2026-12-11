@@ -210,9 +210,6 @@ class CampusActionCoordinator {
             ? CampusActionRules.weeklyFatigueSurcharge(draft)
             : CampusActionRules.actionEnergyCost(draft, actionId, meal: meal));
 
-
-
-
     if (actionId != 'rest' && draft.energy < actionCost) {
       return CampusPreparedAction._(
         draft: draft,
@@ -514,15 +511,22 @@ class CampusActionCoordinator {
     final risk = prepared.risk;
     final sparkContext =
         settledSpark ?? prepared.settlement.performance?.sparkContext;
+    void setOrRemove(Map<String, int> map, String key, int value) {
+      if (value == 0) {
+        map.remove(key);
+      } else {
+        map[key] = value;
+      }
+    }
+
     final choiceChanges = _statChanges(beforeChoice, afterChoice);
     final choiceRecovery = prepared._choiceRecovery;
     if (choiceRecovery > 0) {
-      final energy = (choiceChanges['energy'] ?? 0) - choiceRecovery;
-      if (energy == 0) {
-        choiceChanges.remove('energy');
-      } else {
-        choiceChanges['energy'] = energy;
-      }
+      setOrRemove(
+        choiceChanges,
+        'energy',
+        (choiceChanges['energy'] ?? 0) - choiceRecovery,
+      );
     }
     final after = _stats(settled);
     final actionChanges = _statChanges(afterChoice, after);
@@ -533,33 +537,22 @@ class CampusActionCoordinator {
       final totalEnergyDelta = after[energyIndex] - afterChoice[energyIndex];
       final weekEnergyRecovery =
           settled.roguelikeCounters['lastWeekEnergyRecoveryDelta'] ?? 0;
-      final actionEnergy = totalEnergyDelta - weekEnergyRecovery;
       if (weekEnergyRecovery != 0) weekChanges['energy'] = weekEnergyRecovery;
       final missedStudy = settled.roguelikeCounters['lastWeekMissedStudyDelta'] ?? 0;
       if (missedStudy != 0) {
         weekChanges['academic'] = missedStudy;
-        final actionAcademic = (actionChanges['academic'] ?? 0) - missedStudy;
-        if (actionAcademic == 0) {
-          actionChanges.remove('academic');
-        } else {
-          actionChanges['academic'] = actionAcademic;
-        }
+        setOrRemove(
+          actionChanges,
+          'academic',
+          (actionChanges['academic'] ?? 0) - missedStudy,
+        );
       }
-      if (actionEnergy != 0) {
-        actionChanges['energy'] = actionEnergy;
-      } else {
-        actionChanges.remove('energy');
-      }
+      setOrRemove(actionChanges, 'energy', totalEnergyDelta - weekEnergyRecovery);
       const moneyIndex = 4;
       final allowance = settled.roguelikeCounters['lastWeekAllowanceDelta'] ?? 0;
       final totalMoneyDelta = after[moneyIndex] - afterChoice[moneyIndex];
-      final actionMoney = totalMoneyDelta - allowance;
       if (allowance != 0) weekChanges['money'] = allowance;
-      if (actionMoney != 0) {
-        actionChanges['money'] = actionMoney;
-      } else {
-        actionChanges.remove('money');
-      }
+      setOrRemove(actionChanges, 'money', totalMoneyDelta - allowance);
     }
     for (final entry in _statChanges(before, beforeChoice).entries) {
       actionChanges.update(entry.key, (value) => value + entry.value,

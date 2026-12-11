@@ -74,3 +74,12 @@
 - 文案、人物、数值、场景绑定缺失时禁止静默替换；使用 CampusFallbackPolicy.failMissingConfig 报出具体 ID。逐项对照原始文案、唯一注册与实际画面，严禁写临时扫描或关键字匹配脚本糊弄逐项审查；自动化只提供完整性证据，不代替语义与目检。预览文案默认展开、支持折叠；没有原文不造句。
 - 文案在源数据定义一次，不做 UI 覆写；数值和预览读 campus_balance_config.dart 与 CampusStatPreviewEngine；术语和图标复用 CampusTerms、CampusStatMark、CampusActionMark。给确认的配置、实画和手部约束补定向防回归断言。
 - 室友与玩家同性。所有内置立绘均可由玩家选择。用「朋友」「科研搭子 · 小孙」「FamilyMart」「技能 / Skill」。短标签用 /，不补多余句号，中文结局不加书名号。黄色 Key Choice 只标 IF，隐藏 Daily / 日常标签。首页和结算的角色特效以胸口以上为界，同色系，结算单次播。
+
+## 多 Worktree 并行与自动迭代协议
+
+- **唯一常驻主干**：`.worktrees/game-routes`（分支 `feat/roguelike-galgame-v3`）是唯一集成分支。临时并行 worktree 只活一个任务批次，合入主干后立刻 `git worktree remove` 清理，不长期保留分叉分支。
+- **共享任务与占坑表**：所有并行任务统一读写 `E:/Mywork/algorithm/CS-306/Final_Project/.worktree-board.json`（位于所有分支之外，不进 Git 提交）。
+  1. 开工前先读 `.worktree-board.json`，查看其他活跃任务的 `goal`、`owned_files` 与 `exports`，已实现的功能直接复用，禁止重复开发。
+  2. 严禁修改其他任务 `owned_files` 中的文件。若必须改动公共接口或热点聚合文件，禁止硬改，直接在自己条目记录 `blocked_by` 与接口需求后结束本轮，由主控排到下一批串行。
+  3. 提交前必须把实际新增的类、方法、字段和行为摘要写回本任务条目的 `exports`，并将 `status` 改为 `ready_to_merge`。
+- **统一合入流程**：所有子 worktree 统一走 `scripts/auto_merge_worktree.ps1`（先在子分支 `git rebase feat/roguelike-galgame-v3` -> `flutter analyze` -> 定向 `flutter test` -> 主干 `git merge --ff-only` -> 清理 worktree）。遇到 rebase 冲突直接中止并标为 `blocked`，不污染主干。

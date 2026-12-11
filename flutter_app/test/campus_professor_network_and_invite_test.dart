@@ -1,7 +1,6 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_action_coordinator.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
 import 'package:dku_amcs_os_simulator/domain/events/scheduled_story_rules.dart';
-import 'package:dku_amcs_os_simulator/domain/models/campus_appearance.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_relationship.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
@@ -433,7 +432,6 @@ void main() {
                 ),
               ],
               readRun: () => run,
-              readAppearance: () => const CampusAppearance(),
               onInvite: ({
                 required targetId,
                 required displayName,
@@ -789,7 +787,6 @@ void main() {
                 ),
               ],
               readRun: () => run,
-              readAppearance: () => const CampusAppearance(),
               onInvite: ({
                 required targetId,
                 required displayName,

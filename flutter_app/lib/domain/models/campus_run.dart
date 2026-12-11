@@ -78,7 +78,7 @@ class CampusRun {
   String _majorId = 'amcs';
   String get majorId => _majorId;
   set majorId(String value) {
-    // FALLBACK_POLICY[legacy-save]: legacy saves or retired major IDs normalize to 'amcs'.
+    // Unknown major IDs normalize to 'amcs'.
     _majorId = supportedMajorIds.contains(value) ? value : 'amcs';
   }
 

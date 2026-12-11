@@ -58,11 +58,9 @@ String? campusMilestoneContactId(String sceneId) =>
     CampusMilestoneCopyCatalog.parseSceneId(sceneId)?.nodeId;
 
 RelationshipCopy? _customContactName(CampusRun run, String contactId) {
-  final canonical = CampusRun.canonicalContactId(contactId);
-  final custom =
-      (run.contactNames[canonical] ?? run.contactNames[contactId])?.trim();
-  if (custom == null || custom.isEmpty) return null;
-  return (custom, custom);
+  final person = run.person(contactId);
+  if (!person.isCustomName) return null;
+  return (person.nameEn, person.nameZh);
 }
 
 /// Canonical single-source resolver from an explicit [contactId].

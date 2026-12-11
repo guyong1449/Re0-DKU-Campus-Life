@@ -15,7 +15,6 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const drink = 'energy_drink';
   const equipment = 'ai_membership';
-  const legacyEquipment = 'ai_coding_assistant';
   const startingMoney = 500;
   late GameCatalog catalog;
 
@@ -37,17 +36,14 @@ void main() {
     return result.save;
   }
 
-  Future<GameSave> importSchema3(
+  Future<GameSave> importSchema5(
     CampusRun run,
     void Function(Json) updateCampus,
   ) {
-    final payload = (GameSave()..campus = run).toJson()
-      ..remove('campusSlots')
-      ..['memory'] = 0
-      ..['run'] = null;
+    final payload = (GameSave()..campus = run).toJson();
     updateCampus(payload['campus'] as Json);
     return StorageWorker.readBackup(utf8.encode(jsonEncode({
-      'schemaVersion': 3,
+      'schemaVersion': StorageWorker.schemaVersion,
       'payload': payload,
     })));
   }
@@ -89,12 +85,12 @@ void main() {
     expect(imported.consumables[drink], 1);
   });
 
-  test('legacy equipped items are owned and equip is idempotent', () async {
+  test('equipped items are owned and equip is idempotent', () async {
     final run = CampusRun.fresh(42)
       ..money = startingMoney
       ..weeklyShopOfferIds = [equipment]
       ..roguelikeCounters = {'equipmentEquipCount': 4};
-    final imported = await importSchema3(run, (campus) {
+    final imported = await importSchema5(run, (campus) {
       campus
         ..remove('ownedItemIds')
         ..['equippedItemIds'] = [
@@ -122,60 +118,39 @@ void main() {
     expect(reequipped.campus!.roguelikeCounters['equipmentEquipCount'], 5);
   });
 
-  for (final alsoOwnsMembership in [false, true]) {
-    test(
-        'older AI equipment retains its effect with current ID present: '
-        '$alsoOwnsMembership', () async {
-      const otherEquipment = 'literature_manager';
-      final save = await importSchema3(CampusRun.fresh(42), (campus) {
-        campus['ownedItemIds'] = [
-          legacyEquipment,
-          otherEquipment,
-          if (alsoOwnsMembership) equipment,
-        ];
-        campus['equippedItemIds'] = [
-          legacyEquipment,
-          if (alsoOwnsMembership) equipment,
-          otherEquipment,
-        ];
-      });
-      final run = save.campus!;
-      expect(run.ownedItemIds, [equipment, otherEquipment]);
-      expect(run.equippedItemIds, [equipment, otherEquipment]);
-      final modifiers = ItemModifierPipeline.forRun(run);
-      expect(
-          modifiers.items.map((item) => item.id), [equipment, otherEquipment]);
-      expect(modifiers.statMultiplier('tech'), closeTo(1.28, 0.001));
-    });
-  }
-
-  test('older purchased AI equipment stays owned without equipping it',
-      () async {
-    final save = await importSchema3(CampusRun.fresh(42), (campus) {
-      campus['ownedItemIds'] = [legacyEquipment];
-    });
-    expect(save.campus!.ownedItemIds, [equipment]);
-    expect(save.campus!.equippedItemIds, isEmpty);
+  test('schema 3 backup is rejected cleanly', () async {
+    final payload = (GameSave()..campus = CampusRun.fresh(42)).toJson()
+      ..remove('campusSlots')
+      ..['memory'] = 0
+      ..['run'] = null;
+    await expectLater(
+      StorageWorker.readBackup(utf8.encode(jsonEncode({
+        'schemaVersion': 3,
+        'payload': payload,
+      }))),
+      throwsFormatException,
+    );
   });
 
-  test('older paid shop lock follows the offer without granting it', () async {
-    final save = await importSchema3(CampusRun.fresh(42), (campus) {
-      campus['weeklyShopOfferIds'] = [drink, legacyEquipment, equipment];
-      campus['roguelikeCounters'] = {'lockedShopOffer:$legacyEquipment': 1};
-      campus['lastDailyDropItemId'] = legacyEquipment;
-      campus['lastSurpriseDropItemId'] = legacyEquipment;
-    });
-    final run = save.campus!;
-    expect(run.weeklyShopOfferIds, [drink, equipment]);
+  test('schema 5 equipment modifiers and paid shop locks round trip', () async {
+    const otherEquipment = 'literature_manager';
+    final run = CampusRun.fresh(42)
+      ..ownedItemIds = [equipment, otherEquipment]
+      ..equippedItemIds = [equipment, otherEquipment]
+      ..weeklyShopOfferIds = [drink, equipment]
+      ..roguelikeCounters = {'lockedShopOffer:$equipment': 1};
+    final backup = await StorageWorker.exportBackup(GameSave()..campus = run);
+    final restored = (await StorageWorker.readBackup(backup)).campus!;
+    expect(restored.ownedItemIds, [equipment, otherEquipment]);
+    expect(restored.equippedItemIds, [equipment, otherEquipment]);
+    expect(restored.weeklyShopOfferIds, [drink, equipment]);
+    expect(CampusShopEngine.lockedOfferIds(restored), [equipment]);
+    final modifiers = ItemModifierPipeline.forRun(restored);
     expect(
-      CampusShopEngine.offersForWeek(run).map((item) => item.id),
-      [drink, equipment],
+      modifiers.items.map((item) => item.id),
+      [equipment, otherEquipment],
     );
-    expect(CampusShopEngine.lockedOfferIds(run), [equipment]);
-    expect(run.ownedItemIds, isEmpty);
-    expect(run.equippedItemIds, isEmpty);
-    expect(run.lastDailyDropItemId, legacyEquipment);
-    expect(run.lastSurpriseDropItemId, legacyEquipment);
+    expect(modifiers.statMultiplier('tech'), closeTo(1.28, 0.001));
   });
 
   for (final stock in [0, 0x7fffffffffffffff]) {
