@@ -269,6 +269,13 @@ class CampusDashboardSceneSettlement {
       final choicePresentation =
           _eventPresentation(active, choiceId: choice.choiceId);
       final choiceSpec = choicePresentation.spec;
+      final recordedScene = CampusRecordedScene(
+        sceneKey: choicePresentation.visualTask.visualKey,
+        variant: scene.visualVariant,
+        choiceId: choice.choiceId,
+        styleKey: choiceSpec.isSolo ? null : choicePresentation.contact?.styleKey,
+        guestStyleKey: choicePresentation.guest?.styleKey,
+      );
       final prepared =
           CampusActionCoordinator.prepareChoice(CampusActionRequest(
         previousRun: previousRun,
@@ -279,6 +286,7 @@ class CampusDashboardSceneSettlement {
         pendingEventId: active.eventId,
         pendingTaskCardId: active.taskCardId,
         pendingTargetContactId: active.targetContactId,
+        recordedScene: recordedScene,
         contact: contact == null
             ? null
             : CampusEncounterContact(
@@ -299,13 +307,11 @@ class CampusDashboardSceneSettlement {
         beat,
         previousRun.seed + prepared.previousWeek * 17 + active.occurrence,
       );
-      if ((scene.isIfScene || choiceSpec != presentation.spec)) {
+      if (scene.isIfScene || scene.isMilestoneScene ||
+          active.targetContactId != null || choiceSpec != presentation.spec) {
         final replay = CampusSceneReplay(
-          sceneKey: choicePresentation.visualTask.visualKey,
-          variant: scene.visualVariant,
-          choiceId: choice.choiceId,
+          visual: recordedScene,
           title: (choice.labelEn, choice.labelZh),
-          styleKey: choicePresentation.contact?.styleKey,
           occurrence: active.occurrence,
           outcome: switch (outcome) {
             DialogueRiskOutcome.nearMiss => CampusReplayOutcome.nearMiss,

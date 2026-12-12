@@ -187,8 +187,8 @@ class CampusDashboardOptions {
     ];
     final ready = <CampusDashboardActionOption>[];
 
-    // Keep completed IF cards visible with their original stage and source.
-    for (final entry in visibleIfOpportunitiesForRun(run)) {
+    // Surface only open IF opportunities for this week; completed ones are hidden.
+    for (final entry in eligibleIfOpportunitiesForRun(run)) {
       final scene = switch (entry.stage) {
         3 =>
           entry.route.stage3SceneFor(run, showHintTag: run.endingHintsEnabled),
@@ -206,7 +206,7 @@ class CampusDashboardOptions {
           scene.linesZh.firstOrNull ?? '',
         ),
         icon: Icons.auto_stories_outlined,
-        sceneSource: 'if_route:${entry.route.id}:${entry.stage}',
+        sceneSource: campusIfStageSceneId(entry.route.id, entry.stage),
         color: campusActionAccent('special'),
         eventId: null,
         entryKind: CampusDashboardEntryKind.ifOpportunity,

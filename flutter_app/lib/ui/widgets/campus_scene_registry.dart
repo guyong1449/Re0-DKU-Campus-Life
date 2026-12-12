@@ -7,7 +7,9 @@ import '../../domain/engine/campus_if_catalog.dart';
 import '../../domain/engine/campus_metadata.g.dart';
 import '../../domain/engine/campus_weekly_class.dart';
 import '../../domain/events/event_registry.dart';
-import '../../domain/models/campus_dialogue.dart' show DialogueScene;
+import '../../domain/models/campus_career.dart' show CampusRecordedScene;
+import '../../domain/models/campus_dialogue.dart'
+    show DialogueScene, campusIfStageFromSceneId, campusIfStageSceneId;
 import '../../domain/models/campus_run.dart';
 import 'scene/campus_scene_spec.dart';
 import 'scene/campus_walk_motion.dart';
@@ -178,7 +180,7 @@ final campusSceneBindingsById = _uniqueSceneBindings([
   campusEndingVariantSpecs,
   {
     for (final entry in ifStageSceneSpecs.entries)
-      'if_${entry.key.$1}_stage${entry.key.$2}': entry.value,
+      campusIfStageSceneId(entry.key.$1, entry.key.$2): entry.value,
   },
   {
     for (final role in const ['roommate', 'study_partner', 'senior', 'rival',
@@ -321,6 +323,17 @@ CampusSceneSpec campusSceneSpec(
       variant: variant,
     );
 
+CampusSceneSpec campusRecordedSceneSpec(
+  CampusTask task,
+  CampusRecordedScene recorded,
+) {
+  final spec = campusSceneSpec(task,
+      choiceId: recorded.choiceId, variant: recorded.variant);
+  return spec.isSolo && recorded.styleKey != null
+      ? campusSceneSpecWithPartner(spec, spec.speaker)
+      : spec;
+}
+
 CampusSetting eventSetting(
   CampusTask task, {
   CampusRun? run,
@@ -329,12 +342,6 @@ CampusSetting eventSetting(
 }) =>
     campusSceneSpec(task, run: run, choiceId: choiceId, variant: variant)
         .setting;
-
-final _ifRoutesById = {
-  for (final route in campusIfRoutes) route.id: route,
-};
-
-final _ifSceneIdPattern = RegExp(r'^if_(.+)_stage([123])$');
 
 CampusSceneSpec? _crushMilestoneScene(String nodeId, int level) {
   const dusk = CampusSceneLighting.evening;
@@ -465,11 +472,9 @@ CampusSceneSpec _resolveScene(
   String? choiceId,
   String? variant,
 }) {
-  final ifMatch = _ifSceneIdPattern.firstMatch(id);
-  if (ifMatch != null) {
-    final routeId = ifMatch.group(1)!;
-    final stage = int.parse(ifMatch.group(2)!);
-    final resolvedVariant = variant ?? _ifRoutesById[routeId]?.variantKeyFor(run);
+  if (campusIfStageFromSceneId(id) case (:final routeId, :final stage)) {
+    final resolvedVariant =
+        variant ?? campusIfRoutesById[routeId]?.variantKeyFor(run);
     if (choiceId != null) {
       final choiceSpec =
           ifStageChoiceSpecs[(resolvedVariant ?? routeId, stage, choiceId)] ??
@@ -634,11 +639,11 @@ Map<String, CampusSceneSpec> _activitySceneBindings(
 
 CampusSceneSpec campusSceneSpecWithPartner(
   CampusSceneSpec variant,
-  (String, String) speaker,
+  (String, String)? speaker,
 ) =>
     _withScenePartner(variant, speaker);
 
-CampusSceneSpec _withScenePartner(CampusSceneSpec variant, (String, String) speaker) {
+CampusSceneSpec _withScenePartner(CampusSceneSpec variant, (String, String)? speaker) {
   return CampusSceneSpec(variant.setting, variant.activity, variant.act,
     isSolo: false,
     ambientLoop: variant.ambientLoop,

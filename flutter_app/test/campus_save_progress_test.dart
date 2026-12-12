@@ -327,7 +327,7 @@ void main() {
       ),
     ));
 
-    final card = byId('weekly-system-push-card-if-if_route:greed:2');
+    final card = byId('weekly-system-push-card-if-if_greed_stage2');
     CampusWeeklyActionCard currentCard() => tester.widget(find.ancestor(
         of: card, matching: find.byType(CampusWeeklyActionCard)));
     await tap(tester, byId('activity-area-tab-study'));
@@ -340,13 +340,9 @@ void main() {
     await tap(tester, arrow);
     expect(settlements, 1);
     expect(byId('campus-active-event'), findsNothing);
-    expect(currentCard().enabled, isFalse);
-    expect(currentCard().lockedLabel, '本周已发生');
+    expect(card, findsNothing);
     await tap(tester, byId('activity-area-tab-special'));
-    expect(currentCard().enabled, isFalse);
-    await tester.tap(card, warnIfMissed: false);
-    await tester.pump();
-    expect(byId('campus-active-event'), findsNothing);
+    expect(card, findsNothing);
     expect(accepted.value.energy, 1);
     expect(accepted.value.ifProgress['greed']!.stage, 1);
 
@@ -354,6 +350,7 @@ void main() {
       ..totalWeekPlayed = 4
       ..weekInSession = 4;
     await tester.pump();
+    expect(card, findsOneWidget);
     expect(currentCard().enabled, isTrue);
     expect(tester.takeException(), isNull);
   });

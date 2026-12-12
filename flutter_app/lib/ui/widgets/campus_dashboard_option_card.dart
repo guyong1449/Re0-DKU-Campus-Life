@@ -109,9 +109,7 @@ class CampusDashboardOptionCard {
         run.energy <= CampusActionRules.mealRecoveryHintThreshold;
     final isIfOpportunity =
         option.entryKind == CampusDashboardEntryKind.ifOpportunity;
-    final completedIf = isIfOpportunity &&
-        CampusActionRules.weeklyEventDone(run, option.actionId, option.sceneSource);
-    final isLocked = locked || completedIf;
+    final isLocked = locked;
     final queued = option.entryKind == CampusDashboardEntryKind.queued;
     final resolvedScene = !isLocked &&
             (queued ||
@@ -175,13 +173,11 @@ class CampusDashboardOptionCard {
     final card = CampusWeeklyActionCard(
       option: option,
       flat: flat,
-      lockedLabel: completedIf
-          ? context.choose('Done this week', '本周已发生')
-          : locked
-              ? lockedLabel
-              : insufficientFunds
-                  ? campusActivityMoneyRequirement(context, requiredMoney)
-                  : null,
+      lockedLabel: locked
+          ? lockedLabel
+          : insufficientFunds
+              ? campusActivityMoneyRequirement(context, requiredMoney)
+              : null,
       tag: _activityTagForOption(option),
       eventPreviewTitle: isLocked || option.entryKind.isStoryOpportunity
           ? null

@@ -57,8 +57,8 @@
     "category": "social",
     "speakerZh": "{name}",
     "speakerEn": "{name}",
-    "setupZh": "下课后在 CCTE 咖啡吧和{name}拼到同一张桌子，聊了几句才发现你们选了同一门通识课，连周末想去的活动都撞上了。",
-    "setupEn": "After class you share a table at the CCTE coffee counter with {name}. Three sentences in, you realize you are in the same general-ed course and eyeing the same weekend event.",
+    "setupZh": "你和{name}聊了几句，才发现你们选了同一门通识课，连周末想去的活动都撞上了。",
+    "setupEn": "You get talking with {name} and find out you are in the same general-ed course and eyeing the same weekend event.",
     "promptZh": "",
     "promptEn": ""
   }

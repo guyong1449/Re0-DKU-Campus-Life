@@ -162,10 +162,13 @@ mixin _CampusPersonSprite on _CampusBrushes {
       CampusHandPose? handPose,
       double handMotion = 0,
       void Function(Canvas, Offset)? heldProp,
+      CampusNpcStyle? crowdStyle,
       CampusNpcStyle? previewStyle,
       CampusSpriteExpression? previewExpression}) {
     if (!hasScenePartner && !authoredBackground) return;
-    final style = previewStyle ?? campusPersonStyle(null, 'crowd:$_crowdSeed:$slot');
+    final style = previewStyle ??
+        crowdStyle ??
+        campusPersonStyle(null, 'crowd:$_crowdSeed:$slot');
     runner(c, at, false, right, stride, false, CampusCharacter.brunet,
         scale: scale,
         gesture: gesture,

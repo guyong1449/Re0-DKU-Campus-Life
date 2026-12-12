@@ -228,13 +228,32 @@ final _outingScenes = List<(CampusCopy, CampusCopy, int, String)>.unmodifiable([
       outing['slots'] as int, outing['sceneKey'] as String),
 ]);
 
+int _outingDinnerIndex(int seed, int round, CampusBond bond) =>
+    (seed + round ~/ 2 + bond.index) % campusDinnerPlaces.length;
+
+String? campusLegacyOutingSceneKey(int seed, String id) {
+  if (id.split(':') case ['outing', final roundKey, final bondKey, final indexKey]) {
+    final index = int.tryParse(indexKey);
+    if (index == null || index < 0 || index >= _outingScenes.length) return null;
+    final round = int.tryParse(roundKey);
+    final bond = CampusBond.values.asNameMap()[bondKey];
+    if (index == 1 && round != null && bond != null) {
+      final venue = campusDinnerPlaces.keys.elementAt(
+          _outingDinnerIndex(seed, round, bond));
+      return 'outing:dinner:$venue';
+    }
+    return _outingScenes[index].$4;
+  }
+  return null;
+}
+
 CampusRelationshipEpisode campusOutingMemory(
     CampusRun run, CampusTask task, int spent, int gained) {
   final bond = task.contactBond!;
   final scene = _outingScenes[int.parse(task.id.split(':').last)];
   final dinner = task.id.endsWith(':1')
       ? campusDinnerPlaces.values.elementAt(
-          (run.seed + run.round ~/ 2 + bond.index) % campusDinnerPlaces.length)
+          _outingDinnerIndex(run.seed, run.round, bond))
       : null;
   final detail = spent == task.ap
       ? dinner?.$2 ?? scene.$2

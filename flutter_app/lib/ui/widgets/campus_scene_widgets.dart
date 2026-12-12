@@ -45,12 +45,14 @@ class CampusSceneStill extends StatelessWidget {
       required this.run,
       required this.appearance,
       this.npc,
+      this.guest,
       this.spec,
       this.settledChoiceId});
   final CampusTask task;
   final CampusRun run;
   final CampusAppearance appearance;
   final CampusNpcStyle? npc;
+  final CampusNpcStyle? guest;
   final CampusSceneSpec? spec;
   final String? settledChoiceId;
 
@@ -77,6 +79,7 @@ class CampusSceneStill extends StatelessWidget {
           task: task,
           spec: spec,
           npc: speaker,
+          guest: speaker == null ? null : guest,
           motion: CampusEntrance.meetAcross,
           appearance: appearance,
           companion: null,
@@ -129,6 +132,7 @@ class _SceneDrawing extends StatefulWidget {
       required this.spec,
       required this.task,
       required this.appearance,
+      this.guest,
       this.catCoat,
       this.timelineMilliseconds = 0,
       this.motionSpeed = 1,
@@ -167,6 +171,7 @@ class _SceneDrawing extends StatefulWidget {
   final bool settingOnly;
   final CampusScenePreviewLayers? previewLayers;
   final CampusNpcStyle? npc;
+  final CampusNpcStyle? guest;
   final CampusCharacter? companion;
   final int? scoreChange;
   final CampusExpression? resultExpression;
@@ -266,6 +271,7 @@ class _SceneDrawingState extends State<_SceneDrawing> {
         widget.friendlyOpening,
         widget.settingOnly,
         widget.previewLayers,
+        widget.guest,
       ),
     );
   }

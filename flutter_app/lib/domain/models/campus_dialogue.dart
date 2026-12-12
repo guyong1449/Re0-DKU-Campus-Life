@@ -2,10 +2,17 @@ import '../engine/campus_fallback_policy.dart';
 import 'campus_content_tag.dart';
 import 'campus_person.dart' show resolveCampusContactPronouns;
 
-final _ifSceneIdPattern = RegExp(r'^if_(.+)_stage\d+$');
+final _ifSceneIdPattern = RegExp(r'^if_(.+)_stage([1-9][0-9]*)$');
 
-String? campusIfRouteIdFromSceneId(String sceneId) =>
-    _ifSceneIdPattern.firstMatch(sceneId)?.group(1);
+String campusIfStageSceneId(String routeId, int stage) =>
+    'if_${routeId}_stage$stage';
+
+({String routeId, int stage})? campusIfStageFromSceneId(String sceneId) {
+  final match = _ifSceneIdPattern.firstMatch(sceneId);
+  if (match == null) return null;
+  final stage = int.tryParse(match[2]!);
+  return stage == null ? null : (routeId: match[1]!, stage: stage);
+}
 
 class DialogueScene {
   factory DialogueScene({
@@ -175,7 +182,7 @@ class DialogueScene {
   bool get isIfScene => sceneId.startsWith('if_');
   bool get isMilestoneScene => sceneId.startsWith('network_milestone:');
   bool get isSpecialStoryScene => isIfScene || isMilestoneScene;
-  String? get ifRouteId => campusIfRouteIdFromSceneId(sceneId);
+  String? get ifRouteId => campusIfStageFromSceneId(sceneId)?.routeId;
 
   Map<String, dynamic> toJson() => {
         'sceneId': sceneId,

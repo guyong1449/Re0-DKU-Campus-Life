@@ -22,7 +22,14 @@ typedef CampusDashboardEventPresentation = ({
   CampusSceneSpec spec,
   CampusEventContact? contact,
   CampusNpcStyle? style,
+  CampusEventContact? guest,
 });
+
+const _invitedSoloOutings = {
+  'outing:gardenWalk',
+  'outing:poolSwim',
+  'outing:pianoRoom',
+};
 
 class CampusDashboardScenePresentation {
   CampusDashboardScenePresentation({
@@ -148,9 +155,7 @@ class CampusDashboardScenePresentation {
           !opening.spec.isSolo &&
           opening.contact != null &&
           active.targetContactId != null &&
-          !active.dialogue.isSpecialStoryScene &&
-          !active.dialogue.isIfScene &&
-          !campusEventRegistry.byId.containsKey(active.dialogue.sceneId)) {
+          _canStageInvitedPartner(active)) {
         spec = campusSceneSpecWithPartner(spec, opening.contact!.name);
       }
       if (spec == opening.spec && outcomeKey == null) return opening;
@@ -174,6 +179,7 @@ class CampusDashboardScenePresentation {
         spec: spec,
         contact: contact,
         style: resolvedStyle,
+        guest: opening.guest,
       );
     });
   }
@@ -186,19 +192,30 @@ class CampusDashboardScenePresentation {
         ? campusSceneForDialogue(visualTask, active.dialogue)
         : campusWeeklyClassSceneSpec(weekly);
     final scene = active.dialogue;
-    final invited = weekly == null &&
-            spec.isSolo &&
-            !scene.isSpecialStoryScene &&
-            !scene.isIfScene &&
-            !campusEventRegistry.byId.containsKey(scene.sceneId)
+    final invited = weekly == null
         ? campusTrackedTargetContact(run, active.targetContactId)
         : null;
-    if (invited != null) {
+    final stageInvited = invited != null && _canStageInvitedPartner(active);
+    if (stageInvited && spec.isSolo) {
       spec = campusSceneSpecWithPartner(spec, invited.name);
     }
-    final contact = _activeEventContact(run, active, spec, course);
-    return (visualTask: visualTask, spec: spec, contact: contact,
-        style: _styleFor(contact));
+    final contact = stageInvited && _invitedSoloOutings.contains(scene.sceneId)
+        ? invited
+        : _activeEventContact(run, active, spec, course);
+    return (
+      visualTask: visualTask,
+      spec: spec,
+      contact: contact,
+      style: _styleFor(contact),
+      guest: scene.sceneId == 'outing:galleryTour' ? invited : null,
+    );
+  }
+
+  bool _canStageInvitedPartner(CampusDashboardActiveScene active) {
+    final scene = active.dialogue;
+    return !scene.isSpecialStoryScene &&
+        (_invitedSoloOutings.contains(scene.sceneId) ||
+            !campusEventRegistry.byId.containsKey(scene.sceneId));
   }
 
   CampusNpcStyle? _styleFor(CampusEventContact? contact) => contact == null

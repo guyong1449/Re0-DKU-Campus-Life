@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/engine/amcs_courses.dart';
 import '../../domain/engine/campus_catalog.dart';
+import '../../domain/engine/campus_copy_config.dart' show CampusMilestoneCopyCatalog;
 import '../../domain/engine/campus_requirements.dart';
 import '../../domain/events/event_registry.dart'
     show approvedCampusEventsById, campusEventRegistry;
@@ -16,39 +17,34 @@ import 'campus_event_contact.dart'
     show campusContactById, campusResolveStoryCast;
 import 'campus_event_scene.dart'
     show CampusNpcStyle, CampusSceneSpec, campusPersonStyle, campusSceneNpc;
-import 'campus_scene_registry.dart' show campusSceneSpec;
+import 'campus_scene_registry.dart'
+    show campusRecordedSceneSpec, campusSceneBindingsById, campusSceneSpec;
+import 'scene_registry/dining_and_locations.dart' show campusFirstMeetingSceneKeys;
 
 extension CampusCareerReportLabels on CampusCareerReportData {
   String? resolvedSceneKey(String id) {
     if (approvedCampusEventsById[id] case final scheduled?) {
       return scheduled.sceneKeyFor(run);
     }
-    if (id.startsWith('peerMeal:')) return 'peerMeal:${id.split(':').last}';
-    if (id.startsWith('peerInvite:')) return 'peerInvite:${id.split(':').last}';
-    if (id.startsWith('peerStudy:')) return 'peerStudy:${id.split(':').last}';
-    if (id.startsWith('facultyCustom:')) return 'facultyCustom';
-    if (id.startsWith('relationCustom:')) return 'relationCustom';
-    if (id.startsWith('makeup:')) return 'course:makeup';
-    if (id.startsWith('outing:')) {
-      final index = int.tryParse(id.split(':').last);
-      const outingKeys = [
-        'outing:bubbleTea',
-        'outing:bistroDinner',
-        'outing:dayuBayRide',
-        'outing:dayuBayStalls',
-        'outing:studentMusical',
-        'outing:friendPhotoShow',
-      ];
-      if (index != null && index >= 0 && index < outingKeys.length) {
-        return outingKeys[index];
-      }
-    }
-    return null;
+    final legacy = switch (id.split(':')) {
+      [final type, _, _, final venue]
+          when const {'peerMeal', 'peerInvite', 'peerStudy'}.contains(type) =>
+        '$type:$venue',
+      ['outing', _, _, _] => campusLegacyOutingSceneKey(run.seed, id),
+      ['facultyCustom', _] => 'facultyCustom',
+      ['relationCustom', _] => 'relationCustom',
+      ['makeup', _] => 'course:makeup',
+      _ => campusFirstMeetingSceneKeys[id],
+    };
+    return campusSceneBindingsById.containsKey(legacy) ? legacy : null;
   }
 
-  CampusTask taskForAction(CampusWeekAction a) =>
-      campusRouteTasks[a.id] ??
-      CampusTask(
+  CampusTask taskForAction(CampusWeekAction a) {
+    if (a.visual == null) {
+      final task = campusRouteTasks[a.id];
+      if (task != null) return task;
+    }
+    return CampusTask(
         a.id,
         (a.en, a.zh),
         ('', ''),
@@ -57,14 +53,28 @@ extension CampusCareerReportLabels on CampusCareerReportData {
         0,
         sceneSource:
             a.id.startsWith('peerInvite:') ? a.id.split(':').last : null,
-        sceneKey: resolvedSceneKey(a.id),
+        sceneKey: a.visual?.sceneKey ?? resolvedSceneKey(a.id),
       );
+  }
 
-  (CampusSceneSpec, CampusNpcStyle?) stillCastForTask(CampusTask task) {
-    final spec = campusSceneSpec(task, run: run);
+  (CampusSceneSpec, CampusNpcStyle?) stillCastForTask(
+    CampusTask task, {
+    CampusRecordedScene? visual,
+  }) {
+    final spec = visual == null
+        ? campusSceneSpec(task, run: run)
+        : campusRecordedSceneSpec(task, visual);
     if (spec.isSolo) return (spec, null);
+    if (visual?.styleKey case final id?) {
+      return (spec, campusPersonStyle(run, id));
+    }
     if (spec.visualContactId case final id?) {
       return (spec, campusPersonStyle(run, id));
+    }
+    if (CampusMilestoneCopyCatalog.parseSceneId(task.visualKey)
+        case (:final nodeId, roleId: _, level: _)) {
+      final contact = campusContactById(run, nodeId);
+      return (spec, campusPersonStyle(run, contact.styleKey));
     }
     if (task.id.startsWith('peerMeal:') ||
         task.id.startsWith('peerInvite:') ||
@@ -97,8 +107,8 @@ extension CampusCareerReportLabels on CampusCareerReportData {
     }
     final replayKey = task.sceneKey ?? task.id;
     for (final replay in run.sceneReplays.values) {
-      if (replay.sceneKey == replayKey && replay.styleKey != null) {
-        return (spec, campusPersonStyle(run, replay.styleKey!));
+      if (replay.visual.sceneKey == replayKey && replay.visual.styleKey != null) {
+        return (spec, campusPersonStyle(run, replay.visual.styleKey!));
       }
     }
     if (campusEventRegistry.byId[task.id] case final story?) {
@@ -122,6 +132,11 @@ extension CampusCareerReportLabels on CampusCareerReportData {
       return (spec, campusPersonStyle(run, partnerId));
     }
     return (spec, campusSceneNpc(run, task));
+  }
+
+  CampusNpcStyle? stillGuestFor(CampusRecordedScene? visual) {
+    final key = visual?.guestStyleKey;
+    return key == null ? null : campusPersonStyle(run, key);
   }
 
   String actionTitle(BuildContext context, CampusWeekAction a) {

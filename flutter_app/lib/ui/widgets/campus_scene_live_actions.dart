@@ -191,7 +191,19 @@ extension _ContextualSolo on _EventPainter {
   void _drawFoldingGalleryVisit(Canvas c) {
     final active = sceneAmbientPhase != null && progress < _resultStart;
     final photography = spec.photographyWorkshop;
-    for (final guide in [if (hasScenePartner) true, false]) {
+    final guestStyle = id == 'galleryTalk' &&
+            hasScenePartner &&
+            campusSpecMatchesAuthoredScene(id, spec)
+        ? guest
+        : null;
+    const route = CampusTravelLoop.gallery;
+    final margin = (route.distance - 300) / 2;
+    final period = route.period(spriteLoopSeconds);
+    final castCount = hasScenePartner
+        ? route.pairedCount + (guestStyle == null ? 0 : 1)
+        : route.soloCount;
+    for (var slot = 0; slot < castCount; slot++) {
+      final guide = hasScenePartner && slot == 0;
       if (photography) {
         final walk = campusPhotographyWorkshopWalk(timelineMilliseconds / 1000,
             guide: guide, paired: hasScenePartner, speed: spriteMotionSpeed);
@@ -210,20 +222,30 @@ extension _ContextualSolo on _EventPainter {
             frontHand: guide && paused ? CampusHandPose.raise : null);
         continue;
       }
-      const route = CampusTravelLoop.gallery;
-      final margin = (route.distance - 300) / 2;
-      final period = route.period(spriteLoopSeconds);
-      final routePhase = route.phase(timelineMilliseconds / 1000,
-          guide && hasScenePartner ? 0 : hasScenePartner ? 1 : 0,
-          spriteLoopSeconds, speed: spriteMotionSpeed, paired: hasScenePartner);
+      final routePhase = campusOneWayFormationPhase(
+        timelineMilliseconds / 1000,
+        slot,
+        distance: route.distance,
+        period: period,
+        minPixelSpacing: route.spacing,
+        paceVariation: route.pace,
+        speed: spriteMotionSpeed,
+        castCount: castCount,
+      );
       if (active && (routePhase < 0 || routePhase >= 1)) continue;
       final walk = campusWalkingRoutePose(routePhase * period,
           period: period, route: CampusWalkingRoute.offscreenWrap,
           from: -margin, to: 300 + margin, spriteScale: .85, paceVariation: route.pace);
-      final x = active ? walk.x : (guide ? 187.0 : 111.0);
       final phase = routePhase % 1;
       final slow = phase > .39 && phase < .61;
       final stride = active ? walk.stride : 0.0;
+      if (guestStyle != null && slot == route.pairedCount) {
+        _drawCrowdMember(c, Offset(active ? walk.x : 63, 154), slot,
+            right: true, scale: .85, stride: stride, cheerful: true,
+            crowdStyle: guestStyle);
+        continue;
+      }
+      final x = active ? walk.x : (guide ? 187.0 : 111.0);
       final face = active && slow
           ? (guide ? CampusSpriteExpression.talk : CampusSpriteExpression.smile)
           : null;

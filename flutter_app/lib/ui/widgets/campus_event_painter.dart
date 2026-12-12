@@ -36,6 +36,7 @@ class _EventPainter extends CustomPainter
     this.friendlyOpening = false,
     this.settingOnly = false,
     this.previewLayers,
+    this.guest,
   ]) : super(repaint: previewInteraction?.changes);
   @override
   final _SpriteEyeTracks? eyeTracks;
@@ -117,6 +118,7 @@ class _EventPainter extends CustomPainter
 
   @override
   final CampusNpcStyle? npcStyle;
+  final CampusNpcStyle? guest;
   @override
   final double? sceneAmbientPhase;
   @override
@@ -770,6 +772,7 @@ class _EventPainter extends CustomPainter
       actorReaction != old.actorReaction ||
       entrance != old.entrance ||
       npcStyle != old.npcStyle ||
+      guest != old.guest ||
       source != old.source ||
       act != old.act ||
       setting != old.setting ||

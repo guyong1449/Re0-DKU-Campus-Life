@@ -162,6 +162,19 @@ int? _sceneResultMotionMilliseconds(CampusSceneSpec spec, String? choice) =>
     spec.resultMotionMilliseconds ??
     (_weeklyClassVisualChoice(choice)?.isSkip == true ? 2250 : null);
 
+/// Duration of the settled scene motion at the current occurrence speed.
+Duration campusSceneReplayDuration(
+  CampusSceneSpec spec,
+  String? choiceId,
+  int occurrence,
+) {
+  final milliseconds = _sceneResultMotionMilliseconds(spec, choiceId) ?? 760;
+  return Duration(
+    milliseconds: (milliseconds / campusEventSpeedMultiplier(occurrence))
+        .round(),
+  );
+}
+
 typedef CampusScenePreviewLayers = ({
   CampusSetting backdropSetting,
   bool foregroundOnly,
@@ -181,6 +194,7 @@ class CampusLiveEventViewport extends StatelessWidget {
     this.companion,
     this.motion,
     this.npc,
+    this.guest,
     this.resultExpression,
     this.resultBeat,
     this.settledChoiceId,
@@ -206,6 +220,7 @@ class CampusLiveEventViewport extends StatelessWidget {
   final CampusEntrance? motion;
   final int occurrence;
   final CampusNpcStyle? npc;
+  final CampusNpcStyle? guest;
   final bool active, solo;
   final bool requirePairedCast;
   final bool friendlyOpening;
@@ -277,6 +292,7 @@ class CampusLiveEventViewport extends StatelessWidget {
                         task: task,
                         appearance: appearance,
                         npc: hasPartner ? npc : null,
+                        guest: hasPartner ? guest : null,
                         catCoat: catCoat,
                       previewLayers: previewLayers,
                         companion: hasPartner ? companion : null,
@@ -300,6 +316,7 @@ class CampusLiveEventViewport extends StatelessWidget {
                     task: task,
                     appearance: appearance,
                     npc: hasPartner ? npc : null,
+                    guest: hasPartner ? guest : null,
                     catCoat: catCoat,
                       previewLayers: previewLayers,
                     companion: hasPartner ? companion : null,
@@ -357,6 +374,7 @@ class CampusLiveEventViewport extends StatelessWidget {
                   task: task,
                   appearance: appearance,
                   npc: hasPartner ? npc : null,
+                  guest: hasPartner ? guest : null,
                   catCoat: catCoat,
                       previewLayers: previewLayers,
                   companion: hasPartner ? companion : null,
@@ -382,10 +400,9 @@ class CampusLiveEventViewport extends StatelessWidget {
               final beat = resultBeat;
               if (!active) return draw();
               final choice = settledChoiceId;
-              final motionMs = _sceneResultMotionMilliseconds(spec, choice);
               return CampusSceneClock(
                 key: ValueKey(('scene-result-actor-motion', choice)),
-                duration: Duration(milliseconds: ((motionMs ?? 760) / speed).round()),
+                duration: campusSceneReplayDuration(spec, choice, occurrence),
                 builder: (p) =>
                     draw(beat == null ? null : _actorReactionFor(beat, p), p),
               );
@@ -409,6 +426,7 @@ class CampusEventScene extends StatelessWidget {
       this.companion,
       this.motion,
       this.npc,
+      this.guest,
       this.live = false,
       this.resultExpression,
       this.resultBeat,
@@ -435,6 +453,7 @@ class CampusEventScene extends StatelessWidget {
   final int occurrence;
   final double? orientationTravel;
   final CampusNpcStyle? npc;
+  final CampusNpcStyle? guest;
   final bool live, active, solo;
   final bool requirePairedCast;
   final CampusExpression? resultExpression;
@@ -457,6 +476,7 @@ class CampusEventScene extends StatelessWidget {
         companion: companion,
         motion: motion,
         npc: npc,
+        guest: guest,
         resultExpression: resultExpression,
         resultBeat: resultBeat,
         settledChoiceId: settledChoiceId,
@@ -494,6 +514,7 @@ class CampusEventScene extends StatelessWidget {
           task: task,
           appearance: appearance,
           npc: hasPartner ? npc : null,
+          guest: hasPartner ? guest : null,
           catCoat: campusAmbientCatCoat(task.id, spec.setting, occurrence),
           companion: hasPartner ? companion : null,
           progress: progress,

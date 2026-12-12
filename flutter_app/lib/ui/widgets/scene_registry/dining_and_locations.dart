@@ -1,9 +1,32 @@
 import '../scene/campus_scene_spec.dart';
 import '../scene/campus_walk_motion.dart';
 
+const campusFirstMeetingSceneKeys = {
+  'peerInvite:che': 'peerInvite',
+  'peerInvite:maya': 'firstMeet:genEd',
+  'peerInvite:he': 'firstMeet:libraryAtrium',
+  'peerInvite:yan': 'firstMeet:dayuBayLawn',
+};
+
 const diningAndLocations = <String, CampusSceneSpec>{
   'peerInvite': CampusSceneSpec(CampusSetting.cafe, CampusSceneActivity.drink, EventAct.chat,
     isSolo: false, ambientLoop: CampusAmbientLoop.breathing, speaker: ('New friend', '新朋友'), playback: CampusScenePlayback.pingPong),
+  'firstMeet:genEd': CampusSceneSpec(
+    CampusSetting.seminarRoom, CampusSceneActivity.meet, EventAct.chat,
+    isSolo: false, ambientLoop: CampusAmbientLoop.breathing,
+    speaker: ('New friend', '新朋友'), playback: CampusScenePlayback.pingPong,
+  ),
+  'firstMeet:libraryAtrium': CampusSceneSpec(
+    CampusSetting.atrium, CampusSceneActivity.meet, EventAct.chat,
+    isSolo: false, ambientLoop: CampusAmbientLoop.breathing,
+    speaker: ('New friend', '新朋友'), playback: CampusScenePlayback.pingPong,
+  ),
+  'firstMeet:dayuBayLawn': CampusSceneSpec(
+    CampusSetting.lake, CampusSceneActivity.meet, EventAct.chat,
+    isSolo: false, ambientLoop: CampusAmbientLoop.breathing,
+    lighting: CampusSceneLighting.evening,
+    speaker: ('New friend', '新朋友'), playback: CampusScenePlayback.pingPong,
+  ),
   'orientation:key': CampusSceneSpec(CampusSetting.garden, CampusSceneActivity.find, EventAct.hunt,
     isSolo: false, ambientLoop: CampusAmbientLoop.working, speaker: ('Orientation leader', '迎新领队'), playback: CampusScenePlayback.pingPong),
   'orientation:class': CampusSceneSpec(CampusSetting.lecture, CampusSceneActivity.ask, EventAct.talk,

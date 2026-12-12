@@ -229,6 +229,25 @@ extension _EventSetOutdoors on _EventPainter {
       line(c, x, 91 + i % 5 * 5, x + 8, 91 + i % 5 * 5,
           _setPaper.withAlpha(130), 1.2);
     }
+    if (id == 'firstMeet:dayuBayLawn') {
+      fill(
+        c,
+        Path()
+          ..moveTo(0, 115)
+          ..quadraticBezierTo(63, 103, 133, 116)
+          ..quadraticBezierTo(213, 129, 300, 108)
+          ..lineTo(300, 162)
+          ..lineTo(0, 162)
+          ..close(),
+        const Color(0xff82966b),
+      );
+      for (var i = 0; i < 18; i++) {
+        final x = 7.0 + i * 17.0;
+        final y = 128.0 + (i * 7 % 21);
+        line(c, x, y, x + 2, y - 3, const Color(0xff6c8459), .8);
+      }
+      return;
+    }
     if (isTour) {
       c.save();
       c.translate(140.0 - ((140.0 + scroll * 0.7) % 440.0), 0);

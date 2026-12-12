@@ -75,6 +75,7 @@ extension _EventChoreography on _EventPainter {
       return;
     }
     final beat = math.sin(t * math.pi * 4);
+    final piano = action == CampusSceneActivity.piano;
     final theatreAudience = action == CampusSceneActivity.audience &&
         setting == CampusSetting.theatre;
     final backstage = action == CampusSceneActivity.backstage &&
@@ -152,9 +153,9 @@ extension _EventChoreography on _EventPainter {
       final gap = u * 58;
       x = 119 - gap;
       fx = 181 + gap;
-    } else if (action == CampusSceneActivity.piano) {
+    } else if (piano) {
       x = _pianoKeyboardCenter;
-      fx = 238;
+      fx = 252;
     } else if (action == CampusSceneActivity.riddle) {
       x = 124;
       fx = 176;
@@ -244,6 +245,7 @@ extension _EventChoreography on _EventPainter {
     for (final atRight in [true, false]) {
       if (solo && atRight) continue;
       final other = swapRoles ? !atRight : atRight;
+      final usesSeat = seated && !(piano && other);
       final anchor = atRight ? fx : x;
       final waiting = atRight ? rightWaiting : leftWaiting;
       final fixed = outdoor ||
@@ -312,7 +314,7 @@ extension _EventChoreography on _EventPainter {
           partner: other,
           hasAmbientActor: ambientActor != null,
           moving: moving,
-          seated: seated);
+          seated: usesSeat);
       final taskPose = livePhase != null && !moving && !ambientLocomotion
           ? campusSceneTaskGesture(action, livePhase,
               partner: other, hasSurface: hasSurface)
@@ -328,7 +330,7 @@ extension _EventChoreography on _EventPainter {
           : null;
       final sits = theatreAudience
           ? t >= .58
-          : crouch || (seated && (waiting || fixed || a >= 1));
+          : crouch || (usesSeat && (waiting || fixed || a >= 1));
       final carriesCup = action == CampusSceneActivity.drink &&
           (tabletop == null || taskPose != null);
       if (carriesCup) cupsInHands.add(atRight);

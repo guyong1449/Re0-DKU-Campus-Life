@@ -15,6 +15,7 @@ import 'campus_dialogue_overlay.dart' show CampusDialogueOverlay;
 import 'campus_dialogue_settlement_view_data.dart';
 import 'campus_continue_arrow.dart';
 import 'campus_event_scene.dart' show CampusLiveEventViewport;
+import 'campus_npc_style.dart' show campusPersonStyle;
 
 class CampusDashboardSceneStage {
   const CampusDashboardSceneStage({
@@ -81,6 +82,7 @@ class CampusDashboardSceneStage {
     final sceneSpec = presentation.spec;
     final eventContact = presentation.contact;
     final resolvedNpc = presentation.style?.avoidingPlayerLook(_appearance.look);
+    final guest = presentation.guest;
     final blocked = _canContinueBlockedEvent(active);
     return SingleChildScrollView(
       key: const ValueKey('campus-active-event'),
@@ -219,6 +221,7 @@ class CampusDashboardSceneStage {
                     resultBeat: active.settlement?.faceBeat,
                     appearance: _appearance,
                     npc: sceneSpec.isSolo ? null : resolvedNpc,
+                    guest: guest == null ? null : campusPersonStyle(run, guest.styleKey),
                     requirePairedCast: !sceneSpec.isSolo,
                     friendlyOpening: active.targetContactId != null &&
                         !scene.isSpecialStoryScene &&

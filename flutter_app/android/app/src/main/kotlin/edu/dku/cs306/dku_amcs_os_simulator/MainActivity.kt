@@ -72,7 +72,7 @@ class MainActivity : FlutterActivity() {
                     }
                     return@setMethodCallHandler
                 }
-                if (call.method != "savePng") {
+                if (call.method != "savePng" && call.method != "saveGif") {
                     result.notImplemented()
                     return@setMethodCallHandler
                 }
@@ -83,12 +83,16 @@ class MainActivity : FlutterActivity() {
                 try {
                     val file = File(requireNotNull(call.argument<String>("path"))).canonicalFile
                     val exportDir = requireNotNull(file.parentFile)
-                    require(file.isFile && file.name == "ending.png" && exportDir.name.startsWith("cs306-ending-"))
+                    val isGif = call.method == "saveGif"
+                    val extension = if (isGif) "gif" else "png"
+                    val isReplay = file.name == "replay.$extension" && exportDir.name.startsWith("cs306-replay-")
+                    val isEnding = !isGif && file.name == "ending.png" && exportDir.name.startsWith("cs306-ending-")
+                    require(file.isFile && (isReplay || isEnding))
                     require(exportDir.parentFile in listOf(cacheDir.canonicalFile, codeCacheDir.canonicalFile))
                     val name = requireNotNull(call.argument<String>("name"))
                     val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "image/png"
+                        type = "image/$extension"
                         putExtra(Intent.EXTRA_TITLE, name)
                     }
                     pendingExport = file to result

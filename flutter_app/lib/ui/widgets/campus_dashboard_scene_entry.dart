@@ -15,6 +15,7 @@ import '../theme.dart';
 import 'campus_dashboard_options.dart';
 import 'campus_event_contact.dart';
 import 'campus_stat_value.dart';
+import 'scene_registry/dining_and_locations.dart' show campusFirstMeetingSceneKeys;
 
 class CampusDashboardSceneEntry {
   const CampusDashboardSceneEntry({
@@ -262,6 +263,7 @@ class CampusDashboardSceneEntry {
       }
     }
     final visualSource = isPeerInviteSlot ? 'peerInvite' : selected.sceneSource;
+    final firstMeetingSceneKey = campusFirstMeetingSceneKeys[selected.sceneSource];
     final rawTitle = approved?.title ?? (selected.title, selected.title);
     final resolvedTitle = target == null
         ? rawTitle
@@ -319,6 +321,7 @@ class CampusDashboardSceneEntry {
           1,
           sceneSource: sceneKey ?? visualSource,
           sceneKey: sceneKey ??
+              firstMeetingSceneKey ??
               (selected.entryKind == CampusDashboardEntryKind.queued
                   ? null
                   : campusRouteTasks[visualSource]?.sceneKey),

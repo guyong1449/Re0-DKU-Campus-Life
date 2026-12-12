@@ -386,7 +386,7 @@ class CampusWeeklyActionCard extends StatelessWidget {
               const SizedBox(width: 5),
             ],
             CampusEnterActionButton(color: _cardColor, onPressed: onTap),
-          ] else
+          ] else if (enabled)
             Icon(Icons.chevron_right_rounded, color: _cardColor),
         ]),
       );

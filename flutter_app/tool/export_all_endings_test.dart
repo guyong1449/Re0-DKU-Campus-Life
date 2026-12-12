@@ -193,6 +193,7 @@ CampusRun _buildSampleRun(_ExportTarget target) {
         zh: '课后加练',
         metric: 'academic',
         slots: 2,
+        visual: null,
       ),
       (
         id: 'lakeWalk',
@@ -200,6 +201,7 @@ CampusRun _buildSampleRun(_ExportTarget target) {
         zh: '去大渔湾散步',
         metric: 'life',
         slots: 1,
+        visual: null,
       ),
     ],
   );
@@ -218,6 +220,7 @@ CampusRun _buildSampleRun(_ExportTarget target) {
         zh: '和教授喝杯咖啡',
         metric: 'research',
         slots: 2,
+        visual: null,
       ),
       (
         id: 'hackTeam',
@@ -225,6 +228,7 @@ CampusRun _buildSampleRun(_ExportTarget target) {
         zh: '和同学组队参加 HackDKU',
         metric: 'life',
         slots: 2,
+        visual: null,
       ),
     ],
   );

@@ -10,6 +10,7 @@ import 'campus_career_report_labels.dart';
 import 'campus_career_report_models.dart';
 import 'campus_career_report_style.dart';
 import 'campus_event_contact.dart';
+import 'campus_scene_registry.dart' show campusRecordedSceneSpec;
 
 extension CampusCareerReportEntries on CampusCareerReportData {
   CareerReportTimelineEntry buildActionEntry(
@@ -19,7 +20,9 @@ extension CampusCareerReportEntries on CampusCareerReportData {
   ) {
     final tr = context.choose;
     final task = taskForAction(action);
-    final icon = campusActivityIcon(task);
+    final visual = action.visual;
+    final icon = campusActivityIcon(task,
+        setting: visual == null ? null : campusRecordedSceneSpec(task, visual).setting);
     final slotsText = tr('${action.slots} slots', '${action.slots} 格');
 
     if (action.id.startsWith('course:')) {
@@ -96,13 +99,15 @@ extension CampusCareerReportEntries on CampusCareerReportData {
       tr('Campus event', '临时事件'),
       if (contactName != null && contactName.isNotEmpty) contactName,
     ];
+    final action = week.actions.where((entry) => entry.id == id).firstOrNull;
+    final visual = action?.visual;
     final task = CampusTask(
       id,
       (week.eventEn ?? id, week.eventZh ?? id),
       ('', ''),
       metric ?? 'life',
       slots ?? 1,
-      sceneKey: resolvedSceneKey(id),
+      sceneKey: visual?.sceneKey ?? resolvedSceneKey(id),
       0,
     );
     final isHighlight = week.reply == 'take' && careerReportFunEventPriority.contains(id);
@@ -117,7 +122,8 @@ extension CampusCareerReportEntries on CampusCareerReportData {
       icon: switch (id) {
         'accepted' || 'completed' => Icons.check_circle_outline,
         'skipped' || 'declined' || 'missed' => Icons.event_busy_outlined,
-        _ => campusActivityIcon(task),
+        _ => campusActivityIcon(task, setting:
+          visual == null ? null : campusRecordedSceneSpec(task, visual).setting),
       },
       highlight: isHighlight,
     );

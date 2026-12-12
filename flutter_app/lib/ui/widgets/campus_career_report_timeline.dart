@@ -133,13 +133,15 @@ extension CampusCareerReportTimeline on CampusCareerReportData {
                 children: [
                   Builder(builder: (_) {
                     final frameTask = taskForAction(frameAction);
-                    final (stillSpec, stillNpc) = stillCastForTask(frameTask);
+                    final (stillSpec, stillNpc) = stillCastForTask(frameTask, visual: frameAction.visual);
                     return CampusSceneStill(
                       task: frameTask,
                       run: run,
                       appearance: appearance,
                       spec: stillSpec,
                       npc: stillNpc,
+                      guest: stillGuestFor(frameAction.visual),
+                      settledChoiceId: frameAction.visual?.choiceId,
                     );
                   }),
                   sceneCaptionBar(

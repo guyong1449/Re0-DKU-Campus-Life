@@ -493,7 +493,7 @@ class Campaign {
     if (decision.nextDouble() < .36) {
       for (final offer in eligibleIfOpportunitiesForRun(run)) {
         final route = _resolve(
-          (action: offer.actionId, source: 'if_route:${offer.route.id}:${offer.stage}'),
+          (action: offer.actionId, source: campusIfStageSceneId(offer.route.id, offer.stage)),
           Lane.route,
         );
         if (_options(route).isNotEmpty) return route;

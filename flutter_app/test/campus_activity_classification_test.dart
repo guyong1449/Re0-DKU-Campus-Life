@@ -18,12 +18,12 @@ void main() {
   test('IF stages with different themes get their authored tab', () {
     final run = CampusRun.fresh(306);
     const tabs = {
-      'if_route:greed:2': CampusActivityTab.study,
-      'if_route:greed:3': CampusActivityTab.research,
-      'if_route:wrath:2': CampusActivityTab.clubs,
-      'if_route:advent:1': CampusActivityTab.study,
-      'if_route:advent:2': CampusActivityTab.research,
-      'if_route:wanderer:2': CampusActivityTab.outings,
+      'if_greed_stage2': CampusActivityTab.study,
+      'if_greed_stage3': CampusActivityTab.research,
+      'if_wrath_stage2': CampusActivityTab.clubs,
+      'if_advent_stage1': CampusActivityTab.study,
+      'if_advent_stage2': CampusActivityTab.research,
+      'if_wanderer_stage2': CampusActivityTab.outings,
     };
     for (final entry in tabs.entries) {
       expect(campusIfActivityTabFor(run, entry.key), entry.value);
@@ -112,7 +112,7 @@ void main() {
         }
       }
 
-      final card = _byId('weekly-system-push-card-if-if_route:vainglory:2');
+      final card = _byId('weekly-system-push-card-if-if_vainglory_stage2');
       final correctTab =
           dataBranch ? CampusActivityTab.research : CampusActivityTab.social;
       for (final tab in CampusActivityTab.all) {

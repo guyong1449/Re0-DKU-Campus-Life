@@ -29,16 +29,16 @@ int? campusNextIfStage(CampusRun run, String routeId) {
 int? _completedIfStageThisWeek(CampusRun run, CampusIfRoute route) {
   for (var stage = CampusIfRouteBalance.maxStage; stage >= 1; stage--) {
     if (CampusActionRules.weeklyEventDone(
-        run, route.actionId, 'if_route:${route.id}:$stage')) {
+        run, route.actionId, campusIfStageSceneId(route.id, stage))) {
       return stage;
     }
   }
   return null;
 }
 
-bool campusIsAvailableIfScene(CampusRun run, String source) {
-  final (:routeId, :stage) = parseIfRouteSceneSource(source);
-  return campusNextIfStage(run, routeId) == stage;
+bool campusIsAvailableIfScene(CampusRun run, String sceneId) {
+  final stage = campusIfStageFromSceneId(sceneId);
+  return stage != null && campusNextIfStage(run, stage.routeId) == stage.stage;
 }
 
 int _weeklyIfRouteRank(CampusRun run, int index) {
@@ -48,26 +48,25 @@ int _weeklyIfRouteRank(CampusRun run, int index) {
   return hash ^ (hash >> 16);
 }
 
-/// Lists up to [CampusIfRouteBalance.maxWeeklyVisibleRoutes] open IF routes for
-/// the current week, prioritizing already-started routes (Stage 3 > 2 > 1).
+/// Lists open IF routes for the current week, strictly capped at
+/// [CampusIfRouteBalance.maxWeeklyVisibleRoutes] total IF routes per week
+/// (including routes already settled this week), prioritizing higher stages
+/// (Stage 3 > 2 > 1). Completed IF routes are hidden immediately so they never
+/// linger as disabled cards or backfill extra weekly slots.
 List<({CampusIfRoute route, int stage, String actionId})>
-    eligibleIfOpportunitiesForRun(CampusRun run) =>
-        _ifOpportunitiesForRun(run, showCompleted: false);
+    eligibleIfOpportunitiesForRun(CampusRun run) {
+  final completedThisWeek = campusIfRoutes
+      .where((route) => _completedIfStageThisWeek(run, route) != null)
+      .length;
+  final remainingSlots =
+      CampusIfRouteBalance.maxWeeklyVisibleRoutes - completedThisWeek;
+  if (remainingSlots <= 0) return const [];
 
-/// Keep this week's completed cards in the list alongside open opportunities.
-List<({CampusIfRoute route, int stage, String actionId})>
-    visibleIfOpportunitiesForRun(CampusRun run) =>
-        _ifOpportunitiesForRun(run, showCompleted: true);
-
-List<({CampusIfRoute route, int stage, String actionId})>
-    _ifOpportunitiesForRun(CampusRun run, {required bool showCompleted}) {
   final modifiers = ItemModifierPipeline.forRun(run);
-
   final candidates = <({
     CampusIfRoute route,
     int stage,
     String actionId,
-    bool completed,
     int planner,
     int score,
     double affinity,
@@ -76,16 +75,12 @@ List<({CampusIfRoute route, int stage, String actionId})>
   })>[];
 
   for (final (index, route) in campusIfRoutes.indexed) {
-    final actionId = route.actionId;
-    final completedStage =
-        showCompleted ? _completedIfStageThisWeek(run, route) : null;
-    final stage = completedStage ?? campusNextIfStage(run, route.id);
+    final stage = campusNextIfStage(run, route.id);
     if (stage == null) continue;
     candidates.add((
       route: route,
       stage: stage,
-      actionId: actionId,
-      completed: completedStage != null,
+      actionId: route.actionId,
       planner: campusPlannerIfBoost(run, route.id) ? 1 : 0,
       score: ifRouteProgressScore(run, route),
       affinity: modifiers.ifAffinityMultiplier(route.id),
@@ -95,7 +90,6 @@ List<({CampusIfRoute route, int stage, String actionId})>
   }
 
   candidates.sort((a, b) {
-    if (a.completed != b.completed) return a.completed ? -1 : 1;
     final byStage = b.stage.compareTo(a.stage);
     if (byStage != 0) return byStage;
     final byPlanner = b.planner.compareTo(a.planner);
@@ -109,8 +103,7 @@ List<({CampusIfRoute route, int stage, String actionId})>
   });
 
   return [
-    for (final (index, c) in candidates.indexed)
-      if (c.completed || index < CampusIfRouteBalance.maxWeeklyVisibleRoutes)
-        (route: c.route, stage: c.stage, actionId: c.actionId),
+    for (final c in candidates.take(remainingSlots))
+      (route: c.route, stage: c.stage, actionId: c.actionId),
   ];
 }

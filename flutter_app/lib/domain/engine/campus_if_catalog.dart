@@ -135,7 +135,7 @@ class CampusIfRoute {
     final variant = variantKeyFor(run);
     final copy = _variantStageCopy(variant);
     return DialogueScene(
-      sceneId: 'if_${id}_stage3',
+      sceneId: campusIfStageSceneId(id, 3),
       visualVariant: variant,
       speakerNameZh: _requireIfSceneTitleZh(id, variant),
       speakerNameEn: _requireIfSceneTitleEn(id, variant),
@@ -300,7 +300,7 @@ class CampusIfRoute {
     List<DialogueChoice> choices,
   ) {
     return DialogueScene(
-      sceneId: 'if_${id}_stage$stage',
+      sceneId: campusIfStageSceneId(id, stage),
       visualVariant: variant,
       speakerNameZh: _requireIfSceneTitleZh(id, variant),
       speakerNameEn: _requireIfSceneTitleEn(id, variant),
@@ -312,24 +312,13 @@ class CampusIfRoute {
   }
 }
 
-/// Parses and validates an explicit `if_route:<routeId>:<stage>` scene source.
-({String routeId, int stage}) parseIfRouteSceneSource(String sceneSource) {
-  final parts = sceneSource.split(':');
-  if (parts.length != 3 || parts[0] != 'if_route') {
-    throw StateError('Invalid IF route scene source "$sceneSource".');
+String campusIfActivityTabFor(CampusRun run, String sceneId) {
+  final scene = campusIfStageFromSceneId(sceneId);
+  final route = campusIfRoutesById[scene?.routeId];
+  if (scene == null ||
+      route == null ||
+      scene.stage > CampusIfRouteBalance.maxStage) {
+    throw StateError('Unknown IF stage scene "$sceneId".');
   }
-  final routeId = parts[1];
-  final stage = int.tryParse(parts[2]);
-  if (!campusIfRoutesById.containsKey(routeId) ||
-      stage == null ||
-      stage < 1 ||
-      stage > CampusIfRouteBalance.maxStage) {
-    throw StateError('Unknown IF route scene source "$sceneSource".');
-  }
-  return (routeId: routeId, stage: stage);
-}
-
-String campusIfActivityTabFor(CampusRun run, String sceneSource) {
-  final (:routeId, :stage) = parseIfRouteSceneSource(sceneSource);
-  return campusIfRoutesById[routeId]!.activityTabFor(run, stage);
+  return route.activityTabFor(run, scene.stage);
 }

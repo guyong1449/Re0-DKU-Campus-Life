@@ -17,6 +17,7 @@ import '../../domain/engine/campus_catalog.dart';
 import '../theme.dart';
 import 'campus_event_scene.dart';
 import 'campus_event_contact.dart';
+import 'campus_replay_export.dart';
 
 const _groups = <({String title, IconData icon, Color accent})>[
   (title: 'Major & Workshops', icon: Icons.school_outlined, accent: seafoam),
@@ -148,7 +149,7 @@ class _CampusFootprintsState extends State<CampusFootprints> {
           for (final replay in data.replays)
             _sceneCard(
               context,
-              CampusTask(_replayVisualKey(replay), replay.title, ('', ''), 'life', 0, 0),
+              CampusTask(replay.visual.sceneKey, replay.title, ('', ''), 'life', 0, 0),
               context.choose(replay.title.$1, replay.title.$2),
               'footprint:replay:${replay.key}',
               replay: replay,
@@ -217,20 +218,16 @@ class _CampusFootprintsState extends State<CampusFootprints> {
   }
 
   DialogueScene? _replayDialogue(CampusSceneReplay replay) {
-    final opening = replay.sceneKey;
+    final opening = replay.visual.sceneKey;
+    final regularKey = switch (opening) {
+      'peerInvite:baySunset' => 'baySunset',
+      _ => opening,
+    };
     final story = campusEventRegistry.byId[opening] ??
         approvedCampusEvents.where((event) =>
-            replay.choiceId.startsWith('${event.id}:') &&
+            replay.visual.choiceId.startsWith('${event.id}:') &&
             event.sceneKeys.contains(opening)).firstOrNull;
-    return story?.dialogueFor(run) ?? campusRegularDialogueScene(opening);
-  }
-
-  String _replayVisualKey(CampusSceneReplay replay) {
-    final dialogue = _replayDialogue(replay);
-    return (dialogue == null
-            ? null
-            : campusOutcomeSceneKeyForChoice(dialogue, replay.choiceId)) ??
-        replay.sceneKey;
+    return story?.dialogueFor(run) ?? campusRegularDialogueScene(regularKey);
   }
 
   Widget _card(BuildContext context, ScheduledCampusStory event, String key) {
@@ -245,10 +242,22 @@ class _CampusFootprintsState extends State<CampusFootprints> {
   }
 
   Widget _sceneCard(
-      BuildContext context, CampusTask task, String caption, String key,
+      BuildContext context, CampusTask entry, String caption, String key,
       {ScheduledCampusStory? story, CampusSceneReplay? replay}) {
-    final spec = campusSceneSpec(task,
-        variant: replay?.variant, choiceId: replay?.choiceId);
+    final visual = replay?.visual;
+    final replayDialogue = replay == null || replay.resolved
+        ? null
+        : _replayDialogue(replay);
+    final outcomeKey = replayDialogue == null
+        ? null
+        : campusOutcomeSceneKeyForChoice(replayDialogue, visual!.choiceId);
+    final task = outcomeKey == null
+        ? entry
+        : CampusTask(outcomeKey, entry.title, entry.detail, entry.metric,
+            entry.ap, entry.points);
+    final spec = visual == null
+        ? campusSceneSpec(task)
+        : campusRecordedSceneSpec(task, visual);
     final instructor = task.course == null ? null : run.instructor(task.course!);
     final contact = story != null
         ? campusResolveStoryCast(run, story.dialogueFor(run), story.cast,
@@ -257,20 +266,15 @@ class _CampusFootprintsState extends State<CampusFootprints> {
             ? null
             : campusContactById(run, 'professor:${instructor.$2}',
                 fallbackName: instructor);
-    final replayDialogue = replay == null ? null : _replayDialogue(replay);
-    final resolvedStyleKey = replay?.styleKey ??
+    final guestKey = visual?.guestStyleKey;
+    final guest = guestKey == null ? null : campusPersonStyle(run, guestKey);
+    final resolvedStyleKey = visual?.styleKey ??
         spec.visualContactId ??
         contact?.styleKey ??
         (replayDialogue == null || spec.isSolo
             ? null
             : campusAuthoredEventContact(run, replayDialogue, spec.speaker)
                 ?.styleKey);
-    if (replay != null && !spec.isSolo && resolvedStyleKey == null) {
-      CampusFallbackPolicy.failMissingConfig(
-        'footprints',
-        'Non-solo footprint replay "${task.id}" has no resolved replay/contact/spec cast.',
-      );
-    }
     final speaker = spec.isSolo
         ? null
         : resolvedStyleKey != null
@@ -294,40 +298,49 @@ class _CampusFootprintsState extends State<CampusFootprints> {
                   const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
               title: Text(caption),
               content: SingleChildScrollView(
-                  child: SizedBox(
-                width: 380,
-                 child: replay != null
-                     ? CampusLiveEventViewport(
-                         task: task,
-                         appearance: appearance,
-                         spec: spec,
-                         npc: speaker,
-                         settledChoiceId: replay.choiceId,
-                          occurrence: replay.occurrence,
-                          resultExpression: replay.expression,
-                          resultBeat: switch (replay.outcome) {
-                            CampusReplayOutcome.success => CampusFaceBeat.success,
-                            CampusReplayOutcome.nearMiss => CampusFaceBeat.nearMiss,
-                            CampusReplayOutcome.miss => CampusFaceBeat.miss,
-                            null => null,
-                          },
-                         requirePairedCast: !spec.isSolo,
-                       )
-                     : CampusEventScene(
-                   task: task,
-                  title: caption,
-                  reward: '',
-                  appearance: appearance,
-                  spec: spec,
-                  npc: speaker,
-                  requirePairedCast: !spec.isSolo,
-                  index: 0,
-                  total: 0,
-                  live: true,
-                  onEnd: () {},
-                  onSkip: () {},
+                child: SizedBox(
+                  width: 380,
+                  child: CampusReplayExport(
+                    title: caption,
+                    duration: replay == null
+                        ? Duration(milliseconds: spec.primaryMotionMilliseconds)
+                        : campusSceneReplayDuration(
+                            spec, replay.visual.choiceId, replay.occurrence),
+                    child: replay == null
+                        ? CampusEventScene(
+                            task: task,
+                            title: caption,
+                            reward: '',
+                            appearance: appearance,
+                            spec: spec,
+                            npc: speaker,
+                            requirePairedCast: !spec.isSolo,
+                            index: 0,
+                            total: 0,
+                            live: true,
+                            onEnd: () {},
+                            onSkip: () {},
+                          )
+                        : CampusLiveEventViewport(
+                            task: task,
+                            appearance: appearance,
+                            spec: spec,
+                            npc: speaker,
+                            guest: guest,
+                            settledChoiceId: replay.visual.choiceId,
+                            occurrence: replay.occurrence,
+                            resultExpression: replay.expression,
+                            resultBeat: switch (replay.outcome) {
+                              CampusReplayOutcome.success => CampusFaceBeat.success,
+                              CampusReplayOutcome.nearMiss => CampusFaceBeat.nearMiss,
+                              CampusReplayOutcome.miss => CampusFaceBeat.miss,
+                              null => null,
+                            },
+                            requirePairedCast: !spec.isSolo,
+                          ),
+                  ),
                 ),
-              )),
+              ),
               actions: [
                 if (replay?.feedback case (final en, final zh))
                   if (en.isNotEmpty || zh.isNotEmpty)
@@ -347,8 +360,8 @@ class _CampusFootprintsState extends State<CampusFootprints> {
           ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: CampusSceneStill(
-                  task: task, run: run, appearance: appearance, npc: speaker,
-                   spec: spec, settledChoiceId: replay?.choiceId)),
+                  task: task, run: run, appearance: appearance, npc: speaker, guest: guest,
+                   spec: spec, settledChoiceId: visual?.choiceId)),
           Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Text(caption)),

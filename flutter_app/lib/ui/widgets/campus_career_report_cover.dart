@@ -330,13 +330,15 @@ extension CampusCareerReportCover on CampusCareerReportData {
                       children: [
                         Builder(builder: (_) {
                           final (stillSpec, stillNpc) =
-                              stillCastForTask(coverTask);
+                              stillCastForTask(coverTask, visual: coverAction?.$2.visual);
                           return CampusSceneStill(
                             task: coverTask,
                             run: run,
                             appearance: appearance,
                             spec: stillSpec,
                             npc: stillNpc,
+                            guest: stillGuestFor(coverAction?.$2.visual),
+                            settledChoiceId: coverAction?.$2.visual?.choiceId,
                           );
                         }),
                         if (coverAction != null)

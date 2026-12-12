@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../domain/engine/campus_catalog.dart';
 import 'campus_event_scene.dart';
 
-IconData campusActivityIcon(CampusTask task) {
+IconData campusActivityIcon(CampusTask task, {CampusSetting? setting}) {
   if (identical(task, conTask)) return Icons.confirmation_number_outlined;
   final id = task.id;
   return switch (id) {
@@ -98,7 +98,7 @@ IconData campusActivityIcon(CampusTask task) {
     final s when s.startsWith('makeup:') => Icons.assignment_return_outlined,
     final s when s.startsWith('outing:') && s.endsWith(':2') =>
       Icons.directions_bike,
-    _ => switch (eventSetting(task)) {
+    _ => switch (setting ?? eventSetting(task)) {
         CampusSetting.pianoRoom => Icons.piano_rounded,
         CampusSetting.kitchen => Icons.restaurant_rounded,
         CampusSetting.workshop => Icons.brush_rounded,

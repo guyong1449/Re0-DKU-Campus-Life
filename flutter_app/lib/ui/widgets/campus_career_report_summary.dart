@@ -79,12 +79,14 @@ extension CampusCareerReportSummary on CampusCareerReportData {
         : taskForAction(coverAction.$2);
 
     final inlineFrames = <int, CampusWeekAction>{};
-    final usedSceneKeys = <String>{campusRecurringEventKey(coverTask.id)};
+    final usedSceneKeys = <String>{
+      coverAction?.$2.visual?.sceneKey ?? campusRecurringEventKey(coverTask.id),
+    };
     for (final (round, action) in history.allActions) {
       final t = termOfRound(round);
       if ((t == 1 || t == 3) &&
           !inlineFrames.keys.any((r) => termOfRound(r) == t) &&
-          usedSceneKeys.add(campusRecurringEventKey(action.id))) {
+          usedSceneKeys.add(action.visual?.sceneKey ?? campusRecurringEventKey(action.id))) {
         inlineFrames[round] = action;
       }
     }

@@ -7,7 +7,8 @@ typedef CampusWeekAction = ({
   String en,
   String zh,
   String metric,
-  int slots
+  int slots,
+  CampusRecordedScene? visual,
 });
 
 class CampusCareerWeek {
@@ -38,7 +39,15 @@ class CampusCareerWeek {
         'rest': rest,
         'switches': switches,
         'actions': [
-          for (final a in actions) [a.id, a.en, a.zh, a.metric, a.slots]
+          for (final a in actions)
+            [
+              a.id,
+              a.en,
+              a.zh,
+              a.metric,
+              a.slots,
+              if (a.visual != null) a.visual!.toJson(),
+            ]
         ],
         if (eventId != null) ...{
           'eventId': eventId,
@@ -69,7 +78,8 @@ class CampusCareerWeek {
               en: a[1] as String,
               zh: a[2] as String,
               metric: a[3] as String,
-              slots: a[4] as int
+              slots: a[4] as int,
+              visual: a.length > 5 ? CampusRecordedScene.fromJson(a[5]) : null,
             )
         ],
       )
@@ -93,38 +103,83 @@ String campusRecurringEventKey(String id) {
   return id;
 }
 
-/// Stable presentation inputs saved alongside a successfully committed choice.
+/// The scene and cast selected when an action was committed.
+final class CampusRecordedScene {
+  const CampusRecordedScene({
+    required this.sceneKey,
+    required this.choiceId,
+    this.variant,
+    this.styleKey,
+    this.guestStyleKey,
+  });
+
+  final String sceneKey, choiceId;
+  final String? variant, styleKey, guestStyleKey;
+
+  Map<String, Object?> toJson() => {
+        'sceneKey': sceneKey,
+        'choiceId': choiceId,
+        if (variant != null) 'variant': variant,
+        if (styleKey != null) 'styleKey': styleKey,
+        if (guestStyleKey != null) 'guestStyleKey': guestStyleKey,
+      };
+
+  static CampusRecordedScene? fromJson(Object? value) {
+    if (value is! Map) return null;
+    final sceneKey = value['sceneKey'];
+    final choiceId = value['choiceId'];
+    if (sceneKey is! String ||
+        sceneKey.isEmpty ||
+        choiceId is! String ||
+        choiceId.isEmpty) {
+      return null;
+    }
+    return CampusRecordedScene(
+      sceneKey: sceneKey,
+      choiceId: choiceId,
+      variant: value['variant'] is String ? value['variant'] as String : null,
+      styleKey:
+          value['styleKey'] is String ? value['styleKey'] as String : null,
+      guestStyleKey: value['guestStyleKey'] is String
+          ? value['guestStyleKey'] as String
+          : null,
+    );
+  }
+}
+
 enum CampusReplayOutcome { success, nearMiss, miss }
 
 final class CampusSceneReplay {
   const CampusSceneReplay({
-    required this.sceneKey,
-    required this.choiceId,
+    required this.visual,
     required this.title,
-    this.variant,
-    this.styleKey,
     required this.occurrence,
+    this.resolved = true,
     this.outcome,
     this.expression,
     this.feedback,
   });
 
-  final String sceneKey, choiceId;
+  final CampusRecordedScene visual;
   final (String, String) title;
-  final String? variant, styleKey;
   final int occurrence;
+  final bool resolved;
   final CampusReplayOutcome? outcome;
   final CampusExpression? expression;
   final (String, String)? feedback;
-  String get key => [sceneKey, variant ?? '', choiceId].join('|');
+  String get key => [
+        visual.sceneKey,
+        visual.variant ?? '',
+        visual.choiceId,
+        visual.styleKey ?? '',
+        visual.guestStyleKey ?? '',
+      ].join('|');
 
   Map<String, Object?> toJson() => {
-        'sceneKey': sceneKey,
-        'choiceId': choiceId,
+        ...visual.toJson(),
         'title': [title.$1, title.$2],
-        if (variant != null) 'variant': variant,
-        if (styleKey != null) 'styleKey': styleKey,
         'occurrence': occurrence,
+        if (resolved) 'resolved': true,
         if (outcome != null) 'outcome': outcome!.name,
         if (expression != null) 'expression': expression!.name,
         if (feedback case (final en, final zh)) 'feedback': [en, zh],
@@ -132,27 +187,25 @@ final class CampusSceneReplay {
 
   static CampusSceneReplay? fromJson(Object? value) {
     if (value is! Map) return null;
-    final sceneKey = value['sceneKey'];
-    final choiceId = value['choiceId'];
-    if (sceneKey is! String || sceneKey.isEmpty ||
-        choiceId is! String || choiceId.isEmpty) {
-      return null;
-    }
+    final visual = CampusRecordedScene.fromJson(value);
+    if (visual == null) return null;
     if (value['title'] case [final String en, final String zh]) {
       return CampusSceneReplay(
-        sceneKey: sceneKey,
-        choiceId: choiceId,
+        visual: visual,
         title: (en, zh),
-        variant: value['variant'] is String ? value['variant'] as String : null,
-        styleKey: value['styleKey'] is String ? value['styleKey'] as String : null,
         occurrence: value['occurrence'] as int,
+        resolved: value['resolved'] == true,
         outcome: CampusReplayOutcome.values
-            .where((e) => e.name == value['outcome']).firstOrNull,
+            .where((e) => e.name == value['outcome'])
+            .firstOrNull,
         expression: CampusExpression.values
-            .where((e) => e.name == value['expression']).firstOrNull,
+            .where((e) => e.name == value['expression'])
+            .firstOrNull,
         feedback: switch (value['feedback']) {
-          [final String feedbackEn, final String feedbackZh] =>
-            (feedbackEn, feedbackZh),
+          [final String feedbackEn, final String feedbackZh] => (
+              feedbackEn,
+              feedbackZh
+            ),
           _ => null,
         },
       );

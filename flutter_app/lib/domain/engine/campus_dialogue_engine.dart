@@ -119,11 +119,10 @@ DialogueScene resolvePostAnimationDialogue(
     return base.withContact(slotId, name.$1, name.$2);
   }
 
-  if (source.startsWith('if_route:')) {
-    final (:routeId, :stage) = parseIfRouteSceneSource(source);
-    final route = campusIfRoutesById[routeId]!;
-    if (campusNextIfStage(run, routeId) != stage) {
-      throw StateError('IF route scene "$source" is no longer available.');
+  if (campusIfStageFromSceneId(source) case (:final routeId, :final stage)) {
+    final route = campusIfRoutesById[routeId];
+    if (route == null || campusNextIfStage(run, routeId) != stage) {
+      throw StateError('IF route scene "$source" is unavailable.');
     }
     return switch (stage) {
       3 => route.stage3SceneFor(run, showHintTag: run.endingHintsEnabled),

@@ -44,6 +44,7 @@ class CampusActionRequest {
     this.pendingTaskCardId,
     this.pendingTargetContactId,
     this.contact,
+    this.recordedScene,
     this.storyEffect,
     this.rng,
   });
@@ -55,6 +56,7 @@ class CampusActionRequest {
   final String? pendingEventId, pendingTargetContactId;
   final int? pendingTaskCardId;
   final CampusEncounterContact? contact;
+  final CampusRecordedScene? recordedScene;
   final CampusStoryEffect? storyEffect;
   final Random? rng;
 }
@@ -223,9 +225,11 @@ class CampusActionCoordinator {
 
   static bool canChoose(CampusRun run, DialogueScene scene, DialogueChoice choice,
       {String? actionId, String? sceneSource, String? actorContactId}) {
-    if (sceneSource != null &&
-        sceneSource.startsWith('if_route:') &&
-        !campusIsAvailableIfScene(run, sceneSource)) {
+    final ifStage =
+        sceneSource == null ? null : campusIfStageFromSceneId(sceneSource);
+    if (ifStage != null &&
+        (scene.sceneId != sceneSource ||
+            campusNextIfStage(run, ifStage.routeId) != ifStage.stage)) {
       return false;
     }
     final approved = approvedCampusEventsById[scene.sceneId];
@@ -283,8 +287,9 @@ class CampusActionCoordinator {
     String? pendingTargetContactId,
     CampusStoryEffect? storyEffect,
   }) {
-    if (sceneSource.startsWith('if_route:') &&
-        !campusIsAvailableIfScene(run, sceneSource)) {
+    final ifStage = campusIfStageFromSceneId(sceneSource);
+    if (ifStage != null &&
+        campusNextIfStage(run, ifStage.routeId) != ifStage.stage) {
       return null;
     }
     if (scene.choices.any((choice) => canChoose(run, scene, choice,
@@ -321,8 +326,7 @@ class CampusActionCoordinator {
       _recordWeeklyEventDone(draft, actionId, sceneSource,
           approved: approved != null, targetContactId: pendingTargetContactId);
     }
-    if (sceneSource.startsWith('if_route:')) {
-      final (routeId: route, :stage) = parseIfRouteSceneSource(sceneSource);
+    if (ifStage case (routeId: final route, :final stage)) {
       final prefix = switch (stage) {
         1 => 'ifSkipped',
         2 => 'ifSkippedStage2',
@@ -344,6 +348,7 @@ class CampusActionCoordinator {
       :pendingTaskCardId,
       :pendingTargetContactId,
       :contact,
+      :recordedScene,
       :storyEffect,
       :rng,
     ) = request;
@@ -546,13 +551,13 @@ class CampusActionCoordinator {
       draft,
       actionId: actionId,
       source: source,
-      sceneId: scene.sceneId,
       choice: choice,
       approved: approved,
       extra: extra,
       pendingEventId: pendingEventId,
       romanticDate: romanticDate,
       ifScene: scene.isIfScene,
+      recordedScene: recordedScene,
     );
     if (approved == null && tags.contains(CampusContentTag.crossMajor)) {
       draft.roguelikeCounters.update(
@@ -771,13 +776,13 @@ void _recordRoguelikeCareerWeek(
   CampusRun draft, {
   required String actionId,
   required String source,
-  required String sceneId,
   required DialogueChoice choice,
   required ScheduledCampusStory? approved,
   required QueuedCampusStory? extra,
   required String? pendingEventId,
   required bool romanticDate,
   required bool ifScene,
+  required CampusRecordedScene? recordedScene,
 }) {
   final round = draft.totalWeekPlayed;
   if (round <= 0) return;
@@ -807,8 +812,7 @@ void _recordRoguelikeCareerWeek(
   final actionZh = eventTitle != null
       ? (choiceZh.isEmpty ? baseTitle.$2 : '${baseTitle.$2} · $choiceZh')
       : (choiceZh.isEmpty ? baseTitle.$2 : choiceZh);
-  final recordedId =
-      pendingEventId ?? approved?.id ?? (ifScene ? sceneId : source);
+  final recordedId = pendingEventId ?? approved?.id ?? source;
   if (!isRest) {
     actions.add((
       id: recordedId,
@@ -816,6 +820,7 @@ void _recordRoguelikeCareerWeek(
       zh: actionZh,
       metric: metric,
       slots: 1,
+      visual: recordedScene,
     ));
   }
   final isSpecialEvent = pendingEventId != null || approved != null;

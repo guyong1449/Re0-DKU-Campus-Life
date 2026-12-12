@@ -1,15 +1,17 @@
 import 'package:dku_amcs_os_simulator/domain/engine/campus_action_coordinator.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_balance_config.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_dialogue_engine.dart';
+import 'package:dku_amcs_os_simulator/domain/engine/campus_gameplay_action_rules.dart';
 import 'package:dku_amcs_os_simulator/domain/engine/campus_if_catalog.dart';
+import 'package:dku_amcs_os_simulator/domain/models/campus_dialogue.dart';
 import 'package:dku_amcs_os_simulator/domain/models/campus_run.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('IF route selection rules', () {
     test('settled IF phases share a weekly limit across save and reload', () {
-      const source = 'if_route:greed:2';
-      const nextSource = 'if_route:greed:3';
+      const source = 'if_greed_stage2';
+      const nextSource = 'if_greed_stage3';
       final run = CampusRun.fresh(42, campaignWeeks: 7)
         ..totalWeekPlayed = 3
         ..energy = 50
@@ -34,11 +36,6 @@ void main() {
       expect(campusNextIfStage(saved, 'pride'), 2);
       expect(eligibleIfOpportunitiesForRun(saved).map((entry) => entry.route.id),
           isNot(contains('greed')));
-      expect(
-          visibleIfOpportunitiesForRun(saved)
-              .singleWhere((entry) => entry.route.id == 'greed')
-              .stage,
-          2);
       expect(
           () => resolvePostAnimationDialogue(saved, 'class',
               sceneSource: nextSource),
@@ -158,6 +155,27 @@ void main() {
       expect(shown[1].route.id, 'esports');
       expect(shown[1].stage, 2);
       expect(shown[2].stage, 1);
+
+      void completeOffer(int index) {
+        final offer = shown[index];
+        final sceneId = campusIfStageSceneId(offer.route.id, offer.stage);
+        final key = CampusActionRules.weeklyEventDoneKey(offer.actionId, sceneId);
+        run.roguelikeCounters[key] = run.totalWeekPlayed;
+      }
+
+      completeOffer(0);
+      final afterOne = eligibleIfOpportunitiesForRun(run);
+      expect(afterOne.map((e) => e.route.id), isNot(contains('wanderer')));
+      expect(afterOne.length, CampusIfRouteBalance.maxWeeklyVisibleRoutes - 1);
+      expect(afterOne[0].route.id, 'esports');
+
+      completeOffer(1);
+      completeOffer(2);
+      expect(eligibleIfOpportunitiesForRun(run), isEmpty);
+
+      run.totalWeekPlayed++;
+      expect(eligibleIfOpportunitiesForRun(run).length,
+          CampusIfRouteBalance.maxWeeklyVisibleRoutes);
     });
 
     test('all 5 IF stage variants resolve independent 3-stage copy and dedicated titles without fallback', () {
